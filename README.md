@@ -1761,12 +1761,14 @@ them to the waiting call, so the terminal's dialog closes and the model reads th
 terminal gives. The terminal stays a place to answer, with an Attach beside the options, and whichever answers
 first wins. A message typed in the field still waits in the queue behind the open question, and an answer
 the session never takes, one with no sidecar mod or already answered, says so and points at the terminal.
-The block goes back to working once the answer lands. The header's Assistant name opens a menu with the one
-Assistant, its mark from the turn bus, as the tree draws it, and its key. There is one Assistant conversation, titled
-`[<home>] EA assistant`, and `POST /api/assistant` wakes it and delivers while it exists, so your message lands in the
-same conversation with its whole history. With no such conversation at all the door says so and your message starts
-one through the same route, which runs `claude --bg --agent executive-assistant` in the meta project's folder, both set
-by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`, and names it with that title. An @ in the field lists everyone in the tree, and picking one writes their
+The block goes back to working once the answer lands. The header's Assistant name opens a menu with every
+Chief of Staff, each with its mark from the turn bus, as the tree draws it, and its key. Each project has its own
+Chief of Staff, a conversation seated EA on that project, and `POST /api/assistant` takes the open project's key, or
+the configured home's with none, and wakes that project's Chief of Staff and delivers while it exists, so your message
+lands in the same conversation with its whole history. A project with no Chief of Staff starts one on the first
+message through the same route, which runs `claude --bg --agent executive-assistant` seated on that project in its
+folder, and no other project's starts. The agent and the home are set by `assistant: { agent, project }` in
+`~/.claude/sidecar/config.json`. An @ in the field lists everyone in the tree, and picking one writes their
 title and key into the prompt, so the assistant knows whom you mean while the message still goes to it. Route the
 backlog, a chip of the empty door, asks the assistant for one route ask that holds every unassigned ticket.
 

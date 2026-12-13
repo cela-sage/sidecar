@@ -64,13 +64,15 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
   const sessions = liveSessions();
   const files = TaskFiles.all();
   const sinceDate = sinceOf(since);
-  const lasting = Assistant.lasting()?.key;
-  const windows = files
-    .filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task))
-    .map((one) => ChannelDigest.windowOf(one, lasting));
+  const channels = files.filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task));
+  const chiefs = new Map(channels.map((one) => [one.slug, Assistant.lasting(one.task.project, sessions)?.key]));
+  const windows = channels.map((one) => ChannelDigest.windowOf(one, chiefs.get(one.slug)));
   const fresh = windows.filter((one) => one.posts.length);
   const written = await ChannelDigest.all(fresh);
-  if (reader && reader === lasting) ChannelDigest.markRead({ windows: fresh, reader, digests: written });
+  if (reader) {
+    const read = fresh.filter((one) => chiefs.get(one.slug) === reader);
+    ChannelDigest.markRead({ windows: read, reader, digests: written });
+  }
   const sources: CardSources = {
     files,
     sessions,

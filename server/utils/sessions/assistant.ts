@@ -13,6 +13,7 @@ import { Roles } from "./roles.ts";
 export interface StartInput {
   text: string;
   slug?: string;
+  project?: string;
   sending?: Pick<DeliverOptions, "fromPlugin" | "isMarked">;
 }
 
@@ -28,9 +29,10 @@ const settings = (): z.infer<typeof Settings> => {
 
 const home = (): Project | undefined => Projects.find(settings().project) ?? Projects.list()[0];
 
-const lasting = (): LiveSession | undefined =>
-  liveSessions()
-    .filter(({ seat }) => seat?.role === "EA")
+// Each project has its own Chief of Staff, and one with no project exists only while the sidecar has none.
+const lasting = (project?: string, sessions = liveSessions()): LiveSession | undefined =>
+  sessions
+    .filter(({ seat }) => seat?.role === "EA" && seat.project === project)
     .sort(
       (a, b) =>
         Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
@@ -49,9 +51,12 @@ const wakeAndTell = async (session: LiveSession, { text, slug, sending }: StartI
   return { started: true, key: session.key };
 };
 
-const launch = async ({ text, slug }: StartInput): Promise<Started> => {
+interface Launching extends StartInput {
+  where?: Project;
+}
+
+const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
   const { agent = Roles.agentOf("EA") } = settings();
-  const where = home();
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
     seat: { role: "EA", ...(where ? { project: where.key } : {}) },
@@ -66,9 +71,11 @@ const launch = async ({ text, slug }: StartInput): Promise<Started> => {
   return { started: true, ...(ran.key ? { key: ran.key } : {}) };
 };
 
-const start = (input: StartInput): Promise<Started> => {
-  const session = lasting();
-  return session ? wakeAndTell(session, input) : launch(input);
+const start = async ({ project, ...input }: StartInput): Promise<Started> => {
+  const where = project ? Projects.find(project) : home();
+  if (project && !where) return { started: false, reason: `There is no project ${project}.` };
+  const session = lasting(where?.key);
+  return session ? wakeAndTell(session, input) : launch({ ...input, ...(where ? { where } : {}) });
 };
 
 export const Assistant = { home, lasting, start };
