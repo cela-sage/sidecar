@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.250.0
+
+### Added
+
+- **A reply draws every registry component as Ink.** `prose.vue` maps each block and inline entry to its drawing, typed `satisfies Record<InkWritten, Component>`, so an entry with no drawing fails typecheck: callout, toggle and columns, the tag with its six kinds, badge, state as Ink's StatePill, key, a command that copies, a tone, and the ticket, agent, brief, file list, terminal, timeline and tool cards on BoardCard, AgentCard, BriefCard, FileList, TerminalBlock, Timeline and ToolCall. A `diff` fence with `file=` draws as DiffBlock. A block whose inside is text, such as a terminal's output or a file list, hands its lines over as written instead of parsing them as Markdown.
+- **The references the sidecar finds draw as the one tag.** A ticket id, an agent's key, a `#channel` and a file path become a `tag` node with that kind, drawn by the same component an agent's own `:tag{...}` uses. A command, a line of a side question, a picture and a framed page keep their own drawings.
+- **A conversation's own reply is checked against its author's seat**, so an entry whose writers leave out that role draws as written, and an entry can carry `fits`, a check on the parsed node that does the same.
+
+### Fixed
+
+- **The chat's Markdown styles stay out of Ink's components**, so a file list shows no bullets and a terminal's output no second box.
+
 ## 0.249.0
 
 ### Changed

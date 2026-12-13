@@ -13,7 +13,7 @@ const CODE = new RegExp(String.raw`^(?:~\/|\.{1,2}\/|\/)?(?:${SEGMENT}\/)*${SEGM
 const KNOWN =
   /\.(?:md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|txt|css|lock|ipynb|png|jpe?g|gif|svg|webp|pdf|csv|log)$/i;
 const HOME = /^\/Users\/[^/]+/;
-const VERBATIM = new Set(["a", "pre", "line-ref", "conversation-ref", "media-ref", "media-set", "file-ref"]);
+const VERBATIM = new Set(["a", "pre", "line-ref", "media-ref", "media-set", "tag"]);
 
 // A name with no folder reads as a file only when its extension is one, since `config.ts` is a file and `user.name` is not.
 const pathOf = (code: string): string | undefined =>
@@ -37,7 +37,7 @@ const split = (text: string): Node[] => {
   let at = 0;
   for (const ref of of(text)) {
     if (ref.start > at) out.push(text.slice(at, ref.start));
-    out.push(["file-ref", { path: ref.path }, ref.path]);
+    out.push(["tag", { file: ref.path }, ref.path]);
     at = ref.end;
   }
   if (at < text.length) out.push(text.slice(at));
@@ -50,7 +50,7 @@ const withRefs = (nodes: Node[]): Node[] =>
     const [tag, attrs, ...children] = node;
     if (tag === "code" && children.length === 1 && typeof children[0] === "string") {
       const path = pathOf(children[0]);
-      return path ? [["file-ref", { path }, node]] : [node];
+      return path ? [["tag", { file: path }, node]] : [node];
     }
     if (!tag || tag === "code" || VERBATIM.has(tag)) return [node];
     return [[tag, attrs, ...withRefs(children)]];

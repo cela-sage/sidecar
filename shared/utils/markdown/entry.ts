@@ -1,3 +1,4 @@
+import type { ElementNode } from "comark";
 import z from "zod";
 import type { Role } from "../../types/task.ts";
 
@@ -19,7 +20,7 @@ export type InkComponent =
   | "DiffBlock"
   | "FileList"
   | "QuestionCard"
-  | "StateMark"
+  | "StatePill"
   | "Table"
   | "Tag"
   | "TerminalBlock"
@@ -37,6 +38,7 @@ export interface InkSlash {
 export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
   acts: boolean;
   content: InkContent;
+  fits?: (node: ElementNode) => boolean;
   flags?: Readonly<Record<string, readonly string[]>>;
   form: InkForm;
   ink?: InkComponent;
@@ -54,9 +56,9 @@ export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
 export const NONE = z.strictObject({});
 
 // A plain entry draws and never acts, so anyone may write it anywhere.
-export const plain = <Props extends z.ZodObject>(
-  shape: Omit<InkShape<Props>, "acts" | "where" | "writers">,
-): InkShape<Props> => ({
+export const plain = <Props extends z.ZodObject, Form extends InkForm>(
+  shape: Omit<InkShape<Props>, "acts" | "form" | "where" | "writers"> & { form: Form },
+): InkShape<Props> & { form: Form } => ({
   acts: false,
   writers: "any",
   where: InkSurface,

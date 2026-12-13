@@ -29,7 +29,7 @@ export const INLINE = {
     content: "atomic",
     flags: { state: AGENT_STATES },
     form: "inline",
-    ink: "StateMark",
+    ink: "StatePill",
     props: z.strictObject({ agent: z.string().min(1).optional(), state: z.enum(AGENT_STATES) }),
     slash: { group: "Inline", icon: "gauge", label: "State", preview: ':state{working agent="lia"}' },
     summary: `where an agent stands, one of ${AGENT_STATES.map((state) => `\`${state}\``).join(", ")}`,

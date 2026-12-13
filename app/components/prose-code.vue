@@ -34,6 +34,7 @@ const visual = computed(() => (VisualFrame.isKind(language) && !isOpen && !capti
 const picture = computed(() =>
   diagram.value ? ({ icon: "workflow", label: "Show the diagram" } as const) : ({ icon: "appWindow", label: "Show the visual" } as const),
 );
+const diffFile = computed(() => (language === "diff" ? /(?:^|\s)file=(\S+)/.exec(meta ?? "")?.[1] : undefined));
 const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
 
 const open = (): void => {
@@ -69,7 +70,8 @@ watch(
 </script>
 
 <template>
-  <ProseShell v-if="isShell" :is-open="isOpen" :language="language" :text="text" />
+  <MarkdownCardDiff v-if="diffFile && !isOpen" :file="diffFile" :text="text" />
+  <ProseShell v-else-if="isShell" :is-open="isOpen" :language="language" :text="text" />
   <figure v-else-if="(diagram || visual) && !showsSource" class="drawn group/block">
     <ProseDiagram v-if="diagram" :diagram="diagram" />
     <ProseVisual v-else-if="visual" :kind="visual" :text="text" />

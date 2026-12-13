@@ -10,6 +10,9 @@ const entries = { ...TEXT, ...INLINE, ...CARDS, ...DRAWINGS } satisfies Record<s
 export type InkName = keyof typeof entries;
 export type InkEntry<Name extends InkName = InkName> = (typeof entries)[Name];
 export type InkProps<Name extends InkName> = z.output<InkEntry<Name>["props"]>;
+export type InkWritten = {
+  [Name in InkName]: InkEntry<Name>["form"] extends "block" | "inline" ? Name : never;
+}[InkName];
 
 const isName = (name: string): name is InkName => Object.hasOwn(entries, name);
 

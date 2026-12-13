@@ -1,29 +1,61 @@
 <script lang="ts">
 import { Table } from "@cela/design";
 import type { MarkdownDocument as Tree } from "comark";
-import { MarkdownTree } from "~~/shared/utils/markdown/index.ts";
+import type { Component } from "vue";
+import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import type { Cast } from "~/utils/channel-cast";
-import ProseChannel from "./prose-channel.vue";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
-import ProseConversation from "./prose-conversation.vue";
-import ProseFile from "./prose-file.vue";
 import ProseLine from "./prose-line.vue";
 import ProseLink from "./prose-link.vue";
 import ProseMediaRef from "./prose-media-ref.vue";
 import ProseMediaSet from "./prose-media-set.vue";
 import ProseMention from "./prose-mention.vue";
 import ProsePage from "./prose-page.vue";
+import MarkdownCardAgent from "./markdown/card/agent.vue";
+import MarkdownCardBrief from "./markdown/card/brief.vue";
+import MarkdownCardFiles from "./markdown/card/files.vue";
+import MarkdownCardTerminal from "./markdown/card/terminal.vue";
+import MarkdownCardTicket from "./markdown/card/ticket.vue";
+import MarkdownCardTimeline from "./markdown/card/timeline.vue";
+import MarkdownCardTool from "./markdown/card/tool.vue";
+import MarkdownInlineBadge from "./markdown/inline/badge.vue";
+import MarkdownInlineCommand from "./markdown/inline/command.vue";
+import MarkdownInlineKey from "./markdown/inline/key.vue";
+import MarkdownInlineState from "./markdown/inline/state.vue";
+import MarkdownInlineTone from "./markdown/inline/tone.vue";
+import MarkdownTag from "./markdown/tag.vue";
+import MarkdownTextCallout from "./markdown/text/callout.vue";
+import MarkdownTextColumn from "./markdown/text/column.vue";
+import MarkdownTextColumns from "./markdown/text/columns.vue";
+import MarkdownTextToggle from "./markdown/text/toggle.vue";
 import MarkdownWritten from "./markdown/written.vue";
-import MentionTicket from "./mention/ticket.vue";
+
+const INK = {
+  agent: MarkdownCardAgent,
+  badge: MarkdownInlineBadge,
+  brief: MarkdownCardBrief,
+  callout: MarkdownTextCallout,
+  column: MarkdownTextColumn,
+  columns: MarkdownTextColumns,
+  command: MarkdownInlineCommand,
+  files: MarkdownCardFiles,
+  key: MarkdownInlineKey,
+  state: MarkdownInlineState,
+  tag: MarkdownTag,
+  terminal: MarkdownCardTerminal,
+  ticket: MarkdownCardTicket,
+  timeline: MarkdownCardTimeline,
+  toggle: MarkdownTextToggle,
+  tone: MarkdownInlineTone,
+  tool: MarkdownCardTool,
+} satisfies Record<InkWritten, Component>;
 
 const COMPONENTS = {
+  ...INK,
   a: ProseLink,
   [MarkdownTree.WRITTEN]: MarkdownWritten,
-  "channel-ref": ProseChannel,
   "command-ref": ProseCommand,
-  "conversation-ref": ProseConversation,
-  "file-ref": ProseFile,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
@@ -31,7 +63,6 @@ const COMPONENTS = {
   "page-frame": ProsePage,
   pre: ProseCode,
   table: Table,
-  "ticket-ref": MentionTicket,
 };
 </script>
 
@@ -64,6 +95,9 @@ const framed = isFramed || !!conversation;
 const files = filesOf ?? conversation;
 const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
+const writer = computed(() =>
+  canRun ? sc.sessions.value.find((one) => one.key === conversation)?.seat?.role : undefined,
+);
 
 if (conversation) provide(ProseKeys.conversation, conversation);
 provide(ProseKeys.canRun, canRun);
@@ -76,12 +110,12 @@ if (cast)
 provide(ProseKeys.framed, framed);
 
 watch(
-  [() => value, known, pageSlugs],
+  [() => value, known, pageSlugs, writer],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
-    const checked = MarkdownTree.check(parsed.nodes);
+    const checked = MarkdownTree.check(parsed.nodes, canRun ? { gate: true, writer: writer.value } : {});
     const marked = MentionRefs.withMentions(checked, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
@@ -119,55 +153,55 @@ watch(
 }
 
 /* The terminal leaves one blank line between blocks, and 1lh is exactly that at any body size. */
-.prose :deep(p),
-.prose :deep(ul),
-.prose :deep(ol),
-.prose :deep(pre),
-.prose :deep(blockquote),
+.prose :deep(p:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(ol:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(blockquote:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
 .prose :deep(.ink-table) {
   @apply mx-0 mt-0 mb-[1lh];
 }
 
-.prose :deep(li > ul),
-.prose :deep(li > ol) {
+.prose :deep(li > ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(li > ol:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply mb-0;
 }
 
-.prose :deep(h1),
-.prose :deep(h2),
-.prose :deep(h3),
-.prose :deep(h4),
-.prose :deep(h5),
-.prose :deep(h6) {
+.prose :deep(h1:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(h2:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(h3:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(h4:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(h5:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(h6:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply mx-0 mt-3 mb-1.5 ink-text-body-strong leading-snug font-medium;
 }
 
-.prose :deep(h1) {
+.prose :deep(h1:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply ink-text-heading;
 }
 
-.prose :deep(h2) {
+.prose :deep(h2:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply ink-text-subheading font-medium;
 }
 
-.prose :deep(ul),
-.prose :deep(ol) {
+.prose :deep(ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
+.prose :deep(ol:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply pl-4.5;
 }
 
-.prose :deep(ul) {
+.prose :deep(ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply list-disc;
 }
 
-.prose :deep(ol) {
+.prose :deep(ol:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply list-decimal;
 }
 
-.prose :deep(li) {
+.prose :deep(li:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply mx-0 mt-0 mb-0.75;
 }
 
-.prose :deep(li > p) {
+.prose :deep(li > p:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply m-0;
 }
 
@@ -179,40 +213,40 @@ watch(
   @apply pointer-events-none mr-1.5 align-baseline accent-invert;
 }
 
-.prose :deep(a) {
+.prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply text-ink underline underline-offset-2;
 }
 
-.prose :deep(a:hover) {
+.prose :deep(a:hover:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply decoration-2;
 }
 
-.prose :deep(code) {
+.prose :deep(code:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply ink-text-caption font-mono text-ink;
 }
 
 /* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */
-.prose :deep(pre) {
+.prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply max-w-full overflow-x-auto rounded-lg border border-line bg-surface px-2.5 py-2;
 }
 
-.prose :deep(pre code) {
+.prose :deep(pre code:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply whitespace-pre text-inherit;
 }
 
-.prose :deep(blockquote) {
+.prose :deep(blockquote:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply rounded-r-sm border-l-3 border-l-line-strong bg-surface-raised px-3 py-1.5 ink-text-caption leading-normal text-ink-secondary;
 }
 
-.prose :deep(blockquote > :last-child) {
+.prose :deep(blockquote > :last-child:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply mb-0;
 }
 
-.prose :deep(hr) {
+.prose :deep(hr:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply mx-0 my-3 border-0 border-t border-t-line;
 }
 
-.prose :deep(img) {
+.prose :deep(img:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply max-w-full rounded-lg;
 }
 

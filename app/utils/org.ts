@@ -106,6 +106,14 @@ const domainsOf = (tree: OrgTree, key: string): string[] =>
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(rowsOf)];
 
+// An agent is written by its key or its name, and a name two conversations share names neither.
+const keyOf = (tree: OrgTree, written: string): string | undefined => {
+  if (placeOf(tree, written)) return written;
+  const named = written.toLowerCase();
+  const rows = conversationsOf(tree).filter((row) => (row.agent?.name ?? row.name).toLowerCase() === named);
+  return rows.length === 1 ? rows[0]?.key : undefined;
+};
+
 const titles = (tree: OrgTree): Map<string, string> => {
   const keys = new Map<string, string | undefined>();
   for (const { key, title } of conversationsOf(tree)) {
@@ -123,6 +131,7 @@ export const Org = {
   faceStateOf,
   isActNow,
   isForYou,
+  keyOf,
   mentionable,
   onlineOf,
   placeOf,

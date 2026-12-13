@@ -2,7 +2,7 @@ import type { Node } from "comark";
 
 const MEDIA = /^[^\s`]+\.(?:svg|png|jpe?g|gif|webp|avif|mp4|webm|mov|m4v|m4a|mp3|wav|ogg|aac|flac)$/i;
 const BLOCKS = new Set(["p", "ul", "ol", "pre", "blockquote", "table", "h1", "h2", "h3", "h4", "h5", "h6"]);
-const SKIPPED = new Set(["a", "pre", "conversation-ref"]);
+const SKIPPED = new Set(["a", "pre", "tag"]);
 
 const tagOf = (node: Node): string => (typeof node === "string" ? "" : (node[0] ?? ""));
 

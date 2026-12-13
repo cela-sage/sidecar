@@ -12,10 +12,10 @@ interface Reading {
 }
 
 const PLACEHOLDER = /(\d+)/g;
-const VERBATIM = new Set(["code", "pre", "mention-ref", "conversation-ref", "ticket-ref"]);
+const VERBATIM = new Set(["code", "pre", "mention-ref", "tag"]);
 
 const nodeOf = ({ kind, id }: MentionRef, raw: string): Node =>
-  kind === "ticket" ? ["ticket-ref", { slug: id }, raw] : ["conversation-ref", { conversation: id }, raw];
+  kind === "ticket" ? ["tag", { ticket: id }, raw] : ["tag", { agent: id }, raw];
 
 // The parser reads [Title] as a span and splits the text around it, so a ref has to leave the source before it is parsed.
 const hide = (text: string): Hidden => {

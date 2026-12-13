@@ -1,4 +1,5 @@
 import { createMarkdownParser } from "comark";
+import { textContent } from "comark/utils";
 import alert from "comark/plugins/alert";
 import { markdownItAttributes } from "comark/plugins/attributes";
 import { markdownItComponents } from "comark/plugins/components";
@@ -177,6 +178,10 @@ const fallbackOf = (node: Node): Node[] => {
   return [[WRITTEN, {}, typeof attrs[BLOCK] === "string" ? attrs[BLOCK] : ""]];
 };
 
+// A block whose inside is text, such as a terminal's output, hands its lines over as written instead of as Markdown.
+const bodyOf = (source: unknown): string =>
+  typeof source === "string" ? source.split("\n").slice(1, -1).join("\n") : "";
+
 const valueOf = (value: unknown): unknown => {
   if (value === "true") return true;
   if (value === "false") return false;
@@ -205,10 +210,14 @@ const isWriter = ({ writers }: InkShape, { gate = false, writer }: MarkdownTreeC
 const checkedOf = (node: ElementNode, { parent, ...options }: Walk): Node[] => {
   const [tag, attrs, ...children] = node;
   const entry = InkRegistry.of(tag);
-  const fits = !!entry && InkRegistry.isWritten(entry) && !attrs[OPEN] && entry.parent === parent;
-  const parsed = fits && isWriter(entry, options) ? entry.props.safeParse(propsOf(entry, attrs)) : undefined;
-  if (!parsed?.success) return fallbackOf(node);
-  return [[tag, parsed.data, ...check(children, { ...options, parent: tag })]];
+  const placed = !!entry && InkRegistry.isWritten(entry) && !attrs[OPEN] && entry.parent === parent;
+  const parsed = placed && isWriter(entry, options) ? entry.props.safeParse(propsOf(entry, attrs)) : undefined;
+  if (!entry || !parsed?.success) return fallbackOf(node);
+  const inside = check(children, { ...options, parent: tag });
+  if (entry.fits && !entry.fits([tag, parsed.data, ...inside])) return fallbackOf(node);
+  if (entry.content !== "text") return [[tag, parsed.data, ...inside]];
+  if (entry.form === "block") return [[tag, { ...parsed.data, text: bodyOf(attrs[BLOCK]) }]];
+  return [[tag, { ...parsed.data, text: inside.map((one) => textContent(one)).join("") }, ...inside]];
 };
 
 const toneOf = (node: ElementNode, options: MarkdownTreeCheck): Node[] => {

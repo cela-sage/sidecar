@@ -1,0 +1,40 @@
+<script lang="ts" setup>
+import { Tag } from "@cela/design";
+
+const { agent, channel, commit, file, page, ticket } = defineProps<{
+  agent?: string;
+  channel?: string;
+  commit?: string;
+  file?: string;
+  page?: string;
+  ticket?: string;
+}>();
+
+const sc = useSidecar();
+const tree = useOrgTree();
+const links = useLinks();
+
+const key = computed(() => (agent ? Org.keyOf(tree.value, agent) : undefined));
+const pageMeta = computed(() => (page ? sc.catalogue.value.find((meta) => meta.slug === page) : undefined));
+const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? ticket);
+</script>
+
+<template>
+  <MentionTicket v-if="ticket" :slug="ticket"
+    ><slot>{{ ticket }}</slot></MentionTicket
+  >
+  <ProseConversation v-else-if="key" :conversation="key"
+    ><slot>{{ agent }}</slot></ProseConversation
+  >
+  <ProseChannel v-else-if="channel" :slug="channel"
+    ><slot>#{{ channel }}</slot></ProseChannel
+  >
+  <ProseFile v-else-if="file" :path="file"
+    ><slot>{{ file }}</slot></ProseFile
+  >
+  <Tag v-else-if="pageMeta" kind="page" :title="pageMeta.path" @click="links.open(pageMeta.path)">{{
+    pageMeta.title
+  }}</Tag>
+  <Tag v-else-if="commit" kind="commit">{{ commit.slice(0, 8) }}</Tag>
+  <slot v-else>{{ written }}</slot>
+</template>

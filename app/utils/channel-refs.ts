@@ -6,16 +6,13 @@ const VERBATIM = new Set([
   "a",
   "code",
   "pre",
-  "channel-ref",
   "command-ref",
-  "conversation-ref",
-  "file-ref",
   "line-ref",
   "media-ref",
   "media-set",
   "mention-ref",
   "page-frame",
-  "ticket-ref",
+  "tag",
 ]);
 
 const split = (text: string): Node[] => {
@@ -23,7 +20,7 @@ const split = (text: string): Node[] => {
   let at = 0;
   for (const hit of text.matchAll(SLUG)) {
     if (hit.index > at) out.push(text.slice(at, hit.index));
-    out.push(["channel-ref", { slug: (hit[1] ?? "").toLowerCase() }, hit[0]]);
+    out.push(["tag", { channel: (hit[1] ?? "").toLowerCase() }, hit[0]]);
     at = hit.index + hit[0].length;
   }
   if (at < text.length) out.push(text.slice(at));

@@ -9,7 +9,7 @@ export interface ConversationRef {
 // The @ keeps a short git hash in prose from reading as a conversation, and the long form is the door's own.
 const REF = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 const KEY = /^[0-9a-f]{8}$/;
-const VERBATIM = new Set(["a", "code", "pre", "line-ref", "conversation-ref", "mention-ref", "ticket-ref"]);
+const VERBATIM = new Set(["a", "code", "pre", "line-ref", "mention-ref", "tag"]);
 
 // The chip keeps the code as its fallback, so a key or title nobody knows stays code.
 const keyOf = (node: Node, titles?: ReadonlyMap<string, string>): string | undefined => {
@@ -31,7 +31,7 @@ const split = (text: string): Node[] => {
   let at = 0;
   for (const ref of of(text)) {
     if (ref.start > at) out.push(text.slice(at, ref.start));
-    out.push(["conversation-ref", { conversation: ref.key }, text.slice(ref.start, ref.end)]);
+    out.push(["tag", { agent: ref.key }, text.slice(ref.start, ref.end)]);
     at = ref.end;
   }
   if (at < text.length) out.push(text.slice(at));
@@ -42,7 +42,7 @@ const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =
   nodes.flatMap((node): Node[] => {
     if (typeof node === "string") return split(node);
     const key = keyOf(node, titles);
-    if (key) return [["conversation-ref", { conversation: key }, node]];
+    if (key) return [["tag", { agent: key }, node]];
     const [tag, attrs, ...children] = node;
     if (!tag || VERBATIM.has(tag)) return [node];
     return [[tag, attrs, ...withRefs(children, titles)]];

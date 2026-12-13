@@ -1,17 +1,7 @@
 import type { Node } from "comark";
 
 const BANG = /^\s*!\s+(\S.*?)\s*$/;
-const VERBATIM = new Set([
-  "a",
-  "pre",
-  "code",
-  "line-ref",
-  "conversation-ref",
-  "media-ref",
-  "media-set",
-  "file-ref",
-  "command-ref",
-]);
+const VERBATIM = new Set(["a", "pre", "code", "line-ref", "media-ref", "media-set", "tag", "command-ref"]);
 
 const of = (text: string): string | undefined => {
   const [first = ""] = text.trimStart().split("\n");

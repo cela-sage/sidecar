@@ -19,7 +19,7 @@ export const CARDS = {
     summary: "an agent with its seat and what it is doing, by name or key",
   }),
   brief: plain({
-    content: "children",
+    content: "text",
     form: "block",
     ink: "BriefCard",
     props: z.strictObject({ title: z.string().min(1).optional() }),
@@ -48,7 +48,7 @@ export const CARDS = {
     tags: ["pre"],
   }),
   files: plain({
-    content: "children",
+    content: "text",
     form: "block",
     ink: "FileList",
     props: z.strictObject({ title: z.string().min(1).optional() }),
@@ -79,7 +79,7 @@ export const CARDS = {
     summary: "a command and its output",
   }),
   timeline: plain({
-    content: "children",
+    content: "text",
     form: "block",
     ink: "Timeline",
     props: NONE,
