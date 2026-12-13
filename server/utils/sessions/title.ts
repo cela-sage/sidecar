@@ -1,5 +1,7 @@
 import { appendFileSync, closeSync, openSync, readSync } from "node:fs";
 import { join } from "node:path";
+import z from "zod";
+import type { KeptMap } from "../../db/documents.ts";
 import { Json } from "../../../lib/json.ts";
 import { writeAtomic } from "../../../lib/files.ts";
 import { jobOf, jobStateOf, refreshJobs } from "./jobs.ts";
@@ -84,7 +86,15 @@ const lastTitle = ({ path, from, to, unless }: TitleSearch): { title?: string; e
   }
 };
 
-const titled = new Map<string, { scanned: number; title?: string }>();
+export const Titled = z.object({ scanned: z.number(), title: z.string().optional() });
+export type Titled = z.infer<typeof Titled>;
+
+let titled: KeptMap<Titled> = new Map();
+
+// The server keeps them in its database, so after a restart a title is searched for only past where the last search ended.
+export const keepTitles = (store: KeptMap<Titled>): void => {
+  titled = store;
+};
 
 // A first turn can write megabytes after its title, which leaves the record behind the tail window.
 export const customTitleOf = ({ path, size }: TranscriptRef): string | undefined => {

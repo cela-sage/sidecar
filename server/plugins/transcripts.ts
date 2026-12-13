@@ -1,9 +1,13 @@
 import { watch } from "node:fs";
 import { join, sep } from "node:path";
+import { Documents } from "~~/server/db/documents";
 import { isSessionId, keyOf, projectsHome } from "~~/server/utils/sessions/paths";
-import { transcripts, watchIndex } from "~~/server/utils/sessions/transcripts";
+import { keepTitles, Titled } from "~~/server/utils/sessions/title";
+import { Identified, keepIdentities, transcripts, watchIndex } from "~~/server/utils/sessions/transcripts";
 
 export default defineNitroPlugin((nitro) => {
+  keepIdentities(Documents.kept({ kind: "transcript-identity", schema: Identified }));
+  keepTitles(Documents.kept({ kind: "transcript-title", schema: Titled }));
   try {
     const watcher = watch(projectsHome(), { recursive: true }, (_, name) => {
       const [slug, file = "", ...deeper] = String(name ?? "").split(sep);

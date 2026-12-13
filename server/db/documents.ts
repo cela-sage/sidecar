@@ -84,4 +84,27 @@ const drop = (kind: string, key: string): boolean =>
     .where(and(eq(documents.kind, kind), eq(documents.key, key)))
     .run().changes > 0;
 
-export const Documents = { all, at, claim, drop, get, put, rekey };
+export interface KeptMap<T> {
+  get: (key: string) => T | undefined;
+  set: (key: string, value: T) => void;
+}
+
+export interface KeptOptions<T> {
+  kind: string;
+  schema: z.ZodType<T>;
+}
+
+// Read once and written through, so a cache in memory keeps what it learned across a restart.
+const kept = <T>({ kind, schema }: KeptOptions<T>): KeptMap<T> => {
+  let held: Map<string, T> | undefined;
+  const loaded = (): Map<string, T> => (held ??= new Map(all(kind, schema).map(({ key, value }) => [key, value])));
+  return {
+    get: (key) => loaded().get(key),
+    set: (key, value) => {
+      loaded().set(key, value);
+      put({ kind, key, value });
+    },
+  };
+};
+
+export const Documents = { all, at, claim, drop, get, kept, put, rekey };

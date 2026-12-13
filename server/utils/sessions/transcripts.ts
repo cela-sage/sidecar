@@ -1,6 +1,8 @@
 import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import z from "zod";
+import type { KeptMap } from "../../db/documents.ts";
 import { splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import type { ConversationGrowth } from "./conversation.ts";
@@ -166,13 +168,25 @@ export const hasTurn = ({ path }: TranscriptRef): boolean => {
   return !window.whole || recordsIn(window, "head").some(isTurn);
 };
 
-const cache = new Map<string, { size: number; mtimeMs: number; value: TranscriptIdentity }>();
+export const Identified = z.object({
+  size: z.number(),
+  mtimeMs: z.number(),
+  value: z.object({ cwd: z.string().optional(), gitBranch: z.string().optional(), names: z.array(z.string()) }),
+}) satisfies z.ZodType<{ size: number; mtimeMs: number; value: TranscriptIdentity }>;
+export type Identified = z.infer<typeof Identified>;
+
+let identities: KeptMap<Identified> = new Map();
+
+// The server keeps them in its database, so after a restart only a transcript that changed is read again.
+export const keepIdentities = (store: KeptMap<Identified>): void => {
+  identities = store;
+};
 
 export const identityOf = (ref: TranscriptRef): TranscriptIdentity => {
-  const hit = cache.get(ref.path);
+  const hit = identities.get(ref.path);
   if (hit && hit.size === ref.size && hit.mtimeMs === ref.mtimeMs) return hit.value;
   const value: TranscriptIdentity = { ...ownRoot(ref.path), names: latestNames(ref.path) };
-  cache.set(ref.path, { size: ref.size, mtimeMs: ref.mtimeMs, value });
+  identities.set(ref.path, { size: ref.size, mtimeMs: ref.mtimeMs, value });
   return value;
 };
 
