@@ -102,6 +102,8 @@ export interface Person {
   at: number;
   memory: Memory[];
   career: CareerStep[];
+  personality?: string;
+  vibe?: string;
 }
 
 export interface LiveSession {

@@ -7,11 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.242.0
+
+### Added
+
+- **A person carries a personality and a one-line vibe.** Both sit on the `person` record, and `People.soul` is the one write for them, used by the drafter at spawn and by `sidecar soul`. It refuses a personality past 2,000 characters with its length, refuses a key no person sits at, keeps the old vibe when a write brings none, and appends a `personality` change to the person's history with the text it replaced and the new one, so every rewrite can be read back. `POST /api/cli/person` returns both.
+
 ## 0.241.1
 
 ### Fixed
 
 - **A team's board reads the lead's real task list again.** Claude Code writes a session's tasks to `~/.claude/tasks/session-<key>`, and wrote them to the full session id only on the versions from about 2.1.329 to 2.1.341, so the board, `sidecar task <slug> claim` and the copy a respawn makes read an empty folder for every session started since 2.1.345, and claim said each task was gone. They now read `session-<key>` and fall back to the full id for a session that still holds its tasks there.
+
 ## 0.241.0
 
 ### Added
