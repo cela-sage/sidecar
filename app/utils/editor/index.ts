@@ -11,4 +11,5 @@ export namespace EditorSource {
 
 export { BlockTone, EditorNodes } from "./nodes.ts";
 export { Proposal } from "./proposal.ts";
+export { EditorCommand, type EditorKind, type EditorMark, type EditorQuote } from "./commands.ts";
 export { SourceBlock } from "./source-block.ts";
