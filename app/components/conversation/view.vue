@@ -274,6 +274,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 class="said"
                 :conversation="key"
                 :data-arrives="arriving.has(textKey(block.turn))"
+                :turn="block.turn.id"
                 :value="block.turn.text"
               />
             </div>

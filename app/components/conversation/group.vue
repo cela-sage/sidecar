@@ -25,6 +25,7 @@ const items = computed(() => ToolGroup.itemsOf(turns));
           can-run
           class="said"
           :conversation="conversation"
+          :turn="item.turn.id"
           :value="item.turn.text"
         />
         <ConversationReport v-else-if="item.turn.out" :label="item.turn.text" :report="item.turn.out" />

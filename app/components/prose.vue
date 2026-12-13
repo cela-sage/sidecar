@@ -3,6 +3,7 @@ import { Table } from "@cela/design";
 import type { MarkdownDocument as Tree } from "comark";
 import type { Component } from "vue";
 import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
+import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel-cast";
 import { TicketRefs } from "~/utils/ticket/refs";
 import ProseCode from "./prose-code.vue";
@@ -31,8 +32,19 @@ import MarkdownTextColumn from "./markdown/text/column.vue";
 import MarkdownTextColumns from "./markdown/text/columns.vue";
 import MarkdownTextToggle from "./markdown/text/toggle.vue";
 import MarkdownWritten from "./markdown/written.vue";
+import PressAction from "./press/action.vue";
+import PressAsk from "./press/ask.vue";
+import PressQuestion from "./press/question.vue";
+import PressRoute from "./press/route.vue";
+import PressRow from "./press/row.vue";
 
 const INK = {
+  action: PressRow,
+  ask: PressAsk,
+  question: PressQuestion,
+  route: PressRow,
+  "route-ask": PressRoute,
+  "ticket-action": PressAction,
   agent: MarkdownCardAgent,
   badge: MarkdownInlineBadge,
   brief: MarkdownCardBrief,
@@ -75,6 +87,7 @@ const {
   filesOf,
   isFramed = false,
   lineRefsOf,
+  turn,
   value,
 } = defineProps<{
   canRun?: boolean;
@@ -83,6 +96,7 @@ const {
   filesOf?: string;
   isFramed?: boolean;
   lineRefsOf?: string;
+  turn?: string;
   value: string;
 }>();
 
@@ -98,9 +112,8 @@ const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : [
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 const ticketIds = computed(() => TicketRefs.idsOf(sc.catalogue.value));
 const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
-const writer = computed(() =>
-  canRun ? sc.sessions.value.find((one) => one.key === conversation)?.seat?.role : undefined,
-);
+const seat = computed(() => (canRun ? sc.sessions.value.find((one) => one.key === conversation)?.seat : undefined));
+const writer = computed(() => seat.value?.role);
 
 if (conversation) provide(ProseKeys.conversation, conversation);
 provide(ProseKeys.canRun, canRun);
@@ -111,6 +124,7 @@ if (cast)
     computed<Cast>(() => cast ?? new Map()),
   );
 provide(ProseKeys.framed, framed);
+if (canRun && conversation && turn) provide(ProseKeys.reply, { conversation, turn });
 
 watch(
   [() => value, known, pageSlugs, ticketKnown, writer],
@@ -118,8 +132,10 @@ watch(
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
-    const checked = MarkdownTree.check(parsed.nodes, canRun ? { gate: true, writer: writer.value } : {});
-    const marked = MentionRefs.withMentions(checked, { hidden, withHandles: !!cast });
+    const world = { catalogue: sc.catalogue.value, sessions: sc.sessions.value };
+    const gated = canRun ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
+    const checked = MarkdownTree.check(gated, canRun ? { gate: true, writer: writer.value } : {});
+    const marked = MentionRefs.withMentions(PressCards.withCards(checked), { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;
