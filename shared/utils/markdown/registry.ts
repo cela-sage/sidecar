@@ -1,11 +1,12 @@
 import type z from "zod";
+import { ASKS } from "./asks.ts";
 import { CARDS } from "./cards.ts";
 import { DRAWINGS } from "./drawings.ts";
 import type { InkShape, InkSlash, InkSurface } from "./entry.ts";
 import { INLINE } from "./inline.ts";
 import { TEXT } from "./text.ts";
 
-const entries = { ...TEXT, ...INLINE, ...CARDS, ...DRAWINGS } satisfies Record<string, InkShape>;
+const entries = { ...TEXT, ...INLINE, ...CARDS, ...DRAWINGS, ...ASKS } satisfies Record<string, InkShape>;
 
 export type InkName = keyof typeof entries;
 export type InkEntry<Name extends InkName = InkName> = (typeof entries)[Name];
