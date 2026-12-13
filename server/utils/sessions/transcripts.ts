@@ -1,10 +1,10 @@
 import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import type { ConversationGrowth } from "./conversation.ts";
-import { isKey, isSessionId, keyOf, projectsHome } from "./paths.ts";
+import { isSessionId, keyOf, projectsHome } from "./paths.ts";
 import { listDir } from "../../../lib/files.ts";
 
 // Identity sits in the first records written; the current name sits in the last.
@@ -201,29 +201,55 @@ export const identityOf = (ref: TranscriptRef): TranscriptIdentity => {
   return value;
 };
 
-const refOf = (slug: string, file: string): TranscriptRef | undefined => {
-  const id = file.slice(0, -".jsonl".length);
+const refAt = (path: string): TranscriptRef | undefined => {
+  const id = basename(path, ".jsonl");
   if (!isSessionId(id)) return undefined;
-  const path = join(projectsHome(), slug, file);
   try {
-    const stat = statSync(path);
-    return { key: keyOf(id), id, slug, path, mtimeMs: stat.mtimeMs, size: stat.size };
+    const { mtimeMs, size } = statSync(path);
+    return { key: keyOf(id), id, slug: basename(dirname(path)), path, mtimeMs, size };
   } catch {
     return undefined;
   }
 };
 
 // Subagent transcripts live one level deeper, so a flat read of each project folder skips them.
-export const transcriptIndex = (): Map<string, TranscriptRef> => {
+const walk = (): Map<string, TranscriptRef> => {
   const byKey = new Map<string, TranscriptRef>();
   for (const slug of listDir(projectsHome())) {
     for (const file of listDir(join(projectsHome(), slug))) {
-      if (!file.endsWith(".jsonl")) continue;
-      const ref = refOf(slug, file);
-      if (!ref || !isKey(ref.key)) continue;
-      const seen = byKey.get(ref.key);
-      if (!seen || ref.mtimeMs > seen.mtimeMs) byKey.set(ref.key, ref);
+      const ref = refAt(join(projectsHome(), slug, file));
+      const seen = ref && byKey.get(ref.key);
+      if (ref && (!seen || ref.mtimeMs > seen.mtimeMs)) byKey.set(ref.key, ref);
     }
   }
   return byKey;
+};
+
+let kept: Map<string, TranscriptRef> | undefined;
+let isWatched = false;
+
+// A removed transcript can hide an older one under the same key, so only a fresh walk finds what is left.
+const noteGrowth = ({ key, path }: TranscriptGrowth): void => {
+  if (!kept) return;
+  const seen = kept.get(key);
+  const ref = refAt(path);
+  if (!ref) {
+    if (seen?.path === path) kept = undefined;
+    return;
+  }
+  if (!seen || seen.path === path || ref.mtimeMs > seen.mtimeMs) kept.set(key, ref);
+};
+
+// The folder's watch reports every write, so while it runs the folders are walked once and each write stats one file.
+export const transcriptIndex = (): ReadonlyMap<string, TranscriptRef> => {
+  if (!isWatched) return walk();
+  kept ??= walk();
+  return kept;
+};
+
+export const watchIndex = (isOn: boolean): void => {
+  isWatched = isOn;
+  kept = undefined;
+  if (isOn) transcripts.on("grew", noteGrowth);
+  else transcripts.off("grew", noteGrowth);
 };

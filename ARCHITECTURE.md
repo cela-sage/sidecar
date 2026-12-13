@@ -66,14 +66,14 @@ The schema is `server/db/schema.ts`, and `server/db/index.ts` opens the file in 
 
 Claude Code's own files are read, and a few are written:
 
-| Where                                  | What                                                         | Read by                                                                    |
-| -------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `~/.claude/sessions/<pid>.json`        | the registry of live processes, with each one's inbox socket | `server/utils/sessions/registry.ts` `liveEntries`                          |
-| `~/.claude/projects/<slug>/<id>.jsonl` | transcripts, watched by `server/plugins/transcripts.ts`      | `server/utils/sessions/transcripts.ts`                                     |
-| `~/.claude/jobs/<id>/state.json`       | background jobs and their names                              | `server/utils/sessions/jobs.ts`                                            |
-| `~/.claude/artifacts/session-<key>`    | the pages each conversation wrote                            | `lib/sidecar/lists.ts` `ArtifactLists`                                     |
-| `~/.claude/tasks/<session>/`           | each conversation's task board                               | `server/utils/sessions/board.ts`                                           |
-| `~/.claude/settings.json`              | permission rules and the default model                       | `server/utils/sessions/rules.ts`, `server/utils/sessions/default-model.ts` |
+| Where                                  | What                                                                                                                | Read by                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `~/.claude/sessions/<pid>.json`        | the registry of live processes, with each one's inbox socket                                                        | `server/utils/sessions/registry.ts` `liveEntries`                          |
+| `~/.claude/projects/<slug>/<id>.jsonl` | transcripts, watched by `server/plugins/transcripts.ts`, whose watch keeps `transcriptIndex` current after one walk | `server/utils/sessions/transcripts.ts`                                     |
+| `~/.claude/jobs/<id>/state.json`       | background jobs and their names                                                                                     | `server/utils/sessions/jobs.ts`                                            |
+| `~/.claude/artifacts/session-<key>`    | the pages each conversation wrote                                                                                   | `lib/sidecar/lists.ts` `ArtifactLists`                                     |
+| `~/.claude/tasks/<session>/`           | each conversation's task board                                                                                      | `server/utils/sessions/board.ts`                                           |
+| `~/.claude/settings.json`              | permission rules and the default model                                                                              | `server/utils/sessions/rules.ts`, `server/utils/sessions/default-model.ts` |
 
 A conversation is known by its key, the first 8 hex of its session id (`keyOf` in `server/utils/sessions/paths.ts`).
 

@@ -110,7 +110,7 @@ const sync = (ref: TranscriptRef): Scan => {
   return seen;
 };
 
-const refsOf = (key: string, index: Map<string, TranscriptRef>): TranscriptRef[] =>
+const refsOf = (key: string, index: ReadonlyMap<string, TranscriptRef>): TranscriptRef[] =>
   Moves.before(key).flatMap((one) => index.get(one) ?? []);
 
 // A first read of every transcript takes seconds, so a poll answers with what is scanned so far and the next one has the rest.

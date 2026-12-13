@@ -1,7 +1,7 @@
 import { watch } from "node:fs";
 import { join, sep } from "node:path";
 import { isSessionId, keyOf, projectsHome } from "~~/server/utils/sessions/paths";
-import { transcripts } from "~~/server/utils/sessions/transcripts";
+import { transcripts, watchIndex } from "~~/server/utils/sessions/transcripts";
 
 export default defineNitroPlugin((nitro) => {
   try {
@@ -11,7 +11,11 @@ export default defineNitroPlugin((nitro) => {
       if (!slug || deeper.length || !file.endsWith(".jsonl") || !isSessionId(id)) return;
       transcripts.emit("grew", { key: keyOf(id), path: join(projectsHome(), slug, file) });
     });
-    watcher.on("error", () => watcher.close());
+    watchIndex(true);
+    watcher.on("error", () => {
+      watcher.close();
+      watchIndex(false);
+    });
     nitro.hooks.hook("close", () => watcher.close());
   } catch (error) {
     console.error("[transcripts] could not watch the transcripts folder, so no conversation is followed live", error);

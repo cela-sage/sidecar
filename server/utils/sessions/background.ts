@@ -67,7 +67,7 @@ const spanOf = (rows: Fan[], now: number): number => {
 const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
 
 export interface BackgroundTasksOptions {
-  index?: Map<string, TranscriptRef>;
+  index?: ReadonlyMap<string, TranscriptRef>;
   now?: number;
 }
 
