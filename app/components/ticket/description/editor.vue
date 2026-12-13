@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
+import { EditorSource } from "~/utils/editor";
 import { TicketBlocks } from "~/utils/ticket/blocks";
 import type { FileContent } from "~~/shared/types/files";
-import { TicketSource } from "~~/shared/utils/ticket";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -20,7 +20,7 @@ const finish = async (): Promise<boolean> => !held.value || (await held.value.fi
 
 const fits = async (): Promise<boolean> => {
   const got = await $fetch<FileContent>(`/api/artifacts/${encodeURIComponent(slug)}/source`).catch(() => undefined);
-  return !!got && "text" in got && TicketBlocks.isFaithful(TicketSource.split(got.text).body);
+  return !!got && "text" in got && !!EditorSource.open(got.text, TicketBlocks.codec());
 };
 
 const turn = async (next: Mode): Promise<void> => {
@@ -39,7 +39,7 @@ defineExpose({ finish });
 
 <template>
   <div class="write" :data-mode="mode">
-    <TicketDescriptionBlocks v-if="mode === 'blocks'" ref="held" :slug="slug">
+    <TicketDescriptionBlocks v-if="mode === 'blocks'" ref="held" :slug="slug" @unmapped="turn('markdown')">
       <Tooltip label="Edit the Markdown source, where ⌘⇧K tunes a paragraph">
         <Button size="sm" variant="ghost" @click="turn('markdown')">Markdown</Button>
       </Tooltip>

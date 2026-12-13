@@ -1,62 +1,84 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
+import type { Editor } from "@tiptap/core";
 import CodeBlock from "@tiptap/extension-code-block";
 import { EditorContent, VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
 import TicketFence from "~/components/ticket/description/fence.vue";
+import { EditorSource } from "~/utils/editor";
 import { BlockTone, TicketBlocks } from "~/utils/ticket/blocks";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
-import { TicketSource } from "~~/shared/utils/ticket";
 
 const { slug } = defineProps<{ slug: string }>();
 
-interface Disk {
-  hash: string;
-  text: string;
-}
+const emit = defineEmits<{ unmapped: [] }>();
 
 const SAVE_MS = 800;
 
 const chrome = useChrome();
 const picker = useTemplateRef<HTMLInputElement>("picker");
-const disk = shallowRef<Disk>();
 const unread = ref<string>();
 const isDirty = ref(false);
 
+let opened: EditorSource.Opened | undefined;
 let saving: Promise<boolean> = Promise.resolve(true);
 
 const base = computed(() => `/api/artifacts/${encodeURIComponent(slug)}`);
 
-const write = async (body: string): Promise<boolean> => {
-  const opened = disk.value;
-  if (!opened) return true;
-  const text = TicketSource.withBody(opened.text, body);
-  if (text === opened.text) return true;
-  const reply = await $fetch<FileSave>(`${base.value}/source`, {
-    body: { base: opened.hash, text },
-    method: "PUT",
-  }).catch(() => undefined);
-  if (!reply?.saved) {
-    chrome.toast(
-      reply ? "The file changed on disk since you opened it" : "The save never reached the sidecar",
-      "destructive",
-    );
-    return false;
-  }
-  disk.value = { hash: reply.hash, text };
+const codecOf = ({ markdown, schema }: Editor): EditorSource.Codec | undefined => markdown && { markdown, schema };
+
+const read = (): Promise<FileContent | undefined> => $fetch<FileContent>(`${base.value}/source`).catch(() => undefined);
+
+const fail = (message: string): false => {
+  chrome.toast(message, "destructive");
+  return false;
+};
+
+const reload = (view: Editor, next: EditorSource.Opened): void => {
+  const { from, to } = view.state.selection;
+  view.commands.setContent(EditorSource.doc(next), { emitUpdate: false });
+  const end = view.state.doc.content.size;
+  view.commands.setTextSelection({ from: Math.min(from, end), to: Math.min(to, end) });
+};
+
+const landed = (next: EditorSource.Opened | undefined): true => {
+  opened = next;
+  if (!next) emit("unmapped");
   return true;
 };
 
-const writeAfter = async (previous: Promise<boolean>, body: string): Promise<boolean> => {
+// The file is read again at the moment of the write, so a stamp, comment or edit that landed meanwhile is patched around.
+const write = async (): Promise<boolean> => {
+  const got = await read();
+  const view = editor.value;
+  const codec = view && codecOf(view);
+  if (!got || !("text" in got) || !view || !codec || !opened) return fail("The save never reached the sidecar");
+  const saved = EditorSource.write({ codec, doc: view.state.doc.children, fresh: got.text, opened });
+  if (!saved) return fail("The file changed on disk where you were editing");
+  if (saved.reload && saved.opened) reload(view, saved.opened);
+  opened = saved.disk;
+  if (saved.text === got.text) return true;
+  const reply = await $fetch<FileSave>(`${base.value}/source`, {
+    body: { base: got.hash, text: saved.text },
+    method: "PUT",
+  }).catch(() => undefined);
+  if (reply?.saved) return landed(saved.opened);
+  isDirty.value = true;
+  if (!reply) return fail("The save never reached the sidecar");
+  void autosave();
+  return false;
+};
+
+const writeAfter = async (previous: Promise<boolean>): Promise<boolean> => {
   await previous;
-  return write(body);
+  return write();
 };
 
 const save = (): Promise<boolean> => {
   if (!editor.value || !isDirty.value) return saving;
   isDirty.value = false;
-  saving = writeAfter(saving, editor.value.getMarkdown());
+  saving = writeAfter(saving);
   return saving;
 };
 
@@ -107,15 +129,17 @@ const pick = (event: Event): void => {
 };
 
 onMounted(async () => {
-  const got = await $fetch<FileContent>(`${base.value}/source`).catch(() => undefined);
-  if (!got || !("text" in got)) {
+  const got = await read();
+  const view = editor.value;
+  const codec = view && codecOf(view);
+  opened = got && "text" in got && codec ? EditorSource.open(got.text, codec) : undefined;
+  if (!view || !opened) {
     unread.value = "The description could not be read.";
     return;
   }
-  disk.value = { hash: got.hash, text: got.text };
-  editor.value?.commands.setContent(TicketSource.split(got.text).body, { contentType: "markdown", emitUpdate: false });
-  editor.value?.setEditable(true);
-  editor.value?.commands.focus();
+  view.commands.setContent(EditorSource.doc(opened), { emitUpdate: false });
+  view.setEditable(true);
+  view.commands.focus();
 });
 
 onBeforeUnmount(() => void save());

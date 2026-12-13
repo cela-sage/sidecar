@@ -1,6 +1,7 @@
 import {
   Mark,
   Node,
+  getSchema,
   mergeAttributes,
   type AnyExtension,
   type JSONContent,
@@ -12,6 +13,7 @@ import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+import { SourceBlock, type EditorSource } from "../editor/index.ts";
 
 export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
 export type BlockTone = (typeof BlockTone)[number];
@@ -115,7 +117,7 @@ const columnsOf = (count: number): JSONContent => ({
   content: Array.from({ length: count }, () => ({ type: "column", content: [{ type: "paragraph" }] })),
 });
 
-const OWN: AnyExtension[] = [Image, ToneMark, Column, Columns, Markdown];
+const OWN: AnyExtension[] = [Image, ToneMark, Column, Columns, SourceBlock, Markdown];
 
 const extensions = (fence: AnyExtension = CodeBlock): AnyExtension[] => [
   StarterKit.configure({ codeBlock: false }),
@@ -123,28 +125,9 @@ const extensions = (fence: AnyExtension = CodeBlock): AnyExtension[] => [
   ...OWN,
 ];
 
-let held: MarkdownManager | undefined;
+let held: EditorSource.Codec | undefined;
 
-const manager = (): MarkdownManager => (held ??= new MarkdownManager({ extensions: extensions() }));
+const codec = (): EditorSource.Codec =>
+  (held ??= { markdown: new MarkdownManager({ extensions: extensions() }), schema: getSchema(extensions()) });
 
-const normal = (markdown: string): string =>
-  markdown
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((line) => line.replace(/[ \t]+$/, "").replace(/^(\s*)[*+] /, "$1- "))
-    .join("\n")
-    .replace(/(^|[^\w\\])__(?=\S)([^_\n]+?)__(?!\w)/gm, "$1**$2**")
-    .replace(/(^|[^\w\\])_(?=\S)([^_\n]+?)_(?!\w)/gm, "$1*$2*")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-// Blocks write a description back as Markdown, so one that would come back changed stays with the source editor.
-const isFaithful = (markdown: string): boolean => {
-  try {
-    return normal(manager().serialize(manager().parse(markdown))) === normal(markdown);
-  } catch {
-    return false;
-  }
-};
-
-export const TicketBlocks = { columnsOf, extensions, isFaithful };
+export const TicketBlocks = { codec, columnsOf, extensions };
