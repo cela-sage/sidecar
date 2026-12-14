@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Editor } from "@tiptap/core";
@@ -72,17 +72,48 @@ const outside = ({ after, before }: { after: string; before: string }, { from, t
   return now.tail === was.tail ? undefined : "the rv:seed block changed";
 };
 
-// The edit lands in the editor as a transaction, so its plugins act on it as they do on typing.
-const oneWord = (opened: EditorSource.Opened, { index, reword }: Edit): string | undefined => {
+interface Landing {
+  at: number;
+  block: ProseNode;
+  made: ProseNode;
+}
+
+type Land = (landing: Landing) => void;
+
+const replaced: Land = ({ at, block, made }) => {
+  editor.view.dispatch(editor.state.tr.replaceWith(at, at + block.nodeSize, made));
+};
+
+// One key per transaction, as a person types, since autolink acts on the space typed after a word.
+const typed: Land = ({ at, block, made }) => {
+  let end = at + block.nodeSize - 1;
+  for (const key of made.textContent.slice(block.textContent.length)) {
+    editor.view.dispatch(editor.state.tr.insertText(key, end));
+    end++;
+  }
+};
+
+const lands: Record<Edit["where"], Land> = {
+  body: replaced,
+  end: typed,
+  kind: replaced,
+  placeholder: replaced,
+  title: replaced,
+};
+
+// The edit lands in the editor as transactions, so its plugins act on it as they do on typing, and must leave it as made.
+const oneWord = (opened: EditorSource.Opened, { index, reword, where }: Edit): string | undefined => {
   const block = opened.blocks[index];
   const json = block && reword(block.node.toJSON());
   if (!block || !json) return undefined;
+  const made = schema.nodeFromJSON(json);
   shown(opened);
-  const at = startOf(index);
-  editor.view.dispatch(editor.state.tr.replaceWith(at, at + block.node.nodeSize, schema.nodeFromJSON(json)));
+  lands[where]({ at: startOf(index), block: block.node, made });
   const doc = editor.state.doc.children;
   const edited = doc[index];
   if (!edited) return `${Edits.kindOf(block.node)} block ${index}: the edit left no block in its place`;
+  if (!edited.eq(made))
+    return `${Edits.kindOf(block.node)} block ${index}: the editor changed the edit, to ${JSON.stringify(edited.toJSON())}`;
   const saved = EditorSource.write({ codec, doc, fresh: opened.text, opened });
   if (!saved)
     return `${Edits.kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
@@ -167,15 +198,24 @@ const examples = InkRegistry.names.flatMap((name) => {
   return entry?.example && entry.where.includes("documents") ? [`The ${name} entry reads:\n\n${entry.example}`] : [];
 });
 
-const folder = process.argv[2] ?? Sidecar.artifacts();
 const copy = mkdtempSync(join(tmpdir(), "document-save-"));
-const files = readdirSync(folder)
-  .filter((name) => name.endsWith(".md"))
-  .map((file) => ({ file, path: join(copy, file) }));
-for (const { file, path } of files) cpSync(join(folder, file), path);
+const copied = (folder: string, under: string): { file: string; path: string }[] =>
+  readdirSync(folder)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => {
+      const file = join(under, name);
+      cpSync(join(folder, name), join(copy, file));
+      return { file, path: join(copy, file) };
+    });
+
+const files = copied(process.argv[2] ?? Sidecar.artifacts(), "");
+mkdirSync(join(copy, "fixtures"));
+const fixtures = copied(join(import.meta.dirname, "../fixtures"), "fixtures");
 // A slug never holds a space, so no document in the folder can take this name.
-files.push({ file: EXAMPLES, path: join(copy, `${EXAMPLES}.md`) });
+const pinned = [...fixtures, { file: EXAMPLES, path: join(copy, `${EXAMPLES}.md`) }];
 writeFileSync(join(copy, `${EXAMPLES}.md`), `${examples.join("\n\n")}\n`);
+files.push(...pinned);
+const isPinned = (file: string): boolean => pinned.some((one) => one.file === file);
 
 const whole: Miss[] = [];
 const unsaved: Miss[] = [];
@@ -199,7 +239,7 @@ for (const { file, path } of files) {
   for (const [index, { node }] of opened.blocks.entries()) {
     const kind = String(node.attrs.kind);
     if (node.type.name !== SourceBlock.name) continue;
-    if (file !== EXAMPLES) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    if (!isPinned(file)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
     else unread.push({ file, why: `block ${index} opens as source:${kind}, ${node.textContent.split("\n")[0]}` });
   }
   const fired = shown(opened);
@@ -237,20 +277,23 @@ const sources = [...kinds].toSorted(([, a], [, b]) => b - a);
 let total = 0;
 for (const [, count] of sources) total += count;
 
-console.log(`Checked ${files.length - 1} documents and one of ${examples.length} registry examples, copied to ${copy}`);
+console.log(
+  `Checked ${files.length - pinned.length} documents, ${fixtures.length} fixtures and one of ${examples.length} registry examples, copied to ${copy}`,
+);
 console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
 console.log(
   `Pass 1, open in the editor, save and undo with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`,
 );
 console.log(
-  `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block, ${wheres.get("kind") ?? 0} one per kind, ${wheres.get("body") ?? 0} in a toggle's body, ${wheres.get("title") ?? 0} in its title and ${wheres.get("placeholder") ?? 0} beside a placeholder${list(touched)}`,
+  `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block, ${wheres.get("kind") ?? 0} one per kind, ${wheres.get("body") ?? 0} in a toggle's body, ${wheres.get("title") ?? 0} in its title and ${wheres.get("placeholder") ?? 0} beside a placeholder and ${wheres.get("end") ?? 0} typed after a heading${list(touched)}`,
 );
 console.log(`Pass 3, the file changed on disk meanwhile: ${raced - merged.length} of ${raced} merged${list(merged)}`);
 console.log(
   `Pass 4, one block moved two places down: ${shifted - dragged.length} of ${shifted} read back in the new order with its bytes${list(dragged)}`,
 );
+const missed = (file: string): number => unread.filter((miss) => miss.file === file).length;
 console.log(
-  `Registry examples: ${examples.length - unread.length} of ${examples.length} open as a node of their own${list(unread)}`,
+  `Registry examples: ${examples.length - missed(EXAMPLES)} of ${examples.length} open as a node of their own, and fixtures: ${fixtures.filter(({ file }) => !missed(file)).length} of ${fixtures.length} with every block a node${list(unread)}`,
 );
 console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
 process.exitCode =

@@ -6,7 +6,7 @@ const WORD = /\b[A-Za-z]{4,}\b/;
 
 type Reword = (json: JSONContent) => JSONContent | undefined;
 
-type Where = "body" | "kind" | "placeholder" | "title";
+type Where = "body" | "end" | "kind" | "placeholder" | "title";
 
 interface Edit {
   index: number;
@@ -45,6 +45,14 @@ const retitled: Reword = (json) =>
     ? { ...json, attrs: { ...json.attrs, title: `${String(json.attrs?.title ?? "")} changed` } }
     : undefined;
 
+// A word typed after a heading's last one, since autolink reads the word before a typed space as a link.
+const ended: Reword = (json) => {
+  const last = json.content?.at(-1);
+  return json.type === "heading" && last?.type === "text" && !last.marks?.length && /\S$/.test(last.text ?? "")
+    ? { ...json, content: json.content?.with(-1, { ...last, text: `${last.text ?? ""} changed` }) }
+    : undefined;
+};
+
 const isLiteral = (json: JSONContent | undefined): boolean => !!json?.marks?.some(({ type }) => type === "literal");
 
 // The word edited sits in the text right before or after a placeholder, which is where an escape would leak in.
@@ -74,9 +82,11 @@ const samples = (opened: EditorSource.Opened): number[] => {
   return [...seen.values()];
 };
 
-// Each kind is edited once, and every toggle's body and title and every placeholder's neighbour once more.
+// One edit per kind, one in each toggle's body and title and beside each placeholder, and one typed after a heading.
 const editsOf = (opened: EditorSource.Opened): Edit[] => {
   const edits: Edit[] = samples(opened).map((index) => ({ index, reword: reworded, where: "kind" }));
+  const heading = opened.blocks.findIndex(({ node }) => ended(node.toJSON()));
+  if (heading >= 0) edits.push({ index: heading, reword: ended, where: "end" });
   for (const [index, { node }] of opened.blocks.entries()) {
     const json = node.toJSON();
     if (node.type.name === "toggle")

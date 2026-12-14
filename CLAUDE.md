@@ -28,7 +28,7 @@ Nothing in the tree names a client, a ticket, a person or a private path, becaus
 
 ## Tests · fires: on every change, before writing a test
 
-The sidecar has no tests and no test runner, so never add a test file, a fixture or a runner, even where a style or mode asks for tests. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
+The sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
 
 ## Lint · fires: before every push, and on every domain pass
 
