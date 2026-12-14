@@ -27,7 +27,6 @@ const chrome = useChrome();
 const artifact = $artifact();
 const root = useTemplateRef<HTMLElement>("root");
 
-let offered: CommentOffer | undefined;
 let raf = 0;
 
 const owner = (): CommentOwner => ({ canAsk, file, slug });
@@ -84,22 +83,16 @@ const hitOf = ({ el, key, label, text }: Piece): FrameHit => {
   };
 };
 
-const withdraw = (): void => {
-  chrome.comment.withdraw(offered);
-  offered = undefined;
-};
-
-const offer = (view: Editor): void => {
+const offerOf = (view: Editor): CommentOffer | undefined => {
   const { selection } = view.state;
   const piece = selection.empty ? undefined : pieceAt(view, selection.from);
-  if (!piece) return withdraw();
+  if (!piece) return undefined;
   const quote =
     selection instanceof NodeSelection
       ? selection.node.textContent || selection.node.type.name
       : view.state.doc.textBetween(selection.from, selection.to, " ");
   const { bottom, left, right, top } = view.view.coordsAtPos(selection.to);
-  offered = { end: { bottom, left, right, top }, spot: spotOf({ hit: hitOf(piece), owner: owner(), quote }) };
-  chrome.comment.offer(offered);
+  return { end: { bottom, left, right, top }, spot: spotOf({ hit: hitOf(piece), owner: owner(), quote }) };
 };
 
 // ⌘⇧K notes the selection, or the block the caret is in, so a drawing or a card a selection cannot reach takes a note too.
@@ -123,7 +116,6 @@ const measure = (): void => {
   const view = editor.value;
   if (!view) return;
   emit("marks", piecesOf(view).map(hitOf));
-  if (offered) offer(view);
 };
 
 const schedule = (): void => {
@@ -132,13 +124,8 @@ const schedule = (): void => {
 
 watch(editor, (view, _, onCleanup) => {
   if (!view) return;
-  const onSelection = (): void => offer(view);
   view.on("transaction", schedule);
-  view.on("selectionUpdate", onSelection);
-  onCleanup(() => {
-    view.off("transaction", schedule);
-    view.off("selectionUpdate", onSelection);
-  });
+  onCleanup(() => view.off("transaction", schedule));
 });
 
 useResizeObserver(root, schedule);
@@ -147,10 +134,13 @@ useEventListener(window, "pointermove", () => {
   artifact.isTyping = false;
 });
 
+// The toolbar's Comment and ⌘⇧K offer the selection and take it in the same step, so both open one note box and no chip shows.
 const noteHere = (): void => {
-  if (chrome.comment.openOffer()) return;
   const view = editor.value;
-  const piece = view && pieceAt(view, view.state.selection.from);
+  const at = view && offerOf(view);
+  if (at) chrome.comment.offer(at);
+  if (chrome.comment.openOffer() || !view) return;
+  const piece = pieceAt(view, view.state.selection.from);
   if (!piece) return;
   const hit = hitOf(piece);
   chrome.comment.select(hit);
@@ -163,7 +153,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (raf) cancelAnimationFrame(raf);
-  withdraw();
   artifact.isTyping = false;
   if (artifact.note === noteHere) artifact.note = undefined;
 });
@@ -185,6 +174,8 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   <div ref="root" class="document" data-region="artifact-page">
     <p v-if="unread" class="state">{{ unread }}</p>
     <EditorContent v-else class="page" :editor="editor" />
+    <EditorSlash v-if="editor && !unread" :editor="editor" />
+    <EditorToolbar v-if="editor && !unread" :editor="editor" @comment="noteHere" />
   </div>
 </template>
 

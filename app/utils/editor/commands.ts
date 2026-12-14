@@ -20,12 +20,6 @@ export interface EditorMarking {
   href?: string;
 }
 
-export interface EditorQuote {
-  from: number;
-  quote: string;
-  to: number;
-}
-
 interface Maker {
   is: (node: ProseNode) => boolean;
   tags?: readonly string[];
@@ -172,9 +166,4 @@ const marks = (editor: Editor): Record<EditorMark, boolean> => ({
 
 const hrefOf = (editor: Editor): string => String(editor.getAttributes("link").href ?? "");
 
-const quoteOf = (editor: Editor): EditorQuote => {
-  const { from, to } = editor.state.selection;
-  return { from, quote: editor.state.doc.textBetween(from, to, "\n"), to };
-};
-
-export const EditorCommand = { canTurn, hrefOf, insert, isHeld, kindOf, mark, marks, quoteOf, tagsOf, turn, turnedOf };
+export const EditorCommand = { canTurn, hrefOf, insert, isHeld, kindOf, mark, marks, tagsOf, turn, turnedOf };

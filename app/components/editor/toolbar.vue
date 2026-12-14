@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { Icon, TextField, Tooltip } from "@cela/design";
 import { isTextSelection, type Editor } from "@tiptap/core";
-import type { EditorState } from "@tiptap/pm/state";
+import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/vue-3/menus";
 import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import { EditorCommand, EditorMenu, type EditorKind, type EditorMark, type EditorQuote } from "~/utils/editor";
+import { EditorCommand, EditorMenu, type EditorKind, type EditorMark } from "~/utils/editor";
 
-const { editor, onComment } = defineProps<{ editor: Editor; onComment?: (quote: EditorQuote) => void }>();
+const { editor, onComment } = defineProps<{ editor: Editor; onComment?: () => void }>();
 
 interface Button {
   icon?: "code" | "link";
@@ -30,7 +30,7 @@ const TURNS = EditorMenu.turns();
 const isShown = ref(false);
 const isTurning = ref(false);
 const isLinking = ref(false);
-const isCode = ref(false);
+const canFormat = ref(false);
 const href = ref("");
 const bar = useTemplateRef<HTMLElement>("bar");
 const turnMenu = useTemplateRef<{ place: () => void }>("turnMenu");
@@ -62,7 +62,8 @@ const OPTIONS = {
 const sync = (): void => {
   kind.value = EditorCommand.kindOf(editor);
   marks.value = EditorCommand.marks(editor);
-  isCode.value = !!editor.state.selection.$from.parent.type.spec.code;
+  const { selection } = editor.state;
+  canFormat.value = isTextSelection(selection) && !selection.$from.parent.type.spec.code;
 };
 
 const fold = (): void => {
@@ -73,9 +74,11 @@ const press = (): void => {
   isPressing = true;
 };
 
-const isSelected = (state: EditorState): boolean => {
-  const { empty, from, to } = state.selection;
-  return editor.isEditable && !empty && isTextSelection(state.selection) && !!state.doc.textBetween(from, to).length;
+// A selected card or drawing has nothing to format, so the bar shows there only where Comment can reach it.
+const isSelected = ({ doc, selection }: EditorState): boolean => {
+  if (!editor.isEditable || selection.empty) return false;
+  if (selection instanceof NodeSelection) return !!onComment;
+  return isTextSelection(selection) && !!doc.textBetween(selection.from, selection.to).length;
 };
 
 const shows = ({ element, state }: { element: HTMLElement; state: EditorState }): boolean =>
@@ -109,7 +112,7 @@ const link = (): void => {
 };
 
 const comment = (): void => {
-  onComment?.(EditorCommand.quoteOf(editor));
+  onComment?.();
   tell("hide");
 };
 
@@ -150,7 +153,7 @@ onBeforeUnmount(() => {
       <TextField v-model="href" autofocus class="field" placeholder="Paste a link, or leave it empty to remove it" />
     </form>
     <div v-else ref="bar" aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
-      <template v-if="!isCode">
+      <template v-if="canFormat">
         <button
           v-if="current"
           :aria-expanded="isTurning"
@@ -179,7 +182,7 @@ onBeforeUnmount(() => {
         </Tooltip>
       </template>
       <template v-if="onComment">
-        <span v-if="!isCode" class="sep" />
+        <span v-if="canFormat" class="sep" />
         <button class="word" type="button" @click="comment" @mousedown.prevent>
           <Icon name="message" :size="14" />Comment
         </button>
