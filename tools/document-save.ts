@@ -39,12 +39,13 @@ interface Edit {
   where: Where;
 }
 
-// A line opening on a colon is a component's ::name or its closing fence, and a word there would rename the block.
+// A word in a component's ::name would rename the block, so on a line opening on a colon only a word after the name counts.
 const wordIn = (text: string): { at: number; word: string } | undefined => {
   let at = 0;
   for (const line of text.split("\n")) {
-    const found = line.startsWith(":") ? undefined : WORD.exec(line);
-    if (found) return { at: at + found.index, word: found[0] };
+    const name = /^:+[a-z][\w-]*|^:.*/.exec(line)?.[0] ?? "";
+    const found = WORD.exec(line.slice(name.length));
+    if (found) return { at: at + name.length + found.index, word: found[0] };
     at += line.length + 1;
   }
   return undefined;
@@ -87,8 +88,8 @@ const beside: Reword = (json) => {
   return undefined;
 };
 
-const kindOf = (node: ProseNode): string =>
-  node.type.name === SourceBlock.name ? `source:${String(node.attrs.kind)}` : node.type.name;
+const kindOf = ({ attrs, type }: ProseNode): string =>
+  type.name === SourceBlock.name ? `source:${String(attrs.kind)}` : [type.name, attrs.kind].filter(Boolean).join(":");
 
 const samples = (opened: EditorSource.Opened): number[] => {
   const seen = new Map<string, number>();
