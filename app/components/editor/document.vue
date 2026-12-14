@@ -173,15 +173,18 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 <template>
   <div ref="root" class="document" data-region="artifact-page">
     <p v-if="unread" class="state">{{ unread }}</p>
-    <EditorContent v-else class="page" :editor="editor" />
-    <EditorSlash v-if="editor && !unread" :editor="editor" />
-    <EditorToolbar v-if="editor && !unread" :editor="editor" @comment="noteHere" />
+    <template v-else>
+      <EditorContent class="page" :editor="editor" />
+      <EditorHandles v-if="editor" :editor="editor" />
+      <EditorSlash v-if="editor" :editor="editor" />
+      <EditorToolbar v-if="editor" :editor="editor" @comment="noteHere" />
+    </template>
   </div>
 </template>
 
 <style scoped>
 .document {
-  @apply mx-auto flex w-full max-w-(--page-w) flex-col px-16 py-8;
+  @apply relative mx-auto flex w-full max-w-(--page-w) flex-col px-16 py-8;
 }
 
 .state {
