@@ -15,8 +15,10 @@ const { edit, hide, isShown } = useSourceView(props);
 const language = computed(() => String(props.node.attrs.language ?? ""));
 const text = computed(() => props.node.textContent);
 const visual = computed(() => (VisualFrame.isKind(language.value) ? language.value : undefined));
-const isDrawn = computed(() => language.value === "mermaid" || !!visual.value);
-const name = computed(() => InkRegistry.of(language.value)?.slash?.label ?? language.value);
+const word = computed(() => language.value.split(/\s/, 1)[0] ?? "");
+const diffFile = computed(() => (word.value === "diff" ? /(?:^|\s)file=(\S+)/.exec(language.value)?.[1] : undefined));
+const isDrawn = computed(() => language.value === "mermaid" || !!visual.value || !!diffFile.value);
+const name = computed(() => InkRegistry.of(word.value)?.slash?.label ?? word.value);
 const isOpen = computed(() => !isDrawn.value || isShown.value || !text.value.trim());
 
 const draw = useDebounceFn(async (source: string) => {
@@ -48,9 +50,10 @@ watch(
       @show="isShown = true"
     />
     <pre v-show="isOpen" class="source" spellcheck="false"><NodeViewContent as="code" /></pre>
-    <div v-if="diagram || visual" class="drawn" contenteditable="false" @click="edit">
+    <div v-if="diagram || visual || diffFile" class="drawn" contenteditable="false" data-drawing @click="edit">
       <ProseDiagram v-if="diagram" :can-preview="false" :diagram="diagram" />
       <ProseVisual v-else-if="visual" :kind="visual" :text="text" />
+      <MarkdownCardDiff v-else-if="diffFile" :file="diffFile" :text="text" />
     </div>
   </NodeViewWrapper>
 </template>
