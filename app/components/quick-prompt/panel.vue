@@ -11,6 +11,7 @@ interface Segment {
 }
 
 const quick = $quickPrompt();
+const door = $door();
 const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
@@ -171,7 +172,7 @@ onMounted(() => box.value?.focus());
             <StatePill state="error" />
             <span class="why" role="alert">{{ quick.failure }}</span>
           </template>
-          <span v-else class="to">To Chief of Staff, in your room</span>
+          <span v-else class="to">To {{ door.chief }}, in your room</span>
           <span class="line"><kbd class="ink-kbd">⇧↵</kbd>New line</span>
           <Button
             :disabled="!quick.text.trim() || quick.isSending"

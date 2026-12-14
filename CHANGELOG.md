@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.256.1
+
+### Changed
+
+- **The quick prompt names whose Chief of Staff it reaches.** Its bottom bar reads "To Cela's Chief of Staff, in your room" with the project in the title bar, and it sends through the door, so ⌘K reaches that project's Chief of Staff.
+
 ## 0.256.0
 
 ### Changed
