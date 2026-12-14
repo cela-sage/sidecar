@@ -8,7 +8,9 @@ import { PressPlaces } from "./places.ts";
 import { PressRoutes } from "./route.ts";
 import type { PressContext } from "./settle.ts";
 import { Replies } from "./source.ts";
+import { PressStore } from "./store.ts";
 import { PressTickets } from "./ticket.ts";
+import { PressVersions } from "./versions.ts";
 
 type Kind = PressCard["kind"];
 type ContextOf<K extends Kind> = PressContext<Extract<PressCard, { kind: K }>>;
@@ -39,6 +41,9 @@ const act = async (ask: PressRequest): Promise<PressRecord> => {
   const node = PressCards.cardsOf(nodes)[at];
   if (node?.[0] !== asked)
     throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);
+  const versions = await PressVersions.of(conversation);
+  if (versions[PressStore.keyOf({ turn, card: at })]?.replaced)
+    throw new Refusal("a later card with the same id replaced this one, so nothing was done", 2);
   const card = PressCards.cardOf(node);
   if (!card) throw new Refusal("that card does not parse in the reply, so nothing was done", 2);
   const name = nameOf(author);

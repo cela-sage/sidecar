@@ -7,6 +7,8 @@ type TicketAct = (typeof TICKET_ACTS)[number];
 
 const Word = z.string().trim().min(1);
 
+const Id = z.string().regex(/^[a-z0-9]{4,8}$/);
+
 const ActionFields = {
   in: Word.optional(),
   ticket: Word.optional(),
@@ -15,11 +17,16 @@ const ActionFields = {
 };
 
 export const PressProps = {
-  ask: z.strictObject({ action: Word, risk: Word.optional(), danger: z.literal(true).optional() }),
-  question: z.strictObject({}),
-  routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional() }),
+  ask: z.strictObject({
+    action: Word,
+    risk: Word.optional(),
+    danger: z.literal(true).optional(),
+    id: Id.optional(),
+  }),
+  question: z.strictObject({ id: Id.optional() }),
+  routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional(), id: Id.optional() }),
   route: z.strictObject({ ticket: Word, to: Word.optional() }),
-  ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), ...ActionFields }),
+  ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), id: Id.optional(), ...ActionFields }),
   action: z.strictObject({ action: z.enum(TICKET_ACTS), ...ActionFields }),
 };
 
@@ -199,7 +206,7 @@ const ticketAction = (node: ElementNode): PressActionCard | undefined => {
     const one = props.action ? actionOf({ ...props, action: props.action }, rest) : undefined;
     return one ? { kind: "ticket-action", actions: [one], isRows: false } : undefined;
   }
-  if (rest.length || Object.keys(props).length) return undefined;
+  if (rest.length || Object.keys(props).some((key) => key !== "id")) return undefined;
   const actions = rows.map((row) => {
     const parsed = PressProps.action.safeParse(row[1]).data;
     return parsed && actionOf(parsed, childrenOf(row));
@@ -214,6 +221,8 @@ const CARDS: Record<AskName, (node: ElementNode) => PressCard | undefined> = {
   "route-ask": route,
   "ticket-action": ticketAction,
 };
+
+const idOf = ([, attrs]: ElementNode): string | undefined => Id.safeParse(attrs.id).data;
 
 const cardOf = (node: ElementNode): PressCard | undefined => {
   const [tag] = node;
@@ -250,4 +259,4 @@ const withCardsFrom = (nodes: Node[], { next, isQuoted }: CardWalk): Node[] =>
 
 const withCards = (nodes: Node[]): Node[] => withCardsFrom(nodes, { next: { n: 0 }, isQuoted: false });
 
-export const PressCards = { cardOf, cardsOf, isElement, isNamed, linesOf, withCards };
+export const PressCards = { cardOf, cardsOf, idOf, isElement, isNamed, linesOf, withCards };

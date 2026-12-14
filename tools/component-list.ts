@@ -5,8 +5,8 @@ const RULE = new URL("../rules/sidecar.md", import.meta.url);
 const OPENS = "Records and status are comark components";
 const CLOSES = "anything else draws as written.";
 
-const propsOf = ({ flags = {}, props }: InkShape): string => {
-  const keys = Object.entries(props.shape);
+const propsOf = ({ acts, flags = {}, props }: InkShape): string => {
+  const keys = Object.entries(props.shape).filter(([key]) => !acts || key !== "id");
   const required = keys.flatMap(([key, schema]) => (schema.isOptional() ? [] : [flags[key]?.[0] ?? key]));
   const bare = Object.values(flags).flatMap(([first]) => (first ? [first] : []));
   const words = [...new Set([...bare, ...required])];
@@ -26,10 +26,14 @@ const signatureOf = (name: string, entry: InkShape): string => {
 const listed = InkRegistry.names.flatMap((name) => {
   const entry: InkShape = InkRegistry.entries[name];
   const written = InkRegistry.isWritten(entry) || entry.ink === "DiffBlock";
-  return written && !entry.parent && entry.slash ? [signatureOf(name, entry)] : [];
+  return written && !entry.parent && entry.slash ? [{ signature: signatureOf(name, entry), acts: entry.acts }] : [];
 });
 
-const sentence = `${OPENS}, props as \`key="value"\` or a bare flag, a block closing on \`::\`: ${listed.join(", ")}, and ${CLOSES}`;
+const drawn = listed.flatMap((one) => (one.acts ? [] : [one.signature]));
+const asks = listed.flatMap((one) => (one.acts ? [one.signature] : []));
+const ids =
+  "each taking a new random `id` of 4 to 8 lowercase letters and digits, repeated on the card that corrects it";
+const sentence = `${OPENS}, props as \`key="value"\` or a bare flag, a block closing on \`::\`: ${drawn.join(", ")}, the asks ${asks.join(", ")}, ${ids}, and ${CLOSES}`;
 
 const rule = readFileSync(RULE, "utf8");
 const from = rule.indexOf(OPENS);

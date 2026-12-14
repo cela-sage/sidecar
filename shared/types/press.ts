@@ -33,3 +33,13 @@ export interface PressRecord {
 }
 
 export type PressRecords = Record<string, PressRecord>;
+
+export interface PressVersion {
+  replaced?: string;
+  earlier?: string;
+}
+
+export interface PressBook {
+  records: PressRecords;
+  versions: Record<string, PressVersion>;
+}

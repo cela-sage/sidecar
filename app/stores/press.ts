@@ -1,4 +1,4 @@
-import type { PressRequest, PressRecord, PressRecords } from "~~/shared/types/press";
+import type { PressBook, PressRequest, PressRecord, PressVersion } from "~~/shared/types/press";
 
 export interface PressSpotOf {
   conversation: string;
@@ -9,12 +9,12 @@ export interface PressSpotOf {
 export const $press = defineStore(() => {
   const events = useEvents();
   const chrome = useChrome();
-  const records = shallowRef<Partial<Record<string, PressRecords>>>({});
+  const books = shallowRef<Partial<Record<string, PressBook>>>({});
   const asked = new Set<string>();
 
   const read = async (conversation: string): Promise<void> => {
-    const got = await $fetch<PressRecords>("/api/presses", { query: { conversation } }).catch(() => undefined);
-    if (got) records.value = { ...records.value, [conversation]: got };
+    const got = await $fetch<PressBook>("/api/presses", { query: { conversation } }).catch(() => undefined);
+    if (got) books.value = { ...books.value, [conversation]: got };
   };
 
   const load = (conversation: string): void => {
@@ -23,8 +23,11 @@ export const $press = defineStore(() => {
     void read(conversation);
   };
 
-  const of = ({ conversation, turn, card }: PressSpotOf): PressRecord =>
-    records.value[conversation]?.[`${turn}:${card}`] ?? { rows: {} };
+  const keyOf = ({ turn, card }: PressSpotOf): string => `${turn}:${card}`;
+
+  const of = (spot: PressSpotOf): PressRecord => books.value[spot.conversation]?.records[keyOf(spot)] ?? { rows: {} };
+
+  const versionOf = (spot: PressSpotOf): PressVersion => books.value[spot.conversation]?.versions[keyOf(spot)] ?? {};
 
   const press = async (ask: PressRequest): Promise<void> => {
     const got = await $fetch<PressRecord>("/api/presses", { method: "POST", body: ask }).catch((error: unknown) => {
@@ -32,8 +35,9 @@ export const $press = defineStore(() => {
       return undefined;
     });
     if (!got) return;
-    const held = records.value[ask.conversation] ?? {};
-    records.value = { ...records.value, [ask.conversation]: { ...held, [`${ask.turn}:${ask.card}`]: got } };
+    const held = books.value[ask.conversation] ?? { records: {}, versions: {} };
+    const records = { ...held.records, [keyOf(ask)]: got };
+    books.value = { ...books.value, [ask.conversation]: { ...held, records } };
   };
 
   events.on("press.changed", ({ data }: { data: { key: string } }) => {
@@ -43,5 +47,5 @@ export const $press = defineStore(() => {
     for (const key of asked) void read(key);
   });
 
-  return { load, of, press };
+  return { load, of, press, versionOf };
 });
