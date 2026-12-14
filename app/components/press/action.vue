@@ -17,7 +17,7 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
+const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
@@ -135,27 +135,31 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     action="Do the other"
     :agent="face"
     class="press"
+    :earlier="earlier"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} proposes` })"
     :rows="rows"
     runs="each action as its row says"
     :sent="outcome?.line"
-    :state="outcome?.state === 'declined' ? 'sent' : 'asked'"
+    :state="shownOf(outcome)"
     :title="`Take these ${rows.length} actions?`"
     :when="whenOf(outcome)"
     @action="send({ act: 'go', isAll: true })"
     @dismiss="send({ act: 'no' })"
     @row="send({ act: 'go', row: Number($event) })"
   />
-  <div v-else-if="single?.act === 'decide' && !PressWorlds.sentOf(outcome)" class="press decide">
+  <div v-else-if="single?.act === 'decide' && shownOf(outcome) !== 'sent'" class="press decide">
     <QuestionCard
       :agent="face"
+      :earlier="earlier"
       :kicker="words?.kicker"
       other=""
       :options="options"
       :question="words?.title ?? ''"
+      :state="isReplaced ? 'replaced' : 'asked'"
+      :when="isReplaced ? whenOf(outcome) : undefined"
       @pick="decide"
     />
-    <p v-if="outcome?.state === 'failed'" class="field-error">{{ outcome.line }}</p>
+    <p v-if="shownOf(outcome) === 'failed'" class="field-error">{{ outcome?.line }}</p>
   </div>
   <AskCard
     v-else-if="single && words"
@@ -163,12 +167,13 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     :agent="face"
     class="press"
     :dismiss="words.no ?? 'Not now'"
+    :earlier="earlier"
     :error="PressWorlds.failedOf(outcome, 'Not done.')"
     :kicker="words.kicker"
     :open="outcome?.ticket ? 'Open' : undefined"
     :runs="words.runs"
     :sent="outcome?.line"
-    :state="PressWorlds.stateOf(outcome)"
+    :state="shownOf(outcome)"
     :title="words.title"
     :when="whenOf(outcome)"
     @action="go"

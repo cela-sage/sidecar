@@ -7,6 +7,8 @@ import type { PressWorld } from "~/utils/press";
 
 export type PressSend = Omit<PressRequest, "conversation" | "turn" | "card" | "name">;
 
+export type PressShown = "asked" | "failed" | "sent" | "replaced";
+
 export interface PressCardState {
   canAct: ComputedRef<boolean>;
   record: ComputedRef<PressRecord>;
@@ -15,11 +17,16 @@ export interface PressCardState {
   name: ComputedRef<string>;
   world: ComputedRef<PressWorld>;
   isBusy: Ref<boolean>;
+  isReplaced: ComputedRef<boolean>;
+  earlier: ComputedRef<string | undefined>;
   send: (more: PressSend) => Promise<void>;
+  shownOf: (outcome?: PressOutcome) => PressShown;
   whenOf: (outcome?: PressOutcome) => string | undefined;
 }
 
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+const clockOf = (at?: string): string | undefined => (at ? CLOCK.format(new Date(at)) : undefined);
 
 // A card acts only inside a conversation's own reply, which is the only place Prose provides a reply to inject.
 export const usePressCard = (stamp?: PressStamp): PressCardState => {
@@ -33,11 +40,18 @@ export const usePressCard = (stamp?: PressStamp): PressCardState => {
   if (reply) press.load(reply.conversation);
   const author = computed(() => sc.sessions.value.find((one) => one.key === reply?.conversation));
   const world = computed<PressWorld>(() => ({ catalogue: sc.catalogue.value, sessions: sc.sessions.value }));
+  const version = computed(() => (spot.value ? press.versionOf(spot.value) : {}));
+  const isReplaced = computed(() => !!version.value.replaced);
   const send = async (more: PressSend): Promise<void> => {
     if (!spot.value || !stamp || isBusy.value) return;
     isBusy.value = true;
     await press.press({ ...spot.value, name: stamp.name, ...more });
     isBusy.value = false;
+  };
+  const shownOf = (outcome?: PressOutcome): PressShown => {
+    if (outcome && outcome.state !== "failed") return "sent";
+    if (isReplaced.value) return "replaced";
+    return outcome ? "failed" : "asked";
   };
   return {
     canAct: computed(() => !!spot.value),
@@ -47,7 +61,10 @@ export const usePressCard = (stamp?: PressStamp): PressCardState => {
     name: computed(() => (author.value ? PressWorlds.nameOf(author.value) : "An agent")),
     world,
     isBusy,
+    isReplaced,
+    earlier: computed(() => clockOf(version.value.earlier)),
     send,
-    whenOf: (outcome) => (outcome ? CLOCK.format(new Date(outcome.at)) : undefined),
+    shownOf,
+    whenOf: (outcome) => clockOf(shownOf(outcome) === "replaced" ? version.value.replaced : outcome?.at),
   };
 };

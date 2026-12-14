@@ -181,11 +181,6 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
 const failedOf = (outcome: PressOutcome | undefined, lead: string): string | undefined =>
   outcome?.state === "failed" ? `${lead} ${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}.` : undefined;
 
-const stateOf = (outcome?: PressOutcome): "asked" | "failed" | "sent" => {
-  if (!outcome) return "asked";
-  return outcome.state === "failed" ? "failed" : "sent";
-};
-
 const sentOf = (outcome?: PressOutcome): string | undefined =>
   outcome && outcome.state !== "failed" ? outcome.line : undefined;
 
@@ -198,7 +193,6 @@ export const PressWorlds = {
   runsOf,
   seatsOf,
   sentOf,
-  stateOf,
   targetOf,
   ticketOf,
 };

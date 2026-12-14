@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
-const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
+const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
 const outcome = computed(() => record.value.card);
 const options = computed(() => card.value?.options.map((label) => ({ label })) ?? []);
 
@@ -20,7 +20,7 @@ const pick = (choice: "other" | number): void => {
 <template>
   <template v-if="card">
     <AskCard
-      v-if="PressWorlds.sentOf(outcome)"
+      v-if="shownOf(outcome) === 'sent'"
       action=""
       class="press"
       :sent="outcome?.line"
@@ -31,13 +31,16 @@ const pick = (choice: "other" | number): void => {
     <div v-else class="press question">
       <QuestionCard
         :agent="face"
+        :earlier="earlier"
         :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} asks` })"
         other=""
         :options="options"
         :question="card.question"
+        :state="isReplaced ? 'replaced' : 'asked'"
+        :when="isReplaced ? whenOf(outcome) : undefined"
         @pick="pick"
       />
-      <p v-if="outcome?.state === 'failed'" class="field-error">{{ outcome.line }}</p>
+      <p v-if="shownOf(outcome) === 'failed'" class="field-error">{{ outcome?.line }}</p>
     </div>
   </template>
   <slot v-else />

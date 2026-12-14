@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined));
-const { face, name, record, seat, send, whenOf, world } = usePressCard(press);
+const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
 const outcome = computed(() => record.value.card);
 </script>
 
@@ -18,12 +18,13 @@ const outcome = computed(() => record.value.card);
     :agent="face"
     class="press"
     :danger="card.isDanger"
+    :earlier="earlier"
     :error="PressWorlds.failedOf(outcome, 'Not sent.')"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} asks` })"
     :reason="card.reason"
     :risk="card.risk"
     :sent="outcome?.line"
-    :state="PressWorlds.stateOf(outcome)"
+    :state="shownOf(outcome)"
     :title="card.title"
     :when="whenOf(outcome)"
     @action="send({ act: 'go' })"
