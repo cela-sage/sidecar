@@ -149,6 +149,10 @@ defineExpose({ finish: save });
   @apply text-ink-secondary underline;
 }
 
+.page :deep(.tiptap .ProseMirror-selectednode) {
+  @apply outline-2 outline-offset-2 outline-focus-ring;
+}
+
 .page :deep(.tiptap [data-columns]) {
   @apply grid auto-cols-fr grid-flow-col gap-5;
 }
