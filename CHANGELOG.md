@@ -7,6 +7,23 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.254.0
+
+### Changed
+
+- **A document opens in the block editor.** A live `.md` artifact opens in `app/components/editor/document.vue` in place of the read-only page, so you edit it where you read it, and a save writes back only the blocks you changed, keeping the stamp, the `rv:seed` block and every untouched byte. A past version or a diff keeps today's view. A change on disk reloads the editor when it holds no unsaved edit, and the next save merges it when it does. The editor opens at the top, takes no focus from the composer, and the bar above it fades while you type and comes back when the pointer moves. The page takes InkDocBlocks' type and spacing, so headings are smaller than the old house style, and the title is the first editable block.
+- **Tables and to-dos are real blocks.** A table draws through Ink's Table in both the document and a ticket description, a cell edit rewrites only that table with padded columns, and Tab adds a row at the end. A to-do ticks in place, which changes only its `[ ]` to `[x]` on disk.
+- **A drawing sits under its bar with the source hidden.** A Mermaid, SVG or HTML drawing opens as the drawing alone under a bar with its name, show source, copy and more. Showing the source, clicking the drawing or moving the caret into it opens the source to edit, and More holds Delete. In the chat a drawing still opens its full-size preview.
+- **An agent's pending edit sits in the text.** The old text is struck and the new text marked, with Accept and Revert under it, and Esc still reverts the first pending edit.
+- **Comments on a document.** A selection, or the caret's block when nothing is selected, takes a note through ⌘⇧K or the page's Comment button, and existing threads keep their anchors. The hover pick stays on `.html` pages only.
+- **One editor for documents and tickets.** The blocks, the fence and the load and save now live in `app/utils/editor/`, `app/components/editor/` and `app/composables/editor/`, and a ticket description mounts the same editor through its own wrapper.
+- **Still to come:** a raw HTML `<details>` fold shows as its source until the toggle block lands, and the slash menu, the selection toolbar, callout, the cards and the inline components follow.
+
+### Fixed
+
+- Bullet and numbered lists in the editor draw their markers again.
+- `⌘F` finds text in the editor, since find in page now searches an element as well as a framed page.
+
 ## 0.253.2
 
 ### Fixed
