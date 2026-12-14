@@ -1,6 +1,7 @@
 import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Editor } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { EditorNodes, EditorSource, SourceBlock } from "../../app/utils/editor/index.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
@@ -20,7 +21,31 @@ interface Miss {
   why: string;
 }
 
-const codec = EditorNodes.codec();
+// tiptap adds the plugins when it mounts on a page, which node has none of, so the check adds them the way mount does.
+const editor = new Editor({
+  content: { type: "doc", content: [{ type: "paragraph" }] },
+  editable: false,
+  extensions: EditorNodes.extensions(),
+});
+editor.view.updateState(editor.state.reconfigure({ plugins: editor.extensionManager.plugins }));
+const { markdown, schema } = editor;
+if (!markdown) throw new Error("The editor holds no Markdown extension");
+const codec: EditorSource.Codec = { markdown, schema };
+let updates = 0;
+editor.on("update", () => updates++);
+
+const shown = (opened: EditorSource.Opened): number => {
+  updates = 0;
+  EditorSource.show(editor, opened);
+  return updates;
+};
+
+const startOf = (index: number): number => {
+  let at = 0;
+  for (const node of editor.state.doc.children.slice(0, index)) at += node.nodeSize;
+  return at;
+};
+
 const trailing = (): ProseNode => codec.schema.node("paragraph");
 
 const firstDiff = (a: string, b: string): number => {
@@ -47,12 +72,18 @@ const outside = ({ after, before }: { after: string; before: string }, { from, t
   return now.tail === was.tail ? undefined : "the rv:seed block changed";
 };
 
+// The edit lands in the editor as a transaction, so its plugins act on it as they do on typing.
 const oneWord = (opened: EditorSource.Opened, { index, reword }: Edit): string | undefined => {
-  const doc = editedAt(opened, { index, reword });
   const block = opened.blocks[index];
-  const edited = doc?.[index];
-  if (!doc || !block || !edited) return undefined;
-  const saved = EditorSource.write({ codec, doc: [...doc, trailing()], fresh: opened.text, opened });
+  const json = block && reword(block.node.toJSON());
+  if (!block || !json) return undefined;
+  shown(opened);
+  const at = startOf(index);
+  editor.view.dispatch(editor.state.tr.replaceWith(at, at + block.node.nodeSize, schema.nodeFromJSON(json)));
+  const doc = editor.state.doc.children;
+  const edited = doc[index];
+  if (!edited) return `${Edits.kindOf(block.node)} block ${index}: the edit left no block in its place`;
+  const saved = EditorSource.write({ codec, doc, fresh: opened.text, opened });
   if (!saved)
     return `${Edits.kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
   const moved = outside({ after: saved.text, before: opened.text }, block);
@@ -171,15 +202,20 @@ for (const { file, path } of files) {
     if (file !== EXAMPLES) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
     else unread.push({ file, why: `block ${index} opens as source:${kind}, ${node.textContent.split("\n")[0]}` });
   }
-  const saved = EditorSource.write({
-    codec,
-    doc: [...opened.blocks.map(({ node }) => node), trailing()],
-    fresh: text,
-    opened,
-  });
+  const fired = shown(opened);
+  const saved = EditorSource.write({ codec, doc: editor.state.doc.children, fresh: text, opened });
   writeFileSync(path, saved?.text ?? "");
   const back = readFileSync(path, "utf8");
-  if (back !== text) unsaved.push({ file, why: `bytes changed at offset ${firstDiff(back, text)}` });
+  const loaded = editor.state.doc;
+  editor.commands.undo();
+  const why = [
+    fired ? "opening it fired an update, which saves it" : "",
+    back === text ? "" : `bytes changed at offset ${firstDiff(back, text)}`,
+    editor.state.doc.eq(loaded) ? "" : "undo right after opening took the file back out",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (why) unsaved.push({ file, why });
   for (const edit of Edits.editsOf(opened)) {
     edits++;
     wheres.set(edit.where, (wheres.get(edit.where) ?? 0) + 1);
@@ -203,7 +239,9 @@ for (const [, count] of sources) total += count;
 
 console.log(`Checked ${files.length - 1} documents and one of ${examples.length} registry examples, copied to ${copy}`);
 console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
-console.log(`Pass 1, open and save with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`);
+console.log(
+  `Pass 1, open in the editor, save and undo with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`,
+);
 console.log(
   `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block, ${wheres.get("kind") ?? 0} one per kind, ${wheres.get("body") ?? 0} in a toggle's body, ${wheres.get("title") ?? 0} in its title and ${wheres.get("placeholder") ?? 0} beside a placeholder${list(touched)}`,
 );
