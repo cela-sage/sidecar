@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.3
+
+### Fixed
+
+- **A toned callout in a ticket description no longer turns its whole body red.** The callout kept its tone on `data-tone`, which the description editor colours whole, since 0.263.0. It keeps it on `data-callout` now, so only the mark takes the tone.
+- **A toned word takes its colour on the document page**, as it does in a ticket description: error red, success green, info and accent secondary, and warning stays ink.
+
 ## 0.264.2
 
 ### Fixed
