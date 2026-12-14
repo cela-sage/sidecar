@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.1
+
+### Fixed
+
+- **Opening a document never writes it.** Since 0.254.0 every open fired an update and ran a save, `CLAUDE.md` or `README.md` in a block was rewritten as a link to `http://CLAUDE.md` with no edit, and ⌘Z right after opening took the whole file out of the editor. A document now opens, and reloads after a change on disk, as a fresh editor state through `EditorSource.show` in `app/utils/editor/show.ts`, so no plugin runs over it, no update fires and undo starts at the file.
+- **A typed word links only where Markdown reads a link**, `http` or `https`, `www.` or an email, so a file name such as `CLAUDE.md` stays text.
+- The save check moves to `node tools/editor/save.ts`, and pass 1 now opens each document in a headless editor with the editor's own extensions and plugins, saves and undoes with no edit, and fails on an update, a byte change or an undo that changes the document.
+
 ## 0.266.0
 
 ### Added
