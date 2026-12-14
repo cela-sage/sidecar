@@ -1,4 +1,4 @@
-import { InkRegistry, type InkGroup, type InkName } from "../../../shared/utils/markdown/index.ts";
+import { InkRegistry, type InkGroup, type InkName, type InkShape } from "../../../shared/utils/markdown/index.ts";
 import { EditorCommand, type EditorKind } from "./commands.ts";
 
 export interface EditorRow {
@@ -43,7 +43,7 @@ const lineOf = (summary: string): string => {
 };
 
 const rowsOf = (name: InkName): EditorRow[] => {
-  const { slash, summary } = InkRegistry.entries[name];
+  const { example = "", slash, summary }: InkShape = InkRegistry.entries[name];
   if (!slash || !EditorCommand.isHeld(name)) return [];
   return EditorCommand.tagsOf(name).map((tag) => {
     const variant = tag ? VARIANTS[tag] : undefined;
@@ -56,7 +56,7 @@ const rowsOf = (name: InkName): EditorRow[] => {
       kind: { name, tag },
       label: variant?.label ?? slash.label,
       line: lineOf(summary),
-      preview: variant?.preview ?? slash.preview,
+      preview: variant?.preview ?? example,
     };
   });
 };

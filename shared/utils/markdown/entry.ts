@@ -32,12 +32,13 @@ export interface InkSlash {
   icon: string;
   keys?: string;
   label: string;
-  preview: string;
 }
 
 export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
   acts: boolean;
   content: InkContent;
+  /** The text an agent writes for it, which the slash row previews and the save check opens. */
+  example?: string;
   fits?: (node: ElementNode) => boolean;
   flags?: Readonly<Record<string, readonly string[]>>;
   form: InkForm;

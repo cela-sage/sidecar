@@ -96,7 +96,7 @@ const canTurn = (kind: EditorKind): boolean => !!makerOf(kind)?.turn;
 const isHeld = (name: InkName): boolean => !!MAKERS[name] || InkRegistry.entries[name].form !== "inline";
 
 const sourceOf = ({ name }: EditorKind): JSONContent | undefined => {
-  const text = InkRegistry.entries[name].slash?.preview;
+  const text = InkRegistry.of(name)?.example;
   return text ? { type: SourceBlock.name, attrs: { kind: name }, content: [{ type: "text", text }] } : undefined;
 };
 
