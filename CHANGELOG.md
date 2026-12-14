@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.258.1
+
+### Fixed
+
+- **The server no longer lags after a restart while many agents run.** The transcript index is walked once and kept current by the transcripts folder's watch, so a lookup by key, such as the folder of each blocked row the asks sweep checks every 3 seconds, no longer walks every project folder and stats every transcript. A conversation's title is found by searching back from the end of its transcript, and each transcript's identity and title stay in the database, so the first session list after a restart reads again only the transcripts that changed. A session list reads an agent's meta and tail again only once its files change, and the blocked list reads the registry once rather than once per row.
+- **The turn costs of a long conversation no longer fold its whole transcript again on every read.** They kept the transcript's size from the first time they looked it up, so once it grew past that they started again from byte 0.
+
 ## 0.258.0
 
 ### Changed
