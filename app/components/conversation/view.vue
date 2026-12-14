@@ -105,6 +105,7 @@ const blocks = computed(() => {
     runs: shell.of(key.value),
     inBlocks: shell.inBlocks,
     worked: turnNow.shownWorked,
+    hasOlder: live.hasOlder.value,
   });
   return chatDetail.detail.value === "default" ? ConversationBlocks.fold({ blocks: all, isLive: isBusy.value }) : all;
 });

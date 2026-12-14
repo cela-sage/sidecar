@@ -26,6 +26,7 @@ export interface BlocksOf {
   runs: ShellRun[];
   inBlocks: string[];
   worked?: WorkedTurn[];
+  hasOlder?: boolean;
 }
 
 type Placed = { startedAt: number; run: ShellRun } | { startedAt: number; id: string; turns: ConversationTurn[] };
@@ -99,11 +100,13 @@ const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", k
 const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
   turn.role === "system" ? { kind: "note", key, turn } : { kind: "said", key, turn };
 
-const of = ({ key, stream, detail, open, runs, inBlocks, worked = [] }: BlocksOf): ConversationBlock[] => {
+// While a page before is unloaded, a Worked row or shell run older than the first loaded turn waits for its own page, so it goes in above with that page instead of under it.
+const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
-  const placed = placedOf({ stream, runs, inBlocks });
+  const from = (hasOlder && stream[0]?.at) || 0;
+  const placed = placedOf({ stream, runs, inBlocks }).filter((one) => "turns" in one || one.startedAt >= from);
   const moved = new Set(placed.flatMap((one) => ("turns" in one ? one.turns : [])));
-  const untold = [...worked];
+  const untold = worked.filter((one) => one.until >= from);
   let between: [ConversationTurn, string][] = [];
   const endGroup = (): void => {
     const [first] = between;
