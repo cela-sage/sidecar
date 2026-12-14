@@ -1,8 +1,9 @@
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import * as Events from "../../db/events.ts";
 import { SessionAgentState, type SessionAgent, type SessionAgentChange } from "../../../shared/types/session.ts";
-import { listDir, mtimeOf, readJsonRecord } from "../../../lib/files.ts";
+import { listDir, readJsonRecord } from "../../../lib/files.ts";
 import { projectsHome, teamsHome } from "./paths.ts";
 import { readRecords, type TranscriptRef } from "./transcripts.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -19,14 +20,45 @@ const heard = new Map<string, Map<string, SessionAgentState>>();
 const STALE_MS = z.coerce.number().positive().catch(600_000).parse(process.env.SIDECAR_SPECIALIST_STALE_MS);
 const TAIL_BYTES = 64 * 1024;
 
+interface Stamped<T> {
+  size: number;
+  mtimeMs: number;
+  value: T;
+}
+
+// Every list asks for every agent, so a file is read again only once its size or time has moved.
+const stamped = <T>(read: (path: string) => T): ((path: string) => Stamped<T> | undefined) => {
+  const held = new Map<string, Stamped<T>>();
+  return (path) => {
+    let stat: { size: number; mtimeMs: number };
+    try {
+      stat = statSync(path);
+    } catch {
+      return undefined;
+    }
+    const hit = held.get(path);
+    if (hit && hit.size === stat.size && hit.mtimeMs === stat.mtimeMs) return hit;
+    const fresh = { size: stat.size, mtimeMs: stat.mtimeMs, value: read(path) };
+    held.set(path, fresh);
+    return fresh;
+  };
+};
+
 // A turn stays open until the model's last message ends without asking for a tool.
-const ranOf = (transcript: string): SessionAgentState => {
+const hasEnded = (transcript: string): boolean => {
   const last = readRecords({ path: transcript, from: "tail", bytes: TAIL_BYTES }).findLast(
     (entry) => entry.type === "user" || entry.type === "assistant",
   );
   const stop = Json.record(last?.message)?.stop_reason;
-  if (last?.type === "assistant" && typeof stop === "string" && stop !== "tool_use") return "idle";
-  return Date.now() - (mtimeOf(transcript) ?? 0) < STALE_MS ? "working" : "idle";
+  return last?.type === "assistant" && typeof stop === "string" && stop !== "tool_use";
+};
+
+const endOf = stamped(hasEnded);
+
+const ranOf = (transcript: string): SessionAgentState => {
+  const read = endOf(transcript);
+  if (!read || read.value) return "idle";
+  return Date.now() - read.mtimeMs < STALE_MS ? "working" : "idle";
 };
 
 type Who = Omit<SessionAgent, "id" | "state">;
@@ -40,6 +72,8 @@ const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   return { name, color, ...(description ? { description } : {}) };
 };
 
+const whoIn = stamped((path) => whoOf(readJsonRecord(path)));
+
 // Its meta and its transcript are both named after the agent id the mod hears it by.
 const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
@@ -47,13 +81,14 @@ const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const own = heard.get(ref.key);
   return files
     .filter((file) => file.startsWith("agent-") && file.endsWith(".meta.json"))
-    .map((file) => ({ id: file.slice("agent-".length, -".meta.json".length), path: join(dir, file) }))
-    .map((meta) => ({ ...meta, at: mtimeOf(meta.path) ?? 0 }))
+    .flatMap((file) => {
+      const read = whoIn(join(dir, file));
+      return read ? [{ id: file.slice("agent-".length, -".meta.json".length), at: read.mtimeMs, who: read.value }] : [];
+    })
     .sort((a, b) => a.at - b.at)
-    .flatMap(({ id, path }) => {
-      const who = whoOf(readJsonRecord(path));
-      return who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [];
-    });
+    .flatMap(({ id, who }) =>
+      who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [],
+    );
 };
 
 // Only a session with a team still on disk has this, so it stands in when subagents/ was pruned.
