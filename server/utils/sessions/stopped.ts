@@ -1,9 +1,11 @@
 import { statSync } from "node:fs";
+import type { Presence } from "../../../shared/types/session.ts";
 import type { NotSent, StoppedResult, StoppedRow } from "../../../shared/types/stopped.ts";
+import type { Busy } from "../../../shared/utils/busy.ts";
 import { TurnBus } from "./busy.ts";
 import { conversationOf } from "./conversation.ts";
 import { deliver, type DeliverOptions } from "./inbox.ts";
-import { jobs, jobStateOf } from "./jobs.ts";
+import { jobs, jobStateOf, type JobEntry } from "./jobs.ts";
 import { Presences } from "./presence.ts";
 import { transcriptIndex } from "./transcripts.ts";
 
@@ -22,27 +24,47 @@ const lastFault = (key: string): StoppedRow | undefined => {
     : undefined;
 };
 
-const check = (key: string): StoppedRow | Exclude<NotSent, "failed"> => {
-  if (Presences.ofKey(key) !== "online") return "offline";
-  if (TurnBus.snapshot()[key]?.doing) return "working";
-  const job = jobs().find((one) => one.key === key);
+interface Seen {
+  presenceOf: (key: string) => Presence;
+  turns: Record<string, Busy>;
+  jobsByKey: Map<string, JobEntry>;
+}
+
+const seen = (): Seen => ({
+  presenceOf: Presences.snapshot(),
+  turns: TurnBus.snapshot(),
+  jobsByKey: new Map(
+    jobs()
+      .toReversed()
+      .map((job) => [job.key, job]),
+  ),
+});
+
+const check = (key: string, { presenceOf, turns, jobsByKey }: Seen): StoppedRow | Exclude<NotSent, "failed"> => {
+  if (presenceOf(key) !== "online") return "offline";
+  if (turns[key]?.doing) return "working";
+  const job = jobsByKey.get(key);
   return (job && jobStateOf(job.job)?.state === "blocked" ? lastFault(key) : undefined) ?? "moved";
 };
 
-const list = (): StoppedRow[] =>
-  jobs()
-    .map(({ key }) => check(key))
+const list = (): StoppedRow[] => {
+  const now = seen();
+  return jobs()
+    .map(({ key }) => check(key, now))
     .filter((one): one is StoppedRow => typeof one !== "string")
     .toSorted((one, other) => other.at - one.at);
+};
 
-const press = (keys: string[], sending: Pick<DeliverOptions, "fromPlugin" | "isMarked">): Promise<StoppedResult[]> =>
-  Promise.all(
+const press = (keys: string[], sending: Pick<DeliverOptions, "fromPlugin" | "isMarked">): Promise<StoppedResult[]> => {
+  const now = seen();
+  return Promise.all(
     keys.map(async (key): Promise<StoppedResult> => {
-      const found = check(key);
+      const found = check(key, now);
       if (typeof found === "string") return { key, isSent: false, why: found };
       const sent = await deliver({ key, text: WORD, canWake: false, ...sending });
       return sent.delivered ? { key, isSent: true } : { key, isSent: false, why: "failed" };
     }),
   );
+};
 
 export const Stopped = { list, press };
