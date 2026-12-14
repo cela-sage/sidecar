@@ -8,20 +8,17 @@ export const Callout = Node.create({
   group: "block",
   content: "block+",
   defining: true,
+  // The tone rides on data-callout, because data-tone is a toned word, which both editors colour whole.
   addAttributes() {
     return {
-      tone: {
-        default: "",
-        parseHTML: (element) => element.getAttribute("data-tone") ?? "",
-        renderHTML: ({ tone }) => (tone ? { "data-tone": String(tone) } : {}),
-      },
+      tone: { default: "", parseHTML: (element) => element.getAttribute("data-callout") ?? "", rendered: false },
     };
   },
   parseHTML() {
     return [{ tag: "div[data-callout]" }];
   },
-  renderHTML({ HTMLAttributes }) {
-    return ["div", { ...HTMLAttributes, "data-callout": "" }, 0];
+  renderHTML({ node, HTMLAttributes }) {
+    return ["div", { ...HTMLAttributes, "data-callout": String(node.attrs.tone ?? "") }, 0];
   },
   markdownTokenizer: {
     name: "callout",

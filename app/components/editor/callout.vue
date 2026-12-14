@@ -4,11 +4,11 @@ import { NodeViewContent, NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 
 const props = defineProps(nodeViewProps);
 
-const tone = computed(() => String(props.node.attrs.tone ?? "") || undefined);
+const tone = computed(() => String(props.node.attrs.tone ?? ""));
 </script>
 
 <template>
-  <NodeViewWrapper class="callout" :data-tone="tone">
+  <NodeViewWrapper class="callout" :data-callout="tone">
     <span class="mark" contenteditable="false">
       <Icon :name="tone === 'success' ? 'circleCheck' : 'circleAlert'" />
     </span>
@@ -26,15 +26,15 @@ const tone = computed(() => String(props.node.attrs.tone ?? "") || undefined);
   @apply mt-1 flex-none text-ink-secondary;
 }
 
-.callout[data-tone="error"] .mark {
+.callout[data-callout="error"] .mark {
   @apply text-danger;
 }
 
-.callout[data-tone="warning"] .mark {
+.callout[data-callout="warning"] .mark {
   @apply text-ink;
 }
 
-.callout[data-tone="success"] .mark {
+.callout[data-callout="success"] .mark {
   @apply text-success;
 }
 
