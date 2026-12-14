@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .slash {
-  @apply z-30 transition-opacity duration-instant ease-out motion-reduce:transition-none starting:opacity-0!;
+  @apply z-50 transition-opacity duration-instant ease-out motion-reduce:transition-none starting:opacity-0!;
 }
 
 .panel {
