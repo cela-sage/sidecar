@@ -7,6 +7,19 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.262.0
+
+### Added
+
+- **A toggle block.** A `<details>` fold with its `<summary>`, or a `::toggle{title}`, opens as one toggle, folded by default, with a chevron and a title you type in. It writes back in the form it came in, so an HTML fold stays HTML, and Turn into and the slash menu offer Toggle. A toggle's title is plain text, so turning a line with a code span or bold into a toggle drops those marks from the title.
+- **Gutter handles.** A hovered block shows an add handle, which opens the slash menu on a new line under it, and a drag handle that moves the block, which saves as that block moved with its bytes.
+
+### Fixed
+
+- **A placeholder written like a tag reads as text.** `<name>`, `<slug>` or `<their name>` in a paragraph, a list or a quote shows and saves as typed, so a block holding one is no longer a raw source block. A real HTML tag still keeps its block as source.
+- A `::name` block that no node reads whole, such as a `::columns` of one column, stays one source block instead of breaking into paragraphs.
+- `tools/document-save.ts` also edits every toggle's body and title, a word beside every placeholder, and moves one block two places down in each document.
+
 ## 0.261.0
 
 ### Added
