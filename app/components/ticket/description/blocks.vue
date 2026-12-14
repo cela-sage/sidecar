@@ -66,8 +66,8 @@ defineExpose({ finish: save });
     </div>
     <p v-if="unread" class="state error">{{ unread }}</p>
     <EditorContent v-else class="page scrollbar-none" :editor="editor" />
-    <EditorSlash v-if="editor && !unread" :editor="editor" />
-    <EditorToolbar v-if="editor && !unread" :editor="editor" />
+    <EditorMenuSlash v-if="editor && !unread" :editor="editor" />
+    <EditorMenuToolbar v-if="editor && !unread" :editor="editor" />
   </div>
 </template>
 

@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
     :update-delay="0"
   >
     <div class="panel">
-      <EditorRows
+      <EditorMenuRows
         class="list"
         has-keys
         label="Insert a block"
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
         @place="spot = $event"
         @raise="raised = $event.id"
       />
-      <EditorPreview v-if="row" :line="row.line" :top="spot.top" :value="row.preview" variant="catalog" />
+      <EditorMenuPreview v-if="row" :line="row.line" :top="spot.top" :value="row.preview" variant="catalog" />
     </div>
   </BubbleMenu>
 </template>

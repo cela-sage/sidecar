@@ -176,8 +176,8 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
     <template v-else>
       <EditorContent class="page" :editor="editor" />
       <EditorHandles v-if="editor" :editor="editor" />
-      <EditorSlash v-if="editor" :editor="editor" />
-      <EditorToolbar v-if="editor" :editor="editor" @comment="noteHere" />
+      <EditorMenuSlash v-if="editor" :editor="editor" />
+      <EditorMenuToolbar v-if="editor" :editor="editor" @comment="noteHere" />
     </template>
   </div>
 </template>

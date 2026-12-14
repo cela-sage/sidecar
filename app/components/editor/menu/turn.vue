@@ -39,7 +39,7 @@ defineExpose({ place });
 
 <template>
   <div class="turn" :data-side="room.side" :style="{ '--menu-room': `${room.room - GAP}px` }">
-    <EditorRows
+    <EditorMenuRows
       class="list"
       :current="current"
       label="Turn into"
@@ -50,7 +50,7 @@ defineExpose({ place });
       @place="spot = $event"
       @raise="raised = $event.id"
     />
-    <EditorPreview v-if="hovered" :line="hovered.line" :top="spot.top" :value="turned" variant="turn" />
+    <EditorMenuPreview v-if="hovered" :line="hovered.line" :top="spot.top" :value="turned" variant="turn" />
   </div>
 </template>
 

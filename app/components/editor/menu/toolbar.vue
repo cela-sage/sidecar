@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </div>
-    <EditorTurn
+    <EditorMenuTurn
       v-if="isTurning && !isLinking"
       ref="turnMenu"
       :anchor="anchor"
