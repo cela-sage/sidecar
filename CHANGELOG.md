@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.5
+
+### Changed
+
+- **The save check reads one fixture**, `tools/fixtures/text.md`, for text no document holds yet: a bare `::columns`, `::columns` named in the middle of a line, and `CLAUDE.md` ending a heading. Pass 2 also types a word after each document's first heading, one key at a time, and fails when the editor changes what was typed, so a link that autolink adds is caught. The Tests section of the sidecar's `CLAUDE.md` now allows a fixture in `tools/fixtures` only, for the save check alone.
+
 ## 0.266.4
 
 ### Fixed
