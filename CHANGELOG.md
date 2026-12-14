@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.255.0
+
+### Changed
+
+- **One Chief of Staff per project.** `POST /api/assistant` takes the open project's key, or the configured home's with none, and wakes the Chief of Staff seated on that project, so each project's context and memory stay apart. A project with none starts one on its first message, seated on that project in its folder, and no other project's starts. The one seated on meta today stays meta's, with its memory. `sidecar brief` reads each channel from where its own project's Chief of Staff last read it, and marks it read only for that one.
+- **A Chief of Staff sees its own project only.** Its brief holds its project's card and the unassigned tickets, its rule layer is its project's card, and its route ask offers only its project's domains, teams and agents as places. `sidecar brief` from a terminal, or from any other agent, still prints every project.
+- **A Chief of Staff acts in its own project.** `team`, `domain dismiss`, `agent dismiss` and `agent tier` take its project from its seat, and naming another with `--project` is refused with the reason, as a Domain Lead's already is.
+- **The prompts call the EA seat Chief of Staff.** Its role file opens on Chief of Staff, says once that its seat is written EA and that it is its project's Chief of Staff, and no longer says there is one of it. The house rule and the Domain Lead's role file say Chief of Staff where they said the Assistant. The seat's code `EA`, the file `executive-assistant.md` and `--agent executive-assistant` stay.
+- **The sidecar calls the EA seat Chief of Staff too.** Refusals, CLI help, the name a channel read shows for it, the member list, the quick prompt, the run widget, Quit's warning, the README and ARCHITECTURE say Chief of Staff where they said the Assistant.
+
 ## 0.254.1
 
 ### Fixed
