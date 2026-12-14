@@ -13,6 +13,7 @@ import { listDir } from "../../../lib/files.ts";
 const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
 const TURN_BYTES = 1024 * 1024;
+const BACK_CHUNK_BYTES = 1024 * 1024;
 
 export interface TranscriptRef {
   key: string;
@@ -80,6 +81,52 @@ export const readRange = ({ path, from, to }: TranscriptRangeOptions): { text: s
       readSync(fd, buffer, 0, buffer.length, from);
       const whole = buffer.lastIndexOf(0x0a) + 1;
       return { text: buffer.subarray(0, whole).toString("utf8"), end: from + whole };
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return undefined;
+  }
+};
+
+export interface ReadBackOptions {
+  path: string;
+  from: number;
+  to: number;
+  mark: Buffer;
+  visit: (line: Buffer, at: number) => boolean;
+}
+
+// Each whole line holding the mark, newest first with the byte it starts at, until `visit` says stop; `end` is past the last whole line.
+export const readBack = ({ path, from, to, mark, visit }: ReadBackOptions): { end: number } | undefined => {
+  try {
+    const fd = openSync(path, "r");
+    try {
+      let end = to;
+      let cut: Buffer | undefined;
+      let whole: number | undefined;
+      while (end > from) {
+        const start = Math.max(from, end - BACK_CHUNK_BYTES);
+        const chunk = Buffer.allocUnsafe(end - start);
+        readSync(fd, chunk, 0, chunk.length, start);
+        end = start;
+        let text = cut ? Buffer.concat([chunk, cut]) : chunk;
+        if (!whole) {
+          const last = text.lastIndexOf(0x0a);
+          if (last < 0) continue;
+          whole = start + last + 1;
+          text = text.subarray(0, last + 1);
+        }
+        const first = start === from ? 0 : text.indexOf(0x0a) + 1;
+        cut = text.subarray(0, first);
+        let at = text.lastIndexOf(mark);
+        while (at >= first) {
+          const lineStart = text.lastIndexOf(0x0a, at) + 1;
+          if (visit(text.subarray(lineStart, text.indexOf(0x0a, at)), start + lineStart)) return { end: whole };
+          at = lineStart ? text.lastIndexOf(mark, lineStart - 1) : -1;
+        }
+      }
+      return { end: whole ?? from };
     } finally {
       closeSync(fd);
     }

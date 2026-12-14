@@ -1,4 +1,4 @@
-import { appendFileSync, closeSync, openSync, readSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import type { KeptMap } from "../../db/documents.ts";
@@ -6,7 +6,7 @@ import { Json } from "../../../lib/json.ts";
 import { writeAtomic } from "../../../lib/files.ts";
 import { jobOf, jobStateOf, refreshJobs } from "./jobs.ts";
 import { jobsHome } from "./paths.ts";
-import { transcriptIndex, type TranscriptRef } from "./transcripts.ts";
+import { readBack, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
 
 export interface Retitle {
   key: string;
@@ -31,7 +31,6 @@ export const retitle = async ({ key, title }: Retitle): Promise<boolean> => {
   return true;
 };
 
-const CHUNK_BYTES = 1024 * 1024;
 const MARK = Buffer.from('"customTitle"');
 
 interface TitleSearch {
@@ -46,44 +45,20 @@ const titleIn = (line: Buffer, unless?: string): string | undefined => {
   return title && title !== unless ? title : undefined;
 };
 
-// Back from the end a chunk at a time, so a title written late costs only the bytes after it, and `end` is past the last whole line.
+// Searched back from the end, so a title written late costs only the bytes after it.
 const lastTitle = ({ path, from, to, unless }: TitleSearch): { title?: string; end: number } | undefined => {
-  try {
-    const fd = openSync(path, "r");
-    try {
-      let end = to;
-      let cut: Buffer | undefined;
-      let whole: number | undefined;
-      while (end > from) {
-        const start = Math.max(from, end - CHUNK_BYTES);
-        const chunk = Buffer.allocUnsafe(end - start);
-        readSync(fd, chunk, 0, chunk.length, start);
-        end = start;
-        let text = cut ? Buffer.concat([chunk, cut]) : chunk;
-        if (!whole) {
-          const last = text.lastIndexOf(0x0a);
-          if (last < 0) continue;
-          whole = start + last + 1;
-          text = text.subarray(0, last + 1);
-        }
-        const first = start === from ? 0 : text.indexOf(0x0a) + 1;
-        cut = text.subarray(0, first);
-        if (!first && start > from) continue;
-        let at = text.lastIndexOf(MARK);
-        while (at >= first) {
-          const lineStart = text.lastIndexOf(0x0a, at) + 1;
-          const title = titleIn(text.subarray(lineStart, text.indexOf(0x0a, at)), unless);
-          if (title) return { title, end: whole };
-          at = lineStart ? text.lastIndexOf(MARK, lineStart - 1) : -1;
-        }
-      }
-      return { end: whole ?? from };
-    } finally {
-      closeSync(fd);
-    }
-  } catch {
-    return undefined;
-  }
+  let title: string | undefined;
+  const read = readBack({
+    path,
+    from,
+    to,
+    mark: MARK,
+    visit: (line) => {
+      title = titleIn(line, unless);
+      return !!title;
+    },
+  });
+  return read && { title, end: read.end };
 };
 
 export const Titled = z.object({ scanned: z.number(), title: z.string().optional() });
