@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { AgentCard, BoardCard } from "@cela/design";
 import { useElementSize } from "@vueuse/core";
 
 const { line, top, value, variant } = defineProps<{
@@ -8,12 +9,25 @@ const { line, top, value, variant } = defineProps<{
   variant: "catalog" | "turn";
 }>();
 
+interface Sample {
+  id: string;
+  kind: "agent" | "ticket";
+}
+
 const MARGIN = 8;
+const SAMPLED = /^::(agent|ticket)\{id="([^"]+)"\}/;
 
 const box = useTemplateRef<HTMLElement>("box");
 const { height, width } = useElementSize(box, undefined, { box: "border-box" });
 const placed = ref(0);
 const side = ref<"left" | "right">("right");
+
+// An example names no real ticket or agent, and the chat's card draws an id it can't find as text, so the catalog draws
+// the card a slash inserts with sample fields.
+const sample = computed((): Sample | undefined => {
+  const [, kind, id = ""] = (variant === "catalog" && SAMPLED.exec(value ?? "")) || [];
+  return kind === "agent" || kind === "ticket" ? { id, kind } : undefined;
+});
 
 watchEffect(() => {
   const frame = box.value?.offsetParent?.getBoundingClientRect();
@@ -32,7 +46,11 @@ watchEffect(() => {
     role="tooltip"
     :style="{ '--row-top': `${placed}px` }"
   >
-    <div v-if="value" class="drawn"><Prose :value="value" /></div>
+    <div v-if="sample" class="drawn">
+      <BoardCard v-if="sample.kind === 'ticket'" :id="sample.id" badge="Backlog" team="# its team" title="Its title" />
+      <AgentCard v-else activity="What it is doing" :name="sample.id" state="working" title="Its seat" />
+    </div>
+    <div v-else-if="value" class="drawn"><Prose :value="value" /></div>
     <p class="line">{{ line }}</p>
   </div>
 </template>
@@ -57,6 +75,10 @@ watchEffect(() => {
 .preview[data-variant="catalog"] .drawn {
   @apply rounded-md bg-canvas p-2.5;
   --ink-fill: var(--surface-raised);
+}
+
+.drawn :deep(.ink-card) {
+  @apply max-w-full;
 }
 
 .line {
