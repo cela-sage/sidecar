@@ -30,6 +30,7 @@ const TONED_AHEAD = /\[[^\]\n]+\]\{\.tone-/;
 const COLUMNS = /^::columns[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;
 const COLUMN = /:::column[ \t]*\n([\s\S]*?)\n:::[ \t]*(?:\n|$)/g;
 const MOST_COLUMNS = 3;
+const MARKDOWN_LINK = /^(?:https?:\/\/|www\.)|@/i;
 
 type Read = (src: string, lexer: MarkdownLexerConfiguration) => MarkdownToken | undefined;
 
@@ -173,8 +174,9 @@ interface Views {
   callout?: AnyExtension;
 }
 
+// linkify takes any word ending on a top-level domain for a link, CLAUDE.md included, so a typed word links only where Markdown reads one.
 const extensions = (views: Views = {}): AnyExtension[] => [
-  StarterKit.configure({ codeBlock: false }),
+  StarterKit.configure({ codeBlock: false, link: { shouldAutoLink: (url) => MARKDOWN_LINK.test(url) } }),
   views.fence ?? CodeBlock,
   views.proposal ?? Proposal,
   views.table ?? Table,
