@@ -108,45 +108,50 @@ defineExpose({ finish: save });
   @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 ink-text-body leading-relaxed outline-none;
 }
 
-.page :deep(.tiptap h1) {
+/* The page's type stops at a block's own drawing, such as a card, which draws the way the chat draws it. */
+.page :deep(.tiptap h1:not([data-drawing] *)) {
   @apply m-0 ink-text-title font-medium;
 }
 
-.page :deep(.tiptap h2) {
+.page :deep(.tiptap h2:not([data-drawing] *)) {
   @apply m-0 mt-3 ink-text-subheading;
 }
 
-.page :deep(.tiptap h3) {
+.page :deep(.tiptap h3:not([data-drawing] *)) {
   @apply m-0 mt-2 ink-text-body-strong;
 }
 
-.page :deep(.tiptap p) {
+.page :deep(.tiptap p:not([data-drawing] *)) {
   @apply m-0;
 }
 
-.page :deep(.tiptap ul),
-.page :deep(.tiptap ol) {
+.page :deep(.tiptap ul:not([data-drawing] *)),
+.page :deep(.tiptap ol:not([data-drawing] *)) {
   @apply m-0 flex flex-col gap-1 pl-5;
 }
 
-.page :deep(.tiptap blockquote) {
+.page :deep(.tiptap blockquote:not([data-drawing] *)) {
   @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }
 
-.page :deep(.tiptap pre) {
+.page :deep(.tiptap pre:not([data-drawing] *)) {
   @apply m-0 overflow-x-auto rounded-xl bg-surface-raised p-3 ink-text-meta font-mono;
 }
 
-.page :deep(.tiptap :not(pre) > code) {
+.page :deep(.tiptap :not(pre) > code:not([data-drawing] *)) {
   @apply rounded-sm bg-surface-raised px-1 font-mono;
 }
 
-.page :deep(.tiptap img) {
+.page :deep(.tiptap img:not([data-drawing] *)) {
   @apply max-w-full rounded-xl;
 }
 
-.page :deep(.tiptap a) {
+.page :deep(.tiptap a:not([data-drawing] *)) {
   @apply text-ink-secondary underline;
+}
+
+.page :deep(.tiptap [data-ink="command"]) {
+  @apply rounded-sm bg-surface-raised px-1.5 py-0.5 ink-text-caption font-mono text-ink;
 }
 
 .page :deep(.tiptap .ProseMirror-selectednode) {
