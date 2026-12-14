@@ -34,7 +34,11 @@ const sit = (given: string, seat: Seat): void => {
 
 const ofProbe = (probe: string): string[] => [...all()].filter(([, seat]) => seat.probe === probe).map(([key]) => key);
 
-const unsit = (key: string): boolean => Documents.drop(KIND, Moves.latest(key));
+// A respawn moves the conversation without writing its seat again, so the row can sit under any key it held, and every one goes.
+const unsit = (key: string): boolean =>
+  Moves.before(Moves.latest(key))
+    .map((held) => Documents.drop(KIND, held))
+    .some(Boolean);
 
 const isLead = (role?: Role): boolean => role === "DL" || role === "SL";
 

@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.254.1
+
+### Fixed
+
+- **A probe's agent leaves nothing on the real team.** Its turns and the messages it was told landed in the history of every workstream its seat worked on, so a later agent could read a throwaway's words there. A conversation a probe started now writes nothing into any workstream's history.
+- **The probe sweep takes the seat row of every key the agent sat at.** A respawn moves the conversation without writing its seat again, so the row stayed under the key before the respawn, and the sweep dropped only the latest key's row. Unsitting now drops the row under each key the conversation held.
+
 ## 0.254.0
 
 ### Changed
