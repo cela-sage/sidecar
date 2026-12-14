@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.265.1
+
+### Fixed
+
+- **A Web artifact stays visible, dimmed, under the sign-in sheet.** The webview was hidden while an OAuth popup was open, because a webview used to draw over the page's own layers. Electron 44 draws the sheet's scrim and header over it, so the page now shows dimmed under the scrim instead of going flat grey, and a click on the scrim still closes the sheet without reaching the page.
+
 ## 0.265.0
 
 ### Added
