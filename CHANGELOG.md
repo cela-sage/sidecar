@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.2
+
+### Fixed
+
+- **A `::columns` written with bare blocks opens as columns.** The editor read only the `:::column` form, so columns written the way the chat's `columns.vue` reads them, one block per column, opened as a source block. Each bare block is now a column, and the columns write back bare while every column holds one block, with `:::column` once a column holds two. One column, or more than three, stays a source block.
+- `tools/document-save.ts` always runs `tools/fixtures` beside the artifacts folder, a ticket with tone words, both columns forms, `::columns` named mid-line, an image and a toned callout, and exits 1 when a fixture block opens as source.
+
 ## 0.264.1
 
 ### Fixed
