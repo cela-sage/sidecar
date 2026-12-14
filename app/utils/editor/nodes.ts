@@ -16,6 +16,7 @@ import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import type { Codec } from "./blocks.ts";
 import { Proposal } from "./proposal.ts";
+import { Callout } from "./callout.ts";
 import { Literal } from "./literal.ts";
 import { SourceBlock } from "./source-block.ts";
 import { Toggle } from "./toggle.ts";
@@ -139,6 +140,7 @@ interface Views {
   table?: AnyExtension;
   toDo?: AnyExtension;
   toggle?: AnyExtension;
+  callout?: AnyExtension;
 }
 
 const extensions = (views: Views = {}): AnyExtension[] => [
@@ -148,6 +150,7 @@ const extensions = (views: Views = {}): AnyExtension[] => [
   views.table ?? Table,
   views.toDo ?? toDo,
   views.toggle ?? Toggle,
+  views.callout ?? Callout,
   ...OWN,
 ];
 

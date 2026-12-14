@@ -9,6 +9,7 @@ export namespace EditorSource {
   export type Opened = Blocks.Opened;
 }
 
+export { Callout } from "./callout.ts";
 export { BlockTone, EditorNodes } from "./nodes.ts";
 export { Proposal } from "./proposal.ts";
 export { EditorCommand, type EditorKind, type EditorMark } from "./commands.ts";
