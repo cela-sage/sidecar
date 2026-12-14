@@ -32,24 +32,24 @@ const Records = z.record(
   z.object({ card: Outcome.optional(), rows: z.record(z.string(), Outcome) }),
 ) satisfies z.ZodType<PressRecords>;
 
-const idOf = ({ turn, card }: Omit<PressSpot, "conversation">): string => `${turn}:${card}`;
+const keyOf = ({ turn, card }: Omit<PressSpot, "conversation">): string => `${turn}:${card}`;
 
 const all = (conversation: string): PressRecords =>
   Documents.get({ kind: KIND, key: conversation, schema: Records }) ?? {};
 
-const of = (spot: PressSpot): PressRecord => all(spot.conversation)[idOf(spot)] ?? { rows: {} };
+const of = (spot: PressSpot): PressRecord => all(spot.conversation)[keyOf(spot)] ?? { rows: {} };
 
 const outcomeOf = (record: PressRecord, slot: PressSlot): PressOutcome | undefined =>
   slot === "card" ? record.card : record.rows[String(slot)];
 
 const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord => {
   const records = all(spot.conversation);
-  const was = records[idOf(spot)] ?? { rows: {} };
+  const was = records[keyOf(spot)] ?? { rows: {} };
   const next: PressRecord =
     slot === "card" ? { ...was, card: outcome } : { ...was, rows: { ...was.rows, [String(slot)]: outcome } };
-  Documents.put({ kind: KIND, key: spot.conversation, value: { ...records, [idOf(spot)]: next } });
+  Documents.put({ kind: KIND, key: spot.conversation, value: { ...records, [keyOf(spot)]: next } });
   Events.publish({ topic: "press.changed", data: { key: spot.conversation } });
   return next;
 };
 
-export const PressStore = { all, of, outcomeOf, write };
+export const PressStore = { all, keyOf, of, outcomeOf, write };
