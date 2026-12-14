@@ -116,10 +116,12 @@ const closeOf = ({ index, placed }: Cursor, colons: string): number => {
   return -1;
 };
 
-const componentAt = (cursor: Cursor, { schema }: Codec): Grouped | undefined => {
+// A node that reads its own ::name block lexes it as one token of that name, and any other ::name block the registry knows
+// opens as one source block, such as a ::toggle whose props the node can't read.
+const componentAt = (cursor: Cursor): Grouped | undefined => {
   const first = cursor.placed[cursor.index];
   const [, colons = "", name = ""] = OPEN.exec(first?.token.raw ?? "") ?? [];
-  if (!first || InkRegistry.of(name)?.form !== "block" || schema.nodes[name]) return undefined;
+  if (!first || InkRegistry.of(name)?.form !== "block" || first.token.type === name) return undefined;
   const last = closeOf(cursor, colons);
   const end = cursor.placed[last];
   return end && { last, segment: { from: first.from, to: end.to, held: { kind: "component", name } } };
@@ -142,7 +144,7 @@ const segments = (text: string, codec: Codec): Segment[] | undefined => {
   const found: Segment[] = [];
   let index = 0;
   while (index < placed.length) {
-    const grouped = proposalAt({ index, pending, placed }) ?? componentAt({ index, pending, placed }, codec);
+    const grouped = proposalAt({ index, pending, placed }) ?? componentAt({ index, pending, placed });
     const one = placed[index];
     if (grouped) found.push(grouped.segment);
     else if (one) found.push({ from: one.from, to: one.to, held: { kind: "token", token: one.token } });
