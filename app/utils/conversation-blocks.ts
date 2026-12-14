@@ -101,6 +101,7 @@ const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
   turn.role === "system" ? { kind: "note", key, turn } : { kind: "said", key, turn };
 
 // While a page before is unloaded, a Worked row or shell run older than the first loaded turn waits for its own page, so it goes in above with that page instead of under it.
+// A row's key is its time and its place among turns of that time, so an older page going in keeps every row's key and element.
 const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   const from = (hasOlder && stream[0]?.at) || 0;
@@ -117,9 +118,12 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     }
     between = [];
   };
-  for (const [at, turn] of stream.entries()) {
+  const sameAt = new Map<number, number>();
+  for (const turn of stream) {
+    const nth = sameAt.get(turn.at) ?? 0;
+    sameAt.set(turn.at, nth + 1);
     if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
-    const id = `${turn.at}-${at}`;
+    const id = `${turn.at}-${nth}`;
     while (placed[0] && placed[0].startedAt < turn.at) {
       const one = placed.shift();
       endGroup();
