@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.4
+
+### Fixed
+
+- **The turn you are reading stays in place when an older page goes in.** Each row was keyed by its place in the loaded turns, so every older page changed every key and the whole conversation drew again. The browser lost the row it holds the view on and kept the distance from the top instead, so the turn moved down by the full height of the new page. A row is keyed by its time and its place among turns of that time now, so it keeps its element and stays where it was.
+
 ## 0.264.3
 
 ### Fixed
