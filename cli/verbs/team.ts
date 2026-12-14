@@ -9,10 +9,10 @@ const USAGE = `usage: sidecar team new "<name>" --domain <d> --scope <file|-> [-
        sidecar team move <slug> --domain <d> [--project <key>]
        sidecar team seats <slug> --seat AL|IC [--model <m>] [--effort <e>] [--line <n|500k|1m>] [--project <key>]
        sidecar team dismiss <slug>... --reason "<why>" [--project <key>]
-A Domain Lead runs new, rename, move and seats in its own project, and the Assistant in the one --project names. Each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
+A Domain Lead runs new, rename, move and seats in its own project, and a Chief of Staff in its own project. Each raises a yes or no in the domain's channel, and the change lands on the user's ✅. Run by the user, it lands at once.
 seats sets the model, the effort and the line that the team's Accountable Lead or Individual Contributors start on, over their role's terms, and with none of the three it puts that seat back on its role's terms.
 new takes the team's scope from a Markdown file, or stdin with -, which becomes its rule under "# <name>": an "**Owns:**" line on what lands in the team, which is when a ticket goes to it, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules" with what no CLAUDE.md on its path says.
-dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. The Assistant asks about any team of --project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
+dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. A Chief of Staff asks about any team of its own project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Done = z.object({ said: z.string() });
 

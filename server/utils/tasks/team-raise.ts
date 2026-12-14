@@ -127,7 +127,7 @@ const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<
   if (theirs !== project)
     throw new Refusal(
       caller.who === "EA"
-        ? `${plan.domain.slug} is on ${theirs}, so raise it with --project ${theirs}`
+        ? `${plan.domain.slug} is on ${theirs}, so ${theirs}'s Chief of Staff raises it from its door`
         : `${plan.domain.slug} is not a domain of your project, so its Domain Lead raises this`,
       2,
     );

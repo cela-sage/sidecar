@@ -73,14 +73,22 @@ export interface CallerProjectOptions {
   asked?: string;
 }
 
+interface Outside {
+  who: Who;
+  seated: string;
+  asked: string;
+}
+
+const outsideOf = ({ who, seated, asked }: Outside): string =>
+  who === "EA"
+    ? `a Chief of Staff answers for ${seated} only, so --project ${asked} is refused, and ${asked}'s own Chief of Staff takes it from its door`
+    : `you act inside ${seated} only, so --project ${asked} is refused`;
+
 const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {
   const named = asked ? projectNamed(asked) : undefined;
-  if (caller.who === "EA" && !named)
-    throw new Refusal("the Assistant names the project it acts in: --project <key>", 2);
-  if (caller.who === "EA" || caller.who === "YOU") return named;
+  if (caller.who === "YOU") return named;
   const seated = seatedOf(caller);
-  if (named && seated && named !== seated)
-    throw new Refusal(`you act inside ${seated} only, so --project ${asked} is refused`, 2);
+  if (asked && named && seated && named !== seated) throw new Refusal(outsideOf({ who: caller.who, seated, asked }), 2);
   return seated;
 };
 
