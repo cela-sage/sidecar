@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.263.0
+
+### Added
+
+- **A callout block.** A `::callout`, with or without a `tone`, opens as the board's callout, a raised box with the alert mark, where the tone colours the mark: error red, success green with a check, warning ink, info and accent secondary. Turn into and the slash menu offer Callout, which wraps the line and saves as `::callout` over it, and an edit inside one writes back only its own lines with its tone. A tone the registry doesn't list keeps the block as source, and a tone has no picker yet, so a callout keeps the tone it was written with.
+
 ## 0.262.0
 
 ### Added
