@@ -21,7 +21,7 @@ const ask = computed(() => questions.openIn(door.key));
 
       <p v-if="one.isWaking" class="busy" role="status">
         <OrgMark mark="working" />
-        <span class="busy-line breathe">Waking {{ door.assistant?.name ?? "the assistant" }}</span>
+        <span class="busy-line breathe">Waking {{ door.assistant?.name ?? "the Chief of Staff" }}</span>
       </p>
       <QuestionAsk v-else-if="ask && lines.get(one.id) === 'live'" :ask="ask" />
       <p v-else-if="lines.get(one.id) === 'live'" class="busy" role="status">
