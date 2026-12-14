@@ -22,9 +22,15 @@ const release = (pid: number): void => {
   Documents.drop(HOLDS, String(pid));
 };
 
-const record = ({ from, to }: Moved): void => Streams.append({ stream: MOVES, body: { from, to } });
+let kept: Moved[] | undefined;
 
-const recorded = (): Moved[] => Streams.read({ stream: MOVES, schema: Move });
+// Only this server records a move, so the stream is read once and every record joins the copy.
+const recorded = (): readonly Moved[] => (kept ??= Streams.read({ stream: MOVES, schema: Move }));
+
+const record = ({ from, to }: Moved): void => {
+  Streams.append({ stream: MOVES, body: { from, to } });
+  kept?.push({ from, to });
+};
 
 const follow = (): ((key: string) => string) => {
   const moves = recorded();
