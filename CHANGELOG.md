@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.5
+
+### Fixed
+
+- **A brief puts a timed line under Prepared.** `- 15:40 Rina: the design round` after `- Decide: Route the editor ticket` went under Decide with a count of 2. A timed line now goes under Prepared, whatever section sits above it, and a section named twice gathers in one place.
+- **A file list shows each file's counts.** A line takes its added and removed counts after the path, as `~ app/components/prose.vue +9 -31`, and the rule asks agents to write them. A list written with no counts no longer shows +0 -0 in its header.
+
 ## 0.264.4
 
 ### Fixed
