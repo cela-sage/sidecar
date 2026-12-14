@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.0
+
+### Added
+
+- **Cards and inline components are real blocks in a document.** The ticket, agent, brief, file list, terminal, timeline and tool cards, and an ask, open as one block that holds its comark and draws through the chat's own renderer under the drawings' bar, so a document and a reply draw the same thing. Its source shows behind the eye, a double click or the caret, and an ask draws but does nothing outside a conversation. A diff fence with `file=` draws as DiffBlock. The tag and the state draw as the chat's Tag and StatePill, and badge, key and command are marks you type in place, so a paragraph holding them is a real paragraph. All of them are in the slash menu, and its Ticket and Agent previews draw a sample card.
+- **Each registry entry carries an example**, the text an agent writes for it, which the slash preview reads. The save check builds one document from the examples at run time and fails when one opens as source, so a block is covered the day its entry lands.
+
+### Changed
+
+- `tools/fixtures` is gone, since the sidecar keeps no fixtures, and the examples hold no real ticket or person.
+
 ## 0.265.1
 
 ### Fixed
