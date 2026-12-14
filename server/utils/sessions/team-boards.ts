@@ -1,5 +1,5 @@
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { Channel, ChannelPost } from "../../../shared/types/channel.ts";
+import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { LiveSession } from "../../../shared/types/session.ts";
 import type { TaskFile } from "../../../shared/types/task.ts";
 import type {
@@ -14,7 +14,8 @@ import type {
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream.ts";
 import * as Events from "../../db/events.ts";
-import { Channels } from "../channels/index.ts";
+import { ChannelFold } from "../channels/fold.ts";
+import { ChannelStore } from "../channels/store.ts";
 import { Projects } from "../projects.ts";
 import { TaskCaller } from "../tasks/caller.ts";
 import { TaskFiles } from "../tasks/file.ts";
@@ -55,14 +56,11 @@ const ownerOf = (owner: string, crew: LiveSession[]): string => {
   return crew.find((one) => one.key === low || one.agent?.name.toLowerCase() === low)?.key ?? owner;
 };
 
-// Only an agent's last post counts, because a later post takes its finished mark away.
-const finishedBy = (channel: Channel): Set<string> => {
+// Only an agent's last post counts, because a later post takes its finished mark away. The stored posts already
+// fold a clear or a respawn onto the new key, so the board reads them and never syncs the channel or builds its members.
+const finishedBy = (slug: string): Set<string> => {
   const last = new Map<string, ChannelPost>();
-  for (const post of [...channel.lines, ...Object.values(channel.threads).flat()]) {
-    if (post.kind !== "post") continue;
-    const was = last.get(post.by);
-    if (!was || post.at >= was.at) last.set(post.by, post);
-  }
+  for (const post of ChannelFold.fold(ChannelStore.read(slug)).posts.values()) last.set(post.by, post);
   return new Set([...last].flatMap(([by, post]) => (post.finished ? [by] : [])));
 };
 
@@ -77,7 +75,7 @@ export interface TeamTasksOptions {
 const tasksOf = ({ slug, items, crew }: TeamTasksOptions): TeamTask[] => {
   const owned = items.map((item) => (item.owner ? { ...item, owner: ownerOf(item.owner, crew) } : item));
   if (!owned.some(isOwnedOpen)) return owned;
-  const finished = finishedBy(Channels.read(slug));
+  const finished = finishedBy(slug);
   return owned.map((item) =>
     isOwnedOpen(item) && finished.has(item.owner ?? "") ? { ...item, isVerifying: true } : item,
   );

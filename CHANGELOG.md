@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.4
+
+### Fixed
+
+- **The team board no longer syncs every team's channel to find who posted `--finished` last.** It read the whole channel for each team with an open owned task, which listed every session and built the members each time. It now folds only the channel's stored posts, which give the same last post per agent under the same key after a clear or respawn, so each read of `/api/boards` builds no members.
+
 ## 0.266.3
 
 ### Fixed
