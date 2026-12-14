@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JSONContent } from "@tiptap/core";
@@ -38,11 +38,28 @@ interface Edit {
   where: Where;
 }
 
-const swapped = (text: string, word: string): string => text.replace(word, word === "changed" ? "edited" : "changed");
+interface Found {
+  at: number;
+  word: string;
+}
+
+// A line opening on a colon is a component's ::name or its closing fence, and a word there would rename the block.
+const wordIn = (text: string): Found | undefined => {
+  let at = 0;
+  for (const line of text.split("\n")) {
+    const found = line.startsWith(":") ? undefined : WORD.exec(line);
+    if (found) return { at: at + found.index, word: found[0] };
+    at += line.length + 1;
+  }
+  return undefined;
+};
+
+const swapped = (text: string, { at, word }: Found): string =>
+  text.slice(0, at) + (word === "changed" ? "edited" : "changed") + text.slice(at + word.length);
 
 const reworded: Reword = (json) => {
-  const word = json.text?.match(WORD)?.[0];
-  if (word) return { ...json, text: swapped(json.text ?? "", word) };
+  const found = json.text ? wordIn(json.text) : undefined;
+  if (found) return { ...json, text: swapped(json.text ?? "", found) };
   const content = json.content ?? [];
   for (const [index, child] of content.entries()) {
     const next = reworded(child);
@@ -64,8 +81,9 @@ const beside: Reword = (json) => {
   for (const [index, child] of content.entries()) {
     for (const near of isLiteral(child) ? [index - 1, index + 1] : []) {
       const one = content[near];
-      const word = one && !isLiteral(one) ? one.text?.match(WORD)?.[0] : undefined;
-      if (one && word) return { ...json, content: content.with(near, { ...one, text: swapped(one.text ?? "", word) }) };
+      const found = one?.text && !isLiteral(one) ? wordIn(one.text) : undefined;
+      if (one && found)
+        return { ...json, content: content.with(near, { ...one, text: swapped(one.text ?? "", found) }) };
     }
     const next = beside(child);
     if (next) return { ...json, content: content.with(index, next) };
@@ -79,7 +97,7 @@ const kindOf = (node: ProseNode): string =>
 const samples = (opened: EditorSource.Opened): number[] => {
   const seen = new Map<string, number>();
   for (const [index, { node }] of opened.blocks.entries()) {
-    if (!seen.has(kindOf(node)) && WORD.test(node.textContent)) seen.set(kindOf(node), index);
+    if (!seen.has(kindOf(node)) && wordIn(node.textContent)) seen.set(kindOf(node), index);
   }
   return [...seen.values()];
 };
@@ -155,7 +173,7 @@ interface Pair {
 
 const pairOf = (opened: EditorSource.Opened): Pair | undefined => {
   const [mine = -1] = samples(opened);
-  const theirs = opened.blocks.findLastIndex(({ node }) => WORD.test(node.textContent));
+  const theirs = opened.blocks.findLastIndex(({ node }) => wordIn(node.textContent));
   const local = editedAt(opened, { index: mine, reword: reworded });
   return local && theirs > mine + 1 ? { local, mine, theirs } : undefined;
 };
@@ -165,7 +183,9 @@ const meanwhile = (opened: EditorSource.Opened, { local, mine, theirs }: Pair): 
   const remote = opened.blocks[theirs];
   if (!remote) return "the block to change on disk is gone";
   const { head, tail } = TicketSource.split(text);
-  const raw = text.slice(remote.from, remote.to).replace(WORD, "Elsewhere");
+  const was = text.slice(remote.from, remote.to);
+  const found = wordIn(was);
+  const raw = found ? was.slice(0, found.at) + "Elsewhere" + was.slice(found.at + found.word.length) : was;
   const body = text.slice(head.length, remote.from) + raw + text.slice(remote.to, text.length - tail.length);
   const fresh = head.replace("-->", "touched: yes\n-->") + body + tail.replace("\n-->", "\n \n-->");
   const saved = EditorSource.write({ codec, doc: local, fresh, opened });
@@ -192,33 +212,44 @@ const guarded = (run: () => string | undefined): string | undefined => {
   }
 };
 
-const folder = process.argv[2] ?? Sidecar.artifacts();
 const copy = mkdtempSync(join(tmpdir(), "document-save-"));
-const files = readdirSync(folder).filter((name) => name.endsWith(".md"));
-for (const name of files) cpSync(join(folder, name), join(copy, name));
+const copied = (folder: string, label: string): { file: string; path: string }[] => {
+  mkdirSync(join(copy, label));
+  return readdirSync(folder)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => {
+      cpSync(join(folder, name), join(copy, label, name));
+      return { file: label === "fixtures" ? `fixtures/${name}` : name, path: join(copy, label, name) };
+    });
+};
+
+// The fixtures hold the blocks no document in the folder may hold yet, such as a ticket's columns and a toned callout.
+const fixtures = copied(join(import.meta.dirname, "fixtures"), "fixtures");
+const files = [...copied(process.argv[2] ?? Sidecar.artifacts(), "folder"), ...fixtures];
 
 const whole: Miss[] = [];
 const unsaved: Miss[] = [];
 const touched: Miss[] = [];
 const merged: Miss[] = [];
 const dragged: Miss[] = [];
+const unread: Miss[] = [];
 const kinds = new Map<string, number>();
 let edits = 0;
 const wheres = new Map<Where, number>();
 let raced = 0;
 let shifted = 0;
 
-for (const file of files) {
-  const path = join(copy, file);
+for (const { file, path } of files) {
   const text = readFileSync(path, "utf8");
   const opened = EditorSource.open(text, codec);
   if (!opened) {
     whole.push({ file, why: "its blocks do not map to their own bytes" });
     continue;
   }
-  for (const { node } of opened.blocks) {
-    if (node.type.name === SourceBlock.name)
-      kinds.set(String(node.attrs.kind), (kinds.get(String(node.attrs.kind)) ?? 0) + 1);
+  for (const [index, { node }] of opened.blocks.entries()) {
+    if (node.type.name !== SourceBlock.name) continue;
+    kinds.set(String(node.attrs.kind), (kinds.get(String(node.attrs.kind)) ?? 0) + 1);
+    if (file.startsWith("fixtures/")) unread.push({ file, why: `block ${index} opens as ${kindOf(node)}` });
   }
   const saved = EditorSource.write({
     codec,
@@ -250,7 +281,7 @@ const sources = [...kinds].toSorted(([, a], [, b]) => b - a);
 let total = 0;
 for (const [, count] of sources) total += count;
 
-console.log(`Checked ${files.length} documents copied to ${copy}`);
+console.log(`Checked ${files.length} documents, ${fixtures.length} of them fixtures, copied to ${copy}`);
 console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
 console.log(`Pass 1, open and save with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`);
 console.log(
@@ -260,5 +291,9 @@ console.log(`Pass 3, the file changed on disk meanwhile: ${raced - merged.length
 console.log(
   `Pass 4, one block moved two places down: ${shifted - dragged.length} of ${shifted} read back in the new order with its bytes${list(dragged)}`,
 );
+console.log(
+  `Fixtures, every block a node of its own: ${fixtures.length - new Set(unread.map(({ file }) => file)).size} of ${fixtures.length}${list(unread)}`,
+);
 console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
-process.exitCode = whole.length + unsaved.length + touched.length + merged.length + dragged.length ? 1 : 0;
+process.exitCode =
+  whole.length + unsaved.length + touched.length + merged.length + dragged.length + unread.length ? 1 : 0;
