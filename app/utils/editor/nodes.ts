@@ -28,6 +28,7 @@ const TONED = /^\[([^\]\n]+)\]\{\.tone-(error|warning|success|info|accent)\}/;
 const TONED_AHEAD = /\[[^\]\n]+\]\{\.tone-/;
 const COLUMNS = /^::columns[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;
 const COLUMN = /:::column[ \t]*\n([\s\S]*?)\n:::[ \t]*(?:\n|$)/g;
+const MOST_COLUMNS = 3;
 
 type Read = (src: string, lexer: MarkdownLexerConfiguration) => MarkdownToken | undefined;
 
@@ -35,6 +36,21 @@ const reading =
   (read: Read): MarkdownTokenizer["tokenize"] =>
   (...[src, , lexer]) =>
     read(src, lexer);
+
+// The chat draws each block inside ::columns as one column, while the editor's own columns wrap each in :::column.
+const columnsOf = (inner: string, lexer: MarkdownLexerConfiguration): { form: string; columns: MarkdownToken[] } => {
+  const wrapped = [...inner.matchAll(COLUMN)].map(([, text = ""]) => ({
+    type: "column",
+    raw: text,
+    tokens: lexer.blockTokens(text),
+  }));
+  if (wrapped.length) return { form: "column", columns: wrapped };
+  const bare = lexer
+    .blockTokens(inner)
+    .filter(({ type }) => type !== "space")
+    .map((token) => ({ type: "column", raw: token.raw, tokens: [token] }));
+  return { form: "bare", columns: bare };
+};
 
 const ToneMark = Mark.create({
   name: "tone",
@@ -83,8 +99,11 @@ const Column = Node.create({
 const Columns = Node.create({
   name: "columns",
   group: "block",
-  content: "column{2,3}",
+  content: `column{2,${MOST_COLUMNS}}`,
   isolating: true,
+  addAttributes() {
+    return { form: { default: "column", rendered: false } };
+  },
   parseHTML() {
     return [{ tag: "div[data-columns]" }];
   },
@@ -98,24 +117,30 @@ const Columns = Node.create({
     tokenize: reading((src, lexer) => {
       const [raw, inner] = COLUMNS.exec(src) ?? [];
       if (!raw || !inner) return undefined;
-      const columns = [...inner.matchAll(COLUMN)].map(([, text = ""]) => ({
-        type: "column",
-        raw: text,
-        tokens: lexer.blockTokens(text),
-      }));
-      return columns.length > 1 ? { type: "columns", raw, tokens: columns } : undefined;
+      const { columns, form } = columnsOf(inner, lexer);
+      return columns.length > 1 && columns.length <= MOST_COLUMNS
+        ? { type: "columns", raw, form, tokens: columns }
+        : undefined;
     }),
   },
   parseMarkdown: (token, helpers) =>
     helpers.createNode(
       "columns",
-      {},
+      { form: token.form },
       (token.tokens ?? []).map((column) => {
         const blocks = helpers.parseChildren(column.tokens ?? []);
         return helpers.createNode("column", {}, blocks.length ? blocks : [helpers.createNode("paragraph")]);
       }),
     ),
-  renderMarkdown: (node, helpers) => `::columns\n${helpers.renderChildren(node.content ?? [], "\n")}\n::`,
+  // A bare column holds one block, so columns read bare are written bare until a column holds more.
+  renderMarkdown: (node, helpers) => {
+    const columns = node.content ?? [];
+    const bare = node.attrs?.form === "bare" && columns.every(({ content }) => content?.length === 1);
+    const inner = bare
+      ? columns.map(({ content = [] }) => helpers.renderChildren(content, "\n\n")).join("\n\n")
+      : helpers.renderChildren(columns, "\n");
+    return `::columns\n${inner}\n::`;
+  },
 });
 
 const OWN: AnyExtension[] = [
