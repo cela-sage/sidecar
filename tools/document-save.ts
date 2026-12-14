@@ -1,10 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { EditorNodes, EditorSource, SourceBlock } from "../app/utils/editor/index.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
+import { InkRegistry } from "../shared/utils/markdown/registry.ts";
 import { TicketSource } from "../shared/utils/ticket.ts";
 
 interface Span {
@@ -38,13 +39,8 @@ interface Edit {
   where: Where;
 }
 
-interface Found {
-  at: number;
-  word: string;
-}
-
 // A line opening on a colon is a component's ::name or its closing fence, and a word there would rename the block.
-const wordIn = (text: string): Found | undefined => {
+const wordIn = (text: string): { at: number; word: string } | undefined => {
   let at = 0;
   for (const line of text.split("\n")) {
     const found = line.startsWith(":") ? undefined : WORD.exec(line);
@@ -54,7 +50,7 @@ const wordIn = (text: string): Found | undefined => {
   return undefined;
 };
 
-const swapped = (text: string, { at, word }: Found): string =>
+const swapped = (text: string, { at, word }: { at: number; word: string }): string =>
   text.slice(0, at) + (word === "changed" ? "edited" : "changed") + text.slice(at + word.length);
 
 const reworded: Reword = (json) => {
@@ -212,20 +208,23 @@ const guarded = (run: () => string | undefined): string | undefined => {
   }
 };
 
-const copy = mkdtempSync(join(tmpdir(), "document-save-"));
-const copied = (folder: string, label: string): { file: string; path: string }[] => {
-  mkdirSync(join(copy, label));
-  return readdirSync(folder)
-    .filter((name) => name.endsWith(".md"))
-    .map((name) => {
-      cpSync(join(folder, name), join(copy, label, name));
-      return { file: label === "fixtures" ? `fixtures/${name}` : name, path: join(copy, label, name) };
-    });
-};
+// Every entry's example in one document, so a block is checked the day its entry lands, though no file holds it yet. A line
+// naming each entry keeps two examples apart, since a list next to a to-do list would read as one list.
+const EXAMPLES = "registry examples";
+const examples = InkRegistry.names.flatMap((name) => {
+  const entry = InkRegistry.of(name);
+  return entry?.example && entry.where.includes("documents") ? [`The ${name} entry reads:\n\n${entry.example}`] : [];
+});
 
-// The fixtures hold the blocks no document in the folder may hold yet, such as a ticket's columns and a toned callout.
-const fixtures = copied(join(import.meta.dirname, "fixtures"), "fixtures");
-const files = [...copied(process.argv[2] ?? Sidecar.artifacts(), "folder"), ...fixtures];
+const folder = process.argv[2] ?? Sidecar.artifacts();
+const copy = mkdtempSync(join(tmpdir(), "document-save-"));
+const files = readdirSync(folder)
+  .filter((name) => name.endsWith(".md"))
+  .map((file) => ({ file, path: join(copy, file) }));
+for (const { file, path } of files) cpSync(join(folder, file), path);
+// A slug never holds a space, so no document in the folder can take this name.
+files.push({ file: EXAMPLES, path: join(copy, `${EXAMPLES}.md`) });
+writeFileSync(join(copy, `${EXAMPLES}.md`), `${examples.join("\n\n")}\n`);
 
 const whole: Miss[] = [];
 const unsaved: Miss[] = [];
@@ -247,9 +246,10 @@ for (const { file, path } of files) {
     continue;
   }
   for (const [index, { node }] of opened.blocks.entries()) {
+    const kind = String(node.attrs.kind);
     if (node.type.name !== SourceBlock.name) continue;
-    kinds.set(String(node.attrs.kind), (kinds.get(String(node.attrs.kind)) ?? 0) + 1);
-    if (file.startsWith("fixtures/")) unread.push({ file, why: `block ${index} opens as ${kindOf(node)}` });
+    if (file !== EXAMPLES) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    else unread.push({ file, why: `block ${index} opens as source:${kind}, ${node.textContent.split("\n")[0]}` });
   }
   const saved = EditorSource.write({
     codec,
@@ -281,7 +281,7 @@ const sources = [...kinds].toSorted(([, a], [, b]) => b - a);
 let total = 0;
 for (const [, count] of sources) total += count;
 
-console.log(`Checked ${files.length} documents, ${fixtures.length} of them fixtures, copied to ${copy}`);
+console.log(`Checked ${files.length - 1} documents and one of ${examples.length} registry examples, copied to ${copy}`);
 console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
 console.log(`Pass 1, open and save with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`);
 console.log(
@@ -292,7 +292,7 @@ console.log(
   `Pass 4, one block moved two places down: ${shifted - dragged.length} of ${shifted} read back in the new order with its bytes${list(dragged)}`,
 );
 console.log(
-  `Fixtures, every block a node of its own: ${fixtures.length - new Set(unread.map(({ file }) => file)).size} of ${fixtures.length}${list(unread)}`,
+  `Registry examples: ${examples.length - unread.length} of ${examples.length} open as a node of their own${list(unread)}`,
 );
 console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
 process.exitCode =
