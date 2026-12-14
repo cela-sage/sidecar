@@ -28,12 +28,46 @@ const firstDiff = (a: string, b: string): number => {
   return at;
 };
 
-const reworded = (json: JSONContent): JSONContent | undefined => {
+type Reword = (json: JSONContent) => JSONContent | undefined;
+
+type Where = "body" | "kind" | "placeholder" | "title";
+
+interface Edit {
+  index: number;
+  reword: Reword;
+  where: Where;
+}
+
+const swapped = (text: string, word: string): string => text.replace(word, word === "changed" ? "edited" : "changed");
+
+const reworded: Reword = (json) => {
   const word = json.text?.match(WORD)?.[0];
-  if (word) return { ...json, text: json.text?.replace(word, word === "changed" ? "edited" : "changed") };
+  if (word) return { ...json, text: swapped(json.text ?? "", word) };
   const content = json.content ?? [];
   for (const [index, child] of content.entries()) {
     const next = reworded(child);
+    if (next) return { ...json, content: content.with(index, next) };
+  }
+  return undefined;
+};
+
+const retitled: Reword = (json) =>
+  json.type === "toggle"
+    ? { ...json, attrs: { ...json.attrs, title: `${String(json.attrs?.title ?? "")} changed` } }
+    : undefined;
+
+const isLiteral = (json: JSONContent | undefined): boolean => !!json?.marks?.some(({ type }) => type === "literal");
+
+// The word edited sits in the text right before or after a placeholder, which is where an escape would leak in.
+const beside: Reword = (json) => {
+  const content = json.content ?? [];
+  for (const [index, child] of content.entries()) {
+    for (const near of isLiteral(child) ? [index - 1, index + 1] : []) {
+      const one = content[near];
+      const word = one && !isLiteral(one) ? one.text?.match(WORD)?.[0] : undefined;
+      if (one && word) return { ...json, content: content.with(near, { ...one, text: swapped(one.text ?? "", word) }) };
+    }
+    const next = beside(child);
     if (next) return { ...json, content: content.with(index, next) };
   }
   return undefined;
@@ -50,9 +84,21 @@ const samples = (opened: EditorSource.Opened): number[] => {
   return [...seen.values()];
 };
 
-const editedAt = (opened: EditorSource.Opened, index: number): ProseNode[] | undefined => {
+// Each kind is edited once, and every toggle's body and title and every placeholder's neighbour once more.
+const editsOf = (opened: EditorSource.Opened): Edit[] => {
+  const edits: Edit[] = samples(opened).map((index) => ({ index, reword: reworded, where: "kind" }));
+  for (const [index, { node }] of opened.blocks.entries()) {
+    const json = node.toJSON();
+    if (node.type.name === "toggle")
+      edits.push({ index, reword: reworded, where: "body" }, { index, reword: retitled, where: "title" });
+    if (beside(json)) edits.push({ index, reword: beside, where: "placeholder" });
+  }
+  return edits;
+};
+
+const editedAt = (opened: EditorSource.Opened, { index, reword }: Omit<Edit, "where">): ProseNode[] | undefined => {
   const block = opened.blocks[index];
-  const json = block && reworded(block.node.toJSON());
+  const json = block && reword(block.node.toJSON());
   const edited = json && codec.schema.nodeFromJSON(json);
   return edited && opened.blocks.map((one, k) => (k === index ? edited : one.node));
 };
@@ -68,8 +114,8 @@ const outside = ({ after, before }: { after: string; before: string }, { from, t
   return now.tail === was.tail ? undefined : "the rv:seed block changed";
 };
 
-const oneWord = (opened: EditorSource.Opened, index: number): string | undefined => {
-  const doc = editedAt(opened, index);
+const oneWord = (opened: EditorSource.Opened, { index, reword }: Edit): string | undefined => {
+  const doc = editedAt(opened, { index, reword });
   const block = opened.blocks[index];
   const edited = doc?.[index];
   if (!doc || !block || !edited) return undefined;
@@ -95,7 +141,7 @@ interface Pair {
 const pairOf = (opened: EditorSource.Opened): Pair | undefined => {
   const [mine = -1] = samples(opened);
   const theirs = opened.blocks.findLastIndex(({ node }) => WORD.test(node.textContent));
-  const local = editedAt(opened, mine);
+  const local = editedAt(opened, { index: mine, reword: reworded });
   return local && theirs > mine + 1 ? { local, mine, theirs } : undefined;
 };
 
@@ -142,6 +188,7 @@ const touched: Miss[] = [];
 const merged: Miss[] = [];
 const kinds = new Map<string, number>();
 let edits = 0;
+const wheres = new Map<Where, number>();
 let raced = 0;
 
 for (const file of files) {
@@ -165,10 +212,11 @@ for (const file of files) {
   writeFileSync(path, saved?.text ?? "");
   const back = readFileSync(path, "utf8");
   if (back !== text) unsaved.push({ file, why: `bytes changed at offset ${firstDiff(back, text)}` });
-  for (const index of samples(opened)) {
+  for (const edit of editsOf(opened)) {
     edits++;
-    const why = guarded(() => oneWord(opened, index));
-    if (why) touched.push({ file, why });
+    wheres.set(edit.where, (wheres.get(edit.where) ?? 0) + 1);
+    const why = guarded(() => oneWord(opened, edit));
+    if (why) touched.push({ file, why: `${edit.where}: ${why}` });
   }
   const pair = pairOf(opened);
   const missed = pair && guarded(() => meanwhile(opened, pair));
@@ -186,7 +234,7 @@ console.log(`Checked ${files.length} documents copied to ${copy}`);
 console.log(`Open whole in the source editor: ${whole.length}${list(whole)}`);
 console.log(`Pass 1, open and save with no edit: ${opens - unsaved.length} of ${opens} same bytes${list(unsaved)}`);
 console.log(
-  `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block${list(touched)}`,
+  `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block, ${wheres.get("kind") ?? 0} one per kind, ${wheres.get("body") ?? 0} in a toggle's body, ${wheres.get("title") ?? 0} in its title and ${wheres.get("placeholder") ?? 0} beside a placeholder${list(touched)}`,
 );
 console.log(`Pass 3, the file changed on disk meanwhile: ${raced - merged.length} of ${raced} merged${list(merged)}`);
 console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
