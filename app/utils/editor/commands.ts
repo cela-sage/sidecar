@@ -72,6 +72,7 @@ const MAKERS: { [Name in InkName]?: Maker } = {
     turn: (chain, tag) => (tag === "ol" ? chain.toggleOrderedList() : chain.toggleBulletList()),
   },
   "to-do": { is: typed("taskList"), turn: (chain) => chain.toggleTaskList() },
+  toggle: { is: typed("toggle"), turn: (chain) => chain.setToggle() },
   quote: { is: typed("blockquote"), turn: (chain) => chain.setBlockquote() },
   code: {
     is: (node) => node.type.name === "codeBlock" && !DRAWN.has(node.attrs.language),

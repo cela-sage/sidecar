@@ -1,4 +1,13 @@
 import { Node, type MarkdownToken } from "@tiptap/core";
+import { TextSelection } from "@tiptap/pm/state";
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    toggle: {
+      setToggle: () => ReturnType;
+    };
+  }
+}
 
 export type ToggleForm = "comark" | "html";
 
@@ -37,6 +46,22 @@ export const Toggle = Node.create({
         parseHTML: (element) => element.querySelector("summary")?.textContent ?? "",
         rendered: false,
       },
+    };
+  },
+  // Turning a line into a toggle makes its text the title, over an empty body that takes the caret.
+  addCommands() {
+    return {
+      setToggle:
+        () =>
+        ({ dispatch, state, tr }) => {
+          const { $from } = tr.selection;
+          const paragraph = state.schema.nodes.paragraph;
+          if (!$from.parent.isTextblock || !$from.depth || !paragraph) return false;
+          const at = $from.before();
+          const toggle = this.type.create({ form: "comark", title: $from.parent.textContent }, paragraph.create());
+          if (dispatch) tr.replaceWith(at, $from.after(), toggle).setSelection(TextSelection.create(tr.doc, at + 2));
+          return true;
+        },
     };
   },
   parseHTML() {
