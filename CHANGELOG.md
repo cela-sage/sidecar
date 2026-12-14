@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.1
+
+### Fixed
+
+- **A conversation opens on its newest page without the Worked rows of the pages it has not loaded.** While a page before is still unloaded, the Worked rows and shell runs older than the first loaded turn wait for their own page, so each goes in above with that page instead of under a wall of rows at the top. Once the start is reached, every row shows as before.
+
 ## 0.264.0
 
 ### Added
