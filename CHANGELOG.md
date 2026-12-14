@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.2
+
+### Fixed
+
+- **The server no longer holds a third of a core while agents run.** The stopped list read every registry file again for each of about 120 jobs, on every turn change, twice. It now checks every job against one read of the registry, the jobs and the moves, and the moves are read once and kept, so a lookup no longer parses the whole stream.
+- **The dispatch, QA and landing sweeps read only the seated conversations**, every conversation the full list knows that has a seat, online or not, so an offline lead or QA agent is still the one woken. The worktree tidy reads only the live ones, since it asks only who is online.
+- **Search starts 30 s after the server does**, or `SIDECAR_SEARCH_DELAY_MS`, so its sync, model load and first embeds no longer share the first session list and the app's reconnect after a restart. Word search answers from the kept index meanwhile.
+
 ## 0.266.1
 
 ### Fixed
