@@ -55,6 +55,11 @@ const drawing = (language: string): Maker => ({
 
 const column: JSONContent = { type: "column", content: [{ type: "paragraph" }] };
 
+const row = (cell: "tableCell" | "tableHeader"): JSONContent => ({
+  type: "tableRow",
+  content: [cell, cell].map((type) => ({ type, content: [{ type: "paragraph" }] })),
+});
+
 const DRAWN = new Set<unknown>(["mermaid", "svg", "html"]);
 
 // A node the blocks task builds adds its maker here, and an entry with none inserts its comark as a source block.
@@ -72,11 +77,13 @@ const MAKERS: { [Name in InkName]?: Maker } = {
     tagOf: (node) => (node.type.name === "orderedList" ? "ol" : "ul"),
     turn: (chain, tag) => (tag === "ol" ? chain.toggleOrderedList() : chain.toggleBulletList()),
   },
+  "to-do": { is: typed("taskList"), turn: (chain) => chain.toggleTaskList() },
   quote: { is: typed("blockquote"), turn: (chain) => chain.setBlockquote() },
   code: {
     is: (node) => node.type.name === "codeBlock" && !DRAWN.has(node.attrs.language),
     turn: (chain) => chain.setCodeBlock(),
   },
+  table: { is: typed("table"), content: () => ({ type: "table", content: [row("tableHeader"), row("tableCell")] }) },
   columns: { is: typed("columns"), content: () => ({ type: "columns", content: [column, column] }) },
   divider: { is: typed("horizontalRule"), content: () => ({ type: "horizontalRule" }) },
   mermaid: drawing("mermaid"),
