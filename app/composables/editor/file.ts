@@ -62,13 +62,6 @@ export const useEditorFile = ({
     return false;
   };
 
-  const show = (view: Editor, next: EditorSource.Opened): void => {
-    const { from, to } = view.state.selection;
-    view.commands.setContent(EditorSource.doc(next), { emitUpdate: false });
-    const end = view.state.doc.content.size;
-    view.commands.setTextSelection({ from: Math.min(from, end), to: Math.min(to, end) });
-  };
-
   const landed = (next: EditorSource.Opened | undefined): true => {
     opened = next;
     if (!next) unmapped();
@@ -82,7 +75,7 @@ export const useEditorFile = ({
     if (!got || !("text" in got) || !view || !codec || !opened) return fail("The save never reached the sidecar");
     const saved = EditorSource.write({ codec, doc: view.state.doc.children, fresh: got.text, opened });
     if (!saved) return fail("The file changed on disk where you were editing");
-    if (saved.reload && saved.opened) show(view, saved.opened);
+    if (saved.reload && saved.opened) EditorSource.show(view, saved.opened);
     opened = saved.disk;
     if (saved.text === got.text) return true;
     const reply = await $fetch<FileSave>(`${base.value}/source`, {
@@ -120,7 +113,7 @@ export const useEditorFile = ({
     const next = EditorSource.open(got.text, codec);
     if (!next) return unmapped();
     opened = next;
-    show(view, next);
+    EditorSource.show(view, next);
   };
 
   const settle = async ({ action, id }: ProposalSettle): Promise<void> => {
@@ -182,8 +175,7 @@ export const useEditorFile = ({
       unread.value = unreadable;
       return;
     }
-    view.commands.setContent(EditorSource.doc(opened), { emitUpdate: false });
-    view.setEditable(true);
+    EditorSource.show(view, opened);
     if (isFocused) view.commands.focus("start", { scrollIntoView: true });
   });
 
