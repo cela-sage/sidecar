@@ -1,24 +1,24 @@
 import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { EditorNodes, EditorSource, SourceBlock } from "../app/utils/editor/index.ts";
-import { Sidecar } from "../lib/sidecar/paths.ts";
-import { InkRegistry } from "../shared/utils/markdown/registry.ts";
-import { TicketSource } from "../shared/utils/ticket.ts";
+import { EditorNodes, EditorSource, SourceBlock } from "../../app/utils/editor/index.ts";
+import { Sidecar } from "../../lib/sidecar/paths.ts";
+import { InkRegistry } from "../../shared/utils/markdown/registry.ts";
+import { TicketSource } from "../../shared/utils/ticket.ts";
+import { Edits } from "./edits.ts";
 
 interface Span {
   from: number;
   to: number;
 }
 
+type Edit = ReturnType<typeof Edits.editsOf>[number];
+
 interface Miss {
   file: string;
   why: string;
 }
-
-const WORD = /\b[A-Za-z]{4,}\b/;
 
 const codec = EditorNodes.codec();
 const trailing = (): ProseNode => codec.schema.node("paragraph");
@@ -27,88 +27,6 @@ const firstDiff = (a: string, b: string): number => {
   let at = 0;
   while (at < a.length && a[at] === b[at]) at++;
   return at;
-};
-
-type Reword = (json: JSONContent) => JSONContent | undefined;
-
-type Where = "body" | "kind" | "placeholder" | "title";
-
-interface Edit {
-  index: number;
-  reword: Reword;
-  where: Where;
-}
-
-// A word in a component's ::name would rename the block, so on a line opening on a colon only a word after the name counts.
-const wordIn = (text: string): { at: number; word: string } | undefined => {
-  let at = 0;
-  for (const line of text.split("\n")) {
-    const name = /^:+[a-z][\w-]*|^:.*/.exec(line)?.[0] ?? "";
-    const found = WORD.exec(line.slice(name.length));
-    if (found) return { at: at + name.length + found.index, word: found[0] };
-    at += line.length + 1;
-  }
-  return undefined;
-};
-
-const swapped = (text: string, { at, word }: { at: number; word: string }): string =>
-  text.slice(0, at) + (word === "changed" ? "edited" : "changed") + text.slice(at + word.length);
-
-const reworded: Reword = (json) => {
-  const found = json.text ? wordIn(json.text) : undefined;
-  if (found) return { ...json, text: swapped(json.text ?? "", found) };
-  const content = json.content ?? [];
-  for (const [index, child] of content.entries()) {
-    const next = reworded(child);
-    if (next) return { ...json, content: content.with(index, next) };
-  }
-  return undefined;
-};
-
-const retitled: Reword = (json) =>
-  json.type === "toggle"
-    ? { ...json, attrs: { ...json.attrs, title: `${String(json.attrs?.title ?? "")} changed` } }
-    : undefined;
-
-const isLiteral = (json: JSONContent | undefined): boolean => !!json?.marks?.some(({ type }) => type === "literal");
-
-// The word edited sits in the text right before or after a placeholder, which is where an escape would leak in.
-const beside: Reword = (json) => {
-  const content = json.content ?? [];
-  for (const [index, child] of content.entries()) {
-    for (const near of isLiteral(child) ? [index - 1, index + 1] : []) {
-      const one = content[near];
-      const found = one?.text && !isLiteral(one) ? wordIn(one.text) : undefined;
-      if (one && found)
-        return { ...json, content: content.with(near, { ...one, text: swapped(one.text ?? "", found) }) };
-    }
-    const next = beside(child);
-    if (next) return { ...json, content: content.with(index, next) };
-  }
-  return undefined;
-};
-
-const kindOf = ({ attrs, type }: ProseNode): string =>
-  type.name === SourceBlock.name ? `source:${String(attrs.kind)}` : [type.name, attrs.kind].filter(Boolean).join(":");
-
-const samples = (opened: EditorSource.Opened): number[] => {
-  const seen = new Map<string, number>();
-  for (const [index, { node }] of opened.blocks.entries()) {
-    if (!seen.has(kindOf(node)) && wordIn(node.textContent)) seen.set(kindOf(node), index);
-  }
-  return [...seen.values()];
-};
-
-// Each kind is edited once, and every toggle's body and title and every placeholder's neighbour once more.
-const editsOf = (opened: EditorSource.Opened): Edit[] => {
-  const edits: Edit[] = samples(opened).map((index) => ({ index, reword: reworded, where: "kind" }));
-  for (const [index, { node }] of opened.blocks.entries()) {
-    const json = node.toJSON();
-    if (node.type.name === "toggle")
-      edits.push({ index, reword: reworded, where: "body" }, { index, reword: retitled, where: "title" });
-    if (beside(json)) edits.push({ index, reword: beside, where: "placeholder" });
-  }
-  return edits;
 };
 
 const editedAt = (opened: EditorSource.Opened, { index, reword }: Omit<Edit, "where">): ProseNode[] | undefined => {
@@ -135,16 +53,17 @@ const oneWord = (opened: EditorSource.Opened, { index, reword }: Edit): string |
   const edited = doc?.[index];
   if (!doc || !block || !edited) return undefined;
   const saved = EditorSource.write({ codec, doc: [...doc, trailing()], fresh: opened.text, opened });
-  if (!saved) return `${kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
+  if (!saved)
+    return `${Edits.kindOf(block.node)} block ${index}: the save refused an edit with nothing on disk changed`;
   const moved = outside({ after: saved.text, before: opened.text }, block);
-  if (moved) return `${kindOf(block.node)} block ${index}: ${moved}`;
+  if (moved) return `${Edits.kindOf(block.node)} block ${index}: ${moved}`;
   const written = saved.text.slice(block.from, saved.text.length - (opened.text.length - block.to));
   if (/^\n|\n$/.test(written))
-    return `${kindOf(block.node)} block ${index}: the edited block writes a blank line around it`;
-  if (!saved.opened) return `${kindOf(block.node)} block ${index}: the saved file no longer maps to blocks`;
+    return `${Edits.kindOf(block.node)} block ${index}: the edited block writes a blank line around it`;
+  if (!saved.opened) return `${Edits.kindOf(block.node)} block ${index}: the saved file no longer maps to blocks`;
   const back = saved.opened.blocks[index]?.node;
   const reads = saved.opened.blocks.length === opened.blocks.length && !!back?.eq(edited);
-  return reads ? undefined : `${kindOf(block.node)} block ${index}: the edited block reads back different`;
+  return reads ? undefined : `${Edits.kindOf(block.node)} block ${index}: the edited block reads back different`;
 };
 
 // A drag moves a block, and the save must write it at its new place with its own bytes.
@@ -169,9 +88,9 @@ interface Pair {
 }
 
 const pairOf = (opened: EditorSource.Opened): Pair | undefined => {
-  const [mine = -1] = samples(opened);
-  const theirs = opened.blocks.findLastIndex(({ node }) => wordIn(node.textContent));
-  const local = editedAt(opened, { index: mine, reword: reworded });
+  const [mine = -1] = Edits.samples(opened);
+  const theirs = opened.blocks.findLastIndex(({ node }) => Edits.wordIn(node.textContent));
+  const local = editedAt(opened, { index: mine, reword: Edits.reworded });
   return local && theirs > mine + 1 ? { local, mine, theirs } : undefined;
 };
 
@@ -181,7 +100,7 @@ const meanwhile = (opened: EditorSource.Opened, { local, mine, theirs }: Pair): 
   if (!remote) return "the block to change on disk is gone";
   const { head, tail } = TicketSource.split(text);
   const was = text.slice(remote.from, remote.to);
-  const found = wordIn(was);
+  const found = Edits.wordIn(was);
   const raw = found ? was.slice(0, found.at) + "Elsewhere" + was.slice(found.at + found.word.length) : was;
   const body = text.slice(head.length, remote.from) + raw + text.slice(remote.to, text.length - tail.length);
   const fresh = head.replace("-->", "touched: yes\n-->") + body + tail.replace("\n-->", "\n \n-->");
@@ -196,7 +115,7 @@ const meanwhile = (opened: EditorSource.Opened, { local, mine, theirs }: Pair): 
     (block, k) => k === mine || saved.text.slice(block.from, block.to) === fresh.slice(before[k]?.from, before[k]?.to),
   );
   if (after.length !== before.length || !kept) return "a block other than the edited one differs from the disk";
-  const clash = editedAt(opened, { index: theirs, reword: reworded });
+  const clash = editedAt(opened, { index: theirs, reword: Edits.reworded });
   const through = !!clash && !!EditorSource.write({ codec, doc: clash, fresh, opened });
   return through ? "an edit on the block changed on disk went through" : undefined;
 };
@@ -235,7 +154,7 @@ const dragged: Miss[] = [];
 const unread: Miss[] = [];
 const kinds = new Map<string, number>();
 let edits = 0;
-const wheres = new Map<Where, number>();
+const wheres = new Map<Edit["where"], number>();
 let raced = 0;
 let shifted = 0;
 
@@ -261,7 +180,7 @@ for (const { file, path } of files) {
   writeFileSync(path, saved?.text ?? "");
   const back = readFileSync(path, "utf8");
   if (back !== text) unsaved.push({ file, why: `bytes changed at offset ${firstDiff(back, text)}` });
-  for (const edit of editsOf(opened)) {
+  for (const edit of Edits.editsOf(opened)) {
     edits++;
     wheres.set(edit.where, (wheres.get(edit.where) ?? 0) + 1);
     const why = guarded(() => oneWord(opened, edit));
