@@ -164,7 +164,7 @@ const meanwhile = (opened: EditorSource.Opened, { local, mine, theirs }: Pair): 
     (block, k) => k === mine || saved.text.slice(block.from, block.to) === fresh.slice(before[k]?.from, before[k]?.to),
   );
   if (after.length !== before.length || !kept) return "a block other than the edited one differs from the disk";
-  const clash = editedAt(opened, theirs);
+  const clash = editedAt(opened, { index: theirs, reword: reworded });
   const through = !!clash && !!EditorSource.write({ codec, doc: clash, fresh, opened });
   return through ? "an edit on the block changed on disk went through" : undefined;
 };
