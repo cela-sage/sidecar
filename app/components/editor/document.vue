@@ -263,4 +263,18 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 .page :deep(.tiptap [data-column]) {
   @apply flex min-w-0 flex-col gap-2;
 }
+
+/* A toned word takes the colour the ticket editor gives it. */
+.page :deep(.tiptap span[data-tone="error"]) {
+  @apply text-danger;
+}
+
+.page :deep(.tiptap span[data-tone="success"]) {
+  @apply text-success;
+}
+
+.page :deep(.tiptap span[data-tone="info"]),
+.page :deep(.tiptap span[data-tone="accent"]) {
+  @apply text-ink-secondary;
+}
 </style>
