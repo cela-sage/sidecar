@@ -552,7 +552,11 @@ a click on a link, Copy, Run or Show the source while armed picks the block inst
 in an answer offers Note for Claude. The note joins the prompt as a piece, `“quote” · your answer at 10:02`, and goes with the prompt's Send, and since an
 answer has no slug it is never kept as a thread.
 
-Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream, with
+Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream. With
+`?page=newest` the read answers the last ten exchanges with `before`, the cursor of the page older than them, and the
+offset the stream goes on from, and `?before=<cursor>` answers that older page with its own `before`, absent at the
+start. A page always starts on a prompt, the server picks every cursor and reads back from the end only as far as the
+page reaches, and a call with neither answers the whole conversation. The chat has
 two inputs: the prompt at its foot and your terminal. A message typed in the prompt goes through
 `/api/sessions/:key/message`, the inbox the door uses, shows at once and gives way to its own copy when the
 transcript holds it, and one typed in the terminal says so under it with the time, told apart by the origin

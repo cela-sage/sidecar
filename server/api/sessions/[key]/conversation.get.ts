@@ -1,13 +1,18 @@
+import z from "zod";
 import { conversationOf, type ConversationSlice } from "~~/server/utils/sessions/conversation";
+import { pageOf, type ConversationPage } from "~~/server/utils/sessions/page";
 
-const sinceOf = (raw: unknown): number => {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (typeof value !== "string" || !value) return 0;
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-};
+const Cursor = z.coerce.number().int().positive().optional().catch(undefined);
 
-export default defineEventHandler((event): ConversationSlice => {
+const Query = z.object({
+  since: Cursor,
+  before: Cursor,
+  page: z.literal("newest").optional().catch(undefined),
+});
+
+export default defineEventHandler((event): ConversationSlice | ConversationPage => {
   const key = getRouterParam(event, "key") || "";
-  return conversationOf({ key, since: sinceOf(getQuery(event).since) });
+  const { since, before, page } = Query.parse(getQuery(event));
+  if (page || before) return pageOf({ key, before });
+  return conversationOf({ key, since });
 });
