@@ -245,6 +245,10 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply text-ink underline;
 }
 
+.page :deep(.tiptap .ProseMirror-selectednode) {
+  @apply outline-2 outline-offset-2 outline-focus-ring;
+}
+
 .page :deep(.tiptap hr) {
   @apply my-2 border-0 border-t border-t-line;
 }
