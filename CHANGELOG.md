@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.261.0
+
+### Added
+
+- **A slash menu lists the registry as a catalog.** `/` on an empty line of a document or a ticket description opens the components by group, Text, Cards and Drawings, with a preview of the hovered row beside the menu, and Enter inserts it. The asks are not in it, and a component the editor has no block for yet inserts as its source. Typing filters the list.
+- **A selection toolbar with Turn into.** Selected text gets one bar: Turn into, bold, italic, strike, code, link and Comment. Turn into lists Text, three headings, both lists, To-do, Quote and Code with a check on the current one and a preview of the hovered one, and it keeps the text and its marks. Comment and ⌘⇧K open the same note, so the old comment chip is gone. A selected card, drawing or divider wears Ink's focus ring and gets the bar with Comment alone.
+- Both menus open above the caret when there is no room below, fade in on Ink's instant motion token, and close with Esc before Esc finishes writing a description. Every change they make goes through one `EditorCommand` in `app/utils/editor/commands.ts` and saves through the patch save.
+
 ## 0.260.0
 
 ### Changed
