@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.257.0
+
+### Changed
+
+- **Your room follows the project in the title bar.** It opens that project's Chief of Staff, and its mark and its count are that one's. In a project with no Chief of Staff yet it opens the door, whose first message starts one. The bell still counts what needs you across every project.
+
 ## 0.256.1
 
 ### Changed

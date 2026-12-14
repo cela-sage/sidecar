@@ -18,16 +18,23 @@ const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => vo
 
 const tree = useOrgTree();
 const bar = $frontProject();
+const door = $door();
 
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
-const room = computed(() => tree.value.assistants[0]);
-const online = computed(() => Org.onlineOf(tree.value.assistants).length);
+const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
+const room = computed(() => chiefs.value[0]);
+const online = computed(() => Org.onlineOf(chiefs.value).length);
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
+
+const openRoom = (): void => {
+  if (room.value) openConversation(room.value);
+  else door.isOpen = true;
+};
 
 useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sc.failure.value });
 
@@ -50,15 +57,15 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 <template>
   <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where">
     <OrgHead
-      v-if="room"
+      v-if="bar.project"
       :has-chevron="false"
-      :is-front="front(room)"
+      :is-front="!!room && front(room)"
       kind="domain"
-      :mark="Org.isForYou(room.mark) ? room.mark : undefined"
+      :mark="room && Org.isForYou(room.mark) ? room.mark : undefined"
       name="Your room"
       :tag="online ? String(online) : undefined"
-      tip="You and your assistants"
-      @name="openConversation(room)"
+      :tip="`You and ${door.chief}`"
+      @name="openRoom"
     >
       <template #lead><Icon name="lock" :size="12" /></template>
     </OrgHead>
