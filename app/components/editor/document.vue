@@ -195,64 +195,69 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply flex flex-col gap-2 ink-text-body-lg outline-none;
 }
 
-.page :deep(.tiptap h1) {
+/* The page's type stops at a block's own drawing, such as a card, which draws the way the chat draws it. */
+.page :deep(.tiptap h1:not([data-drawing] *)) {
   @apply m-0 ink-text-title font-medium;
 }
 
-.page :deep(.tiptap h2) {
+.page :deep(.tiptap h2:not([data-drawing] *)) {
   @apply m-0 mt-5 ink-text-heading;
 }
 
-.page :deep(.tiptap h3) {
+.page :deep(.tiptap h3:not([data-drawing] *)) {
   @apply m-0 mt-3 ink-text-subheading;
 }
 
-.page :deep(.tiptap p) {
+.page :deep(.tiptap p:not([data-drawing] *)) {
   @apply m-0;
 }
 
-.page :deep(.tiptap ul),
-.page :deep(.tiptap ol) {
+.page :deep(.tiptap ul:not([data-drawing] *)),
+.page :deep(.tiptap ol:not([data-drawing] *)) {
   @apply m-0 flex flex-col gap-1 pl-5;
 }
 
-.page :deep(.tiptap ul) {
+.page :deep(.tiptap ul:not([data-drawing] *)) {
   @apply list-disc;
 }
 
-.page :deep(.tiptap ol) {
+.page :deep(.tiptap ol:not([data-drawing] *)) {
   @apply list-decimal;
 }
 
-.page :deep(.tiptap ul[data-type="taskList"]) {
+.page :deep(.tiptap ul[data-type="taskList"]:not([data-drawing] *)) {
   @apply list-none pl-0;
 }
 
-.page :deep(.tiptap blockquote) {
+.page :deep(.tiptap blockquote:not([data-drawing] *)) {
   @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
 }
 
-.page :deep(.tiptap pre) {
+.page :deep(.tiptap pre:not([data-drawing] *)) {
   @apply m-0 overflow-x-auto rounded-xl bg-surface-raised px-3.5 py-2.5 ink-text-meta font-mono text-ink-secondary;
 }
 
-.page :deep(.tiptap :not(pre) > code) {
+.page :deep(.tiptap :not(pre) > code:not([data-drawing] *)) {
   @apply rounded-sm bg-surface-raised px-1 font-mono;
 }
 
-.page :deep(.tiptap img) {
+.page :deep(.tiptap img:not([data-drawing] *)) {
   @apply max-w-full rounded-xl;
 }
 
-.page :deep(.tiptap a) {
+.page :deep(.tiptap a:not([data-drawing] *)) {
   @apply text-ink underline;
+}
+
+.page :deep(.tiptap [data-ink="command"]) {
+  @apply rounded-sm bg-surface-raised px-1.5 py-0.5 ink-text-caption font-mono text-ink;
 }
 
 .page :deep(.tiptap .ProseMirror-selectednode) {
   @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
-.page :deep(.tiptap hr) {
+.page :deep(.tiptap hr:not([data-drawing] *)) {
   @apply my-2 border-0 border-t border-t-line;
 }
 

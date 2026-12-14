@@ -4,6 +4,7 @@ import type { NodeType, Node as ProseNode, Schema } from "@tiptap/pm/model";
 import { Proposals, type Proposal as Pending } from "../../../shared/utils/edit/index.ts";
 import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { SourceBlock } from "./source-block.ts";
 
@@ -121,7 +122,8 @@ const closeOf = ({ index, placed }: Cursor, colons: string): number => {
 const componentAt = (cursor: Cursor): Grouped | undefined => {
   const first = cursor.placed[cursor.index];
   const [, colons = "", name = ""] = OPEN.exec(first?.token.raw ?? "") ?? [];
-  if (!first || InkRegistry.of(name)?.form !== "block" || first.token.type === name) return undefined;
+  const isRead = [name, EditorComponents.Card.name].includes(first?.token.type ?? "");
+  if (!first || InkRegistry.of(name)?.form !== "block" || isRead) return undefined;
   const last = closeOf(cursor, colons);
   const end = cursor.placed[last];
   return end && { last, segment: { from: first.from, to: end.to, held: { kind: "component", name } } };

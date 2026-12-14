@@ -3,13 +3,15 @@ import CodeBlock from "@tiptap/extension-code-block";
 import { Table } from "@tiptap/extension-table";
 import { VueNodeViewRenderer, useEditor } from "@tiptap/vue-3";
 import { useDebounceFn } from "@vueuse/core";
+import EditorAtom from "~/components/editor/atom.vue";
 import EditorCallout from "~/components/editor/callout.vue";
+import EditorCard from "~/components/editor/card.vue";
 import EditorProposal from "~/components/editor/proposal.vue";
 import EditorTable from "~/components/editor/table.vue";
 import EditorToDo from "~/components/editor/to-do.vue";
 import EditorToggle from "~/components/editor/toggle.vue";
 import EditorFence from "~/components/editor/fence.vue";
-import { Callout, EditorNodes, EditorSource, Proposal, Toggle } from "~/utils/editor";
+import { Callout, EditorComponents, EditorNodes, EditorSource, Proposal, Toggle } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
@@ -155,9 +157,12 @@ export const useEditorFile = ({
       ...editorProps,
     },
     extensions: EditorNodes.extensions({
+      card: EditorComponents.Card.extend({ addNodeView: () => VueNodeViewRenderer(EditorCard) }),
       fence: CodeBlock.extend({ addNodeView: () => VueNodeViewRenderer(EditorFence) }),
       proposal: Proposal.extend({ addNodeView: () => VueNodeViewRenderer(EditorProposal) }).configure({ settle }),
+      state: EditorComponents.State.extend({ addNodeView: () => VueNodeViewRenderer(EditorAtom) }),
       table: Table.extend({ addNodeView: () => VueNodeViewRenderer(EditorTable) }),
+      tag: EditorComponents.Tag.extend({ addNodeView: () => VueNodeViewRenderer(EditorAtom) }),
       toDo: EditorNodes.toDo.extend({ addNodeView: () => VueNodeViewRenderer(EditorToDo) }),
       toggle: Toggle.extend({ addNodeView: () => VueNodeViewRenderer(EditorToggle) }),
       callout: Callout.extend({ addNodeView: () => VueNodeViewRenderer(EditorCallout) }),

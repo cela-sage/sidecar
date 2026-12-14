@@ -15,6 +15,7 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import type { Codec } from "./blocks.ts";
+import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { Callout } from "./callout.ts";
 import { Literal } from "./literal.ts";
@@ -153,6 +154,7 @@ const OWN: AnyExtension[] = [
   TableHeader,
   TableCell,
   TaskList,
+  ...EditorComponents.marks,
   SourceBlock,
   Markdown,
 ];
@@ -160,9 +162,12 @@ const OWN: AnyExtension[] = [
 const toDo = TaskItem.configure({ nested: true });
 
 interface Views {
+  card?: AnyExtension;
   fence?: AnyExtension;
   proposal?: AnyExtension;
+  state?: AnyExtension;
   table?: AnyExtension;
+  tag?: AnyExtension;
   toDo?: AnyExtension;
   toggle?: AnyExtension;
   callout?: AnyExtension;
@@ -176,6 +181,9 @@ const extensions = (views: Views = {}): AnyExtension[] => [
   views.toDo ?? toDo,
   views.toggle ?? Toggle,
   views.callout ?? Callout,
+  views.card ?? EditorComponents.Card,
+  views.state ?? EditorComponents.State,
+  views.tag ?? EditorComponents.Tag,
   ...OWN,
 ];
 

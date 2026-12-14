@@ -25,7 +25,7 @@ interface Maker {
   tags?: readonly string[];
   tagOf?: (node: ProseNode) => string;
   turn?: (chain: ChainedCommands, tag?: string) => ChainedCommands;
-  content?: () => JSONContent;
+  content?: (editor: Editor) => JSONContent | undefined;
 }
 
 type Level = 1 | 2 | 3;
@@ -56,6 +56,29 @@ const row = (cell: "tableCell" | "tableHeader"): JSONContent => ({
 
 const DRAWN = new Set<unknown>(["mermaid", "svg", "html"]);
 
+const previewOf = (name: InkName): string => InkRegistry.of(name)?.example ?? "";
+
+const sourced = ({ name, type }: { name: InkName; type: string }): JSONContent | undefined => {
+  const text = previewOf(name);
+  return text ? { type, attrs: { kind: name }, content: [{ type: "text", text }] } : undefined;
+};
+
+const carded = (name: InkName): Maker => ({
+  is: (node) => node.type.name === "card" && node.attrs.kind === name,
+  content: () => sourced({ name, type: "card" }),
+});
+
+const firstOf = (json: JSONContent | undefined, name: string): JSONContent | undefined => {
+  if (!json || json.type === name || json.marks?.some((one) => one.type === name)) return json;
+  return (json.content ?? []).map((child) => firstOf(child, name)).find(Boolean);
+};
+
+// An inline entry's preview may hold several, such as a ticket tag and an agent tag, and a slash inserts the first.
+const inlined = (name: InkName): Maker => ({
+  is: typed(name),
+  content: (editor) => firstOf(editor.markdown?.parse(previewOf(name)), name),
+});
+
 // A node the blocks task builds adds its maker here, and an entry with none inserts its comark as a source block.
 const MAKERS: { [Name in InkName]?: Maker } = {
   paragraph: { is: typed("paragraph"), turn: (chain) => chain.setParagraph() },
@@ -81,6 +104,22 @@ const MAKERS: { [Name in InkName]?: Maker } = {
   },
   table: { is: typed("table"), content: () => ({ type: "table", content: [row("tableHeader"), row("tableCell")] }) },
   columns: { is: typed("columns"), content: () => ({ type: "columns", content: [column, column] }) },
+  ticket: carded("ticket"),
+  agent: carded("agent"),
+  brief: carded("brief"),
+  diff: {
+    is: (node) => node.type.name === "codeBlock" && String(node.attrs.language).startsWith("diff "),
+    content: (editor) => editor.markdown?.parse(previewOf("diff")).content?.[0],
+  },
+  files: carded("files"),
+  terminal: carded("terminal"),
+  timeline: carded("timeline"),
+  tool: carded("tool"),
+  tag: inlined("tag"),
+  badge: inlined("badge"),
+  state: inlined("state"),
+  key: inlined("key"),
+  command: inlined("command"),
   divider: { is: typed("horizontalRule"), content: () => ({ type: "horizontalRule" }) },
   mermaid: drawing("mermaid"),
   svg: drawing("svg"),
@@ -95,17 +134,12 @@ const canTurn = (kind: EditorKind): boolean => !!makerOf(kind)?.turn;
 
 const isHeld = (name: InkName): boolean => !!MAKERS[name] || InkRegistry.entries[name].form !== "inline";
 
-const sourceOf = ({ name }: EditorKind): JSONContent | undefined => {
-  const text = InkRegistry.of(name)?.example;
-  return text ? { type: SourceBlock.name, attrs: { kind: name }, content: [{ type: "text", text }] } : undefined;
-};
-
 const insert = (editor: Editor, { kind, range }: EditorInsert): boolean => {
   const maker = makerOf(kind);
   const chain = editor.chain().focus();
   if (range) chain.deleteRange(range);
   if (maker?.turn) return maker.turn(chain, kind.tag).run();
-  const content = maker?.content?.() ?? sourceOf(kind);
+  const content = maker?.content?.(editor) ?? sourced({ name: kind.name, type: SourceBlock.name });
   return !!content && chain.insertContent(content).run();
 };
 
