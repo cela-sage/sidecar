@@ -13,7 +13,7 @@ type Line = Omit<HistoryLine, "isDecision">;
 type EntryOf = { [E in HistoryEntry as E["kind"]]: E };
 
 const ROLE_NAME: Record<Role, string> = {
-  EA: "the assistant",
+  EA: "the Chief of Staff",
   DL: "the Domain Lead",
   SL: "the Solution Lead",
   AL: "the Accountable Lead",
