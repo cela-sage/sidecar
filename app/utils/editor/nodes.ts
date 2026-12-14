@@ -16,6 +16,7 @@ import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import type { Codec } from "./blocks.ts";
 import { Proposal } from "./proposal.ts";
+import { Literal } from "./literal.ts";
 import { SourceBlock } from "./source-block.ts";
 import { Toggle } from "./toggle.ts";
 
@@ -119,6 +120,7 @@ const Columns = Node.create({
 const OWN: AnyExtension[] = [
   Image,
   ToneMark,
+  Literal,
   Column,
   Columns,
   TableRow,
