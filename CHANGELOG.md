@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.258.0
+
+### Changed
+
+- **The door and Your room count what needs you in the open project.** Every notice card now carries its project, found from its ticket or from its conversation's seat or folder. The door's head count, its cards, its sign-offs and its empty greeting take only the open project's, and Your room's count is that same number, with none at zero, in place of the Chief of Staff online, which its mark already shows. A card no one project owns, such as a login, counts in every project. The title bar's count still covers every project.
+
 ## 0.257.0
 
 ### Changed

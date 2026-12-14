@@ -19,13 +19,13 @@ const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => vo
 const tree = useOrgTree();
 const bar = $frontProject();
 const door = $door();
+const stack = $noticeStack();
 
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
 const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
 const room = computed(() => chiefs.value[0]);
-const online = computed(() => Org.onlineOf(chiefs.value).length);
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
@@ -63,7 +63,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
       kind="domain"
       :mark="room && Org.isForYou(room.mark) ? room.mark : undefined"
       name="Your room"
-      :tag="online ? String(online) : undefined"
+      :tag="stack.here.needs ? String(stack.here.needs) : undefined"
       :tip="`You and ${door.chief}`"
       @name="openRoom"
     >

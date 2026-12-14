@@ -3,7 +3,9 @@ import z from "zod";
 import type { LoginMethod } from "~~/shared/types/account";
 import { AskState, type AskReply } from "~~/shared/types/asks";
 import type { ChannelRaised, SidecarEvent } from "~~/shared/types/events";
+import type { Project } from "~~/shared/types/task";
 import { Notices } from "~~/shared/utils/notices";
+import { ProjectFolders } from "~~/shared/utils/project-folders";
 import type {
   BlockedCard,
   DismissCard,
@@ -54,6 +56,7 @@ export const $noticeStack = defineStore(() => {
   const preview = $previewOverlay();
   const nav = $nav();
   const chrome = useChrome();
+  const front = $frontProject();
   const visibility = useDocumentVisibility();
   const win = useWindowSize();
 
@@ -80,10 +83,12 @@ export const $noticeStack = defineStore(() => {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let counter: ReturnType<typeof setTimeout> | undefined;
 
-  const projectOf = ({ slug, project }: Home): string | undefined => {
-    const key = slug ? Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project : project;
-    return task.projects.find((one) => one.key === key)?.name;
+  const keyOf = ({ slug, session }: Home): string | undefined => {
+    if (slug) return Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project;
+    return session && (session.seat?.project ?? ProjectFolders.holding(task.projects, session.cwd)?.key);
   };
+
+  const projectOf = (home: Home): Project | undefined => task.projects.find((one) => one.key === keyOf(home));
 
   const built = computed(() =>
     NoticeCards.cardsOf({
@@ -129,6 +134,21 @@ export const $noticeStack = defineStore(() => {
   );
 
   const needs = computed(() => cards.value.length + hiddenCards.value.length + signOffs.value.length);
+
+  // A card that no one project owns, such as a login, needs you in every project.
+  const isHere = (project?: string): boolean => !project || project === front.project?.key;
+
+  const here = computed(() => {
+    const shown = cards.value.filter((one) => isHere(one.project));
+    const hidden = hiddenCards.value.filter((one) => isHere(one.project));
+    const signing = signOffs.value.filter((one) => isHere(one.task.project));
+    return {
+      cards: shown,
+      hiddenCards: hidden,
+      signOffs: signing,
+      needs: shown.length + hidden.length + signing.length,
+    };
+  });
 
   const confirmations = computed(() =>
     cards.value.filter((one) => NoticeGeometry.isConfirmation(one.kind)).map((one) => one.id),
@@ -495,6 +515,7 @@ export const $noticeStack = defineStore(() => {
     left,
     measure,
     needs,
+    here,
     open,
     openLine,
     paste,

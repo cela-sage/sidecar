@@ -6,7 +6,7 @@ import { TicketBoard } from "~/utils/ticket/board";
 const stack = $noticeStack();
 const notices = $notices();
 const isEarlierOpen = ref(false);
-const blocking = computed(() => stack.cards.length + stack.hiddenCards.length);
+const blocking = computed(() => stack.here.cards.length + stack.here.hiddenCards.length);
 const sc = useSidecar();
 const nav = $nav();
 
@@ -28,15 +28,15 @@ const isPassed = (meta: TaskMeta): boolean =>
       <h2 class="section">
         Blocking an agent<span class="count">{{ blocking }}</span>
       </h2>
-      <NoticeCard v-for="one in stack.cards" :key="one.id" :card="one" />
-      <NoticeHiddenRow v-for="one in stack.hiddenCards" :key="one.id" :card="one" />
+      <NoticeCard v-for="one in stack.here.cards" :key="one.id" :card="one" />
+      <NoticeHiddenRow v-for="one in stack.here.hiddenCards" :key="one.id" :card="one" />
     </template>
-    <template v-if="stack.signOffs.length">
+    <template v-if="stack.here.signOffs.length">
       <h2 class="section">
-        Finished, waiting for your sign-off<span class="count">{{ stack.signOffs.length }}</span>
+        Finished, waiting for your sign-off<span class="count">{{ stack.here.signOffs.length }}</span>
       </h2>
       <button
-        v-for="meta in stack.signOffs"
+        v-for="meta in stack.here.signOffs"
         :key="meta.slug"
         class="sign plain-button focusable"
         type="button"

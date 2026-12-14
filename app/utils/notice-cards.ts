@@ -4,6 +4,7 @@ import type { NoticeRaise } from "../../shared/types/notices.ts";
 import type { Question, QuestionOption, QuestionTool } from "../../shared/types/question.ts";
 import type { LiveSession } from "../../shared/types/session.ts";
 import type { StoppedResult, StoppedRow } from "../../shared/types/stopped.ts";
+import type { Project } from "../../shared/types/task.ts";
 import { Notices } from "../../shared/utils/notices.ts";
 import { Faults } from "../../shared/utils/faults.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
@@ -14,6 +15,7 @@ interface Base {
   at: string;
   name: string;
   where: string;
+  project?: string;
   text: string;
   speaker?: Speaker;
 }
@@ -66,6 +68,7 @@ export interface StoppedLine {
   key: string;
   name: string;
   where: string;
+  project?: string;
   cause: string;
   speaker: Speaker;
   state: "rest" | "sending" | "sent" | "not";
@@ -114,7 +117,7 @@ export interface Choice {
 
 export interface Home {
   slug?: string;
-  project?: string;
+  session?: LiveSession;
 }
 
 export interface CardsInput {
@@ -124,7 +127,7 @@ export interface CardsInput {
   blocked?: BlockedRow[];
   stopped?: { rows: StoppedRow[]; batch?: StoppedBatch };
   sessions: LiveSession[];
-  projectOf: (home: Home) => string | undefined;
+  projectOf: (home: Home) => Project | undefined;
 }
 
 type Context = Pick<CardsInput, "sessions" | "projectOf">;
@@ -149,21 +152,29 @@ const speakerByTitle = ({ sessions, from = "" }: NoticeCardsSpeakerByTitleOption
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
 
-const whereOf = (project: string | undefined, place: string): string => [project, place].filter(Boolean).join(" · ");
+interface Place {
+  where: string;
+  project?: string;
+}
 
-export interface NoticeCardsSessionWhereOptions {
+const placed = (project: Project | undefined, place: string): Place => ({
+  where: [project?.name, place].filter(Boolean).join(" · "),
+  ...(project ? { project: project.key } : {}),
+});
+
+export interface NoticeCardsSessionPlaceOptions {
   session?: LiveSession;
   context: Context;
   fallback?: string;
 }
 
-const sessionWhere = ({ session, context: { projectOf }, fallback = "" }: NoticeCardsSessionWhereOptions): string =>
-  whereOf(projectOf({ project: session?.seat?.project }), session ? Notices.whereOf(session) : fallback);
+const sessionPlace = ({ session, context: { projectOf }, fallback = "" }: NoticeCardsSessionPlaceOptions): Place =>
+  placed(session && projectOf({ session }), session ? Notices.whereOf(session) : fallback);
 
 const mentionOf = ({ id, what, detail: raise }: AskOf<"mention">, { sessions, projectOf }: Context): MentionCard => {
   const speaker = speakerOf({ sessions, key: raise.from });
-  const where = whereOf(projectOf({ slug: raise.slug }), `#${raise.slug}`);
-  return { id, kind: "mention", at: raise.at, name: speaker.name, where, text: what, speaker, raise };
+  const place = placed(projectOf({ slug: raise.slug }), `#${raise.slug}`);
+  return { id, kind: "mention", at: raise.at, name: speaker.name, ...place, text: what, speaker, raise };
 };
 
 const stepOf = (ask: AskedQuestion): { question: Question; tag: string } | undefined => {
@@ -189,7 +200,7 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
     at: ask.at,
     name: speaker.name,
     speaker,
-    where: sessionWhere({ session, context }),
+    ...sessionPlace({ session, context }),
     ref: ask.ref,
     key: ask.key,
     ask,
@@ -223,7 +234,7 @@ const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
       at: new Date(row.at).toISOString(),
       name: speaker.name,
       speaker,
-      where: sessionWhere({ session, context }),
+      ...sessionPlace({ session, context }),
       key: row.key,
       tag: row.tool ?? "Bash",
       text: row.command,
@@ -238,17 +249,29 @@ const decisionOf = (
   { sessions, projectOf }: Context,
 ): EscalationCard => {
   const speaker = speakerByTitle({ sessions, from: ask.from });
-  const where = whereOf(projectOf({ slug: ask.slug }), `#${ask.slug}`);
+  const place = placed(projectOf({ slug: ask.slug }), `#${ask.slug}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;
-  return { id, kind: "escalation", at: ask.at, name: speaker.name, speaker, where, tag, text, slug, thread, options };
+  return {
+    id,
+    kind: "escalation",
+    at: ask.at,
+    name: speaker.name,
+    speaker,
+    ...place,
+    tag,
+    text,
+    slug,
+    thread,
+    options,
+  };
 };
 
 const waitsOf = ({ id, at, detail: { key } }: AskOf<"prompt">, context: Context): WaitsCard => {
   const speaker = speakerOf({ sessions: context.sessions, key });
-  const where = sessionWhere({ session: context.sessions.find((one) => one.key === key), context });
+  const place = sessionPlace({ session: context.sessions.find((one) => one.key === key), context });
   const text = "Its plan waits on your answer, and only its conversation can take this one.";
-  return { id, kind: "waits", at, name: speaker.name, speaker, where, tag: "Plan", text, key };
+  return { id, kind: "waits", at, name: speaker.name, speaker, ...place, tag: "Plan", text, key };
 };
 
 const loginOf = (asks: AskOf<"login">[]): LoginCard[] => {
@@ -273,7 +296,7 @@ const loginOf = (asks: AskOf<"login">[]): LoginCard[] => {
 
 const dismissOf = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, context: Context): DismissCard => {
   const speaker = speakerOf({ sessions: context.sessions, key: from });
-  const where = sessionWhere({ session: context.sessions.find((one) => one.key === from), context });
+  const place = sessionPlace({ session: context.sessions.find((one) => one.key === from), context });
   const rows = detail.rows.map((row) =>
     row.isPlace ? row : { ...row, speaker: speakerOf({ sessions: context.sessions, key: row.key }) },
   );
@@ -283,7 +306,7 @@ const dismissOf = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">
     at,
     name: speaker.name,
     speaker,
-    where,
+    ...place,
     tag: "Dismiss",
     text: detail.reason,
     detail,
@@ -305,7 +328,7 @@ const lineOfStopped = ({ row, batch, context }: NoticeCardsLineOfStoppedOptions)
   const base = {
     key: row.key,
     name: speaker.name,
-    where: sessionWhere({ session, context }),
+    ...sessionPlace({ session, context }),
     speaker,
     cause: Faults.shortOf(row.words),
   };
@@ -338,6 +361,7 @@ const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context:
   const [first] = lines;
   const many = lines.length > 1;
   const causes = new Set(lines.map((one) => one.cause));
+  const [project, ...others] = new Set(lines.map((one) => one.project));
   const text =
     !many || causes.size === 1 ? (first?.cause ?? "") : `${lines.length} conversations stopped, for different causes`;
   const newest = Math.max(...shown.map((one) => one.at));
@@ -353,6 +377,7 @@ const stoppedOf = ({ rows, batch }: NonNullable<CardsInput["stopped"]>, context:
       name: many ? "Claude Code" : (first?.name ?? "Claude Code"),
       ...(!many && first ? { speaker: first.speaker } : {}),
       where: many ? `${lines.length} conversations` : (first?.where ?? ""),
+      ...(project && !others.length ? { project } : {}),
       tag: "Stopped",
       text,
       lines,

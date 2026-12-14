@@ -139,12 +139,18 @@ onMounted(() => {
 
 <template>
   <aside v-if="door.isOpen" class="door" aria-label="Chief of Staff" data-region="ask-door" role="dialog">
-    <DoorHead v-model:picking="isPicking" :count="stack.needs" :is-busy="isBusy" @close="close()" @full="openFull" />
+    <DoorHead
+      v-model:picking="isPicking"
+      :count="stack.here.needs"
+      :is-busy="isBusy"
+      @close="close()"
+      @full="openFull"
+    />
     <DoorMenu v-if="isPicking" class="menu" @pick="pick" />
     <div ref="body" class="body">
       <NoticeList />
       <DoorFirstStatus v-if="door.firstStatus" :status="door.firstStatus" @fill="fill" />
-      <DoorGreeting v-else-if="isEmpty && !stack.needs" :chips="chips" :greeting="greeting" @fill="fill" />
+      <DoorGreeting v-else-if="isEmpty && !stack.here.needs" :chips="chips" :greeting="greeting" @fill="fill" />
       <DoorThread :step="step" />
     </div>
     <DoorFoot
