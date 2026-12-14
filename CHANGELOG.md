@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.3
+
+### Fixed
+
+- **A restart no longer reads every team's board once per board event.** The boards store waits for the read in flight and reads once more after it, so a burst of `board.changed` costs two reads of `/api/boards` instead of one per event.
+
 ## 0.266.2
 
 ### Fixed

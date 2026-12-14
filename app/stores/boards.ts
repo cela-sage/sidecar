@@ -6,11 +6,29 @@ export const $boards = defineStore(() => {
   const domains = shallowRef<Record<string, DomainBoard>>({});
   const asked = ref<string>();
 
-  const read = async (): Promise<void> => {
+  let reading: Promise<void> | undefined;
+  let isStale = false;
+
+  const fetchAll = async (): Promise<void> => {
     const got = await $fetch<BoardsRead>("/api/boards").catch(() => undefined);
     if (!got) return;
     all.value = got.teams;
     domains.value = got.domains;
+  };
+
+  // A restart sends a burst of board events, and each read builds every team's board, so a burst costs one read after the one in flight.
+  const read = (): Promise<void> => {
+    if (reading) {
+      isStale = true;
+      return reading;
+    }
+    reading = fetchAll().finally(() => {
+      reading = undefined;
+      if (!isStale) return;
+      isStale = false;
+      void read();
+    });
+    return reading;
   };
 
   const heard = ({ data }: { data: { slug: string } }): void => {
