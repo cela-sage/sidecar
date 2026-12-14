@@ -127,7 +127,6 @@ watch(
       ref="view"
       :key="`${slug}:${web.edition}`"
       allowpopups
-      :data-popup="!!popup"
       :data-state="web.state"
       :partition="partition"
       :src="src"
@@ -159,11 +158,6 @@ webview {
 /* Held back until the agent is up, so a half-parsed page never shows under the loading line. */
 webview[data-state="starting"] {
   @apply opacity-0;
-}
-
-/* A webview always composites over page DOM, so hide it while the OAuth sheet is up or its scrim and header render behind it. */
-webview[data-popup="true"] {
-  @apply invisible;
 }
 
 .pending {
