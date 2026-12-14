@@ -15,3 +15,4 @@ export { EditorCommand, type EditorKind, type EditorMark } from "./commands.ts";
 export { EditorMenu, type EditorRow, type EditorRowSpot } from "./menu.ts";
 export { EditorSlash, type EditorSlashKey, type EditorSlashState } from "./slash.ts";
 export { SourceBlock } from "./source-block.ts";
+export { Toggle } from "./toggle.ts";

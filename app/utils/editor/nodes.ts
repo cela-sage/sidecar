@@ -17,6 +17,7 @@ import StarterKit from "@tiptap/starter-kit";
 import type { Codec } from "./blocks.ts";
 import { Proposal } from "./proposal.ts";
 import { SourceBlock } from "./source-block.ts";
+import { Toggle } from "./toggle.ts";
 
 export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
 export type BlockTone = (typeof BlockTone)[number];
@@ -135,6 +136,7 @@ interface Views {
   proposal?: AnyExtension;
   table?: AnyExtension;
   toDo?: AnyExtension;
+  toggle?: AnyExtension;
 }
 
 const extensions = (views: Views = {}): AnyExtension[] => [
@@ -143,6 +145,7 @@ const extensions = (views: Views = {}): AnyExtension[] => [
   views.proposal ?? Proposal,
   views.table ?? Table,
   views.toDo ?? toDo,
+  views.toggle ?? Toggle,
   ...OWN,
 ];
 

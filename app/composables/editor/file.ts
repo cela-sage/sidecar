@@ -6,8 +6,9 @@ import { useDebounceFn } from "@vueuse/core";
 import EditorProposal from "~/components/editor/proposal.vue";
 import EditorTable from "~/components/editor/table.vue";
 import EditorToDo from "~/components/editor/to-do.vue";
+import EditorToggle from "~/components/editor/toggle.vue";
 import EditorFence from "~/components/editor/fence.vue";
-import { EditorNodes, EditorSource, Proposal } from "~/utils/editor";
+import { EditorNodes, EditorSource, Proposal, Toggle } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
@@ -157,6 +158,7 @@ export const useEditorFile = ({
       proposal: Proposal.extend({ addNodeView: () => VueNodeViewRenderer(EditorProposal) }).configure({ settle }),
       table: Table.extend({ addNodeView: () => VueNodeViewRenderer(EditorTable) }),
       toDo: EditorNodes.toDo.extend({ addNodeView: () => VueNodeViewRenderer(EditorToDo) }),
+      toggle: Toggle.extend({ addNodeView: () => VueNodeViewRenderer(EditorToggle) }),
     }),
     onUpdate: () => {
       isDirty.value = true;
