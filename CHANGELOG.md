@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.264.0
+
+### Added
+
+- **An ask takes an id, and a later card with the same id replaces it.** Each of the four asks takes an `id` of 4 to 8 lowercase letters and digits, which never shows, and two cards of one conversation with the same id are one ask, even when the kind changes. A press on a card that a later card replaced is refused with a line that says so, and nothing acts. A card with no id cannot be replaced. `GET /api/presses` answers `versions` beside `records`, with when each replaced card was replaced and when an earlier version of a card was sent, and a reply that brings a card with an id publishes `press.changed`, so an open page reads them again. The component list in `rules/sidecar.md` tells agents to give every ask a new random id and the same id on the card that corrects it.
+
 ## 0.263.0
 
 ### Added
