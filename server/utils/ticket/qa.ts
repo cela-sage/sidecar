@@ -160,7 +160,7 @@ const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<v
 
 const tendAll = async (): Promise<void> => {
   const files = TaskFiles.all();
-  const agents = liveSessions().filter((one) => !!Seated.testsOf(one.seat));
+  const agents = liveSessions({ scope: "seated" }).filter((one) => !!Seated.testsOf(one.seat));
   const slugOf = (agent: LiveSession): string | undefined => Seated.testsOf(agent.seat);
   for (const agent of agents)
     await tend(

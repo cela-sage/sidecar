@@ -129,7 +129,7 @@ const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<vo
   const owners = team ? Subtasks.of(TeamBoards.of(team).tasks, slug).flatMap((one) => one.owner ?? []) : [];
   const keys = [...new Set([...(caller.key ? [caller.key] : []), ...owners])];
   if (!keys.length) return;
-  const sessions = liveSessions();
+  const sessions = liveSessions({ scope: "seated" });
   const since = sinceOf(slug);
   const builders = keys.flatMap((key) => {
     const started = sessions.find((one) => one.key === key)?.cwd;
@@ -173,9 +173,13 @@ const tidy = async (slug: string, held: Held): Promise<boolean> => {
 };
 
 const tidyAll = async (): Promise<void> => {
-  const sessions = liveSessions();
-  const isOnline = (key: string): boolean =>
-    sessions.some((one) => one.key === Moves.latest(key) && one.presence === "online");
+  const online = new Set(
+    liveSessions({ scope: "live" })
+      .filter((one) => one.presence === "online")
+      .map((one) => one.key),
+  );
+  const latest = Moves.follow();
+  const isOnline = (key: string): boolean => online.has(latest(key));
   for (const { key: slug, value } of Documents.all(KIND, Kept)) {
     const due = value.trees.filter((held) => !held.removed && !isOnline(held.key));
     if (!due.length || Date.now() - (tried.get(slug) ?? 0) < RETRY_MS) continue;

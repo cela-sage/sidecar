@@ -92,12 +92,15 @@ const withFace = (session: LiveSession): LiveSession => {
   return { ...session, agent: Faces.draw({ key: session.key, project: token }) };
 };
 
+type Scope = "all" | "live" | "seated";
+
 export interface SessionsQuery {
-  scope?: "all" | "live";
+  scope?: Scope;
   key?: string;
 }
 
 // `live` is what a poll can see change: processes and jobs, plus the conversation on screen.
+// `seated` keeps, of everything `all` lists, only conversations with a seat, for a sweep that wakes an offline lead or agent.
 export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSession[] => {
   const entries = new Map(liveEntries().map((entry) => [keyOf(entry.id), entry]));
   const running = new Map(jobs().map((job) => [job.key, job]));
@@ -105,9 +108,14 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
   const transcripts = transcriptIndex();
   const faces = Faces.all();
   const seats = Seating.all();
-  const keys = new Set<string>([...running.keys(), ...entries.keys()]);
+  const known = (): Set<string> => new Set([...keysWithArtifacts(), ...seenKeys()]);
+  const beyond: Record<Scope, () => Iterable<string>> = {
+    all: known,
+    live: () => [],
+    seated: () => [...known()].filter((one) => seats.has(one)),
+  };
+  const keys = new Set<string>([...running.keys(), ...entries.keys(), ...beyond[scope]()]);
   if (key) keys.add(key);
-  if (scope === "all") for (const one of [...keysWithArtifacts(), ...seenKeys()]) keys.add(one);
   const left = Moves.left();
   const out: LiveSession[] = [];
   for (const one of keys) {
