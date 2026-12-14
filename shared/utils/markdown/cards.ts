@@ -56,10 +56,10 @@ export const CARDS = {
       group: "Cards",
       icon: "folder",
       label: "File list",
-      preview: "::files\n+ app/utils/registry.ts\n~ app/components/prose.vue\n::",
+      preview: "::files\n+ app/utils/registry.ts +142\n~ app/components/prose.vue +9 -31\n::",
     },
-    lines: "+ path",
-    summary: "changed files, one `+`, `~`, `-` or `>` and a path per line",
+    lines: "+ path +12 -3",
+    summary: "changed files, one `+`, `~`, `-` or `>`, a path and its added and removed line counts per line",
   }),
   terminal: plain({
     content: "text",
