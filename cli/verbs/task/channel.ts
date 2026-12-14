@@ -145,7 +145,7 @@ const whoOf =
     if (key === "YOU") return SidecarConfig.user();
     const gone = removed.find((one) => one.key === key);
     const role = (members.find((one) => one.key === key) ?? gone)?.role;
-    if (role === "EA") return "the Assistant";
+    if (role === "EA") return "Chief of Staff";
     return [names[key] ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
   };
 

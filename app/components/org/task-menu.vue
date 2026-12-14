@@ -20,7 +20,7 @@ const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.valu
 const isPermanent = computed(() => !!one.value && Workstreams.isPermanent(one.value.meta.task));
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
-  return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Assistant stay. Undo · ⌘Z`;
+  return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
 });
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {

@@ -14,7 +14,7 @@ export interface QuitQuestion {
 
 const FLAG = "--quit";
 const REACH =
-  "Every background conversation on this Mac goes offline, in every project, the Assistant and the leads included, and a turn in progress stops where it is. Terminal sessions stay, and an @ or Resume brings one back.";
+  "Every background conversation on this Mac goes offline, in every project, the Chiefs of Staff and the leads included, and a turn in progress stops where it is. Terminal sessions stay, and an @ or Resume brings one back.";
 const ANSWERS = ["keep", "stop", "cancel"] as const;
 
 const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {

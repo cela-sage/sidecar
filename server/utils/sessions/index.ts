@@ -89,7 +89,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   };
 };
 
-// A running conversation the sidecar seated gets a face, dealt from its project's set. The Assistant keeps its own.
+// A running conversation the sidecar seated gets a face, dealt from its project's set. A Chief of Staff keeps its own.
 const withFace = (session: LiveSession): LiveSession => {
   const { seat } = session;
   if (session.agent || session.presence !== "online" || !seat || seat.role === "EA") return session;

@@ -28,7 +28,7 @@ const USAGE = `usage: sidecar [command]
   team dismiss <slug>... | domain dismiss <project-domain>... | agent dismiss <@name|key>...,
   each --reason "<why>" [--project <key>]
               ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'
-              leads and archive them, or agents: the Assistant, a Domain Lead or an Accountable Lead within its reach
+              leads and archive them, or agents: a Chief of Staff, a Domain Lead or an Accountable Lead within its reach
               files one ask you approve with one Touch ID, and from your own terminal it lands at once
   agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
   agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
@@ -36,7 +36,7 @@ const USAGE = `usage: sidecar [command]
               a seated agent asks to press that button of the page on a conversation, and it runs on your Touch ID,
               which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
-              on --model and --effort when given, and from your own terminal it runs at once; tier is the Assistant's,
+              on --model and --effort when given, and from your own terminal it runs at once; tier is a Chief of Staff's,
               and changes the model, the effort or both of an online conversation in place, with its context kept
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
@@ -48,7 +48,7 @@ const USAGE = `usage: sidecar [command]
               it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
-              decisions and a digest of each channel since the Assistant's last read
+              decisions and a digest of each channel since its project's Chief of Staff last read it
   stamp <slug> [--title t] [--project p] [--state s] [--lead key]
               write the stamp a workstream's lane reads, at the top of its .md
   title "<name>"

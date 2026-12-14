@@ -20,7 +20,7 @@ const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
 };
 
 const nameOf = ({ key, seat, agent }: LiveSession): string => {
-  if (seat?.role === "EA") return "the Assistant";
+  if (seat?.role === "EA") return "the Chief of Staff";
   return agent?.name ?? Faces.nameOf(key);
 };
 
@@ -123,7 +123,7 @@ const namesOf = (keys: string[]): string[] => {
 };
 
 const actorOf = ({ who, key }: DismissAsker): string => {
-  if (who === "EA") return "the Assistant";
+  if (who === "EA") return "the Chief of Staff";
   if (who === "YOU" || !key) return "one of your conversations";
   return Faces.nameOf(key);
 };

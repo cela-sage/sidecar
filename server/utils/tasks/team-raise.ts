@@ -117,7 +117,7 @@ const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<
   const caller = TaskCaller.of(session);
   if (caller.who !== "YOU" && caller.who !== "DL" && caller.who !== "EA")
     throw new Refusal(
-      `only a Domain Lead or the Assistant raises a team change, and ${SidecarConfig.user()} decides it`,
+      `only a Domain Lead or a Chief of Staff raises a team change, and ${SidecarConfig.user()} decides it`,
       2,
     );
   const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.seatedOf(caller);

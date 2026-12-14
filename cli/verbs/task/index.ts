@@ -71,8 +71,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              the channel itself; no @ notifies no one,
                              @<name> or @<key> interrupts that member, @all every member online, @boss raises it to
                              the user; --finished marks it as your report that your work is done, so your Domain Lead,
-                             the user or the Assistant can take you offline
-  confirm <@name|key>        the Domain Lead, the Assistant or the user confirms an agent's finished report: the agent gets
+                             the user or a Chief of Staff can take you offline
+  confirm <@name|key>        the Domain Lead, a Chief of Staff or the user confirms an agent's finished report: the agent gets
                              one last turn and goes offline when it ends, and an @ wakes it later with what it knew;
                              it refuses, and stops nothing, while the agent has a turn, a command, a task, a workflow,
                              a question or a raise open
@@ -83,7 +83,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              read the channel, only what is new since your last read with --new, with the reactions the user
                              left on your posts that did not reach you; outside the channel, --upto the message that mentioned you is your one read
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
-                             the Assistant or the channel's Domain Lead only
+                             a Chief of Staff or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
   board [--json]             the team's board, its Accountable Lead's list with who owns each task
   claim [<id>]               take a free task from the team's board, without an id the next [AI] one that is pending, unowned and unblocked, and never a [USER] or [WAIT] one

@@ -27,7 +27,7 @@ type Check<K extends DismissKind> = (caller: DismissSeat, target: DismissableOf<
 type Row = { [K in DismissKind]: Check<K> };
 
 const SEAT_WORDS: Record<Role, string> = {
-  EA: "the Assistant",
+  EA: "a Chief of Staff",
   DL: "a Domain Lead",
   SL: "a Solution Lead",
   AL: "an Accountable Lead",
@@ -38,7 +38,7 @@ const DL_AGENTS =
   "a Domain Lead removes only the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain";
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
-const TIERS = "only the Assistant changes what a conversation runs on";
+const TIERS = "only a Chief of Staff changes what a conversation runs on";
 
 const seatWord = (role?: Role): string => (role ? SEAT_WORDS[role] : "a conversation with no role");
 
@@ -53,7 +53,7 @@ const never =
 
 const nothing = (seat: string): Row => {
   const why = never(
-    `${seat} dismisses nothing, since dismissing is the Assistant's, a Domain Lead's or an Accountable Lead's`,
+    `${seat} dismisses nothing, since dismissing is a Chief of Staff's, a Domain Lead's or an Accountable Lead's`,
   );
   return { team: why, domain: why, agent: why };
 };
@@ -87,7 +87,7 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
   if (caller.who !== "DL") return `${RESPAWNS}, and you are ${seatWord(caller.who)}`;
   if (session.key === caller.key) return `${RESPAWNS}, and never itself`;
   const role = seat.seat?.role;
-  if (role === "EA") return `${RESPAWNS}, and never the Assistant`;
+  if (role === "EA") return `${RESPAWNS}, and never a Chief of Staff`;
   if (role !== "IC") return `${RESPAWNS}, and ${label} is ${seatWord(role)}`;
   const home = homeOf(caller);
   if (!home) return `${RESPAWNS}, and your seat is on none of ${caller.project}'s domains`;
@@ -103,7 +103,7 @@ const REACH: Record<Who, Row> = {
   EA: { team: allowed, domain: allowed, agent: allowed },
   DL: {
     team: ownDomainTeam,
-    domain: never("a Domain Lead never dismisses a domain, which is the Assistant's to do"),
+    domain: never("a Domain Lead never dismisses a domain, which is a Chief of Staff's to do"),
     agent: seatedInDomain,
   },
   AL: {

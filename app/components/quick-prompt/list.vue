@@ -28,7 +28,7 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
 ];
 
 const ROLE: Record<Role, string> = {
-  EA: "Assistant",
+  EA: "Chief of Staff",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",

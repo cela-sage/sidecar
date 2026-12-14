@@ -88,7 +88,7 @@ const write = ({ id, value, change }: Changing): void => {
   Documents.put({ kind: KIND, key: id, value });
 };
 
-// Minted when first needed, an agent's first face or the Assistant's first memory, so a conversation the sidecar never seated has none.
+// Minted when first needed, an agent's first face or a Chief of Staff's first memory, so a conversation the sidecar never seated has none.
 const minted = (given: string): Held | undefined => {
   const key = Moves.latest(given);
   const had = living().get(key);

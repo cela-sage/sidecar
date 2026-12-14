@@ -47,7 +47,7 @@ const SEATS: { role: Role; one: string; many: string }[] = [
   { role: "SL", one: "Solution Lead", many: "Solution Leads" },
   { role: "AL", one: "Accountable Lead", many: "Accountable Leads" },
   { role: "IC", one: "Individual Contributors", many: "Individual Contributors" },
-  { role: "EA", one: "Assistant", many: "Assistants" },
+  { role: "EA", one: "Chief of Staff", many: "Chiefs of Staff" },
 ];
 const SOFT_CAP = 3;
 

@@ -209,7 +209,7 @@ export const $desk = defineStore(() => {
       );
     if (!done.killed.length) return;
     offer(
-      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Assistant stay.`,
+      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay.`,
       async () => {
         const back = await unkillWorkstream(meta.slug, done.killed).catch(
           failing(`Could not bring ${titleOf(meta)}'s agents back`),

@@ -27,7 +27,7 @@ const pickTip = computed(() => {
 const goLabel = computed(() => (config.value ? `${isFailed.value ? "Rerun" : "Run"} ${config.value.name}` : "Run"));
 
 const labelOf = (group: RunGroup): string =>
-  group.source === "assistant" ? "Written by the Assistant" : `${group.repo} · ${group.source}`;
+  group.source === "assistant" ? "Written by the Chief of Staff" : `${group.repo} · ${group.source}`;
 
 const shown = computed(() => {
   const words = filter.value.trim().toLowerCase();
@@ -172,10 +172,10 @@ useShortcuts({
             </p>
           </div>
           <span class="divider" aria-hidden="true" />
-          <Tooltip :label="`The Assistant writes one for ${project.name} and adds it here`">
+          <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
             <button class="row plain-button focusable" type="button" role="menuitem" @click="ask(close)">
               <Icon name="plus" :size="14" />
-              Ask the Assistant for one
+              Ask the Chief of Staff for one
             </button>
           </Tooltip>
         </div>

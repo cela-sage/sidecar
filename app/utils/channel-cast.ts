@@ -56,7 +56,7 @@ const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Fac
     work,
     presence,
     isMember,
-    name: agent?.name ?? (kind === "assistant" ? "Assistant" : work || key),
+    name: agent?.name ?? (kind === "assistant" ? "Chief of Staff" : work || key),
     ...(role ? { role } : {}),
     ...(agent ? { face: agent } : {}),
     ...(project ? { project } : {}),

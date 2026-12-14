@@ -228,7 +228,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     (author.who === "AL" && Seated.worksOn(lead?.seat, file));
   if (!mayConfirm)
     throw new Refusal(
-      `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or the Assistant confirms it, and you are none of them`,
+      `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or a Chief of Staff confirms it, and you are none of them`,
       2,
     );
   if (target.presence !== "online") throw new Refusal(`${name} is already offline`, 2);
