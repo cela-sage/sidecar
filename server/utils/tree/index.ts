@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { TreeEntry, TreeListing } from "../../../shared/types/tree.ts";
 import { Exec } from "../git/exec.ts";
 import { keyOf } from "../sessions/paths.ts";
-import { liveEntries } from "../sessions/registry.ts";
+import { liveEntries, type RegistryEntry } from "../sessions/registry.ts";
 import { cwdFromSlug } from "../sessions/slug.ts";
 import { identityOf, transcriptIndex } from "../sessions/transcripts.ts";
 
@@ -14,8 +14,8 @@ export interface ListingOptions {
 }
 
 // The live process knows its cwd first; an ended conversation still has its transcript's.
-export const cwdOf = (key: string): string | undefined => {
-  const live = liveEntries().find((entry) => keyOf(entry.id) === key)?.cwd;
+export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): string | undefined => {
+  const live = entries.find((entry) => keyOf(entry.id) === key)?.cwd;
   if (live) return live;
   const ref = transcriptIndex().get(key);
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;

@@ -8,6 +8,7 @@ import { BlockedWords } from "../../../shared/utils/blocked-words.ts";
 import { cwdOf } from "../tree/index.ts";
 import { deliver } from "./inbox.ts";
 import { Moves } from "./moves.ts";
+import { liveEntries } from "./registry.ts";
 
 export interface BlockedHeard {
   key: string;
@@ -52,13 +53,15 @@ const idOf = (key: string, command: string): string =>
     .digest("hex")
     .slice(0, 16);
 
-const list = (): BlockedRow[] =>
-  stored()
+const list = (): BlockedRow[] => {
+  const entries = liveEntries();
+  return stored()
     .map((row) => {
       const key = Moves.latest(row.key);
-      return { ...row, key, ...(cwdOf(key) ? {} : { isGone: true }) };
+      return { ...row, key, ...(cwdOf(key, entries) ? {} : { isGone: true }) };
     })
     .toSorted((one, other) => other.at - one.at);
+};
 
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
 const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
