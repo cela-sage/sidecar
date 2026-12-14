@@ -56,9 +56,9 @@ const ask = computed(() => questions.openIn(door.key));
 const step = computed(() => (isBusy.value ? live.step.value || door.assistant?.detail || "Working" : undefined));
 
 const greeting = computed(() => {
-  if (door.mode === "new") return "What should the new assistant work on?";
-  if (context.value?.kind === "task") return `Ask about ${context.value.title}, or tell the assistant what to do.`;
-  return "What should the assistant do?";
+  if (door.mode === "new") return `What should ${door.chief} start on?`;
+  if (context.value?.kind === "task") return `Ask about ${context.value.title}, or tell ${door.chief} what to do.`;
+  return `What should ${door.chief} do?`;
 });
 
 const chips = computed(() => CHIPS[context.value?.kind === "task" ? "task" : "conversation"]);

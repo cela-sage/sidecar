@@ -17,7 +17,7 @@ const state = computed(() => {
 <template>
   <header class="head">
     <AgentAvatar :size="24" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })" />
-    <Tooltip label="The one Chief of Staff, which keeps the whole history">
+    <Tooltip :label="door.project ? `Keeps ${door.project.name}'s history only` : 'Chief of Staff'">
       <button
         class="pick plain-button focusable"
         data-region="door-pick"
@@ -27,6 +27,7 @@ const state = computed(() => {
         @click="picking = !picking"
       >
         <span class="name">Chief of Staff</span>
+        <span v-if="door.project" class="project">{{ door.project.name }}</span>
         <span v-if="count" class="count">{{ count }} {{ count === 1 ? "needs" : "need" }} you</span>
       </button>
     </Tooltip>
@@ -58,6 +59,10 @@ const state = computed(() => {
 
 .name {
   @apply flex-none ink-text-subheading;
+}
+
+.project {
+  @apply min-w-0 truncate ink-text-subheading text-ink-secondary;
 }
 
 .count {

@@ -7,8 +7,8 @@ defineEmits<{ fill: [chip: string] }>();
   <div class="greet">
     <span class="greeting">{{ greeting }}</span>
     <span class="about-it">
-      It sees every project, routes tasks to their Domain Lead, drafts, and does anything on the board you could. An @
-      points it at anyone in the tree.
+      It sees this project only, routes its tasks to their Domain Lead, drafts, and does anything on the board you
+      could. An @ points it at anyone in the tree.
     </span>
   </div>
   <div v-if="chips.length" class="chips" role="listbox" aria-label="Fill the prompt">

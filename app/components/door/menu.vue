@@ -38,7 +38,7 @@ const rows = computed(() =>
         type="button"
         :aria-checked="row.isOn"
         :data-on="row.isOn"
-        @click="emit('pick', { kind: 'assistant', key: row.key })"
+        @click="emit('pick', { kind: 'assistant', key: row.key, project: door.project?.key })"
       >
         <OrgMark :mark="row.mark" />
         <span class="name">{{ row.title }}</span>

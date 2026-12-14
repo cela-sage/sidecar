@@ -6,6 +6,7 @@ import type { DoorStep } from "~/utils/door-turns";
 export interface DoorTarget {
   kind: "assistant";
   key?: string;
+  project?: string;
 }
 export type DoorMode = DoorTarget["kind"] | "new";
 
@@ -23,6 +24,7 @@ export interface DoorReceipt {
 export interface DoorExchange {
   id: string;
   to?: string;
+  project?: string;
   text: string;
   step: DoorStep;
   isQueued?: boolean;

@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.256.0
+
+### Changed
+
+- **The door follows the project in the title bar.** It keeps only the Chief of Staff seated on that project, and its thread holds that project's exchanges only, so picking another project shows that project's thread with no reload. Its head says Chief of Staff and the project's name, and its greetings and its failures name that project's Chief of Staff. A project with no Chief of Staff yet shows an empty door, and its first message posts the project's key to `POST /api/assistant`, which starts one seated there. A draft stays when the project changes, since the head names who gets it.
+
 ## 0.255.0
 
 ### Changed

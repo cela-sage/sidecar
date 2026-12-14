@@ -29,6 +29,7 @@ export const $door = defineStore(() => {
   const desk = $desk();
   const prompt = $prompt();
   const chrome = useChrome();
+  const front = $frontProject();
   const isOpen = ref(false);
   const draft = ref("");
   const composeAsked = ref(0);
@@ -47,7 +48,12 @@ export const $door = defineStore(() => {
     if (!open) firstStatus.value = undefined;
   });
 
-  const isAssistant = (session: LiveSession): boolean => session.seat?.role === "EA";
+  const project = computed(() => front.project);
+
+  const chief = computed(() => (project.value ? `${project.value.name}'s Chief of Staff` : "Chief of Staff"));
+
+  const isAssistant = (session: LiveSession): boolean =>
+    session.seat?.role === "EA" && session.seat.project === project.value?.key;
 
   const assistants = computed(() =>
     sc.sessions.value
@@ -59,13 +65,17 @@ export const $door = defineStore(() => {
       ),
   );
 
-  const key = computed(() => target.value.key ?? assistants.value[0]?.key);
+  const key = computed(
+    () => (target.value.project === project.value?.key ? target.value.key : undefined) ?? assistants.value[0]?.key,
+  );
 
   const assistant = computed(() => assistants.value.find((one) => one.key === key.value));
 
   const mode = computed<DoorMode>(() => (key.value ? "assistant" : "new"));
 
-  const thread = computed(() => exchanges.value.filter((one) => one.to === key.value));
+  const thread = computed(() =>
+    exchanges.value.filter((one) => one.project === project.value?.key && one.to === key.value),
+  );
 
   const find = (id: string): DoorExchange | undefined => exchanges.value.find((one) => one.id === id);
 
@@ -155,6 +165,7 @@ export const $door = defineStore(() => {
       step: "working",
       receipts: [],
       ...(to ? { to } : {}),
+      ...(project.value ? { project: project.value.key } : {}),
     };
     exchanges.value.push(made);
     return find(made.id) ?? made;
@@ -174,7 +185,7 @@ export const $door = defineStore(() => {
     update(made.id, { isWaking: false });
     if (reply.delivered) return made;
     following.get(made.id)?.stop();
-    return settle(made, { step: "failed", failure: `Chief of Staff ${FAILED[reply.reason]}.` });
+    return settle(made, { step: "failed", failure: `${chief.value} ${FAILED[reply.reason]}.` });
   };
 
   const runCommand = async ({ command, to, where = {} }: DoorRunCommandOptions): Promise<DoorExchange> => {
@@ -185,22 +196,24 @@ export const $door = defineStore(() => {
     if (ran === "sent" || ran === "shown") return settle(made, { step: "answered" });
     if (ran === "docked")
       return settle(made, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
-    const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : "reach Chief of Staff";
+    const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${chief.value}`;
     return settle(made, { step: "failed", failure: `/${command.name} did not ${reached}.` });
   };
 
   const start = async (sent: DoorSend): Promise<DoorExchange> => {
     const made = exchange(sent.text);
     const slug = slugOf(sent.context);
+    const at = made.project;
     const started = await $fetch<Started>("/api/assistant", {
-      body: { text: composed(sent), ...(slug ? { slug } : {}) },
+      body: { text: composed(sent), ...(slug ? { slug } : {}), ...(at ? { project: at } : {}) },
       method: "POST",
     }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
-    if (!started.started) return settle(made, { step: "failed", failure: `No assistant started. ${started.reason}` });
+    if (!started.started)
+      return settle(made, { step: "failed", failure: `${chief.value} did not start. ${started.reason}` });
     if (!started.key)
       return settle(made, { step: "answered", answer: "Started. It lists in the tree once Claude Code registers it." });
     made.to = started.key;
-    target.value = { kind: "assistant", key: started.key };
+    target.value = { kind: "assistant", key: started.key, ...(at ? { project: at } : {}) };
     void follow({ id: made.id, to: started.key, isTaken: true });
     return made;
   };
@@ -243,6 +256,7 @@ export const $door = defineStore(() => {
     assistants,
     attach,
     attached,
+    chief,
     clear,
     compose,
     composeAsked,
@@ -253,6 +267,7 @@ export const $door = defineStore(() => {
     isOpen,
     key,
     mode,
+    project,
     send,
     showFirstStatus,
     target,
