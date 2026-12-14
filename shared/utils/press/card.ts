@@ -246,17 +246,23 @@ const stamped = (node: ElementNode, stamp: Omit<PressStamp, "card" | "name">): E
 
 interface CardWalk {
   next: { n: number };
-  isQuoted: boolean;
+  isInert: boolean;
 }
 
-const withCardsFrom = (nodes: Node[], { next, isQuoted }: CardWalk): Node[] =>
+export interface CardsOptions {
+  isSeated: boolean;
+}
+
+const withCardsFrom = (nodes: Node[], { next, isInert }: CardWalk): Node[] =>
   nodes.map((node): Node => {
     if (!isElement(node)) return node;
-    if (isAsk(node[0])) return isQuoted ? stamped(node, { isInert: true }) : stamped(node, { n: next.n++ });
+    if (isAsk(node[0])) return isInert ? stamped(node, { isInert: true }) : stamped(node, { n: next.n++ });
     const [tag, attrs, ...children] = node;
-    return [tag, attrs, ...withCardsFrom(children, { next, isQuoted: isQuoted || tag === "blockquote" })];
+    return [tag, attrs, ...withCardsFrom(children, { next, isInert: isInert || tag === "blockquote" })];
   });
 
-const withCards = (nodes: Node[]): Node[] => withCardsFrom(nodes, { next: { n: 0 }, isQuoted: false });
+// Until the seats load a route ask the server counts can still read as text, so no card acts on a count it would not share.
+const withCards = (nodes: Node[], { isSeated }: CardsOptions): Node[] =>
+  withCardsFrom(nodes, { next: { n: 0 }, isInert: !isSeated });
 
 export const PressCards = { cardOf, cardsOf, idOf, isElement, isNamed, linesOf, withCards };

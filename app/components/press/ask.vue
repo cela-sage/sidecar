@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined));
-const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
+const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
 const outcome = computed(() => record.value.card);
 </script>
 

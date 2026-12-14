@@ -1,5 +1,5 @@
 import type { Agent } from "@cela/design";
-import type { ComputedRef } from "vue";
+import type { ComputedRef, MaybeRefOrGetter } from "vue";
 import type { PressRequest, PressOutcome, PressRecord } from "~~/shared/types/press";
 import type { Seat } from "~~/shared/types/session";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
@@ -29,20 +29,25 @@ const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-dig
 const clockOf = (at?: string): string | undefined => (at ? CLOCK.format(new Date(at)) : undefined);
 
 // A card acts only inside a conversation's own reply, which is the only place Prose provides a reply to inject.
-export const usePressCard = (stamp?: PressStamp): PressCardState => {
+export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
   const reply = inject(ProseKeys.reply, undefined);
   const press = $press();
   const sc = useSidecar();
   const isBusy = ref(false);
-  const spot = computed(() =>
-    reply && stamp && !stamp.isInert && typeof stamp.n === "number" ? { ...reply, card: stamp.n } : undefined,
-  );
-  if (reply) press.load(reply.conversation);
-  const author = computed(() => sc.sessions.value.find((one) => one.key === reply?.conversation));
+  const spot = computed(() => {
+    const at = reply?.value;
+    const stamp = toValue(stamped);
+    return at && stamp && !stamp.isInert && typeof stamp.n === "number" ? { ...at, card: stamp.n } : undefined;
+  });
+  watchEffect(() => {
+    if (reply?.value) press.load(reply.value.conversation);
+  });
+  const author = computed(() => sc.sessions.value.find((one) => one.key === reply?.value?.conversation));
   const world = computed<PressWorld>(() => ({ catalogue: sc.catalogue.value, sessions: sc.sessions.value }));
   const version = computed(() => (spot.value ? press.versionOf(spot.value) : {}));
   const isReplaced = computed(() => !!version.value.replaced);
   const send = async (more: PressSend): Promise<void> => {
+    const stamp = toValue(stamped);
     if (!spot.value || !stamp || isBusy.value) return;
     isBusy.value = true;
     await press.press({ ...spot.value, name: stamp.name, ...more });

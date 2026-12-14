@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "route-ask" ? press.card : undefined));
-const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
+const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
 const channel = $channel();
 const isChief = computed(() => seat.value?.role === "EA");
 const picked = ref<string>();

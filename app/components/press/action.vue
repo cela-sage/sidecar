@@ -17,7 +17,7 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(press);
+const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");

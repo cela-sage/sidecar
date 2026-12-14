@@ -124,10 +124,13 @@ if (cast)
     computed<Cast>(() => cast ?? new Map()),
   );
 provide(ProseKeys.framed, framed);
-if (canRun && conversation && turn) provide(ProseKeys.reply, { conversation, turn });
+provide(
+  ProseKeys.reply,
+  computed(() => (canRun && conversation && turn ? { conversation, turn } : undefined)),
+);
 
 watch(
-  [() => value, known, pageSlugs, ticketKnown, writer],
+  [() => value, known, pageSlugs, ticketKnown, writer, sc.ready],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
@@ -135,7 +138,8 @@ watch(
     const world = { catalogue: sc.catalogue.value, sessions: sc.sessions.value };
     const gated = canRun ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
     const checked = MarkdownTree.check(gated, canRun ? { gate: true, writer: writer.value } : {});
-    const marked = MentionRefs.withMentions(PressCards.withCards(checked), { hidden, withHandles: !!cast });
+    const carded = PressCards.withCards(checked, { isSeated: sc.ready.value });
+    const marked = MentionRefs.withMentions(carded, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;

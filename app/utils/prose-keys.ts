@@ -1,4 +1,4 @@
-import type { InjectionKey, Ref } from "vue";
+import type { ComputedRef, InjectionKey, Ref } from "vue";
 import type { Cast } from "./channel-cast.ts";
 import type { ShellShown } from "./shell-shown.ts";
 
@@ -9,7 +9,7 @@ const conversation: InjectionKey<string> = Symbol("prose-conversation");
 const shellEnds: InjectionKey<Ref<Map<string, ShellShown>>> = Symbol("prose-shell-ends");
 const files: InjectionKey<string> = Symbol("prose-files");
 const framed: InjectionKey<boolean> = Symbol("prose-framed");
-const reply: InjectionKey<ProseReply> = Symbol("prose-reply");
+const reply: InjectionKey<ComputedRef<ProseReply | undefined>> = Symbol("prose-reply");
 
 export interface ProseReply {
   conversation: string;
