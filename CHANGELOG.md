@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.265.0
+
+### Added
+
+- **A replaced card draws as one quiet line.** An ask, a question, a route ask or a ticket action that a later card with the same id replaced draws Ink's replaced state, Replaced by the card below with the time it was replaced, and no press. A card of rows keeps the rows that were pressed, with their sent lines, under that line. A card already pressed keeps its sent line, and a card whose earlier version was sent says An earlier version was sent with its time above its press.
+
+### Fixed
+
+- **A press acts on the card it is made on.** A card reads its number and its reply reactively, so when a reply is parsed again after the seats load and a route ask stops reading as text, the cards after it take their new numbers instead of drawing and pressing another card's. Until the seats load every card is inert.
+
 ## 0.264.5
 
 ### Fixed
