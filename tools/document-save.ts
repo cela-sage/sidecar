@@ -132,6 +132,21 @@ const oneWord = (opened: EditorSource.Opened, { index, reword }: Edit): string |
   return reads ? undefined : `${kindOf(block.node)} block ${index}: the edited block reads back different`;
 };
 
+// A drag moves a block, and the save must write it at its new place with its own bytes.
+const movedDown = (opened: EditorSource.Opened): string | undefined => {
+  const block = opened.blocks[1];
+  if (!block || opened.blocks.length < 4) return undefined;
+  const nodes = opened.blocks.map(({ node }) => node);
+  nodes.splice(3, 0, ...nodes.splice(1, 1));
+  const saved = EditorSource.write({ codec, doc: [...nodes, trailing()], fresh: opened.text, opened });
+  if (!saved?.opened) return "the save after the move no longer maps to blocks";
+  if (!saved.text.includes(opened.text.slice(block.from, block.to))) return "the moved block lost its bytes";
+  const back = saved.opened.blocks;
+  return back.length === nodes.length && back.every(({ node }, k) => nodes[k]?.eq(node))
+    ? undefined
+    : "the blocks read back in another order";
+};
+
 interface Pair {
   local: ProseNode[];
   mine: number;
@@ -186,10 +201,12 @@ const whole: Miss[] = [];
 const unsaved: Miss[] = [];
 const touched: Miss[] = [];
 const merged: Miss[] = [];
+const dragged: Miss[] = [];
 const kinds = new Map<string, number>();
 let edits = 0;
 const wheres = new Map<Where, number>();
 let raced = 0;
+let shifted = 0;
 
 for (const file of files) {
   const path = join(copy, file);
@@ -222,6 +239,9 @@ for (const file of files) {
   const missed = pair && guarded(() => meanwhile(opened, pair));
   if (pair) raced++;
   if (missed) merged.push({ file, why: missed });
+  if (opened.blocks.length >= 4) shifted++;
+  const lost = guarded(() => movedDown(opened));
+  if (lost) dragged.push({ file, why: lost });
 }
 
 const list = (misses: Miss[]): string => misses.map(({ file, why }) => `\n  ${file}: ${why}`).join("");
@@ -237,5 +257,8 @@ console.log(
   `Pass 2, one word in one block: ${edits - touched.length} of ${edits} edits changed only their block, ${wheres.get("kind") ?? 0} one per kind, ${wheres.get("body") ?? 0} in a toggle's body, ${wheres.get("title") ?? 0} in its title and ${wheres.get("placeholder") ?? 0} beside a placeholder${list(touched)}`,
 );
 console.log(`Pass 3, the file changed on disk meanwhile: ${raced - merged.length} of ${raced} merged${list(merged)}`);
+console.log(
+  `Pass 4, one block moved two places down: ${shifted - dragged.length} of ${shifted} read back in the new order with its bytes${list(dragged)}`,
+);
 console.log(`Source blocks: ${total}, ${sources.map(([kind, count]) => `${kind} ${count}`).join(", ")}`);
-process.exitCode = whole.length + unsaved.length + touched.length + merged.length ? 1 : 0;
+process.exitCode = whole.length + unsaved.length + touched.length + merged.length + dragged.length ? 1 : 0;
