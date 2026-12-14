@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.259.0
+
+### Added
+
+- **The conversation read answers in pages.** `GET /api/sessions/:key/conversation?page=newest` answers the last ten exchanges with `before`, the cursor of the page older than them, and the offset the live stream goes on from, and `?before=<cursor>` answers that older page with its own `before`, absent at the start. A page always starts on a prompt, and the server reads back from the end of the transcript only as far as the page reaches, so the newest page of a 260 MB transcript is 0.85 MB instead of 13 MB. A call with neither answers the whole conversation as before.
+
 ## 0.258.1
 
 ### Fixed
