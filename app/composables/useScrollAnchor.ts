@@ -18,7 +18,7 @@ interface Held {
   top: number;
 }
 
-const scrollerOf = (el: Element | undefined): HTMLElement | undefined => {
+export const scrollerOf = (el: Element | undefined): HTMLElement | undefined => {
   for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === "auto" || overflowY === "scroll") return node;

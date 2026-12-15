@@ -1,71 +1,47 @@
+import { useEventListener } from "@vueuse/core";
 import type { CommentOffer, CommentOwner } from "~/composables/useChrome";
+import type { FramedPage } from "~/composables/frame";
 import type { Maybe } from "~/composables/useSidecar";
 import type { FrameHit, ViewBox } from "~/types/frame";
-import {
-  blockAt,
-  framesIn,
-  type Indexed,
-  indexBlocks,
-  indexedOf,
-  isTyping,
-  locate,
-  originIn,
-  pathOf,
-  rectIn,
-  selectionIn,
-} from "~~/lib/web/page/blocks";
-import { nameOf } from "~~/lib/web/page/element";
-import { kOf } from "~~/lib/web/page/keys";
+import type { WebHit, WebKey, WebSelection } from "~~/lib/web/page/protocol";
+import type { FramedSaid } from "~~/lib/web/page/said";
+
+type Layout = Extract<FramedSaid, { type: "layout" }>;
 
 export interface CommentPickOptions {
   edit?: () => void;
   frame: Maybe<HTMLIFrameElement>;
   inset?: () => number;
-  measure: (doc: Document, indexed: Indexed[]) => void;
+  isOn?: () => boolean;
   owner: () => CommentOwner;
+  page: FramedPage;
 }
 
 export interface CommentPick {
-  attach: () => void;
   clearPick: () => void;
-  detach: () => void;
+  reset: () => void;
 }
 
-// Padding on the root narrows everything in flow while the root's and body's grounds still paint the full width.
-const applyInset = (doc: Document, px: number): void => {
-  if (px) doc.documentElement.style.setProperty("padding-inline-end", `${px}px`, "important");
-  else doc.documentElement.style.removeProperty("padding-inline-end");
-};
-
-interface Pointer {
-  clientX: number;
-  clientY: number;
-  doc: Document;
-  target: unknown;
-}
-
-const isInside = (box: DOMRect, { clientX, clientY }: Pick<Pointer, "clientX" | "clientY">): boolean => {
-  return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
-};
-
-export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }: CommentPickOptions): CommentPick => {
+export const useCommentPick = ({
+  edit,
+  frame,
+  inset = () => 0,
+  isOn = () => true,
+  owner,
+  page,
+}: CommentPickOptions): CommentPick => {
   const chrome = useChrome();
   const artifact = $artifact();
   const prompt = $prompt();
 
-  let watchers: (() => void)[] = [];
-  let indexed: Indexed[] = [];
-  let hot: Element | undefined;
-  let picked: Element | undefined;
-  let armKey: string | undefined;
-  let raf = 0;
-  let selectedIn: Document | undefined;
+  let last: Layout | undefined;
+  let selection: WebSelection | undefined;
   let offered: CommentOffer | undefined;
-  let pointer: Pointer | undefined;
+  let isRelocating = false;
+  let raf = 0;
 
   // A frame on a face kept mounted out of sight has no box, and must not clear the ring a shown one lit.
   const isShown = (): boolean => !!frame.value?.getClientRects().length;
-  const rootDoc = (): Document | undefined => frame.value?.contentDocument ?? undefined;
 
   // Only what every clipping ancestor leaves is on screen, so the ring never spills past the pane; grown, no island floats over it.
   const visibleBox = (el: HTMLElement): ViewBox => {
@@ -89,24 +65,22 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     return seen;
   };
 
-  const hitOf = (el: Element): FrameHit | undefined => {
-    const held = indexedOf(indexed, el);
-    const root = rootDoc();
-    const frameBox = frame.value?.getBoundingClientRect();
-    if (!held || !root || !frameBox || !frame.value) return undefined;
-    const box = rectIn(el, root);
+  const hitOf = (hit: WebHit): FrameHit | undefined => {
+    const el = frame.value;
+    if (!el) return undefined;
+    const box = el.getBoundingClientRect();
     return {
-      clip: visibleBox(frame.value),
-      height: box.height,
-      key: held.key,
-      label: held.label,
-      left: box.left,
-      path: pathOf(el),
-      text: held.text,
-      top: box.top,
-      viewLeft: frameBox.left + box.left,
-      viewTop: frameBox.top + box.top,
-      width: box.width,
+      clip: visibleBox(el),
+      height: hit.height,
+      key: hit.key,
+      label: hit.label,
+      left: hit.left,
+      path: hit.path,
+      text: hit.text,
+      top: hit.top,
+      viewLeft: box.left + hit.left,
+      viewTop: box.top + hit.top,
+      width: hit.width,
     };
   };
 
@@ -115,259 +89,125 @@ export const useCommentPick = ({ edit, frame, inset = () => 0, measure, owner }:
     offered = undefined;
   };
 
-  // Read again on every scroll, so the chip rides with the words and steps aside once they leave the pane.
-  const offerFrom = (doc: Document): void => {
-    const selection = selectionIn(doc);
-    const hit = selection?.block && hitOf(selection.block);
-    if (!selection || !hit || !frame.value) {
-      selectedIn = undefined;
-      withdraw();
-      return;
-    }
-    selectedIn = doc;
-    const { x, y } = originIn(doc, document);
+  // Placed again on every scroll, so the chip rides with the words and steps aside once they leave the pane.
+  const offer = (): void => {
+    const el = frame.value;
+    const hit = selection && hitOf(selection.hit);
+    if (!selection || !hit || !el) return withdraw();
+    const box = el.getBoundingClientRect();
     const { bottom, left, right, top } = selection.end;
-    const end = { bottom: bottom + y, left: left + x, right: right + x, top: top + y };
-    const clip = visibleBox(frame.value);
-    if (end.bottom < clip.top || end.top > clip.bottom) {
-      withdraw();
-      return;
-    }
+    const end = { bottom: bottom + box.top, left: left + box.left, right: right + box.left, top: top + box.top };
+    const clip = visibleBox(el);
+    if (end.bottom < clip.top || end.top > clip.bottom) return withdraw();
     offered = { end, spot: spotOf({ hit, owner: owner(), quote: selection.quote }) };
     chrome.comment.offer(offered);
   };
 
   const publish = (): void => {
-    if (!isShown()) return;
-    if (picked) {
-      const hit = hitOf(picked);
-      if (hit) chrome.comment.select(hit);
-    }
-    if (hot && hot !== picked) {
-      const hit = hitOf(hot);
-      if (hit) chrome.comment.light({ ...ringOf(hit), label: nameOf(hot) });
-    } else if (!picked && !hot) chrome.comment.light(undefined);
-    if (selectedIn) offerFrom(selectedIn);
+    if (!isShown() || !last) return;
+    const picked = last.picked && hitOf(last.picked);
+    if (picked) chrome.comment.select(picked);
+    const hot = last.hot && last.hot.key !== last.picked?.key ? hitOf(last.hot) : undefined;
+    if (hot && last.hot) chrome.comment.light({ ...ringOf(hot), label: last.hot.name });
+    else if (!last.picked && !last.hot) chrome.comment.light(undefined);
+    if (selection) offer();
   };
 
-  // rAF: a sync size write inside ResizeObserver re-notifies the same observer.
+  // The window's scroll and resize only move the frame, so the page's last layout is placed again rather than asked for.
   const schedule = (): void => {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
-      const doc = rootDoc();
-      if (doc) measure(doc, indexed);
       publish();
     });
   };
 
   const clearPick = (): void => {
-    picked = undefined;
-    hot = undefined;
     chrome.comment.select(undefined);
     chrome.comment.light(undefined);
+    if (last) last = { ...last, hot: undefined, picked: undefined };
+    page.tell({ type: "held" });
   };
 
-  const detach = (): void => {
-    if (raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
-    for (const off of watchers) off();
-    watchers = [];
-    indexed = [];
-    hot = undefined;
-    picked = undefined;
-    selectedIn = undefined;
+  const reset = (): void => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    last = undefined;
+    selection = undefined;
+    isRelocating = false;
     withdraw();
   };
 
-  // Another origin's frame swallows the pointer, so while armed it lets it through and is hit-tested by its box.
-  const opaqueIn = (doc: Document): HTMLIFrameElement[] => {
-    return [...doc.querySelectorAll("iframe")].filter((one) => !one.contentDocument);
-  };
-
-  const shield = (doc: Document, on: boolean): void => {
-    for (const one of opaqueIn(doc)) one.style.pointerEvents = on ? "none" : "";
-  };
-
-  const blockUnder = (at: Pointer, wide: boolean): Element | undefined => {
-    const embed = opaqueIn(at.doc).find((one) => isInside(one.getBoundingClientRect(), at));
-    return embed ?? blockAt(at.target, { hot, wide });
-  };
-
-  // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
-  const repick = (): void => {
-    if (!pointer || !chrome.comment.armed.value) return;
-    hot = undefined;
-    hot = blockUnder(pointer, chrome.comment.wide.value);
-    publish();
-  };
-
-  // A nested page that navigates or loads late brings new blocks, so the whole tree is read again.
-  const bind = (doc: Document): void => {
-    const win = doc.defaultView;
-    if (!win) return;
-
-    const onMove = (event: MouseEvent): void => {
-      pointer = { clientX: event.clientX, clientY: event.clientY, doc, target: event.target };
-      chrome.comment.widen(event.altKey);
-      if (!chrome.comment.armed.value) return;
-      hot = blockUnder(pointer, event.altKey);
-      publish();
-    };
-    const onLeave = (): void => {
-      pointer = undefined;
-      hot = undefined;
-      if (!picked) chrome.comment.light(undefined);
-    };
-    // Unarmed the page is being read, so a block click stays the page's own: no ring, no composer.
-    // A drag that ended here selected words, and the chip asks about those rather than the block.
-    const onClick = (event: MouseEvent): void => {
-      if (event.defaultPrevented || !chrome.comment.armed.value) return;
-      if (doc.getSelection()?.isCollapsed === false) return;
-      const node = blockUnder(
-        { clientX: event.clientX, clientY: event.clientY, doc, target: event.target },
-        event.altKey,
-      );
-      if (!node) return;
-      event.preventDefault();
-      event.stopPropagation();
-      picked = node;
-      hot = node;
-      const hit = hitOf(node);
-      if (!hit) return;
-      chrome.comment.select(hit);
-      chrome.comment.take(spotOf({ hit, owner: owner() }));
-    };
-    const onPointerDown = (): void => {
-      selectedIn = undefined;
-      chrome.comment.offer(undefined);
-    };
-    // The selection settles after the release, so it is read on the next frame.
-    const onPointerUp = (): void => {
-      requestAnimationFrame(() => offerFrom(doc));
-    };
-    const onSelection = (): void => {
-      if (selectedIn === doc && doc.getSelection()?.isCollapsed !== false) {
-        selectedIn = undefined;
-        withdraw();
-      }
-    };
-    // A held key auto-repeats into the popover box its own click just focused.
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const meta = event.metaKey || event.ctrlKey;
-      if (event.key === "Alt") {
-        chrome.comment.widen(true);
-        return;
-      }
-      if (armKey && event.code === armKey) {
-        event.preventDefault();
-        return;
-      }
-      if (kOf(event) === "comment") {
-        event.preventDefault();
-        if (chrome.comment.openOffer()) return;
-        if ((picked || hot) && edit) edit();
-        else if (chrome.comment.armed.value) chrome.comment.disarm();
-        else chrome.comment.arm();
-        return;
-      }
-      if (event.key === "Escape") {
-        if (chrome.dismiss()) event.preventDefault();
-        return;
-      }
-      if (meta || event.altKey || isTyping(event.target)) return;
-      if (event.key.toLowerCase() === "c" && !event.repeat) {
-        armKey = event.code;
-        chrome.comment.arm(true);
-      } else if (event.key.toLowerCase() === "f" && !event.repeat) artifact.toggleFull();
-    };
-    // A hold begun in the app window ends here once a click has carried focus into the frame.
-    const onKeyUp = (event: KeyboardEvent): void => {
-      offerFrom(doc);
-      if (event.key === "Alt") chrome.comment.widen(false);
-      if (event.code !== (armKey ?? "KeyC") || (!armKey && !chrome.comment.held.value)) return;
-      armKey = undefined;
-      chrome.comment.release();
-    };
-    const resize = new ResizeObserver(() => schedule());
-    resize.observe(doc.body ?? doc.documentElement);
-    const frames = [...doc.querySelectorAll("iframe")];
-
-    doc.addEventListener("mousemove", onMove);
-    doc.addEventListener("mouseleave", onLeave);
-    doc.addEventListener("click", onClick, true);
-    doc.addEventListener("pointerdown", onPointerDown, true);
-    doc.addEventListener("pointerup", onPointerUp, true);
-    doc.addEventListener("selectionchange", onSelection);
-    doc.addEventListener("keydown", onKeyDown);
-    doc.addEventListener("keyup", onKeyUp);
-    win.addEventListener("scroll", schedule, { passive: true });
-    for (const one of frames) one.addEventListener("load", attach);
-    shield(doc, chrome.comment.armed.value);
-    watchers.push(() => {
-      resize.disconnect();
-      doc.removeEventListener("mousemove", onMove);
-      doc.removeEventListener("mouseleave", onLeave);
-      doc.removeEventListener("click", onClick, true);
-      doc.removeEventListener("pointerdown", onPointerDown, true);
-      doc.removeEventListener("pointerup", onPointerUp, true);
-      doc.removeEventListener("selectionchange", onSelection);
-      doc.removeEventListener("keydown", onKeyDown);
-      doc.removeEventListener("keyup", onKeyUp);
-      win.removeEventListener("scroll", schedule);
-      for (const one of frames) one.removeEventListener("load", attach);
-      shield(doc, false);
-    });
-  };
-
-  const attach = (): void => {
-    detach();
-    const root = rootDoc();
-    if (!root?.defaultView) return;
-    const docs = framesIn(root);
-
-    indexed = [];
-    for (const doc of docs) indexBlocks(doc, indexed);
-    applyInset(root, inset());
-    measure(root, indexed);
-
+  const greet = (): void => {
+    if (!isOn()) return;
     const held = chrome.comment.pick.value;
-    picked = held && locate({ indexed, doc: root, hit: held });
-    if (held && !picked) chrome.comment.select(undefined);
-    publish();
-
-    for (const doc of docs) bind(doc);
-    window.addEventListener("scroll", schedule, true);
-    window.addEventListener("resize", schedule);
-    watchers.push(() => {
-      window.removeEventListener("scroll", schedule, true);
-      window.removeEventListener("resize", schedule);
-    });
+    isRelocating = !!held;
+    page.tell({ type: "arm", armed: chrome.comment.armed.value });
+    page.tell({ type: "wide", wide: chrome.comment.wide.value });
+    page.tell({ type: "inset", px: inset() });
+    page.tell({ type: "held", hit: held && { path: held.path, text: held.text } });
   };
 
-  watch(inset, (px) => {
-    const doc = rootDoc();
-    if (doc) applyInset(doc, px);
+  const KEYS: Partial<Record<WebKey, () => void>> = {
+    comment: () => {
+      if (chrome.comment.openOffer()) return;
+      if ((last?.picked || last?.hot) && edit) edit();
+      else if (chrome.comment.armed.value) chrome.comment.disarm();
+      else chrome.comment.arm();
+    },
+    escape: () => void chrome.dismiss(),
+    full: () => artifact.toggleFull(),
+    hold: () => chrome.comment.arm(true),
+    narrow: () => chrome.comment.widen(false),
+    release: () => chrome.comment.release(),
+    wide: () => chrome.comment.widen(true),
+  };
+
+  page.on({
+    key: ({ key }) => {
+      if (isOn()) KEYS[key]?.();
+    },
+    layout: (said) => {
+      if (!isOn()) return;
+      if (isRelocating && !said.picked) chrome.comment.select(undefined);
+      isRelocating = false;
+      last = said;
+      publish();
+    },
+    pick: ({ hit }) => {
+      const got = isOn() && hitOf(hit);
+      if (!got) return;
+      if (last) last = { ...last, hot: hit, picked: hit };
+      chrome.comment.select(got);
+      chrome.comment.take(spotOf({ hit: got, owner: owner() }));
+    },
+    ready: greet,
+    select: (said) => {
+      if (!isOn()) return;
+      selection = said.selection;
+      offer();
+    },
   });
+
+  watch(inset, (px) => page.tell({ type: "inset", px }));
   watch(chrome.comment.pick, (hit) => {
-    if (!hit) picked = undefined;
+    if (!hit) page.tell({ type: "held" });
   });
-  watch(chrome.comment.armed, (on) => {
-    const root = rootDoc();
-    if (root) for (const doc of framesIn(root)) shield(doc, on);
-    if (on) repick();
-    else clearPick();
+  watch(chrome.comment.armed, (armed) => {
+    if (!isOn()) return;
+    page.tell({ type: "arm", armed });
+    if (!armed) clearPick();
   });
-  watch(chrome.comment.wide, repick);
+  watch(chrome.comment.wide, (wide) => page.tell({ type: "wide", wide }));
   watch(
     () => prompt.blocks.some((one) => one.note?.mark),
     (isWaiting) => {
       if (!isWaiting) clearPick();
     },
   );
-  onScopeDispose(detach);
+  useEventListener(window, "scroll", schedule, { capture: true, passive: true });
+  useEventListener(window, "resize", schedule);
+  onScopeDispose(reset);
 
-  return { attach, clearPick, detach };
+  return { clearPick, reset };
 };

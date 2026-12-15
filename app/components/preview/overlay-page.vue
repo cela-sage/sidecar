@@ -1,16 +1,6 @@
 <script lang="ts" setup>
-import { useEventListener } from "@vueuse/core";
-import z from "zod";
-import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
 import { OwnHost } from "~~/shared/utils/own-host";
 import { Zoom } from "~~/shared/utils/zoom";
-
-const Said = z.object({
-  channel: z.literal(FRAMED_CHANNEL),
-  escape: z.boolean().optional(),
-  link: z.string().optional(),
-  wheel: z.number().optional(),
-});
 
 const { src, title } = defineProps<{ src: string; title: string }>();
 const zoom = defineModel<number>("zoom", { required: true });
@@ -19,16 +9,10 @@ const emit = defineEmits<{ close: []; escape: [] }>();
 const links = useLinks();
 const chrome = useChrome();
 const look = useTheme();
-const frame = useTemplateRef<HTMLIFrameElement>("frame");
+const frame = ref<HTMLIFrameElement>();
 const isLoaded = ref(false);
 const framed = PageFrame.srcOf(src, look.theme.value);
-
-const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value, zoom: zoom.value });
-
-const onLoad = (): void => {
-  isLoaded.value = true;
-  tell();
-};
+const page = useFramedPage({ fit: false, frame });
 
 // A local file or the sidecar's own host would run outside the sandbox, so only the Open button reaches them.
 const follow = (href: string): void => {
@@ -40,21 +24,30 @@ const follow = (href: string): void => {
   emit("close");
 };
 
-useEventListener(window, "message", (event: MessageEvent) => {
-  if (!frame.value?.contentWindow || event.source !== frame.value.contentWindow) return;
-  const said = Said.safeParse(event.data);
-  if (!said.success) return;
-  if (said.data.escape) emit("escape");
-  if (said.data.link) follow(said.data.link);
-  if (said.data.wheel) zoom.value = Zoom.pinch(zoom.value, said.data.wheel);
+page.on({
+  key: ({ key }) => {
+    if (key === "escape") emit("escape");
+  },
+  link: ({ href }) => follow(href),
+  ready: () => page.tell({ type: "zoom", zoom: zoom.value }),
+  wheel: ({ delta }) => {
+    zoom.value = Zoom.pinch(zoom.value, delta);
+  },
 });
 
-watch([zoom, look.theme], tell);
+watch(zoom, (next) => page.tell({ type: "zoom", zoom: next }));
 </script>
 
 <template>
   <div class="card item" data-region="preview-page" data-theme="light" :data-loaded="isLoaded">
-    <iframe ref="frame" data-theme="light" sandbox="allow-scripts" :src="framed" :title="title" @load="onLoad" />
+    <iframe
+      ref="frame"
+      data-theme="light"
+      sandbox="allow-scripts"
+      :src="framed"
+      :title="title"
+      @load="isLoaded = true"
+    />
   </div>
 </template>
 

@@ -28,7 +28,7 @@ const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promis
 // The file on disk is rewritten by every rebuild, so a cached frame would show a stale page.
 const PAGE_HEADERS = { "cache-control": "no-store", "content-type": "text/html; charset=utf-8" };
 
-// A stored version of a .md or a notebook is raw text, so the read view asks this route to render it rather than using srcdoc.
+// A version comes through here as well, so a past page runs in the same sandbox, with the same agent, as the live one.
 export default defineEventHandler(async (event): Promise<string> => {
   const slug = getRouterParam(event, "slug");
   if (!slug) throw createError({ statusCode: 400, statusMessage: "missing slug" });
@@ -42,12 +42,15 @@ export default defineEventHandler(async (event): Promise<string> => {
   const { cells, session, turn } = getQuery(event);
   const at = Number(turn) || 0;
   const runnable = cells !== "static";
-  if (source.format === "html" || typeof session !== "string" || !session || !at)
-    return FramedPage.of(
+  if (typeof session !== "string" || !session || !at)
+    return FramedPage.page(
       event,
       await RENDER[source.format]({ ds: source.ds, runnable, task: source.task, text: source.text, title }),
     );
   const stored = await Versions.content({ key: session, path: source.path, turn: at });
   if (!stored.found) throw createError({ statusCode: 404, statusMessage: `no version t${at} of '${slug}'` });
-  return RENDER[source.format]({ ds: source.ds, task: source.task, text: stored.content, title });
+  return FramedPage.page(
+    event,
+    await RENDER[source.format]({ ds: source.ds, task: source.task, text: stored.content, title }),
+  );
 });

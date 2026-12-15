@@ -1,67 +1,34 @@
-import { hasClosest } from "~~/lib/web/page/blocks";
+import type { FramedPage } from "~/composables/frame";
 
 export interface BrowserFrameOptions {
   base: () => string | undefined;
-  docs: () => Document[];
+  page: FramedPage;
 }
 
 export interface BrowserFrame {
-  attach: () => void;
-  detach: () => void;
+  reset: () => void;
 }
 
-const anchorOf = (target: unknown): string | undefined => {
-  if (!hasClosest(target)) return undefined;
-  return target.closest("a[href]")?.getAttribute("href") ?? undefined;
-};
-
-export const useBrowserFrame = ({ base, docs }: BrowserFrameOptions): BrowserFrame => {
+// A link is followed only on a press the user made, since the page's own script can post one at any time.
+export const useBrowserFrame = ({ base, page }: BrowserFrameOptions): BrowserFrame => {
   const links = useLinks();
   const artifact = $artifact();
   const key = inject(BROWSER_KEY, undefined);
-  let unbind: (() => void)[] = [];
 
-  const bind = (doc: Document): void => {
-    // Followed in place, a link would navigate the file out of its own frame.
-    const onClick = (event: MouseEvent): void => {
-      const href = anchorOf(event.target);
-      if (!href || !links.owns(href)) return;
-      event.preventDefault();
-      void links.open(href, { base: base() });
-    };
-    const onOver = (event: MouseEvent): void => {
-      const href = anchorOf(event.target);
-      artifact.link = href ? links.describe(href, { base: base() }) : undefined;
-    };
-    const onOut = (event: MouseEvent): void => {
-      if (!event.relatedTarget) artifact.link = undefined;
-    };
-    const onKey = (event: KeyboardEvent): void => {
-      if (key?.(event)) event.preventDefault();
-    };
-    doc.addEventListener("click", onClick, true);
-    doc.addEventListener("mouseover", onOver);
-    doc.addEventListener("mouseout", onOut);
-    doc.addEventListener("keydown", onKey);
-    unbind.push(() => {
-      doc.removeEventListener("click", onClick, true);
-      doc.removeEventListener("mouseover", onOver);
-      doc.removeEventListener("mouseout", onOut);
-      doc.removeEventListener("keydown", onKey);
-    });
-  };
-
-  const detach = (): void => {
-    for (const off of unbind) off();
-    unbind = [];
+  const reset = (): void => {
     artifact.link = undefined;
   };
 
-  const attach = (): void => {
-    detach();
-    for (const doc of docs()) bind(doc);
-  };
+  page.on({
+    key: ({ key: pressed }) => key?.(pressed),
+    link: ({ href }) => {
+      if (navigator.userActivation.isActive && links.owns(href)) void links.open(href, { base: base() });
+    },
+    over: ({ href }) => {
+      artifact.link = href ? links.describe(href, { base: base() }) : undefined;
+    },
+  });
 
-  onScopeDispose(detach);
-  return { attach, detach };
+  onScopeDispose(reset);
+  return { reset };
 };

@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
+import type { FramedPage } from "~/composables/frame";
+import type { FindTarget } from "~/stores/find";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { DiffGap } from "~~/shared/types/versions";
@@ -10,8 +12,9 @@ type Stage = "live" | "reading" | "unreadable" | "version";
 
 interface FrameHandle {
   clearPick: () => void;
-  docs: () => Document[];
   element: () => HTMLIFrameElement | undefined;
+  find: FindTarget;
+  page: FramedPage;
 }
 
 interface DocumentHandle {
@@ -68,9 +71,8 @@ const isNotebook = computed(() => format.value === "ipynb");
 const media = computed(() => (format.value === "media" && path.value ? FileKind.of(path.value) : undefined));
 const versions = useReadVersions({ path, sessionKey: sc.sessionKey, diffable: markdown });
 const live = computed(() => !versions.at.value);
-// A stored .md or notebook version is raw text, so the render route draws it rather than srcdoc.
 const versionSrc = computed(() =>
-  (markdown.value || isNotebook.value) && versions.at.value
+  versions.at.value
     ? `/artifact/${slug}?session=${encodeURIComponent(conversation)}&turn=${versions.at.value}`
     : undefined,
 );
@@ -89,26 +91,19 @@ const stage = computed<Stage>(() => {
   return got.found ? "version" : "unreadable";
 });
 
-const html = computed(() => {
-  const got = versions.content.value;
-  return isPage.value && got?.found ? got.content : undefined;
-});
-
 const gap = computed(() => {
   const got = versions.content.value;
   return got && !got.found ? GAP[got.reason] : "";
 });
 
-const docs = (): Document[] => frame.value?.docs() ?? [];
-const roots = (): (Document | Element)[] => {
-  if (!isWriting.value) return docs();
-  const written = page.value?.element();
-  return written ? [written] : [];
-};
 const anchor = useScrollAnchor({ frame: () => frame.value?.element(), marks: () => marks.value });
 const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
+const writtenFind = usePageFind(() => {
+  const written = page.value?.element();
+  return written ? [written] : [];
+});
 useBrowserKeys();
-useFrameFind(roots);
+useFrameFind(() => (isWriting.value ? writtenFind : frame.value?.find));
 
 const onMarks = (next: FrameMark[]): void => {
   marks.value = next;
@@ -154,7 +149,7 @@ const onReady = (): void => {
   frameReady.value = true;
   anchor.restore();
   awaiting.value = pendingEdits.value.length > 0;
-  if (isNotebook.value && live.value) notebook.attach(docs());
+  if (isNotebook.value && live.value) notebook.attach(frame.value?.page);
 };
 
 // The change lands on the page and not in a message, so the pick's piece leaves the prompt.
@@ -339,7 +334,6 @@ onScopeDispose(() => {
           :can-edit="isPage"
           :edition="edition"
           :file="path"
-          :html="html"
           :inset="inset"
           :slug="slug"
           :src="versionSrc"

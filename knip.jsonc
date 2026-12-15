@@ -20,6 +20,8 @@
         "tools/mod/*.ts",
         "tools/migrations/*.ts"
       ],
+      // A server template that tools/framed-agent/module.ts writes at build time.
+      "ignoreUnresolved": ["#framed-agent"],
       // Used by name where knip does not look: the mod loader, <MarkdownDocument> and nuxi typecheck.
       "ignoreDependencies": ["claude-code", "@comark/vue", "vue-tsc"],
       "ignoreBinaries": ["swiftc", "osascript", "pkill", "plutil", "pgrep", "clang", "du", "hdiutil"]

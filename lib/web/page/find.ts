@@ -14,10 +14,13 @@ interface Stretch {
 
 const isText = (node: Node): node is Text => node.nodeType === Node.TEXT_NODE;
 
-const docOf = (root: FindRoot): Document => (root instanceof Document ? root : root.ownerDocument);
+// A nested frame's document is another realm's, so `instanceof Document` is false for it.
+const isDocument = (root: FindRoot): root is Document => root.nodeType === Node.DOCUMENT_NODE;
+
+const docOf = (root: FindRoot): Document => (isDocument(root) ? root : root.ownerDocument);
 
 const stretchesOf = (root: FindRoot): { stretches: Stretch[]; text: string } => {
-  const top = root instanceof Document ? (root.body ?? root.documentElement) : root;
+  const top = isDocument(root) ? (root.body ?? root.documentElement) : root;
   const walker = docOf(root).createTreeWalker(top, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       const parent = node.parentElement;

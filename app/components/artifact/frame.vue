@@ -1,13 +1,12 @@
 <script lang="ts" setup>
+import type { FindTarget } from "~/stores/find";
 import type { FrameAnchor, FrameMark, FramePending } from "~/types/frame";
-import { framesIn, measure, readAnchors, readPending } from "~~/lib/web/page/blocks";
 
 const {
   canAsk = false,
   canEdit = false,
   edition,
   file,
-  html,
   inset = 0,
   slug,
   src,
@@ -17,7 +16,6 @@ const {
   canEdit?: boolean;
   edition?: number;
   file?: string;
-  html?: string;
   /** Pixels at the page's inline end that something laid over it holds, which the page's content leaves clear. */
   inset?: number;
   slug: string;
@@ -33,108 +31,98 @@ const emit = defineEmits<{
   ready: [];
 }>();
 
-const SUPPRESS_ID = "sidecar-suppress";
-const EDIT_ID = "sidecar-edit";
-
 const look = useTheme();
+const find = $find();
 
 const frame = ref<HTMLIFrameElement>();
 const height = ref(0);
 const loaded = ref(false);
 /** The status line of a page the server refused, which the frame says in place of the error page the browser loaded. */
 const failure = ref<string>();
+const theme = ref(look.theme.value);
+let isAgent = false;
 let loadGen = 0;
 
+const address = computed(() => PageFrame.srcOf(src || `/artifact/${slug}`, theme.value));
+
+const page = useFramedPage({ fit: true, frame });
 const pick = useCommentPick({
   edit: () => emit("edit"),
   frame,
   inset: () => inset,
-  // documentElement.scrollHeight floors at the viewport, so a tall boot frame would never shrink back.
-  measure: (doc, indexed) => {
-    height.value = doc.body?.scrollHeight || doc.documentElement.scrollHeight;
-    emit("anchors", readAnchors(doc, doc.documentElement.scrollTop));
-    emit("marks", measure(indexed, { root: doc, scroll: doc.documentElement.scrollTop }));
-    emit("pending", readPending(doc, doc.documentElement.scrollTop));
-  },
   owner: () => ({ canAsk, canEdit, file, slug }),
+  page,
 });
+const browser = useBrowserFrame({ base: () => file && file.slice(0, file.lastIndexOf("/")), page });
 
-const docs = (): Document[] => {
-  const root = frame.value?.contentDocument;
-  return root ? framesIn(root) : [];
+const findTarget: FindTarget = {
+  clear: () => page.tell({ type: "find-stop", clear: true }),
+  focus: () => frame.value?.contentWindow?.focus(),
+  search: (query, { forward, fresh }) => page.tell({ type: "find", forward, fresh, query }),
+  stop: () => page.tell({ type: "find-stop", clear: false }),
 };
-
-const browser = useBrowserFrame({ base: () => file && file.slice(0, file.lastIndexOf("/")), docs });
 
 const reset = (): void => {
   loadGen += 1;
+  isAgent = false;
   loaded.value = false;
   failure.value = undefined;
   height.value = 0;
-  pick.detach();
-  browser.detach();
+  theme.value = look.theme.value;
+  pick.reset();
+  browser.reset();
   emit("anchors", []);
   emit("pending", []);
 };
 
-// A refused page still fires `load` with the server's error page in it, so its status is read from the navigation.
-const statusOf = (): number => {
-  const [nav] = frame.value?.contentWindow?.performance.getEntriesByType("navigation") ?? [];
-  return nav && "responseStatus" in nav && typeof nav.responseStatus === "number" ? nav.responseStatus : 0;
+const reveal = (top: number): void => {
+  const el = frame.value;
+  const pane = scrollerOf(el);
+  if (!el || !pane) return;
+  const from = pane === document.scrollingElement ? 0 : pane.getBoundingClientRect().top;
+  pane.scrollTop += el.getBoundingClientRect().top + top - from - pane.clientHeight / 2;
 };
 
-const onLoad = (): void => {
-  const doc = frame.value?.contentDocument;
-  if (!doc) return;
-  const status = statusOf();
-  if (status >= 400) {
-    failure.value = `This page could not be read (${status}).`;
-    return;
-  }
+// A refused page has no agent to say so, and the browser shows the server's error page in its place.
+const onLoad = async (): Promise<void> => {
+  if (isAgent) return;
   const gen = loadGen;
-  syncTheme(doc);
-  suppressPageChrome(doc);
-  injectEditStyle(doc);
-  browser.attach();
-  pick.attach();
-  loaded.value = true;
-  void nextTick(() => {
-    if (gen !== loadGen) return;
-    emit("ready");
-  });
+  const reply = await fetch(address.value).catch(() => undefined);
+  const status = reply?.status ?? 0;
+  if (gen !== loadGen || isAgent || status < 400) return;
+  failure.value = `This page could not be read (${status}).`;
 };
 
-// The page follows the sidecar's toggle, scheme included, or Chrome paints a light box behind a dark app.
-const syncTheme = (doc: Document): void => {
-  doc.documentElement.setAttribute("data-theme", look.theme.value);
-  doc.documentElement.style.colorScheme = look.theme.value;
-};
-
-// The page ships its own theme toggle and the frame is sized to its content: both would be a second one over the app.
-const suppressPageChrome = (doc: Document): void => {
-  if (doc.getElementById(SUPPRESS_ID)) return;
-  const style = doc.createElement("style");
-  style.id = SUPPRESS_ID;
-  style.textContent = ".theme-toggle{display:none !important}html{overflow:hidden !important}";
-  doc.head?.append(style);
-};
-
-const injectEditStyle = (doc: Document): void => {
-  if (doc.getElementById(EDIT_ID)) return;
-  const style = doc.createElement("style");
-  style.id = EDIT_ID;
-  style.textContent = `del[data-sc-edit]{color:var(--danger);text-decoration:line-through}ins[data-sc-edit]{background:color-mix(in oklch,var(--success) 16%,transparent);color:var(--success);text-decoration:none}`;
-  doc.head?.append(style);
-};
-
-watch(look.theme, () => {
-  const doc = frame.value?.contentDocument;
-  if (doc) syncTheme(doc);
+page.on({
+  found: ({ active, matches }) => {
+    find.result = { active, matches };
+  },
+  layout: ({ anchors, height: tall, marks, pending }) => {
+    height.value = tall;
+    emit("anchors", anchors);
+    emit("marks", marks);
+    emit("pending", pending);
+    if (loaded.value) return;
+    loaded.value = true;
+    const gen = loadGen;
+    void nextTick(() => {
+      if (gen === loadGen) emit("ready");
+    });
+  },
+  ready: () => {
+    isAgent = true;
+  },
+  reveal: ({ top }) => reveal(top),
 });
 
-watch(() => [edition, html, slug, version], reset);
+watch(() => [edition, slug, src, version], reset);
 
-defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement | undefined => frame.value });
+defineExpose({
+  clearPick: pick.clearPick,
+  element: (): HTMLIFrameElement | undefined => frame.value,
+  find: findTarget,
+  page,
+});
 </script>
 
 <template>
@@ -142,8 +130,8 @@ defineExpose({ clearPick: pick.clearPick, docs, element: (): HTMLIFrameElement |
     <iframe
       ref="frame"
       :key="`${slug}:${version ?? 'head'}:${edition ?? 0}`"
-      :src="html ? undefined : src || `/artifact/${slug}`"
-      :srcdoc="html"
+      sandbox="allow-scripts allow-forms"
+      :src="address"
       :style="{ height: height ? `${height}px` : undefined }"
       :title="`Artifact ${slug}`"
       loading="eager"
