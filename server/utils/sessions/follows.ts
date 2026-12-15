@@ -3,7 +3,6 @@ import { join } from "node:path";
 import * as Events from "../../db/events.ts";
 import { until } from "../../../lib/polling.ts";
 import { ArtifactLists } from "../../../lib/sidecar/lists.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import type { Moved } from "../../../shared/types/session.ts";
 import { Channels, type MoveInput } from "../channels/index.ts";
@@ -234,14 +233,13 @@ const noteOf = (key: string, opening: string): string | undefined => {
   const slugs = Channels.memberOf(key);
   if (!face) return undefined;
   const title = entryOf(key)?.name;
-  const cli = join(Sidecar.root(), "bin", "sidecar");
   const slug = slugs.length === 1 ? slugs[0] : "<slug>";
   const who = [
     `You are still ${face.name}`,
     title ? `titled "${title}"` : "",
     slugs.length ? `a member of ${slugs.map((one) => `#${one}`).join(", ")}` : "",
   ];
-  const read = `Before you act on the next message, read where your workstream stands with \`${cli} task ${slug}\` and its channel with \`${cli} task ${slug} channel\`.`;
+  const read = `Before you act on the next message, read where your workstream stands with \`sidecar task ${slug}\` and its channel with \`sidecar task ${slug} channel\`.`;
   return [opening, `${who.filter(Boolean).join(", ")}.`, ...(slugs.length ? [read] : [])].join(" ");
 };
 
