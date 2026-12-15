@@ -58,7 +58,6 @@ export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions):
       "--disable-extensions",
       "--disable-background-networking",
       "--disable-sync",
-      "--disable-features=LocalNetworkAccessChecks",
       "about:blank",
     ],
     { stdio: ["ignore", "pipe", "pipe"] },
