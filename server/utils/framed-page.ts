@@ -17,6 +17,13 @@ const page = (event: H3Event, html: string): string => {
   return html.replace(OPENING, (opening) => `${opening}${SCRIPT}`);
 };
 
+// Only the types a window runs script in, since the same sandbox on every file would also stop the PDF viewer.
+const guardRaw = (event: H3Event, type: string): void => {
+  const essence = type.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (["application/xhtml+xml", "application/xml", "image/svg+xml", "text/html", "text/xml"].includes(essence))
+    guard(event);
+};
+
 const isAsked = (event: H3Event): boolean => !!getQuery(event).framed;
 
-export const FramedPage = { guard, isAsked, page };
+export const FramedPage = { guardRaw, isAsked, page };

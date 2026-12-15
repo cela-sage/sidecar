@@ -52,10 +52,11 @@ const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
     return FramedPage.page(event, readTextSafe(file) ?? "");
   }
-  if (FileKind.of(name) === "page") FramedPage.guard(event);
+  const type = typeOf(name);
+  FramedPage.guardRaw(event, type);
   const { size } = statSync(file);
   const span = spanOf(getRequestHeader(event, "range"), size);
-  setResponseHeaders(event, { "accept-ranges": "bytes", "content-type": typeOf(name) });
+  setResponseHeaders(event, { "accept-ranges": "bytes", "content-type": type });
   if (!span) {
     setResponseHeader(event, "content-length", size);
     return sendStream(event, createReadStream(file));

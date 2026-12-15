@@ -2078,8 +2078,9 @@ with none.
 
 Every page the sidecar frames runs with no origin of its own, so the API refuses whatever its script calls. The chat, a
 post, the reader, the four ticket views and Files frame it with `sandbox="allow-scripts allow-forms"` and no
-`allow-same-origin`, and every page `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
-`frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so a page opened straight in a window has no origin either.
+`allow-same-origin`, and every page, SVG or XML document `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
+`frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so one opened straight in a window has no origin either. A PDF
+keeps no such header, because the sandbox would stop the browser's PDF viewer, and a `fetch` of the raw file ignores it.
 `server/utils/framed-page.ts` puts the framed page's agent first in the document, `lib/web/page/framed.ts` bundled at
 build by `tools/framed-agent/module.ts`, on every `/artifact/` page and on `files/raw` or `/uploads` when
 `?framed=<theme>` asks, so a raw page's source stays as written. The agent gives back what the sandbox took: the app's
