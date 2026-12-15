@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { listDir, readTextSafe, writeAtomic } from "../../../lib/files.ts";
+import { isDir, listDir, mtimeOf, readTextSafe, writeAtomic } from "../../../lib/files.ts";
 import { Json } from "../../../lib/json.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/turn.ts";
@@ -60,12 +60,30 @@ let finished: { sessionId: string; files: Map<string, string> } | undefined;
 
 const namesIn = (dir: string): string[] => listDir(dir).filter((name) => name.endsWith(".json"));
 
-// Claude Code names the folder session-<key>, and named it by the full id from about 2.1.329 to 2.1.341, so a session started then keeps its board there.
-const folderOf = (sessionId: string): string => {
+// A task rewritten in place leaves its folder's own time alone, so a folder counts as written when any entry in it was.
+const writtenAt = (dir: string): number =>
+  Math.max(mtimeOf(dir) ?? 0, ...listDir(dir).map((name) => mtimeOf(join(dir, name)) ?? 0));
+
+// Claude Code has named a session's task folder by its key or by its full id, switching between versions, so the one written last holds the board.
+const folderOf = (sessionId: string): string | undefined => {
   const home = join(configRoot(), "tasks");
-  const named = join(home, `session-${keyOf(sessionId)}`);
-  const older = join(home, sessionId);
-  return namesIn(named).length || !namesIn(older).length ? named : older;
+  return [join(home, `session-${keyOf(sessionId)}`), join(home, sessionId)]
+    .filter((dir) => isDir(dir))
+    .toSorted((a, b) => writtenAt(b) - writtenAt(a))[0];
+};
+
+// Claude Code makes a session's folder at its first task, so a carry into a new session names it the way the newest folder is named.
+const firstFolderOf = (sessionId: string): string => {
+  const home = join(configRoot(), "tasks");
+  const [newest] = listDir(home)
+    .map((name) => ({ name, at: mtimeOf(join(home, name)) ?? 0 }))
+    .toSorted((a, b) => b.at - a.at);
+  return join(home, newest?.name.startsWith("session-") ? `session-${keyOf(sessionId)}` : sessionId);
+};
+
+const fileOf = (sessionId: string, id: string): string | undefined => {
+  const dir = folderOf(sessionId);
+  return dir ? join(dir, `${id}.json`) : undefined;
 };
 
 const heldOf = (file: string): Item | undefined => Json.parse(Item, readTextSafe(file));
@@ -79,6 +97,7 @@ const itemOf = (file: string): BoardItem | undefined => {
 
 const of = (sessionId: string): BoardItem[] => {
   const dir = folderOf(sessionId);
+  if (!dir) return [];
   return namesIn(dir)
     .flatMap((name) => itemOf(join(dir, name)) ?? [])
     .toSorted((a, b) => Number(a.id) - Number(b.id));
@@ -113,7 +132,7 @@ const underLock = async <T>(file: string, write: () => T): Promise<T | undefined
 
 const restored = (sessionId: string, name: string): void => {
   const dir = folderOf(sessionId);
-  if (finished?.sessionId !== sessionId || !finished.files.has(name) || existsSync(join(dir, name))) return;
+  if (!dir || finished?.sessionId !== sessionId || !finished.files.has(name) || existsSync(join(dir, name))) return;
   for (const [one, text] of finished.files) writeAtomic({ path: join(dir, one), text });
   finished = undefined;
 };
@@ -121,7 +140,7 @@ const restored = (sessionId: string, name: string): void => {
 const keptIfFinished = (sessionId: string): void => {
   const dir = folderOf(sessionId);
   const items = of(sessionId);
-  if (!items.length || items.some(({ status }) => status !== "completed")) return;
+  if (!dir || !items.length || items.some(({ status }) => status !== "completed")) return;
   finished = {
     sessionId,
     files: new Map(namesIn(dir).map((name) => [name, readTextSafe(join(dir, name)) ?? ""])),
@@ -137,18 +156,19 @@ const forget = (sessionId: string): void => {
 };
 
 const carry = ({ from, to }: BoardCarry): void => {
-  const dir = folderOf(from);
-  for (const name of listDir(dir).filter((one) => CARRIED.test(one)))
-    writeAtomic({ path: join(folderOf(to), name), text: readTextSafe(join(dir, name)) ?? "" });
   const kept = keptOf(from);
   if (kept.length) Documents.put({ kind: KEPT, key: to, value: kept });
+  const dir = folderOf(from);
+  const names = dir ? listDir(dir).filter((one) => CARRIED.test(one)) : [];
+  if (!dir || !names.length) return;
+  const into = folderOf(to) ?? firstFolderOf(to);
+  for (const name of names) writeAtomic({ path: join(into, name), text: readTextSafe(join(dir, name)) ?? "" });
 };
 
 const mark = async ({ sessionId, id, status }: BoardMarkOptions): Promise<Marked> => {
-  const name = `${id}.json`;
-  restored(sessionId, name);
-  const file = join(folderOf(sessionId), name);
-  if (!itemOf(file)) return { deny: "gone" };
+  restored(sessionId, `${id}.json`);
+  const file = fileOf(sessionId, id);
+  if (!file || !itemOf(file)) return { deny: "gone" };
   const item = await underLock(file, () => fieldsOn(file, { status }));
   if (!item) return { deny: "busy" };
   keptIfFinished(sessionId);
@@ -169,9 +189,9 @@ const refusalOf = (subject: string): "user" | "waiting" | undefined => {
 };
 
 const take = async ({ sessionId, id, owner }: Required<Claiming>): Promise<Claimed> => {
-  const file = join(folderOf(sessionId), `${id}.json`);
-  const item = itemOf(file);
-  if (!item) return { deny: "gone" };
+  const file = fileOf(sessionId, id);
+  const item = file ? itemOf(file) : undefined;
+  if (!file || !item) return { deny: "gone" };
   const refused = refusalOf(item.subject);
   if (refused) return { deny: refused };
   const got = await underLock(file, () => {
@@ -186,6 +206,7 @@ const take = async ({ sessionId, id, owner }: Required<Claiming>): Promise<Claim
 // A blocker Claude Code already deleted counts as done, since it deletes a board's tasks only once they all are.
 const openTo = (sessionId: string): string[] => {
   const dir = folderOf(sessionId);
+  if (!dir) return [];
   const items = namesIn(dir).flatMap((name) => heldOf(join(dir, name)) ?? []);
   const open = new Set(items.filter(({ status }) => status !== "completed").map(({ id }) => id));
   return items

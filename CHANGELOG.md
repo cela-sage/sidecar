@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.7
+
+### Fixed
+
+- **The team board, `sidecar task <slug> claim` and a respawn's carry read the task folder Claude Code wrote last.** Claude Code 2.1.347 went back to naming a session's folder by its full id, so a lead who still held old tasks in `session-<key>` saw them on the board, and a claim of a new task said it was gone. They now take whichever of the two folders was written last, and a carry into a session that has no folder yet names it the way the newest folder in `~/.claude/tasks` is named.
+
 ## 0.266.6
 
 ### Fixed
