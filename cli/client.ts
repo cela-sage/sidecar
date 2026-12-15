@@ -6,6 +6,7 @@ import { Host } from "../lib/host/index.ts";
 import { until } from "../lib/polling.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/sidecar/refusal.ts";
+import { CliSecret } from "../lib/sidecar/secret.ts";
 import { SidecarConfig } from "../lib/sidecar/config.ts";
 import { SidecarServer } from "../lib/sidecar/server.ts";
 
@@ -69,7 +70,7 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   const { address, path, body, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
-    headers: HEADERS,
+    headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
     body: JSON.stringify(body),
     ...(isOnce ? {} : { signal: AbortSignal.timeout(Math.max(end - Date.now(), 1)) }),
   }).catch((error: unknown) => {

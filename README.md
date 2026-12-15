@@ -38,7 +38,7 @@ Beside it, one `SessionStart` hook per level, `sidecar claude plugin layer proje
 
 ## The CLI
 
-`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach the sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
+`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach the sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on the sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
 sidecar             # same as open
