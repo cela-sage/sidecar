@@ -78,7 +78,7 @@ const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectM
 
 const renameDomain = async (slug: string, title: string): Promise<void> => {
   flow.renamingDomain = undefined;
-  await $fetch("/api/cli/domain/rename", { body: { session: "", given: slug, title }, method: "POST" }).catch(
+  await $fetch(`/api/domains/${encodeURIComponent(slug)}/title`, { body: { title }, method: "PUT" }).catch(
     (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not renamed", "destructive"),
   );
   await task.readTasks();

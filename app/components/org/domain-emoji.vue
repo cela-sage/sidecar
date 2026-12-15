@@ -16,7 +16,7 @@ const toggle = (): void => {
 
 const pick = async (emoji: string): Promise<void> => {
   flow.pickingEmojiFor = undefined;
-  await $fetch("/api/cli/domain/emoji", { body: { session: "", given: meta.slug, emoji }, method: "POST" }).catch(
+  await $fetch(`/api/domains/${encodeURIComponent(meta.slug)}/emoji`, { body: { emoji }, method: "PUT" }).catch(
     (error: unknown) => chrome.toast(failReason(error) ?? "The emoji was not changed", "destructive"),
   );
   await task.readTasks();

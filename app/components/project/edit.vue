@@ -88,8 +88,8 @@ const addDomain = async (): Promise<void> => {
   addedName.value = "";
   isAdding.value = false;
   if (!name) return;
-  await $fetch("/api/cli/domain/new", { body: { session: "", name, project: key }, method: "POST" }).catch(
-    (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
+  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) =>
+    chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
   );
   await task.readTasks();
 };
