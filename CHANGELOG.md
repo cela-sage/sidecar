@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.9
+
+### Fixed
+
+- Only the live server passes the changed house rule to online conversations, so a throwaway server on a copied registry never writes into a real conversation's inbox.
+
 ## 0.266.8
 
 ### Fixed
