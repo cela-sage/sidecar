@@ -172,10 +172,9 @@ const seatOf = (seat?: Seat): string | undefined => {
   return place ? `${place} ${SEAT_NAMES[role]}` : SEAT_NAMES[role];
 };
 
-// A model types this command, so a conversation with no role is refused and only no session reads as the user.
 const run = async ({ session, act, target, project, reason, model, effort }: ControlAsk): Promise<Controlled> => {
   const asker = DismissTargets.askerOf(session);
-  if (session && (!asker.key || asker.who === "YOU"))
+  if (asker.who === "UNSEATED")
     throw createError({ statusCode: 403, statusMessage: "Only the sidecar's own page or a seated agent can do this" });
   const seated = DismissTargets.seatOf(asker);
   const within = TaskCaller.projectOf({

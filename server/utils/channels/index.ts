@@ -363,7 +363,7 @@ const take = (input: TakeInput): Taken => {
   const { file, folded, sessions } = synced;
   const members = Members.of(folded, sessions);
   const { who, by } = input.reader;
-  const isInside = who === "YOU" || who === "EA" || members.some((one) => one.key === by);
+  const isInside = who === "YOU" || who === "UNSEATED" || who === "EA" || members.some((one) => one.key === by);
   const read = isInside ? memberRead(synced, input) : { lines: outsideRead(synced, input), reactions: [] };
   const removed = Members.removedOf(folded, sessions);
   return { slug: file.slug, title: file.title, archived: folded.archived, members, removed, ...read };

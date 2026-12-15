@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.10
+
+### Fixed
+
+- A live conversation with no seat no longer acts as the user. Only a call with no session is the user, so such a conversation is refused a team change, archiving or unarchiving, deciding, opening a domain and onboarding, posts as itself, and answers no `@boss` raise.
+
 ## 0.266.9
 
 ### Fixed

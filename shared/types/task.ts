@@ -32,7 +32,9 @@ export interface TicketFields {
 
 export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
-export type Who = Role | "YOU";
+// "YOU" is only a call with no session, and a live conversation with no role is "UNSEATED", which never acts as the user.
+export const Who = [...Role, "YOU", "UNSEATED"] as const;
+export type Who = (typeof Who)[number];
 export type LeadRole = Extract<Role, "IC" | "SL" | "AL">;
 
 export const AskKind = ["escalation", "hire"] as const;

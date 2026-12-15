@@ -6,7 +6,7 @@ import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/runs.ts";
 import type { SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/session.ts";
-import { AskKind, Role, TaskState, type Who } from "../../shared/types/task.ts";
+import { AskKind, TaskState, Who } from "../../shared/types/task.ts";
 import { Questions } from "../../shared/utils/question.ts";
 import { Host } from "../../lib/host/index.ts";
 import { db } from "./index.ts";
@@ -41,7 +41,6 @@ const published = new EventEmitter<{ published: [] }>().setMaxListeners(0);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((one) => one === value);
-const WHO: readonly Who[] = [...Role, "YOU"];
 
 // The registry: a topic is publishable and readable only once it has a parser here.
 const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
@@ -64,7 +63,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "task.decided": (data) => {
     const [slug, thread, said] = [text(data.slug), text(data.thread), text(data.text)];
-    const who = oneOf(WHO, data.who);
+    const who = oneOf(Who, data.who);
     return slug && thread && said && who ? { slug, thread, text: said, who } : undefined;
   },
   "ticket.chat": (data) => {

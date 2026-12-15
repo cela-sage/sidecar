@@ -39,6 +39,7 @@ const authorised = (session: string, told?: string): Caller => {
     if (told) throw new Refusal(`you are ${user}, so onboard without --told`, 2);
     return caller;
   }
+  if (caller.who === "UNSEATED") throw TaskCaller.seatless("onboarding a project");
   if (!told?.trim())
     throw new Refusal(`onboarding a project is ${user}'s, so an agent runs it only with --told "<their words>"`, 2);
   return caller;

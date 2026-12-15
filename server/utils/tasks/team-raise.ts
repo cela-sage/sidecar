@@ -115,6 +115,7 @@ export interface TeamRaiseOptions {
 
 const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<TeamDone> => {
   const caller = TaskCaller.of(session);
+  if (caller.who === "UNSEATED") throw TaskCaller.seatless("changing a team");
   if (caller.who !== "YOU" && caller.who !== "DL" && caller.who !== "EA")
     throw new Refusal(
       `only a Domain Lead or a Chief of Staff raises a team change, and ${SidecarConfig.user()} decides it`,

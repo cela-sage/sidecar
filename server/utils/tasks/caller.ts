@@ -38,7 +38,7 @@ const heldKey = (key: string): string => {
   return held ? keyOf(held) : key;
 };
 
-// The user is only no session at all or a conversation whose seat holds no role, so a session nothing knows is refused and never lands as theirs.
+// A model types every CLI call, so only no session is the user, a conversation with no role is UNSEATED and one nothing knows is refused.
 const of = (session: string): Caller => {
   if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
@@ -49,12 +49,18 @@ const of = (session: string): Caller => {
       2,
     );
   const { seat } = found;
-  return { who: seat?.role ?? "YOU", ...(found.name ? { from: found.name } : {}), key, ...(seat ? { seat } : {}) };
+  return { who: seat?.role ?? "UNSEATED", ...(found.name ? { from: found.name } : {}), key, ...(seat ? { seat } : {}) };
 };
+
+const seatless = (act: string): Refusal =>
+  new Refusal(
+    `this conversation has no seat, so it never acts as ${SidecarConfig.user()}, and ${act} is theirs to do from their own shell or the sidecar's page`,
+    2,
+  );
 
 const author = (session: string): Author => {
   const { who, key } = of(session);
-  return who === "YOU" || !key ? OWNER : { by: key, who };
+  return key ? { by: key, who } : OWNER;
 };
 
 const projectNamed = (given: string): string => {
@@ -86,10 +92,10 @@ const outsideOf = ({ who, seated, asked }: Outside): string =>
 
 const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {
   const named = asked ? projectNamed(asked) : undefined;
-  if (caller.who === "YOU") return named;
+  if (caller.who === "YOU" || caller.who === "UNSEATED") return named;
   const seated = seatedOf(caller);
   if (asked && named && seated && named !== seated) throw new Refusal(outsideOf({ who: caller.who, seated, asked }), 2);
   return seated;
 };
 
-export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, seatedOf, titleByKey };
+export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, seatedOf, seatless, titleByKey };

@@ -35,7 +35,7 @@ const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
     caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
     asked,
   });
-  if (!project && asker.who !== "EA" && asker.who !== "YOU")
+  if (!project && asker.who !== "EA" && asker.who !== "YOU" && asker.who !== "UNSEATED")
     throw new Refusal("your seat is in no project, so you dismiss nothing", 2);
   return { ...seated, project };
 };
@@ -69,7 +69,7 @@ const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => Dismis
     const seat = session.seat;
     const label = nameOf(session);
     const target: DismissSeat = {
-      who: seat?.role ?? "YOU",
+      who: seat?.role ?? "UNSEATED",
       key: session.key,
       ...(session.name ? { from: session.name } : {}),
       ...(seat ? { seat, project: seat.project } : {}),
@@ -124,7 +124,7 @@ const namesOf = (keys: string[]): string[] => {
 
 const actorOf = ({ who, key }: DismissAsker): string => {
   if (who === "EA") return "the Chief of Staff";
-  if (who === "YOU" || !key) return "one of your conversations";
+  if (who === "YOU" || who === "UNSEATED" || !key) return "one of your conversations";
   return Faces.nameOf(key);
 };
 

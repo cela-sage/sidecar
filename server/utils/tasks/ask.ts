@@ -1,7 +1,7 @@
 import z from "zod";
-import { AskKind, Role, type TaskAsk } from "../../../shared/types/task.ts";
+import { AskKind, type TaskAsk, Who } from "../../../shared/types/task.ts";
 
-export const WHO = z.enum([...Role, "YOU"]);
+export const WHO = z.enum(Who);
 
 const Schema = z.object({
   kind: z.enum(AskKind),

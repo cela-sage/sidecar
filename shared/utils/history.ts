@@ -33,6 +33,7 @@ const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : 
 
 const mentioner = (who: Who): string => {
   if (who === "YOU") return "You";
+  if (who === "UNSEATED") return "A conversation with no seat";
   const name = ROLE_NAME[who];
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 };

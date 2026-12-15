@@ -40,7 +40,8 @@ const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributor
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
 const TIERS = "only a Chief of Staff changes what a conversation runs on";
 
-const seatWord = (role?: Role): string => (role ? SEAT_WORDS[role] : "a conversation with no role");
+const seatWord = (role?: Role | "UNSEATED"): string =>
+  role && role !== "UNSEATED" ? SEAT_WORDS[role] : "a conversation with no role";
 
 const homeOf = ({ seat }: DismissSeat): string | undefined => Seated.leadDomainOf(seat);
 
@@ -100,6 +101,7 @@ const tierOf = ({ who }: DismissSeat): string | undefined =>
 
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed },
+  UNSEATED: { team: allowed, domain: allowed, agent: allowed },
   EA: { team: allowed, domain: allowed, agent: allowed },
   DL: {
     team: ownDomainTeam,

@@ -90,6 +90,7 @@ const show = async (asked: OnTask): Promise<LaneShown> => {
 const ownerOnly = (session: string): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
+  if (caller.who === "UNSEATED") throw TaskCaller.seatless("opening or renaming a domain");
   throw new Refusal(
     `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`,
     2,

@@ -163,6 +163,8 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
       `${opened.slug} is on no project, so it cannot be ${asked}. Give it one: sidecar task ${opened.slug} assign <project>`,
       2,
     );
+  if (caller.who === "UNSEATED" && (Workstreams.isArchived(asked) || Workstreams.isArchived(opened.task.state)))
+    throw TaskCaller.seatless(`archiving ${opened.slug} or bringing it back`);
   if (Workstreams.isArchived(opened.task.state) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
     throw new Refusal(
       `${opened.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
@@ -536,6 +538,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
 };
 
 const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): Decided => {
+  if (caller.who === "UNSEATED") throw TaskCaller.seatless("deciding");
   if (caller.who !== "YOU" && !recordedBy)
     throw new Refusal(
       `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A Domain Lead settles what is within its reach with judge --settle`,
