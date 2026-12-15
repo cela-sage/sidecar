@@ -5,6 +5,9 @@ import z from "zod";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
+import { deliver } from "./inbox.ts";
+import { keyOf } from "./paths.ts";
+import { liveEntries } from "./registry.ts";
 import { readBack, transcriptIndex } from "./transcripts.ts";
 
 const KIND = "house-rule";
@@ -12,18 +15,22 @@ const OPENING = "The sidecar is installed";
 const Held = z.object({ hash: z.string() });
 const Injected = z.object({ attachment: z.object({ hookEvent: z.literal("SessionStart"), content: z.string() }) });
 
+const path = (): string => join(Sidecar.root(), "rules", "sidecar.md");
+
 const hashOf = (text: string): string => createHash("sha256").update(text.trim()).digest("hex");
 
 const framed = (body: string): string =>
-  `The sidecar passes you its house rule again, because it changed since this conversation started and a resume keeps the old text. Work by this from here:\n\n${body}`;
+  `The sidecar passes you its house rule again, because it changed since this conversation took its copy. Work by this from here:\n\n${body}`;
+
+const stored = (key: string): string | undefined => Documents.get({ kind: KIND, key, schema: Held })?.hash;
 
 const heldInTranscript = (key: string): string | undefined => {
-  const path = transcriptIndex().get(key)?.path;
-  const size = path && statSync(path, { throwIfNoEntry: false })?.size;
-  if (!path || !size) return undefined;
+  const transcript = transcriptIndex().get(key)?.path;
+  const size = transcript && statSync(transcript, { throwIfNoEntry: false })?.size;
+  if (!transcript || !size) return undefined;
   let held: string | undefined;
   readBack({
-    path,
+    path: transcript,
     from: 0,
     to: size,
     mark: Buffer.from(OPENING),
@@ -38,11 +45,28 @@ const heldInTranscript = (key: string): string | undefined => {
 
 // A conversation with no copy yet is starting, and the SessionStart hook hands it the current text.
 const passOn = (key: string): string | undefined => {
-  const body = readFileSync(join(Sidecar.root(), "rules", "sidecar.md"), "utf8").trim();
+  const body = readFileSync(path(), "utf8").trim();
   const hash = hashOf(body);
-  const known = Documents.get({ kind: KIND, key, schema: Held })?.hash ?? heldInTranscript(key);
+  const known = stored(key) ?? heldInTranscript(key);
   Documents.put({ kind: KIND, key, value: { hash } });
   return known && known !== hash ? framed(body) : undefined;
 };
 
-export const HouseRule = { passOn };
+// passOn marks the copy before the inbox answers, so a resume meanwhile cannot pass it twice, and a refusal takes the mark back.
+const passToLive = async (): Promise<void> => {
+  await Promise.all(
+    liveEntries().map(async ({ id }) => {
+      const key = keyOf(id);
+      const before = stored(key);
+      const text = passOn(key);
+      if (!text) return;
+      const sent = await deliver({ key, text, canWake: false });
+      if (sent.delivered) return console.info(`[house-rule] passed the changed house rule to ${key}`);
+      if (before) Documents.put({ kind: KIND, key, value: { hash: before } });
+      else Documents.drop(KIND, key);
+      console.error(`[house-rule] ${key} did not take the changed house rule: ${sent.reason}`);
+    }),
+  );
+};
+
+export const HouseRule = { passOn, passToLive, path };

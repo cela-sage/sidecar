@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.266.8
+
+### Fixed
+
+- An online conversation takes the house rule through its inbox when `rules/sidecar.md` changed since its copy, at server start and when the file changes, so a lead that stays online for days works by the current rule from its next turn. The same check as a resume, so it lands once.
+
 ## 0.266.7
 
 ### Fixed
