@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.267.0
+
+### Fixed
+
+- **A page on the sidecar's origin can no longer act as the user through the CLI's API.** Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes and every later one reads, and `server/middleware/cli.ts` refuses a call without it, so a page's call with no session no longer reads as the user. A hook or script that calls `/api/cli` sends it as `x-sidecar-cli`.
+- **`sidecar check` opens the page under the chat frame's `allow-scripts` sandbox**, adding the policy itself, so the page runs on an opaque origin whose calls to any `/api` route the server refuses, and its headless Chrome runs with local network checks off so the page's own loads still reach the sidecar.
+- The app opens, renames and gives an emoji to a domain through `/api/domains`, so it never calls `/api/cli`, and opening one from the app no longer fails for want of a scope.
+
 ## 0.266.10
 
 ### Fixed
