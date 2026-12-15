@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.268.1
+
+### Changed
+
+- **`sidecar check` runs the page under the policy `/artifact/<slug>` sends itself**, `sandbox allow-scripts allow-forms`, so it no longer adds one of its own through CDP, and its headless Chrome keeps local network checks on, because a page loaded straight from the sidecar reaches it for its own loads. The page still runs with a null origin, and its calls to `/api/cli` and `/api/dock` and its terminal socket are still refused.
+
 ## 0.268.0
 
 ### Fixed
