@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.268.2
+
+### Fixed
+
+- **`sidecar seat <key>` with a place moves a seat only on the word of whoever owns that place.** A call with no session, which is the user, moves any, a Domain Lead moves one when both the seat it holds and the place sit in its own domain, and a Chief of Staff when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and the refusal names who may, so an Individual Contributor can no longer make itself a Domain Lead. Reading a seat, with no place given, stays open to anyone.
+
 ## 0.268.1
 
 ### Changed
