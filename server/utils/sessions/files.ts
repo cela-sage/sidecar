@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
-import { statSync, writeFileSync } from "node:fs";
+import { statSync } from "node:fs";
 import type { FileAction, FileContent, FileSave, SessionFile, SessionFiles } from "../../../shared/types/files.ts";
-import { isInside, readTextSafe } from "../../../lib/files.ts";
-import { reviewEdited } from "../review/edited.ts";
-import { cwdOf } from "../tree/index.ts";
-import { Mentioned } from "./mentioned.ts";
+import { readTextSafe } from "../../../lib/files.ts";
 import { turnsOf } from "./receipts.ts";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -55,16 +52,6 @@ export const hashOf = (text: string): string => {
   return createHash("sha1").update(text).digest("hex");
 };
 
-// What the conversation touched or what sits under its working directory, never an arbitrary file.
-export const isReachable = ({ key, path }: { key: string; path: string }): boolean => {
-  const root = cwdOf(key);
-  return (!!root && isInside(root, path)) || filesOf({ key }).files.some((file) => file.path === path);
-};
-
-export const isReadable = ({ key, path }: { key: string; path: string }): boolean => {
-  return isReachable({ key, path }) || Mentioned.has({ key, path });
-};
-
 export const readDisk = (path: string): FileContent => {
   let size: number;
   try {
@@ -75,10 +62,6 @@ export const readDisk = (path: string): FileContent => {
   if (size > MAX_BYTES) return { path, reason: "too-large" };
   const text = readTextSafe(path) ?? "";
   return text.includes("\u0000") ? { path, reason: "binary" } : { path, text, hash: hashOf(text) };
-};
-
-export const contentOf = ({ key, path }: { key: string; path: string }): FileContent => {
-  return isReadable({ key, path }) ? readDisk(path) : { path, reason: "not-touched" };
 };
 
 // Only over the text the editor opened, so a turn that changed the file in the meantime is never clobbered.
@@ -92,28 +75,4 @@ export const refusalOf = ({
   const now = readDisk(path);
   if (!("text" in now)) return { saved: false, reason: now.reason };
   return now.hash === base ? undefined : { saved: false, reason: "changed-on-disk" };
-};
-
-const writeOver = ({ path, text, base }: { path: string; text: string; base: string }): FileSave => {
-  const refusal = refusalOf({ path, base });
-  if (refusal) return refusal;
-  writeFileSync(path, text);
-  return { saved: true, hash: hashOf(text) };
-};
-
-export const saveContent = ({
-  key,
-  path,
-  text,
-  base,
-}: {
-  key: string;
-  path: string;
-  text: string;
-  base: string;
-}): FileSave => {
-  if (!isReachable({ key, path })) return { saved: false, reason: "not-touched" };
-  const reply = writeOver({ path, text, base });
-  if (reply.saved) reviewEdited.emit(key);
-  return reply;
 };

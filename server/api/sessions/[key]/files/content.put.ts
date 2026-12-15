@@ -1,6 +1,6 @@
 import z from "zod";
 import type { FileSave } from "~~/shared/types/files";
-import { saveContent } from "~~/server/utils/sessions/files";
+import { FileReach } from "~~/server/utils/sessions/reach";
 
 const Body = z.object({ path: z.string().min(1), text: z.string(), base: z.string().min(1) });
 
@@ -9,5 +9,5 @@ export default defineEventHandler(async (event): Promise<FileSave> => {
   const key = getRouterParam(event, "key") || "";
   const body = Body.safeParse(await readBody(event));
   if (!body.success) throw createError({ statusCode: 400, statusMessage: "path, text and base are required" });
-  return saveContent({ key, ...body.data });
+  return FileReach.saveContent({ key, ...body.data });
 });
