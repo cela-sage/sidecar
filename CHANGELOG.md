@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.268.0
+
+### Fixed
+
+- **A framed page runs sandboxed with no origin, so its script can no longer act as the user.** The reader, the four ticket views, Files with its paired preview, a stored version and the chat's framed page frame a page with `sandbox="allow-scripts allow-forms"`, and `/artifact/<slug>`, a stored version, a raw page, SVG or XML file and a review original answer with `content-security-policy: frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so a page opened in a window is sandboxed too. Its calls to `/api`, the terminal's socket included, carry a null origin, which the server refuses. A PDF keeps no sandbox, so the browser's viewer still opens it.
+- **The reader talks to a framed page by messages only.** The page's agent and the reader speak one protocol on the `sidecar-framed` channel, checked by source and parsed with zod, for picking a comment, a pending edit with Accept and Revert, the theme and zoom, keys such as ⌘K and ⌘⇧K, find and the page's height, and a link or a run asks for a real click inside the page. A stored version loads through `/artifact/<slug>?session=&turn=` instead of `srcdoc`.
+- **A Markdown page runs no script.** Its renderer drops `<script>` elements, SVG `<animate>` and `<set>`, every `on*` attribute, `srcdoc`, and a `javascript:` URL in `href`, `src`, `action`, `formaction`, `data` or `xlink:href`, read the way a browser reads it. An `.html` page keeps its scripts, and the `html`, `svg` and `mermaid` fences draw as before.
+
 ## 0.267.2
 
 ### Fixed
