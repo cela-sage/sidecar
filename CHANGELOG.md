@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.267.2
+
+### Fixed
+
+- **No artifact, link or project picture hands a page a file the sidecar keeps for itself.** `POST /api/files/open` refuses such a file with a 403 instead of entering it as an artifact, a conversation's links no longer enter one, an entry made before is no longer listed or served at `/artifact/<slug>`, and `GET /api/projects/face` and a project's picture refuse one too, so a rule, a database, a log or a stored version in `~/.claude/sidecar` reaches no reader page.
+
 ## 0.267.1
 
 ### Fixed
