@@ -93,13 +93,11 @@ export interface Moving extends Where {
   agent?: string;
 }
 
-const move = ({ key, agent, ...given }: Moving): Seat => {
+const placed = ({ key, agent, ...given }: Moving): Seat => {
   const where = workstreamOf(given);
   const was = Seating.of(key);
   const held = agent ?? was?.agent ?? (was?.role ? Roles.agentOf(was.role) : builderAt(where));
-  const seat = seatOf({ where, ...(held ? { agent: held } : {}) });
-  sit({ key, seat });
-  return seat;
+  return seatOf({ where, ...(held ? { agent: held } : {}) });
 };
 
-export const Door = { builderAt, move, seatOf, sit, workstreamOf };
+export const Door = { builderAt, placed, seatOf, sit, workstreamOf };
