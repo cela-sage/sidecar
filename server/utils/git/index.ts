@@ -17,6 +17,7 @@ import type {
   GitTurnGroup,
   GitView,
 } from "../../../shared/types/git.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { turnsOf } from "../sessions/receipts.ts";
 import { Branches } from "./branches.ts";
 import { Commits, type GitCommitOptions } from "./commit.ts";
@@ -70,9 +71,12 @@ const rootOf = async (cwd: string): Promise<string> => {
 
 const guardPaths = (root: string, paths: (string | undefined)[]): void => {
   for (const one of paths) {
-    if (one && !resolve(root, one).startsWith(root + sep)) {
+    if (!one) continue;
+    const path = resolve(root, one);
+    if (!path.startsWith(root + sep))
       throw createError({ statusCode: 400, statusMessage: "that path is outside the repository" });
-    }
+    if (Sidecar.isPrivate(path))
+      throw createError({ statusCode: 403, statusMessage: "that file is the sidecar's own" });
   }
 };
 

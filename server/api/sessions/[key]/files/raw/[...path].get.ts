@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import { isFile } from "~~/lib/files";
 import { Media } from "~~/server/utils/media";
-import { originalOf } from "~~/server/utils/review/ledger";
 import { FileReach } from "~~/server/utils/sessions/reach";
 import { SentImages } from "~~/server/utils/sessions/sent-images";
 
@@ -11,7 +10,7 @@ const notHere = () => createError({ statusCode: 404, statusMessage: "not here" }
 export default defineEventHandler((event): Promise<unknown> | Buffer => {
   const key = getRouterParam(event, "key") || "";
   const path = resolve("/", getRouterParam(event, "path", { decode: true }) ?? "");
-  const isReached = originalOf({ key, path }).kind !== "untracked" || FileReach.isReadable({ key, path });
+  const isReached = FileReach.isReadable({ key, path });
   const isOnDisk = isFile(path);
   const pasted = isReached && isOnDisk ? undefined : SentImages.find({ key, path });
   if (isOnDisk && (isReached || pasted)) {

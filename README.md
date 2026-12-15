@@ -627,7 +627,7 @@ with the picture of an image or the first lines of a text file, its folder and i
 `POST /api/files/open`, which lists the file in Artifacts when the sidecar knows its kind (a page, a notebook,
 markdown, an image, a video, audio or a PDF) and opens Files for anything else, and a right-click offers Open, Copy
 path and Copy filename. The chat reads such a file through `files/stat`, `files/raw` and `files/content` for a path
-it touched, sits under, or names in a message of its own, and writes through none of them. A markdown quote draws with a grey bar
+it touched, sits under, or names in a message of its own, never one the sidecar keeps for itself, and writes through none of them. A markdown quote draws with a grey bar
 at its left, a lighter background and a text a size smaller. A conversation's title in backticks draws as that
 conversation's chip like its key does, when exactly one conversation in the tree has it. In a sentence the chip is the
 agent's icon with its presence dot, or the status mark when the conversation has no agent, then the role token and the
