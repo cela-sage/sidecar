@@ -2076,19 +2076,29 @@ those names, `127.0.0.1` and `[::1]` on every route, because a page on a name re
 sends no `Origin`. The terminal's websocket passes neither middleware, so it checks its own `Origin` and refuses a call
 with none.
 
-A page framed in the chat or a post runs with `sandbox="allow-scripts"` and no `allow-same-origin`, so its origin is opaque
-and the API refuses it. Open in the pane runs it in the sidecar's origin, because the user chose that. `?framed=<theme>` on
-`/artifact/<slug>`, `files/raw` or `/uploads` puts `lib/web/page/framed.ts` first in the document, which gives back what
-the sandbox took: the app's theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that
-zooms the frame, an Esc that closes the preview, and links. A web link opens through the app, only on a real press, and a local file or the sidecar's own
-host stays behind Open, because there it would run outside the sandbox. A frame still can't load a file beside an attached
-page, or reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a popup, submit
-a form or download. Open does all of those.
+Every page the sidecar frames runs with no origin of its own, so the API refuses whatever its script calls. The chat, a
+post, the reader, the four ticket views and Files frame it with `sandbox="allow-scripts allow-forms"` and no
+`allow-same-origin`, and every page `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
+`frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so a page opened straight in a window has no origin either.
+`server/utils/framed-page.ts` puts the framed page's agent first in the document, `lib/web/page/framed.ts` bundled at
+build by `tools/framed-agent/module.ts`, on every `/artifact/` page and on `files/raw` or `/uploads` when
+`?framed=<theme>` asks, so a raw page's source stays as written. The agent gives back what the sandbox took: the app's
+theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that zooms the frame, an Esc
+that closes the preview, and links.
+
+The reader talks to the page by messages only. `useFramedPage` in `app/composables/frame.ts` reads a message only from
+the frame it holds and parses it with `lib/web/page/said.ts`, and it carries the comment pick with its rings and
+selections, the page's height, marks, anchors and pending edits, keys, find in page, notebook cells, a fragment link
+scrolled into the reader's pane, and Files' zoom and paired scroll. The page's own script can post as its agent, so every
+message only moves the reader's own UI, and the two that reach past it, a link and a notebook run, act only on a real
+press. A web link opens through the app, and in the preview a local file or the sidecar's own host stays behind Open. A
+page still can't reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a
+popup or download.
 
 Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
 would still run in the sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
-keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page runs in
-the sidecar's origin.
+keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page's own
+header sandboxes it.
 
 ## Develop
 
