@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
+import { join, relative, resolve } from "node:path";
 import type { TreeEntry, TreeListing } from "../../../shared/types/tree.ts";
+import { isInside } from "../../../lib/files.ts";
 import { Exec } from "../git/exec.ts";
 import { keyOf } from "../sessions/paths.ts";
 import { liveEntries, type RegistryEntry } from "../sessions/registry.ts";
@@ -19,12 +20,6 @@ export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): st
   if (live) return live;
   const ref = transcriptIndex().get(key);
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;
-};
-
-export const isInside = (root: string, path: string): boolean => {
-  const from = resolve(root);
-  const to = resolve(path);
-  return to === from || to.startsWith(from + sep);
 };
 
 // Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.

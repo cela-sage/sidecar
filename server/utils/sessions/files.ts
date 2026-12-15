@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { statSync, writeFileSync } from "node:fs";
 import type { FileAction, FileContent, FileSave, SessionFile, SessionFiles } from "../../../shared/types/files.ts";
-import { readTextSafe } from "../../../lib/files.ts";
+import { isInside, readTextSafe } from "../../../lib/files.ts";
 import { reviewEdited } from "../review/edited.ts";
-import { cwdOf, isInside } from "../tree/index.ts";
+import { cwdOf } from "../tree/index.ts";
 import { Mentioned } from "./mentioned.ts";
 import { turnsOf } from "./receipts.ts";
 
