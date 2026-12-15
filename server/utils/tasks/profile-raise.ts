@@ -3,8 +3,7 @@ import { Refusal } from "../../../lib/sidecar/refusal.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Channels } from "../channels/index.ts";
 import { Profile, type Dropping, type ProfileRead, type Proposal } from "../sessions/profile.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
-import { Domains } from "./domains.ts";
+import { TaskCaller } from "./caller.ts";
 import { HeldChanges } from "./held-changes.ts";
 import { TaskNotice } from "./notice.ts";
 
@@ -13,19 +12,11 @@ export interface ProfileProposal extends Proposal {
   in?: string;
 }
 
-const channelOf = ({ seat }: Caller, given?: string): string => {
-  if (given) return given;
-  if (seat?.team) return seat.team;
-  const home = seat?.project && seat.domain ? Domains.named(seat.project, seat.domain) : undefined;
-  if (home) return home.slug;
-  throw new Refusal("your seat has no channel of its own, so name the one to ask in with --in <slug>", 2);
-};
-
 // A model types this command, so only a call with no session, the user's own terminal, writes the profile with no yes.
 const propose = async ({ session, in: given, ...proposal }: ProfileProposal): Promise<string> => {
   Profile.check(proposal);
   if (!session) return Profile.add(proposal);
-  const slug = channelOf(TaskCaller.of(session), given);
+  const slug = TaskCaller.channelOf(TaskCaller.of(session), given);
   const text = `@boss Yes or no: add this line to your profile, which loads into every agent? Your ✅ lands it, and your ❌ drops it.\n\n> ${proposal.text}\n\nFrom ${proposal.source}.`;
   const post = await Channels.post({ given: slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: slug, post: post.id }, { kind: "profile", ...proposal });
