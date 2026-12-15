@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.267.1
+
+### Fixed
+
+- **No route hands a page a file the sidecar keeps for itself**, such as the CLI's secret, its database or its logs, even for a conversation whose folder is the home folder. `Sidecar.isPrivate` counts everything in `~/.claude/sidecar` but the artifacts and uploads folders, read through symlinks and letter case, and `FileReach`, which `files/content`, `files/raw`, `files/stat`, a save and a review original all ask, refuses it, and so does git's path guard for a diff, a blame, a stage or a rollback.
+
 ## 0.267.0
 
 ### Fixed
