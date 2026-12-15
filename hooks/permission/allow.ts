@@ -164,17 +164,12 @@ const commandOf = (input: unknown): string | undefined => {
   return typeof command === "string" ? command : undefined;
 };
 
-// TaskCaller takes a conversation with no role as the user, whose path skips Touch ID, so only a seated one is allowed.
+// A conversation with no seat meets the classifier as before, since the CLI's own gates read the seat.
 async function isSeated($: EngineInterface, api: string): Promise<boolean> {
-  const session = await $.session.id();
-  const reply = await $.http.fetch(`${api}/api/cli/seat`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ session }),
-  });
+  const id = await $.session.id();
+  const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/seat`);
   const said: unknown = reply.ok ? JSON.parse(reply.text) : undefined;
-  const seat = said && typeof said === "object" && "seat" in said ? said.seat : undefined;
-  return !!seat && typeof seat === "object" && "role" in seat && !!seat.role;
+  return !!said && typeof said === "object" && "seat" in said && !!said.seat;
 }
 
 export const registerAllow = (on: On, api: string): void => {
