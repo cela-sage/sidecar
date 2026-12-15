@@ -1,7 +1,7 @@
 import type { PermissionRequestDecision } from "claude-code";
 
-import { ALWAYS_ALLOW } from "./always-allow";
-import type { Answers } from "./question";
+import { ALWAYS_ALLOW } from "../always-allow";
+import type { Answers } from "../question";
 
 type Rule = NonNullable<Extract<PermissionRequestDecision, { behavior: "allow" }>["updatedPermissions"]>[number];
 

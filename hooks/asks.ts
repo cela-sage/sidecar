@@ -2,7 +2,7 @@ import type { EngineInterface, Register } from "claude-code";
 
 import { fallbackLine, tellBlocked } from "./blocked";
 import { Door } from "./door";
-import { OWN_FLOW, Permission } from "./permission";
+import { OWN_FLOW, Permission } from "./permission/ask";
 import { Question } from "./question";
 import { tell } from "./tell";
 

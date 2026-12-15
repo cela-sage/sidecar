@@ -440,7 +440,7 @@
       "count": 1
     }
   },
-  "hooks/permission.ts": {
+  "hooks/permission/ask.ts": {
     "sidecar/no-null": {
       "count": 1
     }
