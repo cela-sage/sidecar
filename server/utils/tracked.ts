@@ -41,7 +41,8 @@ export const Tracked = {
 
   isPage,
 
-  isTrackable: (path: string): boolean => !!FileKind.of(path),
+  // An entry is what /artifact serves to any page on the sidecar's origin, so a file the sidecar keeps for itself never becomes one.
+  isTrackable: (path: string): boolean => !!FileKind.of(path) && !Sidecar.isPrivate(path),
 
   paths(): Map<string, string> {
     return new Map(Documents.all(KIND, Path).map(({ key, value }) => [key, value]));

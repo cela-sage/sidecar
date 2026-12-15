@@ -625,7 +625,8 @@ backticks, or in backticks a path relative to the conversation's folder, where a
 counts only with a known extension, and a path with no file behind it stays code. Hovering the chip shows a card
 with the picture of an image or the first lines of a text file, its folder and its size. A click is
 `POST /api/files/open`, which lists the file in Artifacts when the sidecar knows its kind (a page, a notebook,
-markdown, an image, a video, audio or a PDF) and opens Files for anything else, and a right-click offers Open, Copy
+markdown, an image, a video, audio or a PDF) and opens Files for anything else, refuses a file the sidecar keeps for
+itself, and a right-click offers Open, Copy
 path and Copy filename. The chat reads such a file through `files/stat`, `files/raw` and `files/content` for a path
 it touched, sits under, or names in a message of its own, never one the sidecar keeps for itself, and writes through none of them. A markdown quote draws with a grey bar
 at its left, a lighter background and a text a size smaller. A conversation's title in backticks draws as that
@@ -1617,7 +1618,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folders, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
-carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, and `icon` an
+carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, never one the sidecar keeps for itself, and `icon` an
 emoji shown when there is no image. A conversation belongs to the project its seat names, and to the deepest project folder holding it when it has no seat. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 `POST /api/projects` with `{ name, token?, folders, icon?, image?, rule?: { text, isDraft } }` creates one, deriving the key from the name, and answers with the whole project. `PUT /api/projects/:key` replaces the row with `{ name, token, folders, icon?, image? }`, so a folder is added or removed by sending the new list, and a face left out is cleared. Both answer 409 with a `message` for a folder that is gone, the exact folder of another project, a key or token that is taken, or an image that is not one. A folder nested inside another project's is allowed.

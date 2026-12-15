@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import z from "zod";
 import { isDir, isFile } from "../../lib/files.ts";
-import { expandHome } from "../../lib/sidecar/paths.ts";
+import { Sidecar, expandHome } from "../../lib/sidecar/paths.ts";
 import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { RuleStore } from "../../lib/sidecar/rules.ts";
 import type { Project, ProjectRow, TaskFile } from "../../shared/types/task.ts";
@@ -55,6 +55,9 @@ export interface ProjectCreated extends Project {
   domains: { slug: string; title: string }[];
 }
 
+// Any page on the sidecar's origin can load a project's picture, so it is never a file the sidecar keeps for itself.
+const isPicture = (path: string): boolean => isFile(path) && FileKind.of(path) === "image" && !Sidecar.isPrivate(path);
+
 const checked = (row: ProjectRow): ProjectRow => {
   const others = Projects.list().filter((one) => one.key !== row.key);
   const clash = others.find((one) => one.token.toLowerCase() === row.token.toLowerCase());
@@ -64,8 +67,8 @@ const checked = (row: ProjectRow): ProjectRow => {
     const holder = others.find((one) => one.folders.includes(folder));
     if (holder) throw new Refusal(`the folder ${folder} already belongs to ${holder.name}`, 2);
   }
-  if (row.image && (!isFile(row.image) || FileKind.of(row.image) !== "image"))
-    throw new Refusal(`${row.image} is not an image file`, 2);
+  if (row.image && !isPicture(row.image))
+    throw new Refusal(`${row.image} is not an image file the sidecar can show`, 2);
   return row;
 };
 
@@ -106,4 +109,4 @@ const replace = (key: string, fields: Whole): Project => {
   return changed(Projects.save(checked({ key, ...fields })));
 };
 
-export const ProjectEdit = { Created, Path, Whole, create, replace };
+export const ProjectEdit = { Created, Path, Whole, create, isPicture, replace };

@@ -1,7 +1,7 @@
 import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { expandHome } from "~~/lib/sidecar/paths";
+import { Sidecar, expandHome } from "~~/lib/sidecar/paths";
 import { Tracked } from "~~/server/utils/tracked";
 import { isKey } from "~~/server/utils/sessions/paths";
 import type { FileOpenReply } from "~~/shared/types/files";
@@ -18,6 +18,7 @@ export default defineEventHandler(async (event): Promise<FileOpenReply> => {
   if (!given) throw createError({ statusCode: 400, statusMessage: "a path is needed" });
   const base = fieldOf(raw, "base");
   const full = resolve(base ? expandHome(base) : homedir(), expandHome(given));
+  if (Sidecar.isPrivate(full)) throw createError({ statusCode: 403, statusMessage: "that file is the sidecar's own" });
   if (!statSync(full, { throwIfNoEntry: false })?.isFile())
     throw createError({ statusCode: 404, statusMessage: `no file at ${full}` });
   const real = realpathSync(full);
