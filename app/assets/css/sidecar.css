@@ -1,9 +1,7 @@
 :root {
-  --gutter-w: 44px;
   --notes-w: 300px;
   --notes-gap: 12px;
   --page-w: 880px;
-  --step: 8px;
 
   /* The island geometry, in one place: the layout anchors its zones off these and
      the stage derives the room it must leave, so moving a row moves the content. */
@@ -13,8 +11,6 @@
   /* Half a 1080p panel: 60vh reaches 540px on the ~900px viewport such a screen leaves. Only
      the expanded (full-history) transcript gets this much room. */
   --transcript-max-h: clamp(160px, 50vh, 480px);
-  /* Preview shows one turn, not a history: it must not dominate the panel by default. */
-  --transcript-preview-max-h: clamp(100px, 26vh, 220px);
 
   /* What a panelled face leaves clear to sit under the island row. The bottom is not a
      token: the layout measures the dock and publishes --dock-h, with --dock-rest-h the
@@ -31,28 +27,6 @@
   --tint-rose: var(--agent-pink);
   --tint-cyan: var(--agent-teal);
   --tint-orange: color-mix(in oklch, var(--agent-amber) 68%, var(--agent-pink));
-
-  /* The one literal colour here: the Claude Code mark is a brand mark, and recolouring it through
-     a token would be wrong in both themes. Same carve-out cela makes for ui/provider-icon.vue. */
-  --mascot: #d97757;
-  --mascot-eye: #ffffff;
-
-  /* The props are objects, not the brand, so they carry object colours and only the body is coral. */
-  --prop-dark: color-mix(in oklch, var(--ink) 82%, var(--canvas));
-  --prop-screen: color-mix(in oklch, var(--agent-sky) 26%, var(--ink));
-  --prop-code: var(--agent-sky);
-  --prop-deck: var(--line-strong);
-  --prop-key: var(--canvas);
-  --prop-glass: var(--agent-sky);
-  --prop-cloud: var(--ink-secondary);
-  --prop-alert: var(--agent-amber);
-  --prop-tweed: color-mix(in oklch, var(--agent-amber) 34%, var(--ink));
-  /* A portal is an object with its own fixed colour, like the mark; no token can stand in. */
-  --portal-1: #5b1f96;
-  --portal-2: #7429b8;
-  --portal-3: #8f3fd4;
-  --portal-4: #ab5ce8;
-  --portal-spark: #d98cff;
   --tint-slate: var(--ink-tertiary);
 }
 
@@ -67,23 +41,6 @@
   --color-tint-cyan: var(--tint-cyan);
   --color-tint-orange: var(--tint-orange);
   --color-tint-slate: var(--tint-slate);
-  --color-agent-ink: var(--agent-ink);
-  --color-mascot: var(--mascot);
-  --color-mascot-eye: var(--mascot-eye);
-  --color-prop-dark: var(--prop-dark);
-  --color-prop-screen: var(--prop-screen);
-  --color-prop-code: var(--prop-code);
-  --color-prop-deck: var(--prop-deck);
-  --color-prop-key: var(--prop-key);
-  --color-prop-glass: var(--prop-glass);
-  --color-prop-cloud: var(--prop-cloud);
-  --color-prop-alert: var(--prop-alert);
-  --color-prop-tweed: var(--prop-tweed);
-  --color-portal-1: var(--portal-1);
-  --color-portal-2: var(--portal-2);
-  --color-portal-3: var(--portal-3);
-  --color-portal-4: var(--portal-4);
-  --color-portal-spark: var(--portal-spark);
   --color-ed-accent: var(--ed-accent);
   --color-ed-add: var(--ed-add);
   --color-ed-add-ink: var(--ed-add-ink);
@@ -123,32 +80,6 @@
 }
 [data-tint="slate"] {
   --tint: var(--tint-slate);
-}
-
-/* The design fixes the agent pack's eight inks, muted so none reads as a status colour. */
-[data-ink="0"] {
-  --agent-ink: #2f8f86;
-}
-[data-ink="1"] {
-  --agent-ink: #4a72c4;
-}
-[data-ink="2"] {
-  --agent-ink: #4f8a4b;
-}
-[data-ink="3"] {
-  --agent-ink: #8a7f2e;
-}
-[data-ink="4"] {
-  --agent-ink: #9a4f8e;
-}
-[data-ink="5"] {
-  --agent-ink: #5c6b8a;
-}
-[data-ink="6"] {
-  --agent-ink: #3a86a8;
-}
-[data-ink="7"] {
-  --agent-ink: #6b8f3a;
 }
 
 html,

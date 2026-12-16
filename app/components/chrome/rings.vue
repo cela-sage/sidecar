@@ -71,7 +71,7 @@ const comment = $comment();
 }
 
 .chip {
-  @apply absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-invert px-2.5 py-0 ink-text-meta font-mono font-medium text-canvas;
+  @apply absolute inline-flex h-6.5 max-w-85 items-center gap-2 rounded-lg bg-invert px-2.5 py-0 ink-text-meta text-canvas;
 }
 
 .tag {
@@ -79,7 +79,7 @@ const comment = $comment();
 }
 
 .edit {
-  @apply pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 ink-text-meta font-sans font-medium text-canvas;
+  @apply pointer-events-auto flex-none cursor-pointer rounded-sm border-0 bg-canvas/20 px-1.5 py-0 ink-text-caption text-canvas;
 }
 
 .ring[data-selected="true"] {
