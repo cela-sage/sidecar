@@ -45,7 +45,9 @@ const statusOf = ({ task }: TaskMeta): string => {
         <span v-else-if="statusOf(child) === 'in_progress'" class="dot breathe" />
       </span>
       <span class="subject ink-text-body">{{ child.title }}</span>
-      <span class="owner mono-meta">{{ child.task.team ? `#${child.task.team}` : "no team" }}</span>
+      <span class="owner mono-meta">{{
+        child.task.team ? Tasks.titleOf(sc.catalogue.value, child.task.team) : "no team"
+      }}</span>
       <span class="owner ink-text-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
     </button>
     <div v-for="task in tasks" :key="task.id" class="row" :data-status="task.status">

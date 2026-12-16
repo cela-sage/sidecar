@@ -110,6 +110,12 @@ const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
   return domain ? { name, domain } : { name };
 };
 
+/** The name as plain words, with its domain after it where another team shares the name, for a line the secondary ink already draws. */
+const titleOf = (catalogue: ArtifactMeta[], slug: string): string => {
+  const { name, domain } = nameOf(catalogue, slug);
+  return domain ? `${name} · ${domain}` : name;
+};
+
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
   return at < 0 ? "slate" : (TINTS[at % TINTS.length] ?? "slate");
@@ -218,6 +224,7 @@ export const Tasks = {
   domainOf,
   nameOf,
   of,
+  titleOf,
   order,
   railOf,
   stateBeforeArchive,

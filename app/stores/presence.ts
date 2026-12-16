@@ -44,7 +44,7 @@ export const $presence = defineStore(() => {
     });
     if (!done) return failure;
     heard(done);
-    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes offline when it ends`, "warning");
+    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes offline when it ends.`, "warning");
     else chrome.toast(SAID[verb].done(called(key)), "success");
     return undefined;
   };

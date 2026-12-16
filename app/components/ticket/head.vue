@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, ErrorLine, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Badge, ErrorLine, IconButton, Tag, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
@@ -17,6 +17,7 @@ interface PopoverHandle {
 }
 
 const ticket = $ticket();
+const channel = $channel();
 const task = $task();
 const todo = useTemplateRef<PopoverHandle>("todo");
 const sc = useSidecar();
@@ -27,11 +28,15 @@ const path = computed(() => TicketBoard.pathOf(meta, isRefining));
 const review = computed(() => TicketBoard.reviewOf(meta));
 const column = computed(() => TicketBoard.columnOf(meta.task.state)?.title ?? meta.task.state);
 const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
+// The team is a named thing in the head's line, so it is Ink's channel tag that opens its channel.
+const team = computed(() => (meta.task.team ? Tasks.nameOf(sc.catalogue.value, meta.task.team) : undefined));
 const where = computed(() => {
-  if (meta.task.team) return `# ${meta.task.team}`;
   const home = meta.task.domain ? deslug(meta.task.domain) : "No team yet";
   return `${home}, in ${column.value}`;
 });
+const openTeam = (): void => {
+  if (meta.task.team) channel.land({ slug: meta.task.team });
+};
 const lead = computed(() => {
   const { team } = meta.task;
   const seat = team ? Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL") : undefined;
@@ -104,7 +109,11 @@ const move = async (testing: Tester[]): Promise<void> => {
       <p class="meta">
         <AgentAvatar v-if="lead" :animated="!isRefining" :size="18" v-bind="lead" />
         <span v-if="lead" class="lead">{{ lead.name }}</span>
-        <span>{{ where }}</span>
+        <template v-if="team">
+          <Tag kind="channel" @click="openTeam">{{ team.name }}</Tag>
+          <span v-if="team.domain">{{ team.domain }}</span>
+        </template>
+        <span v-else>{{ where }}</span>
       </p>
       <ErrorLine v-if="failure" :text="failure" />
     </div>
