@@ -150,8 +150,8 @@ export const $commandForms = defineStore(() => {
     if (name === "tasks" || name === "bashes") return openingSheet("tasks");
     if (name === "feedback" || name === "bug") return openingSheet("feedback", args);
     if (name === "resume" || name === "continue") return resumeNamed(args);
-    if (name === "login") return () => account.login(args);
-    if (name === "logout") return () => account.logout();
+    if (name === "login") return (key) => account.login(args, key);
+    if (name === "logout") return (key) => account.logout(key);
     if (name === "artifacts") return showFace("artifacts");
     if (name === "diff") return showFace("review");
     if (name === "help") return showHelp;

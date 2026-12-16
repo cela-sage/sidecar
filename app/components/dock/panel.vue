@@ -85,6 +85,12 @@ const drop = (event: DragEvent, tab: DockTab): void => {
 };
 
 const { accept, failure, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
+const closeFailure = ref<string>();
+
+const close = async (tab: DockTab): Promise<void> => {
+  closeFailure.value = undefined;
+  closeFailure.value = await dock.close(tab);
+};
 
 const claudeLine = (): string => {
   const one = session.value;
@@ -175,7 +181,7 @@ useShortcuts({
               icon="x"
               :label="`Close ${dock.labelOf(tab)}`"
               size="sm"
-              @click="dock.close(tab)"
+              @click="close(tab)"
             /></Tooltip>
           </div>
           <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
@@ -202,7 +208,7 @@ useShortcuts({
             {{ OFFERS[offer].label }}
           </Button>
         </Tooltip>
-        <ErrorLine v-if="failure" :text="failure" />
+        <ErrorLine v-if="closeFailure || failure" :text="closeFailure ?? failure ?? ''" />
         <span class="spacer" />
         <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
           <span class="kept">

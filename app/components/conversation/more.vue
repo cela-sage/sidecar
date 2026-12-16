@@ -74,7 +74,8 @@ const openRequest = (): void => {
 
 const openRun = async ({ id }: RunningRow): Promise<void> => {
   close();
-  await dock.openAgentShell(session.key, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
+  const failed = await dock.openAgentShell(session.key, id).catch(() => "Its output did not open in Run.");
+  if (failed) chrome.toast(failed, "destructive");
 };
 
 // The menu stays open while a row stops, so a refusal stays under that row until Stop is pressed again.

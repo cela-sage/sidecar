@@ -169,8 +169,10 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
   return where ? `${said}, in ${where}` : said;
 };
 
-const failedOf = (outcome: PressOutcome | undefined, lead: string): string | undefined =>
-  outcome?.state === "failed" ? `${lead} ${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}.` : undefined;
+const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined =>
+  outcome?.state === "failed"
+    ? asSentence([lead, `${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}`].filter(Boolean).join(" "))
+    : undefined;
 
 const sentOf = (outcome?: PressOutcome): string | undefined =>
   outcome && outcome.state !== "failed" ? outcome.line : undefined;
