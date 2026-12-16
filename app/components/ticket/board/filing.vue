@@ -31,7 +31,7 @@ defineExpose({ open: (): void => popover.value?.open() });
 <template>
   <Popover ref="popover" align="end" placement="bottom" width="w-115">
     <template #trigger="{ open }">
-      <Button :aria-expanded="open" kbd="N" variant="secondary">New ticket</Button>
+      <Button :aria-expanded="open" kbd="N" size="sm" variant="secondary">New ticket</Button>
     </template>
     <template #default="{ close }">
       <form class="new" @keydown.esc.prevent="close" @submit.prevent="file(close)">
@@ -62,8 +62,8 @@ defineExpose({ open: (): void => popover.value?.open() });
             </template>
           </Popover>
           <span class="grow" />
-          <Button kbd="esc" variant="ghost" @click="close">Cancel</Button>
-          <Button :disabled="!title.trim()" kbd="↵" type="submit" variant="primary">File it</Button>
+          <Button variant="ghost" @click="close">Cancel</Button>
+          <Button :disabled="!title.trim()" type="submit" variant="primary">File it</Button>
         </div>
         <p class="new-note">
           The ticket opens as soon as you file it. Its lead refines the title, writes the description, then routes it.

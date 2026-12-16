@@ -23,6 +23,7 @@ const todo = useTemplateRef<PopoverHandle[]>("todo");
 const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
 const isDoneOpen = ref(false);
+const host = useTemplateRef<HTMLElement>("host");
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
@@ -44,6 +45,8 @@ const columns = computed((): BoardColumn[] => {
       tickets: (one.key === "running" ? [...one.tickets, ...blocked] : one.tickets).filter(shown),
     }));
 });
+
+const fit = useColumnFit({ host, columns });
 
 const DONE_SHOWN = 3;
 const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
@@ -127,8 +130,15 @@ void task.loadProjects();
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>
       </div>
-      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" />
-      <Select v-if="domains.length > 1" v-model="domain" aria-label="Domain" class="filter" :options="domainOptions" />
+      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" size="sm" />
+      <Select
+        v-if="domains.length > 1"
+        v-model="domain"
+        aria-label="Domain"
+        class="filter"
+        :options="domainOptions"
+        size="sm"
+      />
       <Chip
         v-if="waiting || isNeedsOnly"
         label="Needs you"
@@ -138,12 +148,18 @@ void task.loadProjects();
       />
       <TicketBoardFiling ref="filing" :teams="teams" />
     </header>
-    <div class="columns" :data-carrying="!!carried">
+    <div
+      ref="host"
+      class="columns"
+      :data-carrying="!!carried"
+      :style="{ '--column': `${fit.width.value}px`, '--tail': `${fit.tail.value}px` }"
+    >
       <section
         v-for="column in columns"
         :key="column.key"
         class="column"
         :aria-label="column.title"
+        :data-empty="!column.tickets.length"
         :data-hot="hot === column.key"
         :data-takes="takes(column.key)"
         @dragleave="leave($event, column.key)"
@@ -210,40 +226,17 @@ void task.loadProjects();
 }
 
 .columns {
-  @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-(--gap) overflow-x-auto overflow-y-hidden pt-3 pb-6;
-  --gap: --spacing(3);
-  container-type: inline-size;
+  @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
+  padding-inline-end: var(--tail);
 }
 
 .column {
   @apply flex max-h-full min-h-0 flex-none snap-start flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
-  --shown: 1;
-  width: calc((100cqw - (var(--shown) - 1) * var(--gap)) / var(--shown));
+  width: var(--column);
 }
 
-/* As many whole columns as fit at Ink's 264px card width, so a narrow window scrolls by whole columns. */
-@container (width >= 540px) {
-  .column {
-    --shown: 2;
-  }
-}
-
-@container (width >= 816px) {
-  .column {
-    --shown: 3;
-  }
-}
-
-@container (width >= 1092px) {
-  .column {
-    --shown: 4;
-  }
-}
-
-@container (width >= 1368px) {
-  .column {
-    --shown: 5;
-  }
+.column[data-empty="true"] {
+  @apply w-max self-stretch;
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
