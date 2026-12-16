@@ -83,7 +83,7 @@ const isPassed = (meta: TaskMeta): boolean =>
 }
 
 .section {
-  @apply m-0 flex items-baseline gap-2 px-1.5 pt-2 ink-text-caption font-normal text-ink-secondary;
+  @apply m-0 flex items-baseline gap-2 px-1.5 pt-2 ink-text-caption text-ink-secondary;
 }
 
 .count {
@@ -139,6 +139,6 @@ const isPassed = (meta: TaskMeta): boolean =>
 }
 
 .sign-verb {
-  @apply inline-flex h-7 flex-none items-center rounded-full bg-surface px-3 ink-text-small font-medium text-ink;
+  @apply inline-flex h-7 flex-none items-center rounded-full bg-surface px-3 ink-text-small-strong text-ink;
 }
 </style>

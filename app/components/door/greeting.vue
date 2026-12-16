@@ -31,11 +31,11 @@ defineEmits<{ fill: [chip: string] }>();
 }
 
 .greeting {
-  @apply ink-text-body-strong leading-snug font-medium text-pretty;
+  @apply ink-text-body-strong text-pretty;
 }
 
 .about-it {
-  @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
+  @apply ink-text-caption text-pretty text-ink-secondary;
 }
 
 .chips {

@@ -81,6 +81,6 @@ button.row {
 }
 
 .verb {
-  @apply inline-flex h-7 flex-none items-center rounded-full bg-surface px-3 ink-text-small font-medium text-ink;
+  @apply inline-flex h-7 flex-none items-center rounded-full bg-surface px-3 ink-text-small-strong text-ink;
 }
 </style>

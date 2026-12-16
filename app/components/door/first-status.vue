@@ -56,7 +56,7 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .said {
-  @apply m-0 ink-text-body leading-relaxed text-ink;
+  @apply m-0 ink-text-body text-ink;
 }
 
 .rows {
@@ -68,7 +68,7 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .name {
-  @apply flex-none ink-text-caption font-medium text-ink;
+  @apply flex-none ink-text-caption-strong text-ink;
 }
 
 .text {
