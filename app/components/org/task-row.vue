@@ -10,10 +10,11 @@ const SLEEPERS_SHOWN = 3;
 
 const {
   depth,
+  failure,
   isHot = false,
   isMovable = false,
   one,
-} = defineProps<{ depth: number; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
+} = defineProps<{ depth: number; failure?: string; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
   over: [event: DragEvent];
@@ -28,6 +29,14 @@ const sc = useSidecar();
 const task = $task();
 const desk = $desk();
 const folds = useOrgFolds();
+// A rename or a Restore pressed on this row fails under it, and a drop on it fails from the stream that took the drop.
+const own = ref<string>();
+const line = computed(() => own.value ?? failure);
+
+const pressed = async (run: () => Promise<string | undefined>): Promise<void> => {
+  own.value = undefined;
+  own.value = await run();
+};
 const boards = $boards();
 const conversationMenu = $conversationMenu();
 
@@ -83,7 +92,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     placeholder="The workstream's new title"
     tip="Rename, keeping its slug · {enter}"
     @cancel="desk.renaming = undefined"
-    @name="desk.renameTask(one.meta, $event)"
+    @name="pressed(() => desk.renameTask(one.meta, $event))"
   />
   <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
   <Popover
@@ -148,12 +157,13 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
           </button>
         </Tooltip>
         <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
-          <Button class="restore" size="sm" @click.stop="desk.restore(one.meta)">Restore</Button>
+          <Button class="restore" size="sm" @click.stop="pressed(() => desk.restore(one.meta))">Restore</Button>
         </Tooltip>
       </OrgHead>
     </template>
     <OrgPeek v-if="board" :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
   </Popover>
+  <OrgFailure v-if="line" :depth="depth" :text="line" />
   <template v-for="row in rows" :key="row.key">
     <OrgRow
       :agent="row.agent"
