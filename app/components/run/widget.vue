@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, TextField, Tooltip } from "@cela/design";
+import { Icon, MenuItem, MenuLabel, MenuList, MenuSeparator, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
@@ -129,7 +129,7 @@ useShortcuts({
       </template>
 
       <template #default="{ close }">
-        <div class="menu" role="menu" aria-label="Run configurations" data-region="run-menu">
+        <div class="menu" data-region="run-menu">
           <div class="head">
             <Tooltip :label="project.name">
               <span class="title">Run configurations</span>
@@ -146,35 +146,33 @@ useShortcuts({
             type="search"
             @keydown.enter.prevent="firstShown(close)"
           />
-          <div class="groups">
-            <div v-for="group in shown" :key="`${group.repo}:${group.source}`" class="group">
-              <p class="eyebrow mono-meta">{{ labelOf(group) }}</p>
-              <button
+          <MenuList :autofocus="false" class="groups" label="Run configurations">
+            <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
+              <MenuLabel>{{ labelOf(group) }}</MenuLabel>
+              <MenuItem
                 v-for="one in group.configs"
                 :key="one.id"
-                class="row plain-button focusable"
-                type="button"
-                :aria-pressed="one.id === config?.id"
-                role="menuitem"
+                :current="one.id === config?.id"
                 @click="opened(close, one)"
               >
-                <span class="row-name">{{ one.name }}</span>
-                <span class="row-command">{{ one.shown }}</span>
-              </button>
-            </div>
+                {{ one.name }}
+                <template #end>
+                  <span class="command">{{ one.shown }}</span>
+                </template>
+              </MenuItem>
+            </template>
             <p v-if="!shown.length" class="state none">
               {{
                 filter.trim() ? `No configuration matches ${filter.trim()}` : `${project.name} has nothing to run yet`
               }}
             </p>
-          </div>
-          <span class="divider" aria-hidden="true" />
-          <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
-            <button class="row plain-button focusable" type="button" role="menuitem" @click="ask(close)">
-              <Icon name="plus" :size="14" />
-              Ask the Chief of Staff for one
-            </button>
-          </Tooltip>
+          </MenuList>
+          <MenuSeparator />
+          <MenuList :autofocus="false" label="More">
+            <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
+              <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
+            </Tooltip>
+          </MenuList>
         </div>
       </template>
     </Popover>
@@ -246,42 +244,18 @@ useShortcuts({
 }
 
 .groups {
-  @apply flex max-h-90 flex-col gap-px overflow-y-auto;
-}
-
-.group {
-  @apply flex flex-col gap-px;
-}
-
-.eyebrow {
-  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-ink-tertiary uppercase;
-}
-
-.row {
-  @apply flex h-8 w-full items-center gap-2 rounded-md px-2 ink-text-body text-ink hover:bg-surface-raised;
-}
-
-.row[aria-pressed="true"] {
-  @apply bg-surface-raised;
+  @apply max-h-90 overflow-y-auto p-0;
 }
 
 .state {
   @apply state-line;
 }
 
-.row-name {
-  @apply flex-none ink-text-caption font-medium text-ink;
-}
-
-.row-command {
-  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-tertiary;
+.command {
+  @apply max-w-52 min-w-0 truncate ink-text-meta text-ink-tertiary;
 }
 
 .none {
   @apply py-4 text-center;
-}
-
-.divider {
-  @apply mx-1.5 my-1 h-px bg-line;
 }
 </style>
