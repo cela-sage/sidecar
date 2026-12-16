@@ -66,4 +66,26 @@ export const menu: ShotState[] = [
       { do: "hover", at: At.menuRow, nth: 1 },
     ],
   },
+  {
+    id: "more-menu-key-pointer",
+    screen: "Menus",
+    state: "More menu open, the pointer resting on a row while the arrow key moves on",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.more },
+      { do: "hover", at: At.menuRow, text: "Check for a Claude Code update" },
+      { do: "press", key: "ArrowDown" },
+    ],
+  },
+  {
+    id: "tree-team-menu-key-pointer",
+    screen: "Menus",
+    state: "A team's context menu, the pointer resting on a row while the arrow key moves on",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: `${At.tree} *`, text: "Sweep", button: "right" },
+      { do: "hover", at: At.menuRow, nth: 1 },
+      { do: "press", key: "ArrowDown" },
+    ],
+  },
 ];
