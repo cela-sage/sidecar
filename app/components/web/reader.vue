@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge, Button, Tooltip } from "@cela/design";
+import { Badge, Button, ErrorLine, Tooltip } from "@cela/design";
 import { until, useDebounceFn } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { WebArrival } from "~~/shared/types/web";
@@ -98,10 +98,13 @@ watch(
   },
 );
 
+const removeFailure = ref<string>();
+
 const removeEntry = async (): Promise<void> => {
   if (!entry.value) return;
-  await web.remove(entry.value);
-  if (route.params.slug) await navigateTo(`/c/${conversation}`);
+  removeFailure.value = undefined;
+  removeFailure.value = await web.remove(entry.value);
+  if (!removeFailure.value && route.params.slug) await navigateTo(`/c/${conversation}`);
 };
 
 const onMarks = (next: FrameMark[]): void => {
@@ -188,6 +191,7 @@ onScopeDispose(() => {
             <Button data-region="remove-entry" size="sm" variant="danger" @click="removeEntry">Remove entry</Button>
           </Tooltip>
         </div>
+        <ErrorLine v-if="removeFailure" :text="removeFailure" />
       </div>
 
       <CommentLayer

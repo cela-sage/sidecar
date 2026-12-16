@@ -14,7 +14,10 @@ const tree = useOrgTree();
 const prompt = $prompt();
 const chrome = useChrome();
 const sidecar = useSidecarCommand();
-const { attach, clear, files, isPending, pieces, remove } = useAttached();
+const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+watch(failure, (now) => {
+  if (now) chrome.toast(now, "destructive");
+});
 const text = ref("");
 const isBroadcast = ref(false);
 const isRunning = ref(false);
@@ -62,7 +65,11 @@ const readerAim = (typed: CommandCall): Aim | undefined => {
 
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
-  if (ours) return (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+  if (ours) {
+    const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+    if (sidecar.failure.value) chrome.toast(sidecar.failure.value, "destructive");
+    return isSent;
+  }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
     chrome.toast(`Name the agent: /${typed.name} @name`, "warning");

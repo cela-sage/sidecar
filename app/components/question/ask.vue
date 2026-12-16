@@ -1,11 +1,17 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 import type { AskedQuestion } from "~/stores/questions";
 
 const { ask } = defineProps<{ ask: AskedQuestion }>();
 const questions = $questions();
 const terminal = $terminal();
 const canLeave = computed(() => !ask.questions.some((one) => one.tool));
+const closeFailure = ref<string>();
+
+const close = async (): Promise<void> => {
+  closeFailure.value = undefined;
+  closeFailure.value = await questions.dismiss(ask.ref);
+};
 </script>
 
 <template>
@@ -25,31 +31,20 @@ const canLeave = computed(() => !ask.questions.some((one) => one.tool));
         {{
           ask.isMissed ? "It didn't reach the question, so answer it in the terminal." : "or answer it in the terminal"
         }}
-        <button class="link plain-button focusable" type="button" @click="terminal.attach(ask.key)">Attach</button>
+        <Button size="sm" variant="ghost" @click="terminal.attach(ask.key)">Attach</Button>
       </span>
       <template v-if="canLeave">
         <Tooltip label="Answers it with a no, and the agent goes on without your pick">
-          <button
-            class="link plain-button focusable"
-            :disabled="ask.isAnswering"
-            type="button"
-            @click="questions.reject(ask.ref)"
+          <Button :disabled="ask.isAnswering" size="sm" variant="ghost" @click="questions.reject(ask.ref)"
+            >Reject</Button
           >
-            Reject
-          </button>
         </Tooltip>
         <Tooltip label="Takes the card away, and the agent hears the question was dismissed">
-          <button
-            class="link plain-button focusable"
-            :disabled="ask.isAnswering"
-            type="button"
-            @click="questions.dismiss(ask.ref)"
-          >
-            Close
-          </button>
+          <Button :disabled="ask.isAnswering" size="sm" variant="ghost" @click="close">Close</Button>
         </Tooltip>
       </template>
     </div>
+    <ErrorLine v-if="closeFailure" class="close-failed" :text="closeFailure" />
   </section>
 </template>
 
@@ -62,7 +57,7 @@ const canLeave = computed(() => !ask.questions.some((one) => one.tool));
   @apply min-w-0 flex-1;
 }
 
-.link {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption text-ink-secondary underline underline-offset-3 hover:text-ink disabled:opacity-60;
+.close-failed {
+  @apply mt-2;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { LiveWorkflow, RunLook, StopDone, WorkflowList, WorkflowRun } from "~~/shared/types/background";
 
@@ -14,11 +14,10 @@ const LOOK: Record<RunLook, { look: "running" | "good" | "failed" | "asleep"; wo
   killed: { look: "asleep", word: "Stopped" },
 };
 
-const chrome = useChrome();
-
 const list = ref<WorkflowList>();
 const opened = ref<string>();
 const stopping = ref<string>();
+const failed = ref<Partial<Record<string, string>>>({});
 
 const base = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/background`);
 const isNone = computed(() => !!list.value && !list.value.live.length && !list.value.earlier.length);
@@ -40,13 +39,15 @@ const liveTag = ({ agents, ms }: LiveWorkflow): string | undefined =>
 const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
   `${SheetTime.dayOf(at)} · ${agents} agents · ${SheetTime.span(ms)}`;
 
+// A Stop that failed says so under its workflow, and goes once Stop is pressed again.
 const stop = async (taskId: string): Promise<void> => {
+  failed.value = { ...failed.value, [taskId]: undefined };
   stopping.value = taskId;
   const { deny } = await $fetch<StopDone>(`${base.value}/${encodeURIComponent(taskId)}/stop`, {
     method: "POST",
   }).catch((error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }));
   stopping.value = undefined;
-  if (deny) chrome.toast(deny, "destructive");
+  if (deny) failed.value = { ...failed.value, [taskId]: withNextStep(deny, "Press Stop again in a moment.") };
   await load();
 };
 </script>
@@ -83,7 +84,8 @@ const stop = async (taskId: string): Promise<void> => {
               </Button>
             </Tooltip>
           </template>
-          <span v-if="!flow.taskId" class="said" role="status">Its name and Stop come when this turn ends.</span>
+          <ErrorLine v-if="flow.taskId && failed[flow.taskId]" class="failed" :text="failed[flow.taskId] ?? ''" />
+          <span v-else-if="!flow.taskId" class="said" role="status">Its name and Stop come when this turn ends.</span>
           <ConversationSheetPhases v-if="flow.phases.length" is-live :phases="flow.phases" />
         </ConversationSheetRow>
       </template>
@@ -112,6 +114,10 @@ const stop = async (taskId: string): Promise<void> => {
 </template>
 
 <style scoped>
+.failed {
+  @apply px-2 pb-2;
+}
+
 .run {
   @apply cursor-pointer;
 }

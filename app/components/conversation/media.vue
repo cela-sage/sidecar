@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Icon, Tooltip, type IconName } from "@cela/design";
+import { ErrorLine, Icon, IconButton, Tooltip, type IconName } from "@cela/design";
 
 export interface ChatMedia {
   path: string;
@@ -16,6 +16,12 @@ const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
+const openFailure = ref<string>();
+
+const openPath = async (): Promise<void> => {
+  openFailure.value = undefined;
+  openFailure.value = await links.open(media.path, { quiet: true });
+};
 const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
@@ -106,13 +112,14 @@ onMounted(async () => {
   <figure v-else class="media" :data-kind="media.kind">
     <figcaption class="caption">
       <Tooltip class="path-tip" label="Open in Files">
-        <a class="path" :href="media.path" @click.prevent="links.open(media.path)">
+        <a class="path" :href="media.path" @click.prevent="openPath">
           <Icon class="kind" :name="ICONS[media.kind]" :size="12" />
           <span class="name">{{ media.path }}</span>
         </a>
       </Tooltip>
       <span class="meta">{{ meta }}</span>
     </figcaption>
+    <ErrorLine v-if="openFailure" class="open-failed" :text="openFailure" />
 
     <div v-if="media.kind === 'video'" class="screen">
       <video
@@ -128,18 +135,20 @@ onMounted(async () => {
         @play="heard"
         @timeupdate="heard"
       />
-      <button v-if="!isPlaying" class="big-play plain-button focusable" aria-label="Play" type="button" @click="toggle">
-        <Icon name="play" />
-      </button>
+      <span v-if="!isPlaying" class="big-play">
+        <Tooltip label="Play">
+          <IconButton icon="play" label="Play" @click="toggle" />
+        </Tooltip>
+      </span>
       <div class="controls">
-        <button
-          class="small-play plain-button focusable"
-          :aria-label="isPlaying ? 'Pause' : 'Play'"
-          type="button"
-          @click="toggle"
-        >
-          <Icon :name="isPlaying ? 'pause' : 'play'" :size="12" />
-        </button>
+        <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
+          <IconButton
+            :icon="isPlaying ? 'pause' : 'play'"
+            :label="isPlaying ? 'Pause' : 'Play'"
+            size="sm"
+            @click="toggle"
+          />
+        </Tooltip>
         <span class="track" aria-hidden="true" @click="seek"><span class="fill" :style="{ '--p': progress }" /></span>
         <span class="time">{{ clock(time) }} / {{ clock(duration) }}</span>
       </div>
@@ -156,14 +165,9 @@ onMounted(async () => {
         @play="heard"
         @timeupdate="heard"
       />
-      <button
-        class="sound-play plain-button focusable"
-        :aria-label="isPlaying ? 'Pause' : 'Play'"
-        type="button"
-        @click="toggle"
-      >
-        <Icon :name="isPlaying ? 'pause' : 'play'" :size="12" />
-      </button>
+      <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
+        <IconButton :icon="isPlaying ? 'pause' : 'play'" :label="isPlaying ? 'Pause' : 'Play'" @click="toggle" />
+      </Tooltip>
       <span class="wave" aria-hidden="true" @click="seek">
         <span
           v-for="(height, at) in bars"
@@ -179,6 +183,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.open-failed {
+  @apply px-3 pb-2;
+}
+
 .media {
   @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
@@ -230,15 +238,11 @@ onMounted(async () => {
 }
 
 .big-play {
-  @apply absolute top-1/2 left-1/2 inline-flex size-11 -translate-1/2 items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert;
+  @apply absolute top-1/2 left-1/2 -translate-1/2 rounded-full bg-surface p-1 shadow-float;
 }
 
 .controls {
   @apply absolute right-2 bottom-2 left-2 flex h-7 items-center gap-2.5 rounded-full bg-surface-raised px-2;
-}
-
-.small-play {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink;
 }
 
 .track {
@@ -256,10 +260,6 @@ onMounted(async () => {
 
 .sound {
   @apply flex h-13 items-center gap-3 pr-3.5 pl-2.5;
-}
-
-.sound-play {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-invert pl-0.5 text-on-invert;
 }
 
 .wave {

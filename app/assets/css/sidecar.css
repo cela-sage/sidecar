@@ -136,11 +136,6 @@ body {
   @apply state-line grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
-/* What went wrong with a field, under it, where 0.1 drew a FieldMessage. */
-@utility field-error {
-  @apply m-0 ink-text-caption text-danger;
-}
-
 /* Ink's breath for something still running: a fade out and back every 2s, on the keyframes ink.css ships. */
 @utility breathe {
   animation: ink-breathe 2s var(--ease-in-out) infinite;

@@ -56,7 +56,7 @@ const signs = computed(() => {
   const { state, review } = held.task;
   if (state === "finished") return { title: "Sign off?", action: "Sign off", note: "Moves it to Done" };
   return state === "review" && review === "you"
-    ? { title: "Sign off?", action: "Accept", note: "Moves it on" }
+    ? { title: "Sign off?", action: "Sign off", note: "Moves it on" }
     : undefined;
 });
 
@@ -135,7 +135,7 @@ void task.loadProjects();
             <TicketTabActivity v-else />
           </div>
         </div>
-        <TicketChat v-if="!isFull && !isReview" class="chat" is-compact :meta="meta" />
+        <TicketChat v-if="!isFull && !isReview && ticket.tab !== 'comments'" class="chat" is-compact :meta="meta" />
       </div>
       <template v-if="isFull">
         <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />

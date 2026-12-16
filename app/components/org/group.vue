@@ -73,7 +73,7 @@ const projectAim = computed(() =>
 );
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
+  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
 
 const flow = $projectFlow();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");

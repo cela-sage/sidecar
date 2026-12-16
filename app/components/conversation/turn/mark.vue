@@ -20,8 +20,8 @@ const {
   lead,
   tasks,
 } = defineProps<{ item: BoardItem; isRunning: boolean; isWaiting?: boolean; lead?: BoardLead; tasks?: BoardItem[] }>();
+const emit = defineEmits<{ failed: [failure: string | undefined] }>();
 
-const chrome = useChrome();
 const desk = $desk();
 const presence = $presence();
 const turn = $turn();
@@ -50,8 +50,9 @@ const pick = async (status: BoardStatus): Promise<void> => {
   if (status === was) return;
   const isLast = status === "completed" && !list.value.some((one) => one.id !== id && one.status !== "completed");
   const { length } = list.value;
+  emit("failed", undefined);
   const deny = await turn.mark({ id, status, on: lead?.key });
-  if (deny) return chrome.toast(deny, "destructive");
+  if (deny) return emit("failed", withNextStep(deny, "Mark it again in a moment."));
   if (status !== "completed") return;
   const done = lead ? `All ${length} verified` : `All ${length} done, so the board left`;
   desk.offer(isLast ? done : "Marked done", () => turn.mark({ id, status: was, on: lead?.key }));

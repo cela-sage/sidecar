@@ -7,7 +7,6 @@ export interface ShellPressed {
 }
 
 export const $shell = defineStore(() => {
-  const chrome = useChrome();
   const runs = ref<Partial<Record<string, ShellRun[]>>>({});
   const width = ref(0);
   const jumps = ref(0);
@@ -26,25 +25,30 @@ export const $shell = defineStore(() => {
 
   const of = (key: string): ShellRun[] => runs.value[key] ?? [];
 
-  const run = async ({ key, command, isInBlock = false }: ShellPressed): Promise<boolean> => {
+  // A run that did not start comes back as its sentence, and each place that pressed Run shows it.
+  const run = async ({ key, command, isInBlock = false }: ShellPressed): Promise<string | undefined> => {
     jumps.value += 1;
     const cols = ShellTerminals.colsFor(width.value);
+    let failure: string | undefined;
     const got = await $fetch<ShellRun>(pathOf(key), { method: "POST", body: { command, cols } }).catch(
       (error: unknown) => {
-        chrome.toast(failReason(error) ?? "The command didn't start", "destructive");
+        failure = failReason(error) ?? "The command didn't start";
         return undefined;
       },
     );
-    if (!got) return false;
+    if (!got) return failure;
     if (isInBlock) inBlocks.value = [...inBlocks.value, got.id];
     await load(key);
-    return true;
+    return undefined;
   };
 
-  const act = async ({ key, id }: ShellRun, verb: "stop" | "cancel"): Promise<void> => {
-    await $fetch(pathOf(key, `/${encodeURIComponent(id)}/${verb}`), { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? `It didn't ${verb}`, "destructive"),
-    );
+  const act = async ({ key, id }: ShellRun, verb: "stop" | "cancel"): Promise<string | undefined> => {
+    try {
+      await $fetch(pathOf(key, `/${encodeURIComponent(id)}/${verb}`), { method: "POST" });
+      return undefined;
+    } catch (error) {
+      return withNextStep(failReason(error) ?? `It didn't ${verb}`, "Press it again in a moment.");
+    }
   };
 
   return {

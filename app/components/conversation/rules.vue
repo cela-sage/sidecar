@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
           <span class="removed" role="status"
             >Removed <span class="rule-text">{{ row.rule }}</span></span
           >
-          <button class="undo plain-button focusable" type="button" @click="undo(row.id)">Undo</button>
+          <Button class="undo" size="sm" variant="ghost" @click="undo(row.id)">Undo</Button>
         </template>
         <template v-else>
           <span v-if="row.place === 'managed'" class="lock" role="img" aria-label="Locked">
@@ -391,11 +391,7 @@ onBeforeUnmount(() => {
 }
 
 .undo {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
-}
-
-.undo:hover {
-  @apply text-ink;
+  @apply flex-none;
 }
 
 .adding {

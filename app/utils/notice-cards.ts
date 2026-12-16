@@ -173,7 +173,8 @@ const sessionPlace = ({ session, context: { projectOf }, fallback = "" }: Notice
   placed(session && projectOf({ session }), session ? Notices.whereOf(session) : fallback);
 
 const mentionOf = ({ id, what, detail: raise }: AskOf<"mention">, { sessions, projectOf }: Context): MentionCard => {
-  const speaker = speakerOf({ sessions, key: raise.from });
+  const removed = raise.speaker ? [{ key: raise.from, ...raise.speaker }] : [];
+  const speaker = ChannelCast.speaker(ChannelCast.castOf({ members: [], removed }, sessions), raise.from);
   const place = placed(projectOf({ slug: raise.slug }), `#${raise.slug}`);
   return { id, kind: "mention", at: raise.at, name: speaker.name, ...place, text: what, speaker, raise };
 };

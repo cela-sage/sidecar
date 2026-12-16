@@ -4,7 +4,6 @@ import type { Confirmed, OfflineStates } from "~~/shared/types/channel";
 const WATCH_MS = 3000;
 
 export const $offline = defineStore(() => {
-  const chrome = useChrome();
   const states = ref<OfflineStates>({ going: [], held: [], kept: {}, refused: {} });
   let slug = "";
 
@@ -25,23 +24,29 @@ export const $offline = defineStore(() => {
     return load();
   };
 
-  const press = async (named: string, key: string): Promise<void> => {
+  // Each press hands its failure back as a sentence, for the card that holds the button to show.
+  const press = async (named: string, key: string): Promise<string | undefined> => {
+    let failure: string | undefined;
     const got = await $fetch<Confirmed>(`/api/tasks/${encodeURIComponent(named)}/offline`, {
       method: "POST",
       body: { key },
     }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not take it offline", "destructive");
+      failure = withNextStep(failLine(error, "Could not take it offline"), "Press Take offline again in a moment.");
       return undefined;
     });
     if (got) await sync(named);
+    return failure;
   };
 
-  const keepOnline = async (named: string, key: string): Promise<void> => {
+  const keepOnline = async (named: string, key: string): Promise<string | undefined> => {
+    let failure: string | undefined;
     await $fetch(`/api/tasks/${encodeURIComponent(named)}/offline`, { method: "DELETE", body: { key } }).catch(
-      (error: unknown) =>
-        chrome.toast(failReason(error) ?? "It is still held, so try again in a moment", "destructive"),
+      (error: unknown) => {
+        failure = withNextStep(failLine(error, "It is still held"), "Press Keep online again in a moment.");
+      },
     );
     await sync(named);
+    return failure;
   };
 
   return { keepOnline, press, states, sync };

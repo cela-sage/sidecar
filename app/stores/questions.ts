@@ -35,7 +35,6 @@ const Taken = z.object({ taken: z.boolean(), refusal: z.string().optional() }) s
 const REJECTION = "No. I turned this question down, so go on without my pick.";
 
 export const $questions = defineStore(() => {
-  const chrome = useChrome();
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
 
@@ -91,10 +90,14 @@ export const $questions = defineStore(() => {
     for (const { question } of open.value[ref]?.questions ?? []) await pick({ ref, question, answer: REJECTION });
   };
 
-  const dismiss = async (ref: string): Promise<void> => {
-    await $fetch(`/api/questions/${encodeURIComponent(ref)}/dismiss`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "Could not close the question", "destructive"),
-    );
+  // A Close that failed comes back as its sentence, for the card to show at its foot.
+  const dismiss = async (ref: string): Promise<string | undefined> => {
+    try {
+      await $fetch(`/api/questions/${encodeURIComponent(ref)}/dismiss`, { method: "POST" });
+      return undefined;
+    } catch (error) {
+      return withNextStep(failReason(error) ?? "Could not close the question", "Close it again in a moment.");
+    }
   };
 
   return { askedAt, dismiss, hear, load, open, openIn, pick, reject };
