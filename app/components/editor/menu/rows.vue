@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { ICONS, Icon, type IconName } from "@cela/design";
+import { ICONS, MenuItem, MenuLabel, MenuList, type IconName } from "@cela/design";
+import type { ComponentPublicInstance } from "vue";
 import { EditorMenu, type EditorKind, type EditorRow, type EditorRowSpot } from "~/utils/editor";
 
 const {
@@ -20,9 +21,10 @@ const {
 
 const emit = defineEmits<{ pick: [row: EditorRow]; place: [spot: EditorRowSpot]; raise: [row: EditorRow] }>();
 
-const list = useTemplateRef<HTMLElement>("list");
+const menu = useTemplateRef<ComponentPublicInstance>("menu");
+const list = computed((): HTMLElement | undefined => menu.value?.$el);
 
-const isIcon = (name: string): name is IconName => Object.hasOwn(ICONS, name);
+const iconOf = (name: string): IconName | undefined => (Object.hasOwn(ICONS, name) ? (name as IconName) : undefined);
 
 const sections = computed(() => {
   if (title) return [{ heading: title, rows }];
@@ -72,57 +74,36 @@ watch(
 </script>
 
 <template>
-  <div ref="list" :aria-label="label" class="ink-menu__list list scrollbar-none" role="listbox" @scroll="place">
+  <MenuList ref="menu" :autofocus="false" class="list scrollbar-none" :label="label">
     <template v-for="section in sections" :key="section.heading">
-      <div class="heading" role="presentation">{{ section.heading }}</div>
-      <button
+      <MenuLabel class="heading">{{ section.heading }}</MenuLabel>
+      <MenuItem
         v-for="row in section.rows"
         :key="row.id"
-        :aria-selected="row.id === raised"
-        class="ink-menu__item row"
+        :checked="current ? EditorMenu.isKind(row, current) : undefined"
+        class="row"
+        :current="row.id === raised"
         :data-row="row.id"
-        role="option"
-        type="button"
+        :icon="iconOf(row.icon)"
+        :kbd="hasKeys ? row.keys : undefined"
+        :radio="!!current"
         @click="emit('pick', row)"
         @mousedown.prevent
         @mouseenter="emit('raise', row)"
       >
-        <Icon v-if="isIcon(row.icon)" :name="row.icon" />
-        <span v-else class="glyph" />
-        <span class="ink-menu__label">{{ row.label }}</span>
-        <Icon v-if="EditorMenu.isKind(row, current)" class="check" name="check" />
-        <span v-else-if="hasKeys && row.keys" class="keys">{{ row.keys }}</span>
-      </button>
+        {{ row.label }}
+      </MenuItem>
     </template>
-  </div>
+  </MenuList>
 </template>
 
 <style scoped>
 .list {
-  @apply relative max-h-(--menu-room) snap-y snap-mandatory scroll-pt-1 overflow-y-auto;
+  @apply relative top-auto max-h-(--menu-room) snap-y snap-mandatory scroll-pt-1 overflow-y-auto;
 }
 
-.heading {
-  @apply snap-start px-2 pt-2 pb-1 ink-text-caption text-ink-tertiary;
-}
-
+.heading,
 .row {
-  @apply snap-start;
-}
-
-.row[aria-selected="true"] {
-  @apply bg-line;
-}
-
-.glyph {
-  @apply w-4 flex-none text-center ink-text-meta text-ink-tertiary;
-}
-
-.keys {
-  @apply ml-auto ink-text-meta text-ink-tertiary;
-}
-
-.check {
-  @apply ml-auto text-ink;
+  @apply flex-none snap-start;
 }
 </style>
