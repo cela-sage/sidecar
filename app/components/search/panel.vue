@@ -203,7 +203,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float;
+  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float [--ink-fill:var(--surface)];
   max-height: min(45rem, calc(100vh - --spacing(7)));
 }
 
