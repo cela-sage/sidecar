@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@cela/design':
-        specifier: git+https://github.com/cela-sage/design.git
+        specifier: git+https://github.com/cela-sage/design.git#sweep/ink
         version: git+https://github.com/cela-sage/design.git#acc1a3e373f45add87cdcd82140c93b02db66faf(vue@3.5.42(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
