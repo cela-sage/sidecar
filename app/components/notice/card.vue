@@ -18,6 +18,11 @@ const { card } = defineProps<{ card: StackCard }>();
 const stack = $noticeStack();
 const logins = $logins();
 const offline = $offline();
+const chrome = useChrome();
+const toastFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  const failure = await pending;
+  if (failure) chrome.toast(failure, "destructive");
+};
 
 const text = useTemplateRef<HTMLElement>("text");
 const field = useTemplateRef<HTMLElement>("field");
@@ -277,7 +282,9 @@ watch(isReplying, (on) => {
           v-else-if="canTakeOffline"
           label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
         >
-          <Button variant="secondary" @click="offline.press(report.slug, report.from)">Take offline</Button>
+          <Button variant="secondary" @click="toastFailure(offline.press(report.slug, report.from))"
+            >Take offline</Button
+          >
         </Tooltip>
       </div>
       <NoticeChoices
