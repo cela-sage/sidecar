@@ -120,10 +120,13 @@ onMounted(start);
           <div class="list" role="list">
             <div v-for="one in report.domainsOpened" :key="one.slug" class="row" role="listitem">
               <span class="title">{{ one.title }}</span
-              ><span class="right">opened #{{ one.slug }}</span>
+              ><span class="right"
+                >opened <ProseChannel :slug="one.slug">{{ one.title }}</ProseChannel></span
+              >
             </div>
             <div v-for="one in report.teamsMoved" :key="one.slug" class="row" role="listitem">
-              <span class="title">#{{ one.slug }}</span
+              <span class="title"
+                ><ProseChannel :slug="one.slug">{{ deslug(one.slug) }}</ProseChannel></span
               ><span class="right">moved to {{ one.domain }}</span>
             </div>
             <div v-for="one in report.written" :key="`${one.level}${one.name}`" class="row" role="listitem">

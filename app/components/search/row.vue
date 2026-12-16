@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { Badge, Button, Icon, Tooltip } from "@cela/design";
+import { Badge, Button, Icon, Tag, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
+import type { PlaceName } from "~/utils/tasks";
 import type { SearchRow } from "~/utils/search-rows";
 
 const { row } = defineProps<{ row: SearchRow }>();
@@ -36,8 +37,11 @@ const placeWhere = computed(() => (row.type === "place" && row.place.kind === "c
 
 const whereOf = (slug: string): string => {
   if (slug === task.slug) return "open now";
-  return Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project ?? "";
+  const key = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project;
+  return task.projects.find((one) => one.key === key)?.name ?? key ?? "";
 };
+
+const placeOf = (slug: string): PlaceName => Tasks.nameOf(sc.catalogue.value, slug);
 
 const isArchived = (slug: string): boolean =>
   Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.state === "archived";
@@ -116,9 +120,12 @@ const pick = (): void => search.pick(row);
     @click="pick"
   >
     <ChannelHash class="hash" :slug="row.result.slug" />
-    <span class="slug">{{ row.result.slug }}</span>
+    <span class="slug"
+      >{{ placeOf(row.result.slug).name
+      }}<span v-if="placeOf(row.result.slug).domain" class="domain"> {{ placeOf(row.result.slug).domain }}</span></span
+    >
     <span v-if="isArchived(row.result.slug)" class="chip">Archived</span>
-    <span class="line">{{ row.result.title }}</span>
+    <span class="line">{{ row.result.title === placeOf(row.result.slug).name ? "" : row.result.title }}</span>
     <span class="where">{{ whereOf(row.result.slug) }}</span>
   </div>
 
@@ -138,7 +145,12 @@ const pick = (): void => search.pick(row);
         }}</span>
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
         <span class="to">in</span>
-        <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
+        <Tag class="in-slug" kind="channel"
+          >{{ placeOf(SearchRows.slugOf(row.result, search.here)).name
+          }}<span v-if="placeOf(SearchRows.slugOf(row.result, search.here)).domain" class="domain">
+            {{ placeOf(SearchRows.slugOf(row.result, search.here)).domain }}</span
+          ></Tag
+        >
         <time class="at">{{ When.stamp(row.result.at) }}</time>
         <span class="spacer" />
         <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">
@@ -289,7 +301,11 @@ const pick = (): void => search.pick(row);
 
 .to,
 .in-slug {
-  @apply flex-none ink-text-caption text-ink-secondary;
+  @apply flex-none;
+}
+
+.domain {
+  @apply font-normal text-ink-secondary;
 }
 
 .in-slug {

@@ -6,6 +6,7 @@ const { slug, text } = defineProps<{ slug: string; text: string }>();
 const RENDER_MS = 250;
 
 const look = useTheme();
+const sc = useSidecar();
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const html = ref<string>();
 let scroll = 0;
@@ -40,7 +41,7 @@ watch(look.theme, (theme) => frame.value?.contentDocument?.documentElement.setAt
       ref="frame"
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       :srcdoc="html"
-      :title="`Preview of ${slug}`"
+      :title="`Preview of ${Tasks.nameOf(sc.catalogue.value, slug).name}`"
       @load="onLoad"
     />
     <p v-else class="state pending breathe">Rendering the draft…</p>
