@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Icon, Popover, Tooltip } from "@cela/design";
+import { useContextPercent } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -34,7 +35,6 @@ const prompt = $prompt();
 const turn = $turn();
 const boards = $boards();
 const dock = $dock();
-const usage = $usage();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
@@ -54,13 +54,13 @@ const domainBoards = computed(() =>
   ),
 );
 
+const percent = useContextPercent();
 const contextFull = computed(() => {
-  const context = usage.front?.context;
-  const line = context?.tokens ? usage.front?.line : undefined;
-  const percent = Math.round(line ? ((context?.tokens ?? 0) / line) * 100 : (context?.percent ?? 0));
-  if (percent >= 100) return "Context is full";
-  return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
+  if (!percent.value || percent.value < FULL_AT) return undefined;
+  return percent.value >= 100 ? "Context is full" : `Context ${percent.value}% full`;
 });
+const warning = useTemplateRef<HTMLElement>("warning");
+const isContextOpen = ref(false);
 
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
@@ -137,7 +137,19 @@ watch(
         @remove="prompt.unattach"
         @send="send"
       />
-      <span v-if="hint" class="ink-composer__hint" role="status">{{ hint }}</span>
+      <button
+        v-if="hint && hint === contextFull"
+        ref="warning"
+        class="ink-composer__hint plain-button focusable"
+        type="button"
+        @click="isContextOpen = !isContextOpen"
+      >
+        {{ hint }}
+      </button>
+      <span v-else-if="hint" class="ink-composer__hint" role="status">{{ hint }}</span>
+      <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
+        <ConversationContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
+      </Popover>
       <Tooltip v-if="canStop && prompt.isEmpty" kbd="esc" label="Stop">
         <button class="ink-composer__send" aria-label="Stop" type="button" @click="prompt.stop()">
           <Icon name="stop" />
@@ -199,5 +211,9 @@ watch(
 
 .input {
   @apply flex-1 py-1.25;
+}
+
+.context {
+  @apply w-80;
 }
 </style>
