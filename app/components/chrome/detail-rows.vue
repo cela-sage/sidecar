@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { MenuItem, MenuLabel } from "@cela/design";
 import type { ChatDetail } from "~/composables/useChatDetail";
 
 interface DetailRow {
@@ -17,36 +18,22 @@ const chat = useChatDetail();
 
 <template>
   <div class="rows" role="group" aria-label="Chat detail" data-region="chat-detail">
-    <span class="ink-menu__label">Chat detail</span>
-    <button
+    <MenuLabel>Chat detail</MenuLabel>
+    <MenuItem
       v-for="(row, detail) in ROWS"
       :key="detail"
-      class="ink-menu__item row"
-      role="menuitemradio"
-      type="button"
-      :aria-checked="chat.detail.value === detail"
+      :checked="chat.detail.value === detail"
+      :detail="row.hint"
+      radio
       @click="chat.detail.value = detail"
     >
-      <span>{{ row.label }}</span>
-      <span class="hint">{{ row.hint }}</span>
-    </button>
+      {{ row.label }}
+    </MenuItem>
   </div>
 </template>
 
 <style scoped>
 .rows {
   @apply flex flex-col;
-}
-
-.row {
-  @apply h-auto flex-col items-start gap-0 py-1.5 whitespace-normal;
-}
-
-.row[aria-checked="true"] {
-  @apply bg-line;
-}
-
-.hint {
-  @apply ink-text-caption text-ink-secondary;
 }
 </style>
