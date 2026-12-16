@@ -70,7 +70,7 @@ defineExpose({ openFor });
             >
               <span class="archive" :data-off="!!online.length">
                 <MenuItem :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))"
-                  >"archive"</MenuItem
+                  >Archive</MenuItem
                 >
               </span>
             </Tooltip>
