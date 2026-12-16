@@ -110,13 +110,7 @@ const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
   return domain ? { name, domain } : { name };
 };
 
-/** The name as plain words, with its domain after it where another team shares the name, for a line the secondary ink already draws. */
-const titleOf = (catalogue: ArtifactMeta[], slug: string): string => {
-  const { name, domain } = nameOf(catalogue, slug);
-  return domain ? `${name} · ${domain}` : name;
-};
-
-// The same name said in one line, with the domain after it where two teams share the name.
+/** The name said in one line, with its domain after it where another team shares the name. */
 const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
   const { name, domain } = nameOf(catalogue, slug);
   return domain ? `${name} in ${domain}` : name;
@@ -230,7 +224,6 @@ export const Tasks = {
   domainOf,
   nameOf,
   of,
-  titleOf,
   order,
   railOf,
   saidOf,

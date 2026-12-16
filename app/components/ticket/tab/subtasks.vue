@@ -45,7 +45,7 @@ const statusOf = ({ task }: TaskMeta): string => {
       </span>
       <span class="subject ink-text-body">{{ child.title }}</span>
       <span class="owner ink-text-caption">{{
-        child.task.team ? Tasks.titleOf(sc.catalogue.value, child.task.team) : "no team"
+        child.task.team ? Tasks.saidOf(sc.catalogue.value, child.task.team) : "no team"
       }}</span>
       <span class="owner ink-text-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
     </ListRow>
