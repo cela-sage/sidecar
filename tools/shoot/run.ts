@@ -48,6 +48,7 @@ const Entry = z.object({
   missed: z.string().optional(),
   refused: z.array(z.string()).optional(),
   absent: z.boolean().optional(),
+  note: z.string().optional(),
 });
 type Entry = z.infer<typeof Entry>;
 const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });
@@ -138,6 +139,11 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
   return taken;
 };
 
+const stands = (entry: Entry): boolean => isArea(entry.area) && Areas[entry.area].some((one) => one.id === entry.id);
+// A state taken out of the run keeps its row while its shots are on disk, since a finding may still compare against them.
+const keeps = (entry: Entry): boolean =>
+  stands(entry) || (!entry.missed && !entry.absent && existsSync(join(out, entry.file)));
+
 const indexOf = ({ url, height, entries }: Manifest): string => {
   const sizes = [...new Set(entries.map((entry) => entry.width))].sort((a, b) => a - b);
   const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
@@ -145,7 +151,8 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
     if (!found) return "";
     if (found.absent) return "not at this width";
     if (found.missed) return `missed: ${found.missed.replaceAll("|", "\\|")}`;
-    return found.refused ? `[shot](${found.file}), refused ${found.refused.join(", ")}` : `[shot](${found.file})`;
+    const said = [found.refused && `refused ${found.refused.join(", ")}`, found.note].filter(Boolean);
+    return [`[shot](${found.file})`, ...said].join(", ");
   };
   const lines = [
     "# Capture run",
@@ -169,7 +176,10 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
         const cells = columns.map(({ width, theme }) =>
           cell(rows.find((entry) => entry.width === width && entry.theme === theme)),
         );
-        lines.push(`| ${first.state} \`${id}\` | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`);
+        const gone = stands(first) ? "" : ", no longer in the run";
+        lines.push(
+          `| ${first.state} \`${id}\`${gone} | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`,
+        );
       }
       lines.push("");
     }
@@ -185,8 +195,7 @@ try {
   shooter.stop();
 }
 
-const stands = (entry: Entry): boolean => isArea(entry.area) && Areas[entry.area].some((one) => one.id === entry.id);
-const byFile = new Map(kept.entries.filter(stands).map((entry) => [entry.file, entry]));
+const byFile = new Map(kept.entries.filter(keeps).map((entry) => [entry.file, entry]));
 for (const entry of fresh) byFile.set(entry.file, entry);
 const manifest: Manifest = { url, height, entries: [...byFile.values()] };
 writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
