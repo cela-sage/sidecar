@@ -113,7 +113,6 @@ const drop = (event: DragEvent): void => {
       kind="project"
       :mark="group.mark"
       :name="group.project.name"
-      :tip="group.project.name"
       @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
       @dragend="order.letGo"
       @dragstart="order.lift($event, asProject)"
@@ -147,7 +146,6 @@ const drop = (event: DragEvent): void => {
           kind="domain"
           :mark="domain.mark"
           :name="domain.meta.title"
-          :tip="`Opens #${domain.meta.slug}${domain.meta.description ? ` · ${domain.meta.description}` : ''}`"
           @contextmenu.prevent="
             placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
           "

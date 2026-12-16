@@ -91,7 +91,7 @@ const items = computed((): MoreItem[] => {
 });
 
 const picker = ref<HTMLElement>();
-const more = ref<HTMLElement>();
+const isMoreOpen = ref(false);
 
 const react = (emoji: string): void => {
   picker.value = undefined;
@@ -105,17 +105,12 @@ const answer = (choice: number | "other"): void => {
 };
 
 const openPicker = (anchor: HTMLElement): void => {
-  more.value = undefined;
+  isMoreOpen.value = false;
   picker.value = picker.value === anchor ? undefined : anchor;
 };
 
-const openMore = (anchor: HTMLElement): void => {
-  picker.value = undefined;
-  more.value = more.value === anchor ? undefined : anchor;
-};
-
 const pick = (key: MoreItem["key"]): void => {
-  more.value = undefined;
+  isMoreOpen.value = false;
   if (key === "open") nav.go({ kind: "conversation", key: item.speaker.key });
   else if (key === "id") void copy(item.id, `Copied ${item.id}`);
   else if (key === "link" && channel.room)
@@ -172,17 +167,17 @@ const pick = (key: MoreItem["key"]): void => {
 
     <ChannelPostBar
       v-if="canReact && !isAsking"
+      v-model:more-open="isMoreOpen"
       :can-reply="!isPane"
-      :is-more-open="!!more"
       :is-picking="!!picker"
       :reactions="item.reactions"
       @add="openPicker"
-      @more="openMore"
       @quick="react"
       @reply="emit('thread', item.id)"
-    />
+    >
+      <template #more><ChannelMoreMenu :items="items" @pick="pick" /></template>
+    </ChannelPostBar>
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
-    <LazyChannelMoreMenu v-if="more" :anchor="more" :items="items" @close="more = undefined" @pick="pick" />
   </article>
 </template>
 

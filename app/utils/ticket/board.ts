@@ -93,9 +93,6 @@ const childrenOf = (catalogue: ArtifactMeta[], slug: string): TaskMeta[] =>
     .filter((one) => one.task.parent === slug)
     .sort(byPriority);
 
-const teamsOf = (tickets: TaskMeta[]): string[] =>
-  [...new Set(tickets.flatMap((one) => one.task.team ?? []))].sort((a, b) => a.localeCompare(b));
-
 const domainsOf = (tickets: TaskMeta[]): string[] =>
   [...new Set(tickets.flatMap((one) => one.task.domain ?? []))].sort((a, b) => a.localeCompare(b));
 
@@ -178,7 +175,6 @@ export const TicketBoard = {
   labelOf,
   pathOf,
   reviewOf,
-  teamsOf,
   ticketsOf,
   waitsOnYou,
 };

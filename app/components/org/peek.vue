@@ -36,7 +36,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 
 <style scoped>
 .peek-board {
-  @apply flex w-85 flex-col gap-0.5 rounded-xl border border-line bg-surface px-3 pt-2 pb-2.5 text-left shadow-float;
+  @apply flex flex-col gap-0.5 px-3 pt-2 pb-2.5 text-left;
 }
 
 .top {

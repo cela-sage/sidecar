@@ -34,18 +34,20 @@ const place = computed(() => card.value.team ?? card.value.domain);
 
 <template>
   <div class="conversation-title">
-    <OrgCardPeek class="who" :card="card" :icon="agent?.icon">
-      <span v-if="agent" class="face" :data-offline="isOffline">
-        <AgentAvatar
-          :animated="!isOffline"
-          :mono="isOffline"
-          :size="28"
-          v-bind="faceOf({ name: agent.name, role, state })"
-        />
-      </span>
-      <span class="words">
-        <span class="subject">{{ subject }}</span>
-        <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+    <OrgCardPeek :card="card" :icon="agent?.icon">
+      <span class="who">
+        <span v-if="agent" class="face" :data-offline="isOffline">
+          <AgentAvatar
+            :animated="!isOffline"
+            :mono="isOffline"
+            :size="28"
+            v-bind="faceOf({ name: agent.name, role, state })"
+          />
+        </span>
+        <span class="words">
+          <span class="subject">{{ subject }}</span>
+          <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+        </span>
       </span>
     </OrgCardPeek>
     <span v-if="restartsOn" class="restarts">
@@ -65,7 +67,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
 }
 
 .who {
-  @apply min-w-0 gap-3;
+  @apply flex min-w-0 items-center gap-3;
 }
 
 .face {
