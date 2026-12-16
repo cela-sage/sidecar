@@ -9,6 +9,7 @@ import type {
   ResumeScope,
 } from "../../../shared/types/resumable.ts";
 import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
+import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { Projects } from "../projects.ts";
 import { cwdOf } from "../tree/index.ts";
 import { liveSessions, realName } from "./index.ts";
@@ -65,6 +66,8 @@ const text = (value: unknown): string | undefined => {
   const said = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
   return said || undefined;
 };
+const untitled = (said: unknown, signed = typeof said === "string" && SignedRelay.parse(said)): string | undefined =>
+  text(signed && / [0-9a-f]{8}$/.test(signed.by) ? `${signed.by.slice(0, -9)}: ${signed.words}` : said);
 
 const isHeadless = (records: Record<string, unknown>[]): boolean =>
   records.some((one) => String(one.entrypoint).startsWith("sdk-"));
@@ -99,7 +102,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     custom = text(one.customTitle) ?? custom;
     agent = text(one.agentName) ?? agent;
     ai = text(one.aiTitle) ?? ai;
-    last = text(one.lastPrompt) ?? last;
+    last = untitled(one.lastPrompt) ?? last;
     if (one.isSidechain === true) continue;
     branch = text(one.gitBranch) ?? branch;
     folder ??= text(one.cwd);
@@ -113,7 +116,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     path,
     at: mtimeMs,
     size,
-    title: named ?? (last ?? text(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
+    title: named ?? (last ?? untitled(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
     ...(branch ? { branch } : {}),
     folder: folder ?? cwdFromSlug(slug),
     prompts: kept,
