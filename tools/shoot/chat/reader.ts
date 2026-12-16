@@ -26,6 +26,13 @@ export const reader: ShotState[] = [
     steps: [{ do: "hover", at: At.tab, nth: 1 }],
   },
   {
+    id: "reader-tab-cut-hover",
+    screen: SCREEN,
+    state: "A tab whose title is cut, hovered, its whole title in a Tooltip",
+    path: Path.document,
+    steps: [{ do: "hover", at: At.tab, nth: 0 }],
+  },
+  {
     id: "reader-tab-switch",
     screen: SCREEN,
     state: "Another document's tab pressed, its own page shown",
