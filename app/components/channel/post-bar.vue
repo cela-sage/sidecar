@@ -11,22 +11,21 @@ const QUICK = [
 const {
   canReply,
   hasMore = true,
-  isMoreOpen,
   isPicking,
   reactions,
 } = defineProps<{
   canReply: boolean;
   hasMore?: boolean;
-  isMoreOpen: boolean;
   isPicking: boolean;
   reactions: ReactionItem[];
 }>();
 const emit = defineEmits<{
   add: [anchor: HTMLElement];
-  more: [anchor: HTMLElement];
   quick: [emoji: string];
   reply: [];
 }>();
+
+const isMoreOpen = defineModel<boolean>("moreOpen", { default: false });
 
 const barOf = ({ currentTarget }: Event): HTMLElement => {
   if (!(currentTarget instanceof HTMLElement)) throw new TypeError("A bar action fires from its own button");
@@ -62,16 +61,22 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
     <Tooltip v-if="canReply" label="Reply in thread"
       ><IconButton icon="messageText" label="Reply in thread" size="sm" @click="emit('reply')"
     /></Tooltip>
-    <Tooltip v-if="hasMore" label="More actions"
-      ><IconButton
-        aria-haspopup="menu"
-        :aria-expanded="isMoreOpen"
-        icon="moreVertical"
-        label="More actions"
-        :pressed="isMoreOpen"
-        size="sm"
-        @click="emit('more', barOf($event))"
-    /></Tooltip>
+    <Popover v-if="hasMore" v-model:open="isMoreOpen" align="end" placement="bottom" width="w-63">
+      <template #trigger>
+        <Tooltip label="More actions"
+          ><IconButton
+            aria-haspopup="menu"
+            :aria-expanded="isMoreOpen"
+            icon="moreVertical"
+            label="More actions"
+            :pressed="isMoreOpen"
+            size="sm"
+        /></Tooltip>
+      </template>
+      <template #default="{ close }">
+        <slot name="more" :close="close" />
+      </template>
+    </Popover>
   </div>
 </template>
 
