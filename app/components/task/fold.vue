@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { ListRow } from "@cela/design";
 import type { Part } from "~~/shared/utils/parts";
 
 const { parts } = defineProps<{ parts: Part[] }>();
@@ -8,18 +9,17 @@ const emit = defineEmits<{ open: [] }>();
 <template>
   <section class="fold" aria-label="The workstream" data-region="task-fold">
     <span class="label mono-meta">The workstream</span>
-    <button
+    <ListRow
       v-for="(part, i) in parts"
       :key="part.name"
-      class="part plain-button focusable"
-      type="button"
       aria-expanded="false"
+      class="part focusable"
       @click="emit('open')"
     >
       <span class="n mono-meta">{{ String(i + 1).padStart(2, "0") }}</span>
       <span class="name">{{ part.name }}</span>
       <span class="lead">{{ part.lead }}</span>
-    </button>
+    </ListRow>
   </section>
 </template>
 
@@ -33,13 +33,7 @@ const emit = defineEmits<{ open: [] }>();
 }
 
 .part {
-  @apply -mx-2 flex items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.75 text-left text-ink transition-colors duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .part:hover {
-    @apply bg-surface-raised;
-  }
+  @apply -mx-2 w-auto gap-2.5 py-1.75 text-ink;
 }
 
 .n {

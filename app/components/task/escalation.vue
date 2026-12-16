@@ -1,10 +1,14 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Icon, IconButton, QuestionCard, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Answer } from "~/stores/task";
 
-const { thread, isSending = false } = defineProps<{ thread: ReviewThread; isSending?: boolean }>();
+const {
+  error,
+  thread,
+  isSending = false,
+} = defineProps<{ error?: string; thread: ReviewThread; isSending?: boolean }>();
 const emit = defineEmits<{ decide: [answer: Answer] }>();
 
 const sc = useSidecar();
@@ -23,6 +27,11 @@ const settledBy = computed(() => {
 });
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
+const options = computed(() =>
+  (ask.value?.options ?? []).map((label, at) =>
+    pick.value === at + 1 ? { label, reason: "Domain Lead's pick" } : { label },
+  ),
+);
 
 interface Speaking {
   title?: string;
@@ -78,7 +87,7 @@ const sendWords = (): void => {
         <blockquote class="quote">{{ thread.anchor.quote }}</blockquote>
       </div>
 
-      <div class="say">
+      <div v-if="!isAsking" class="say">
         <span class="badge">{{ asker.badge }}</span>
         <div class="lines">
           <span class="by">
@@ -88,6 +97,17 @@ const sendWords = (): void => {
           <span class="text">{{ thread.body }}</span>
         </div>
       </div>
+
+      <QuestionCard
+        v-if="isAsking"
+        class="question"
+        :error="error"
+        :kicker="`${asker.name} asks`"
+        :options="options"
+        other=""
+        :question="thread.body"
+        @pick="(at) => typeof at === 'number' && send({ option: at + 1 })"
+      />
 
       <div v-if="ask.verdict" class="say">
         <span class="badge">DL</span>
@@ -100,22 +120,7 @@ const sendWords = (): void => {
         </div>
       </div>
 
-      <div v-if="isAsking" class="choices" role="radiogroup" aria-label="Your decision">
-        <button
-          v-for="(option, i) in ask.options"
-          :key="option"
-          class="choice plain-button focusable"
-          type="button"
-          role="radio"
-          aria-checked="false"
-          :data-picked="pick === i + 1"
-          :disabled="isSending"
-          @click="send({ option: i + 1 })"
-        >
-          <span class="radio" aria-hidden="true" />
-          <span class="label">{{ option }}</span>
-          <span v-if="pick === i + 1" class="pick mono-meta">Domain Lead's pick</span>
-        </button>
+      <div v-if="isAsking" class="choices">
         <div class="own" :data-typing="!!words.trim()">
           <input
             v-model="words"
@@ -258,37 +263,7 @@ const sendWords = (): void => {
 }
 
 .choices {
-  @apply flex flex-col gap-1.5 pl-8;
-}
-
-.choice {
-  @apply flex items-center gap-2.5 rounded-xl border border-line bg-transparent px-3 py-2.25 text-left text-ink transition-colors duration-quick ease-out;
-}
-
-.choice[data-picked="true"] {
-  @apply border-line-strong bg-surface;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .choice:hover {
-    @apply bg-surface-raised;
-  }
-}
-
-.radio {
-  @apply box-border size-4 flex-none rounded-full border-2 border-line-strong;
-}
-
-.label {
-  @apply flex-1 ink-text-body leading-snug;
-}
-
-.choice[data-picked="true"] .label {
-  @apply font-medium;
-}
-
-.pick {
-  @apply flex-none rounded-full bg-surface-raised px-1.75 py-0.5 tracking-wider text-ink-secondary normal-case;
+  @apply flex flex-col gap-1.5;
 }
 
 .own {
