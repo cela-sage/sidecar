@@ -1,5 +1,15 @@
 import type { ShotState } from "../state.ts";
+import type { Step } from "../step.ts";
 import { At, Path } from "./at.ts";
+
+// Nana has no picture, so its Face opens on Icon.
+const editFace: Step[] = [
+  { do: "click", at: At.project },
+  { do: "click", at: At.menuRow, text: "Edit project" },
+  { do: "wait", ms: 1_000 },
+  { do: "click", at: ".tab", text: "Face" },
+  { do: "wait", ms: 600 },
+];
 
 export const titleBar: ShotState[] = [
   { id: "listening", screen: "Frame", state: "Listening, no conversation open", path: "/" },
@@ -38,6 +48,22 @@ export const titleBar: ShotState[] = [
     state: "Project menu open",
     path: Path.chat,
     steps: [{ do: "click", at: At.project }],
+  },
+  {
+    id: "project-edit-face",
+    screen: "Edit project",
+    state: "A project with no picture on its Face, Icon chosen",
+    path: Path.chat,
+    storage: { "sc:project": "nana" },
+    steps: editFace,
+  },
+  {
+    id: "project-edit-face-pick",
+    screen: "Edit project",
+    state: "Its icon pick open from the face",
+    path: Path.chat,
+    storage: { "sc:project": "nana" },
+    steps: [...editFace, { do: "click", at: 'button[aria-label="The project\'s face"]' }, { do: "wait", ms: 600 }],
   },
   {
     id: "project-menu-row-hover",
