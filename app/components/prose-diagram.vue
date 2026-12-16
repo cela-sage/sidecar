@@ -6,6 +6,7 @@ const { diagram, fit = true } = defineProps<{ diagram: DrawnDiagram; fit?: boole
 
 const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--surface)}";
 const FIT = "svg{display:block;max-width:100%;height:auto}";
+const WIDE = ".diagram{overflow:visible}";
 
 const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
@@ -18,12 +19,12 @@ watchEffect(() => {
   const el = host.value;
   if (!el) return;
   const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${fit ? FIT : ""}</style>${diagram.html}`;
+  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${fit ? FIT : WIDE}</style>${diagram.html}`;
 });
 </script>
 
 <template>
-  <span v-if="!fit" ref="host" class="diagram-host" />
+  <ProseScroll v-if="!fit"><span ref="host" class="diagram-host" /></ProseScroll>
   <Tooltip v-else class="fill" label="Open the preview">
     <button class="open plain-button focusable" type="button" @click="preview">
       <span ref="host" class="diagram-host" />

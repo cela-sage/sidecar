@@ -249,9 +249,9 @@ watch(
   @apply ink-text-caption font-mono text-ink;
 }
 
-/* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */
+/* The bubble is width-capped, so a long line scrolls inside the block's padding, in ProseScroll, or it drags the layout wider. */
 .prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
-  @apply max-w-full overflow-x-auto rounded-lg border border-line bg-surface px-2.5 py-2;
+  @apply max-w-full rounded-lg border border-line bg-surface px-2.5 py-2;
 }
 
 .prose :deep(pre code:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
