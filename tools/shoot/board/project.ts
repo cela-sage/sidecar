@@ -16,10 +16,11 @@ const flow = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   ],
 });
 
-const rules = ({ id, state, steps = [] }: StateOf): ShotState => ({
+const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   id,
   screen: "Rules",
   state,
+  ...(widths ? { widths } : {}),
   path: Path.chat,
   steps: [
     { do: "click", at: At.domainHead, button: "right" },
@@ -61,5 +62,15 @@ export const project: ShotState[] = [
       { do: "click", at: ".layers .layer", nth: 2 },
       { do: "wait", ms: 1_000 },
     ],
+    widths: [1512],
+  }),
+  rules({
+    id: "rules-layers-folded",
+    state: "The rules' layers opened from the head's button, where the window is narrow",
+    steps: [
+      { do: "click", at: 'button[aria-label="Show the layers"]' },
+      { do: "wait", ms: 600 },
+    ],
+    widths: [1000],
   }),
 ];
