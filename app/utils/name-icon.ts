@@ -48,7 +48,7 @@ const BY_EMOJI: [string[], IconName][] = [
 // A function's usual words pick its icon, the way a company names its departments.
 const BY_WORDS: [RegExp, IconName][] = [
   [/\b(ai|agents?|ml|models?)\b/, "spark"],
-  [/\b(engineering|infra\w*|platform|dev\w*|code|backend|frontend)\b/, "code"],
+  [/\b(engineering|infra|infrastructure|platform|devs?|developers?|development|code|backend|frontend)\b/, "code"],
   [/\b(product|design|ux|ui)\b/, "appWindow"],
   [/\b(marketing|growth|brand|content|seo)\b/, "globe"],
   [/\b(sales|customers?|success|support)\b/, "users"],
@@ -59,7 +59,7 @@ const BY_WORDS: [RegExp, IconName][] = [
   [/\b(jobs?|work|career|clients?|freelance|practice|hiring|interviews?)\b/, "ticket"],
   [/\b(home|house|family|private|personal|life|health)\b/, "heart"],
   [/\b(trips?|travel|holidays?|vacations?)\b/, "plane"],
-  [/\b(plan\w*|roadmap|schedule|calendar)\b/, "listChecks"],
+  [/\b(plans?|planning|planner|roadmap|schedule|calendar)\b/, "listChecks"],
   [/\b(tech|technology|systems?|hardware|devices?)\b/, "cpu"],
 ];
 
