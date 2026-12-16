@@ -2004,9 +2004,11 @@ cp -R ~/.claude/sidecar/artifacts $T/claude/sidecar/
 
 `tools/shoot.ts` takes that screenshot, of a page served on this Mac only, in a headless Chrome started at twice the
 scale, because a scale emulated over CDP misses a framed page, which runs in its own process and then lays out at half
-its frame. It saves it by the file name `--out` gives into the `shoot` folder of the system temp dir, never anywhere else.
-Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the theme is stored
-where the app's boot script reads it, so one run per theme compares light and dark at the same size.
+its frame. That Chrome composites in software, because SwiftShader composites on the CPU and starves a framed page of
+frames, which then shoots blank. It saves it by the file name `--out` gives into the `shoot` folder of the system temp
+dir, never anywhere else. Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows,
+and the theme is stored where the app's boot script reads it, so one run per theme compares light and dark at the same
+size.
 
 ```sh
 node tools/shoot.ts http://localhost:4848/c/<key> --size 1100x1300 --theme dark --out dark.png

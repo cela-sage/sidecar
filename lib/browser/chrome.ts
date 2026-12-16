@@ -34,6 +34,7 @@ export interface ChromeLaunchOptions {
   timeoutMs: number;
 }
 
+// SwiftShader composites on the CPU, which starves a framed page in its own process of frames, so it shoots blank.
 export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
   const binary = findChrome();
   if (!binary) {
@@ -53,6 +54,7 @@ export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaun
       `--force-device-scale-factor=${scale}`,
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
+      "--disable-gpu-compositing",
       "--hide-scrollbars",
       "--mute-audio",
       "--no-first-run",
