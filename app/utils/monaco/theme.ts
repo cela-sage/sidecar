@@ -65,6 +65,8 @@ const colorsOf = (theme: Theme): MonacoApi.editor.IColors => {
     "editor.selectionBackground": of("ink", "33"),
     "editor.selectionHighlightBackground": of("ink", "1a"),
     "editor.wordHighlightBackground": of("ink", "1a"),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((depth) => [`editorBracketHighlight.foreground${depth}`, of("ink")])),
+    "editorBracketHighlight.unexpectedBracket.foreground": of("code-error"),
     "editorBracketMatch.background": of("line"),
     "editorBracketMatch.border": of("line-strong"),
     "editorCursor.foreground": of("ink"),
