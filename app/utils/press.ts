@@ -2,7 +2,6 @@ import type { AskTarget, AskTargetGroup } from "@cela/design";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { PressOutcome } from "~~/shared/types/press";
 import type { LiveSession, Seat } from "~~/shared/types/session";
-import type { Role } from "~~/shared/types/task";
 import type { PressPlace, PressSeats } from "~~/shared/utils/press/index.ts";
 import { Seated } from "~~/shared/utils/seated";
 import { Workstreams } from "~~/shared/utils/workstream";
@@ -14,14 +13,6 @@ export interface PressWorld {
 }
 
 type Found = { kind: "agent"; session: LiveSession } | { kind: "team" | "domain"; meta: TaskMeta };
-
-const ROLE_NAME: Record<Role, string> = {
-  EA: "Chief of Staff",
-  DL: "Domain Lead",
-  SL: "Solution Lead",
-  AL: "Accountable Lead",
-  IC: "Individual Contributor",
-};
 
 const metasOf = ({ catalogue }: PressWorld): TaskMeta[] => Tasks.withDomains(catalogue);
 

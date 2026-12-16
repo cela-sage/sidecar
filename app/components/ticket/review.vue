@@ -7,7 +7,6 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
 const ticket = $ticket();
-const task = $task();
 const note = ref("");
 const isSending = ref(false);
 
@@ -18,12 +17,11 @@ const steps = computed(() => [
     ? [{ key: "sign-off", label: "you", state: "now" as const, says: "in progress", tip: "You sign it off" }]
     : []),
 ]);
-const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
+// Your own step is the card's Sign off, so the board, the ticket and this panel name one act once.
 const accept = computed(() => {
-  if (isDone.value) return "Sign off";
   if (meta.task.review === "qa") return "Approve";
   if (meta.task.review === "pr") return "Mark it merged";
-  return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
+  return "Sign off";
 });
 const qaAgent = computed(() => sc.sessions.value.find((one) => Seated.testsOf(one.seat) === meta.slug)?.key);
 const passed = computed(() =>

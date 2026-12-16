@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, Tabs, Tooltip } from "@cela/design";
 import type { SearchKind } from "~/utils/search-rows";
 
 const search = $search();
@@ -68,6 +68,17 @@ const kinds = computed(() => {
   return KINDS.map(({ id, label }) => ({ id, label, count: counts[id] }));
 });
 
+const pickKind = (id?: string): void => {
+  search.kind = KINDS.find((one) => one.id === id)?.id ?? "all";
+};
+
+const KIND_WORDS: Record<SearchKind, string> = {
+  all: "No agent, channel or thread",
+  agents: "No agent",
+  channels: "No channel",
+  threads: "No thread",
+};
+
 const emptyText = computed(() => {
   const q = search.text.trim();
   if (!q || search.rows.length || search.offer) return "";
@@ -81,7 +92,7 @@ const emptyText = computed(() => {
     const within = search.chips.find((one) => one.key === "in")?.value;
     return `No message ${from ? `from ${from} ` : ""}${within ? `in #${within} ` : ""}matches ${q}`;
   }
-  return `No agent, channel or thread matches ${q}`;
+  return `${KIND_WORDS[search.kind]} matches ${q}`;
 });
 
 const hasWiden = computed(() => !!emptyText.value && !!search.chips.length);
@@ -109,7 +120,7 @@ const onKey = (event: KeyboardEvent): void => {
 
 <template>
   <Teleport to="body">
-    <div aria-hidden="true" class="scrim" @click="search.close()" />
+    <div aria-hidden="true" class="layer scrim" @click="search.close()" />
     <div
       aria-label="Search"
       class="panel"
@@ -161,19 +172,8 @@ const onKey = (event: KeyboardEvent): void => {
         />
       </div>
 
-      <div v-if="kinds.length" aria-label="Which kind" class="kinds" role="radiogroup">
-        <button
-          v-for="one in kinds"
-          :key="one.id"
-          :aria-checked="one.id === search.kind"
-          class="kind plain-button"
-          :data-selected="one.id === search.kind"
-          role="radio"
-          type="button"
-          @click="search.kind = one.id"
-        >
-          {{ one.label }}<span class="kind-count">{{ one.count }}</span>
-        </button>
+      <div v-if="kinds.length" class="kinds">
+        <Tabs label="Which kind" :model-value="search.kind" :tabs="kinds" @update:model-value="pickKind" />
       </div>
 
       <div v-if="search.rows.length" aria-label="Results" class="rows" role="listbox">
@@ -197,9 +197,8 @@ const onKey = (event: KeyboardEvent): void => {
 </template>
 
 <style scoped>
-.scrim {
-  @apply fixed inset-0 z-40;
-  background: color-mix(in oklch, var(--ink) 12%, transparent);
+.layer {
+  @apply z-40;
 }
 
 .panel {
@@ -252,23 +251,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .kinds {
-  @apply flex flex-none items-center gap-1.5 border-b border-b-line px-3 py-2;
-}
-
-.kind {
-  @apply inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 ink-text-caption font-medium whitespace-nowrap text-ink-secondary;
-}
-
-.kind[data-selected="true"] {
-  @apply border-ink bg-ink text-canvas;
-}
-
-.kind:not([data-selected="true"]):hover {
-  @apply text-ink;
-}
-
-.kind-count {
-  @apply ink-text-meta opacity-70;
+  @apply flex-none border-b border-b-line px-3 py-2;
 }
 
 .rows {

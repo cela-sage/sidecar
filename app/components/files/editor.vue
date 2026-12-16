@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Button, Chip, Tooltip } from "@cela/design";
+import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
 import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -33,6 +33,7 @@ const UNSAVED: Record<Exclude<FileSave, { saved: true }>["reason"], string> = {
 
 const chrome = useChrome();
 const tray = useTray();
+const failure = ref<{ path: string; text: string }>();
 const host = useTemplateRef<HTMLElement>("host");
 const content = ref<FileContent>();
 const isDirty = ref(false);
@@ -125,6 +126,7 @@ const save = async (): Promise<void> => {
   if (!model || !opened || isSaving.value || !isDirty.value) return;
   const text = model.getValue();
   isSaving.value = true;
+  failure.value = undefined;
   try {
     const reply = await $fetch<FileSave>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
       body: { base: opened.hash, path: at, text },
@@ -140,10 +142,10 @@ const save = async (): Promise<void> => {
       chrome.toast(`Saved ${basename(at)}`);
     } else {
       if (reply.reason === "changed-on-disk" && at === path) isStale.value = true;
-      chrome.toast(UNSAVED[reply.reason], "destructive");
+      failure.value = { path: at, text: UNSAVED[reply.reason] };
     }
   } catch {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    failure.value = { path: at, text: "The save never reached the sidecar. Save again once the sidecar is back." };
   } finally {
     isSaving.value = false;
   }
@@ -151,6 +153,7 @@ const save = async (): Promise<void> => {
 
 // Forgetting what was opened makes the next read a fresh open, so the disk text replaces the draft.
 const discard = async (): Promise<void> => {
+  failure.value = undefined;
   disk.delete(path);
   unsaved.delete(path);
   await pull();
@@ -284,6 +287,7 @@ onBeforeUnmount(() => {
         <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">{{ isSaving ? "Saving…" : "Save" }}</Button>
       </template>
     </header>
+    <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />
     <div class="body">
       <div v-show="content && 'text' in content && !isPreviewing" ref="host" class="host" data-region="files-viewer" />
       <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="file" surface="files" />
@@ -319,6 +323,10 @@ onBeforeUnmount(() => {
 /* Stacked over the editor below, so a pill's tooltip is not painted under Monaco. */
 .bar {
   @apply relative z-1 flex flex-none items-center gap-2 border-b border-b-line bg-surface-raised px-3 py-2;
+}
+
+.failure {
+  @apply flex-none border-b border-b-line px-3 py-2;
 }
 
 .path {

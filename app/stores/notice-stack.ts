@@ -136,10 +136,13 @@ export const $noticeStack = defineStore(() => {
     built.value.filter((one) => notices.hidden.has(one.id) && !isViewed(one)),
   );
 
-  const needs = computed(() => cards.value.length + hiddenCards.value.length + signOffs.value.length);
-
   // A card that no one project owns, such as a login, needs you in every project.
-  const isHere = (project?: string): boolean => !project || project === front.project?.key;
+  const isIn = (key: string | undefined, project?: string): boolean => !project || project === key;
+  const isHere = (project?: string): boolean => isIn(front.project?.key, project);
+
+  const needsIn = (key: string): number =>
+    [...cards.value, ...hiddenCards.value].filter((one) => isIn(key, one.project)).length +
+    signOffs.value.filter((one) => isIn(key, one.task.project)).length;
 
   const here = computed(() => {
     const shown = cards.value.filter((one) => isHere(one.project));
@@ -517,7 +520,7 @@ export const $noticeStack = defineStore(() => {
     layout,
     left,
     measure,
-    needs,
+    needsIn,
     here,
     open,
     openLine,

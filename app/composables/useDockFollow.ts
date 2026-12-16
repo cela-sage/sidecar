@@ -7,6 +7,7 @@ import type { DockOffer } from "~/utils/dock-follow";
 
 export interface DockFollowing {
   accept: () => Promise<void>;
+  failure: Ref<string | undefined>;
   isAttaching: ComputedRef<boolean>;
   isOpening: Ref<boolean>;
   offer: MaybeComputed<DockOffer>;
@@ -19,8 +20,8 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
   const route = useRoute();
   const sc = useSidecar();
   const dock = $dock();
-  const chrome = useChrome();
   const isOpening = ref(false);
+  const failure = ref<string>();
   const attaching = ref<string>();
 
   const session = computed(() => sc.sessions.value.find((one) => one.key === route.params.key));
@@ -39,8 +40,9 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
 
   const attach = async (key: string): Promise<void> => {
     attaching.value = key;
+    failure.value = undefined;
     const tab = await dock.follow(key).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Claude could not attach this conversation", "destructive");
+      failure.value = failLine(error, "Claude could not attach this conversation.");
       return undefined;
     });
     if (attaching.value === key) attaching.value = undefined;
@@ -49,9 +51,12 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
 
   const wake = async (key: string): Promise<void> => {
     attaching.value = key;
+    failure.value = undefined;
     await dock
       .attach(key)
-      .catch((error: unknown) => chrome.toast(failReason(error) ?? "It did not wake", "destructive"))
+      .catch((error: unknown) => {
+        failure.value = failLine(error, "It did not wake.");
+      })
       .finally(() => (attaching.value = undefined));
   };
 
@@ -120,5 +125,5 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
     { immediate: true },
   );
 
-  return { accept, isAttaching: computed(() => !!attaching.value), isOpening, offer, openShell, session };
+  return { accept, failure, isAttaching: computed(() => !!attaching.value), isOpening, offer, openShell, session };
 };
