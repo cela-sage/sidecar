@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { OrgMoving } from "~/stores/org-order";
@@ -152,7 +153,9 @@ const drop = (event: DragEvent): void => {
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="task.show({ slug: domain.meta.slug })"
         >
-          <template #lead><OrgDomainEmoji :meta="domain.meta" /></template>
+          <template #lead>
+            <Icon class="domain-icon" :name="NameIcon.pick({ icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
+          </template>
         </OrgHead>
         <template v-if="isDomainOpen(domain)">
           <OrgRow
@@ -249,5 +252,9 @@ const drop = (event: DragEvent): void => {
 
 .carry[data-ghost="true"] {
   @apply border-dashed border-line-strong opacity-50;
+}
+
+.domain-icon {
+  @apply text-ink-secondary;
 }
 </style>

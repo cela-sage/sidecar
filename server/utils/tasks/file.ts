@@ -159,6 +159,11 @@ const reemoji = (file: TaskFile, emoji: string): TaskFile => {
   return { ...file, task: { ...file.task, emoji: emoji || undefined } };
 };
 
+const reicon = (file: TaskFile, icon: string): TaskFile => {
+  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { icon, updated: localDate(new Date()) }));
+  return { ...file, task: { ...file.task, icon: icon || undefined } };
+};
+
 const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
@@ -229,6 +234,7 @@ export const TaskFiles = {
   redescribe,
   redomain,
   reemoji,
+  reicon,
   rekind,
   repoint,
   reslug,
