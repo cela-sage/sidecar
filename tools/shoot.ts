@@ -5,12 +5,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { openTab } from "../lib/browser/tab.ts";
+import { Refusal } from "../lib/sidecar/refusal.ts";
 
 const USAGE =
   "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--scroll top|end] [--out shot.png], saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const LOAD_MS = 20_000;
 const SETTLE_MS = 2_500;
+const HOLD_MS = 1_000;
 
 const Args = z.object({
   url: z.url().refine((url) => LOOPBACK.has(new URL(url).hostname), "only a page served on this Mac"),
@@ -26,6 +28,10 @@ const Args = z.object({
     .default("shot.png"),
 });
 const Shot = z.object({ data: z.string() });
+const Evaluated = z.object({ result: z.object({ value: z.unknown().optional() }) });
+const End = z.object({ top: z.number(), height: z.number(), isAtEnd: z.boolean() });
+type End = z.infer<typeof End>;
+type Send = (method: string, params?: Record<string, unknown>) => Promise<unknown>;
 
 // Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the theme it would have stored.
 const bootOf = (theme: string): string => `
@@ -41,8 +47,27 @@ const SCROLL_END = `(() => {
   let node = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
   while (node && !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
   const scroller = node ?? document.scrollingElement;
-  scroller.scrollTop = scroller.scrollHeight;
+  if (scroller.scrollHeight <= scroller.clientHeight) return undefined;
+  const isAtEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  if (!isAtEnd) scroller.scrollTop = scroller.scrollHeight;
+  return { top: scroller.scrollTop, height: scroller.scrollHeight, isAtEnd };
 })()`;
+
+// A framed page takes its height after it loads and the reader can still move its pane, so the end must hold across two reads.
+const holdEnd = async (send: Send): Promise<void> => {
+  const deadline = Date.now() + LOAD_MS;
+  let last: End | undefined;
+  while (Date.now() < deadline) {
+    const { result } = Evaluated.parse(await send("Runtime.evaluate", { expression: SCROLL_END, returnByValue: true }));
+    const now = End.optional().parse(result.value);
+    if (now?.isAtEnd && last?.isAtEnd && now.top === last.top && now.height === last.height) return;
+    last = now;
+    await sleep(HOLD_MS);
+  }
+  throw new Refusal(
+    `--scroll end found no scroller under the middle of the window that held at its end within ${LOAD_MS / 1000} s, so no shot was saved`,
+  );
+};
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -59,8 +84,7 @@ const [width = 0, height = 0] = size.split("x").map(Number);
 // A scale emulated over CDP misses a sandboxed frame, which runs in its own process and lays out at half its box.
 const { cdp, sessionId, stop } = await openTab({ width, height, scale: 2 });
 try {
-  const send = (method: string, params: Record<string, unknown> = {}): Promise<unknown> =>
-    cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
+  const send: Send = (method, params = {}) => cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
   const loaded = new Promise<void>((done) => cdp.on("Page.loadEventFired", () => done()));
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
@@ -68,15 +92,16 @@ try {
   await send("Page.navigate", { url });
   await Promise.race([loaded, sleep(LOAD_MS)]);
   await sleep(SETTLE_MS);
-  if (scroll === "end") {
-    await send("Runtime.evaluate", { expression: SCROLL_END });
-    await sleep(SETTLE_MS);
-  }
+  if (scroll === "end") await holdEnd(send);
   const { data } = Shot.parse(await send("Page.captureScreenshot", { format: "png" }));
   const folder = join(tmpdir(), "shoot");
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, out), Buffer.from(data, "base64"));
   console.log(join(folder, out));
+} catch (error) {
+  if (!(error instanceof Refusal)) throw error;
+  console.error(`shoot: ${error.message}`);
+  process.exitCode = error.code;
 } finally {
   stop();
 }
