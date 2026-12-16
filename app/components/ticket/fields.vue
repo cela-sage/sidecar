@@ -77,7 +77,8 @@ const openParent = (): void => {
         @enter="firstTeam && set({ team: firstTeam.slug })"
       />
     </MenuBack>
-    <template v-for="group in teamGroups" :key="group.domain">
+    <template v-for="(group, at) in teamGroups" :key="group.domain">
+      <MenuSeparator v-if="at" />
       <MenuLabel>{{ group.domain }}</MenuLabel>
       <MenuItem
         v-for="one in group.teams"

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
+import { Button, Chip, Icon, MenuItem, MenuLabel, MenuList, MenuSeparator, TextField, Tooltip } from "@cela/design";
 import type { TeamGroup } from "~/utils/tasks";
 
 const { groups } = defineProps<{ groups: TeamGroup[] }>();
@@ -59,6 +59,7 @@ defineExpose({ open: (): void => popover.value?.open() });
               <MenuList label="Team">
                 <MenuItem :checked="!filingTeam" radio @click="((filingTeam = ''), done())">Any team</MenuItem>
                 <template v-for="group in groups" :key="group.domain">
+                  <MenuSeparator />
                   <MenuLabel>{{ group.domain }}</MenuLabel>
                   <MenuItem
                     v-for="one in group.teams"
