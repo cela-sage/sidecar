@@ -14,7 +14,6 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const conversationMenu = $conversationMenu();
-const chrome = useChrome();
 const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
@@ -78,10 +77,14 @@ const menuFor = (event: MouseEvent, row: OrgConversation): void =>
 const flow = $projectFlow();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
 
+// A rename that fails says so under the domain's row, until the next rename starts.
+const renameFailure = ref<{ slug: string; text: string }>();
+
 const renameDomain = async (slug: string, title: string): Promise<void> => {
   flow.renamingDomain = undefined;
+  renameFailure.value = undefined;
   await $fetch(`/api/domains/${encodeURIComponent(slug)}/title`, { body: { title }, method: "PUT" }).catch(
-    (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not renamed", "destructive"),
+    (error: unknown) => (renameFailure.value = { slug, text: failLine(error, "The domain was not renamed") }),
   );
   await task.readTasks();
 };
@@ -158,6 +161,7 @@ const drop = (event: DragEvent): void => {
             <Icon class="domain-icon" :name="NameIcon.pick({ emoji: domain.meta.task.emoji, icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
           </template>
         </OrgHead>
+        <OrgFailure v-if="renameFailure?.slug === domain.meta.slug" :depth="base" :text="renameFailure.text" />
         <template v-if="isDomainOpen(domain)">
           <OrgRow
             v-for="row in domain.leads"
