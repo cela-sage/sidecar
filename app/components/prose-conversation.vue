@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { type Agent, Tag } from "@cela/design";
-import { peekBelow } from "~/components/conversation/peek.vue";
 
 const { conversation } = defineProps<{ conversation: string }>();
 
@@ -14,36 +13,30 @@ const agent = computed((): Agent | undefined => {
   return row?.agent ? faceOf({ name: row.agent.name, role: row.role }) : undefined;
 });
 
+const isPeeking = ref(false);
+
 const open = (): void => {
+  isPeeking.value = false;
   if (sc.sessionKey.value === conversation) return;
   sc.sessionKey.value = conversation;
   void navigateTo(`/c/${conversation}`, { replace: true });
 };
 
-const { at, close, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () => conversation });
-
 const menuFor = (event: MouseEvent): void => {
   const row = place.value?.row;
-  close();
+  isPeeking.value = false;
   if (row) conversationMenu.openFor(event, { key: row.key, title: row.title });
 };
 </script>
 
 <template>
-  <Tag
-    v-if="place"
-    :agent="agent"
-    :aria-label="place.row.title"
-    kind="agent"
-    @click="open"
-    @contextmenu.prevent="menuFor"
-    @mouseenter="enter"
-    @mouseleave="leave"
-  >
-    {{ agent?.name ?? place.row.name }}
-    <OrgFloat :at="at" @hold="hold" @leave="leave">
+  <MentionPeek v-if="place" v-model:open="isPeeking" :lights="conversation">
+    <Tag :agent="agent" :aria-label="place.row.title" kind="agent" @click="open" @contextmenu.prevent="menuFor">
+      {{ agent?.name ?? place.row.name }}
+    </Tag>
+    <template #card>
       <ConversationPeek :conversation="conversation" />
-    </OrgFloat>
-  </Tag>
+    </template>
+  </MentionPeek>
   <span v-else><slot /></span>
 </template>
