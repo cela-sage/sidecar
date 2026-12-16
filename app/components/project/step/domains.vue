@@ -170,9 +170,9 @@ onMounted(() => {
           @keydown.enter="addDomain"
           @keydown.esc.stop="isAdding = false"
         />
-        <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
+        <Button v-else class="add" size="sm" variant="ghost" @click="isAdding = true">
           <Icon name="plus" :size="12" />Add a domain
-        </button>
+        </Button>
       </template>
     </div>
 
@@ -312,7 +312,7 @@ onMounted(() => {
 }
 
 .add {
-  @apply flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-transparent px-3.5 text-left ink-text-caption font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink;
+  @apply self-start;
 }
 
 .toast {

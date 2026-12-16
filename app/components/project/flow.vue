@@ -165,9 +165,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       </span>
       <span class="grow" />
       <Tooltip v-if="hasLeft" label="The Domain Leads then start without it">
-        <button class="quiet plain-button focusable" type="button" @click="leaveDraft">
-          Leave it as a draft
-        </button>
+        <Button size="sm" variant="ghost" @click="leaveDraft">Leave it as a draft</Button>
       </Tooltip>
       <Button v-if="stepAt > 0 && !isCreating" @click="goBack">Back</Button>
       <Button v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</Button>
@@ -256,7 +254,4 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
   @apply flex-1;
 }
 
-.quiet {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
-}
 </style>
