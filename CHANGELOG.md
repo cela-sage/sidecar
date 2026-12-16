@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.268.3
+
+### Fixed
+
+- **`tools/shoot.ts` shoots a framed page at its real width and length.** It starts headless Chrome at scale 2 with `--force-device-scale-factor` and emulates only the size, because a scale emulated over CDP never reaches a sandboxed frame, which runs in its own process, so the page laid out at half its frame on both axes and the shot showed it in the left half and cut after the first screen. The desktop app was never affected, since Electron runs at the screen's real scale.
+
 ## 0.268.2
 
 ### Fixed
