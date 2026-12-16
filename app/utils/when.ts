@@ -42,4 +42,12 @@ const age = (at?: Moment, now: Moment = Date.now()): string => {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 };
 
-export const When = { age, clock, day, isToday, stamp };
+// How long work has run, with no seconds past the first minute, so a running line does not tick.
+const elapsed = (ms: number): string => {
+  if (ms < MINUTE) return `${Math.floor(Math.max(ms, 0) / 1000)} s`;
+  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min`;
+  const minutes = Math.floor((ms % HOUR) / MINUTE);
+  return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;
+};
+
+export const When = { age, clock, day, elapsed, isToday, stamp };
