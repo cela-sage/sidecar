@@ -80,10 +80,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
   .line:hover {
     @apply bg-surface-raised;
   }
-
-  .more:hover {
-    @apply text-ink;
-  }
 }
 
 .doing {

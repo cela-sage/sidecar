@@ -81,10 +81,4 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 .more {
   @apply self-start;
 }
-
-@media (hover: hover) and (pointer: fine) {
-  .more:hover {
-    @apply text-ink;
-  }
-}
 </style>
