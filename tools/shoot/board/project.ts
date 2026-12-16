@@ -1,8 +1,9 @@
 import type { ShotState } from "../state.ts";
 import { At, Path, type StateOf } from "./at.ts";
 
-const flow = ({ id, state, steps = [] }: StateOf): ShotState => ({
+const flow = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   id,
+  widths,
   screen: "New project",
   state,
   path: Path.chat,
@@ -31,6 +32,12 @@ const rules = ({ id, state, steps = [] }: StateOf): ShotState => ({
 
 export const project: ShotState[] = [
   flow({ id: "new-project", state: "The New project flow, its first step" }),
+  flow({
+    id: "new-project-step-hover",
+    state: "A later step hovered, which waits on the folders, where the window is wide enough for the steps",
+    steps: [{ do: "hover", at: '[aria-label="Steps"] button', nth: 1 }],
+    widths: [1512],
+  }),
   flow({
     id: "new-project-choose-hover",
     state: "Choose folders hovered",
