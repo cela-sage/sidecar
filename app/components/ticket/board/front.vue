@@ -171,11 +171,11 @@ void task.loadProjects();
       >
         <h2 class="column-head">
           {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
+          <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+            <template #trigger><span class="anchor" /></template>
+            <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+          </Popover>
         </h2>
-        <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
-          <template #trigger><span class="anchor" /></template>
-          <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
-        </Popover>
         <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
         <div v-else class="cards scrollbar-none">
           <TicketBoardCard
@@ -221,11 +221,40 @@ void task.loadProjects();
 }
 
 .columns {
-  @apply flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden px-5 pt-3 pb-6;
+  @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-(--gap) overflow-x-auto overflow-y-hidden pt-3 pb-6;
+  --gap: --spacing(3);
+  container-type: inline-size;
 }
 
 .column {
-  @apply flex max-h-full min-h-0 min-w-55 flex-1 basis-0 flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  @apply flex max-h-full min-h-0 flex-none snap-start flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  --shown: 1;
+  width: calc((100cqw - (var(--shown) - 1) * var(--gap)) / var(--shown));
+}
+
+/* As many whole columns as fit at Ink's 264px card width, so a narrow window scrolls by whole columns. */
+@container (width >= 540px) {
+  .column {
+    --shown: 2;
+  }
+}
+
+@container (width >= 816px) {
+  .column {
+    --shown: 3;
+  }
+}
+
+@container (width >= 1092px) {
+  .column {
+    --shown: 4;
+  }
+}
+
+@container (width >= 1368px) {
+  .column {
+    --shown: 5;
+  }
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
@@ -254,10 +283,6 @@ void task.loadProjects();
 
 .cards {
   @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
-}
-
-.grow {
-  @apply flex-1;
 }
 
 .open {

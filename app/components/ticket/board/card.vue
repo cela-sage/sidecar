@@ -95,7 +95,7 @@ const agents = computed(() => (lead.value && !doing.value ? [lead.value] : []));
 
 <style scoped>
 .card {
-  @apply cursor-pointer;
+  @apply w-full cursor-pointer;
 }
 
 .card[draggable="true"] {
