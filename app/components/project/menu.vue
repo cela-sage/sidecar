@@ -46,14 +46,6 @@ const act = (close: () => void, run: (place: ProjectMenuTarget) => unknown): voi
   if (place) void run(place);
 };
 
-const addFolder = async ({ project }: ProjectMenuTarget): Promise<void> => {
-  const picked = await ShellPicks.folders();
-  if (!picked.length) return;
-  await flow
-    .saveProject({ ...project, folders: [...project.folders, ...picked] })
-    .catch((error: unknown) => chrome.toast(failReason(error) ?? "The folder was not added", "destructive"));
-};
-
 const openRules = ({ project, domain }: ProjectMenuTarget): void =>
   flow.openRules({ project: project.key, ...(domain ? { domain: domain.word } : {}) });
 
@@ -81,7 +73,9 @@ defineExpose({ openFor });
             <MenuItem @click="act(close, ({ project }) => flow.openEdit(project.key))">Edit project</MenuItem>
           </Tooltip>
           <ProjectPickGate>
-            <MenuItem :disabled="!canPick" @click="act(close, addFolder)">Add a folder</MenuItem>
+            <MenuItem :disabled="!canPick" @click="act(close, ({ project }) => flow.addFolders(project))">
+              Add a folder
+            </MenuItem>
           </ProjectPickGate>
           <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft">
             <MenuItem @click="act(close, ({ project }) => flow.openOnboard(project.key))">Onboard again</MenuItem>
