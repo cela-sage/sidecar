@@ -146,7 +146,7 @@ useShortcuts({
             type="search"
             @keydown.enter.prevent="firstShown(close)"
           />
-          <MenuList :autofocus="false" class="groups" label="Run configurations">
+          <MenuList :autofocus="false" label="Run configurations" :rows="9">
             <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
               <MenuLabel>{{ labelOf(group) }}</MenuLabel>
               <MenuItem
@@ -241,10 +241,6 @@ useShortcuts({
 
 .filter {
   @apply mx-1 my-1;
-}
-
-.groups {
-  @apply max-h-90 overflow-y-auto p-0;
 }
 
 /* The command takes the same share as the name beside it, so neither runs into the other. */
