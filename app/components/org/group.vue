@@ -34,6 +34,7 @@ const holdsInView = computed(
     Org.tasksOf(group).some(holdsTask),
 );
 
+// A project or domain head marks what is under it only while folded, since open, each row under it shows its own.
 const isOpen = computed(
   () => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value),
 );
@@ -112,7 +113,7 @@ const drop = (event: DragEvent): void => {
       :aim="projectAim"
       :is-open="isOpen"
       kind="project"
-      :mark="group.mark"
+      :mark="isOpen ? undefined : group.mark"
       :name="group.project.name"
       @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
       @dragend="order.letGo"
@@ -145,7 +146,7 @@ const drop = (event: DragEvent): void => {
           :is-front="isDomainFront(domain)"
           :is-open="isDomainOpen(domain)"
           kind="domain"
-          :mark="domain.mark"
+          :mark="isDomainOpen(domain) ? undefined : domain.mark"
           :name="domain.meta.title"
           @contextmenu.prevent="
             placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
