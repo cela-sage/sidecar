@@ -48,8 +48,8 @@ const TIP: Record<TaskState, string> = {
   archived: "Archived is your mark, and it means you checked it and closed it",
 };
 
-// Each project keeps its colour from the design, in the order the default lanes come in.
-const TINTS = ["blue", "violet", "cyan", "green", "slate"];
+// Ink's agent hues, the first four in the order the design gave the default lanes.
+const TINTS = ["sky", "violet", "teal", "lime", "amber", "iris", "pink"];
 const PATH: TaskState[] = ["unassigned", "backlog", "todo", "running"];
 const PRESSING: TaskState[] = [
   "review",

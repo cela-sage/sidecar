@@ -235,6 +235,7 @@ const build = async (): Promise<void> => {
   if (!host.value || diff) return;
   diff = api.editor.createDiffEditor(host.value, {
     automaticLayout: true,
+    bracketPairColorization: { enabled: false },
     diffWordWrap: isWrapped ? "on" : "off",
     fixedOverflowWidgets: true,
     fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
