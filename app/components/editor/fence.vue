@@ -19,7 +19,9 @@ const word = computed(() => language.value.split(/\s/, 1)[0] ?? "");
 const diffFile = computed(() => (word.value === "diff" ? /(?:^|\s)file=(\S+)/.exec(language.value)?.[1] : undefined));
 const isDrawn = computed(() => language.value === "mermaid" || !!visual.value || !!diffFile.value);
 const name = computed(() => InkRegistry.of(word.value)?.slash?.label ?? word.value);
-const isOpen = computed(() => !isDrawn.value || isShown.value || !text.value.trim());
+const isOpen = computed(
+  () => !isDrawn.value || isShown.value || !text.value.trim() || (language.value === "mermaid" && !diagram.value),
+);
 
 const draw = useDebounceFn(async (source: string) => {
   const got = await $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(
@@ -51,7 +53,7 @@ watch(
     />
     <pre v-show="isOpen" class="source" spellcheck="false"><NodeViewContent as="code" /></pre>
     <div v-if="diagram || visual || diffFile" class="drawn" contenteditable="false" data-drawing @click="edit">
-      <ProseDiagram v-if="diagram" :can-preview="false" :diagram="diagram" />
+      <ProseDiagram v-if="diagram" :diagram="diagram" :fit="false" />
       <ProseVisual v-else-if="visual" :kind="visual" :text="text" />
       <MarkdownCardDiff v-else-if="diffFile" :file="diffFile" :text="text" />
     </div>
@@ -65,7 +67,7 @@ watch(
 
 .drawn {
   --diagram-bg: var(--surface-raised);
-  @apply overflow-hidden rounded-xl border border-line bg-surface-raised px-3.5 py-2.5;
+  @apply overflow-x-auto rounded-xl border border-line bg-surface-raised px-3.5 py-2.5;
 }
 
 /* A drawing sits in one box with its bar, as InkDocBlocks draws it, and its source opens between the two. */
