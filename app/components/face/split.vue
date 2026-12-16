@@ -42,6 +42,21 @@ const place = computed<Place>(() => {
 
 watch(isFolded, () => (isOpen.value = false));
 
+const faceRoot = useFaceRoot();
+const focusFace = (): void => faceRoot()?.focus({ preventScroll: true });
+
+// A pick folds the list or swaps the face's view, and the control that held the focus goes with it, so the face takes the focus and its keys keep working.
+watch(
+  place,
+  (next) => {
+    if (next === "folded" && tool.value?.contains(document.activeElement)) void nextTick(focusFace);
+  },
+  { flush: "pre" },
+);
+onMounted(() => {
+  if (document.activeElement === document.body) focusFace();
+});
+
 // The open list drops from under its button in the face's head, so it never covers the button that closes it.
 watch(isOpen, (open) => {
   const from = button.value?.getBoundingClientRect();
