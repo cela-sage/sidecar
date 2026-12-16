@@ -41,10 +41,14 @@ interface Seating {
   seen: Record<string, string>;
 }
 
-// A channel row marks only what no row under it shows, and a channel you never opened has no line to be unread past.
-const ownOf = (slug: string, { heard, channels, seen }: Seating): Pick<OrgTask, "own" | "ownBy"> => {
+// A channel row marks only what no row under it shows: a raise, its ticket's state where that waits on you or someone else, then posts past your line, and a channel you never opened has no line to be unread past.
+const ownOf = (
+  { slug, status }: { slug: string; status?: Mark },
+  { heard, channels, seen }: Seating,
+): Pick<OrgTask, "own" | "ownBy"> => {
   const { latest, raiser } = channels[slug] ?? {};
   if (heard.raised.has(slug)) return { own: "raised", ...(raiser ? { ownBy: raiser } : {}) };
+  if (status === "needs" || status === "third") return { own: status };
   const since = seen[slug];
   return latest && since && latest.at > since ? { own: "unseen", ownBy: latest.by } : {};
 };
@@ -67,7 +71,13 @@ const teamOf = (meta: TaskMeta, seating: Seating): OrgTask => {
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
   const own = isRunning ? [] : [TASK_MARK[status], ...raised];
   const mark = worst([...own, ...online.map((one) => one.mark)]) ?? "queued";
-  return { meta, status, mark, leads, ...ownOf(meta.slug, seating) };
+  return {
+    meta,
+    status,
+    mark,
+    leads,
+    ...ownOf({ slug: meta.slug, status: isRunning ? undefined : TASK_MARK[status] }, seating),
+  };
 };
 
 const wordOf = ({ task }: TaskMeta): string => task.domain?.toLowerCase() ?? "";
