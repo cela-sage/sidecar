@@ -10,6 +10,18 @@ export const door: ShotState[] = [
     steps: [{ do: "click", at: At.chief }],
   },
   {
+    id: "door-plus-menu",
+    screen: "Door",
+    state: "Chief of Staff's panel, its composer's add control pressed",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.chief },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '.ink-composer button[aria-label="Attach a file"]' },
+      { do: "wait", ms: 600 },
+    ],
+  },
+  {
     id: "door-pick",
     screen: "Door",
     state: "Chief of Staff's panel, who to ask open",
