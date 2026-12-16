@@ -114,13 +114,13 @@ export const $commandForms = defineStore(() => {
     async (key) => {
       const back = Number(args || 1);
       if (!key || !Number.isInteger(back) || back < 1) {
-        chrome.toast("Copy the last answer with /copy, or an older one with /copy 2", "warning");
+        if (key) $prompt().fail(key, "Copy the last answer with /copy, or an older one with /copy 2.");
         return "failed";
       }
       const { turns } = await $fetch<ConversationSlice>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
       const answer = turns.filter((one) => one.role === "assistant" && one.kind === "answer").at(-back);
       if (!answer) {
-        chrome.toast("There is no answer to copy there", "warning");
+        $prompt().fail(key, "There is no answer to copy there.");
         return "shown";
       }
       await copyText(answer.text, "Copied the answer");
@@ -129,9 +129,10 @@ export const $commandForms = defineStore(() => {
 
   const setTheme =
     (args: string): Form =>
-    async () => {
+    async (key) => {
       if (args && !THEMES.has(args)) {
-        chrome.toast("Pick one with /theme dark or /theme light", "warning");
+        if (key) $prompt().fail(key, "Pick one with /theme dark or /theme light.");
+        else chrome.toast("Pick one with /theme dark or /theme light.", "warning");
         return "failed";
       }
       if (args === "dark" || args === "light") look.theme.value = args;
