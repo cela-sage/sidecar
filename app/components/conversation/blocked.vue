@@ -30,17 +30,9 @@ const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
   return session ? nameOf(session) : undefined;
 };
 
-// Auto mode writes its category in brackets and title case, and a row reads it as a sentence.
-const categoryOf = (reason: string): string =>
-  reason
-    .replace(/^\[(.*)\]$/, "$1")
-    .split(" ")
-    .map((word, at) => (at && /^[A-Z][a-z]+$/.test(word) ? word.toLowerCase() : word))
-    .join(" ");
-
 const whyOf = ({ reason, state }: BlockedRow): string => {
   if (state === "approved") return "Approved";
-  return state === "retrying" ? "Retrying" : `Auto mode: ${categoryOf(reason)}`;
+  return state === "retrying" ? "Retrying" : `Auto mode: ${Blocked.categoryOf(reason)}`;
 };
 
 const noteOf = (row: BlockedRow): string | undefined =>

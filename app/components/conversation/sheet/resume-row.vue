@@ -14,7 +14,7 @@ const sizeOf = (bytes: number): string => {
 };
 
 const sub = computed(() =>
-  [When.age(row.at), row.branch, sizeOf(row.size), showsFolder ? row.folder : undefined].filter(Boolean).join(" · "),
+  pastLine({ at: row.at, branch: row.branch, size: sizeOf(row.size), folder: showsFolder ? row.folder : undefined }),
 );
 const status = computed(() => (row.presence === "asleep" ? undefined : STATUS[row.presence]));
 const look = computed(() => (row.presence === "online" ? "good" : undefined));
