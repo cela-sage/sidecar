@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
+import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
@@ -94,43 +94,23 @@ useShortcuts({
 <template>
   <div class="run" role="group" data-region="run" :aria-label="`Run configurations of ${project.name}`">
     <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
-      <button
-        class="go act plain-button focusable"
-        :aria-label="goLabel"
-        :disabled="!config"
-        type="button"
-        @click="run()"
-      >
-        <Icon class="fill-current" name="play" :size="14" />
-      </button>
+      <IconButton :disabled="!config" icon="play" :label="goLabel" size="sm" @click="run()" />
     </Tooltip>
     <template v-else>
       <Tooltip :label="`Restart ${config?.name}`" kbd="⌘⇧R">
-        <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
-          <Icon name="rotateCcw" :size="12" />
-        </button>
+        <IconButton icon="rotateCcw" label="Restart" size="sm" @click="run()" />
       </Tooltip>
       <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
-        <button class="halt act plain-button focusable" aria-label="Stop" type="button" @click="stop">
-          <Icon class="fill-current" name="stop" :size="12" />
-        </button>
+        <IconButton class="halt" icon="stop" label="Stop" size="sm" @click="stop" />
       </Tooltip>
     </template>
     <Popover placement="bottom" width="w-88">
       <template #trigger="{ open }">
         <Tooltip :label="pickTip">
-          <button
-            class="pick plain-button focusable"
-            type="button"
-            aria-haspopup="menu"
-            :aria-expanded="open"
-            :data-open="open"
-            @click="opening(open)"
-          >
+          <Chip aria-haspopup="menu" :aria-expanded="open" caret class="pick" @click="opening(open)">
             <RunStatusMark dot :status="refused ? 'failed' : tab?.status" />
             <span class="name">{{ config?.name ?? "Run" }}</span>
-            <Icon class="chevron" name="chevronDown" :size="14" />
-          </button>
+          </Chip>
         </Tooltip>
       </template>
 
@@ -189,47 +169,16 @@ useShortcuts({
   @apply inline-flex h-7 flex-none items-stretch rounded-full bg-surface;
 }
 
-.pick {
-  @apply inline-flex max-w-56 min-w-0 items-center gap-1.5 rounded-r-full pr-2.5 pl-1 text-ink;
-}
-
-.pick[data-open="true"] {
-  @apply bg-surface-raised;
-}
-
 .name {
   @apply min-w-0 truncate ink-text-code;
 }
 
-.chevron {
-  @apply flex-none text-ink-secondary;
-}
-
-.act {
-  @apply inline-flex flex-none items-center justify-center;
-}
-
-.go {
-  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary disabled:opacity-50;
-}
-
-.restart {
-  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary;
-}
-
 .halt {
-  @apply w-6.5 text-danger;
+  @apply text-danger;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pick:hover,
-  .act:enabled:hover {
-    @apply bg-surface-raised;
-  }
-
-  .restart:hover {
-    @apply text-ink;
-  }
+.pick {
+  @apply max-w-56 min-w-0;
 }
 
 .menu {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge, Button, Icon, Tag, Tooltip } from "@cela/design";
+import { Badge, Button, Icon, ListRow, Tag, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
@@ -82,7 +82,7 @@ const pick = (): void => search.pick(row);
     <span class="note">{{ row.note }}</span>
   </div>
 
-  <button v-else-if="row.type === 'more'" class="more plain-button" type="button" @click="pick">{{ row.label }}</button>
+  <ListRow v-else-if="row.type === 'more'" class="more" @click="pick">{{ row.label }}</ListRow>
 
   <div
     v-else-if="row.type === 'agent' && agentParts"
@@ -216,11 +216,7 @@ const pick = (): void => search.pick(row);
 }
 
 .more {
-  @apply self-start bg-transparent px-2.5 pt-1.5 pb-0.5 pl-11 ink-text-caption font-medium text-ink-secondary;
-}
-
-.more:hover {
-  @apply text-ink;
+  @apply pl-11 ink-text-caption font-medium text-ink-secondary;
 }
 
 .row {
