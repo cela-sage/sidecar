@@ -20,6 +20,16 @@ export const faces: ShotState[] = [
   face({ screen: "Files", id: "files-list", state: "The Files list open", path: Path.files, steps: [] }),
   face({
     screen: "Files",
+    id: "files-editor",
+    state: "A TypeScript file open in the editor",
+    path: Path.editsFiles,
+    steps: [
+      { do: "click", at: '[data-region="files"] button', text: "secret.ts" },
+      { do: "wait", ms: 2_500 },
+    ],
+  }),
+  face({
+    screen: "Files",
     id: "files-produced",
     state: "The Files list on Produced",
     path: Path.files,
