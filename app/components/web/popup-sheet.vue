@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { ViewRect } from "~/types/frame";
 
@@ -33,9 +33,9 @@ useEventListener(window, "resize", measure);
         <Icon v-else class="favicon" name="globe" :size="16" />
         <span class="origin">{{ origin }}</span>
         <span class="from">from {{ opener }}</span>
-        <button type="button" class="close" aria-label="Close sign-in" @click="emit('close')">
-          <Icon name="x" :size="14" />
-        </button>
+        <Tooltip class="close" label="Close sign-in">
+          <IconButton icon="x" label="Close sign-in" size="sm" @click="emit('close')" />
+        </Tooltip>
       </header>
       <div ref="well" class="well" />
     </div>
@@ -72,11 +72,7 @@ useEventListener(window, "resize", measure);
 }
 
 .close {
-  @apply ml-auto grid size-6 shrink-0 place-items-center rounded-lg text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-.close:hover {
-  @apply bg-surface-raised text-ink;
+  @apply ml-auto;
 }
 
 /* Transparent on purpose: the OS child window carrying the real sign-in page is pinned over this well. */
