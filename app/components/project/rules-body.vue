@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
@@ -193,7 +193,7 @@ events.on("rule.changed", ({ data }) => {
         </Tooltip>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert"><p class="field-error" role="alert">{{ refusal }}</p></div>
+        <div v-if="refusal" class="band"><ErrorLine :text="refusal" /></div>
         <div v-else-if="isRepo" class="band" role="status">
           <span class="band-text">This file lives in the repo and the sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
