@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip } from "@cela/design";
+import { Button, Chip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -22,6 +22,7 @@ const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
 const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
+const isDoneOpen = ref(false);
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
@@ -43,6 +44,10 @@ const columns = computed((): BoardColumn[] => {
       tickets: (one.key === "running" ? [...one.tickets, ...blocked] : one.tickets).filter(shown),
     }));
 });
+
+const DONE_SHOWN = 3;
+const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
+  key === "finished" && !isDoneOpen.value ? tickets.slice(0, DONE_SHOWN) : tickets;
 
 useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
@@ -176,10 +181,9 @@ void task.loadProjects();
             <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
           </Popover>
         </h2>
-        <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
-        <div v-else class="cards scrollbar-none">
+        <div class="cards scrollbar-none">
           <TicketBoardCard
-            v-for="meta in column.tickets"
+            v-for="meta in cardsOf(column)"
             :key="meta.slug"
             :data-ghost="carried?.slug === meta.slug"
             draggable="true"
@@ -188,6 +192,15 @@ void task.loadProjects();
             @dragstart="lift($event, meta)"
             @open="nav.go({ kind: 'ticket', slug: meta.slug })"
           />
+          <Button
+            v-if="column.key === 'finished' && column.tickets.length > DONE_SHOWN"
+            class="more"
+            size="sm"
+            variant="ghost"
+            @click="isDoneOpen = !isDoneOpen"
+          >
+            {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
+          </Button>
         </div>
       </section>
     </div>
@@ -283,6 +296,10 @@ void task.loadProjects();
 
 .cards {
   @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
+}
+
+.more {
+  @apply flex-none self-start;
 }
 
 .open {
