@@ -1,57 +1,64 @@
 <script lang="ts" setup>
-import type { NamedRailItem } from "~/components/chrome/shell/rail.vue";
+import { Rail, type RailItem } from "@cela/design";
 
 const sc = useSidecar();
 const chrome = useChrome();
 const ticket = $ticket();
 const task = $task();
 const nav = $nav();
+const stage = $face();
 
 const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
 const yours = computed(() => ticket.tickets.filter(({ task: one }) => one.state === "review" && one.review !== "qa"));
 const isReview = computed(() => ticket.meta?.task.state === "review");
 
+const FACE_ITEMS: Record<Face, Omit<RailItem, "current" | "count">> = {
+  artifacts: { icon: "layers", id: "artifacts", label: "Artifacts" },
+  review: { icon: "fileDiff", id: "review", label: "Review" },
+  files: { icon: "folder", id: "files", label: "Files" },
+  history: { icon: "history", id: "history", label: "History" },
+};
+
 const GO: Record<string, () => void> = {
-  artifacts: () => chrome.view.toggle("artifacts"),
   assistant: () => (ticket.beside = undefined),
-  review: () => {
+  conversation: () => stage.reveal(),
+  queue: () => {
     const [first] = yours.value;
     if (first) nav.go({ kind: "ticket", slug: first.slug });
   },
 };
 
-const desk = computed((): NamedRailItem[] => [
+const desk = computed((): RailItem[] => [
   {
     icon: "message",
     id: "assistant",
     label: "Board assistant",
     pressed: !!ticket.slug && !isReview.value && !ticket.beside,
   },
-  { count: yours.value.length, icon: "clipboardCheck", id: "review", label: "Review", pressed: isReview.value },
+  { count: yours.value.length, icon: "clipboardCheck", id: "queue", label: "Review", pressed: isReview.value },
 ]);
 
-const artifacts = computed((): NamedRailItem[] => {
+const stageItems = computed((): RailItem[] => {
   const held = session.value;
   if (!held || task.slug) return [];
-  const count = Artifacts.listedBy({ catalogue: sc.catalogue.value, session: held }).length;
-  return [
-    {
-      count,
-      icon: "layers",
-      id: "artifacts",
-      label: "Artifacts",
-      pressed: chrome.view.current.value === "artifacts",
-    },
-  ];
+  const artifacts = Artifacts.listedBy({ catalogue: sc.catalogue.value, session: held }).length;
+  const faces = chrome.view.faces.value.map((face) => ({
+    ...FACE_ITEMS[face],
+    count: face === "artifacts" ? artifacts : undefined,
+    current: chrome.view.current.value === face,
+  }));
+  return [{ current: !stage.isFolded, icon: "message", id: "conversation", label: "Conversation" }, ...faces];
 });
 
-const items = computed(() => (ticket.project ? desk.value : artifacts.value));
+const items = computed(() => (ticket.project ? desk.value : stageItems.value));
 
-const select = (item: NamedRailItem): void => {
+const select = (item: RailItem): void => {
+  const face = chrome.view.faces.value.find((one) => one === item.id);
+  if (face) return chrome.view.toggle(face);
   if (item.id) GO[item.id]?.();
 };
 </script>
 
 <template>
-  <ChromeShellRail side="left" class="justify-self-center" :items="items" label="Beside" @select="select" />
+  <Rail class="justify-self-center" :items="items" label="Beside" side="right" @select="select" />
 </template>
