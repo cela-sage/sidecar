@@ -23,14 +23,14 @@ export const reader: ShotState[] = [
     screen: SCREEN,
     state: "A tab that is not open, hovered",
     path: Path.document,
-    steps: [{ do: "hover", at: At.tab, nth: 1 }],
+    steps: [{ do: "hover", at: `${At.tab}[aria-selected="false"]`, nth: 1 }],
   },
   {
     id: "reader-tab-cut-hover",
     screen: SCREEN,
-    state: "A tab whose title is cut, hovered, its whole title in a Tooltip",
+    state: "The open tab, its title cut, hovered, its whole title in a Tooltip",
     path: Path.document,
-    steps: [{ do: "hover", at: At.tab, nth: 0 }],
+    steps: [{ do: "hover", at: `${At.tab}[aria-selected="true"]` }],
   },
   {
     id: "reader-tab-switch",
