@@ -28,6 +28,7 @@ const LOAD_MS = 20_000;
 const QUIET_MS = 800;
 const QUIET_MAX_MS = 10_000;
 const QUIET_EVERY_MS = 200;
+const CLICK_QUIET_MAX_MS = 3_000;
 const STEP_MS = 400;
 const TOOLTIP_MS = 800;
 const SETTLE_MS_OF: Partial<Record<Step["do"], number>> = { focus: TOOLTIP_MS, hover: TOOLTIP_MS };
@@ -135,15 +136,19 @@ const actorOf = (send: Send) => {
 };
 
 // The tree keeps redrawing for seconds after load, and a pointer that arrives meanwhile hovers nothing, so steps wait for quiet.
-const settle = async (send: Send): Promise<void> => {
-  const until = Date.now() + QUIET_MAX_MS;
+const quiet = async (send: Send, { quietMs, maxMs }: { quietMs: number; maxMs: number }): Promise<void> => {
+  const until = Date.now() + maxMs;
   while (Date.now() < until) {
     const { result } = Quiet.parse(
       await send("Runtime.evaluate", { expression: "performance.now() - window.__shootChangedAt", returnByValue: true }),
     );
-    if (result.value >= QUIET_MS) break;
+    if (result.value >= quietMs) return;
     await sleep(QUIET_EVERY_MS);
   }
+};
+
+const settle = async (send: Send): Promise<void> => {
+  await quiet(send, { quietMs: QUIET_MS, maxMs: QUIET_MAX_MS });
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
 };
 
@@ -200,6 +205,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       for (const step of steps) {
         await act(step);
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
+        if (step.do === "click") await quiet(send, { quietMs: STEP_MS, maxMs: CLICK_QUIET_MAX_MS });
       }
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png" }));
       return { png: Buffer.from(data, "base64"), refused };
