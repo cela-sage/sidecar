@@ -71,7 +71,7 @@ const pickLevel = (level: string): void => {
         </MenuItem>
       </template>
     </template>
-    <MenuItem v-else @click="isOlder = true">
+    <MenuItem v-else opens @click="isOlder = true">
       Older models
       <template v-if="olderName" #end>
         <span class="value">{{ olderName }}</span>

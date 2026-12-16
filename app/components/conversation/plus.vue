@@ -95,7 +95,7 @@ const openRules = (tab: RulesTab): void => {
       <MenuList v-if="view === 'root'" :label="PLUS">
         <MenuItem @click="pickFile">Attach a file</MenuItem>
         <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" :opens="!presence.isOffline" @click="view = 'model'">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'model'">
             Model
             <template #end>
               <span class="value">{{ modelName }}</span>
@@ -103,7 +103,7 @@ const openRules = (tab: RulesTab): void => {
           </MenuItem>
         </Tooltip>
         <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" :opens="!presence.isOffline" @click="view = 'mode'">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'mode'">
             Mode
             <template #end>
               <span class="value">{{ modeName }}</span>
