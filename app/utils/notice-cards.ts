@@ -8,6 +8,7 @@ import type { Project } from "../../shared/types/task.ts";
 import { Notices } from "../../shared/utils/notices.ts";
 import { Faults } from "../../shared/utils/faults.ts";
 import type { AskedQuestion } from "../stores/questions.ts";
+import { Blocked } from "./blocked.ts";
 import { ChannelCast, type Speaker } from "./channel-cast.ts";
 
 interface Base {
@@ -225,7 +226,7 @@ const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
   if (row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
   const speaker = speakerOf({ sessions: context.sessions, key: row.key });
   const session = context.sessions.find((one) => one.key === row.key);
-  const line = BLOCK_LINES[row.state] ?? `Auto mode: ${row.reason}. Approving adds no rule.`;
+  const line = BLOCK_LINES[row.state] ?? `Auto mode: ${Blocked.categoryOf(row.reason)}. Approving adds no rule.`;
   return [
     {
       id: `blocked:${row.id}:${row.at}`,
