@@ -173,6 +173,6 @@ const uninstall = (): void => {
 }
 
 .add-items {
-  @apply min-w-0 flex-1 ink-text-caption font-mono text-ink;
+  @apply min-w-0 flex-1 ink-text-meta text-ink;
 }
 </style>

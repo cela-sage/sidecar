@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, Checkbox } from "@cela/design";
 import { Tester } from "~~/shared/types/task";
 
 const { needsPr = false } = defineProps<{ needsPr?: boolean }>();
@@ -30,12 +30,12 @@ const move = (): void =>
   <form class="testers" @submit.prevent="move">
     <span class="ink-text-body font-medium">Who tests it?</span>
     <label v-for="one in Tester" :key="one" class="tester" :data-off="isOff(one)">
-      <input
-        class="box"
-        type="checkbox"
+      <Checkbox
         :checked="picked.includes(one) && !isOff(one)"
+        class="box"
         :disabled="isOff(one)"
-        @change="toggle(one)"
+        :label="TESTER_SAYS[one].name"
+        @update:checked="toggle(one)"
       />
       <span class="says">
         <span class="ink-text-body font-medium">{{ TESTER_SAYS[one].name }}</span>
@@ -63,7 +63,7 @@ const move = (): void =>
 }
 
 .box {
-  @apply mt-0.5 size-4 flex-none accent-ink;
+  @apply mt-0.5;
 }
 
 .says {

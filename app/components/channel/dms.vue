@@ -120,7 +120,7 @@ watch(
 }
 
 .pair-names {
-  @apply ink-text-caption font-medium;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .pair-last {

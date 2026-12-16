@@ -105,7 +105,7 @@ const fold = (): void => {
 }
 
 .owner {
-  @apply flex-none ink-text-caption font-medium text-ink;
+  @apply flex-none ink-text-caption-strong text-ink;
 }
 
 .item[data-status="completed"] .owner {

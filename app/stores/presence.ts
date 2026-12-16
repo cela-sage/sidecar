@@ -33,7 +33,7 @@ export const $presence = defineStore(() => {
     const url = `/api/sessions/${encodeURIComponent(key)}/${verb}`;
     const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
       chrome.toast(
-        `Could not ${SAID[verb].failed} ${called(key)}. ${failReason(error) ?? "The sidecar refused it."}`,
+        failSentence(`Could not ${SAID[verb].failed} ${called(key)}`, failReason(error) ?? "The sidecar refused it."),
         "destructive",
       );
       return undefined;
@@ -60,7 +60,10 @@ export const $presence = defineStore(() => {
   const stopAll = async (): Promise<void> => {
     chrome.toast("Stopping every agent…");
     const done = await $fetch<StoppedAll>(STOP_ALL, { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(`Could not stop the agents. ${failReason(error) ?? "The sidecar refused it."}`, "destructive");
+      chrome.toast(
+        failSentence("Could not stop the agents", failReason(error) ?? "The sidecar refused it."),
+        "destructive",
+      );
       return undefined;
     });
     if (!done) return;

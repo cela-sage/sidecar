@@ -74,7 +74,7 @@ const holdEnd = async (send: Send): Promise<void> => {
 };
 
 // Focus presses a key first, because Chrome rings a scripted focus only after the keyboard was used.
-export const actorOf = (send: Send) => {
+export const actorOf = (send: Send, chooser: () => Promise<number> = () => new Promise(() => undefined)) => {
   const find = async (target: StepTarget, then?: string): Promise<{ x: number; y: number }> => {
     const until = Date.now() + FIND_MS;
     while (Date.now() < until) {
@@ -105,14 +105,23 @@ export const actorOf = (send: Send) => {
     await send("Input.dispatchKeyEvent", { ...key, type: "keyUp" });
   };
 
+  const click = async (step: StepOf["click"]): Promise<void> => {
+    const point = await find(step);
+    const button = step.button ?? "left";
+    const buttons = button === "left" ? 1 : 2;
+    await move(point);
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button, buttons, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, buttons: 0, clickCount: 1 });
+  };
+
   const ACT: { [K in keyof StepOf]: (step: StepOf[K]) => Promise<unknown> } = {
-    click: async (step) => {
-      const point = await find(step);
-      const button = step.button ?? "left";
-      const buttons = button === "left" ? 1 : 2;
-      await move(point);
-      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button, buttons, clickCount: 1 });
-      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, buttons: 0, clickCount: 1 });
+    click,
+    choose: async (step) => {
+      const opened = chooser();
+      await click({ ...step, do: "click" });
+      const backendNodeId = await Promise.race([opened, sleep(FIND_MS, 0)]);
+      if (!backendNodeId) throw new Error(`nothing at ${step.at} opened a file chooser`);
+      await send("DOM.setFileInputFiles", { files: step.files, backendNodeId });
     },
     focus: async (step) => {
       await press("Shift");
@@ -134,9 +143,10 @@ export const actorOf = (send: Send) => {
       );
     },
     press: (step) => press(step.key),
-    scroll: async ({ at, nth, text, to }) => {
+    scroll: async ({ at, axis = "y", nth, text, to }) => {
       if (!at) return to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: scrollTopOf(to) });
-      return find({ at, nth, text }, `el.scrollTop = ${to === "end" ? "el.scrollHeight" : String(to)};`);
+      const [side, length] = axis === "x" ? ["scrollLeft", "scrollWidth"] : ["scrollTop", "scrollHeight"];
+      return find({ at, nth, text }, `el.${side} = ${to === "end" ? `el.${length}` : String(to)};`);
     },
     type: (step) => send("Input.insertText", { text: step.text }),
     wait: (step) => sleep(step.ms),

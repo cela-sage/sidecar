@@ -15,6 +15,7 @@ export interface ShotState {
   path: string;
   steps?: Step[];
   storage?: Record<string, string>;
+  moving?: string;
   widths?: number[];
 }
 
@@ -35,6 +36,8 @@ export const Seed = {
 // The second seed adds Madong's Chief of Staff, an older one offline, and Nana's planning lead, whom the Chief's reply mentions.
 export const SeedTwo = {
   chief: "5eed0005",
+  // A reply about invoices that holds a code block and a table wider than the column, and a task list.
+  invoices: "5eed0006",
   peekTitle: "Planning the anniversary weekend",
 } as const;
 

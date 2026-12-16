@@ -72,7 +72,7 @@ const emit = defineEmits<{ fold: [] }>();
 }
 
 .head {
-  @apply min-w-0 flex-1 truncate ink-text-small font-medium;
+  @apply min-w-0 flex-1 truncate ink-text-small-strong;
 }
 
 .head[data-quiet="true"] {

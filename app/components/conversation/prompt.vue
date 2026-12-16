@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Popover, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, Popover, Tooltip } from "@cela/design";
 import { useContextFill } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -170,12 +170,17 @@ watch(
         </button>
       </Tooltip>
     </div>
+    <ErrorLine v-if="prompt.failure" class="failure" :text="prompt.failure" />
     <ConversationConfig />
     <ConversationSheet />
   </div>
 </template>
 
 <style scoped>
+.failure {
+  @apply mt-3;
+}
+
 .dock {
   @apply mx-auto box-border w-full max-w-180 flex-none px-6;
   padding-bottom: max(--spacing(4.5), calc(var(--dock-h, 0px) + var(--gutter)));

@@ -23,7 +23,7 @@ const picture = computed(() => (element.picture ? UploadedFiles.srcOf(element.pi
 
 <style scoped>
 .picked {
-  @apply inline-flex h-5.5 max-w-100 min-w-0 items-center rounded-full border border-line bg-surface px-2 ink-text-caption leading-none font-medium text-ink;
+  @apply inline-flex h-5.5 max-w-100 min-w-0 items-center rounded-full border border-line bg-surface px-2 ink-text-caption-strong text-ink;
 }
 
 .picked[data-card="true"] {

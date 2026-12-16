@@ -229,6 +229,8 @@ export const $prompt = defineStore(() => {
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
   const front = (): Draft | undefined => (sc.sessionKey.value ? draftOf(sc.sessionKey.value) : undefined);
   const held = computed(() => (sc.sessionKey.value ? drafts.value[sc.sessionKey.value] : undefined));
+  const failures = ref<Record<string, string>>({});
+  const failure = computed(() => (sc.sessionKey.value ? failures.value[sc.sessionKey.value] : undefined));
   const commandsOf = (key?: string): SessionCommand[] => listed.value[key ?? ""]?.list ?? [];
   const commands = computed(() => commandsOf(sc.sessionKey.value));
 
@@ -350,11 +352,13 @@ export const $prompt = defineStore(() => {
     draft.files = draft.files.filter((one) => one.path !== id);
   };
 
+  // A send that failed says so under the composer, where its words come back, and the line goes once the next send is under way.
   const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
+    failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
     const reply = await post({ key, path, body });
     wakingKey.value = undefined;
-    if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
+    if (!reply.delivered) failures.value = { ...failures.value, [key]: FAILED[reply.reason] };
     return reply.delivered;
   };
 
@@ -570,6 +574,7 @@ export const $prompt = defineStore(() => {
     blocks,
     chosen,
     edit,
+    failure,
     picks,
     commands,
     holding,

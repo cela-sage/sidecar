@@ -78,7 +78,7 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .count {

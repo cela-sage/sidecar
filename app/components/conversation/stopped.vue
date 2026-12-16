@@ -95,7 +95,7 @@ const press = (): void => {
 }
 
 .words {
-  @apply m-0 min-w-0 flex-1 ink-text-caption font-medium wrap-anywhere;
+  @apply m-0 min-w-0 flex-1 ink-text-caption-strong wrap-anywhere;
 }
 
 .continue {

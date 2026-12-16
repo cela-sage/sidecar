@@ -55,11 +55,11 @@ const meta = computed(() =>
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .line {
-  @apply min-w-0 flex-1 ink-text-caption leading-snug font-medium text-ink;
+  @apply min-w-0 flex-1 ink-text-caption-strong text-ink;
 }
 
 .meta {

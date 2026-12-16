@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
 }
 
 .title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .scope {
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
 }
 
 .tester-title {
-  @apply ink-text-caption font-medium text-ink-secondary;
+  @apply ink-text-caption-strong text-ink-secondary;
 }
 
 .field {
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
 
 .answer-rule,
 .rule-text {
-  @apply font-mono ink-text-caption;
+  @apply ink-text-meta;
 }
 
 .empty {
@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
 }
 
 .undo {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
 }
 
 .undo:hover {

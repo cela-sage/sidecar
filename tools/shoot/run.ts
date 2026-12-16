@@ -113,6 +113,7 @@ const shoot = async ({ area, state }: { area: Area; state: ShotState }): Promise
           steps: state.steps,
           storage: storageOf(state),
           fullScreen: state.fullScreen,
+          moving: state.moving,
         })
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
       const seconds = ((Date.now() - started) / 1000).toFixed(1);

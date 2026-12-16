@@ -79,7 +79,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .head {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .meta {
@@ -107,11 +107,11 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .subject {
-  @apply ink-text-caption leading-normal font-medium text-ink-secondary;
+  @apply ink-text-caption-strong text-ink-secondary;
 }
 
 .item[data-status="in_progress"] .subject {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .item[data-status="completed"] .subject {
@@ -119,7 +119,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .more {
-  @apply mt-0.5 ml-4 self-start border-0 bg-transparent p-0 ink-text-meta leading-4 text-ink-secondary;
+  @apply mt-0.5 ml-4 self-start border-0 bg-transparent p-0 ink-text-meta text-ink-secondary;
 }
 
 .unfold-enter-active,

@@ -11,7 +11,13 @@ const sheetRow = (text: string): Step[] => [
 
 export const reader: ShotState[] = [
   { id: "reader-document", screen: SCREEN, state: "A document open in the reader", path: Path.document },
-  { id: "reader-page", screen: SCREEN, state: "An HTML page open in the reader", path: Path.page },
+  {
+    id: "reader-page",
+    screen: SCREEN,
+    state: "An HTML page open in the reader, its whole framed page out of the compare since its agents' eyes move",
+    path: Path.page,
+    moving: At.frame,
+  },
   {
     id: "reader-edited",
     screen: SCREEN,

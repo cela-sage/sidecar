@@ -188,7 +188,7 @@ const track = (): void => {
 }
 
 .count {
-  @apply flex-none pr-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary tabular-nums;
+  @apply flex-none pr-1 ink-text-caption-strong whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .rule {
@@ -204,11 +204,11 @@ const track = (): void => {
 }
 
 .title {
-  @apply min-w-0 flex-initial truncate ink-text-small font-medium;
+  @apply min-w-0 flex-initial truncate ink-text-small-strong;
 }
 
 .host {
-  @apply ml-auto min-w-0 flex-initial truncate ink-text-caption font-mono font-medium text-ink-secondary;
+  @apply ml-auto min-w-0 flex-initial truncate ink-text-meta-strong text-ink-secondary;
 }
 
 /* The icon sits where it does unedited, so the typed address starts where the title did. */
@@ -222,7 +222,7 @@ const track = (): void => {
 
 .field,
 .mirror {
-  @apply ink-text-small font-mono font-medium;
+  @apply ink-text-small-strong font-mono;
 }
 
 /* Its text is drawn by the mirror above it, so only the caret and the selection show from here. */

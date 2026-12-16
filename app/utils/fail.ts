@@ -9,4 +9,8 @@ export const failReason = (error: unknown): string | undefined => {
   );
 };
 
+// A refusal is written lower case for the CLI, so after a head of its own it starts the second sentence on a capital.
+export const failSentence = (head: string, reason: string): string =>
+  `${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+
 export const isNotFound = (error: unknown): boolean => isRecord(error) && (error.statusCode ?? error.status) === 404;

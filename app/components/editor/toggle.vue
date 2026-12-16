@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
 import { NodeViewContent, NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 
 const props = defineProps(nodeViewProps);
@@ -39,16 +39,18 @@ onBeforeUnmount(() => props.editor.off("selectionUpdate", follow));
 <template>
   <NodeViewWrapper class="toggle" :data-open="isOpen">
     <div class="row" contenteditable="false">
-      <button
-        :aria-expanded="isOpen"
-        :aria-label="isOpen ? 'Fold' : 'Unfold'"
-        class="chevron"
-        type="button"
-        @click="isOpen = !isOpen"
-        @mousedown.prevent.stop
-      >
-        <Icon name="chevronRight" :size="14" />
-      </button>
+      <Tooltip :label="isOpen ? 'Fold' : 'Unfold'">
+        <button
+          :aria-expanded="isOpen"
+          :aria-label="isOpen ? 'Fold' : 'Unfold'"
+          class="chevron"
+          type="button"
+          @click="isOpen = !isOpen"
+          @mousedown.prevent.stop
+        >
+          <Icon name="chevronRight" :size="14" />
+        </button>
+      </Tooltip>
       <input class="title" placeholder="Toggle" :value="title" @input="name" @keydown.enter.prevent="enter" />
     </div>
     <NodeViewContent v-show="isOpen" class="body" />
@@ -64,8 +66,9 @@ onBeforeUnmount(() => props.editor.off("selectionUpdate", follow));
   @apply flex items-center gap-3;
 }
 
+/* Kept as the document's furniture, on Ink's fill, radius and focus ring. */
 .chevron {
-  @apply grid size-3.5 flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink-tertiary transition-transform duration-quick ease-out;
+  @apply grid size-3.5 flex-none cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0 text-ink-tertiary transition-[transform,background-color] duration-quick ease-out hover:bg-surface-raised hover:text-ink;
 }
 
 .toggle[data-open="true"] .chevron {

@@ -101,7 +101,7 @@ const attach = (): void => {
 }
 
 .title {
-  @apply ink-text-caption font-medium;
+  @apply ink-text-caption-strong;
 }
 
 .about {
@@ -109,6 +109,6 @@ const attach = (): void => {
 }
 
 .count {
-  @apply flex-none ink-text-caption font-mono text-ink-secondary;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 </style>

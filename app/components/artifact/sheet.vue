@@ -154,7 +154,7 @@ const ACTIONS: Record<string, () => void> = {
 }
 
 .name {
-  @apply min-w-0 truncate px-2.5 ink-text-small font-medium;
+  @apply min-w-0 truncate px-2.5 ink-text-small-strong;
 }
 
 .address {
