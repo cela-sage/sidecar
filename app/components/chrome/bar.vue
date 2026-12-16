@@ -11,6 +11,13 @@ const door = $door();
 const stack = $noticeStack();
 const task = $task();
 const titlebar = useTemplateRef<{ $el: HTMLElement }>("titlebar");
+// The tree's own order of keys, so the project's icon takes the same hue here as in the tree.
+const tint = computed(() =>
+  Tasks.tintOf(
+    bar.project?.key,
+    task.projects.map((one) => one.key),
+  ),
+);
 
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
@@ -65,6 +72,15 @@ void task.loadProjects();
     @chief="door.isOpen = !door.isOpen"
     @search="search.open()"
   >
+    <template v-if="bar.project" #face>
+      <ProjectFace
+        :icon="bar.project.icon"
+        :image="bar.project.image"
+        :name="bar.project.name"
+        :project="bar.project.key"
+        :tint="tint"
+      />
+    </template>
     <template #projects="{ close }">
       <ChromeShellProject @close="close" />
     </template>
