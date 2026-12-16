@@ -241,6 +241,10 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply rounded-sm bg-surface-raised box-decoration-clone px-1 font-mono;
 }
 
+.page :deep(.tiptap .path-part) {
+  @apply whitespace-nowrap;
+}
+
 .page :deep(.tiptap img:not([data-drawing] *)) {
   @apply max-w-full rounded-xl;
 }
