@@ -55,7 +55,7 @@ const OPTIONS = {
     isShown.value = true;
   },
   onUpdate: (): void => turnMenu.value?.place(),
-  placement: "bottom-start" as const,
+  placement: "top-start" as const,
   shift: { padding: 8 },
 };
 
