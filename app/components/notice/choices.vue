@@ -98,16 +98,18 @@ const send = (): void => {
       </button>
       <label v-if="hint" class="ink-question__option other" :data-typing="!!typed || !!files.length">
         <kbd class="ink-question__letter">{{ LETTERS.charAt(choices.length) }}</kbd>
-        <NoticeChips v-if="files.length" :files="files" @remove="remove" />
-        <input
-          v-model="words"
-          class="other-input"
-          :aria-label="`${hint}: ${label}`"
-          :disabled="isOff"
-          :placeholder="hint"
-          @keydown.enter.prevent="send"
-          @paste="paste"
-        />
+        <span class="other-body">
+          <NoticeChips v-if="files.length" :files="files" @remove="remove" />
+          <input
+            v-model="words"
+            class="other-input"
+            :aria-label="`${hint}: ${label}`"
+            :disabled="isOff"
+            :placeholder="hint"
+            @keydown.enter.prevent="send"
+            @paste="paste"
+          />
+        </span>
         <Button
           v-if="typed || isMulti || files.length"
           :disabled="isOff || isPending || (!typed && !chosen.length && !files.length)"
@@ -168,7 +170,11 @@ const send = (): void => {
   @apply items-center;
 }
 
+.other-body {
+  @apply flex min-w-0 flex-1 flex-col gap-1.5;
+}
+
 .other-input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
+  @apply w-full min-w-0 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>
