@@ -75,6 +75,20 @@ export const faces: ShotState[] = [
   }),
   face({
     screen: "Review",
+    id: "review-git-log",
+    state: "The Git tab's Log, its groups folding under their heads",
+    path: Path.review,
+    steps: [
+      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
+      { do: "wait", ms: 1_500 },
+      ...list("git"),
+      { do: "click", at: ".ink-chip", text: "Log" },
+      { do: "wait", ms: 1_500 },
+      { do: "hover", at: '[data-region="review-git-head"]' },
+    ],
+  }),
+  face({
+    screen: "Review",
     id: "review-branches",
     state: "The branches popover",
     path: Path.review,

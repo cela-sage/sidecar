@@ -2,13 +2,20 @@ import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
 import type { Theme, Viewport } from "./state.ts";
 import { Masks, type MaskBox } from "./masks.ts";
-import { keyStrokeOf, type Step, type StepOf, type StepTarget } from "./step.ts";
+import { actorOf, type Send } from "./actor.ts";
+import type { Step } from "./step.ts";
+
+/** A write a shot lets through, by method and path, which only the write set names. */
+export interface Let {
+  method: string;
+  path: RegExp;
+}
 
 export interface Shot extends Viewport {
   fullScreen?: boolean;
+  lets?: Let[];
   url: string;
   theme: Theme;
   steps?: Step[];
@@ -18,6 +25,7 @@ export interface Shot extends Viewport {
 export interface Taken {
   png: Buffer;
   refused: string[];
+  wrote: string[];
   masks: MaskBox[];
 }
 
@@ -25,8 +33,6 @@ export interface Shooter {
   shoot: (shot: Shot) => Promise<Taken>;
   stop: () => void;
 }
-
-type Send = (method: string, params?: Record<string, unknown>) => Promise<unknown>;
 
 const LOAD_MS = 20_000;
 const QUIET_MS = 800;
@@ -36,8 +42,6 @@ const CLICK_QUIET_MAX_MS = 3_000;
 const STEP_MS = 400;
 const TOOLTIP_MS = 800;
 const SETTLE_MS_OF: Partial<Record<Step["do"], number>> = { focus: TOOLTIP_MS, hover: TOOLTIP_MS };
-const FIND_MS = 3_000;
-const FIND_EVERY_MS = 100;
 
 const Context = z.object({ browserContextId: z.string() });
 const Created = z.object({ targetId: z.string() });
@@ -48,9 +52,6 @@ type Paused = z.infer<typeof Paused>;
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const READ_POSTS = new Set(["/api/diagram", "/api/search"]);
 const Quiet = z.object({ result: z.object({ value: z.number() }) });
-const Found = z.object({
-  result: z.object({ value: z.object({ x: z.number(), y: z.number() }).optional() }),
-});
 
 // Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the storage it would have kept.
 const bootOf = ({ fullScreen, theme, storage }: Pick<Shot, "fullScreen" | "theme" | "storage">): string => `
@@ -64,123 +65,6 @@ window.__shootChangedAt = 0;
 new MutationObserver(() => (window.__shootChangedAt = performance.now())).observe(document, {
   attributes: true, characterData: true, childList: true, subtree: true,
 });`;
-
-// Text matches whole first, then as a start, because a menu row's text runs on into its key hint.
-// The aim is the middle of the first line box, so a link that wraps is hovered on its words and not between its lines.
-const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() => {
-  const words = (el) => (el.textContent ?? "").replace(/\\s+/g, " ").trim();
-  const shown = [...document.querySelectorAll(${JSON.stringify(at)})].filter((el) => {
-    const box = el.getBoundingClientRect();
-    return box.width > 0 && box.height > 0;
-  });
-  const text = ${JSON.stringify(text ?? "")};
-  const whole = text ? shown.filter((el) => words(el) === text) : shown;
-  const picked = whole.length || !text ? whole : shown.filter((el) => words(el).startsWith(text));
-  const el = picked[${nth}];
-  if (!el) return undefined;
-  el.scrollIntoView({ block: "nearest", inline: "nearest" });
-  ${then}
-  const box = el.getClientRects()[0] ?? el.getBoundingClientRect();
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-})()`;
-
-const HOLD_MS = 1_000;
-const End = z.object({ top: z.number(), height: z.number(), isAtEnd: z.boolean() });
-type End = z.infer<typeof End>;
-const Evaluated = z.object({ result: z.object({ value: z.unknown().optional() }) });
-
-// The scroller under the middle of the window is the one a person would wheel, the reader's pane around a framed page.
-const SCROLLER = `let node = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-  while (node && !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
-  const scroller = node ?? document.scrollingElement;`;
-
-const SCROLL_END = `(() => {
-  ${SCROLLER}
-  if (scroller.scrollHeight <= scroller.clientHeight) return undefined;
-  const isAtEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
-  if (!isAtEnd) scroller.scrollTop = scroller.scrollHeight;
-  return { top: scroller.scrollTop, height: scroller.scrollHeight, isAtEnd };
-})()`;
-
-const scrollTopOf = (top: number): string => `(() => {
-  ${SCROLLER}
-  scroller.scrollTop = ${top};
-})()`;
-
-// A framed page takes its height after it loads and the reader can still move its pane, so the end must hold across two reads.
-const holdEnd = async (send: Send): Promise<void> => {
-  const deadline = Date.now() + LOAD_MS;
-  let last: End | undefined;
-  while (Date.now() < deadline) {
-    const { result } = Evaluated.parse(await send("Runtime.evaluate", { expression: SCROLL_END, returnByValue: true }));
-    const now = End.optional().parse(result.value);
-    if (now?.isAtEnd && last?.isAtEnd && now.top === last.top && now.height === last.height) return;
-    last = now;
-    await sleep(HOLD_MS);
-  }
-  throw new Refusal(
-    `the scroller under the middle of the window did not hold at its end within ${LOAD_MS / 1000} s, so no shot was saved`,
-  );
-};
-
-// Focus presses a key first, because Chrome rings a scripted focus only after the keyboard was used.
-const actorOf = (send: Send) => {
-  const find = async (target: StepTarget, then?: string): Promise<{ x: number; y: number }> => {
-    const until = Date.now() + FIND_MS;
-    while (Date.now() < until) {
-      const reply = Found.parse(
-        await send("Runtime.evaluate", { expression: locate(target, then), returnByValue: true }),
-      );
-      if (reply.result.value) return reply.result.value;
-      await sleep(FIND_EVERY_MS);
-    }
-    const named = target.text ? `${target.at} with the text "${target.text}"` : target.at;
-    throw new Error(`nothing on the page matches ${named}${target.nth ? ` at ${target.nth}` : ""}`);
-  };
-
-  const move = (point: { x: number; y: number }): Promise<unknown> =>
-    send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-
-  const press = async (chord: string): Promise<void> => {
-    const stroke = keyStrokeOf(chord);
-    const key = {
-      code: stroke.code,
-      key: stroke.key,
-      modifiers: stroke.modifiers,
-      nativeVirtualKeyCode: stroke.keyCode,
-      windowsVirtualKeyCode: stroke.keyCode,
-    };
-    const typed = stroke.text ? { text: stroke.text, unmodifiedText: stroke.text } : {};
-    await send("Input.dispatchKeyEvent", { ...key, ...typed, type: stroke.text ? "keyDown" : "rawKeyDown" });
-    await send("Input.dispatchKeyEvent", { ...key, type: "keyUp" });
-  };
-
-  const ACT: { [K in keyof StepOf]: (step: StepOf[K]) => Promise<unknown> } = {
-    click: async (step) => {
-      const point = await find(step);
-      const button = step.button ?? "left";
-      const buttons = button === "left" ? 1 : 2;
-      await move(point);
-      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button, buttons, clickCount: 1 });
-      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, buttons: 0, clickCount: 1 });
-    },
-    focus: async (step) => {
-      await press("Shift");
-      await find(step, "el.focus();");
-    },
-    hover: async (step) => move(await find(step)),
-    press: (step) => press(step.key),
-    scroll: async ({ at, nth, text, to }) => {
-      if (!at) return to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: scrollTopOf(to) });
-      return find({ at, nth, text }, `el.scrollTop = ${to === "end" ? "el.scrollHeight" : String(to)};`);
-    },
-    type: (step) => send("Input.insertText", { text: step.text }),
-    wait: (step) => sleep(step.ms),
-  };
-
-  const actOf = <K extends keyof StepOf>(kind: K, step: StepOf[K]): Promise<unknown> => ACT[kind](step);
-  return (step: Step): Promise<unknown> => actOf(step.do, step);
-};
 
 // The tree keeps redrawing for seconds after load, and a pointer that arrives meanwhile hovers nothing, so steps wait for quiet.
 const quiet = async (send: Send, { quietMs, maxMs }: { quietMs: number; maxMs: number }): Promise<void> => {
@@ -218,7 +102,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     else console.error("[shoot] Chrome paused a request that did not parse");
   });
 
-  // A shot only reads, refusing and naming any write, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
+  // A shot only reads, refusing and naming any write it was not given, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
   const shoot = async ({
     url,
     theme,
@@ -227,6 +111,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     steps = [],
     storage = {},
     fullScreen = false,
+    lets = [],
   }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
@@ -240,13 +125,17 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       );
       const send: Send = (method, params = {}) => cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
       const refused: string[] = [];
+      const wrote: string[] = [];
       onPause = ({ requestId, request }) => {
         const { pathname } = new URL(request.url);
         const isRead = READ_METHODS.has(request.method) || READ_POSTS.has(pathname);
-        if (!isRead) refused.push(`${request.method} ${pathname}`);
-        const answer = isRead
-          ? send("Fetch.continueRequest", { requestId })
-          : send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        const isLet = !isRead && lets.some((one) => one.method === request.method && one.path.test(pathname));
+        if (isLet) wrote.push(`${request.method} ${pathname}`);
+        else if (!isRead) refused.push(`${request.method} ${pathname}`);
+        const answer =
+          isRead || isLet
+            ? send("Fetch.continueRequest", { requestId })
+            : send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
         answer.catch((error: unknown) => console.error(`[shoot] ${request.method} ${pathname} hung: ${String(error)}`));
       };
       await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }] });
@@ -269,7 +158,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       const masks = Masks.of(await send("Runtime.evaluate", { expression: Masks.EXPRESSION, returnByValue: true }));
       const clip = { x: 0, y: 0, width, height, scale: 1 };
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png", clip }));
-      return { png: Buffer.from(data, "base64"), refused, masks };
+      return { png: Buffer.from(data, "base64"), refused, wrote, masks };
     } finally {
       await cdp
         .send({ method: "Target.disposeBrowserContext", params: { browserContextId } })
