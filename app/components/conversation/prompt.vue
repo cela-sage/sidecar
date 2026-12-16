@@ -240,15 +240,15 @@ watch(
 }
 
 .ink-composer {
-  @apply relative max-w-none items-center;
+  @apply relative max-w-none;
 }
 
 .anchors {
-  @apply -ml-2 flex flex-none items-center self-end;
+  @apply -ml-2 flex flex-none items-center;
 }
 
 .input {
-  @apply flex-1 self-center;
+  @apply flex-1 py-1.25;
 }
 
 .plus {
