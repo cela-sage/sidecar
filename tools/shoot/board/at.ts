@@ -25,7 +25,7 @@ export const At = {
   domainEmoji: '[data-region="workspace-tree"] button[aria-label^="Change the emoji of"]',
   fold: '[data-region="workspace-tree"] button[aria-label="Fold"]',
   raised: '[data-region="workspace-tree"] button[aria-label^="Raised to you"]',
-  newProject: '[data-region="workspace-tree"] .door',
+  projectChip: '.ink-titlebar [aria-haspopup="menu"][aria-label^="Switch project"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
   channel: '[data-region="channel-front"]',
   channelTab: '[data-region="channel-front"] [role="tab"]',

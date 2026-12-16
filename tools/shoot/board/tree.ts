@@ -64,5 +64,18 @@ export const orgTree: ShotState[] = [
     { do: "click", at: `${At.tree} .head`, button: "right" },
     { do: "wait", ms: 600 },
   ]),
-  tree("tree-new-project-hover", "New project hovered", [{ do: "hover", at: At.newProject }]),
+  tree("tree-agent-hover", "A seated agent's row hovered", [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"]` }]),
+  tree("tree-agent-needs-hover", "An agent that needs you, hovered", [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0002"]` }]),
+  tree("tree-agent-face-hover", "An agent's face hovered, its card", [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"] .lead` }]),
+  tree("tree-agent-menu", "A seated agent's context menu", [
+    { do: "click", at: `${At.tree} .row[data-conversation="5eed0001"]`, button: "right" },
+    { do: "wait", ms: 600 },
+  ]),
+  tree("tree-sleepers-hover", "The offline and removed agents tucked beside their team, hovered", [
+    { do: "hover", at: `${At.tree} .sleepers` },
+  ]),
+  tree("tree-sleepers-open", "The tucked agents unfolded", [
+    { do: "click", at: `${At.tree} .sleepers` },
+    { do: "wait", ms: 600 },
+  ]),
 ];

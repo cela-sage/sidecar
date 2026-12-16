@@ -1,7 +1,8 @@
 import type { ShotState } from "../state.ts";
+import type { Step } from "../step.ts";
 import { At, openTeam, Path } from "./at.ts";
 
-const inChannel = (id: string, state: string, steps: ShotState["steps"] = [], team = "Sweep"): ShotState => ({
+const inChannel = (id: string, state: string, steps: ShotState["steps"] = [], team = "Product"): ShotState => ({
   id,
   screen: "Channel",
   state,
@@ -9,20 +10,17 @@ const inChannel = (id: string, state: string, steps: ShotState["steps"] = [], te
   steps: [...openTeam(team), ...steps],
 });
 
-const tab = (name: string): ShotState["steps"] => [
+const tab = (name: string): Step[] => [
   { do: "click", at: At.channelTab, text: name },
   { do: "wait", ms: 1_000 },
 ];
 
 export const channel: ShotState[] = [
-  inChannel("channel", "A team's channel, its Messages"),
+  inChannel("channel", "A domain's channel, its Messages"),
   inChannel("channel-dms", "Its DMs tab", tab("DMs")),
   inChannel("channel-scope", "Its Scope tab", tab("Scope")),
   inChannel("channel-artifacts", "Its Artifacts tab", tab("Artifacts")),
   inChannel("channel-tab-hover", "A tab hovered", [{ do: "hover", at: At.channelTab, nth: 1 }]),
-  inChannel("channel-board-hover", "The Board button hovered, its tooltip", [
-    { do: "hover", at: `${At.channel} button[aria-label="Board"]` },
-  ]),
   inChannel("channel-post-hover", "A post hovered, its actions", [{ do: "hover", at: At.post, nth: 2 }]),
   inChannel("channel-react-hover", "A quick reaction hovered, its tooltip", [
     { do: "hover", at: At.post, nth: 2 },
@@ -57,7 +55,7 @@ export const channel: ShotState[] = [
     { do: "type", text: "/" },
     { do: "wait", ms: 600 },
   ]),
-  inChannel("channel-domain", "A domain's channel", [], "Product"),
-  inChannel("channel-domain-dms", "A domain's DMs", tab("DMs"), "Product"),
+  inChannel("channel-team", "A team's channel, with its seated agents", [], "Sweep"),
+  inChannel("channel-team-dms", "That team's DMs", tab("DMs"), "Sweep"),
   inChannel("channel-other-team", "Another team's channel", [], "Board"),
 ];

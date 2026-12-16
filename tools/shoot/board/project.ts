@@ -6,7 +6,13 @@ const flow = (id: string, state: string, steps: ShotState["steps"] = []): ShotSt
   screen: "New project",
   state,
   path: Path.chat,
-  steps: [{ do: "click", at: At.newProject }, { do: "wait", ms: 1_200 }, ...steps],
+  steps: [
+    { do: "click", at: At.projectChip },
+    { do: "wait", ms: 600 },
+    { do: "click", at: At.menuRow, text: "New project" },
+    { do: "wait", ms: 1_200 },
+    ...steps,
+  ],
 });
 
 const rules = (id: string, state: string, steps: ShotState["steps"] = []): ShotState => ({
@@ -23,17 +29,12 @@ const rules = (id: string, state: string, steps: ShotState["steps"] = []): ShotS
   ],
 });
 
-const step = (name: string): ShotState["steps"] => [
-  { do: "click", at: '[aria-label="New project"] button', text: name },
-  { do: "wait", ms: 1_000 },
-];
-
 export const project: ShotState[] = [
   flow("new-project", "The New project flow, its first step"),
-  flow("new-project-face", "Its Face step", step("Face")),
-  flow("new-project-domains", "Its Domains step", step("Domains")),
-  flow("new-project-rules", "Its Rules step", step("Rules")),
-  flow("new-project-create", "Its Create step", step("Create")),
+  flow("new-project-step-hover", "A later step hovered, which waits on the folders", [
+    { do: "hover", at: '[aria-label="Steps"] button', nth: 1 },
+  ]),
+  flow("new-project-choose-hover", "Choose folders hovered", [{ do: "hover", at: '[aria-label="New project"] .ink-btn' }]),
   flow("new-project-close-hover", "Its close hovered, its tooltip", [
     { do: "hover", at: '[aria-label="New project"] button[aria-label^="Close"]' },
   ]),

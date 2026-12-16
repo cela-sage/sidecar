@@ -1,4 +1,5 @@
 import type { ShotState } from "../state.ts";
+import type { Step } from "../step.ts";
 import { Path } from "./at.ts";
 
 const face = (screen: string, id: string, state: string, path: string, steps: ShotState["steps"] = []): ShotState => ({
@@ -9,7 +10,7 @@ const face = (screen: string, id: string, state: string, path: string, steps: Sh
   steps: [{ do: "wait", ms: 1_500 }, ...steps],
 });
 
-const list = (name: string): ShotState["steps"] => [
+const list = (name: string): Step[] => [
   { do: "click", at: `button[aria-label="Show the ${name} list"]` },
   { do: "wait", ms: 800 },
 ];
@@ -20,14 +21,19 @@ export const faces: ShotState[] = [
     { do: "hover", at: 'button[aria-label="Show the files list"]' },
   ]),
   face("Files", "files-list", "The Files list open", Path.files, list("files")),
-  face("Files", "files-file", "A file open in the Files face", Path.files, [
+  face("Files", "files-produced", "The Files list on Produced", Path.files, [
     ...list("files"),
-    { do: "click", at: '[data-region="files"] [role="treeitem"]', nth: 2 },
-    { do: "wait", ms: 1_500 },
+    { do: "click", at: '[data-region="files"] [role="tab"]', text: "Produced" },
+    { do: "wait", ms: 1_200 },
   ]),
-  face("Files", "files-row-hover", "A file row hovered", Path.files, [
+  face("Files", "files-interacted", "The Files list on Interacted", Path.files, [
     ...list("files"),
-    { do: "hover", at: '[data-region="files"] [role="treeitem"]', nth: 1 },
+    { do: "click", at: '[data-region="files"] [role="tab"]', text: "Interacted" },
+    { do: "wait", ms: 1_200 },
+  ]),
+  face("Files", "files-tab-hover", "A tab of the Files list hovered", Path.files, [
+    ...list("files"),
+    { do: "hover", at: '[data-region="files"] [role="tab"]', nth: 1 },
   ]),
   face("Review", "review", "The Review face, nothing captured yet", Path.review),
   face("Review", "review-list", "The To review list open", Path.review, list("to review")),
