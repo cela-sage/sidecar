@@ -23,7 +23,9 @@ const rows = computed(() =>
   door.assistants.map((session) => ({
     key: session.key,
     title: nameOf(session),
-    mark: markOf(session),
+    face: session.agent ?? { name: "Chief of Staff", icon: 0 },
+    presence: session.presence,
+    state: Org.faceStateOf(markOf(session)),
     isOn: door.mode === "assistant" && door.key === session.key,
   })),
 );
@@ -38,7 +40,16 @@ const rows = computed(() =>
       radio
       @click="emit('pick', { kind: 'assistant', key: row.key, project: door.project?.key })"
     >
-      <template #lead><OrgMark :mark="row.mark" /></template>
+      <template #lead>
+        <OrgAgentIcon
+          :icon="row.face.icon"
+          :name="row.face.name"
+          :presence="row.presence"
+          role="EA"
+          :size="16"
+          :state="row.state"
+        />
+      </template>
       {{ row.title }}
     </MenuItem>
   </MenuList>
