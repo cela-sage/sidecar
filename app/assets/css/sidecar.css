@@ -30,7 +30,7 @@
   --tint-slate: var(--ink-tertiary);
 }
 
-/* The sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-ink-secondary`. */
+/* The sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
   --color-tint-violet: var(--tint-violet);
@@ -41,18 +41,6 @@
   --color-tint-cyan: var(--tint-cyan);
   --color-tint-orange: var(--tint-orange);
   --color-tint-slate: var(--tint-slate);
-  --color-ed-accent: var(--ed-accent);
-  --color-ed-add: var(--ed-add);
-  --color-ed-add-ink: var(--ed-add-ink);
-  --color-ed-bar: var(--ed-bar);
-  --color-ed-bg: var(--ed-bg);
-  --color-ed-border: var(--ed-border);
-  --color-ed-button: var(--ed-button);
-  --color-ed-ink: var(--ed-ink);
-  --color-ed-muted: var(--ed-muted);
-  --color-ed-remove: var(--ed-remove);
-  --color-ed-remove-ink: var(--ed-remove-ink);
-  --color-ed-warn: var(--ed-warn);
   /* Inline, so --side-w resolves on the workspace that sets it rather than once at the root. */
   --grid-template-columns-pane: min(var(--side-w), 50%) 0 minmax(0, 1fr);
 }
@@ -127,23 +115,6 @@ body {
   @apply fixed inset-0 bg-scrim;
 }
 
-/* The editor bars are dark in either theme, so the palette is remapped and the builtins on them follow. */
-@utility editor-tokens {
-  --ink: var(--ed-ink);
-  --ink-secondary: var(--ed-muted);
-  --ink-tertiary: var(--ed-muted);
-  --canvas: var(--ed-bg);
-  --surface: var(--ed-bar);
-  --surface-raised: var(--ed-button);
-  --line: var(--ed-button);
-  --line-strong: var(--ed-muted);
-  --invert: var(--ed-ink);
-  --on-invert: var(--ed-bg);
-  --focus-ring: var(--ed-accent);
-  --danger: var(--ed-remove-ink);
-  --success: var(--ed-add-ink);
-}
-
 @utility focusable {
   &:focus-visible {
     @apply outline-2 outline-offset-2 outline-focus-ring;
@@ -209,44 +180,44 @@ body {
 /* Global, not scoped: speed-highlight's spans arrive via v-html, which scoped CSS never reaches. */
 .shj-syn-kwd,
 .shj-syn-section {
-  @apply text-tint-violet;
+  @apply text-code-keyword;
 }
 
 .shj-syn-str,
 .shj-syn-insert {
-  @apply text-tint-green;
+  @apply text-code-string;
 }
 
 .shj-syn-num,
 .shj-syn-esc {
-  @apply text-tint-orange;
+  @apply text-code-number;
 }
 
 .shj-syn-func {
-  @apply text-tint-blue;
+  @apply text-code-function;
 }
 
 .shj-syn-class,
 .shj-syn-type,
 .shj-syn-bool {
-  @apply text-tint-cyan;
+  @apply text-code-type;
 }
 
 .shj-syn-cmnt {
-  @apply text-ink-secondary italic;
+  @apply text-code-comment italic;
 }
 
 .shj-syn-oper,
 .shj-syn-var {
-  @apply text-ink-tertiary;
+  @apply text-ink-secondary;
 }
 
 .shj-syn-err,
 .shj-syn-deleted {
-  @apply text-tint-rose;
+  @apply text-code-error;
 }
 
-/* Monaco draws its gutter outside any component's scope; the --ed-* palette comes from EditorTheme.cssVars. */
+/* Monaco draws its gutter outside any component's scope, so its marks are styled from here. */
 .monaco-pick-out {
   @apply opacity-42;
 }
@@ -256,11 +227,11 @@ body {
 }
 
 .monaco-pick-box::before {
-  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ed-muted content-[''];
+  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ink-tertiary content-[''];
 }
 
 .monaco-pick-on::before {
-  @apply border-ed-ink bg-ed-ink;
+  @apply border-invert bg-invert;
 }
 
 .monaco-note-add,
@@ -270,7 +241,7 @@ body {
 
 /* Ink's messagePlus, the icon the Note pill wears, so the gutter and the pill read as one action. */
 .monaco-note-add::before {
-  @apply mt-0.5 ml-0.75 block size-4 bg-ed-accent content-[''];
+  @apply mt-0.5 ml-0.75 block size-4 bg-ink content-[''];
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3.5h7a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM8 5.5v3M6.5 7h3'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
@@ -281,16 +252,16 @@ body {
 }
 
 .monaco-noted {
-  @apply bg-ed-accent/12;
+  @apply bg-ink/12;
 }
 
 .monaco-asked {
-  @apply bg-ed-accent/16 inset-shadow-[3px_0_0_var(--ed-accent)];
+  @apply bg-ink/16 inset-shadow-[3px_0_0_var(--ink)];
 }
 
 /* Stacked over .monaco-asked, so a line the answer names reads a step brighter than the selection. */
 .monaco-pointed {
-  @apply bg-ed-accent/22;
+  @apply bg-ink/22;
 }
 
 /* An overlay widget Monaco places, so no component's scoped style reaches it. */
@@ -307,9 +278,9 @@ body {
 }
 
 .monaco-tune-old {
-  @apply text-ed-muted line-through;
+  @apply text-ink-tertiary line-through;
 }
 
 .monaco-noted-glyph::before {
-  @apply mt-1.5 ml-1.5 block size-1.75 rounded-full bg-ed-accent content-[''];
+  @apply mt-1.5 ml-1.5 block size-1.75 rounded-full bg-ink content-[''];
 }

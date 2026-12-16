@@ -43,12 +43,12 @@ defineEmits<{ toggle: [] }>();
 }
 
 .box[data-tone="editor"] {
-  @apply border-ed-muted text-ed-bar;
+  @apply border-ink-tertiary text-on-invert;
 }
 
 .box[data-tone="editor"][data-state="on"],
 .box[data-tone="editor"][data-state="mix"] {
-  @apply border-ed-ink bg-ed-ink;
+  @apply border-invert bg-invert;
 }
 
 .tick {

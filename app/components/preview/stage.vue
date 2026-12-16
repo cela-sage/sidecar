@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { useElementSize } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { PreviewScroll } from "~/utils/preview";
 import type { FileKind } from "~~/shared/utils/file-kind";
 import { Zoom } from "~~/shared/utils/zoom";
@@ -137,7 +136,6 @@ defineExpose({ follow });
     data-region="preview-stage"
     :data-kind="kind"
     :data-loaded="isLoaded"
-    :style="EditorTheme.cssVars"
     @focusin="emit('engage')"
     @pointerdown="emit('engage')"
     @pointerenter="emit('engage')"
@@ -175,7 +173,7 @@ defineExpose({ follow });
 
 <style scoped>
 .stage {
-  @apply relative flex h-full min-h-0 min-w-0 flex-1 bg-ed-bg;
+  @apply relative flex h-full min-h-0 min-w-0 flex-1 bg-surface-raised;
 }
 
 /* A page that paints no background of its own would show the editor's dark through it. */
@@ -204,7 +202,7 @@ defineExpose({ follow });
 
 /* A checkerboard behind an image, so its transparent parts read as transparent. */
 .stage[data-kind="image"] .content {
-  background: repeating-conic-gradient(var(--ed-button) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
 }
 
 img,
@@ -215,9 +213,6 @@ audio {
 
 .state {
   @apply pointer-events-none absolute inset-0 m-0 text-center ink-text-body text-ink-secondary;
-  --ink: var(--ed-ink);
-  --muted: var(--ed-muted);
-  --subtle: var(--ed-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

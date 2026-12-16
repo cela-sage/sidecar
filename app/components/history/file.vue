@@ -145,12 +145,8 @@ const tell = computed(() => {
 </template>
 
 <style scoped>
-.file {
-  @apply editor-tokens;
-}
-
 .head {
-  @apply sticky top-0 z-2 flex items-center gap-2 border-t border-b border-t-ed-border border-b-ed-border bg-ed-bar py-1.5 pr-2.5 pl-3.5 text-ed-muted;
+  @apply sticky top-0 z-2 flex items-center gap-2 border-t border-b border-t-line border-b-line bg-surface-raised py-1.5 pr-2.5 pl-3.5 text-ink-tertiary;
 }
 
 .icon {
@@ -158,7 +154,7 @@ const tell = computed(() => {
 }
 
 .path {
-  @apply min-w-0 truncate ink-text-caption font-mono font-medium text-ed-ink;
+  @apply min-w-0 truncate ink-text-caption font-mono font-medium text-ink;
 }
 
 .churn {
@@ -166,11 +162,11 @@ const tell = computed(() => {
 }
 
 [data-tone="add"] {
-  @apply text-ed-add-ink;
+  @apply text-success;
 }
 
 [data-tone="remove"] {
-  @apply text-ed-remove-ink;
+  @apply text-danger;
 }
 
 .spacer {
@@ -190,7 +186,7 @@ const tell = computed(() => {
 }
 
 .note {
-  @apply m-0 px-3.5 py-2.5 ink-text-meta leading-normal text-ed-muted;
+  @apply m-0 px-3.5 py-2.5 ink-text-meta leading-normal text-ink-tertiary;
 }
 
 .note[aria-busy="true"] {

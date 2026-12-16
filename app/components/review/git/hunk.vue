@@ -29,7 +29,7 @@ const toggleLines = (): void => {
 </script>
 
 <template>
-  <span class="pill editor-tokens" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
+  <span class="pill" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
     <ReviewGitBox :state="state" :tip="tip" tone="editor" @toggle="git.toggleHunk(change)" />
     <Tooltip label="Pick single lines · L">
       <button
@@ -66,7 +66,7 @@ const toggleLines = (): void => {
 }
 
 .more {
-  @apply hidden size-4.5 cursor-pointer place-items-center rounded-full text-ed-muted;
+  @apply hidden size-4.5 cursor-pointer place-items-center rounded-full text-ink-tertiary;
 }
 
 .pill:hover .more,
@@ -76,10 +76,10 @@ const toggleLines = (): void => {
 }
 
 .more[data-on="true"] {
-  @apply bg-ed-button text-ed-ink;
+  @apply bg-surface text-ink;
 }
 
 .confirm {
-  @apply ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 ink-text-caption font-medium whitespace-nowrap text-ed-bar;
+  @apply ml-0.5 cursor-pointer rounded-full bg-invert px-2 ink-text-caption font-medium whitespace-nowrap text-on-invert;
 }
 </style>

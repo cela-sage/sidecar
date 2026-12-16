@@ -83,11 +83,15 @@ const removeTip = ({ threadCount = 0 }: ArtifactMeta): string => {
   return threadCount === 1 ? "Remove it and its thread" : `Remove it and its ${threadCount} threads`;
 };
 
+// The strip holds the pages opened last in the order this conversation made them, so a pick never moves a tab from under the pointer or the focus.
 const tabs = computed((): Tab[] => {
+  const made = session.value?.artifacts ?? [];
   const shown = entries.value.slice(0, TAB_LIMIT);
   const open = entries.value.find((meta) => meta.slug === selected.value);
   if (open && !shown.includes(open)) shown.splice(TAB_LIMIT - 1, 1, open);
-  return shown.map((meta) => ({ id: meta.slug, label: nameOf(meta) }));
+  return shown
+    .sort((a, b) => made.indexOf(a.slug) - made.indexOf(b.slug))
+    .map((meta) => ({ id: meta.slug, label: nameOf(meta) }));
 });
 
 // The entry open in the sheet was removed, wherever that happened, so the sheet moves to the next one.
