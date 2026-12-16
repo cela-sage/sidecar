@@ -114,9 +114,19 @@ export const conversation: ShotState[] = [
   {
     id: "agent-tag-hover",
     screen: SCREEN,
-    state: "A conversation's tag hovered, on the sweep server whose copy of Mira's reply names Tess",
+    state: "A conversation's tag hovered, Tess in Mira's reply, her row lit in the tree",
     path: Path.online,
     steps: [{ do: "hover", at: At.agentTag, nth: 0 }],
+  },
+  {
+    id: "link-hover",
+    screen: SCREEN,
+    state: "A local link in Mira's reply hovered, its card with Open in Artifacts",
+    path: Path.online,
+    steps: [
+      { do: "hover", at: At.localLink, nth: 0 },
+      { do: "wait", ms: 1200 },
+    ],
   },
   {
     id: "chat-menu",
