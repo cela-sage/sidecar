@@ -36,6 +36,7 @@ const note = computed(() => (baseline ? Diff.baselineNote(baseline) : undefined)
 const short = computed(() => (baseline ? BASELINE_SHORT[baseline] : ""));
 
 const onHead = computed(() => !at.value || at.value === head?.turn);
+const isBare = computed(() => listed && !list.length && !unreachable && !skipped && !short.value && !reading);
 
 const tag = computed(() => {
   const turn = at.value ?? head?.turn;
@@ -65,7 +66,7 @@ const tellOf = (version: FileVersion, index: number): string => {
 </script>
 
 <template>
-  <div class="strip" data-region="version-tabs">
+  <div v-if="!isBare" class="strip" data-region="version-tabs">
     <div class="tabs" aria-label="Versions of this artifact">
       <Tooltip v-for="(version, index) in list" :key="version.turn" :label="titleOf(version, index)" side="bottom">
         <Chip
@@ -84,7 +85,6 @@ const tellOf = (version: FileVersion, index: number): string => {
 
       <span v-if="unreachable" class="note" data-tone="loud">the version store could not be read</span>
       <span v-else-if="skipped" class="note">not versioned, {{ skipped }}</span>
-      <span v-else-if="!list.length && listed" class="note">no turn has written this file yet</span>
       <Tooltip v-else-if="short" :label="note?.text ?? ''" :open="note?.text ? undefined : false">
         <span class="note" :data-tone="note?.tone" tabindex="0">{{ short }}</span>
       </Tooltip>
