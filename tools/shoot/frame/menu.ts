@@ -32,40 +32,6 @@ export const menu: ShotState[] = [
     ],
   },
   {
-    id: "conversation-menu",
-    screen: "Menus",
-    state: "Conversation menu open",
-    path: Path.chat,
-    steps: [{ do: "click", at: At.conversationMenu }],
-  },
-  {
-    id: "conversation-menu-hover",
-    screen: "Menus",
-    state: "Conversation menu button hovered, its tooltip",
-    path: Path.chat,
-    steps: [{ do: "hover", at: At.conversationMenu }],
-  },
-  {
-    id: "conversation-menu-row-hover",
-    screen: "Menus",
-    state: "Conversation menu open, a row hovered",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.conversationMenu },
-      { do: "hover", at: At.menuRow, text: "Files" },
-    ],
-  },
-  {
-    id: "conversation-menu-more",
-    screen: "Menus",
-    state: "Conversation menu, Rename, stop and more open",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.conversationMenu },
-      { do: "click", at: At.menuRow, text: "Rename, stop and more" },
-    ],
-  },
-  {
     id: "tree-domain-menu",
     screen: "Menus",
     state: "A domain's context menu in the tree",
