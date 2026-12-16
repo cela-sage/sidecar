@@ -1,4 +1,4 @@
-import type { ShotState } from "../state.ts";
+import { SeedWrite, type ShotState } from "../state.ts";
 import { At, Path, type StateOf } from "./at.ts";
 
 const tree = ({ id, state, steps = [] }: StateOf): ShotState => ({
@@ -205,16 +205,32 @@ export const orgTree: ShotState[] = [
       { do: "wait", ms: 400 },
     ],
   }),
-  tree({
+  {
     id: "tree-team-board",
-    state: "A team's hover card, then Domain board",
+    screen: "Tree",
+    seed: "write",
+    state: "A team's hover card, then Domain board, which opens its Domain Lead's conversation on the board",
+    path: `/c/${SeedWrite.chief}`,
     steps: [
-      { do: "hover", at: At.teamHead },
+      { do: "click", at: `${At.domainHead} .chevron` },
+      { do: "wait", ms: 800 },
+      { do: "hover", at: At.teamHead, text: "Notes" },
       { do: "wait", ms: 900 },
       { do: "click", at: ".ink-btn", text: "Domain board" },
-      { do: "wait", ms: 1_500 },
+      { do: "wait", ms: 2_000 },
     ],
-  }),
+  },
+  {
+    id: "turn-team-board",
+    screen: "Conversation",
+    seed: "write",
+    state: "A team's board in its member's conversation, then Domain board",
+    path: `/c/${SeedWrite.reviewer}`,
+    steps: [
+      { do: "click", at: ".ink-btn", text: "Domain board" },
+      { do: "wait", ms: 2_000 },
+    ],
+  },
   tree({
     id: "tree-agent-open",
     state: "An agent's card, then Open conversation",

@@ -85,7 +85,7 @@ const preview = (row: PostedRow): void => {
 }
 
 .head-title {
-  @apply ink-text-body-strong font-medium;
+  @apply ink-text-body-strong;
 }
 
 .head-count {
@@ -107,7 +107,7 @@ const preview = (row: PostedRow): void => {
 }
 
 .go {
-  @apply inline-flex h-6.5 flex-none items-center gap-1.25 rounded-lg border border-line-strong bg-surface pr-2.25 pl-1.75 ink-text-caption font-medium text-ink opacity-0;
+  @apply inline-flex h-6.5 flex-none items-center gap-1.25 rounded-lg border border-line-strong bg-surface pr-2.25 pl-1.75 ink-text-caption-strong text-ink opacity-0;
 }
 
 .row:hover .go,
@@ -144,7 +144,7 @@ const preview = (row: PostedRow): void => {
 }
 
 .empty-title {
-  @apply ink-text-body-strong font-medium;
+  @apply ink-text-body-strong;
 }
 
 .empty-hint {

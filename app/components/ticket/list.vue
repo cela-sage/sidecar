@@ -17,7 +17,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
       <Tooltip label="Back to the board">
         <IconButton icon="arrowLeft" label="Back to the board" size="sm" @click="ticket.toBoard()" />
       </Tooltip>
-      <h2 class="ink-text-body font-medium">{{ column?.title }}</h2>
+      <h2 class="ink-text-body-strong">{{ column?.title }}</h2>
       <span class="mono-meta">{{ column?.tickets.length }}</span>
     </header>
     <nav class="rows scrollbar-none">

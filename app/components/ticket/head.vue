@@ -134,7 +134,7 @@ const move = async (testing: Tester[]): Promise<void> => {
 }
 
 .title {
-  @apply m-0 min-w-0 ink-text-heading tracking-tight text-pretty;
+  @apply m-0 min-w-0 ink-text-heading text-pretty;
 }
 
 .meta {

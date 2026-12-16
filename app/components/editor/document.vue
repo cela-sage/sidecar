@@ -281,9 +281,4 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 .page :deep(.tiptap span[data-tone="success"]) {
   @apply text-success;
 }
-
-.page :deep(.tiptap span[data-tone="info"]),
-.page :deep(.tiptap span[data-tone="accent"]) {
-  @apply text-ink-secondary;
-}
 </style>

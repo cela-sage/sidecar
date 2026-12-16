@@ -95,7 +95,7 @@ const roll = (entry: TreeEntry): void => {
 }
 
 .kind {
-  @apply w-3 flex-none text-center ink-text-meta font-mono font-medium;
+  @apply w-3 flex-none text-center ink-text-meta-strong;
 }
 
 .kind[data-kind="A"] {

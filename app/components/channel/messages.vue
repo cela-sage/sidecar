@@ -78,7 +78,7 @@ watch(
 
 <style scoped>
 .messages {
-  @apply flex min-h-0 min-w-0 flex-1;
+  @apply @container relative flex min-h-0 min-w-0 flex-1;
 }
 
 .column {

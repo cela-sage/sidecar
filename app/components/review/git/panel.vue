@@ -92,7 +92,7 @@ const send = (step: GitStep): void =>
 }
 
 .title {
-  @apply flex-none ink-text-body-strong font-medium;
+  @apply flex-none ink-text-body-strong;
 }
 
 .title[data-bad="true"],
@@ -109,7 +109,7 @@ const send = (step: GitStep): void =>
 }
 
 .undo {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption-strong text-ink;
 }
 
 .intro {
@@ -158,7 +158,7 @@ const send = (step: GitStep): void =>
 }
 
 .label {
-  @apply ink-text-body font-medium text-ink;
+  @apply ink-text-body-strong text-ink;
 }
 
 .step[data-mark="bad"] .label {

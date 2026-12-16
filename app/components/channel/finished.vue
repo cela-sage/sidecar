@@ -109,6 +109,6 @@ watch(hasCheck, (on) => {
 }
 
 .go {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:underline;
+  @apply flex-none border-0 bg-transparent p-0 ink-text-caption-strong text-ink hover:underline;
 }
 </style>

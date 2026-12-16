@@ -95,7 +95,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .name {
-  @apply truncate ink-text-body-strong font-medium text-ink;
+  @apply truncate ink-text-body-strong text-ink;
 }
 
 .line {
@@ -119,7 +119,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .work {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .status {
@@ -127,7 +127,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 truncate ink-text-caption-strong text-ink;
 }
 
 .state[data-live="true"] {

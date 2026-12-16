@@ -137,7 +137,7 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .remove {
-  @apply cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium whitespace-nowrap text-ink opacity-50;
+  @apply cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption-strong whitespace-nowrap text-ink opacity-50;
 }
 
 .remove[data-can="true"] {
