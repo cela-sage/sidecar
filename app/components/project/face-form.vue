@@ -6,6 +6,7 @@ const {
   image,
   isNameProposed = false,
   name,
+  tint,
   token,
   tokenClash,
 } = defineProps<{
@@ -13,6 +14,8 @@ const {
   image?: string;
   isNameProposed?: boolean;
   name: string;
+  /** The hue the tree gives a project that exists, so the face reads the same here. */
+  tint?: string;
   token: string;
   tokenClash?: string;
 }>();
@@ -73,7 +76,7 @@ const drop = (event: DragEvent): void => {
               @dragover.prevent="isOver = true"
               @drop.prevent.stop="drop"
             >
-              <ProjectFace :icon="icon" :image="image" :name="name" size="lg" />
+              <ProjectFace :icon="icon" :image="image" :name="name" size="lg" :tint="tint" />
               <span v-if="isOver" class="hint">Drop to use it</span>
             </button>
           </Tooltip>
