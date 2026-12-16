@@ -28,7 +28,7 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
       </div>
       <p class="note">Chief of Staff reads them with your prompt. Nobody else is woken.</p>
     </template>
-    <MenuList v-else :autofocus="false" label="Tag anything">
+    <MenuList v-else :autofocus="false" class="help" label="Tag anything">
       <MenuLabel>Tag anything</MenuLabel>
       <MenuItem v-for="one in HELP" :key="one.symbol" @click="emit('type', one.symbol)" @mousedown.prevent>
         <span class="line">
@@ -46,6 +46,10 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
 <style scoped>
 .list {
   @apply box-border flex min-h-38 flex-col gap-px border-t border-t-line p-2;
+}
+
+.help {
+  @apply static min-w-0 border-0 bg-transparent p-0 shadow-none;
 }
 
 .line {
