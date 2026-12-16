@@ -30,10 +30,11 @@ export interface ChromeHandle {
 export interface ChromeLaunchOptions {
   width: number;
   height: number;
+  scale?: number;
   timeoutMs: number;
 }
 
-export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
+export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
   const binary = findChrome();
   if (!binary) {
     return Promise.reject(
@@ -49,6 +50,7 @@ export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions):
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       `--window-size=${width},${height}`,
+      `--force-device-scale-factor=${scale}`,
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
       "--hide-scrollbars",

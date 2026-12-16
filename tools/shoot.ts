@@ -47,13 +47,14 @@ if (!args.success) {
 const { url, size, theme, out } = args.data;
 const [width = 0, height = 0] = size.split("x").map(Number);
 
-const { cdp, sessionId, stop } = await openTab({ width, height });
+// A scale emulated over CDP misses a sandboxed frame, which runs in its own process and lays out at half its box.
+const { cdp, sessionId, stop } = await openTab({ width, height, scale: 2 });
 try {
   const send = (method: string, params: Record<string, unknown> = {}): Promise<unknown> =>
     cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
   const loaded = new Promise<void>((done) => cdp.on("Page.loadEventFired", () => done()));
   await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf(theme) });
   await send("Page.navigate", { url });
   await Promise.race([loaded, sleep(LOAD_MS)]);
