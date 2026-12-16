@@ -24,7 +24,7 @@ const emit = defineEmits<{ pick: [row: EditorRow]; place: [spot: EditorRowSpot];
 const menu = useTemplateRef<ComponentPublicInstance>("menu");
 const list = computed((): HTMLElement | undefined => menu.value?.$el);
 
-const iconOf = (name: string): IconName | undefined => (Object.hasOwn(ICONS, name) ? (name as IconName) : undefined);
+const isIcon = (name: string): name is IconName => Object.hasOwn(ICONS, name);
 
 const sections = computed(() => {
   if (title) return [{ heading: title, rows }];
@@ -83,7 +83,7 @@ watch(
         class="row"
         :current="row.id === raised"
         :data-row="row.id"
-        :icon="iconOf(row.icon)"
+        :icon="isIcon(row.icon) ? row.icon : undefined"
         :kbd="hasKeys ? row.keys : undefined"
         :radio="!!current"
         @click="emit('pick', row)"
