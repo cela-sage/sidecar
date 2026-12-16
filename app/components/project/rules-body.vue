@@ -154,11 +154,11 @@ events.on("rule.changed", ({ data }) => {
       <template v-if="flow.isNarrow" #lead>
         <Popover v-model:open="isLayersOpen" align="start" width="w-72">
           <template #trigger>
-            <Tooltip label="Loads in this order">
+            <Tooltip label="Layers">
               <IconButton
                 :aria-expanded="isLayersOpen"
                 icon="layers"
-                :label="`${isLayersOpen ? 'Hide' : 'Show'} the layers`"
+                label="Layers"
                 :pressed="isLayersOpen"
                 size="sm"
               />
