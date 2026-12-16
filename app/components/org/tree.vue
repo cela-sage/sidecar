@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
@@ -82,9 +82,9 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
       <ProjectTreeDraft v-if="newProject.hasDraft" />
       <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
-        <button class="door plain-button focusable" type="button" @click="flow.openNew()">
-          <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
-        </button>
+        <Button class="door" size="sm" variant="ghost" @click="flow.openNew()">
+          <Icon name="plus" :size="14" />New project
+        </Button>
       </Tooltip>
     </template>
   </nav>
@@ -101,10 +101,6 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 }
 
 .door {
-  @apply mt-1 flex h-7 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-body text-ink-secondary transition-colors duration-instant ease-out hover:bg-surface-raised hover:text-ink;
-}
-
-.door-lead {
-  @apply grid size-4 flex-none place-items-center;
+  @apply mt-1 self-start;
 }
 </style>
