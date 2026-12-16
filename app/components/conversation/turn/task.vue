@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { ErrorLine } from "@cela/design";
 import type { BoardItem } from "~~/shared/types/turn";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
@@ -17,20 +18,34 @@ const {
   note?: string;
   tasks?: BoardItem[];
 }>();
+
+const failure = ref<string>();
 </script>
 
 <template>
   <div class="item" role="listitem" :data-status="item.status">
-    <ConversationTurnMark :is-running="isRunning" :is-waiting="isWaiting" :item="item" :lead="lead" :tasks="tasks" />
+    <ConversationTurnMark
+      :is-running="isRunning"
+      :is-waiting="isWaiting"
+      :item="item"
+      :lead="lead"
+      :tasks="tasks"
+      @failed="failure = $event"
+    />
     <span class="subject">{{ item.subject }}</span>
     <span v-if="note" class="note" :data-waiting="isWaiting">{{ note }}</span>
     <slot />
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </div>
 </template>
 
 <style scoped>
 .item {
-  @apply flex min-h-5.5 min-w-0 items-center gap-2;
+  @apply flex min-h-5.5 min-w-0 flex-wrap items-center gap-x-2;
+}
+
+.failed {
+  @apply basis-full pb-1 pl-7;
 }
 
 .subject {

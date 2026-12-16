@@ -71,8 +71,10 @@ const act = async ({ id, change, scope }: Change): Promise<PluginDone | undefine
     (error: unknown) => {
       const why = failReason(error);
       const said = why ? OwnerAsks.saying(REFUSED[change] ?? "", why) : undefined;
-      if (said && REFUSED[change]) refused.value = { ...refused.value, [id]: said };
-      else chrome.toast(why ?? `The plugin did not ${change}`, "destructive");
+      refused.value = {
+        ...refused.value,
+        [id]: said && REFUSED[change] ? said : (why ?? `The plugin did not ${change}`),
+      };
       return undefined;
     },
   );
@@ -117,13 +119,14 @@ const install = async ({ id }: PluginOffer, scope: PluginScope): Promise<void> =
   if (list.value && added) list.value.installed = [added, ...installed.value.filter((one) => one.id !== id)];
 };
 
-const reload = async (): Promise<void> => {
+const reload = async (id: string): Promise<void> => {
+  refused.value = { ...refused.value, [id]: undefined };
   const sent = await $fetch(`/api/sessions/${encodeURIComponent(conversation)}/command`, {
     body: { name: "reload-plugins", args: "" },
     method: "POST",
   }).catch(() => undefined);
   if (sent) chrome.toast("Reloaded the plugins in this conversation", "success");
-  else chrome.toast("The reload did not reach this conversation", "destructive");
+  else refused.value = { ...refused.value, [id]: "The reload did not reach this conversation" };
 };
 </script>
 
@@ -149,7 +152,7 @@ const reload = async (): Promise<void> => {
           :plugin="plugin"
           :told="told[plugin.id]"
           @flip="flip(plugin)"
-          @reload="reload"
+          @reload="reload(plugin.id)"
           @uninstall="uninstall(plugin)"
           @update="update(plugin)"
         />

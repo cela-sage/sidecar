@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { McpAct, McpDone, McpList, McpServer } from "~~/shared/types/mcp";
 
@@ -104,7 +104,7 @@ const openLogin = ({ name }: McpServer): void => {
 
 const flip = async ({ name, state }: McpServer): Promise<void> => {
   const { deny } = await act({ server: name, change: state === "off" ? "enable" : "disable" });
-  if (deny) chrome.toast(deny, "destructive");
+  if (deny) refused.value = { ...refused.value, [name]: deny };
   await load();
 };
 
@@ -194,9 +194,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
             @flip="flip(server)"
           />
         </template>
-        <span v-if="refused[server.name]" class="said" data-look="failed" role="status">{{
-          refused[server.name]
-        }}</span>
+        <ErrorLine v-if="refused[server.name]" class="refused" :text="refused[server.name] ?? ''" />
         <span v-else-if="waiting[server.name]" class="said" role="status">
           Finish in your browser, and its tools reach this session with no restart.
         </span>
@@ -224,7 +222,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
   @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
-.said[data-look="failed"] {
-  @apply text-danger;
+.refused {
+  @apply px-2 pb-2;
 }
 </style>

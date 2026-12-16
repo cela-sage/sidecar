@@ -1,11 +1,23 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, Tooltip } from "@cela/design";
 
 const { isRunning, phase, startedAt } = defineProps<{ isRunning: boolean; phase: string; startedAt?: number }>();
 
 const turn = $turn();
 
 const view = computed(() => TurnBoard.of(turn.board, { isRunning, isWhole: turn.isWhole }));
+const failed = ref<Partial<Record<string, string>>>({});
+// The current item's failure shows on the head line only while the list under it does not hold that item.
+const lineFailure = computed(() => {
+  const on = view.value.on;
+  if (!on) return undefined;
+  const isListed = !turn.isFolded && view.value.items.some((one) => one.id === on.id);
+  return isListed ? undefined : failed.value[on.id];
+});
+
+const tried = (id: string, failure: string | undefined): void => {
+  failed.value = { ...failed.value, [id]: failure };
+};
 const head = computed(() => (isRunning ? (view.value.head ?? phase) : view.value.rest));
 const meta = computed(() => (isRunning && startedAt ? When.elapsed(turn.now - startedAt) : undefined));
 const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : undefined));
@@ -14,7 +26,12 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 <template>
   <section class="board" aria-label="Claude's board" data-region="turn-board">
     <div class="line">
-      <ConversationTurnMark v-if="view.on" :is-running="isRunning" :item="view.on" />
+      <ConversationTurnMark
+        v-if="view.on"
+        :is-running="isRunning"
+        :item="view.on"
+        @failed="tried(view.on.id, $event)"
+      />
       <span v-else-if="isRunning" class="doing" aria-hidden="true" />
       <Tooltip class="grow" :label="metaTip ?? (turn.isFolded ? 'Opens the board' : 'Folds the board')">
         <button class="fold plain-button focusable" type="button" :aria-expanded="!turn.isFolded" @click="turn.fold()">
@@ -24,12 +41,14 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
         </button>
       </Tooltip>
     </div>
+    <ErrorLine v-if="lineFailure" class="failed line-failed" :text="lineFailure" />
     <Transition name="unfold">
       <div v-if="!turn.isFolded && (view.items.length || view.more)" class="body">
         <div class="items" role="list" :data-whole="turn.isWhole">
           <div v-for="item in view.items" :key="item.id" class="item" role="listitem" :data-status="item.status">
-            <ConversationTurnMark :is-running="isRunning" :item="item" />
+            <ConversationTurnMark :is-running="isRunning" :item="item" @failed="tried(item.id, $event)" />
             <span class="subject">{{ item.subject }}</span>
+            <ErrorLine v-if="failed[item.id]" class="failed" :text="failed[item.id] ?? ''" />
           </div>
         </div>
         <Tooltip v-if="view.more" :label="turn.isWhole ? 'Back to what is open' : 'Shows every item'">
@@ -103,7 +122,15 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .item {
-  @apply flex min-h-5 min-w-0 items-center gap-2;
+  @apply flex min-h-5 min-w-0 flex-wrap items-center gap-x-2;
+}
+
+.failed {
+  @apply basis-full pb-1 pl-7;
+}
+
+.line-failed {
+  @apply pl-3;
 }
 
 .subject {
