@@ -18,6 +18,7 @@ const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.s
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
 const isPermanent = computed(() => !!one.value && Workstreams.isPermanent(one.value.meta.task));
+const hasLower = computed(() => isArchived.value || !!online.value.length || !isPermanent.value);
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
   return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
@@ -49,7 +50,7 @@ defineExpose({ openFor });
         </Tooltip>
         <MenuItem @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuItem>
         <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
-        <template v-if="one">
+        <template v-if="one && hasLower">
           <MenuSeparator />
           <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
             <MenuItem @click="act(close, (meta) => desk.restore(meta))">Restore</MenuItem>
