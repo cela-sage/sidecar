@@ -10,7 +10,7 @@ const door = $door();
 const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
-const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
+const input = useTemplateRef<{ focus: () => void; focusEnd: () => void; isPicking: boolean }>("input");
 
 const candidates = computed(() => Org.everyone(tree.value));
 const tickets = computed(() => task.projects.flatMap((one) => TicketBoard.ticketsOf(sc.catalogue.value, one.key)));
@@ -67,7 +67,7 @@ onMounted(() => input.value?.focus());
           />
           <kbd class="esc ink-kbd">esc</kbd>
         </div>
-        <QuickPromptList :tags="tags" @type="type" />
+        <QuickPromptList :class="{ invisible: input?.isPicking }" :tags="tags" @type="type" />
         <div class="bar">
           <template v-if="quick.failure">
             <StatePill state="error" />

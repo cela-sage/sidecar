@@ -197,7 +197,9 @@ const onKey = (event: KeyboardEvent): void => {
 
 watch(text, () => void nextTick(track));
 
-defineExpose({ edit, focus, focusEnd });
+const isPicking = computed(() => !!commandRows.value.length || !!picking.value);
+
+defineExpose({ edit, focus, focusEnd, isPicking });
 </script>
 
 <template>
