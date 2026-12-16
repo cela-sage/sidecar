@@ -28,7 +28,7 @@ const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.sub
 const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
 
 const team = computed(() => {
-  if (meta.task.team) return `# ${meta.task.team}`;
+  if (meta.task.team) return Tasks.titleOf(sc.catalogue.value, meta.task.team);
   return meta.task.domain ? deslug(meta.task.domain) : "No team yet";
 });
 

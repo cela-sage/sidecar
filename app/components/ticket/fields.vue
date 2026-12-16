@@ -89,7 +89,7 @@ const openParent = (): void => {
         radio
         @click="set({ team: one.slug })"
       >
-        # {{ one.slug }}
+        {{ Tasks.nameOf(sc.catalogue.value, one.slug).name }}
       </MenuItem>
     </template>
     <p v-if="!teamGroups.length" class="state-list">
@@ -110,7 +110,7 @@ const openParent = (): void => {
     <MenuItem :detail="teamDetail" opens @click="pick('team')">
       Team
       <template #end>
-        <span class="value">{{ meta.task.team ? `# ${meta.task.team}` : "none" }}</span>
+        <span class="value">{{ meta.task.team ? Tasks.nameOf(sc.catalogue.value, meta.task.team).name : "none" }}</span>
       </template>
     </MenuItem>
     <MenuItem v-if="parent" @click="openParent">

@@ -7,6 +7,7 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const ticket = $ticket();
 const nav = $nav();
+const sc = useSidecar();
 
 const column = computed(() => ticket.columns.find((one) => one.tickets.some((row) => row.slug === meta.slug)));
 </script>
@@ -32,7 +33,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
       >
         <span class="line">
           <TicketKind :bug="!!row.task.bug" />
-          <span v-if="row.task.team" class="team mono-meta">#{{ row.task.team }}</span>
+          <span v-if="row.task.team" class="team">{{ Tasks.titleOf(sc.catalogue.value, row.task.team) }}</span>
           <span class="grow" />
           <TicketPriority v-if="row.task.priority" :level="row.task.priority" />
         </span>

@@ -5,6 +5,7 @@ import type { TeamGroup } from "~/utils/tasks";
 const { groups } = defineProps<{ groups: TeamGroup[] }>();
 
 const ticket = $ticket();
+const sc = useSidecar();
 const chrome = useChrome();
 const nav = $nav();
 const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
@@ -57,7 +58,7 @@ defineExpose({ open: (): void => popover.value?.open() });
           </Tooltip>
           <Popover placement="bottom" width="w-56">
             <template #trigger>
-              <Chip caret label="In" :value="filingTeam ? `# ${filingTeam}` : 'Any team'" />
+              <Chip caret label="In" :value="filingTeam ? Tasks.titleOf(sc.catalogue.value, filingTeam) : 'Any team'" />
             </template>
             <template #default="{ close: done }">
               <MenuList label="Team">
@@ -71,7 +72,7 @@ defineExpose({ open: (): void => popover.value?.open() });
                     radio
                     @click="((filingTeam = one.slug), done())"
                   >
-                    # {{ one.slug }}
+                    {{ Tasks.nameOf(sc.catalogue.value, one.slug).name }}
                   </MenuItem>
                 </template>
               </MenuList>

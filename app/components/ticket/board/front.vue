@@ -31,7 +31,7 @@ const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
 const waiting = computed(() => ticket.tickets.filter(TicketBoard.waitsOnYou).length);
 const subtitle = computed(() => {
   const { team, domain } = ticket.filter;
-  if (team) return `# ${team}`;
+  if (team) return Tasks.titleOf(sc.catalogue.value, team);
   return domain ? deslug(domain) : `All of ${project.value?.name ?? ticket.project}`;
 });
 
@@ -66,7 +66,7 @@ const teamOptions = computed((): (SelectGroup | SelectOption)[] => [
   { label: "All teams", value: "" },
   ...teamGroups.value.map(({ domain, teams }) => ({
     label: domain,
-    options: teams.map(({ slug }) => ({ label: `# ${slug}`, value: slug })),
+    options: teams.map(({ slug }) => ({ label: Tasks.nameOf(sc.catalogue.value, slug).name, value: slug })),
   })),
 ]);
 const domainOptions = computed((): SelectOption[] => [
