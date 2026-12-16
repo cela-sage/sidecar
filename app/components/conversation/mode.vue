@@ -73,7 +73,7 @@ const attach = (): void => {
     </Tooltip>
     <MenuSeparator />
     <Tooltip label="What auto mode refused, in every session">
-      <MenuItem @click="emit('rules', 'blocked')">
+      <MenuItem opens @click="emit('rules', 'blocked')">
         Recently blocked
         <template #end
           ><span class="count">{{ blocked.rows.length }}</span></template
@@ -81,7 +81,7 @@ const attach = (): void => {
       </MenuItem>
     </Tooltip>
     <Tooltip label="/permissions">
-      <MenuItem @click="emit('rules', 'allow')">
+      <MenuItem opens @click="emit('rules', 'allow')">
         Rules
         <template #end
           ><span class="count">{{ ruleCount }}</span></template

@@ -123,7 +123,7 @@ watch(
 }
 
 .bar {
-  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-raised;
+  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--ink-fill,var(--surface-raised));
 }
 
 .line-mark {
@@ -155,7 +155,7 @@ watch(
 }
 
 .line[data-free="true"] .swatch {
-  @apply box-border border border-line-strong bg-surface-raised;
+  @apply bg-(--ink-fill,var(--surface-raised));
 }
 
 .line[data-free="true"] .name {
