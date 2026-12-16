@@ -22,7 +22,6 @@ export const At = {
   treeName: '[data-region="workspace-tree"] .name',
   domainHead: '[data-region="workspace-tree"] .head.domain',
   teamHead: '[data-region="workspace-tree"] .head.landing',
-  domainEmoji: '[data-region="workspace-tree"] button[aria-label^="Change the emoji of"]',
   fold: '[data-region="workspace-tree"] button[aria-label="Fold"]',
   raised: '[data-region="workspace-tree"] button[aria-label^="Raised to you"]',
   projectChip: '.ink-titlebar [aria-haspopup="menu"][aria-label^="Switch project"]',
