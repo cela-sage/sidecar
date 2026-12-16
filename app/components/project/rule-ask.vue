@@ -100,8 +100,9 @@ const ask = async (): Promise<void> => {
   @apply tracking-wider text-ink-tertiary;
 }
 
+/* The strip is the editor's foot, so the composer spans it rather than a column's width. */
 .compose {
-  @apply min-h-12 items-center;
+  @apply min-h-12 max-w-none items-center;
 }
 
 .entry {
