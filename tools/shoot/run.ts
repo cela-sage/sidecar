@@ -150,7 +150,7 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
   const lines = [
     "# Capture run",
     "",
-    `Shot from ${url}, ${entries.length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
+    `Shot from ${url}, ${entries.filter((entry) => !entry.missed && !entry.absent).length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
     "",
   ];
   for (const area of Object.keys(Areas)) {
