@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
-import { AgentAvatar, Badge, Button, Chip, Tooltip } from "@cela/design";
+import { Badge, Button, Chip, Tooltip, Trace } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
-import { EditorTheme } from "~/utils/monaco/theme";
 
 const sc = useSidecar();
 const shown = useFaceShown();
@@ -29,6 +28,17 @@ const face = computed(() =>
     role: session.value?.seat?.role,
   }),
 );
+// The turn reads as the conversation drew it: its work folded to one trace line, then the words it ended on.
+const reply = computed(() => {
+  const rows = turn.value?.reply ?? [];
+  const said = rows.findLast((row) => row.role === "assistant" && row.kind !== "acting" && row.text.trim());
+  const work = rows.filter((row) => row !== said && row.role === "assistant");
+  const results = new Map(rows.flatMap((row) => (row.role === "system" && row.ref ? [[row.ref, row] as const] : [])));
+  return rows.length ? { results, said, work } : undefined;
+});
+const replyLine = computed(
+  () => reply.value?.said?.text.split("\n").find((line) => line.trim()) ?? ToolGroup.summaryOf(reply.value?.work ?? []),
+);
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);
 
 const visible = computed(() =>
@@ -52,9 +62,7 @@ const isOldest = computed(() => at.value < 0 || at.value >= visible.value.length
 const eyebrow = computed(() => {
   const one = turn.value;
   if (!one) return "";
-  const age = relativeAge(new Date(one.at).toISOString(), now.value.getTime());
-  const when = age === "just now" ? age : `${age} ago`;
-  return `${one.isOpen ? `After turn ${one.turn - 1}` : `Turn ${one.turn}`} · ${when}`;
+  return `${one.isOpen ? `After turn ${one.turn - 1}` : `Turn ${one.turn}`} · ${When.age(one.at, now.value)}`;
 });
 
 const sides = computed(() => {
@@ -62,15 +70,18 @@ const sides = computed(() => {
   return [`Before ${point}`, `After ${point}`];
 });
 
+// The agent is named where the conversation has one, and Claude Code, the engine, where it has none.
+const who = computed(() => session.value?.agent?.name ?? "Claude Code");
+
 const quiet = computed(() => {
   const one = turn.value;
   if (!one || one.files.length) return "";
   const label = one.isOpen ? "This work" : `Turn ${one.turn}`;
-  if (one.state === "running") return `${label} is still running. Its changes show up here as Claude makes them.`;
-  if (one.state === "waiting") return `${label} is waiting on you. Its changes show up here as Claude makes them.`;
+  if (one.state === "running") return `${label} is still running, and its changes show up here as ${who.value} makes them`;
+  if (one.state === "waiting") return `${label} is waiting on you, and its changes show up here as ${who.value} makes them`;
   if (one.commands)
-    return `Claude made no edits in this turn. It ran ${plural(one.commands, "command")}, and History can't see what a command writes.`;
-  return "No files changed in this turn. Claude read and answered.";
+    return `${who.value} made no edits in this turn, and History can't see what its ${plural(one.commands, "command")} wrote`;
+  return `${who.value} read and answered, and changed no file in this turn`;
 });
 
 const pick = (next: number): void => {
@@ -137,7 +148,14 @@ useShortcuts(
 </script>
 
 <template>
-  <FaceSplit data-region="history" :count="asked" icon="history" label="Turns" region="history-turns">
+  <FaceSplit
+    data-region="history"
+    :count="asked"
+    icon="history"
+    label="Turns"
+    :picked="!!turn"
+    region="history-turns"
+  >
     <template #list>
       <header class="bar">
         <span class="title">Turns</span>
@@ -147,23 +165,21 @@ useShortcuts(
           v-if="history.turns.value.length"
           :label="isChangesOnly ? 'Show every turn' : 'Hide turns that changed nothing'"
         >
-          <Chip :pressed="isChangesOnly" label="changes only" @click="toggleChanges" />
+          <Chip :pressed="isChangesOnly" label="Changes only" @click="toggleChanges" />
         </Tooltip>
       </header>
 
       <div ref="listEl" class="scroll" data-scroll="turns">
-        <p v-if="!sc.sessionKey.value" class="state empty">No conversation is selected.</p>
-        <p v-else-if="history.loading.value" class="state empty breathe">Reading the turns…</p>
+        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
+        <p v-else-if="history.loading.value" class="state-list breathe">Reading the turns…</p>
         <div v-else-if="history.error.value" class="empty">
           <p class="state error">Couldn't read this conversation's turns.</p>
           <Tooltip :label="history.error.value">
             <Button size="sm" variant="secondary" @click="history.retry()">Try again</Button>
           </Tooltip>
         </div>
-        <p v-else-if="!history.turns.value.length" class="state empty">
-          No turns have been recorded for this conversation.
-        </p>
-        <p v-else-if="!visible.length" class="state empty">No turn has changed a file yet.</p>
+        <p v-else-if="!history.turns.value.length" class="state-list">This conversation has no turn recorded yet</p>
+        <p v-else-if="!visible.length" class="state-list">No turn has changed a file yet</p>
 
         <template v-for="one in visible" :key="one.turn">
           <p v-if="one.turn === dividerAt" class="divider mono-meta">new since you looked</p>
@@ -183,14 +199,14 @@ useShortcuts(
       <template v-if="turn">
         <header class="bar" data-layout="stacked">
           <div class="line">
-            <span class="eyebrow mono-meta">{{ eyebrow }}</span>
+            <span class="eyebrow">{{ eyebrow }}</span>
             <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
             <span class="spacer" />
             <ChromeAction
               class="step"
               :disabled="isNewest"
               icon="chevronUp"
-              shape="pill"
+              shape="inset"
               tip="Newer turn · {K}"
               @click="step(-1)"
             />
@@ -198,10 +214,11 @@ useShortcuts(
               class="step"
               :disabled="isOldest"
               icon="chevronDown"
-              shape="pill"
+              shape="inset"
               tip="Older turn · {J}"
               @click="step(1)"
             />
+            <FaceListButton />
           </div>
           <button
             v-if="turn.prompt"
@@ -213,17 +230,18 @@ useShortcuts(
             {{ turn.prompt }}
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
-          <div v-if="turn.reply" class="say">
-            <AgentAvatar aria-hidden="true" class="mark" :size="20" v-bind="face" />
-            <button
-              class="reply plain-button"
-              type="button"
-              :aria-expanded="isReplyOpen"
-              @click="isReplyOpen = !isReplyOpen"
-            >
-              {{ turn.reply }}
-            </button>
-          </div>
+          <Trace v-if="reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
+            <div class="reply">
+              <ConversationGroup
+                v-if="reply.work.length && sc.sessionKey.value"
+                :conversation="sc.sessionKey.value"
+                :is-live="false"
+                :results="reply.results"
+                :turns="reply.work"
+              />
+              <Prose v-if="reply.said" :conversation="sc.sessionKey.value" :value="reply.said.text" />
+            </div>
+          </Trace>
           <div class="line">
             <HistoryMeta :turn="turn" />
             <span class="spacer" />
@@ -231,14 +249,14 @@ useShortcuts(
               <ChromeAction
                 icon="foldVertical"
                 :is-on="review.isCompact.value"
-                shape="pill"
+                shape="inset"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
                 icon="textWrap"
                 :is-on="review.isWrapped.value"
-                shape="pill"
+                shape="inset"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
@@ -252,11 +270,11 @@ useShortcuts(
         </div>
 
         <template v-if="turn.files.length">
-          <div class="heads mono-meta" :style="EditorTheme.cssVars">
+          <div class="heads mono-meta">
             <span>{{ sides[0] }}</span>
             <span>{{ sides[1] }}</span>
           </div>
-          <div ref="bodyEl" class="changes" :style="EditorTheme.cssVars" @scroll.passive="onScroll">
+          <div ref="bodyEl" class="changes" @scroll.passive="onScroll">
             <HistoryFile
               v-for="file in turn.files"
               :key="file.path"
@@ -274,21 +292,18 @@ useShortcuts(
             />
           </div>
         </template>
-        <div v-else class="quiet">
-          <span v-if="turn.state !== 'done'" class="pulse dot" :data-tone="turn.state" aria-hidden="true" />
-          <p>{{ quiet }}</p>
-        </div>
+        <p v-else class="state-pane">{{ quiet }}</p>
       </template>
 
-      <p v-else-if="history.loading.value" class="state centred breathe">Reading the turns…</p>
-      <p v-else class="state centred">Pick a turn to see what it changed.</p>
+      <p v-else-if="history.loading.value" class="state-pane breathe">Reading the turns…</p>
+      <p v-else class="state-pane">Pick a turn to see what it changed</p>
     </div>
   </FaceSplit>
 </template>
 
 <style scoped>
 .pane {
-  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised;
+  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised [--ink-fill:var(--surface)];
 }
 
 .bar {
@@ -320,7 +335,7 @@ useShortcuts(
 }
 
 .eyebrow {
-  @apply text-ink-tertiary;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .step:disabled {
@@ -328,35 +343,21 @@ useShortcuts(
 }
 
 /* Prompts run to 400 characters and replies have no bound, so both fold to three lines until asked. */
-.ask,
-.reply {
+.ask {
   @apply m-0 line-clamp-3 text-left text-pretty wrap-anywhere whitespace-pre-line;
 }
 
 .ask[aria-expanded="true"],
-.reply[aria-expanded="true"],
 .ask[data-open="true"] {
   @apply line-clamp-none;
 }
 
 .ask {
-  @apply ink-text-heading text-ink;
+  @apply ink-text-body text-ink;
 }
 
 p.ask {
   @apply text-ink-secondary;
-}
-
-.say {
-  @apply flex max-w-220 gap-2;
-}
-
-.mark {
-  @apply mt-px flex-none;
-}
-
-.reply {
-  @apply ink-text-body text-ink-secondary;
 }
 
 .scroll {
@@ -385,10 +386,6 @@ p.ask {
   @apply state-line;
 }
 
-.centred {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
-}
-
 .error {
   @apply text-danger;
 }
@@ -402,27 +399,15 @@ p.ask {
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-ed-border bg-ed-bar py-1.25 pr-0 pl-13.5 text-ed-muted normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
 }
 
 .changes {
-  @apply relative min-h-0 flex-1 overflow-y-auto bg-ed-bg pb-(--float-clear);
-}
-
-.quiet {
-  @apply flex flex-1 items-center justify-center gap-2.5 p-6 ink-text-body text-pretty text-ink-secondary;
-}
-
-.quiet p {
-  @apply m-0 max-w-90 text-center;
-}
-
-.pulse {
-  @apply breathe size-2 bg-invert;
+  @apply relative min-h-0 flex-1 overflow-y-auto bg-surface-raised pb-(--float-clear);
 }
 
 /* Waiting on a person is not work in progress, so it holds still. */
-.pulse[data-tone="waiting"] {
-  @apply animate-none bg-ink-secondary;
+.reply {
+  @apply flex flex-col gap-2;
 }
 </style>

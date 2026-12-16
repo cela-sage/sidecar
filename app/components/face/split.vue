@@ -1,15 +1,16 @@
 <script lang="ts" setup>
-import { Icon, type IconName } from "@cela/design";
+import type { IconName } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { onClickOutside } from "@vueuse/core";
 
-type Place = "docked" | "folded" | "open" | "listed";
+type Place = "docked" | "folded" | "full" | "listed" | "open";
 
 const {
   count,
   icon,
   label,
   listed = false,
+  picked,
   region,
 } = defineProps<{
   count?: number;
@@ -17,6 +18,8 @@ const {
   label: string;
   /** Floating over a grown sheet, so another entry opens without leaving fullscreen. */
   listed?: boolean;
+  /** Something of the list is open in the content, so a folded list waits behind its button in the content's head. */
+  picked: boolean;
   region: string;
 }>();
 
@@ -24,25 +27,73 @@ const stage = $face();
 const { initial, width } = usePaneWidth();
 const isOpen = ref(false);
 const tool = useTemplateRef<HTMLElement>("tool");
-const stripe = useTemplateRef<HTMLElement>("stripe");
+const section = useTemplateRef<HTMLElement>("section");
+const button = shallowRef<HTMLElement>();
+const openTop = ref(8);
 
 const isFolded = computed(() => stage.width < Pane.sidebar.dock);
 
 const place = computed<Place>(() => {
   if (listed) return "listed";
   if (!isFolded.value) return "docked";
+  if (!picked) return "full";
   return isOpen.value ? "open" : "folded";
 });
 
 watch(isFolded, () => (isOpen.value = false));
 
-onClickOutside(tool, () => (isOpen.value = false), { ignore: [stripe] });
+const faceRoot = useFaceRoot();
+const focusFace = (): void => faceRoot()?.focus({ preventScroll: true });
+
+// A pick folds the list or swaps the face's view, and the control that held the focus goes with it, so the face takes the focus and its keys keep working.
+watch(
+  place,
+  (next) => {
+    if (next === "folded" && tool.value?.contains(document.activeElement)) void nextTick(focusFace);
+  },
+  { flush: "pre" },
+);
+onMounted(() => {
+  if (document.activeElement === document.body) focusFace();
+});
+
+// The open list drops from under its button in the face's head, so it never covers the button that closes it.
+watch(isOpen, (open) => {
+  const from = button.value?.getBoundingClientRect();
+  const box = section.value?.getBoundingClientRect();
+  if (open && from && box) openTop.value = Math.round(from.bottom - box.top) + 6;
+});
+
+// A menu or popover opened from the open list sits in the body, so a press in it keeps the list open.
+onClickOutside(tool, () => (isOpen.value = false), {
+  ignore: [`[data-fold="${region}"]`, '[role="menu"]', ".ink-popover"],
+});
 useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.value });
+
+const showList = (): void => {
+  if (place.value === "folded") isOpen.value = true;
+};
+
+defineExpose({ showList });
+
+provide(
+  FACE_LIST,
+  reactive({
+    count: toRef(() => count),
+    hold: (one?: HTMLElement) => (button.value = one),
+    icon: toRef(() => icon),
+    isFolded,
+    isOpen,
+    label: toRef(() => label),
+    region,
+    toggle: () => (isOpen.value = !isOpen.value),
+  }),
+);
 </script>
 
 <template>
-  <section class="split" :style="{ '--tool-w': `${width}px` }">
-    <div class="content">
+  <section ref="section" class="split" :style="{ '--tool-w': `${width}px`, '--open-top': `${openTop}px` }">
+    <div v-show="place !== 'full'" class="content">
       <slot />
     </div>
 
@@ -53,20 +104,6 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
       :initial="initial"
       :label="`Resize the ${label.toLowerCase()} list`"
     />
-
-    <button
-      v-if="isFolded"
-      ref="stripe"
-      class="stripe plain-button focusable"
-      type="button"
-      :aria-expanded="isOpen"
-      :aria-label="`${isOpen ? 'Hide' : 'Show'} the ${label.toLowerCase()} list`"
-      @click="isOpen = !isOpen"
-    >
-      <Icon :name="icon" :size="14" />
-      <span class="name">{{ label }}</span>
-      <span v-if="count" class="count">{{ count }}</span>
-    </button>
 
     <aside
       v-show="place !== 'folded'"
@@ -94,6 +131,10 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
   @apply flex min-h-0 flex-col overflow-hidden;
 }
 
+.tool[data-place="full"] {
+  @apply min-w-0 flex-1;
+}
+
 .tool[data-place="docked"] {
   @apply w-(--tool-w) max-w-1/2 flex-none border-l border-l-line;
 }
@@ -104,39 +145,10 @@ useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.valu
 }
 
 .tool[data-place="open"] {
-  @apply absolute inset-y-2 right-11;
+  @apply absolute top-(--open-top) right-2 bottom-2;
 }
 
 .tool[data-place="listed"] {
   @apply fixed top-14 right-2 bottom-2;
-}
-
-.stripe {
-  @apply flex w-9 flex-none flex-col items-center gap-2 border-0 border-l border-l-line bg-canvas py-3.5 text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .stripe:hover {
-    @apply text-ink;
-  }
-}
-
-.stripe[aria-expanded="true"] {
-  @apply bg-surface-raised text-ink;
-}
-
-.name {
-  @apply ink-text-caption font-medium;
-  writing-mode: vertical-rl;
-}
-
-.count {
-  @apply ink-text-meta;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stripe {
-    @apply transition-none;
-  }
 }
 </style>

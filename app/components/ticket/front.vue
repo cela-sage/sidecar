@@ -10,6 +10,7 @@ interface EditorHandle {
 
 const sc = useSidecar();
 const ticket = $ticket();
+const boardAssistant = $boardAssistant();
 const task = $task();
 const editor = useTemplateRef<EditorHandle>("editor");
 const isEditing = ref(false);
@@ -56,15 +57,21 @@ const signs = computed(() => {
   const { state, review } = held.task;
   if (state === "finished") return { title: "Sign off?", action: "Sign off", note: "Moves it to Done" };
   return state === "review" && review === "you"
-    ? { title: "Sign off?", action: "Accept", note: "Moves it on" }
+    ? { title: "Sign off?", action: "Sign off", note: "Moves it on" }
     : undefined;
 });
+
+// Sign off fails on its own card, which stays on the ticket until the next press.
+const signFailure = ref<string>();
 
 const signOff = async (): Promise<void> => {
   const held = meta.value;
   if (!held) return;
-  if (held.task.state === "finished") await ticket.move({ slug: held.slug, state: "archived" });
-  else await ticket.judge({ slug: held.slug, verdict: "pass" });
+  signFailure.value = undefined;
+  signFailure.value =
+    held.task.state === "finished"
+      ? await ticket.move({ slug: held.slug, state: "archived" })
+      : await ticket.judge({ slug: held.slug, verdict: "pass" });
 };
 
 const lead = computed(() => {
@@ -97,20 +104,22 @@ void task.loadProjects();
 <template>
   <section class="ticket" data-region="ticket" :data-full="isFull" :data-beside="!!ticket.beside">
     <template v-if="meta">
-      <TicketList v-if="isFull" :meta="meta" />
-      <div class="main">
-        <TicketHead :is-full="isFull" :is-refining="ticket.isLive" :meta="meta" @full="isFull = !isFull" />
+      <TicketList v-if="isFull" class="ink-pane" :meta="meta" />
+      <div class="main" :class="{ 'ink-pane': isFull }">
+        <TicketHead :is-full="isFull" :is-refining="boardAssistant.isLive" :meta="meta" @full="isFull = !isFull" />
         <div class="body">
-          <StatusLine v-if="ticket.isLive && lead" :agent="lead" time="now">
+          <StatusLine v-if="boardAssistant.isLive && lead" :agent="lead" time="now">
             {{ lead.name }} is refining it
           </StatusLine>
           <AskCard
             v-if="signs"
             :action="signs.action"
             dismiss="Send back"
+            :error="signFailure"
             kbd="↵"
             kicker="Needs you"
             :reason="meta.description"
+            :state="signFailure ? 'failed' : 'asked'"
             :title="signs.title"
             @action="signOff"
             @dismiss="isFull = true"
@@ -135,12 +144,12 @@ void task.loadProjects();
             <TicketTabActivity v-else />
           </div>
         </div>
-        <TicketChat v-if="!isFull && !isReview" class="chat" is-compact :meta="meta" />
+        <TicketChat v-if="!isFull && !isReview && ticket.tab !== 'comments'" class="chat" is-compact :meta="meta" />
       </div>
       <template v-if="isFull">
-        <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />
-        <TicketReview v-else-if="isReview" :meta="meta" />
-        <TicketChat v-else :meta="meta" />
+        <TicketBeside v-if="ticket.beside" class="ink-pane" :conversation="conversation" :slug="ticket.beside" />
+        <TicketReview v-else-if="isReview" class="ink-pane" :meta="meta" />
+        <TicketChat v-else class="ink-pane" :meta="meta" />
       </template>
     </template>
     <p v-else class="missing">This ticket is not on the board.</p>
@@ -149,7 +158,7 @@ void task.loadProjects();
 
 <style scoped>
 .ticket {
-  @apply flex flex-col rounded-xl border-l border-l-line-strong bg-surface shadow-float;
+  @apply flex flex-col rounded-xl border border-line bg-surface shadow-float;
 }
 
 .ticket[data-full="true"] {
@@ -160,8 +169,9 @@ void task.loadProjects();
   @apply grid-cols-[--spacing(66)_minmax(0,1fr)_minmax(0,1fr)];
 }
 
+/* Each column is a pane, and the list and the chat fill with the canvas of their own, so the pane's fill wins here. */
 .ticket[data-full="true"] > * {
-  @apply overflow-hidden rounded-xl bg-surface;
+  @apply overflow-hidden bg-surface;
 }
 
 .main {

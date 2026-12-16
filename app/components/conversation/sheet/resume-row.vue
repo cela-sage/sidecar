@@ -5,17 +5,7 @@ import type { ResumableRow } from "~~/shared/types/resumable";
 const { row, showsFolder = false } = defineProps<{ row: ResumableRow; showsFolder?: boolean }>();
 const emit = defineEmits<{ resume: []; read: []; open: [] }>();
 
-const NOW_MS = 60_000;
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
 const STATUS = { here: "This conversation", online: "Online" } as const;
-
-const ageOf = (at: number): string => {
-  const ms = Date.now() - at;
-  if (ms < NOW_MS) return "now";
-  if (ms < HOUR_MS) return `${Math.round(ms / NOW_MS)} min ago`;
-  return ms < DAY_MS ? `${Math.round(ms / HOUR_MS)} h ago` : `${Math.round(ms / DAY_MS)} d ago`;
-};
 
 const sizeOf = (bytes: number): string => {
   if (bytes < 1000) return `${bytes} B`;
@@ -24,7 +14,7 @@ const sizeOf = (bytes: number): string => {
 };
 
 const sub = computed(() =>
-  [ageOf(row.at), row.branch, sizeOf(row.size), showsFolder ? row.folder : undefined].filter(Boolean).join(" · "),
+  pastLine({ at: row.at, branch: row.branch, size: sizeOf(row.size), folder: showsFolder ? row.folder : undefined }),
 );
 const status = computed(() => (row.presence === "asleep" ? undefined : STATUS[row.presence]));
 const look = computed(() => (row.presence === "online" ? "good" : undefined));
@@ -90,8 +80,7 @@ const onSpace = (): void => {
 }
 
 .hit {
-  @apply overflow-hidden px-2 pb-2 ink-text-caption whitespace-nowrap text-ink-secondary;
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(5)), transparent);
+  @apply truncate px-2 pb-2 ink-text-caption text-ink-secondary;
 }
 
 .word {

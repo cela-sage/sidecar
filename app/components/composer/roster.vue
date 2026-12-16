@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import { Badge, Icon } from "@cela/design";
+import { Icon, MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { ChannelPick } from "~/utils/channel-picker";
 
-const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
+const { cursor, none, rows } = defineProps<{ cursor: number; none: string; rows: ChannelPick[] }>();
 const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
 
 const HEADS: Record<ChannelPick["section"], { title: string; sub: string }> = {
@@ -14,61 +14,46 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 </script>
 
 <template>
-  <div class="roster" role="listbox" aria-label="Mention" data-region="channel-mentions">
-    <p v-if="!rows.length" class="none">Nobody in the channel or the tree matches that.</p>
+  <MenuList
+    class="roster"
+    :autofocus="false"
+    data-region="channel-mentions"
+    label="Mention"
+    :rows="9"
+    @point="emit('point', $event)"
+  >
+    <p v-if="!rows.length" class="none state-line">{{ none }}</p>
     <template v-for="(row, at) in rows" :key="row.key">
-      <div v-if="startsSection(at)" class="head">
-        <span class="head-title ink-label">{{ HEADS[row.section].title }}</span>
-        <span class="head-sub">{{ HEADS[row.section].sub }}</span>
-      </div>
-      <div
-        class="option"
-        role="option"
-        :aria-selected="at === cursor"
-        @mousedown.prevent
-        @mousemove="emit('point', at)"
-        @click="emit('pick', row)"
-      >
-        <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
-        <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
-        <span class="name">{{ row.name }}</span>
-        <Badge v-if="row.speaker?.role" class="role">{{ row.speaker.role }}</Badge>
-        <span class="work">{{ row.work }}</span>
-        <span class="note" :data-urgent="row.isUrgent">{{ row.note }}</span>
-      </div>
+      <MenuLabel v-if="startsSection(at)">
+        {{ HEADS[row.section].title }} <span class="sub">{{ HEADS[row.section].sub }}</span>
+      </MenuLabel>
+      <MenuItem :current="at === cursor" @click="emit('pick', row)" @mousedown.prevent>
+        <span class="line">
+          <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
+          <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
+          <span class="name">{{ row.name }}</span>
+          <OrgRoleTag :role="row.speaker?.role" />
+          <span class="work">{{ row.work }}</span>
+        </span>
+        <template #end>
+          <span class="note" :data-urgent="row.isUrgent">{{ row.note }}</span>
+        </template>
+      </MenuItem>
     </template>
-  </div>
+  </MenuList>
 </template>
 
 <style scoped>
 .roster {
-  @apply flex max-h-80 max-w-115 flex-col gap-0.5 overflow-y-auto rounded-md border border-line bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
+  @apply max-w-115;
 }
 
-.head {
-  @apply flex items-baseline gap-2 px-2 pt-2 pb-1;
+.sub {
+  @apply ml-1 ink-text-caption tracking-normal text-ink-secondary normal-case;
 }
 
-.head-title {
-  @apply text-ink-tertiary;
-}
-
-.head-sub {
-  @apply ink-text-caption text-ink-secondary;
-}
-
-.option {
-  @apply flex h-8.5 flex-none cursor-pointer items-center gap-2.25 rounded-md px-2;
-}
-
-.option[aria-selected="true"] {
-  @apply bg-line;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .option:hover {
-    @apply bg-line;
-  }
+.line {
+  @apply flex min-w-0 items-center gap-2.25;
 }
 
 .everyone {
@@ -77,10 +62,6 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 .name {
   @apply flex-none ink-text-caption font-medium;
-}
-
-.role {
-  @apply flex-none;
 }
 
 .work {
@@ -96,6 +77,6 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 }
 
 .none {
-  @apply m-0 p-2 ink-text-caption text-ink-secondary;
+  @apply p-2;
 }
 </style>

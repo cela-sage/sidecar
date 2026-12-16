@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
 import type { ArtifactReviewReply, ReviewThread } from "~~/shared/types/artifact";
 
@@ -17,7 +17,6 @@ const {
 
 defineEmits<{ reload: [] }>();
 
-const chrome = useChrome();
 const prompt = $prompt();
 const sc = useSidecar();
 const draft = ref("");
@@ -30,8 +29,14 @@ const replies = computed<Array<{ at: string; by: string; id: string; text: strin
   (thread?.replies ?? []).map((row) => ({ at: row.at, by: row.by, id: row.id, text: row.body })),
 );
 
-const toastFail = (error: unknown): void => {
-  chrome.toast(failReason(error) ?? "That note could not be sent", "destructive");
+const failure = ref<string>();
+watch(busy, (now) => {
+  if (now) failure.value = undefined;
+});
+
+// A note that did not send says so at the card's foot, and the line goes once the next press starts.
+const showFailure = (error: unknown): void => {
+  failure.value = withNextStep(failReason(error) ?? "That note could not be sent", "Send it again in a moment.");
 };
 
 const filePath = (): string | undefined => {
@@ -71,7 +76,7 @@ const onReply = async (text: string): Promise<void> => {
     }
     draft.value = "";
   } catch (error) {
-    toastFail(error);
+    showFailure(error);
   } finally {
     busy.value = undefined;
   }
@@ -105,7 +110,7 @@ const ask = async (): Promise<void> => {
     }
     draft.value = "";
   } catch (error) {
-    toastFail(error);
+    showFailure(error);
   } finally {
     busy.value = undefined;
   }
@@ -124,7 +129,7 @@ const resolve = async (): Promise<void> => {
       await refresh(got.threads);
     }
   } catch (error) {
-    toastFail(error);
+    showFailure(error);
   } finally {
     busy.value = undefined;
   }
@@ -146,6 +151,7 @@ const resolve = async (): Promise<void> => {
 
     <ArtifactCompose v-model="draft" :disabled="!!busy" placeholder="Reply…" @save="onReply" />
 
+    <ErrorLine v-if="failure && !busy" class="failed" :text="failure" />
     <footer>
       <Button :disabled="!!busy" size="sm" @click="ask">Ask AI</Button>
       <Button :disabled="!!busy" size="sm" variant="ghost" @click="resolve">Resolve</Button>
@@ -154,6 +160,10 @@ const resolve = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .card {
   @apply flex w-70 flex-col gap-2.5 rounded-lg border border-line bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
 }

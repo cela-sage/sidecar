@@ -16,17 +16,15 @@ const dividerAt = computed(() => (task.onlyDecisions ? undefined : Timeline.divi
 const picked = computed(() => rows.value.find((row) => row.folded.includes(task.picked)));
 const at = computed(() => rows.value.findIndex((row) => row === picked.value));
 
-const clock = (stamp: string): string => new Date(stamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
 const standsEyebrow = computed(() => {
   const stands = task.stands;
   if (!stands) return "Where it stands";
-  return `Where it stands · written from ${plural(stands.count, "entry")} · ${clock(stands.at)}`;
+  return `Where it stands · written from ${plural(stands.count, "entry")} · ${When.clock(stands.at)}`;
 });
 
 const readLine = computed(() =>
   readAt.value
-    ? `The Domain Lead last read it at ${clock(readAt.value)}`
+    ? `The Domain Lead last read it at ${When.clock(readAt.value)}`
     : "The Domain Lead reads it the next time the workstream needs it",
 );
 

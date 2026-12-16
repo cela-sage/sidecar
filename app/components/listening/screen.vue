@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { ListeningState } from "~/components/listening/tag.vue";
 
 const { state = "listening" } = defineProps<{ state?: ListeningState }>();
@@ -7,10 +7,11 @@ const { state = "listening" } = defineProps<{ state?: ListeningState }>();
 const sc = useSidecar();
 
 const last = computed(() => sc.sessions.value.find((session) => session.key === sc.sessionKey.value));
-const lastLabel = computed(() => {
-  const ago = last.value && ageOf(last.value);
-  return ago ? `Last conversation · ${ago}` : "Last conversation";
-});
+const lastPlace = computed(() =>
+  last.value
+    ? pastLine({ at: last.value.lastActive, branch: last.value.gitBranch, folder: homePath(last.value.cwd) })
+    : "",
+);
 
 const resume = (key: string): void => {
   sc.sessionKey.value = key;
@@ -40,14 +41,11 @@ const resume = (key: string): void => {
 
         <div v-if="last" class="last" data-region="listening-last">
           <div class="last-text">
-            <span class="eyebrow mono-meta">{{ lastLabel }}</span>
+            <span class="eyebrow mono-meta">Last conversation</span>
             <span class="last-name">{{ nameOf(last) }}</span>
-            <span class="last-place mono-meta">{{ placeOf(last) }}</span>
+            <span class="last-place mono-meta">{{ lastPlace }}</span>
           </div>
-          <button class="resume focusable" type="button" @click="resume(last.key)">
-            Resume
-            <Icon name="arrowRight" :size="12" />
-          </button>
+          <Button class="resume" variant="primary" @click="resume(last.key)">Resume</Button>
         </div>
 
         <div class="ways">
@@ -123,7 +121,7 @@ code {
 }
 
 .resume {
-  @apply inline-flex h-8.5 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 bg-invert px-4 py-0 ink-text-small font-medium text-on-invert;
+  @apply flex-none;
 }
 
 .ways {

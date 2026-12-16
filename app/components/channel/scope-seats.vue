@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tag } from "@cela/design";
 import type { OrgConversation } from "~/utils/org";
 
 const { slug } = defineProps<{ slug: string }>();
@@ -15,25 +16,18 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
   <div class="seats" role="list" aria-label="Who sits here" data-region="scope-seats">
     <span v-if="!seats.length" class="nobody">Nobody sits here yet</span>
     <div v-for="row in seats" :key="row.key" class="row" role="listitem">
-      <button
-        class="seat plain-button focusable"
-        type="button"
-        :aria-label="`Open ${row.agent?.name ?? row.name}'s conversation`"
-        @click="open(row)"
-      >
-        <OrgCardPeek class="who" :card="Org.cardOf(tree, row.key)" :icon="row.agent?.icon" @open="open(row)">
-          <OrgAgentIcon
-            v-if="row.agent"
-            :icon="row.agent.icon"
-            :name="row.agent.name"
-            :presence="Org.presenceOf(row)"
-            :role="row.role"
-            :size="16"
-          />
-          <span class="name">{{ row.agent?.name ?? row.name }}</span>
+      <OrgCardPeek class="seat" :card="Org.cardOf(tree, row.key)" :icon="row.agent?.icon" @open="open(row)">
+        <span class="who">
+          <Tag
+            :agent="row.agent ? faceOf({ name: row.agent.name, role: row.role }) : undefined"
+            :aria-label="`Open ${row.agent?.name ?? row.name}'s conversation`"
+            kind="agent"
+            @click="open(row)"
+            >{{ row.agent?.name ?? row.name }}</Tag
+          >
           <OrgRoleTag :role="row.role" />
-        </OrgCardPeek>
-      </button>
+        </span>
+      </OrgCardPeek>
     </div>
   </div>
 </template>
@@ -48,15 +42,15 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .seat {
-  @apply inline-flex min-w-0 items-center rounded-md border-0 bg-transparent p-0 text-left text-ink;
+  @apply inline-flex min-w-0 items-center;
 }
 
 .who {
-  @apply gap-1.75;
+  @apply flex min-w-0 items-center gap-1.75;
 }
 
 .name {
-  @apply min-w-0 truncate ink-text-caption font-medium;
+  @apply min-w-0 truncate ink-text-caption-strong;
 }
 
 .nobody {

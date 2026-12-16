@@ -4,6 +4,7 @@ import type { LiveSession } from "~~/shared/types/session";
 import type { ArtifactTask, TaskState } from "~~/shared/types/task";
 import { Seated, type NamedWork } from "../../shared/utils/seated.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
+import { deslug } from "./label.ts";
 import type { TaskStory } from "./timeline";
 
 // Violet runs on its own, hollow while it waits on someone else, red waits on you, grey is archived.
@@ -48,8 +49,8 @@ const TIP: Record<TaskState, string> = {
   archived: "Archived is your mark, and it means you checked it and closed it",
 };
 
-// Each project keeps its colour from the design, in the order the default lanes come in.
-const TINTS = ["blue", "violet", "cyan", "green", "slate"];
+// Ink's agent hues, the first four in the order the design gave the default lanes.
+const TINTS = ["sky", "violet", "teal", "lime", "amber", "iris", "pink"];
 const PATH: TaskState[] = ["unassigned", "backlog", "todo", "running"];
 const PRESSING: TaskState[] = [
   "review",
@@ -84,6 +85,36 @@ const domainOf = (catalogue: ArtifactMeta[], { task }: TaskMeta): TaskMeta | und
         (one) => Workstreams.isDomain(one.task) && one.task.project === task.project && one.task.domain === task.domain,
       )
     : undefined;
+
+export interface PlaceName {
+  name: string;
+  /** The team's domain, given only when another team of its project shares the name. */
+  domain?: string;
+}
+
+// A slug is the CLI's word, so every screen names a team or a domain from here and never prints the slug.
+const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
+  const all = withDomains(catalogue);
+  const meta = all.find((one) => one.slug === slug);
+  if (!meta) return { name: deslug(slug) };
+  const name = meta.title || deslug(slug);
+  if (!Workstreams.isTeam(meta.task)) return { name };
+  const isShared = all.some(
+    (one) =>
+      one.slug !== slug &&
+      Workstreams.isTeam(one.task) &&
+      one.task.project === meta.task.project &&
+      (one.title || deslug(one.slug)) === name,
+  );
+  const domain = isShared ? domainOf(catalogue, meta)?.title : undefined;
+  return domain ? { name, domain } : { name };
+};
+
+/** The name said in one line, with its domain after it where another team shares the name. */
+const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
+  const { name, domain } = nameOf(catalogue, slug);
+  return domain ? `${name} in ${domain}` : name;
+};
 
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
@@ -149,8 +180,6 @@ const agentStateOf = (session: LiveSession): AgentState => {
   return session.status === "waiting" ? "needs input" : "idle";
 };
 
-const tipOf = ({ title, description }: TaskMeta): string => (description ? `${title} · ${description}` : title);
-
 const order = (a: TaskMeta, b: TaskMeta): number =>
   PRESSING.indexOf(a.task.state) - PRESSING.indexOf(b.task.state) || a.title.localeCompare(b.title);
 
@@ -159,6 +188,31 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
 // The seats in a team or on a ticket, as Sidecar seated them.
+export interface TeamGroup {
+  domain: string;
+  teams: TaskMeta[];
+}
+
+export interface TeamGroupsOptions {
+  project?: string;
+  query?: string;
+}
+
+// Every list of teams reads alike: under its domain's title, the domains and the teams each in order of name.
+const teamGroupsOf = (catalogue: ArtifactMeta[], { project, query = "" }: TeamGroupsOptions): TeamGroup[] => {
+  const words = query.trim().toLowerCase();
+  const groups = new Map<string, TaskMeta[]>();
+  for (const one of withDomains(catalogue)) {
+    if (!Workstreams.isTeam(one.task) || one.task.project !== project) continue;
+    if (words && !one.slug.includes(words)) continue;
+    const name = domainOf(catalogue, one)?.title ?? "No domain";
+    groups.set(name, [...(groups.get(name) ?? []), one]);
+  }
+  return [...groups]
+    .map(([domain, teams]) => ({ domain, teams: teams.toSorted((a, b) => a.slug.localeCompare(b.slug)) }))
+    .toSorted((a, b) => a.domain.localeCompare(b.domain));
+};
+
 const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
   sessions
     .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))
@@ -168,12 +222,14 @@ export const Tasks = {
   agentOrder,
   agentStateOf,
   domainOf,
+  nameOf,
   of,
   order,
   railOf,
+  saidOf,
   stateBeforeArchive,
   stepsOf,
+  teamGroupsOf,
   tintOf,
-  tipOf,
   withDomains,
 };

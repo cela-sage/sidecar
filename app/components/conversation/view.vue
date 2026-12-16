@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
-import { useElementVisibility, useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
+import { useElementVisibility, useNow, useResizeObserver, useScroll, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationTurn } from "~/utils/conversation-turn";
-import { MASCOT_STATE } from "~/components/claude/mascot.vue";
+import { MASCOT_STATE } from "~/utils/doing";
 
 const SHELL_PANE_INSET = 30;
 const NOT_SWITCHED_MS = 6000;
@@ -22,11 +22,10 @@ const live = useConversation(() => sc.sessionKey.value);
 const turnNow = $turn();
 const now = useNow({ interval: 1000 });
 const chrome = useChrome();
-const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 // The line goes to the agent, so its answer is "your" and the user's own message is "my".
 const saidAt = (said: "answer" | "message", at: number): string => {
   const whose = { answer: "your answer", message: "my message" } as const;
-  return `${whose[said]} at ${clock.format(at)}`;
+  return `${whose[said]} at ${When.stamp(at)}`;
 };
 
 const key = computed(() => sc.sessionKey.value ?? "");
@@ -45,7 +44,7 @@ const startedAt = computed(
 );
 const workingMeta = computed(() =>
   startedAt.value && !isCompacting.value && (!!turnNow.team || !TurnBoard.isLive(turnNow.board))
-    ? TurnFigures.liveLine(turnNow.now - startedAt.value, turnNow.live)
+    ? When.elapsed(turnNow.now - startedAt.value)
     : undefined,
 );
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
@@ -117,6 +116,7 @@ provide(
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
 const top = useTemplateRef<HTMLElement>("top");
+const scrolled = useScroll(scroller);
 const NEAR_TOP_PX = 800;
 const isNearTop = useElementVisibility(top, { scrollTarget: scroller, rootMargin: `${NEAR_TOP_PX}px 0px 0px 0px` });
 let isFilling = false;
@@ -155,6 +155,7 @@ watch(
 
 useResizeObserver(column, ([entry]) => {
   if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
+  scrolled.measure();
 });
 
 const seen = new Set<string>();
@@ -181,6 +182,11 @@ watch(blocks, (now) => {
   isPrimed ||= live.stream.value.length > 0;
 });
 
+const saidBefore = (place: number): string | undefined => {
+  const before = blocks.value[place - 1];
+  return before?.kind === "said" ? before.turn.text : undefined;
+};
+
 const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
 const youIds = computed(() =>
   blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
@@ -202,7 +208,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 </script>
 
 <template>
-  <section class="conversation" data-region="conversation">
+  <section class="conversation ink-scroll-edge" data-region="conversation" :data-edge="!scrolled.arrivedState.top">
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top">
@@ -233,13 +239,13 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <ConversationMention
+              :at="block.at"
               :by="block.by"
               :cast="cast"
               :conversation="key"
               :hints="block.hints"
               :words="block.words"
             />
-            <span class="typed">{{ TurnFigures.sentAt(block.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
             <ProseMediaSet
@@ -252,7 +258,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
             <p v-if="block.line" class="line">
-              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ block.line }}</span>
+              <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ block.line }}</span>
             </p>
             <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
@@ -266,7 +272,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             v-else-if="block.kind === 'summary'"
             :at="block.turn.at"
             :conversation="key"
-            :label="Usage.compacted({ compaction: block.turn, time: clock, measured: usage.front?.compactions })"
+            :label="Usage.compacted({ compaction: block.turn, measured: usage.front?.compactions })"
           />
           <ConversationStopped
             v-else-if="block.kind === 'fault'"
@@ -294,7 +300,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <div class="said-main">
               <div v-if="face && blocks[place - 1]?.kind !== 'said'" class="said-head">
                 <span class="said-name">{{ face.name }}</span>
-                <span class="said-time">{{ clock.format(block.turn.at) }}</span>
+                <span class="said-time">{{ When.stamp(block.turn.at) }}</span>
               </div>
               <Prose
                 can-run
@@ -305,9 +311,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 :value="block.turn.text"
               />
             </div>
-            <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
-              <ConversationCopy class="copy" :text="block.turn.text" />
-            </div>
           </div>
           <ConversationGroup
             v-else-if="block.kind === 'group'"
@@ -316,7 +319,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :results="live.results.value"
             :turns="block.turns"
           />
-          <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
+          <ConversationTurnWorked
+            v-else-if="block.kind === 'worked'"
+            :text="saidBefore(place)"
+            :worked="block.worked"
+          />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
           <ConversationTools
@@ -329,7 +336,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <template v-for="one in pending" :key="one.at">
           <div v-if="SlashCommand.parse(one.text)" class="ran" data-pending="true">
             <p class="line">
-              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span>
+              <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ one.text }}</span>
             </p>
             <span class="queued">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
@@ -359,7 +366,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :is-busy="isBusy"
       :is-held="!!prompt.holding[key]"
       :is-picked="isPicked"
-      :is-resent="!!prompt.chosen[key]?.isResent"
       :is-waiting="isWaiting"
       :mode="mode"
       :model="model"
@@ -432,10 +438,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply flex-none ink-text-caption text-ink-tertiary tabular-nums;
 }
 
-.answer .foot {
-  @apply absolute right-full bottom-0;
-}
-
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .answer[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
@@ -446,8 +448,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .you:hover .copy,
-.answer:hover .copy,
-.foot:has(:focus-visible) .copy {
+.foot:has(:focus-visible) .copy,
+.answer:hover + .worked :deep(.copy) {
   @apply opacity-100;
 }
 
@@ -468,7 +470,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .arrow {
-  @apply flex-none text-ink-tertiary;
+  @apply mt-0.5 flex-none text-ink-tertiary;
 }
 
 .words {

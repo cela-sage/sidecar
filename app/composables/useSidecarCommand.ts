@@ -1,3 +1,4 @@
+import type { Ref } from "vue";
 import type { Guested } from "~~/shared/types/channel";
 import type { PresenceChange } from "~~/shared/types/session";
 import type { Spawned, SpawnWhere } from "~~/shared/types/spawn";
@@ -8,6 +9,8 @@ import type { PromptRun } from "~/stores/prompt";
 type Runner = (call: SidecarCall, where: SpawnWhere) => Promise<boolean>;
 
 export interface SidecarCommand {
+  /** The last run's failure, for the composer that ran it to show. */
+  failure: Ref<string | undefined>;
   run: (call: SidecarCall, where: SpawnWhere) => Promise<PromptRun>;
 }
 
@@ -26,12 +29,13 @@ export const useSidecarCommand = (): SidecarCommand => {
   const sc = useSidecar();
   const chrome = useChrome();
   const channel = $channel();
-  const desk = $desk();
+  const reset = $contextReset();
 
+  const failure = ref<string>();
   const fail =
     (fallback: string) =>
     (error: unknown): undefined => {
-      chrome.toast(failReason(error) ?? fallback, "destructive");
+      failure.value = failLine(error, fallback);
       return undefined;
     };
 
@@ -54,11 +58,11 @@ export const useSidecarCommand = (): SidecarCommand => {
     async ({ name, args }, where) => {
       const aim = ChannelCast.aimOf(args, castOf(where.slug));
       if (!aim) {
-        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        failure.value = `Name the agent: /${name} @name.`;
         return false;
       }
       if (aim.presence === "removed") {
-        chrome.toast(`${aim.name} was removed, so it can't go ${state}`, "warning");
+        failure.value = `${aim.name} was removed, so it can't go ${state}.`;
         return false;
       }
       const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
@@ -73,12 +77,12 @@ export const useSidecarCommand = (): SidecarCommand => {
     (verb: "invite" | "uninvite"): Runner =>
     async ({ name, args }, { slug }) => {
       if (!slug) {
-        chrome.toast(`/${name} works in a workstream's channel`, "warning");
+        failure.value = `/${name} works in a workstream's channel. Send it from that channel's composer.`;
         return false;
       }
       const aim = ChannelCast.aimOf(args, castOf(slug));
       if (!aim) {
-        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        failure.value = `Name the agent: /${name} @name.`;
         return false;
       }
       const done = await $fetch<Guested>(`/api/tasks/${encodeURIComponent(slug)}/${verb}`, {
@@ -97,15 +101,17 @@ export const useSidecarCommand = (): SidecarCommand => {
     const aim = ChannelCast.aimOf(args, castOf(slug));
     const key = aim?.key ?? (slug ? undefined : sc.sessionKey.value);
     if (!key) {
-      chrome.toast(`Name the agent: /${name} @name`, "warning");
+      failure.value = `Name the agent: /${name} @name.`;
       return false;
     }
     if (aim?.presence === "removed") {
-      chrome.toast(`${aim.name} was removed, so it can't respawn`, "warning");
+      failure.value = `${aim.name} was removed, so it can't respawn.`;
       return false;
     }
     const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;
-    return desk.respawnConversation({ key, name: called });
+    const failed = await reset.respawnConversation({ key, name: called });
+    if (failed) failure.value = failed;
+    return !failed;
   };
 
   const RUN: Record<SidecarName, Runner> = {
@@ -117,5 +123,10 @@ export const useSidecarCommand = (): SidecarCommand => {
     respawn,
   };
 
-  return { run: async (call, where) => ((await RUN[call.name](call, where)) ? "sent" : "failed") };
+  const run = async (call: SidecarCall, where: SpawnWhere): Promise<PromptRun> => {
+    failure.value = undefined;
+    return (await RUN[call.name](call, where)) ? "sent" : "failed";
+  };
+
+  return { failure, run };
 };

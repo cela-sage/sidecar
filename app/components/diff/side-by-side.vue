@@ -1,12 +1,11 @@
 <script lang="ts">
-import { IconButton, Tooltip } from "@cela/design";
+import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { FileSave } from "~~/shared/types/files";
 import type { ReviewFile } from "~~/shared/types/review";
 
@@ -63,6 +62,8 @@ defineSlots<{ hunk?: (props: { change: number }) => unknown }>();
 const hasHunkSlot = !!useSlots().hunk;
 
 const LINE_HEIGHT = 18;
+const READABLE_CHARS = 36;
+const GUTTER_CHARS = 8;
 const ESTIMATE_MAX = 480;
 
 const chrome = useChrome();
@@ -73,6 +74,7 @@ const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
 const isDirty = ref(false);
 const isSaving = ref(false);
+const saveFailure = ref<string>();
 // A turn can touch dozens of files, so a card builds its editor only once it scrolls near the view.
 const isNear = ref(isFill);
 const contentHeight = ref(
@@ -186,6 +188,7 @@ const save = async (): Promise<void> => {
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
   const text = modified.getValue();
   isSaving.value = true;
+  saveFailure.value = undefined;
   try {
     const reply = await $fetch<FileSave>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
       body: { base: base.hash, path: file.path, text },
@@ -196,12 +199,12 @@ const save = async (): Promise<void> => {
       markDirty();
       chrome.toast(`Saved ${basename(file.path)}`);
     } else if (reply.reason === "changed-on-disk") {
-      chrome.toast("The file changed on disk since this diff loaded. Undo your edit to load it.", "destructive");
+      saveFailure.value = "The file changed on disk since this diff loaded. Undo your edit to load it.";
     } else {
-      chrome.toast("That file can't be saved from here.", "destructive");
+      saveFailure.value = "That file can't be saved from here.";
     }
   } catch {
-    chrome.toast("The save never reached Sidecar", "destructive");
+    saveFailure.value = withNextStep("The save never reached Sidecar", "Save again once Sidecar is back.");
   } finally {
     isSaving.value = false;
   }
@@ -230,6 +233,13 @@ const setModels = (): void => {
   followDisk(models[1]!);
 };
 
+// Two sides each keep a line a person reads, or the diff draws as one column, and Blame's column counts against its side.
+const inlineBelow = (marks: BlameMark[]): number => {
+  const width = diff?.getModifiedEditor().getOption(api!.editor.EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+  const char = width || 7.2;
+  return Math.ceil((2 * (GUTTER_CHARS + READABLE_CHARS) + (marks.length ? EditorBlame.EXTRA_CHARS : 0)) * char);
+};
+
 // A card inside History's scrolling list hands the wheel back once its own lines run out.
 const build = async (): Promise<void> => {
   api = await Monaco.load();
@@ -253,10 +263,10 @@ const build = async (): Promise<void> => {
     renderMarginRevertIcon: false,
     renderOverviewRuler: false,
     renderSideBySide: true,
+    renderSideBySideInlineBreakpoint: inlineBelow(blame),
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     scrollBeyondLastLine: false,
-    theme: EditorTheme.name,
-    useInlineViewWhenSpaceIsLimited: false,
+    useInlineViewWhenSpaceIsLimited: true,
     wordWrap: isWrapped ? "on" : "off",
   });
   setModels();
@@ -332,7 +342,10 @@ watch(
 watch(notes, paintNotes);
 watch(
   () => blame,
-  (next) => blames?.paint(next),
+  (next) => {
+    blames?.paint(next);
+    diff?.updateOptions({ renderSideBySideInlineBreakpoint: inlineBelow(next) });
+  },
 );
 watch(
   () => marks,
@@ -365,9 +378,10 @@ onBeforeUnmount(() => {
     class="sbs"
     data-region="diff-side-by-side"
     :data-fill="isFill"
-    :style="[EditorTheme.cssVars, isFill ? {} : { height: `${contentHeight}px` }]"
+    :style="isFill ? {} : { height: `${contentHeight}px` }"
   >
     <div ref="host" class="host" />
+    <ErrorLine v-if="saveFailure" class="save-failure" :text="saveFailure" />
     <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="shown" surface="review" />
     <div v-if="(!isReadonly || hasHunkSlot) && hunks.length" class="hunks" :style="{ left: `${seam}px` }">
       <div
@@ -404,7 +418,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .sbs {
-  @apply relative max-h-(--transcript-max-h) overflow-hidden bg-ed-bg;
+  @apply relative max-h-(--transcript-max-h) overflow-hidden bg-surface-raised;
 }
 
 .sbs[data-fill="true"] {
@@ -415,12 +429,17 @@ onBeforeUnmount(() => {
   @apply size-full;
 }
 
+/* A save is the diff's own action, so its failure lies across the diff's top until the next save. */
+.save-failure {
+  @apply absolute inset-x-0 top-0 z-2 border-b border-line bg-surface px-3 py-1.5;
+}
+
 /* Pinned to the seam between the panes, over the original's right edge where its scrollbar would be. */
 .hunks {
   @apply pointer-events-none absolute inset-y-0 right-auto left-0 w-0;
 }
 
 .hunk {
-  @apply pointer-events-auto absolute right-1 z-5 decision-pill editor-tokens;
+  @apply pointer-events-auto absolute right-1 z-5 decision-pill;
 }
 </style>

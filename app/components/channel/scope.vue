@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 
@@ -104,7 +104,7 @@ events.on("rule.changed", ({ data }) => {
 <template>
   <div v-if="isHistory" class="history">
     <div class="back">
-      <button class="quiet plain-button focusable" type="button" @click="hideHistory">Back to Scope</button>
+      <Button class="quiet" size="sm" variant="ghost" @click="hideHistory">Back to Scope</Button>
     </div>
     <div class="sheet"><TaskFront /></div>
   </div>
@@ -118,11 +118,11 @@ events.on("rule.changed", ({ data }) => {
       :title="title"
     >
       <template #actions>
-        <button class="quiet plain-button focusable" type="button" @click="showHistory">History</button>
+        <Button class="quiet" size="sm" variant="ghost" @click="showHistory">History</Button>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert">
-          <p class="refusal">{{ refusal }}</p>
+        <div v-if="refusal" class="band">
+          <ErrorLine :text="refusal" />
         </div>
         <div v-else-if="isDraft" class="band" role="status">
           <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
@@ -139,10 +139,6 @@ events.on("rule.changed", ({ data }) => {
 </template>
 
 <style scoped>
-.refusal {
-  @apply field-error;
-}
-
 .scope {
   @apply absolute inset-0 flex p-4;
 }
@@ -160,7 +156,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
+  @apply flex-none;
 }
 
 .band {

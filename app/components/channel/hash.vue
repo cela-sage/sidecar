@@ -1,25 +1,24 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
+
 const { slug } = defineProps<{ slug: string }>();
 
 const sc = useSidecar();
 
-const domain = computed(() => {
-  const task = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task;
-  return task && Workstreams.isDomain(task) ? task : undefined;
+// A domain's channel takes the domain's Ink icon, as its tree row draws it, and any other channel a hash.
+const mark = computed(() => {
+  const meta = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug);
+  if (!meta?.task || !Workstreams.isDomain(meta.task)) return "hash";
+  return NameIcon.pick({ emoji: meta.task.emoji, icon: meta.task.icon, name: meta.title });
 });
 </script>
 
 <template>
-  <span v-if="domain" class="emoji" aria-hidden="true">{{ Workstreams.emojiOf(domain) }}</span>
-  <span v-else class="mark" aria-hidden="true">#</span>
+  <Icon class="mark" :name="mark" :size="12" />
 </template>
 
 <style scoped>
 .mark {
-  @apply inline-flex w-3.5 flex-none justify-center font-mono;
-}
-
-.emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center ink-text-body;
+  @apply flex-none text-ink-tertiary;
 }
 </style>

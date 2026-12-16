@@ -50,8 +50,7 @@ const left = computed(() => rows.length - SHOWN);
 }
 
 .sub {
-  @apply min-w-0 flex-1 overflow-hidden ink-text-caption whitespace-nowrap text-ink-secondary;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .more {

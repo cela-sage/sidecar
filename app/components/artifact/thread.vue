@@ -141,7 +141,7 @@ header {
 }
 
 .title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .meta {

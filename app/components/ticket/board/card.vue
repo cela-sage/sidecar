@@ -28,7 +28,7 @@ const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.sub
 const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
 
 const team = computed(() => {
-  if (meta.task.team) return `# ${meta.task.team}`;
+  if (meta.task.team) return Tasks.saidOf(sc.catalogue.value, meta.task.team);
   return meta.task.domain ? deslug(meta.task.domain) : "No team yet";
 });
 
@@ -95,7 +95,7 @@ const agents = computed(() => (lead.value && !doing.value ? [lead.value] : []));
 
 <style scoped>
 .card {
-  @apply cursor-pointer;
+  @apply w-full cursor-pointer;
 }
 
 .card[draggable="true"] {

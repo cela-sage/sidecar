@@ -7,6 +7,7 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const ticket = $ticket();
 const nav = $nav();
+const sc = useSidecar();
 
 const column = computed(() => ticket.columns.find((one) => one.tickets.some((row) => row.slug === meta.slug)));
 </script>
@@ -17,7 +18,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
       <Tooltip label="Back to the board">
         <IconButton icon="arrowLeft" label="Back to the board" size="sm" @click="ticket.toBoard()" />
       </Tooltip>
-      <h2 class="ink-text-body font-medium">{{ column?.title }}</h2>
+      <h2 class="ink-text-body-strong">{{ column?.title }}</h2>
       <span class="mono-meta">{{ column?.tickets.length }}</span>
     </header>
     <nav class="rows scrollbar-none">
@@ -32,7 +33,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
       >
         <span class="line">
           <TicketKind :bug="!!row.task.bug" />
-          <span v-if="row.task.team" class="team mono-meta">#{{ row.task.team }}</span>
+          <span v-if="row.task.team" class="team">{{ Tasks.saidOf(sc.catalogue.value, row.task.team) }}</span>
           <span class="grow" />
           <TicketPriority v-if="row.task.priority" :level="row.task.priority" />
         </span>
@@ -64,7 +65,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 }
 
 .row {
-  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-surface-raised;
+  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-surface-raised hover:[--ink-fill:var(--surface)];
 }
 
 .row[data-needs="true"] {

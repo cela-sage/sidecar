@@ -1,22 +1,25 @@
-export const TINTS = ["violet", "amber", "blue", "green", "rose", "cyan", "orange", "slate"] as const;
-export type Tint = (typeof TINTS)[number];
+export const TINTS = ["violet", "amber", "sky", "lime", "pink", "teal", "iris"] as const;
+export type Tint = (typeof TINTS)[number] | "slate";
 
-// Contracts and subagent records name terminal colours; the stylesheet paints Cela tints.
+// Contracts and subagent records name terminal colours, and each takes the nearest of Ink's agent hues.
 const NAMED: Record<string, Tint> = {
   amber: "amber",
-  blue: "blue",
-  brown: "orange",
-  cyan: "cyan",
+  blue: "sky",
+  brown: "amber",
+  cyan: "teal",
   gray: "slate",
-  green: "green",
+  green: "lime",
   grey: "slate",
-  magenta: "rose",
-  orange: "orange",
-  pink: "rose",
+  indigo: "iris",
+  iris: "iris",
+  lime: "lime",
+  magenta: "pink",
+  orange: "amber",
+  pink: "pink",
   purple: "violet",
-  red: "rose",
-  sky: "cyan",
-  teal: "cyan",
+  red: "pink",
+  sky: "sky",
+  teal: "teal",
   violet: "violet",
   white: "slate",
   yellow: "amber",

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import { agentOf } from "~/components/channel/face.vue";
 import type { LoginMethod } from "~~/shared/types/account";
@@ -18,6 +18,12 @@ const { card } = defineProps<{ card: StackCard }>();
 const stack = $noticeStack();
 const logins = $logins();
 const offline = $offline();
+const offlineFailure = ref<string>();
+const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  offlineFailure.value = undefined;
+  offlineFailure.value = await pending;
+};
+const failure = computed(() => stack.failures[card.id] ?? offlineFailure.value);
 
 const text = useTemplateRef<HTMLElement>("text");
 const field = useTemplateRef<HTMLElement>("field");
@@ -194,32 +200,41 @@ watch(isReplying, (on) => {
       <AgentAvatar v-if="card.speaker" v-bind="agentOf(card.speaker)" :size="16" state="needs" />
       <Icon v-else :name="card.kind === 'stopped' ? 'cloudOff' : 'key'" :size="14" />
       <span class="who">{{ kicker }}</span>
-      <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
+      <time class="at" :datetime="card.at">{{ When.stamp(card.at) }}</time>
       <Tooltip :label="closeTip"><IconButton icon="x" label="Hide" size="sm" @click="stack.hide(card.id)" /></Tooltip>
     </div>
+    <div
+      v-if="isGated"
+      :aria-label="isRead ? 'All of what it approves' : undefined"
+      class="command"
+      :data-expandable="hasReadAll"
+      :data-read="isRead"
+      :role="isRead ? 'group' : undefined"
+      :tabindex="isRead ? 0 : undefined"
+      @click="expand"
+    >
+      <span ref="text" class="command-text" :data-read="isRead" :style="{ '--lines': lines }">{{ card.text }}</span>
+    </div>
     <h3
+      v-else
       ref="text"
       class="title"
-      :data-clipped="isClipped && !isExpanded"
-      :data-expandable="isExpandable || hasReadAll"
-      :data-mono="isGated"
+      :data-expandable="isExpandable"
       :data-open="isExpanded"
       :style="{ '--lines': lines }"
       @click="expand"
     >
-      <template v-if="!isRead">{{ card.text }}</template>
+      {{ card.text }}
     </h3>
-    <button
+    <Button
       v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
-      class="read plain-button focusable"
-      type="button"
+      class="read"
+      size="sm"
+      variant="ghost"
       @click="stack.readAll(card)"
     >
       Read all
-    </button>
-    <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">
-      {{ card.text }}
-    </div>
+    </Button>
 
     <NoticeTargets
       v-if="card.kind === 'dismiss'"
@@ -238,8 +253,8 @@ watch(isReplying, (on) => {
 
     <template v-if="card.kind === 'mention'">
       <div v-if="isReplying" class="reply" data-region="notice-reply">
+        <NoticeChips v-if="stack.files.length" class="attached" :files="stack.files" @remove="stack.removeFile" />
         <div ref="field" class="field">
-          <NoticeChips v-if="stack.files.length" :files="stack.files" @remove="stack.removeFile" />
           <input
             v-model="stack.draft"
             class="field-input"
@@ -269,7 +284,9 @@ watch(isReplying, (on) => {
           v-else-if="canTakeOffline"
           label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
         >
-          <Button variant="secondary" @click="offline.press(report.slug, report.from)">Take offline</Button>
+          <Button variant="secondary" @click="placeFailure(offline.press(report.slug, report.from))"
+            >Take offline</Button
+          >
         </Tooltip>
       </div>
       <NoticeChoices
@@ -299,10 +316,15 @@ watch(isReplying, (on) => {
       @pick="pick"
       @send="send"
     />
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </article>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .card {
   @apply max-w-none;
 }
@@ -321,12 +343,10 @@ watch(isReplying, (on) => {
 
 .title {
   @apply m-0 mt-1.5 mb-2 px-2 ink-text-subheading text-pretty wrap-anywhere;
-  max-height: calc(var(--lines) * 22px);
+  display: -webkit-box;
   overflow: hidden;
-}
-
-.title[data-clipped="true"] {
-  mask-image: linear-gradient(to bottom, black calc(100% - 22px), transparent);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
 }
 
 .title[data-expandable="true"] {
@@ -335,19 +355,37 @@ watch(isReplying, (on) => {
 
 .title[data-open="true"] {
   @apply select-text;
-  max-height: none;
-}
-
-.title[data-mono="true"] {
-  @apply ink-text-code;
+  -webkit-line-clamp: unset;
 }
 
 .read {
-  @apply mx-2 mb-2 self-start border-0 bg-transparent p-0 ink-text-caption text-ink underline underline-offset-2;
+  @apply mb-1 self-start;
 }
 
-.full {
-  @apply mx-2 mb-2 max-h-60 overflow-auto rounded-md bg-surface px-2.5 py-2 ink-text-meta wrap-anywhere whitespace-pre-wrap;
+/* A command keeps one raised block, its lines cut until it is read, then whole and scrolling, with the cut inside the padding. */
+.command {
+  @apply mx-2 mt-1.5 mb-2 rounded-md bg-surface px-2.5 py-2 ink-text-meta;
+}
+
+.command[data-expandable="true"] {
+  @apply cursor-pointer;
+}
+
+.command[data-read="true"] {
+  @apply max-h-60 overflow-auto select-text;
+}
+
+.command-text {
+  @apply wrap-anywhere whitespace-pre-wrap;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+}
+
+.command-text[data-read="true"] {
+  @apply block overflow-visible;
+  -webkit-line-clamp: unset;
 }
 
 .acts {
@@ -359,7 +397,11 @@ watch(isReplying, (on) => {
 }
 
 .reply {
-  @apply px-2;
+  @apply flex flex-col gap-1.5 px-2;
+}
+
+.attached {
+  @apply px-1.5;
 }
 
 .field {

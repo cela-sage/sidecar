@@ -5,7 +5,7 @@ export const useCopy = (): CopyText => {
 
   return async (text, said = "Copied") => {
     const isRefused = await navigator.clipboard.writeText(text).catch(() => true);
-    if (isRefused) chrome.toast("The clipboard refused the copy", "destructive");
+    if (isRefused) chrome.toast("The clipboard refused the copy. Select it and copy it with ⌘C.", "destructive");
     else chrome.toast(said);
   };
 };

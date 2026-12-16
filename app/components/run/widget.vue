@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, TextField, Tooltip } from "@cela/design";
+import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
@@ -9,18 +9,17 @@ const { project } = defineProps<{ project: DockProject }>();
 const runs = $runs();
 const door = $door();
 const filter = ref("");
-const field = useTemplateRef<{ $el: HTMLInputElement }>("field");
-
-watch(field, (now) => now?.$el.focus());
 
 const config = computed(() => runs.pickedOf(project.key));
 const tab = computed(() => (config.value ? runs.tabOf(project.key, config.value.id) : undefined));
 const isRunning = computed(() => tab.value?.status === "running");
-const isFailed = computed(() => tab.value?.status === "failed");
+const refused = ref<string>();
+const isFailed = computed(() => !!refused.value || tab.value?.status === "failed");
 
 const pickTip = computed(() => {
   if (!config.value) return `Run configurations of ${project.name}`;
   const { name, shown } = config.value;
+  if (refused.value) return `${refused.value} ${shown}`;
   return isFailed.value ? `${name} failed · ${shown}` : `${name} · ${shown} · Run configurations of ${project.name}`;
 });
 
@@ -35,9 +34,7 @@ const shown = computed(() => {
     .groupsOf(project.key)
     .map((group) => ({
       ...group,
-      configs: group.configs.filter(
-        (one) => !words || `${group.repo ?? ""} ${one.name} ${one.shown}`.toLowerCase().includes(words),
-      ),
+      configs: group.configs.filter((one) => !words || `${labelOf(group)} ${one.name}`.toLowerCase().includes(words)),
     }))
     .filter((group) => group.configs.length);
 });
@@ -54,17 +51,21 @@ const opening = (isOpen: boolean): void => {
   void runs.load(project.key);
 };
 
-const run = (one: RunConfig | undefined = config.value): void => {
-  if (one) void runs.start(project.key, one);
+const run = async (one: RunConfig | undefined = config.value): Promise<void> => {
+  if (!one) return;
+  refused.value = undefined;
+  refused.value = await runs.start(project.key, one);
 };
 
-const stop = (): void => {
-  if (tab.value) void runs.stop(tab.value);
+const stop = async (): Promise<void> => {
+  if (!tab.value) return;
+  refused.value = undefined;
+  refused.value = await runs.stop(tab.value);
 };
 
 const opened = (close: () => void, one: RunConfig): void => {
   close();
-  run(one);
+  void run(one);
 };
 
 const firstShown = (close: () => void): void => {
@@ -85,7 +86,7 @@ useShortcuts({
     run: () => run(),
     when: () => !!config.value && !isRunning.value && !isInTerminal() && !areBrowserKeysLive(),
   },
-  "Mod+R": { run: () => run(), when: () => isRunning.value && !areBrowserKeysLive() },
+  "Mod+Shift+R": { run: () => run(), when: isRunning },
   "Mod+F2": { run: stop, when: isRunning },
 });
 </script>
@@ -93,56 +94,36 @@ useShortcuts({
 <template>
   <div class="run" role="group" data-region="run" :aria-label="`Run configurations of ${project.name}`">
     <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
-      <button
-        class="go act plain-button focusable"
-        :aria-label="goLabel"
-        :disabled="!config"
-        type="button"
-        @click="run()"
-      >
-        <Icon class="fill-current" name="play" :size="14" />
-      </button>
+      <IconButton :disabled="!config" icon="play" :label="goLabel" size="sm" @click="run()" />
     </Tooltip>
     <template v-else>
-      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘R">
-        <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
-          <Icon name="rotateCcw" :size="12" />
-        </button>
+      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘⇧R">
+        <IconButton icon="rotateCcw" label="Restart" size="sm" @click="run()" />
       </Tooltip>
       <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
-        <button class="halt act plain-button focusable" aria-label="Stop" type="button" @click="stop">
-          <Icon class="fill-current" name="stop" :size="12" />
-        </button>
+        <IconButton class="halt" icon="stop" label="Stop" size="sm" @click="stop" />
       </Tooltip>
     </template>
-    <Popover :estimated-height="420" placement="bottom" width="w-88">
+    <Popover placement="bottom" width="w-88">
       <template #trigger="{ open }">
         <Tooltip :label="pickTip">
-          <button
-            class="pick plain-button focusable"
-            type="button"
-            aria-haspopup="menu"
-            :aria-expanded="open"
-            :data-open="open"
-            @click="opening(open)"
-          >
-            <RunStatusMark dot :status="tab?.status" />
+          <Chip aria-haspopup="menu" :aria-expanded="open" caret class="pick" @click="opening(open)">
+            <RunStatusMark dot :status="refused ? 'failed' : tab?.status" />
             <span class="name">{{ config?.name ?? "Run" }}</span>
-            <Icon class="chevron" name="chevronDown" :size="14" />
-          </button>
+          </Chip>
         </Tooltip>
       </template>
 
       <template #default="{ close }">
-        <div class="menu" role="menu" aria-label="Run configurations" data-region="run-menu">
+        <div class="menu" data-region="run-menu">
           <div class="head">
             <Tooltip :label="project.name">
-              <span class="title">Run configurations</span>
+              <span class="ink-label">Run configurations</span>
             </Tooltip>
           </div>
           <TextField
-            ref="field"
             v-model="filter"
+            autofocus
             aria-label="Filter run configurations"
             autocomplete="off"
             class="filter"
@@ -151,33 +132,32 @@ useShortcuts({
             type="search"
             @keydown.enter.prevent="firstShown(close)"
           />
-          <div class="groups">
-            <div v-for="group in shown" :key="`${group.repo}:${group.source}`" class="group">
-              <p class="eyebrow mono-meta">{{ labelOf(group) }}</p>
-              <button
+          <MenuList :autofocus="false" label="Run configurations" :rows="9">
+            <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
+              <MenuLabel>{{ labelOf(group) }}</MenuLabel>
+              <MenuItem
                 v-for="one in group.configs"
                 :key="one.id"
-                class="row plain-button focusable"
-                type="button"
-                :aria-pressed="one.id === config?.id"
-                role="menuitem"
+                :current="one.id === config?.id"
                 @click="opened(close, one)"
               >
-                <span class="row-name">{{ one.name }}</span>
-                <span class="row-command">{{ one.shown }}</span>
-              </button>
-            </div>
-            <p v-if="!shown.length" class="state none">
-              {{ filter ? `Nothing in ${project.name} matches ${filter}` : `${project.name} has nothing to run yet` }}
+                {{ one.name }}
+                <template #end>
+                  <span class="command">{{ one.shown }}</span>
+                </template>
+              </MenuItem>
+            </template>
+            <p v-if="!shown.length" class="state-list">
+              {{
+                filter.trim() ? `No configuration matches ${filter.trim()}` : `${project.name} has nothing to run yet`
+              }}
             </p>
-          </div>
-          <span class="divider" aria-hidden="true" />
-          <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
-            <button class="row plain-button focusable" type="button" role="menuitem" @click="ask(close)">
-              <Icon name="plus" :size="14" />
-              Ask the Chief of Staff for one
-            </button>
-          </Tooltip>
+          </MenuList>
+          <MenuList :autofocus="false" label="More">
+            <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
+              <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
+            </Tooltip>
+          </MenuList>
         </div>
       </template>
     </Popover>
@@ -189,47 +169,16 @@ useShortcuts({
   @apply inline-flex h-7 flex-none items-stretch rounded-full bg-surface;
 }
 
-.pick {
-  @apply inline-flex max-w-56 min-w-0 items-center gap-1.5 rounded-r-full pr-2.5 pl-1 text-ink;
-}
-
-.pick[data-open="true"] {
-  @apply bg-surface-raised;
-}
-
 .name {
   @apply min-w-0 truncate ink-text-code;
 }
 
-.chevron {
-  @apply flex-none text-ink-secondary;
-}
-
-.act {
-  @apply inline-flex flex-none items-center justify-center;
-}
-
-.go {
-  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary disabled:opacity-50;
-}
-
-.restart {
-  @apply w-7.5 rounded-l-full pl-1 text-ink-secondary;
-}
-
 .halt {
-  @apply w-6.5 text-danger;
+  @apply text-danger;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .pick:hover,
-  .act:enabled:hover {
-    @apply bg-surface-raised;
-  }
-
-  .restart:hover {
-    @apply text-ink;
-  }
+.pick {
+  @apply max-w-56 min-w-0;
 }
 
 .menu {
@@ -240,51 +189,12 @@ useShortcuts({
   @apply flex items-center gap-2 px-2 pt-2 pb-1;
 }
 
-.title {
-  @apply ink-text-caption font-medium;
-}
-
 .filter {
   @apply mx-1 my-1;
 }
 
-.groups {
-  @apply flex max-h-90 flex-col gap-px overflow-y-auto;
-}
-
-.group {
-  @apply flex flex-col gap-px;
-}
-
-.eyebrow {
-  @apply m-0 px-2 pt-2 pb-0.75 tracking-widest text-ink-tertiary uppercase;
-}
-
-.row {
-  @apply flex h-8 w-full items-center gap-2 rounded-md px-2 ink-text-body text-ink hover:bg-surface-raised;
-}
-
-.row[aria-pressed="true"] {
-  @apply bg-surface-raised;
-}
-
-.state {
-  @apply state-line;
-}
-
-.row-name {
-  @apply flex-none ink-text-caption font-medium text-ink;
-}
-
-.row-command {
-  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-tertiary;
-}
-
-.none {
-  @apply py-4 text-center;
-}
-
-.divider {
-  @apply mx-1.5 my-1 h-px bg-line;
+/* The command takes the same share as the name beside it, so neither runs into the other. */
+.command {
+  @apply min-w-0 flex-1 basis-0 truncate text-right ink-text-meta text-ink-tertiary;
 }
 </style>

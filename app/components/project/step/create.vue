@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import type { LeadStart } from "~/stores/new-project";
 
 const np = $newProject();
@@ -12,11 +12,7 @@ const isDraftLeft = computed(() => draft.value.ruleChoice === "left");
 const fiveHour = computed(() => usage.limits.find((one) => one.kind === "five_hour")?.percentUsed);
 const cost = computed(() => ProjectDrafts.costOf(draft.value));
 
-const channelsOf = computed(() =>
-  new Intl.ListFormat("en").format(
-    draft.value.domains.map((one) => `#${draft.value.name.toLowerCase()}-${one.name.toLowerCase()}`),
-  ),
-);
+const channelsOf = computed(() => new Intl.ListFormat("en").format(draft.value.domains.map((one) => one.name)));
 
 const rows = computed(() => [
   { key: "p", title: draft.value.name, right: plural(draft.value.folders.length, "folder") },
@@ -42,9 +38,15 @@ interface LeadRow {
   meta?: string;
   right?: string;
   retry?: LeadStart;
+  iconLine?: string;
 }
 
-const leadRow = (one: LeadStart): LeadRow => {
+const iconLineOf = ({ isIconKept, title }: LeadStart): { iconLine?: string } =>
+  isIconKept ? { iconLine: `${title} kept the icon its name picks, and Change icon in its menu sets another` } : {};
+
+const leadRow = (one: LeadStart): LeadRow => ({ ...rowOf(one), ...iconLineOf(one) });
+
+const rowOf = (one: LeadStart): LeadRow => {
   if (one.state === "started")
     return {
       key: one.slug,
@@ -114,6 +116,7 @@ const hasCreation = computed(() => !!made.value);
           <span class="what">
             <span class="title" :data-fail="lead.state === 'fail'">{{ lead.title }}</span>
             <span v-if="lead.meta" class="meta">{{ lead.meta }}</span>
+            <span v-if="lead.iconLine" class="meta">{{ lead.iconLine }}</span>
           </span>
           <span v-if="lead.right" class="right">{{ lead.right }}</span>
           <Button v-if="lead.retry" size="sm" @click="lead.retry && np.retryLead(lead.retry)">Retry</Button>
@@ -140,7 +143,7 @@ const hasCreation = computed(() => !!made.value);
       <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <p v-if="np.refusal" class="field-error" role="alert">{{ np.refusal }}</p>
+    <ErrorLine v-if="np.refusal" :text="np.refusal" />
   </div>
 </template>
 

@@ -20,11 +20,12 @@ export const $projectFlow = defineStore(() => {
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
   const renamingDomain = ref<string>();
-  const pickingEmojiFor = ref<string>();
   const isCheckout = ref(false);
+  const isDropRefused = ref(false);
 
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
-  const staleTip = (what: string): string => [ShellPicks.staleFor(what), updateHint.value].filter(Boolean).join(". ");
+  const staleTip = (what: string): string =>
+    [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
 
   const readInstall = async (): Promise<void> => {
     const install = await $fetch<{ isCheckout: boolean }>("/api/projects/install").catch(() => undefined);
@@ -54,13 +55,20 @@ export const $projectFlow = defineStore(() => {
     const picked = await ShellPicks.folders();
     if (!picked.length) return;
     await saveProject({ ...project, folders: [...project.folders, ...picked] }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The folder was not added", "destructive"),
+      chrome.toast(
+        withNextStep(
+          failLine(error, `The folder was not added to ${project.name}.`),
+          "Try again from the project's menu.",
+        ),
+        "destructive",
+      ),
     );
   };
 
   return {
     addFolders,
     close,
+    isDropRefused,
     isNarrow,
     isOpen,
     isRead,
@@ -69,7 +77,6 @@ export const $projectFlow = defineStore(() => {
     openNew,
     openOnboard,
     openRules,
-    pickingEmojiFor,
     place,
     renamingDomain,
     saveProject,

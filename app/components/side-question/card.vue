@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import { revealLines } from "~/components/prose-line.vue";
 import type { SideThread } from "~/utils/ask-claude";
 import type { LineSpan } from "~/utils/monaco/notes";
@@ -11,7 +11,6 @@ const { reveal, source, thread } = defineProps<{
 }>();
 
 const sides = $sideQuestion();
-const chrome = useChrome();
 const { sessionState } = useScreen();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const field = useTemplateRef<HTMLElement>("field");
@@ -63,14 +62,19 @@ const undo = async (): Promise<void> => {
   focusField();
 };
 
+const sendFailure = ref<string>();
+
+// A send that failed says so at the card's foot, and the line goes once the next send starts.
 const send = async (): Promise<void> => {
   if (!canSend.value) return;
   isSending.value = true;
+  sendFailure.value = undefined;
   try {
     const reply = await sides.send(thread.id);
-    if (reply === "unreachable") chrome.toast("Sidecar could not reach its server.", "destructive");
+    if (reply === "unreachable")
+      sendFailure.value = "Sidecar could not reach its server. Send it again once Sidecar is back.";
     else if (reply && !reply.delivered)
-      chrome.toast("The conversation did not take it, try again in a moment.", "warning");
+      sendFailure.value = "The conversation did not take it. Send it again in a moment.";
   } finally {
     isSending.value = false;
   }
@@ -181,6 +185,7 @@ onMounted(() => {
         />
       </div>
 
+      <ErrorLine v-if="sendFailure" class="send-failed" :text="sendFailure" />
       <footer class="actions">
         <Tooltip v-if="isBusy" kbd="esc" label="Stop">
           <Button size="sm" variant="ghost" @click="sides.stop(thread.id)">Stop</Button>
@@ -208,6 +213,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.send-failed {
+  @apply px-3 pt-2;
+}
+
 .card {
   @apply flex w-full flex-col gap-2.5 rounded-lg border border-line bg-surface-raised px-3.5 py-3 font-sans text-ink select-text [--ink-fill:var(--surface)];
 }

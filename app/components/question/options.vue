@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, QuestionOption } from "@cela/design";
 import type { Question } from "~~/shared/types/question";
 
 const { question, picked, isAnswering } = defineProps<{
@@ -36,27 +36,21 @@ const send = (): void => {
     </span>
     <h3 class="text">{{ question.question }}</h3>
     <div :aria-label="question.question" class="options" role="group">
-      <button
+      <QuestionOption
         v-for="(option, at) in question.options"
         :key="option.label"
-        :aria-pressed="isOn(option.label)"
-        class="ink-question__option option"
         :disabled="isAnswering"
-        type="button"
+        :label="option.label"
+        :letter="LETTERS.charAt(at)"
+        :pressed="isOn(option.label)"
+        :reason="option.description"
         @click="press(option.label)"
-      >
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(at) }}</kbd>
-        <span class="ink-question__text">
-          <span>{{ option.label }}</span>
-          <span v-if="option.description" class="ink-question__reason">{{ option.description }}</span>
-        </span>
-      </button>
-      <label
+      />
+      <QuestionOption
         v-if="!question.closed"
-        class="ink-question__option other"
-        :data-picked="!question.multi && !!typed && picked === typed"
+        :letter="LETTERS.charAt(question.options.length)"
+        :pressed="!question.multi && !!typed && picked === typed"
       >
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(question.options.length) }}</kbd>
         <input
           v-model="other"
           class="other-input"
@@ -75,7 +69,7 @@ const send = (): void => {
         >
           Send
         </Button>
-      </label>
+      </QuestionOption>
     </div>
     <Button
       v-if="question.multi"
@@ -105,19 +99,6 @@ const send = (): void => {
 
 .options {
   @apply flex flex-col;
-}
-
-.option[aria-pressed="true"],
-.other[data-picked="true"] {
-  @apply bg-line;
-}
-
-.option:disabled {
-  @apply cursor-default opacity-60;
-}
-
-.other {
-  @apply items-center;
 }
 
 .other-input {

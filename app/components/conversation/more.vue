@@ -1,17 +1,28 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import {
+  Button,
+  ErrorLine,
+  Icon,
+  IconButton,
+  ListRow,
+  MenuBack,
+  MenuItem,
+  MenuLabel,
+  MenuList,
+  MenuSeparator,
+  Tooltip,
+} from "@cela/design";
+import { useConversationActions, type ConversationAction } from "~/composables/conversation/actions";
+import { useContextFill } from "~/composables/conversation/context";
 import type { LiveSession } from "~~/shared/types/session";
 import type { RunningRow } from "~~/shared/types/turn";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
-const LABEL = "Files, history, branch, cost and context";
-const FACE_NAMES: Record<Face, string> = {
-  artifacts: "Artifacts",
-  files: "Files",
-  history: "History",
-  review: "Review",
-};
+type View = "context" | "rename" | "root";
+
+const LABEL = "Branch, cost, context and more";
+const OFFLINE = "Offline, so its context can't be read";
 
 const chrome = useChrome();
 const dock = $dock();
@@ -20,19 +31,42 @@ const usage = $usage();
 const presence = $presence();
 const busy = $busy();
 const forms = $commandForms();
-const conversationMenu = $conversationMenu();
+const fill = useContextFill();
 const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
+const isOpen = ref(false);
+const view = ref<View>("root");
 const stopping = ref<string>();
+const stopFailed = ref<Partial<Record<string, string>>>({});
 
-const faces = computed(() => chrome.view.faces.value.filter((face) => face !== "artifacts"));
+const target = computed(() => ({ key: session.key, title: session.name ?? "" }));
+const actions = useConversationActions(
+  () => target.value,
+  () => (view.value = "rename"),
+);
+// The conversation is already open, and its head holds Resume.
+const groups = computed(() =>
+  actions.groups.value
+    .map((group) => group.filter((one) => one.id !== "open" && one.id !== "resume"))
+    .filter((group) => group.length),
+);
 const repo = computed(() => session.cwd.split("/").findLast(Boolean));
 const isBusy = computed(() => !presence.isOffline && !!busy.keys[session.key]?.doing);
+const percent = computed(() => `${fill.value?.percent ?? 0}%`);
+
+watch(isOpen, (open) => {
+  if (!open) view.value = "root";
+});
 
 const close = (): void => popover.value?.close();
 
-const openFace = (face: Face): void => {
+const act = (action: ConversationAction): void => {
+  if (action.id !== "rename") close();
+  void action.run();
+};
+
+const rename = (title: string): void => {
   close();
-  chrome.view.toggle(face);
+  actions.rename(title);
 };
 
 const openRequest = (): void => {
@@ -41,54 +75,56 @@ const openRequest = (): void => {
 
 const openRun = async ({ id }: RunningRow): Promise<void> => {
   close();
-  await dock.openAgentShell(session.key, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
+  const failed = await dock.openAgentShell(session.key, id).catch(() => "Its output did not open in Run.");
+  if (failed) chrome.toast(failed, "destructive");
 };
 
+// The menu stays open while a row stops, so a refusal stays under that row until Stop is pressed again.
 const stop = async ({ id }: RunningRow): Promise<void> => {
+  stopFailed.value = { ...stopFailed.value, [id]: undefined };
   stopping.value = id;
   const deny = await turn.stop(id);
   stopping.value = undefined;
-  if (deny) chrome.toast(deny, "destructive");
-};
-
-const openMenu = (event: MouseEvent): void => {
-  close();
-  conversationMenu.openFor(event, { key: session.key, title: session.name ?? "" });
+  if (deny) stopFailed.value = { ...stopFailed.value, [id]: withNextStep(deny, "Press Stop again in a moment.") };
 };
 
 watchEffect(() => {
   if (!popover.value || forms.contextAsked !== session.key) return;
   forms.contextAsked = undefined;
+  view.value = presence.isOffline ? "root" : "context";
   popover.value.open();
 });
 </script>
 
 <template>
-  <Popover ref="popover" :estimated-height="520" placement="bottom" width="w-80">
+  <Popover ref="popover" v-model:open="isOpen" align="end" placement="bottom" width="w-80">
     <template #trigger>
       <Tooltip :label="LABEL">
         <IconButton icon="more" :label="LABEL" size="sm" />
       </Tooltip>
     </template>
-    <div class="more" role="dialog" :aria-label="LABEL">
-      <div v-if="faces.length" class="group">
-        <button
-          v-for="face in faces"
-          :key="face"
-          class="ink-menu__item"
-          :aria-current="chrome.view.current.value === face"
-          type="button"
-          @click="openFace(face)"
-        >
-          <span class="ink-menu__label">{{ FACE_NAMES[face] }}</span>
-        </button>
-      </div>
-      <div class="facts">
-        <button v-if="turn.state.request" class="fact plain-button focusable" type="button" @click="openRequest">
+    <MenuList v-if="view === 'rename'" label="Rename the conversation">
+      <OrgDraft
+        action="Rename"
+        :initial="target.title"
+        label="Rename the conversation"
+        placeholder="The conversation's new title"
+        tip="Rename, keeping its key · {enter}"
+        @cancel="view = 'root'"
+        @name="rename"
+      />
+    </MenuList>
+    <MenuList v-else-if="view === 'context'" class="menu" label="Context">
+      <MenuBack @back="view = 'root'" />
+      <ConversationContextPanel :is-busy="isBusy" @done="close" />
+    </MenuList>
+    <MenuList v-else class="menu" :label="LABEL">
+      <div v-if="repo || turn.state.usd" class="facts">
+        <ListRow v-if="turn.state.request" class="fact" @click="openRequest">
           <Icon class="mark" name="gitBranch" :size="14" />
           <span class="value">{{ repo }}</span>
           <span class="detail">{{ turn.state.branch }} · {{ turn.state.request.label }}</span>
-        </button>
+        </ListRow>
         <span v-else-if="repo" class="fact">
           <Icon class="mark" name="gitBranch" :size="14" />
           <span class="value">{{ repo }}</span>
@@ -99,13 +135,25 @@ watchEffect(() => {
           <span class="detail">{{ TurnFigures.money(turn.state.usd) }}</span>
         </span>
       </div>
-      <div v-if="turn.running.length" class="group">
-        <span class="heading ink-label">In the background</span>
+      <template v-if="usage.front">
+        <MenuSeparator />
+        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'context'">
+            Context
+            <template v-if="!presence.isOffline" #end
+              ><span class="value">{{ percent }}</span></template
+            >
+          </MenuItem>
+        </Tooltip>
+      </template>
+      <template v-if="turn.running.length">
+        <MenuSeparator />
+        <MenuLabel>In the background</MenuLabel>
         <div v-for="row in turn.running" :key="row.id" class="run">
-          <button v-if="row.kind === 'shell'" class="words plain-button focusable" type="button" @click="openRun(row)">
+          <ListRow v-if="row.kind === 'shell'" class="words" @click="openRun(row)">
             <span class="name" :data-kind="row.kind">{{ row.name }}</span>
             <span class="detail">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
-          </button>
+          </ListRow>
           <span v-else class="words">
             <span class="name" :data-kind="row.kind">{{ row.name }}</span>
             <span class="detail">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
@@ -113,40 +161,36 @@ watchEffect(() => {
           <Tooltip :label="row.canStop ? `Stops this ${row.kind}` : 'Stop its workflow from /workflows'">
             <Button :disabled="!row.canStop || stopping === row.id" size="sm" @click="stop(row)">Stop</Button>
           </Tooltip>
+          <ErrorLine v-if="stopFailed[row.id]" class="stop-failed" :text="stopFailed[row.id] ?? ''" />
         </div>
-      </div>
-      <div v-if="usage.front" class="group">
-        <ConversationOffline v-if="presence.isOffline" reason="Offline, so its context can't be read" />
-        <ConversationContextPanel v-else :is-busy="isBusy" @done="close" />
-      </div>
-      <div class="group">
-        <button class="ink-menu__item" type="button" @click="openMenu">
-          <span class="ink-menu__label">Rename, stop and more</span>
-        </button>
-      </div>
-    </div>
+      </template>
+      <template v-for="group in groups" :key="group[0]?.id">
+        <MenuSeparator />
+        <MenuItem
+          v-for="action in group"
+          :key="action.id"
+          :danger="action.danger"
+          :disabled="action.disabled"
+          @click="act(action)"
+        >
+          {{ action.label }}
+        </MenuItem>
+      </template>
+    </MenuList>
   </Popover>
 </template>
 
 <style scoped>
-.more {
-  @apply flex max-h-[min(640px,80vh)] flex-col overflow-y-auto;
-}
-
-.group {
-  @apply flex flex-col border-t border-line p-1 first:border-t-0;
-}
-
-.ink-menu__item[aria-current="true"] {
-  @apply bg-line;
+.menu {
+  @apply max-h-[min(640px,80vh)] overflow-y-auto;
 }
 
 .facts {
-  @apply flex flex-col gap-1 border-t border-line px-3 py-2.5 first:border-t-0 empty:hidden;
+  @apply flex flex-col gap-1 px-2 py-1.5;
 }
 
 .fact {
-  @apply flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left ink-text-caption text-ink;
+  @apply flex min-w-0 items-center gap-2 text-left ink-text-caption text-ink;
 }
 
 button.fact:hover .value {
@@ -158,6 +202,10 @@ button.fact:hover .value {
 }
 
 .value {
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
+}
+
+.value {
   @apply flex-none font-medium;
 }
 
@@ -165,23 +213,23 @@ button.fact:hover .value {
   @apply min-w-0 truncate ink-text-meta text-ink-tertiary tabular-nums;
 }
 
-.heading {
-  @apply px-2 pt-2 pb-1 text-ink-tertiary;
+.run {
+  @apply flex min-h-10 flex-wrap items-center gap-x-2.5 rounded-sm px-2 py-1;
 }
 
-.run {
-  @apply flex min-h-10 items-center gap-2.5 rounded-sm px-2 py-1;
+.stop-failed {
+  @apply basis-full;
 }
 
 .words {
-  @apply flex min-w-0 flex-1 flex-col gap-px border-0 bg-transparent p-0 text-left;
+  @apply flex min-w-0 flex-1 flex-col items-start gap-px text-left;
 }
 
 .name {
-  @apply truncate ink-text-small font-medium text-ink;
+  @apply truncate ink-text-small-strong text-ink;
 }
 
 .name[data-kind="shell"] {
-  @apply ink-text-meta font-medium;
+  @apply ink-text-meta-strong;
 }
 </style>

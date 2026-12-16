@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Button, Tooltip } from "@cela/design";
 import type { DoorReceipt } from "~/types/door";
 
 const { receipt } = defineProps<{ receipt: DoorReceipt }>();
@@ -17,7 +17,13 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
     <span class="what">
       <span class="line">
         <span v-if="line.where" class="project">
-          <OrgAvatar :project="line.where.project" :tint="line.where.tint" />{{ line.where.project.name }}
+          <ProjectFace
+            :icon="line.where.project.icon"
+            :image="line.where.project.image"
+            :name="line.where.project.name"
+            :project="line.where.project.key"
+            :tint="line.where.tint"
+          />{{ line.where.project.name }}
         </span>
         <span class="title">{{ line.title }}</span>
       </span>
@@ -26,7 +32,7 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
       }}</span>
     </span>
     <Tooltip v-if="canUndo" label="Put it back in the backlog">
-      <button class="link plain-button focusable" type="button" @click="door.undo(receipt)">Undo</button>
+      <Button size="sm" variant="ghost" @click="door.undo(receipt)">Undo</Button>
     </Tooltip>
   </div>
 </template>
@@ -45,7 +51,7 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 }
 
 .project {
-  @apply flex flex-none items-center gap-1 ink-text-caption font-medium text-ink-secondary;
+  @apply flex flex-none items-center gap-1 ink-text-caption-strong text-ink-secondary;
 }
 
 .title {
@@ -54,9 +60,5 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 
 .note {
   @apply truncate text-ink-secondary normal-case;
-}
-
-.link {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium text-ink-secondary underline underline-offset-3;
 }
 </style>

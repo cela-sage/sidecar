@@ -1,5 +1,5 @@
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
-import { isToday } from "./label.ts";
+import { When } from "./when.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -27,13 +27,7 @@ export interface PlanNote {
   isPace: boolean;
 }
 
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
-
 const isKnown = (kind: string): kind is PlanRow["kind"] => Object.hasOwn(WINDOWS, kind);
-
-const stamp = (at: number, now: number): string =>
-  isToday(at, now) ? clock.format(at) : `${weekday.format(at)} ${clock.format(at)}`;
 
 const span = (ms: number, minuteWord = "minutes"): string => {
   const minutes = Math.max(1, Math.round(ms / MINUTE));
@@ -72,12 +66,12 @@ const tip = ({ name, percent, hasFable, fable }: PlanRow): string =>
     : `${name} window, every project`;
 
 const reset = ({ resetsAt }: PlanRow, now: number): string =>
-  `Resets ${stamp(resetsAt, now)} · ${until(resetsAt - now)}`;
+  `Resets ${When.stamp(resetsAt, now)} · ${until(resetsAt - now)}`;
 
 const note = (list: PlanRow[], now: number): PlanNote | undefined => {
   const full = list.find((one) => one.percent >= 100);
   if (full) {
-    const when = isToday(full.resetsAt, now) ? `at ${clock.format(full.resetsAt)}` : stamp(full.resetsAt, now);
+    const when = When.isToday(full.resetsAt, now) ? `at ${When.clock(full.resetsAt)}` : When.stamp(full.resetsAt, now);
     return {
       text: `You've reached the ${full.name} limit. Claude picks up again ${when}, and every conversation keeps its place.`,
       isPace: false,
@@ -87,7 +81,7 @@ const note = (list: PlanRow[], now: number): PlanNote | undefined => {
   if (!soonest?.hitsAt) return undefined;
   const gap = span(soonest.resetsAt - soonest.hitsAt);
   return {
-    text: `At this pace the ${soonest.name} limit hits at ${stamp(soonest.hitsAt, now)}, ${gap} before it resets.`,
+    text: `At this pace the ${soonest.name} limit hits at ${When.stamp(soonest.hitsAt, now)}, ${gap} before it resets.`,
     isPace: true,
   };
 };
@@ -102,16 +96,15 @@ const MEASURED_WITHIN_MS = MINUTE;
 
 export interface UsageCompactedOptions {
   compaction: { at: number; sizes?: { before: number; after: number }; text: string };
-  time: Intl.DateTimeFormat;
   measured?: MeasuredCompaction[];
 }
 
-const compacted = ({ compaction: { at, sizes, text }, time, measured = [] }: UsageCompactedOptions): string => {
+const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageCompactedOptions): string => {
   const [own] = measured
     .filter((one) => Math.abs(one.at - at) <= MEASURED_WITHIN_MS)
     .toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
   const shown = own ?? sizes;
-  return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${time.format(at)}` : text;
+  return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
 };
 
 export const Usage = { compacted, kilo, note, reset, rows, tip };

@@ -1,9 +1,8 @@
 import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/turn";
-import { SheetTime } from "./sheet-time.ts";
+import { When } from "./when.ts";
 
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 const span = (ms: number): string => {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -31,17 +30,12 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 
 const withAgents = (count: number): string => (count ? ` with ${plural(count, "agent")}` : "");
 
-const sentAt = (at: number, now = Date.now()): string => {
-  const isToday = new Date(at).toDateString() === new Date(now).toDateString();
-  return isToday ? clock.format(at) : `${SheetTime.dayOf(at)} · ${clock.format(at)}`;
-};
+const sentAt = (at: number, now = Date.now()): string => When.stamp(at, now);
 
-const workedLine = ({ ms, isStopped, own, agents, agentTokens, until }: WorkedTurn): string => {
+const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): string => {
   const total = own + agentTokens;
-  const when = ` · ${sentAt(until)}`;
-  if (isStopped)
-    return `Stopped after ${span(ms)}${total ? ` · about ↓ ${rounded(total)}` : ""}${withAgents(agents)}${when}`;
-  return `Worked ${span(ms)}${total ? ` · ↓ ${tokens(total)}` : ""}${withAgents(agents)}${when}`;
+  if (isStopped) return `Stopped after ${span(ms)}${total ? ` · about ↓ ${rounded(total)}` : ""}${withAgents(agents)}`;
+  return `Worked ${span(ms)}${total ? ` · ↓ ${tokens(total)}` : ""}${withAgents(agents)}`;
 };
 
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
@@ -65,11 +59,6 @@ const workedTip = ({
   return `${split}New input ${tokens(newInput)} · Cache reads ${tokens(cacheReads)}${cost}`;
 };
 
-const liveLine = (ms: number, live?: TurnLive): string => {
-  if (!live) return span(ms);
-  return `${span(ms)} · ↓ ${rounded(live.own + live.agentTokens)}${withAgents(live.agents)}`;
-};
-
 const liveTip = (live: TurnLive): string => {
   const split = live.agents ? ` · ${plural(live.agents, "agent")} ↓ ${tokens(live.agentTokens)}` : "";
   return `This conversation ↓ ${tokens(live.own)}${split}. An estimate until each step ends`;
@@ -88,7 +77,6 @@ const rowMeta = ({ startedAt, tokens: spent }: RunningRow, now: number): string 
 };
 
 export const TurnFigures = {
-  liveLine,
   liveTip,
   money,
   rowMeta,

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
 const WORDS = 8;
@@ -16,7 +16,8 @@ const { turn, text, images, ids } = defineProps<{
 }>();
 
 const sc = useSidecar();
-const desk = $desk();
+const reset = $contextReset();
+const failure = ref<string>();
 const prompt = $prompt();
 const busy = $busy();
 
@@ -25,7 +26,7 @@ const isShown = computed(
   () => !!turn.id && !turn.queued && !!sc.sessions.value.find((one) => one.key === key.value)?.canRewind,
 );
 const isBusy = computed(() => !!busy.keys[key.value]?.doing);
-const isRewinding = computed(() => desk.clearing.includes(key.value));
+const isRewinding = computed(() => reset.clearing.includes(key.value));
 const starts = computed(() => text.split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
 const goes = computed(() => ids.length - ids.indexOf(turn.id ?? ""));
 
@@ -46,14 +47,17 @@ const piecesOf = (): Parameters<typeof prompt.edit>[0] => {
 const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> => {
   close();
   const pieces = piecesOf();
-  if (!turn.id || !(await desk.rewindConversation({ key: key.value, id: turn.id }))) return;
+  if (!turn.id) return;
+  failure.value = undefined;
+  failure.value = await reset.rewindConversation({ key: key.value, id: turn.id });
+  if (failure.value) return;
   if (way === "edit") prompt.edit(pieces);
 };
 </script>
 
 <template>
-  <span v-if="isShown" class="rewinds">
-    <Popover v-for="one in WAYS" :key="one.way" :estimated-height="190" placement="top" width="w-72">
+  <span v-if="isShown" class="rewinds" :data-failed="!!failure">
+    <Popover v-for="one in WAYS" :key="one.way" placement="top" width="w-72">
       <template #trigger="{ open }">
         <Tooltip :label="one.label">
           <IconButton
@@ -80,6 +84,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
         </div>
       </template>
     </Popover>
+    <ErrorLine v-if="failure" class="failure" :text="failure" />
   </span>
 </template>
 
@@ -94,12 +99,20 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
   @apply opacity-100;
 }
 
+.rewinds[data-failed="true"] {
+  @apply flex-wrap opacity-100;
+}
+
+.failure {
+  @apply basis-full;
+}
+
 .confirm {
   @apply flex flex-col gap-2 p-3.5;
 }
 
 .title {
-  @apply ink-text-caption font-medium;
+  @apply ink-text-caption-strong;
 }
 
 .about {

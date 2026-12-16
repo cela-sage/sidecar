@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, TextField, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, TextField, Tooltip } from "@cela/design";
 import { isTextSelection, type Editor } from "@tiptap/core";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/vue-3/menus";
@@ -55,7 +55,7 @@ const OPTIONS = {
     isShown.value = true;
   },
   onUpdate: (): void => turnMenu.value?.place(),
-  placement: "bottom-start" as const,
+  placement: "top-start" as const,
   shift: { padding: 8 },
 };
 
@@ -154,38 +154,39 @@ onBeforeUnmount(() => {
     </form>
     <div v-else ref="bar" aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
       <template v-if="canFormat">
-        <button
+        <Button
           v-if="current"
           :aria-expanded="isTurning"
           aria-haspopup="menu"
           class="word"
-          type="button"
+          size="sm"
+          variant="ghost"
           @click="isTurning = !isTurning"
           @mousedown.prevent
         >
           {{ current.label }}<Icon name="chevronDown" :size="14" />
-        </button>
+        </Button>
         <span v-if="current" class="sep" />
         <Tooltip v-for="button in BUTTONS" :key="button.mark" :kbd="button.kbd" :label="button.label">
-          <button
-            :aria-label="button.label"
-            :aria-pressed="!!marks[button.mark]"
-            class="ink-iconbtn ink-iconbtn--sm mark"
+          <IconButton
+            class="mark"
             :data-mark="button.mark"
-            type="button"
+            :label="button.label"
+            :pressed="!!marks[button.mark]"
+            size="sm"
             @click="toggle(button.mark)"
             @mousedown.prevent
           >
             <Icon v-if="button.icon" :name="button.icon" />
             <span v-else class="letter">{{ button.letter }}</span>
-          </button>
+          </IconButton>
         </Tooltip>
       </template>
       <template v-if="onComment">
         <span v-if="canFormat" class="sep" />
-        <button class="word" type="button" @click="comment" @mousedown.prevent>
+        <Button class="word" size="sm" variant="ghost" @click="comment" @mousedown.prevent>
           <Icon name="message" :size="14" />Comment
-        </button>
+        </Button>
       </template>
     </div>
     <EditorMenuTurn
@@ -209,17 +210,10 @@ onBeforeUnmount(() => {
   --ink-fill: var(--surface);
 }
 
-.word {
-  @apply inline-flex h-7 items-center gap-1.5 rounded-sm px-2 ink-text-body text-ink transition-colors duration-quick ease-out;
-}
-
-.word:hover,
+/* The kind's list stays lit while it is open, as a ghost button is under the pointer. */
 .word[aria-expanded="true"] {
-  @apply bg-line;
-}
-
-.mark {
-  @apply rounded-sm;
+  @apply text-ink;
+  background: var(--ink-fill, var(--surface-raised));
 }
 
 .letter {

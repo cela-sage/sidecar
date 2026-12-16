@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, ToolCall, Tooltip } from "@cela/design";
+import { Tag, Button, ToolCall, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { ReadFile, ToolRow } from "~/utils/tool-rows";
 
@@ -59,10 +59,10 @@ const review = (path: string): void => {
         <template v-if="row.kind === 'read'">
           <div v-for="file in row.files" :key="`${file.path}:${file.lines}`">
             <Tooltip label="Open in Files">
-              <button class="file plain-button focusable" type="button" @click="openFile(file)">
-                <span>{{ homePath(file.path) }}</span>
-                <span v-if="file.lines" class="lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
-              </button>
+              <Tag kind="file" @click="openFile(file)">
+                {{ homePath(file.path)
+                }}<span v-if="file.lines" class="lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
+              </Tag>
             </Tooltip>
           </div>
         </template>
@@ -79,10 +79,6 @@ const review = (path: string): void => {
 </template>
 
 <style scoped>
-.file {
-  @apply text-left;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .file:hover {
     @apply text-ink;

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, QuestionOption } from "@cela/design";
 import type { Choice } from "~/utils/notice-cards";
 
 const {
@@ -27,7 +27,7 @@ const {
 }>();
 const emit = defineEmits<{ pick: [label: string]; send: [text: string] }>();
 
-const { attach, clear, files, isPending, remove } = useAttached();
+const { attach, clear, failure, files, isPending, remove } = useAttached();
 const LETTERS = "ABCDEFGHIJ";
 
 const chosen = ref<string[]>([]);
@@ -71,7 +71,6 @@ const send = (): void => {
     <div v-if="isAction && choices[0]" class="action">
       <Button
         :disabled="isOff || choices[0].isAsleep"
-        kbd=""
         :variant="choices[0].isInk ? 'primary' : 'secondary'"
         @click="press(choices[0])"
       >
@@ -80,35 +79,30 @@ const send = (): void => {
       <span v-if="choices[0].tip" class="tip">{{ choices[0].tip }}</span>
     </div>
     <div v-else-if="choices.length || hint" class="choices" role="group" :aria-label="label">
-      <button
+      <QuestionOption
         v-for="(one, at) in choices"
         :key="one.label"
-        class="ink-question__option"
-        :aria-pressed="isOn(one)"
         :disabled="isOff || one.isAsleep"
-        type="button"
+        :label="one.label"
+        :letter="LETTERS.charAt(at)"
+        :pressed="isOn(one)"
+        :reason="one.tip"
+        :reason-icon="one.isTouch ? 'fingerprint' : undefined"
         @click="press(one)"
-      >
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(at) }}</kbd>
-        <span class="ink-question__text">
-          <span>{{ one.label }}</span>
-          <span v-if="one.tip || one.isTouch" class="ink-question__reason">
-            <Icon v-if="one.isTouch" class="touch" name="fingerprint" :size="12" />{{ one.tip }}
-          </span>
+      />
+      <QuestionOption v-if="hint" :letter="LETTERS.charAt(choices.length)">
+        <span class="other-body">
+          <NoticeChips v-if="files.length" :files="files" @remove="remove" />
+          <input
+            v-model="words"
+            class="other-input"
+            :aria-label="`${hint}: ${label}`"
+            :disabled="isOff"
+            :placeholder="hint"
+            @keydown.enter.prevent="send"
+            @paste="paste"
+          />
         </span>
-      </button>
-      <label v-if="hint" class="ink-question__option other" :data-typing="!!typed || !!files.length">
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(choices.length) }}</kbd>
-        <NoticeChips v-if="files.length" :files="files" @remove="remove" />
-        <input
-          v-model="words"
-          class="other-input"
-          :aria-label="`${hint}: ${label}`"
-          :disabled="isOff"
-          :placeholder="hint"
-          @keydown.enter.prevent="send"
-          @paste="paste"
-        />
         <Button
           v-if="typed || isMulti || files.length"
           :disabled="isOff || isPending || (!typed && !chosen.length && !files.length)"
@@ -119,12 +113,17 @@ const send = (): void => {
         >
           Send
         </Button>
-      </label>
+      </QuestionOption>
     </div>
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </div>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .foot {
   @apply flex flex-col gap-1;
 }
@@ -153,23 +152,11 @@ const send = (): void => {
   @apply flex flex-col;
 }
 
-.ink-question__option[aria-pressed="true"] {
-  @apply bg-line;
-}
-
-.ink-question__option:disabled {
-  @apply cursor-default opacity-60;
-}
-
-.touch {
-  @apply mr-1 inline align-[-2px];
-}
-
-.other {
-  @apply items-center;
+.other-body {
+  @apply flex min-w-0 flex-1 flex-col gap-1.5;
 }
 
 .other-input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
+  @apply w-full min-w-0 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

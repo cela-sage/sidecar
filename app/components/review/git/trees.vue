@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Button, CutText, Icon, Tooltip } from "@cela/design";
 import type { GitTreeRow } from "~~/shared/types/git";
 
 const git = $git();
@@ -26,10 +26,12 @@ const isOnly = computed(() => trees.rows.length === 1);
       @click="trees.pick(row.path)"
     >
       <span class="stack">
-        <span class="path" :title="row.path">{{ row.shown }}</span>
+        <Tooltip :label="row.path"
+          ><span class="path">{{ row.shown }}</span></Tooltip
+        >
         <span class="sub">{{ row.sub }}</span>
       </span>
-      <span class="branch" :title="row.branch">{{ row.branch }}</span>
+      <CutText class="branch" :text="row.branch" />
       <span class="who">
         <template v-if="row.person">
           <OrgAgentIcon
@@ -52,15 +54,15 @@ const isOnly = computed(() => trees.rows.length === 1);
       </span>
       <span class="end">
         <Tooltip v-if="row.removal" :label="removeTip(row)">
-          <button
-            class="remove focusable"
-            type="button"
-            :data-armed="isArmed(row)"
+          <Button
+            class="remove"
             :data-can="row.removal.canRemove"
+            size="sm"
+            :variant="isArmed(row) ? 'danger' : 'secondary'"
             @click.stop="trees.press(row)"
           >
             {{ removeLabel(row) }}
-          </button>
+          </Button>
         </Tooltip>
       </span>
     </div>
@@ -134,16 +136,8 @@ const isOnly = computed(() => trees.rows.length === 1);
   @apply flex justify-end;
 }
 
-.remove {
-  @apply cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium whitespace-nowrap text-ink opacity-50;
-}
-
-.remove[data-can="true"] {
-  @apply opacity-100;
-}
-
-.remove[data-armed="true"] {
-  @apply border-ink bg-invert text-canvas;
+.remove[data-can="false"] {
+  @apply opacity-50;
 }
 
 .note {

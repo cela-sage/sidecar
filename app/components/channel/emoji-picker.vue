@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { onClickOutside, useEventListener } from "@vueuse/core";
-import { Icon, Tooltip, type IconName } from "@cela/design";
+import { Icon, IconButton, Tooltip, type IconName } from "@cela/design";
 import type { Gemoji } from "gemoji";
 import { EmojiGroups } from "~/utils/emoji-groups";
 
@@ -10,9 +9,7 @@ interface Section {
   emoji: Gemoji[];
 }
 
-const WIDTH = 328;
 const MARGIN = 8;
-const GAP = 6;
 
 const ICONS: Record<string, IconName> = {
   frequent: "clock",
@@ -32,8 +29,6 @@ const channel = $channel();
 const query = ref("");
 const hovered = ref<Gemoji>();
 const active = ref("frequent");
-const at = ref({ left: -9999, top: -9999 });
-const panel = useTemplateRef<HTMLElement>("panel");
 const body = useTemplateRef<HTMLElement>("body");
 const input = useTemplateRef<HTMLInputElement>("input");
 
@@ -43,15 +38,6 @@ const sections = computed<Section[]>(() => {
   return [{ id: "frequent", label: "Frequently used", emoji: EmojiGroups.frequent(channel.used) }, ...tabs];
 });
 const strip = computed(() => [{ id: "frequent", label: "Frequently used" }, ...tabs]);
-
-const place = (): void => {
-  const height = panel.value?.offsetHeight ?? 0;
-  const box = anchor.getBoundingClientRect();
-  const left = Math.min(Math.max(MARGIN, box.right - WIDTH), window.innerWidth - WIDTH - MARGIN);
-  const above = box.top - GAP - height;
-  const top = above >= MARGIN ? above : Math.min(box.bottom + GAP, window.innerHeight - height - MARGIN);
-  at.value = { left, top };
-};
 
 const jump = async (id: string): Promise<void> => {
   query.value = "";
@@ -76,36 +62,22 @@ const first = (): void => {
   if (query.value.trim() && hit) choose(hit.emoji);
 };
 
-onMounted(() => {
-  place();
-  input.value?.focus();
-});
-onClickOutside(panel, () => emit("close"), { ignore: [anchor] });
-useEventListener(window, "keydown", (event: KeyboardEvent) => {
-  if (event.key !== "Escape") return;
-  event.preventDefault();
-  emit("close");
-});
-useEventListener(
-  window,
-  "scroll",
-  ({ target }) => {
-    if (!(target instanceof Node) || !panel.value?.contains(target)) emit("close");
-  },
-  { capture: true, passive: true },
-);
-useEventListener(window, "resize", () => emit("close"));
+// Ink places it beside its anchor and closes it on Escape or a press outside, so the picker only focuses its search.
+onMounted(() => input.value?.focus());
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      ref="panel"
-      class="picker"
-      role="dialog"
-      aria-label="Emoji picker"
-      :style="{ left: `${at.left}px`, top: `${at.top}px`, width: `${WIDTH}px` }"
-    >
+  <Popover
+    align="end"
+    :anchor="anchor"
+    label="Emoji picker"
+    :offset="6"
+    :open="true"
+    placement="top"
+    width="w-82"
+    @update:open="(open) => !open && emit('close')"
+  >
+    <div class="picker">
       <div class="search">
         <label class="field">
           <Icon name="search" :size="14" />
@@ -121,18 +93,15 @@ useEventListener(window, "resize", () => emit("close"));
           />
         </label>
       </div>
-      <div class="tabs" role="tablist" aria-label="Categories">
+      <div class="categories" role="group" aria-label="Categories">
         <Tooltip v-for="one in strip" :key="one.id" :label="one.label">
-          <button
-            class="tab focusable"
-            :aria-label="one.label"
-            :aria-selected="!query.trim() && active === one.id"
-            role="tab"
-            type="button"
+          <IconButton
+            :current="!query.trim() && active === one.id"
+            :icon="ICONS[one.id] ?? 'user'"
+            :label="one.label"
+            size="sm"
             @click="jump(one.id)"
-          >
-            <Icon :name="ICONS[one.id] ?? 'user'" :size="14" />
-          </button>
+          />
         </Tooltip>
       </div>
       <div ref="body" class="body" @scroll.passive="follow">
@@ -142,7 +111,7 @@ useEventListener(window, "resize", () => emit("close"));
             <button
               v-for="cell in one.emoji"
               :key="cell.emoji"
-              class="cell focusable"
+              class="cell ink-iconbtn focusable"
               :aria-label="`:${cell.names[0]}:`"
               type="button"
               @blur="hovered = undefined"
@@ -153,7 +122,7 @@ useEventListener(window, "resize", () => emit("close"));
               {{ cell.emoji }}
             </button>
           </div>
-          <p v-else class="none">No emoji match "{{ query.trim() }}"</p>
+          <p v-else class="none">No emoji matches {{ query.trim() }}</p>
         </section>
       </div>
       <div class="footer">
@@ -164,12 +133,12 @@ useEventListener(window, "resize", () => emit("close"));
         <span v-else class="hint">Pick an emoji to react with</span>
       </div>
     </div>
-  </Teleport>
+  </Popover>
 </template>
 
 <style scoped>
 .picker {
-  @apply fixed z-50 flex flex-col overflow-hidden rounded-md border border-line bg-surface-raised shadow-float;
+  @apply flex flex-col overflow-hidden;
 }
 
 .search {
@@ -185,22 +154,8 @@ useEventListener(window, "resize", () => emit("close"));
   @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
-.tabs {
-  @apply flex justify-between border-b border-line px-2.5 pb-1.5 text-ink-secondary;
-}
-
-.tab {
-  @apply flex h-7 w-7.5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit;
-}
-
-.tab[aria-selected="true"] {
-  @apply bg-line text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tab:hover {
-    @apply bg-line text-ink;
-  }
+.categories {
+  @apply flex justify-between border-b border-line px-2.5 pb-1.5;
 }
 
 .body {
@@ -217,18 +172,13 @@ useEventListener(window, "resize", () => emit("close"));
   @apply gap-y-0.5;
 }
 
+/* An emoji keeps the grid's square and its own size, on Ink's icon button for its fill, press and ring. */
 .cell {
-  @apply flex h-8 w-full items-center justify-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cell:hover {
-    @apply bg-line;
-  }
+  @apply h-8 w-full rounded-lg text-xl leading-none;
 }
 
 .cell:focus-visible {
-  @apply bg-line;
+  @apply bg-surface-raised;
 }
 
 .none {

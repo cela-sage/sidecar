@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge } from "@cela/design";
+import { Badge, ListRow } from "@cela/design";
 
 const channel = $channel();
 
@@ -26,30 +26,23 @@ watch(
           <span class="eyebrow mono-meta">Between agents</span>
           <span class="sub">you can read every one</span>
         </div>
-        <button
-          v-for="dm in dms"
-          :key="dm.id"
-          class="pair plain-button focusable"
-          type="button"
-          :aria-current="dm.id === open?.id"
-          @click="channel.pair = dm.id"
-        >
+        <ListRow v-for="dm in dms" :key="dm.id" :current="dm.id === open?.id" @click="channel.pair = dm.id">
           <span class="duo">
-            <ChannelFace :size="22" :speaker="dm.pair[0]" />
-            <ChannelFace class="second" is-stacked :size="22" :speaker="dm.pair[1]" />
+            <span class="first"><ChannelFace :size="22" :speaker="dm.pair[0]" /></span>
+            <span class="second"><ChannelFace is-stacked :size="22" :speaker="dm.pair[1]" /></span>
           </span>
           <span class="pair-words">
             <span class="pair-names">{{ dm.names }}</span>
             <span class="pair-last">{{ dm.last }}</span>
           </span>
-          <time class="at" :datetime="dm.at">{{ clockOf(dm.at) }}</time>
-        </button>
+          <time class="at" :datetime="dm.at">{{ When.stamp(dm.at) }}</time>
+        </ListRow>
       </nav>
       <section v-if="open" class="read" :aria-label="open.names">
         <header class="read-head">
           <span class="duo">
-            <ChannelFace :size="22" :speaker="open.pair[0]" />
-            <ChannelFace class="second" is-stacked :size="22" :speaker="open.pair[1]" />
+            <span class="first"><ChannelFace :size="22" :speaker="open.pair[0]" /></span>
+            <span class="second"><ChannelFace is-stacked :size="22" :speaker="open.pair[1]" /></span>
           </span>
           <span class="read-names">{{ open.names }}</span>
           <Badge>DM</Badge>
@@ -72,7 +65,7 @@ watch(
                     <span class="said-name">{{ one.from.name }}</span>
                   </ChannelPeek>
                   <OrgRoleTag :role="one.from.role" />
-                  <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
+                  <time class="at" :datetime="one.at">{{ When.stamp(one.at) }}</time>
                 </div>
                 <Prose class="said-text" is-framed :value="one.text" />
               </div>
@@ -109,30 +102,17 @@ watch(
   @apply ink-text-caption text-ink-secondary;
 }
 
-.pair {
-  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent p-2 text-left text-ink;
-}
-
-.pair[aria-current="true"] {
-  @apply bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pair:not([aria-current="true"]):hover {
-    @apply bg-surface-raised;
-  }
-}
-
 .duo {
   @apply relative h-7.5 w-8.5 flex-none;
 }
 
-.duo > :first-child {
-  @apply absolute top-0 left-0;
+/* Each face sits in a span of the stack's own, since a face whose agent has a card is a Popover with two root nodes and drops a class. */
+.first {
+  @apply absolute top-0 left-0 flex;
 }
 
 .second {
-  @apply absolute top-2 left-3;
+  @apply absolute top-2 left-3 flex;
 }
 
 .pair-words {
@@ -140,7 +120,7 @@ watch(
 }
 
 .pair-names {
-  @apply ink-text-caption font-medium;
+  @apply ink-text-caption font-medium text-ink;
 }
 
 .pair-last {

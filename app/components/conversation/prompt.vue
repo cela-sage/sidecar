@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Composer, Popover } from "@cela/design";
+import { useContextFill } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -8,7 +9,6 @@ const {
   isBusy,
   isHeld = false,
   isPicked = false,
-  isResent = false,
   isWaiting = false,
   mode,
   model,
@@ -21,7 +21,6 @@ const {
   isBusy: boolean;
   isHeld?: boolean;
   isPicked?: boolean;
-  isResent?: boolean;
   isWaiting?: boolean;
   mode?: string;
   model?: string;
@@ -30,22 +29,15 @@ const {
   startedAt?: number;
 }>();
 
-const PLUS = "Attach, model and mode";
 const FULL_AT = 90;
 
 const prompt = $prompt();
 const turn = $turn();
 const boards = $boards();
 const dock = $dock();
-const usage = $usage();
-const models = $models();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
-const plus = useTemplateRef<{ close: () => void }>("plus");
-const attach = useTemplateRef<{ pick: () => void }>("attach");
-const modelPicker = useTemplateRef<{ open: () => void }>("modelPicker");
-const modePicker = useTemplateRef<{ open: () => void }>("modePicker");
 
 const busy = $busy();
 const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
@@ -62,20 +54,21 @@ const domainBoards = computed(() =>
   ),
 );
 
-const modelName = computed(() => {
-  const named = model ? models.nameOf(model) : "Model";
-  const level = effort ? SessionModels.levelOn(effort, model)?.name : undefined;
-  return level ? `${named} · ${level}` : named;
-});
-const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "Mode"));
-
+const fill = useContextFill();
+// Sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
 const contextFull = computed(() => {
-  const context = usage.front?.context;
-  const line = context?.tokens ? usage.front?.line : undefined;
-  const percent = Math.round(line ? ((context?.tokens ?? 0) / line) * 100 : (context?.percent ?? 0));
+  const { percent = 0, line } = fill.value ?? {};
+  if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
   if (percent >= 100) return "Context is full";
   return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
 });
+const warning = shallowRef<HTMLElement>();
+const isContextOpen = ref(false);
+// The context-full hint opens the context panel over itself, so its press hands the hint as the panel's anchor.
+const openContext = (anchor: HTMLElement): void => {
+  warning.value = anchor;
+  isContextOpen.value = !isContextOpen.value;
+};
 
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
@@ -98,11 +91,6 @@ const send = (): void => {
 
 const onEscape = (): void => {
   if (isBusy && !isCompacting.value) void prompt.stop();
-};
-
-const choose = (open: () => void): void => {
-  plus.value?.close();
-  open();
 };
 
 watch(
@@ -129,78 +117,52 @@ watch(
       />
     </Transition>
     <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
-    <div class="ink-composer">
-      <span class="anchors">
-        <ComposerAttach ref="attach" hidden @files="uploadAll" />
-        <ConversationModel
-          ref="modelPicker"
-          :current="model"
+    <Composer
+      :busy="canStop && prompt.isEmpty"
+      :can-send="!prompt.isEmpty && !prompt.isSending"
+      :error="prompt.failure"
+      :hint="hint"
+      :hint-opens="hint === contextFull"
+      :send-tip="isBusy ? 'Send, after the turn in flight' : 'Send'"
+      @hint="openContext"
+      @send="send"
+      @stop="prompt.stop()"
+    >
+      <template #input>
+        <ConversationPlus
           :effort="effort"
           :has-history="hasHistory"
           :is-held="isHeld"
           :is-picked="isPicked"
-          :is-resent="isResent"
           :is-waiting="isWaiting"
+          :mode="mode"
+          :model="model"
+          @files="uploadAll"
         />
-        <ConversationMode ref="modePicker" :current="mode" />
-        <Popover ref="plus" :estimated-height="140" placement="top" width="w-64">
-          <template #trigger>
-            <Tooltip :label="PLUS">
-              <IconButton icon="plus" :label="PLUS" />
-            </Tooltip>
-          </template>
-          <div class="plus" role="menu" :aria-label="PLUS">
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => attach?.pick())">
-              <span class="ink-menu__label">Attach a file</span>
-            </button>
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modelPicker?.open())">
-              <span class="ink-menu__label">Model</span>
-              <span class="value">{{ modelName }}</span>
-              <Icon name="chevronRight" :size="14" />
-            </button>
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modePicker?.open())">
-              <span class="ink-menu__label">Mode</span>
-              <span class="value">{{ modeName }}</span>
-              <Icon name="chevronRight" :size="14" />
-            </button>
-          </div>
+        <ComposerInput
+          ref="input"
+          v-model="prompt.text"
+          class="input"
+          :candidates="candidates"
+          :commands="prompt.commands"
+          is-tall
+          :label="`Message ${name}`"
+          :pieces="pieces"
+          :placeholder="`Message ${name}`"
+          :tickets="tickets"
+          @escape="onEscape"
+          @files="uploadAll"
+          @open="prompt.reopen"
+          @remove="prompt.unattach"
+          @send="send"
+        />
+      </template>
+      <template #end>
+        <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
+          <ConversationContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
         </Popover>
-      </span>
-      <ComposerInput
-        ref="input"
-        v-model="prompt.text"
-        class="input"
-        :candidates="candidates"
-        :commands="prompt.commands"
-        is-tall
-        :label="`Message ${name}`"
-        :pieces="pieces"
-        :placeholder="`Message ${name}`"
-        :tickets="tickets"
-        @escape="onEscape"
-        @files="uploadAll"
-        @open="prompt.reopen"
-        @remove="prompt.unattach"
-        @send="send"
-      />
-      <span v-if="hint" class="ink-composer__hint" role="status">{{ hint }}</span>
-      <Tooltip v-if="canStop && prompt.isEmpty" kbd="esc" label="Stop">
-        <button class="ink-composer__send" aria-label="Stop" type="button" @click="prompt.stop()">
-          <Icon name="stop" />
-        </button>
-      </Tooltip>
-      <Tooltip v-else kbd="↵" :label="isBusy ? 'Send, after the turn in flight' : 'Send'">
-        <button
-          class="ink-composer__send"
-          aria-label="Send"
-          :disabled="prompt.isEmpty || prompt.isSending"
-          type="button"
-          @click="send"
-        >
-          <Icon name="arrowUp" />
-        </button>
-      </Tooltip>
-    </div>
+      </template>
+    </Composer>
     <ConversationConfig />
     <ConversationSheet />
   </div>
@@ -239,23 +201,15 @@ watch(
   }
 }
 
-.ink-composer {
-  @apply relative max-w-none items-center;
-}
-
-.anchors {
-  @apply -ml-2 flex flex-none items-center self-end;
+.dock :deep(.ink-composer) {
+  @apply relative max-w-none;
 }
 
 .input {
-  @apply flex-1 self-center;
+  @apply flex-1 py-1.25;
 }
 
-.plus {
-  @apply flex flex-col p-1;
-}
-
-.value {
-  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
+.context {
+  @apply w-80;
 }
 </style>

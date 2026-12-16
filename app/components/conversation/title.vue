@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, ErrorLine, Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 
@@ -7,6 +7,12 @@ const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
 const claude = $claude();
+const restartFailure = ref<string>();
+
+const restart = async (): Promise<void> => {
+  restartFailure.value = undefined;
+  restartFailure.value = await claude.restart(session.key);
+};
 const busy = $busy();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
@@ -34,26 +40,27 @@ const place = computed(() => card.value.team ?? card.value.domain);
 
 <template>
   <div class="conversation-title">
-    <OrgCardPeek class="who" :card="card" :icon="agent?.icon">
-      <span v-if="agent" class="face" :data-offline="isOffline">
-        <AgentAvatar
-          :animated="!isOffline"
-          :mono="isOffline"
-          :size="28"
-          v-bind="faceOf({ name: agent.name, role, state })"
-        />
-      </span>
-      <span class="words">
-        <span class="subject">{{ subject }}</span>
-        <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+    <OrgCardPeek :card="card" :icon="agent?.icon">
+      <span class="who">
+        <span v-if="agent" class="face" :data-offline="isOffline">
+          <AgentAvatar
+            :animated="!isOffline"
+            :mono="isOffline"
+            :size="28"
+            v-bind="faceOf({ name: agent.name, role, state })"
+          />
+        </span>
+        <span class="words">
+          <span class="subject">{{ subject }}</span>
+          <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+        </span>
       </span>
     </OrgCardPeek>
     <span v-if="restartsOn" class="restarts">
-      Restarts on {{ restartsOn }}
+      <ErrorLine v-if="restartFailure" :text="restartFailure" />
+      <template v-else>Restarts on {{ restartsOn }}</template>
       <Tooltip label="Restarts it now on the new Claude Code, and stops a turn that is running">
-        <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="claude.restart(session.key)"
-          >Restart</Button
-        >
+        <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="restart">Restart</Button>
       </Tooltip>
     </span>
   </div>
@@ -65,7 +72,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
 }
 
 .who {
-  @apply min-w-0 gap-3;
+  @apply flex min-w-0 items-center gap-3;
 }
 
 .face {
@@ -81,7 +88,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
 }
 
 .subject {
-  @apply min-w-0 truncate ink-text-subheading tracking-tight;
+  @apply min-w-0 truncate ink-text-subheading;
 }
 
 .seat {

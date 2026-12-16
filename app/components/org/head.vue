@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { type Agent, Icon, Tooltip } from "@cela/design";
+import { IconButton, Tooltip, type Agent } from "@cela/design";
 import type { NoticeAim } from "~/stores/notices";
 import type { Mark, OrgConversation } from "~/utils/org";
 
@@ -53,16 +53,16 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   >
     <span class="lead" :data-bare="!$slots.lead">
       <span class="glyph" aria-hidden="true"><slot name="lead" /></span>
-      <button
-        v-if="hasChevron"
-        class="chevron plain-button focusable"
-        type="button"
-        :aria-label="isOpen ? 'Fold' : 'Open'"
-        :data-open="isOpen"
-        @click.stop="emit('fold')"
-      >
-        <Icon name="chevronRight" :size="12" />
-      </button>
+      <Tooltip v-if="hasChevron" :label="isOpen ? 'Fold' : 'Open'">
+        <IconButton
+          class="chevron"
+          :data-open="isOpen"
+          icon="chevronRight"
+          :label="isOpen ? 'Fold' : 'Open'"
+          size="sm"
+          @click.stop="emit('fold')"
+        />
+      </Tooltip>
     </span>
     <Tooltip class="fill" :label="tip ?? ''" :open="tip ? undefined : false">
       <button class="name plain-button focusable" type="button" @click="emit('name')">{{ name }}</button>
@@ -106,7 +106,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .lead {
-  @apply grid size-4 flex-none place-items-center text-ink-secondary;
+  @apply grid size-4 flex-none grid-cols-1 grid-rows-1 place-items-center text-ink-secondary;
 }
 
 .lead > * {
@@ -118,7 +118,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .chevron {
-  @apply inline-grid size-4 place-items-center border-0 bg-transparent p-0 text-ink-secondary opacity-0;
+  @apply opacity-0;
 }
 
 .chevron[data-open="true"] :deep(svg) {

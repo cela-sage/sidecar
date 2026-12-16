@@ -122,7 +122,7 @@ export const $gitLog = defineStore(() => {
 
   const blameShown = computed<GitBlameShown[]>(() =>
     blameLines.value.map((line, index) => {
-      const age = relativeAge(new Date(line.at).toISOString());
+      const age = When.age(line.at);
       const words = line.isUncommitted ? "Not committed" : `${line.short} ${line.author} ${age}`;
       return {
         isUncommitted: !!line.isUncommitted,
@@ -130,7 +130,7 @@ export const $gitLog = defineStore(() => {
         text: line.sha === blameLines.value[index - 1]?.sha ? "" : words,
         tip: line.isUncommitted
           ? "Not committed"
-          : `${line.short} · ${line.author} · ${age} ago · ${line.subject} · opens it in the log`,
+          : `${line.short} · ${line.author} · ${age} · ${line.subject} · opens it in the log`,
       };
     }),
   );

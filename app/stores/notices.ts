@@ -14,7 +14,6 @@ export interface NoticeAnswerOptions<T> {
   schema: z.ZodType<T>;
 }
 
-const ASK_MS = 2400;
 const EMPTY: NoticeFeed = { asks: [], earlier: [], hidden: [] };
 
 const keyOf = (ask: Ask): string | undefined => {
@@ -28,8 +27,6 @@ export const $notices = defineStore(() => {
   const nav = $nav();
   const chrome = useChrome();
   const feed = ref<NoticeFeed>(EMPTY);
-  const asked = shallowRef<{ line?: string }>();
-  let askTimer: ReturnType<typeof setTimeout> | undefined;
 
   const asks = computed(() => feed.value.asks);
   const open = computed(() => Notices.open(feed.value.asks, sc.sessions.value));
@@ -62,7 +59,10 @@ export const $notices = defineStore(() => {
     const tried = await Promise.allSettled(ids.map((id) => answer(id, { pick })));
     const failed = tried.find((one) => one.status === "rejected");
     if (!failed) return;
-    chrome.toast(failReason(failed.reason) ?? `Could not mark it ${pick}`, "destructive");
+    chrome.toast(
+      withNextStep(failLine(failed.reason, `Could not mark it ${pick}`), "It is back in the list, so mark it again."),
+      "destructive",
+    );
     void load();
   };
 
@@ -72,16 +72,15 @@ export const $notices = defineStore(() => {
       "done",
     );
 
-  const hasRaise = (post: string): boolean => raises.value.some(({ ask }) => ask.id === Notices.raiseId(post));
-
-  const markRead = (post: string): Promise<void> => settle([Notices.raiseId(post)], "read");
-
   const hide = async (id: string, isHidden: boolean): Promise<void> => {
     const others = feed.value.hidden.filter((one) => one !== id);
     feed.value = { ...feed.value, hidden: isHidden ? [...others, id] : others };
     await $fetch("/api/notices/hidden", { method: "POST", body: { ids: [id], hidden: isHidden } }).catch(
       (error: unknown) => {
-        chrome.toast(failReason(error) ?? "Could not keep the card away", "destructive");
+        chrome.toast(
+          withNextStep(failLine(error, "Could not keep the card away"), "It is back, so hide it again."),
+          "destructive",
+        );
         void load();
       },
     );
@@ -90,11 +89,13 @@ export const $notices = defineStore(() => {
   const lineFor = ({ slugs = [], keys = [] }: NoticeAim): string | undefined =>
     open.value.find(({ ask }) => (!!ask.slug && slugs.includes(ask.slug)) || keys.includes(keyOf(ask) ?? ""))?.ask.id;
 
-  const showBell = (aim: NoticeAim = {}): void => {
+  // A mark that needs you opens what needs you on its card, which the title bar's count opens too.
+  const showFor = async (aim: NoticeAim = {}): Promise<void> => {
+    $door().isOpen = true;
     const line = lineFor(aim);
-    asked.value = line ? { line } : {};
-    clearTimeout(askTimer);
-    askTimer = setTimeout(() => (asked.value = undefined), ASK_MS);
+    if (!line) return;
+    await nextTick();
+    document.querySelector(`[data-card="${CSS.escape(line)}"]`)?.scrollIntoView({ block: "nearest" });
   };
 
   const go = ({ ask }: NoticeEntry): void => {
@@ -109,19 +110,16 @@ export const $notices = defineStore(() => {
   return {
     answer,
     answerFor,
-    asked,
     asks,
     done,
     earlier,
     go,
-    hasRaise,
     heard,
     hidden,
     hide,
     load,
-    markRead,
     open,
     raises,
-    showBell,
+    showFor,
   };
 });

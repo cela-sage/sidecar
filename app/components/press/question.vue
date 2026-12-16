@@ -36,11 +36,11 @@ const pick = (choice: "other" | number): void => {
         other=""
         :options="options"
         :question="card.question"
+        :error="PressWorlds.failedOf(outcome)"
         :state="isReplaced ? 'replaced' : 'asked'"
         :when="isReplaced ? whenOf(outcome) : undefined"
         @pick="pick"
       />
-      <p v-if="shownOf(outcome) === 'failed'" class="field-error">{{ outcome?.line }}</p>
     </div>
   </template>
   <slot v-else />

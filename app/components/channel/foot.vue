@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, ListRow } from "@cela/design";
 import type { PostItem } from "~/utils/channel-view";
 
 const { isPane, item } = defineProps<{ isPane: boolean; item: PostItem }>();
@@ -33,18 +33,13 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
           <span class="choice-name"><Icon v-if="one.read" name="check" :size="12" />The channel up to here</span>
           <span class="choice-meta">{{
             one.read
-              ? `${plural(one.lines, "message")} · ${one.name} read it at ${clockOf(one.read)}`
+              ? `${plural(one.lines, "message")} · ${one.name} read it at ${When.stamp(one.read)}`
               : plural(one.lines, "message")
           }}</span>
         </span>
       </div>
     </div>
-    <button
-      v-if="item.thread && !isPane"
-      class="thread plain-button focusable"
-      type="button"
-      @click="emit('thread', item.id)"
-    >
+    <ListRow v-if="item.thread && !isPane" class="thread" @click="emit('thread', item.id)">
       <span class="faces">
         <ChannelFace
           v-for="(one, at) in item.thread.who"
@@ -56,8 +51,8 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         />
       </span>
       <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
-      <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>
-    </button>
+      <span class="last">Last reply {{ When.stamp(item.thread.last) }}</span>
+    </ListRow>
   </div>
 </template>
 
@@ -75,7 +70,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .token-title {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .choices {
@@ -91,7 +86,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .choice-name {
-  @apply flex items-center gap-1.5 ink-text-caption font-medium text-ink-secondary;
+  @apply flex items-center gap-1.5 ink-text-caption-strong text-ink-secondary;
 }
 
 .choice[data-on="true"] .choice-name {
@@ -103,7 +98,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .thread {
-  @apply inline-flex h-7 items-center gap-2 self-start rounded-full border-0 bg-transparent px-2.5 transition-colors duration-quick ease-out hover:bg-surface;
+  @apply inline-flex items-center gap-2 self-start;
 }
 
 .faces {
@@ -115,7 +110,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .count {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .count[data-waiting="true"] {

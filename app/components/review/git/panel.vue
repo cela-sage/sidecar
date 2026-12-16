@@ -27,9 +27,7 @@ const send = (step: GitStep): void =>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
       <Tooltip v-if="undoLabel" :label="undoTip" :open="undoTip ? undefined : false">
-        <button class="undo focusable" type="button" @click="git.undoLast()">
-          {{ undoLabel }}
-        </button>
+        <Button size="sm" variant="ghost" @click="git.undoLast()">{{ undoLabel }}</Button>
       </Tooltip>
       <Tooltip v-if="closeTip" :label="closeTip">
         <IconButton :label="closeTip" icon="x" size="sm" @click="git.closePanel()" />
@@ -92,7 +90,7 @@ const send = (step: GitStep): void =>
 }
 
 .title {
-  @apply flex-none ink-text-body-strong font-medium;
+  @apply flex-none ink-text-body-strong;
 }
 
 .title[data-bad="true"],
@@ -106,10 +104,6 @@ const send = (step: GitStep): void =>
 
 .spacer {
   @apply flex-1;
-}
-
-.undo {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.5 py-0.75 ink-text-caption font-medium text-ink;
 }
 
 .intro {
@@ -158,7 +152,7 @@ const send = (step: GitStep): void =>
 }
 
 .label {
-  @apply ink-text-body font-medium text-ink;
+  @apply ink-text-body-strong text-ink;
 }
 
 .step[data-mark="bad"] .label {

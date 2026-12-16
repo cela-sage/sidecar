@@ -38,7 +38,6 @@ export const $channel = defineStore(() => {
   const task = $task();
   const ticket = $ticket();
   const busy = $busy();
-  const chrome = useChrome();
   const room = ref<Channel>();
   const tab = ref<ChannelTab>("messages");
   const thread = ref<string>();
@@ -153,14 +152,18 @@ export const $channel = defineStore(() => {
     else task.show({ slug: to.slug });
   };
 
+  const postFailure = ref<string>();
+  const reactFailures = ref<Partial<Record<string, string>>>({});
+  // A post or a reaction that failed keeps its sentence, the post's for the composer and a reaction's by the post it was for.
   const post = async (saying: Saying): Promise<boolean> => {
+    postFailure.value = undefined;
     const slug = task.slug;
     if (!slug || isSending.value || !saying.text.trim()) return false;
     isSending.value = true;
     try {
       await send({ slug, ...saying });
     } catch (error) {
-      chrome.toast(failReason(error) ?? "Could not post in the channel", "destructive");
+      postFailure.value = failLine(error, "Could not post in the channel");
       return false;
     } finally {
       isSending.value = false;
@@ -172,13 +175,14 @@ export const $channel = defineStore(() => {
   const react = async ({ post: id, emoji, remove = false }: Reacting): Promise<boolean> => {
     const slug = task.slug;
     if (!slug) return false;
+    reactFailures.value = { ...reactFailures.value, [id]: undefined };
     try {
       await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
         method: "POST",
         body: { post: id, emoji, ...(remove ? { remove } : {}) },
       });
     } catch (error) {
-      chrome.toast(failReason(error) ?? "Could not react", "destructive");
+      reactFailures.value = { ...reactFailures.value, [id]: failLine(error, "Could not react") };
       return false;
     }
     if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
@@ -209,6 +213,8 @@ export const $channel = defineStore(() => {
   };
 
   return {
+    postFailure,
+    reactFailures,
     artifacts,
     asked,
     cast,

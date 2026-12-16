@@ -1,48 +1,61 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
+
 const {
   icon,
   image,
-  letter,
+  name,
+  project,
   size = "sm",
-} = defineProps<{ icon?: string; image?: string; letter: string; size?: "sm" | "lg" }>();
+  tint,
+} = defineProps<{
+  /** The stored pick, an Ink icon by its name; an older emoji draws the name's default, as a domain's does. */
+  icon?: string;
+  /** The picture's path, which the server serves by the project's key, or by the path while the project is a draft. */
+  image?: string;
+  name: string;
+  project?: string;
+  size?: "sm" | "lg";
+  tint?: string;
+}>();
 
-const source = computed(() => (image ? `/api/projects/face?path=${encodeURIComponent(image)}` : undefined));
+const isBroken = ref(false);
+const source = computed(() => {
+  if (!image) return undefined;
+  if (project) return `/api/projects/${encodeURIComponent(project)}/image`;
+  return `/api/projects/face?path=${encodeURIComponent(image)}`;
+});
+
+watch(source, () => (isBroken.value = false));
 </script>
 
+<!-- A project is drawn one way everywhere: the user's own picture, else an Ink icon. -->
 <template>
-  <span class="face" aria-hidden="true" :data-size="size">
-    <img v-if="source" alt="" class="image" :src="source" />
-    <span v-else-if="icon" class="icon">{{ icon }}</span>
-    <span v-else class="letter">{{ letter }}</span>
+  <span class="face" aria-hidden="true" :data-size="size" :data-tint="tint">
+    <img v-if="source && !isBroken" alt="" class="image" :src="source" @error="isBroken = true" />
+    <Icon v-else class="icon" :name="NameIcon.pick({ icon, name })" :size="size === 'lg' ? 40 : 14" />
   </span>
 </template>
 
 <style scoped>
 .face {
-  @apply inline-flex size-4 flex-none items-center justify-center overflow-hidden rounded-sm;
+  @apply inline-flex size-4 flex-none items-center justify-center overflow-hidden rounded-sm text-ink-secondary;
 }
 
 .face[data-size="lg"] {
   @apply size-16;
 }
 
+.face[data-tint] {
+  @apply text-tint;
+}
+
+/* A menu greys the icons in its rows, and the face keeps its own colour there. */
+.face .icon {
+  @apply text-current;
+}
+
 .image {
   @apply size-full object-contain;
-}
-
-.icon {
-  @apply ink-text-caption leading-none;
-}
-
-.face[data-size="lg"] .icon {
-  @apply text-5xl;
-}
-
-.letter {
-  @apply flex size-full items-center justify-center rounded-sm bg-surface-raised ink-text-meta font-medium text-ink-secondary;
-}
-
-.face[data-size="lg"] .letter {
-  @apply bg-transparent text-5xl font-medium;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { CutText, Icon, ListRow, Tooltip } from "@cela/design";
 import type { GitTurnFile } from "~~/shared/types/git";
 
 const git = $git();
@@ -16,15 +16,14 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
           :tip="group.turn ? `Include all of turn ${group.turn} · space` : 'Include these · space'"
           @toggle="git.toggleTurn(group)"
         />
-        <span class="label" :title="group.label">{{ group.label }}</span>
+        <CutText class="label" :text="group.label" />
         <span class="count mono-meta">{{ group.files.length }}</span>
       </div>
-      <button
+      <ListRow
         v-for="file in group.files"
         :key="`${group.turn}:${file.path}`"
-        class="row plain-button focusable"
-        type="button"
-        :data-selected="isCurrent(file)"
+        class="row"
+        :current="isCurrent(file)"
         :data-tone="GitKinds.TONE[file.kind]"
         @click="git.pickRow(file, 'work')"
       >
@@ -34,7 +33,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
         <Tooltip :label="GitKinds.WORD[file.kind]">
           <span class="kind" :data-kind="file.kind">{{ file.kind }}</span>
         </Tooltip>
-      </button>
+      </ListRow>
     </section>
   </div>
 </template>
@@ -49,7 +48,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .label {
-  @apply min-w-0 truncate ink-text-caption font-medium;
+  @apply min-w-0 truncate ink-text-caption-strong;
 }
 
 .count {
@@ -57,17 +56,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .row {
-  @apply flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-md py-0 pr-2 pl-6 text-left ink-text-body text-ink;
-}
-
-.row[data-selected="true"] {
-  @apply bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:not([data-selected="true"]):hover {
-    @apply bg-surface-raised;
-  }
+  @apply min-h-6.5 gap-1.25 py-0 pr-2 pl-6 ink-text-body text-ink;
 }
 
 .icon {
@@ -95,6 +84,6 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
 }
 
 .kind {
-  @apply w-3 flex-none text-center ink-text-meta font-mono font-medium text-ink-secondary;
+  @apply w-3 flex-none text-center ink-text-meta-strong text-ink-secondary;
 }
 </style>

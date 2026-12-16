@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon, Tabs } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -16,9 +16,10 @@ const { project: key, tab } = defineProps<{ project: string; tab: EditTab }>();
 const flow = $projectFlow();
 const task = $task();
 const sc = useSidecar();
-const chrome = useChrome();
 const scans = ref<FolderScan[]>([]);
 const isSaved = ref(false);
+const saveFailure = ref<string>();
+const addFailure = ref<string>();
 const isAdding = ref(false);
 const addedName = ref("");
 const canPick = ShellPicks.canPick();
@@ -35,17 +36,24 @@ const tokenClash = computed(
     )?.name,
 );
 
+const pickTab = (id?: string): void => {
+  const next = TABS.find((one) => one.id === id);
+  if (next) flow.openEdit(key, next.id);
+};
+
 const rescan = async (): Promise<void> => {
   const paths = project.value?.folders ?? [];
   scans.value = await $fetch<FolderScan[]>("/api/projects/scan", { body: { paths, project: key }, method: "POST" });
 };
 
 const apply = async (next: Project): Promise<void> => {
+  saveFailure.value = undefined;
   try {
     await flow.saveProject(next);
     isSaved.value = true;
   } catch (error: unknown) {
-    chrome.toast(failReason(error) ?? "The project was not saved", "destructive");
+    isSaved.value = false;
+    saveFailure.value = failLine(error, "The project was not saved.");
   }
 };
 
@@ -88,9 +96,10 @@ const addDomain = async (): Promise<void> => {
   addedName.value = "";
   isAdding.value = false;
   if (!name) return;
-  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) =>
-    chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
-  );
+  addFailure.value = undefined;
+  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) => {
+    addFailure.value = failLine(error, `${name} was not opened.`);
+  });
   await task.readTasks();
 };
 
@@ -103,19 +112,7 @@ watch(() => project.value?.folders.join(), rescan);
 <template>
   <ProjectFrame :title="`Edit ${project?.name ?? key}`" @close="flow.close()">
     <template #steps>
-      <nav class="tabs" aria-label="Sections">
-        <button
-          v-for="one in TABS"
-          :key="one.id"
-          class="tab plain-button"
-          type="button"
-          :aria-current="one.id === tab ? 'step' : undefined"
-          :data-on="one.id === tab"
-          @click="flow.openEdit(key, one.id)"
-        >
-          {{ one.label }}
-        </button>
-      </nav>
+      <Tabs label="Sections" :model-value="tab" :tabs="TABS" @update:model-value="pickTab" />
     </template>
 
     <ProjectRulesBody v-if="tab === 'rules'" :address="{ project: key }" />
@@ -136,9 +133,11 @@ watch(() => project.value?.folders.join(), rescan);
               @open-project="(other) => flow.openEdit(other)"
             />
             <ProjectPickGate is-labelled>
-              <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-                <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
-              </button>
+              <div class="add-row">
+                <Button :disabled="!canPick" size="sm" variant="ghost" @click="addFolders">
+                  <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+                </Button>
+              </div>
             </ProjectPickGate>
           </div>
         </template>
@@ -148,6 +147,12 @@ watch(() => project.value?.folders.join(), rescan);
           :icon="project.icon"
           :image="project.image"
           :name="project.name"
+          :tint="
+            Tasks.tintOf(
+              project.key,
+              task.projects.map((one) => one.key),
+            )
+          "
           :token="project.token"
           :token-clash="tokenClash"
           @face="editFace"
@@ -179,16 +184,20 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.enter="addDomain"
               @keydown.esc.stop="isAdding = false"
             />
-            <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-              <Icon name="plus" :size="12" />Add a domain
-            </button>
+            <div v-else class="add-row">
+              <Button size="sm" variant="ghost" @click="isAdding = true"
+                ><Icon name="plus" :size="12" />Add a domain</Button
+              >
+            </div>
+            <ErrorLine v-if="addFailure" :text="addFailure" />
           </div>
         </template>
       </div>
     </div>
 
     <template #foot>
-      <span v-if="isSaved" class="saved">Saved</span>
+      <ErrorLine v-if="saveFailure" :text="saveFailure" />
+      <span v-else-if="isSaved" class="saved">Saved</span>
       <span class="grow" />
       <Button @click="flow.close()">Done</Button>
     </template>
@@ -196,18 +205,6 @@ watch(() => project.value?.folders.join(), rescan);
 </template>
 
 <style scoped>
-.tabs {
-  @apply inline-flex flex-none items-center gap-0.5;
-}
-
-.tab {
-  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
-}
-
-.tab[data-on="true"] {
-  @apply font-medium text-ink;
-}
-
 .scroll {
   @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-8 pb-4;
 }
@@ -232,8 +229,8 @@ watch(() => project.value?.folders.join(), rescan);
   @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
-.add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-5 text-left ink-text-caption font-medium text-ink-secondary first:border-t-0 enabled:hover:bg-surface-raised enabled:hover:text-ink;
+.add-row {
+  @apply flex h-11 items-center border-t border-line px-3 first:border-t-0;
 }
 
 .add-field {

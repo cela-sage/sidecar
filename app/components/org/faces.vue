@@ -58,6 +58,6 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .more {
-  @apply ink-text-meta font-medium text-ink-secondary;
+  @apply ink-text-meta-strong text-ink-secondary;
 }
 </style>

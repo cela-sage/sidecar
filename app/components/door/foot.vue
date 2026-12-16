@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Chip, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/types/door";
 import type { Typed } from "~/utils/mentions";
@@ -30,10 +30,15 @@ const unpiece = (path: string): void => {
   if (file) door.draft = Attachments.drop(door.draft, file);
 };
 
+// A file that did not attach says so under the composer, until the next file is attached.
+const failure = ref<string>();
+
 const attachAll = async (files: File[]): Promise<void> => {
+  failure.value = undefined;
   for (const file of files) {
     const got = await door.attach(file);
-    if (got) field.value?.edit((from) => Attachments.insert(from, got.name));
+    if (typeof got === "string") failure.value = got;
+    else field.value?.edit((from) => Attachments.insert(from, got.name));
   }
 };
 
@@ -52,20 +57,17 @@ defineExpose({ focus: (): void => field.value?.focus() });
       </span>
     </Tooltip>
     <Tooltip v-else-if="context" :label="`${context.title}, from the screen you are on`">
-      <button
-        class="context plain-button focusable"
+      <Chip
+        class="suggested"
         data-region="door-context"
-        data-suggested="true"
-        type="button"
+        icon="plus"
+        label="about"
+        :value="aboutOf(context)"
         @click="keepsContext = true"
-      >
-        <Icon name="plus" :size="12" />
-        <span class="about">about</span>
-        <span class="context-name">{{ aboutOf(context) }}</span>
-      </button>
+      />
     </Tooltip>
     <div class="ink-composer compose">
-      <ComposerAttach @files="attachAll" />
+      <ComposerPlus @files="attachAll" />
       <ComposerInput
         ref="field"
         v-model="door.draft"
@@ -93,6 +95,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
         <Icon name="arrowUp" />
       </button>
     </div>
+    <ErrorLine v-if="failure" :text="failure" />
   </footer>
 </template>
 
@@ -105,8 +108,8 @@ defineExpose({ focus: (): void => field.value?.focus() });
   @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border-0 bg-surface-raised pr-1 pl-2.5 ink-text-caption;
 }
 
-.context[data-suggested="true"] {
-  @apply bg-transparent pr-2.5 pl-2 text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
+.suggested {
+  @apply self-start;
 }
 
 .about {

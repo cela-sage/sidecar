@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Button, Icon, IconButton, Tabs, TextField, Tooltip, type Tab } from "@cela/design";
+import { Button, Chip, IconButton, MenuItem, MenuLabel, MenuList, Tabs, TextField, Tooltip, type Tab } from "@cela/design";
 import { watchDebounced } from "@vueuse/core";
 import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/rules";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="rules" role="dialog" aria-label="Rules" @click="isPlacing = false">
+  <div class="rules" role="dialog" aria-label="Rules">
     <div class="head">
       <span class="title">{{ isBlockedTab ? "Permissions" : "Rules" }}</span>
       <span class="scope">{{ isBlockedTab ? "every session" : "every session here" }}</span>
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
           <span class="removed" role="status"
             >Removed <span class="rule-text">{{ row.rule }}</span></span
           >
-          <button class="undo plain-button focusable" type="button" @click="undo(row.id)">Undo</button>
+          <Button class="undo" size="sm" variant="ghost" @click="undo(row.id)">Undo</Button>
         </template>
         <template v-else>
           <span v-if="row.place === 'managed'" class="lock" role="img" aria-label="Locked">
@@ -233,38 +233,29 @@ onBeforeUnmount(() => {
         spellcheck="false"
         @keydown.enter.prevent="add"
       />
-      <Tooltip label="Where it is saved">
-        <button
-          class="where plain-button focusable"
-          aria-haspopup="menu"
-          :aria-expanded="isPlacing"
-          type="button"
-          @click.stop="isPlacing = !isPlacing"
-        >
-          {{ SessionRules.places[place].name }}<Icon class="chevron" name="chevronDown" :size="12" />
-        </button>
-      </Tooltip>
+      <Popover v-model:open="isPlacing" align="end" placement="top" width="w-74">
+        <template #trigger>
+          <Tooltip label="Where it is saved">
+            <Chip :aria-expanded="isPlacing" aria-haspopup="menu" caret :value="SessionRules.places[place].name" />
+          </Tooltip>
+        </template>
+        <MenuList label="Where it is saved">
+          <Tooltip v-if="folder" label="The session's current folder, which /cd moves">
+            <MenuLabel class="folder">In {{ folder }}</MenuLabel>
+          </Tooltip>
+          <MenuItem
+            v-for="one in SessionRules.savePlaces"
+            :key="one"
+            :checked="one === place"
+            :detail="SessionRules.places[one].path"
+            radio
+            @click="pickPlace(one)"
+          >
+            {{ SessionRules.places[one].name }}
+          </MenuItem>
+        </MenuList>
+      </Popover>
       <Button :disabled="!canAdd" kbd="↵" size="sm" variant="primary" @click="add">Add</Button>
-      <div v-if="isPlacing" class="places" role="menu" aria-label="Where it is saved">
-        <Tooltip v-if="folder" label="The session's current folder, which /cd moves">
-          <span class="place-folder" tabindex="0">In {{ folder }}</span>
-        </Tooltip>
-        <button
-          v-for="one in SessionRules.savePlaces"
-          :key="one"
-          class="place plain-button focusable"
-          :aria-checked="one === place"
-          role="menuitemradio"
-          type="button"
-          @click.stop="pickPlace(one)"
-        >
-          <span class="words">
-            <span class="place-name">{{ SessionRules.places[one].name }}</span>
-            <span class="place-path">{{ SessionRules.places[one].path }}</span>
-          </span>
-          <Icon v-if="one === place" name="check" :size="12" />
-        </button>
-      </div>
     </div>
     <span v-if="isAsking" class="note" role="status">Waiting for your fingerprint.</span>
     <span v-else-if="refusal" class="note" data-tone="error" role="status">{{ refusal }}</span>
@@ -286,7 +277,7 @@ onBeforeUnmount(() => {
 }
 
 .title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .scope {
@@ -298,7 +289,7 @@ onBeforeUnmount(() => {
 }
 
 .tester-title {
-  @apply ink-text-caption font-medium text-ink-secondary;
+  @apply ink-text-caption-strong text-ink-secondary;
 }
 
 .field {
@@ -315,7 +306,7 @@ onBeforeUnmount(() => {
 
 .answer-rule,
 .rule-text {
-  @apply font-mono ink-text-caption;
+  @apply ink-text-meta;
 }
 
 .empty {
@@ -400,58 +391,15 @@ onBeforeUnmount(() => {
 }
 
 .undo {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
-}
-
-.undo:hover {
-  @apply text-ink;
+  @apply flex-none;
 }
 
 .adding {
   @apply relative flex items-center gap-1.5 border-t border-line pt-2;
 }
 
-.where {
-  @apply inline-flex h-7.5 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
-}
-
-.where:hover,
-.where[aria-expanded="true"] {
-  @apply bg-line;
-}
-
-.chevron {
-  @apply text-ink-secondary;
-}
-
-.places {
-  @apply absolute right-12.5 bottom-9 z-40 flex w-74 flex-col gap-0.5 rounded-md border border-line bg-surface-raised p-1 shadow-float;
-}
-
-.place {
-  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left text-ink;
-}
-
-.place[aria-checked="true"],
-.place:hover {
-  @apply bg-line;
-}
-
-.words {
-  @apply flex min-w-0 flex-1 flex-col gap-0.5;
-}
-
-.place-name {
-  @apply ink-text-caption font-medium;
-}
-
-.place-path,
-.place-folder {
-  @apply font-mono ink-text-caption text-ink-secondary;
-}
-
-.place-folder {
-  @apply truncate px-2 pt-1.5 pb-1;
+.folder {
+  @apply truncate normal-case;
 }
 
 .note {

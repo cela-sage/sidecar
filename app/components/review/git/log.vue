@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Icon, Tooltip } from "@cela/design";
+import { Chip, CutText, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -30,12 +30,14 @@ const branchLabel = computed(() => {
 });
 
 const emptyText = computed(() => {
-  if (log.branch) return `No commit on ${log.branch} matches.`;
+  const typed = log.text.trim();
+  if (typed) return `No commit matches ${typed}`;
+  if (log.branch) return `No commit on ${log.branch}`;
   const main = git.repo?.mainName;
-  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""} matches.`;
+  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""}`;
 });
 
-const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+const whenOf = (at: number): string => When.age(at);
 
 const makerTip = (maker: GitMaker): string =>
   `${maker.name ?? "A conversation"} made this · opens that turn in History`;
@@ -72,23 +74,31 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </Tooltip>
       </label>
 
-      <Popover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
+      <Popover placement="bottom" width="w-56" @update:open="(open) => open && branches.load()">
         <template #trigger>
           <Tooltip label="Filter by branch">
             <Chip :pressed="!!log.branch"> {{ branchLabel }}<Icon name="chevronDown" :size="12" /> </Chip>
           </Tooltip>
         </template>
         <template #default="{ close }">
-          <div class="menu">
-            <MenuRow @click="((log.branch = undefined), close())">This branch and its base</MenuRow>
-            <MenuRow v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
+          <MenuList class="menu" label="Branch">
+            <MenuItem :checked="!log.branch" radio @click="((log.branch = undefined), close())">
+              This branch and its base
+            </MenuItem>
+            <MenuItem
+              v-for="one in branches.list.local"
+              :key="one.name"
+              :checked="log.branch === one.name"
+              radio
+              @click="((log.branch = one.name), close())"
+            >
               {{ one.name }}
-            </MenuRow>
-          </div>
+            </MenuItem>
+          </MenuList>
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-56" :estimated-height="240">
+      <Popover placement="bottom" width="w-56">
         <template #trigger>
           <Tooltip label="Filter by author">
             <Chip :pressed="!!log.author">
@@ -97,14 +107,22 @@ defineExpose({ focus: () => searchField.value?.focus() });
           </Tooltip>
         </template>
         <template #default="{ close }">
-          <div class="menu">
-            <MenuRow @click="((log.author = undefined), close())">Anyone</MenuRow>
-            <MenuRow v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</MenuRow>
-          </div>
+          <MenuList class="menu" label="Author">
+            <MenuItem :checked="!log.author" radio @click="((log.author = undefined), close())">Anyone</MenuItem>
+            <MenuItem
+              v-for="one in authors"
+              :key="one"
+              :checked="log.author === one"
+              radio
+              @click="((log.author = one), close())"
+            >
+              {{ one }}
+            </MenuItem>
+          </MenuList>
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-72" :estimated-height="80">
+      <Popover placement="bottom" width="w-72">
         <template #trigger>
           <Tooltip label="Filter by path">
             <Chip :pressed="!!log.path">
@@ -133,7 +151,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
 
     <div ref="table" class="rows" role="list" aria-label="Commits">
-      <p v-if="!log.rows.length && log.isFiltering" class="none state-line">{{ emptyText }}</p>
+      <p v-if="!log.rows.length && log.isFiltering" class="state-list">{{ emptyText }}</p>
       <div
         v-for="(row, index) in log.rows"
         :key="row.sha"
@@ -161,7 +179,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
           />
         </svg>
         <span class="what">
-          <span class="subject" :title="row.subject">{{ row.subject }}</span>
+          <CutText class="subject" :text="row.subject" />
           <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
         </span>
         <Tooltip v-if="row.maker" :label="makerTip(row.maker)">
@@ -217,7 +235,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .menu {
-  @apply flex max-h-60 flex-col overflow-auto;
+  @apply max-h-60 overflow-auto;
 }
 
 .path-field {
@@ -250,10 +268,6 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 .rows {
   @apply min-h-0 flex-1 overflow-auto px-2 pb-1;
-}
-
-.none {
-  @apply grid h-full place-content-center px-6 text-center text-balance;
 }
 
 .row {
@@ -311,7 +325,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .ref {
-  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium whitespace-nowrap text-ink-secondary;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta-strong whitespace-nowrap text-ink-secondary;
 }
 
 .ref[data-head="true"] {

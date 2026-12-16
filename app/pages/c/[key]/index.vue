@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
-import { useResizeObserver } from "@vueuse/core";
+import { useResizeObserver, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
@@ -36,12 +36,15 @@ chrome.view.faces.value = FACES.filter((face) => built[face]);
 
 // A link such as `?face=review`, `?artifact=<slug>` or `?task=<slug>` picks once, then the switcher owns it.
 const asked = FACES.find((face) => face === route.query.face);
-if (asked) chrome.view.set(asked);
-if (typeof route.query.artifact === "string") {
-  chrome.view.set("artifacts");
-  follow.opening = route.query.artifact;
-}
-if (typeof route.query.task === "string") task.show({ slug: route.query.task });
+const linked = typeof route.query.artifact === "string" ? route.query.artifact : undefined;
+if (asked || linked) follow.show({ face: asked, slug: linked });
+// A ticket has one view, the board's, so its link opens there once the catalogue says it is one.
+const linkedTask = typeof route.query.task === "string" ? route.query.task : undefined;
+whenever(
+  () => sc.ready.value && linkedTask,
+  (slug) => (ticket.isTicket(slug) ? ticket.open(slug) : task.show({ slug })),
+  { immediate: true, once: true },
+);
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
@@ -96,10 +99,9 @@ follow.listen();
         :data-handle="!sidebar.isCramped"
         :data-split="sidebar.isOpen"
       >
-        <div class="chat">
+        <div v-show="!sidebar.isFolded" class="chat" :class="{ 'ink-pane': sidebar.isOpen }">
           <ConversationFaces v-if="session && !sidebar.isFolded" :session="session" />
           <div class="talk">
-            <FaceChat v-if="sidebar.isFolded" />
             <FaceHost class="turns">
               <ConversationView />
             </FaceHost>
@@ -118,7 +120,7 @@ follow.listen();
           :min="Pane.sidebar.min"
         />
         <aside ref="drawer" class="sidebar" aria-label="Sidebar" :data-open="sidebar.isOpen" :inert="!sidebar.isOpen">
-          <div class="panes" :style="{ width: `${sidebar.width}px` }">
+          <div class="panes ink-pane" :style="{ width: `${sidebar.width}px` }">
             <template v-for="one in opened" :key="one">
               <FaceHost v-if="built[one]" :face="one">
                 <component :is="built[one]" />
@@ -155,12 +157,7 @@ follow.listen();
 }
 
 .stage[data-split="true"] .chat {
-  @apply overflow-hidden rounded-lg border border-line bg-surface;
-}
-
-/* An outline, because the drawer's width is the face's own and a border would clip the face. */
-.sidebar[data-open="true"] {
-  @apply rounded-lg bg-surface outline-1 -outline-offset-1 outline-line;
+  @apply overflow-hidden;
 }
 
 .stage[data-handle="false"] .sidebar[data-open="true"] {
@@ -179,8 +176,9 @@ follow.listen();
   @apply min-h-0 flex-none overflow-hidden;
 }
 
+/* The face's own box draws the pane, because the drawer's width is set from outside and a border on it would clip the face. */
 .panes {
-  @apply h-full;
+  @apply h-full overflow-hidden;
 }
 
 /* Inside the main panel a face's panes are its columns, split by the resizer, rather than cards of their own. */

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tag } from "@cela/design";
+import { Tag, Tooltip } from "@cela/design";
 
 const { agent, channel, commit, file, page, ticket } = defineProps<{
   agent?: string;
@@ -32,9 +32,9 @@ const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? tic
   <ProseFile v-else-if="file" :path="file"
     ><slot>{{ file }}</slot></ProseFile
   >
-  <Tag v-else-if="pageMeta" kind="page" :title="pageMeta.path" @click="links.open(pageMeta.path)">{{
-    pageMeta.title
-  }}</Tag>
+  <Tooltip v-else-if="pageMeta" :label="pageMeta.path">
+    <Tag kind="page" @click="links.open(pageMeta.path)">{{ cutAtWord(pageMeta.title) }}</Tag>
+  </Tooltip>
   <Tag v-else-if="commit" kind="commit">{{ commit.slice(0, 8) }}</Tag>
   <slot v-else>{{ written }}</slot>
 </template>

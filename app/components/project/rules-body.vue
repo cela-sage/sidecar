@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, IconButton, ListRow, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
@@ -97,12 +97,7 @@ const askDraftAgain = (): void => {
   else void draftAgain(false);
 };
 
-const pickRow = (event: Event): void => {
-  const { target } = event;
-  if (!(target instanceof HTMLSelectElement)) return;
-  const row = rows.value.find((one) => one.id === target.value);
-  if (row) choose(row);
-};
+const isLayersOpen = ref(false);
 
 watch(
   () => [address.project, address.domain, address.team],
@@ -121,16 +116,14 @@ events.on("rule.changed", ({ data }) => {
 <template>
   <div class="body">
     <aside v-if="!flow.isNarrow" class="layers">
-      <span class="eye mono-meta">What {{ stack?.seat }} loads</span>
+      <span class="eye mono-meta">Loads in this order</span>
       <div class="list" role="list">
-        <button
+        <ListRow
           v-for="(row, at) in rows"
           :key="row.id"
-          class="layer plain-button focusable"
-          type="button"
+          class="layer focusable"
+          :current="row.id === openId"
           role="listitem"
-          :aria-current="row.id === openId"
-          :data-on="row.id === openId"
           @click="choose(row)"
         >
           <span class="n">{{ at + 1 }}</span>
@@ -141,13 +134,9 @@ events.on("rule.changed", ({ data }) => {
           <span v-if="row.isDraft" class="draft">draft</span>
           <Icon v-if="row.isLocked" class="lock" name="lock" label="Read only" :size="12" />
           <span class="lines">{{ lineCount(row) }}</span>
-        </button>
+        </ListRow>
       </div>
-      <p class="foot">Loaded in this order. Only the rules Sidecar keeps can be edited here.</p>
     </aside>
-    <select v-else class="picker" :value="openId" aria-label="Which layer" @change="pickRow">
-      <option v-for="(row, at) in rows" :key="row.id" :value="row.id">{{ at + 1 }} of {{ rows.length }} · {{ row.name }}</option>
-    </select>
 
     <ProjectRuleEditor
       v-if="open"
@@ -160,20 +149,45 @@ events.on("rule.changed", ({ data }) => {
       :meta="meta"
       :title="open.name"
     >
+      <template v-if="flow.isNarrow" #lead>
+        <Popover v-model:open="isLayersOpen" align="start" width="w-72">
+          <template #trigger>
+            <Tooltip label="Layers">
+              <IconButton
+                :aria-expanded="isLayersOpen"
+                icon="layers"
+                label="Layers"
+                :pressed="isLayersOpen"
+                size="sm"
+              />
+            </Tooltip>
+          </template>
+          <template #default="{ close }">
+            <MenuList label="Loads in this order">
+              <MenuItem
+                v-for="(row, at) in rows"
+                :key="row.id"
+                :checked="row.id === openId"
+                :detail="row.who"
+                radio
+                @click="(choose(row), close())"
+              >
+                {{ at + 1 }}. {{ row.name }}
+              </MenuItem>
+            </MenuList>
+          </template>
+        </Popover>
+      </template>
       <template #actions>
         <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes a new draft">
-          <button class="quiet plain-button" type="button" :disabled="isDrafting" @click="askDraftAgain">
-            Draft again
-          </button>
+          <Button :disabled="isDrafting" size="sm" variant="ghost" @click="askDraftAgain">Draft again</Button>
         </Tooltip>
         <Tooltip v-if="isRepo" label="Opens it in Files">
-          <button class="quiet plain-button" type="button" @click="open?.path && links.open(open.path)">
-            Open in Files
-          </button>
+          <Button size="sm" variant="ghost" @click="open?.path && links.open(open.path)">Open in Files</Button>
         </Tooltip>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert"><p class="field-error" role="alert">{{ refusal }}</p></div>
+        <div v-if="refusal" class="band"><ErrorLine :text="refusal" /></div>
         <div v-else-if="isRepo" class="band" role="status">
           <span class="band-text">This file lives in the repo and Sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
@@ -212,14 +226,10 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .layer {
-  @apply relative flex min-h-12.5 items-center gap-2.25 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left hover:bg-surface-raised;
+  @apply relative min-h-12.5 gap-2.25;
 }
 
-.layer[data-on="true"] {
-  @apply bg-surface-raised;
-}
-
-.layer[data-on="true"]::before {
+.layer[aria-current="true"]::before {
   content: "";
   @apply absolute top-2.5 bottom-2.5 -left-px w-0.5 rounded-xs bg-invert;
 }
@@ -236,7 +246,7 @@ events.on("rule.changed", ({ data }) => {
   @apply truncate ink-text-caption font-medium text-ink;
 }
 
-.layer[data-on="true"] .name {
+.layer[aria-current="true"] .name {
   @apply font-medium;
 }
 
@@ -256,17 +266,6 @@ events.on("rule.changed", ({ data }) => {
   @apply flex-none ink-text-meta text-ink-tertiary;
 }
 
-.foot {
-  @apply m-0 mx-0.5 mt-1.5 ink-text-caption text-ink-secondary text-pretty;
-}
-
-.picker {
-  @apply h-9.5 flex-none rounded-lg border border-line-strong bg-surface px-3 ink-text-caption font-medium text-ink;
-}
-
-.quiet {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink disabled:opacity-50;
-}
 
 .band {
   @apply flex min-h-11 flex-none items-center gap-2.5 border-b border-b-line bg-surface-raised py-1.75 pr-2 pl-3.5;

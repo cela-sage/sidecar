@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import { Tabs, TextField, Tooltip } from "@cela/design";
+import { ErrorLine, Tabs, TextField, Tooltip } from "@cela/design";
 
 const {
   icon,
   image,
   isNameProposed = false,
   name,
+  tint,
   token,
   tokenClash,
 } = defineProps<{
@@ -13,6 +14,8 @@ const {
   image?: string;
   isNameProposed?: boolean;
   name: string;
+  /** The hue the tree gives a project that exists, so the face reads the same here. */
+  tint?: string;
   token: string;
   tokenClash?: string;
 }>();
@@ -22,34 +25,30 @@ const emit = defineEmits<{
   token: [token: string];
 }>();
 
-const chrome = useChrome();
-const tile = useTemplateRef<HTMLButtonElement>("tile");
+const iconPop = useTemplateRef<{ open: () => void }>("iconPop");
 const isOver = ref(false);
-const picker = ref<HTMLElement>();
+const isRefused = ref(false);
 const flow = $projectFlow();
 const canPick = ShellPicks.canPick();
 const stale = computed(() => flow.staleTip("images"));
 
-const letter = computed(() => name.slice(0, 1).toUpperCase());
 const kind = computed({
-  get: (): string => (image ? "image" : "emoji"),
-  set: (next: string) => (next === "emoji" ? void openEmoji() : void chooseImage()),
+  get: (): string => (image ? "image" : "icon"),
+  set: (next: string) => (next === "icon" ? iconPop.value?.open() : void chooseImage()),
 });
+// An emoji stored before Ink icons draws the name's default, so the pick marks From its name for it.
+const picked = computed(() => (icon && NameIcon.names().some((one) => one === icon) ? icon : undefined));
 const fileName = computed(() => image?.split("/").at(-1));
 
-const openEmoji = (): void => {
-  picker.value = tile.value ?? undefined;
-};
-
 const chooseImage = async (): Promise<void> => {
-  if (!canPick) return chrome.toast(stale.value, "destructive");
+  isRefused.value = !canPick;
+  if (!canPick) return;
   const picked = await ShellPicks.image();
   if (picked) emit("face", { image: picked });
 };
 
-const pickEmoji = (emoji: string): void => {
-  picker.value = undefined;
-  emit("face", { icon: emoji });
+const pickIcon = (next: string): void => {
+  emit("face", { icon: next || undefined });
 };
 
 const drop = (event: DragEvent): void => {
@@ -57,40 +56,46 @@ const drop = (event: DragEvent): void => {
   const [file] = event.dataTransfer?.files ?? [];
   if (!file) return;
   const image = ShellPicks.pathOf(file);
+  isRefused.value = !image;
   if (image) emit("face", { image });
-  else chrome.toast(stale.value, "destructive");
 };
 </script>
 
 <template>
   <div class="form">
     <div class="side">
-      <Tooltip :label="canPick ? 'Drop an image or an SVG here, or pick an emoji' : `Pick an emoji. ${stale}`">
-        <button
-          ref="tile"
-          class="tile plain-button focusable"
-          type="button"
-          aria-label="The project's face"
-          :data-filled="!!(image || icon)"
-          :data-over="isOver"
-          @click="openEmoji"
-          @dragleave="isOver = false"
-          @dragover.prevent="isOver = true"
-          @drop.prevent.stop="drop"
-        >
-          <ProjectFace :icon="icon" :image="image" :letter="letter" size="lg" />
-          <span v-if="isOver" class="hint">Drop to use it</span>
-        </button>
-      </Tooltip>
+      <Popover ref="iconPop" align="start" width="w-60">
+        <template #trigger>
+          <Tooltip :label="canPick ? 'Drop an image or an SVG here, or pick an icon' : `Pick an icon. ${stale}`">
+            <button
+              class="tile plain-button focusable"
+              type="button"
+              aria-label="The project's face"
+              :data-filled="!!(image || icon)"
+              :data-over="isOver"
+              @dragleave="isOver = false"
+              @dragover.prevent="isOver = true"
+              @drop.prevent.stop="drop"
+            >
+              <ProjectFace :icon="icon" :image="image" :name="name" size="lg" :tint="tint" />
+              <span v-if="isOver" class="hint">Drop to use it</span>
+            </button>
+          </Tooltip>
+        </template>
+        <template #default="{ close }">
+          <ProjectIconPick :icon="picked" @pick="(pickIcon($event), close())" />
+        </template>
+      </Popover>
       <Tabs
         v-model="kind"
         label="What the face is"
         :tabs="[
-          { id: 'emoji', label: 'Emoji' },
+          { id: 'icon', label: 'Icon' },
           { id: 'image', label: 'Image or SVG' },
         ]"
       />
       <span v-if="fileName" class="file">{{ fileName }}</span>
+      <ErrorLine v-if="isRefused" class="refused" :text="stale" />
     </div>
     <div class="fields">
       <TextField
@@ -109,7 +114,6 @@ const drop = (event: DragEvent): void => {
       />
       <p class="live">The tree on the left shows it as you type, at the size you will see every day.</p>
     </div>
-    <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="pickEmoji" />
   </div>
 </template>
 
@@ -140,6 +144,10 @@ const drop = (event: DragEvent): void => {
 
 .file {
   @apply ink-text-meta text-ink-secondary;
+}
+
+.refused {
+  @apply w-40;
 }
 
 .fields {

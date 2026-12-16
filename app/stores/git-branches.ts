@@ -179,7 +179,7 @@ export const $gitBranches = defineStore(() => {
     const url = urlOf("/compare");
     close();
     if (!url) return;
-    const got = await $fetch<GitCompare>(url, { query: { left, right } }).catch(git.toastFailure);
+    const got = await git.tried($fetch<GitCompare>(url, { query: { left, right } }));
     if (!got) return;
     compare.value = got;
     git.chip = "compare";

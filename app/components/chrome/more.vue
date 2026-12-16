@@ -1,21 +1,15 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, IconButton, MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 
-const FACES: { face: Face; label: string }[] = [
-  { face: "files", label: "Files" },
-  { face: "review", label: "Review" },
-  { face: "history", label: "History" },
-];
-
-const sc = useSidecar();
-const chrome = useChrome();
 const presence = $presence();
 const claude = $claude();
-const ticket = $ticket();
-const task = $task();
-const follow = $follow();
 const look = useTheme();
 const shown = computed(() => claude.state.output.slice(-8));
+const installed = computed(() => {
+  const version = claude.state.installed?.version;
+  if (!version) return undefined;
+  return claude.installedOn ? `Claude Code ${version}, installed ${claude.installedOn}` : `Claude Code ${version}`;
+});
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const online = ref<number>();
 const isAsking = ref(false);
@@ -30,15 +24,6 @@ const pick = (run: () => void): void => {
   run();
 };
 
-const openFace = (face: Face): void => {
-  const key = sc.sessionKey.value;
-  if (!key) return;
-  if (chrome.view.current.value === face) return chrome.view.close();
-  ticket.close();
-  task.close();
-  follow.show({ face, key });
-};
-
 const stop = (): void => {
   popover.value?.close();
   void presence.stopAll();
@@ -46,10 +31,10 @@ const stop = (): void => {
 </script>
 
 <template>
-  <Popover ref="popover" :estimated-height="520" placement="top" width="w-72">
+  <Popover ref="popover" align="end" placement="right" width="w-72">
     <template #trigger>
-      <Tooltip label="More" side="top">
-        <IconButton aria-haspopup="menu" data-region="org-more" icon="more" label="More" size="sm" @click="opened" />
+      <Tooltip label="More" side="right">
+        <IconButton aria-haspopup="menu" data-region="org-more" icon="more" label="More" @click="opened" />
       </Tooltip>
     </template>
     <div v-if="isAsking" class="confirm" role="alertdialog" aria-label="Stop all agents?">
@@ -60,84 +45,29 @@ const stop = (): void => {
         <Button size="sm" variant="danger" @click="stop">Stop all</Button>
       </span>
     </div>
-    <div v-else class="menu" role="menu" aria-label="More">
-      <button
-        class="ink-menu__item"
-        data-region="theme-toggle"
-        role="menuitem"
-        type="button"
-        @click="pick(look.toggle)"
-      >
+    <MenuList v-else label="More">
+      <MenuItem data-region="theme-toggle" @click="pick(look.toggle)">
         {{ look.theme.value === "dark" ? "Light theme" : "Dark theme" }}
-      </button>
-      <hr class="ink-menu__sep" />
-      <button
-        v-for="one in FACES"
-        :key="one.face"
-        class="ink-menu__item"
-        role="menuitemcheckbox"
-        type="button"
-        :aria-checked="chrome.view.current.value === one.face"
-        :disabled="!sc.sessionKey.value"
-        @click="pick(() => openFace(one.face))"
-      >
-        {{ one.label }}
-      </button>
-      <hr class="ink-menu__sep" />
+      </MenuItem>
+      <MenuSeparator />
       <ChromeDetailRows />
-      <hr class="ink-menu__sep" />
+      <MenuSeparator />
       <Tooltip v-if="claude.pending" :label="`${claude.state.installed?.version} to ${claude.pending}`" side="top">
-        <button
-          class="ink-menu__item"
-          role="menuitem"
-          type="button"
-          :disabled="claude.state.isUpdating"
-          @click="claude.update()"
-        >
+        <MenuItem :detail="installed" :disabled="claude.state.isUpdating" @click="claude.update()">
           {{ claude.state.isUpdating ? "Updating Claude Code" : "Update Claude Code" }}
-        </button>
+        </MenuItem>
       </Tooltip>
-      <button v-else class="ink-menu__item" role="menuitem" type="button" @click="claude.check()">
-        Check for a Claude Code update
-      </button>
-      <p v-if="claude.state.installed" class="version">
-        Claude Code {{ claude.state.installed.version }}
-        <template v-if="claude.installedOn">, installed {{ claude.installedOn }}</template>
-      </p>
+      <MenuItem v-else :detail="installed" @click="claude.check()">Check for a Claude Code update</MenuItem>
       <pre v-if="shown.length" class="output" aria-live="polite">{{ shown.join("\n") }}</pre>
-      <hr class="ink-menu__sep" />
+      <MenuSeparator />
       <Tooltip label="No agent is online" side="top" :open="online === 0 ? undefined : false">
-        <button
-          class="ink-menu__item ink-menu__item--danger"
-          role="menuitem"
-          type="button"
-          :disabled="!online"
-          @click="isAsking = true"
-        >
-          Stop all agents
-        </button>
+        <MenuItem danger :disabled="!online" @click="isAsking = true">Stop all agents</MenuItem>
       </Tooltip>
-    </div>
+    </MenuList>
   </Popover>
 </template>
 
 <style scoped>
-.menu {
-  @apply flex flex-col p-1;
-}
-
-.menu :deep(.ink-tip) {
-  @apply flex;
-}
-
-.ink-menu__item .ink-kbd {
-  @apply ml-auto;
-}
-
-.version {
-  @apply px-2 pb-1 ink-text-caption text-ink-tertiary;
-}
-
 .output {
   @apply mx-1 max-h-40 overflow-auto rounded-sm bg-surface px-2 py-1.5 ink-text-meta whitespace-pre-wrap text-ink-secondary;
 }

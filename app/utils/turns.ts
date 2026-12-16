@@ -1,3 +1,4 @@
+import type { ConversationTurn } from "~/utils/conversation-turn";
 import type { TurnReceipt } from "~~/shared/types/receipts";
 import type { SessionStatus } from "~~/shared/types/session";
 import type { ConversationVersions, FileVersion, FileVersions } from "~~/shared/types/versions";
@@ -19,7 +20,7 @@ export interface Turn {
   turn: number;
   at: number;
   prompt?: string;
-  reply?: string;
+  reply?: ConversationTurn[];
   agents: string[];
   /** Agent work after the session went quiet, which no prompt opened. */
   isOpen: boolean;
@@ -33,7 +34,7 @@ export interface Turn {
 export interface TurnsInput {
   receipts: TurnReceipt[];
   versions?: ConversationVersions;
-  replies: Map<number, string>;
+  replies: Map<number, ConversationTurn[]>;
   status?: SessionStatus;
 }
 

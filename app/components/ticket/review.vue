@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -7,9 +7,9 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
 const ticket = $ticket();
-const task = $task();
 const note = ref("");
 const isSending = ref(false);
+const failure = ref<string>();
 
 const isDone = computed(() => meta.task.state === "finished");
 const steps = computed(() => [
@@ -18,12 +18,11 @@ const steps = computed(() => [
     ? [{ key: "sign-off", label: "you", state: "now" as const, says: "in progress", tip: "You sign it off" }]
     : []),
 ]);
-const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
+// Your own step is the card's Sign off, so the board, the ticket and this panel name one act once.
 const accept = computed(() => {
-  if (isDone.value) return "Sign off";
   if (meta.task.review === "qa") return "Approve";
   if (meta.task.review === "pr") return "Mark it merged";
-  return needsPr.value && meta.task.testing?.includes("pr") ? "Accept" : "Accept and close";
+  return "Sign off";
 });
 const qaAgent = computed(() => sc.sessions.value.find((one) => Seated.testsOf(one.seat) === meta.slug)?.key);
 const passed = computed(() =>
@@ -35,9 +34,13 @@ const saidAt = (step: string): string | undefined => passed.value.findLast((entr
 const judge = async (verdict: "pass" | "back"): Promise<void> => {
   isSending.value = true;
   const said = note.value.trim();
-  if (isDone.value && verdict === "pass") await ticket.move({ slug: meta.slug, state: "archived" });
-  else await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
+  failure.value = undefined;
+  failure.value =
+    isDone.value && verdict === "pass"
+      ? await ticket.move({ slug: meta.slug, state: "archived" })
+      : await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
   isSending.value = false;
+  if (failure.value) return;
   note.value = "";
   if (!ticket.meta || ticket.meta.task.state !== "review") ticket.toBoard();
 };
@@ -46,7 +49,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 <template>
   <aside class="review" aria-label="Review of this ticket">
     <header class="top">
-      <h2 class="ink-text-body font-medium">Review</h2>
+      <h2 class="ink-text-body-strong">Review</h2>
     </header>
     <ol class="rail scrollbar-none">
       <li v-for="step in steps" :key="step.key" class="step" :data-state="step.state">
@@ -55,7 +58,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
           <span class="wire" />
         </span>
         <div class="body">
-          <span class="ink-text-body font-medium">{{ step.tip }}</span>
+          <span class="ink-text-body-strong">{{ step.tip }}</span>
           <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
           <p v-if="saidAt(step.key)" class="said ink-text-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">
@@ -66,6 +69,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
                 Send back
               </Button>
             </span>
+            <ErrorLine v-if="failure" :text="failure" />
           </template>
         </div>
       </li>

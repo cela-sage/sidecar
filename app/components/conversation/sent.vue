@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Button } from "@cela/design";
 import type { ImagePart } from "~~/shared/utils/pasted-images";
 import type { QuoteNote } from "~/utils/composer";
 
@@ -40,14 +41,9 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
   <div class="bubble">
     <template v-for="(row, at) in rows" :key="at">
       <blockquote v-if="row.kind === 'quote'" class="quote">{{ row.text }}</blockquote>
-      <button
-        v-else-if="row.kind === 'more'"
-        class="more plain-button focusable"
-        type="button"
-        @click="isWhole = !isWhole"
-      >
+      <Button v-else-if="row.kind === 'more'" class="more" size="sm" variant="ghost" @click="isWhole = !isWhole">
         {{ row.text }}
-      </button>
+      </Button>
       <p v-else class="words" :data-kind="row.kind">
         <template v-for="(part, place) in partsOf(row.text)" :key="place"
           ><ConversationImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
@@ -83,12 +79,6 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 }
 
 .more {
-  @apply mt-2.5 self-start border-0 bg-transparent p-0 ink-text-meta whitespace-normal text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .more:hover {
-    @apply text-ink;
-  }
+  @apply self-start;
 }
 </style>

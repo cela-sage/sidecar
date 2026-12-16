@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/blocked";
 
 const RECENT_MS = 60_000;
@@ -14,25 +14,25 @@ const NOTE: Partial<Record<BlockedState, string>> = {
 const blocked = $blocked();
 const sc = useSidecar();
 const tree = useOrgTree();
-const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 const whenOf = ({ at }: BlockedRow): string => {
   const now = Date.now();
   if (now - at < RECENT_MS) return "now";
-  return new Date(at).toDateString() === new Date(now).toDateString() ? time.format(at) : day.format(at);
+  return When.isToday(at, now) ? When.clock(at) : When.day(at);
 };
 
-const whereOf = ({ key }: BlockedRow): string => {
+// A gone conversation, or one known by its key alone, names nothing, since a raw key tells the reader nothing.
+const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
+  if (isGone) return undefined;
   const place = Org.placeOf(tree.value, key);
   if (place?.group) return `${place.group.project.name} · ${place.row.name}`;
   const session = sc.sessions.value.find((one) => one.key === key);
-  return session ? nameOf(session) : key;
+  return session ? nameOf(session) : undefined;
 };
 
 const whyOf = ({ reason, state }: BlockedRow): string => {
   if (state === "approved") return "Approved";
-  return state === "retrying" ? "Retrying" : `Auto mode: ${reason}`;
+  return state === "retrying" ? "Retrying" : `Auto mode: ${Blocked.categoryOf(reason)}`;
 };
 
 const noteOf = (row: BlockedRow): string | undefined =>
@@ -47,16 +47,16 @@ onMounted(() => void blocked.load());
   <TransitionGroup v-else class="rows" name="row" tag="div">
     <div v-for="row in blocked.rows" :key="row.id" class="row" :data-gone="!!row.isGone" :data-state="row.state">
       <div class="top">
-        <span class="what fades">{{ row.what }}</span>
+        <span class="what cut">{{ row.what }}</span>
         <span class="when">{{ whenOf(row) }}</span>
       </div>
       <Tooltip class="command-tip" :label="row.command">
-        <span class="command fades" tabindex="0">{{ row.command }}</span>
+        <span class="command cut" tabindex="0">{{ row.command }}</span>
       </Tooltip>
       <div class="foot">
-        <span class="why fades">
+        <span class="why cut">
           <span class="reason">{{ whyOf(row) }}</span>
-          <span class="where"> · {{ whereOf(row) }}</span>
+          <span v-if="whereOf(row)" class="where"> · {{ whereOf(row) }}</span>
         </span>
         <Tooltip
           v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"
@@ -69,7 +69,8 @@ onMounted(() => void blocked.load());
           <IconButton icon="x" label="Dismiss" size="sm" @click="blocked.dismiss(row)" />
         </Tooltip>
       </div>
-      <span v-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
+      <ErrorLine v-if="blocked.failures[row.id]" class="note" :text="blocked.failures[row.id] ?? ''" />
+      <span v-else-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
     </div>
   </TransitionGroup>
 </template>
@@ -121,9 +122,8 @@ onMounted(() => void blocked.load());
   }
 }
 
-.fades {
-  @apply min-w-0 overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(4)), transparent);
+.cut {
+  @apply min-w-0 truncate;
 }
 
 .top {
@@ -131,11 +131,11 @@ onMounted(() => void blocked.load());
 }
 
 .what {
-  @apply flex-1 ink-text-caption font-medium;
+  @apply flex-1 ink-text-caption-strong;
 }
 
 .when {
-  @apply flex-none ink-text-caption font-mono text-ink-secondary;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .command-tip {
@@ -143,7 +143,7 @@ onMounted(() => void blocked.load());
 }
 
 .command {
-  @apply block ink-text-caption font-mono leading-4.5;
+  @apply block ink-text-meta;
 }
 
 .foot {

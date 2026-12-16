@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Message, QuestionCard } from "@cela/design";
+import { Button, ErrorLine, Icon, Message, QuestionCard } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
@@ -20,13 +20,13 @@ const {
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const sc = useSidecar();
 const nav = $nav();
-const notices = $notices();
 const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const agent = computed(() => agentOf(item.speaker));
-const time = computed(() => clockOf(item.at));
+const time = computed(() => When.stamp(item.at));
 const isFollow = computed(() => !isPane && !item.opensGroup);
 const isYou = computed(() => item.speaker.kind === "you");
 const isAsking = computed(() => item.raise === "waiting");
@@ -70,7 +70,7 @@ const answers = computed(() => [
   { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
 ]);
 const kicker = computed(() =>
-  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in #${channel.room?.slug ?? ""}`,
+  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ""}`,
 );
 
 provide(
@@ -81,17 +81,15 @@ provide(
 const items = computed((): MoreItem[] => {
   const { name, presence } = item.speaker;
   const canOpen = !isYou.value && presence !== "removed";
-  const canRead = item.raise === "waiting" && notices.hasRaise(item.id);
   return [
     ...(canOpen ? [{ key: "open" as const, label: `Open ${name}'s conversation` }] : []),
-    ...(canRead ? [{ key: "read" as const, label: "Mark read" }] : []),
     { key: "link", label: "Copy link", kbd: "L" },
     { key: "id", label: "Copy id" },
   ];
 });
 
 const picker = ref<HTMLElement>();
-const more = ref<HTMLElement>();
+const isMoreOpen = ref(false);
 
 const react = (emoji: string): void => {
   picker.value = undefined;
@@ -105,22 +103,16 @@ const answer = (choice: number | "other"): void => {
 };
 
 const openPicker = (anchor: HTMLElement): void => {
-  more.value = undefined;
+  isMoreOpen.value = false;
   picker.value = picker.value === anchor ? undefined : anchor;
 };
 
-const openMore = (anchor: HTMLElement): void => {
-  picker.value = undefined;
-  more.value = more.value === anchor ? undefined : anchor;
-};
-
 const pick = (key: MoreItem["key"]): void => {
-  more.value = undefined;
+  isMoreOpen.value = false;
   if (key === "open") nav.go({ kind: "conversation", key: item.speaker.key });
   else if (key === "id") void copy(item.id, `Copied ${item.id}`);
   else if (key === "link" && channel.room)
     void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
-  else if (key === "read") void notices.markRead(item.id);
 };
 </script>
 
@@ -154,7 +146,7 @@ const pick = (key: MoreItem["key"]): void => {
       :name="isYou ? 'You' : item.speaker.name"
       :rank="agent.rank"
       :state="agent.state"
-      :time="isFollow ? hourOf(item.at) : time"
+      :time="isFollow ? When.clock(item.at) : time"
     >
       <template v-if="!isPane && !isYou" #face>
         <span class="face"><ChannelFace is-openable look="plain" :size="32" :speaker="item.speaker" /></span>
@@ -172,21 +164,26 @@ const pick = (key: MoreItem["key"]): void => {
 
     <ChannelPostBar
       v-if="canReact && !isAsking"
+      v-model:more-open="isMoreOpen"
       :can-reply="!isPane"
-      :is-more-open="!!more"
       :is-picking="!!picker"
       :reactions="item.reactions"
       @add="openPicker"
-      @more="openMore"
       @quick="react"
       @reply="emit('thread', item.id)"
-    />
+    >
+      <template #more><ChannelMoreMenu :items="items" @pick="pick" /></template>
+    </ChannelPostBar>
+    <ErrorLine v-if="channel.reactFailures[item.id]" class="react-failed" :text="channel.reactFailures[item.id] ?? ''" />
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
-    <LazyChannelMoreMenu v-if="more" :anchor="more" :items="items" @close="more = undefined" @pick="pick" />
   </article>
 </template>
 
 <style scoped>
+.react-failed {
+  @apply mt-1 pl-10;
+}
+
 .post {
   @apply relative rounded-lg px-2.5 py-1;
 }

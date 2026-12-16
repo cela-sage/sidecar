@@ -8,6 +8,13 @@ const { board } = defineProps<{ board: DomainBoard }>();
 const boards = $boards();
 const tree = useOrgTree();
 const { isFolded, toggle } = useBoardFold(() => board.slug);
+watch(isFolded, async (folded) => {
+  const wanted = boards.team;
+  if (folded || !wanted) return;
+  boards.team = undefined;
+  await nextTick();
+  document.querySelector(`[data-region="domain-board"] [data-team="${wanted}"]`)?.scrollIntoView({ block: "nearest" });
+});
 
 const nameOf = (key: string): string => {
   const row = Org.placeOf(tree.value, key)?.row;
@@ -38,7 +45,7 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
     </template>
     <p v-if="!board.lists.length" class="none">The Domain Lead has no list yet</p>
     <Tooltip v-for="team in board.teams" :key="team.slug" label="Opens this team's board">
-      <button class="team plain-button focusable" type="button" @click="boards.show(team.slug)">
+      <button class="team plain-button focusable" :data-team="team.slug" type="button" @click="boards.show(team.slug)">
         <span class="name">{{ team.title }}</span>
         <span class="count">{{ Boards.teamLine(team) }}</span>
       </button>
@@ -71,7 +78,7 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .count {

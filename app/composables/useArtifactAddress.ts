@@ -68,10 +68,16 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     const typed = draft.value.trim();
     isEditing.value = false;
     if (!typed) return;
-    if (isLocalPath(typed)) return links.open(typed);
+    if (isLocalPath(typed)) {
+      await links.open(typed);
+      return;
+    }
     const to = addressOf(typed);
     if (!to) return;
-    if (!isWeb.value) return links.open(to.href);
+    if (!isWeb.value) {
+      await links.open(to.href);
+      return;
+    }
     if (to.href !== address.value) web.visit(to);
   };
 
@@ -82,7 +88,13 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
       return;
     }
     await $fetch(`/api/artifacts/${toValue(slug)}/outside`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The file could not be opened outside Sidecar", "destructive"),
+      chrome.toast(
+        withNextStep(
+          failLine(error, "The file could not be opened outside Sidecar"),
+          "Copy its path from the same menu and open it from Finder.",
+        ),
+        "destructive",
+      ),
     );
   };
 

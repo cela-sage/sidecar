@@ -10,12 +10,7 @@ interface Note {
   text: string;
 }
 
-const day = (at: string): string => {
-  const when = new Date(at);
-  return when.toDateString() === new Date().toDateString()
-    ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : when.toLocaleDateString([], { day: "numeric", month: "short" });
-};
+const day = (at: string): string => (When.isToday(at) ? When.clock(at) : When.day(at));
 
 const note = computed<Note | undefined>(() => {
   const { archived, finished, resumed, waiting } = story;
@@ -35,7 +30,7 @@ const note = computed<Note | undefined>(() => {
     return {
       look: "needs",
       title: `Finished at ${day(finished.at)}`,
-      text: "The Individual Contributor finished its work, and only you archive it. Check it, take its agents offline, then archive it from the strip or the row's menu.",
+      text: "The Individual Contributor finished its work, and only you archive it. Check it, take its agents offline, then archive it from the strip.",
     };
   if (archived)
     return {

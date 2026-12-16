@@ -2,15 +2,6 @@
 import { Button, Tooltip } from "@cela/design";
 import { MARK_LABEL } from "~/components/org/mark.vue";
 import type { AgentCardInfo } from "~/utils/agent-icons";
-import type { Role } from "~~/shared/types/task";
-
-const ROLE_NAME: Record<Role, string> = {
-  EA: "Chief of Staff",
-  DL: "Domain Lead",
-  SL: "Solution Lead",
-  AL: "Accountable Lead",
-  IC: "Individual Contributor",
-};
 </script>
 
 <script lang="ts" setup>
@@ -27,7 +18,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 </script>
 
 <template>
-  <div class="card" role="dialog" :aria-label="card.name">
+  <div class="card">
     <div class="who">
       <OrgAgentIcon :icon="icon" :name="card.name" :presence="Org.presenceOf(card)" :role="card.role" :size="44" />
       <div class="names">
@@ -79,7 +70,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 
 <style scoped>
 .card {
-  @apply flex w-72 flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 text-left shadow-float;
+  @apply flex flex-col gap-3 p-3.5 text-left;
 }
 
 .who {
@@ -95,7 +86,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .name {
-  @apply truncate ink-text-body-strong font-medium text-ink;
+  @apply truncate ink-text-body-strong text-ink;
 }
 
 .line {
@@ -119,7 +110,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .work {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .status {
@@ -127,7 +118,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 }
 
 .state {
-  @apply min-w-0 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 truncate ink-text-caption-strong text-ink;
 }
 
 .state[data-live="true"] {

@@ -1,112 +1,102 @@
+import tokens from "@cela/design/tokens.json";
 import type * as MonacoApi from "monaco-editor";
+import type { Theme } from "~/composables/useTheme";
 
-// The Claude app's code colours, sampled from its tool cards; types, numbers and escapes never show there, so they take the same brightness.
-const INK = {
-  escape: "#5cd0d6",
-  function: "#70b8ff",
-  keyword: "#cc7bf4",
-  muted: "#9c9c9c",
-  number: "#f9a066",
-  property: "#f37c85",
-  string: "#9be963",
-  text: "#eaecf0",
-  type: "#f2c66d",
-} as const;
+const VALUES = new Map(tokens.color.tokens.map((token) => [token.name, token.value]));
 
-const CHROME = {
-  add: "#37ac42",
-  background: "#191919",
-  bar: "#141414",
-  border: "#262626",
-  button: "#303030",
-  lineHighlight: "#222222",
-  remove: "#ff707b",
-} as const;
-
-const hex = (color: string): string => color.slice(1);
-
-const theme: MonacoApi.editor.IStandaloneThemeData = {
-  base: "vs-dark",
-  colors: {
-    "diffEditor.diagonalFill": "#33333380",
-    // Monaco stacks a changed word's tint on its line's, so each alpha lands on the Claude app's solid tint over the background.
-    "diffEditor.insertedLineBackground": "#499d4540",
-    "diffEditor.insertedTextBackground": "#317a3480",
-    "diffEditor.removedLineBackground": "#6d2d3140",
-    "diffEditor.removedTextBackground": "#54282b80",
-    "diffEditor.unchangedRegionBackground": CHROME.bar,
-    "diffEditor.unchangedRegionForeground": INK.muted,
-    "editor.background": CHROME.background,
-    "editor.findMatchBackground": "#f9a06644",
-    "editor.foreground": INK.text,
-    "editor.lineHighlightBackground": CHROME.lineHighlight,
-    "editor.selectionBackground": "#70b8ff33",
-    "editor.selectionHighlightBackground": "#f2c66d33",
-    "editor.wordHighlightBackground": "#ffffff1a",
-    "editorBracketMatch.background": "#3a3a3a",
-    "editorBracketMatch.border": "#3a3a3a",
-    "editorCursor.foreground": INK.function,
-    "editorGutter.background": CHROME.background,
-    "editorHoverWidget.background": CHROME.bar,
-    "editorHoverWidget.border": CHROME.border,
-    "editorIndentGuide.background1": CHROME.lineHighlight,
-    "editorLineNumber.activeForeground": INK.text,
-    "editorLineNumber.foreground": INK.muted,
-    "editorSuggestWidget.background": CHROME.bar,
-    "editorSuggestWidget.selectedBackground": CHROME.border,
-    "editorWhitespace.foreground": "#ffffff1d",
-    "editorWidget.background": CHROME.bar,
-    "scrollbarSlider.activeBackground": "#7a7a7a80",
-    "scrollbarSlider.background": "#5a5a5a60",
-    "scrollbarSlider.hoverBackground": "#6a6a6a80",
-  },
-  inherit: true,
-  rules: [
-    { foreground: hex(INK.text), token: "" },
-    { fontStyle: "italic", foreground: hex(INK.muted), token: "comment" },
-    { foreground: hex(INK.keyword), token: "keyword" },
-    { foreground: hex(INK.number), token: "keyword.json" },
-    { foreground: hex(INK.text), token: "operator" },
-    { foreground: hex(INK.text), token: "delimiter" },
-    { foreground: hex(INK.string), token: "string" },
-    { foreground: hex(INK.escape), token: "string.escape" },
-    { foreground: hex(INK.property), token: "string.key.json" },
-    { foreground: hex(INK.function), token: "string.link" },
-    { foreground: hex(INK.number), token: "number" },
-    { foreground: hex(INK.number), token: "constant" },
-    { foreground: hex(INK.escape), token: "regexp" },
-    { foreground: hex(INK.type), token: "type" },
-    { foreground: hex(INK.text), token: "identifier" },
-    { foreground: hex(INK.property), token: "variable" },
-    { foreground: hex(INK.type), token: "variable.predefined" },
-    { foreground: hex(INK.function), token: "predefined" },
-    { foreground: hex(INK.function), token: "annotation" },
-    { foreground: hex(INK.property), token: "tag" },
-    { foreground: hex(INK.property), token: "key" },
-    { foreground: hex(INK.property), token: "metatag" },
-    { fontStyle: "italic", foreground: hex(INK.number), token: "attribute.name" },
-    { foreground: hex(INK.text), token: "attribute.name.css" },
-    { foreground: hex(INK.string), token: "attribute.value" },
-    { foreground: hex(INK.property), token: "keyword.md" },
-    { fontStyle: "italic", foreground: hex(INK.keyword), token: "emphasis" },
-    { fontStyle: "bold", foreground: hex(INK.number), token: "strong" },
-  ],
+// Monaco takes only hex, so an Ink value, rgba included, becomes #rrggbbaa.
+const hexOf = ({ name, theme, alpha = "" }: { name: string; theme: Theme; alpha?: string }): string => {
+  const value = VALUES.get(name);
+  const color = typeof value === "string" ? value : value?.[theme];
+  if (!color) throw new Error(`EditorTheme: Ink has no colour ${name}`);
+  if (color.startsWith("#")) return `${color}${alpha}`;
+  const [r = 0, g = 0, b = 0, a = 1] = (/\(([^)]+)\)/.exec(color)?.[1] ?? "").split(",").map(Number);
+  const byte = (n: number): string => Math.round(n).toString(16).padStart(2, "0");
+  return `#${byte(r)}${byte(g)}${byte(b)}${byte(a * 255)}`;
 };
 
-// Bound on whatever wraps an editor, so its chrome, gutter plus and note tint take the same palette.
-const cssVars = {
-  "--ed-accent": INK.function,
-  "--ed-add": "#499d4540",
-  "--ed-add-ink": CHROME.add,
-  "--ed-bar": CHROME.bar,
-  "--ed-bg": CHROME.background,
-  "--ed-border": CHROME.border,
-  "--ed-button": CHROME.button,
-  "--ed-ink": INK.text,
-  "--ed-muted": INK.muted,
-  "--ed-remove": "#6d2d3140",
-  "--ed-remove-ink": CHROME.remove,
-  "--ed-warn": INK.number,
-} as const;
+const ROLES: [token: string, color: string, fontStyle?: string][] = [
+  ["", "ink"],
+  ["comment", "code-comment"],
+  ["keyword", "code-keyword"],
+  ["keyword.json", "code-type"],
+  ["keyword.md", "code-keyword"],
+  ["operator", "ink"],
+  ["delimiter", "ink"],
+  ["string", "code-string"],
+  ["string.escape", "code-number"],
+  ["string.key.json", "code-function"],
+  ["string.link", "code-function"],
+  ["regexp", "code-number"],
+  ["number", "code-number"],
+  ["constant", "code-number"],
+  ["type", "code-type"],
+  ["identifier", "ink"],
+  ["variable", "ink"],
+  ["variable.predefined", "code-type"],
+  ["predefined", "code-function"],
+  ["annotation", "code-function"],
+  ["tag", "code-keyword"],
+  ["metatag", "code-keyword"],
+  ["key", "code-function"],
+  ["attribute.name", "code-function"],
+  ["attribute.name.css", "ink"],
+  ["attribute.value", "code-string"],
+  ["invalid", "code-error"],
+  ["emphasis", "ink", "italic"],
+  ["strong", "ink", "bold"],
+];
 
-export const EditorTheme = { cssVars, name: "sidecar-dark", theme };
+// Monaco stacks a changed word's tint on its line's, so one diff token reads a step stronger on the word.
+const colorsOf = (theme: Theme): MonacoApi.editor.IColors => {
+  const of = (name: string, alpha?: string): string => hexOf({ name, theme, alpha });
+  return {
+    "diffEditor.diagonalFill": of("line"),
+    "diffEditor.insertedLineBackground": of("diff-add-bg"),
+    "diffEditor.insertedTextBackground": of("diff-add-bg"),
+    "diffEditor.removedLineBackground": of("diff-remove-bg"),
+    "diffEditor.removedTextBackground": of("diff-remove-bg"),
+    "diffEditor.unchangedRegionBackground": of("surface"),
+    "diffEditor.unchangedRegionForeground": of("ink-tertiary"),
+    "editor.background": of("surface-raised"),
+    "editor.findMatchBackground": of("code-number", "44"),
+    "editor.foreground": of("ink"),
+    "editor.lineHighlightBackground": of("line"),
+    "editor.selectionBackground": of("ink", "33"),
+    "editor.selectionHighlightBackground": of("ink", "1a"),
+    "editor.wordHighlightBackground": of("ink", "1a"),
+    "editorBracketMatch.background": of("line"),
+    "editorBracketMatch.border": of("line-strong"),
+    "editorCursor.foreground": of("ink"),
+    "editorGutter.background": of("surface-raised"),
+    "editorHoverWidget.background": of("surface"),
+    "editorHoverWidget.border": of("line"),
+    "editorIndentGuide.background1": of("line"),
+    "editorLineNumber.activeForeground": of("ink"),
+    "editorLineNumber.foreground": of("ink-tertiary"),
+    "editorSuggestWidget.background": of("surface"),
+    "editorSuggestWidget.selectedBackground": of("line"),
+    "editorWhitespace.foreground": of("ink", "1d"),
+    "editorWidget.background": of("surface"),
+    "scrollbarSlider.activeBackground": of("ink-tertiary", "99"),
+    "scrollbarSlider.background": of("ink-tertiary", "4d"),
+    "scrollbarSlider.hoverBackground": of("ink-tertiary", "80"),
+  };
+};
+
+const themeOf = (theme: Theme): MonacoApi.editor.IStandaloneThemeData => ({
+  base: theme === "dark" ? "vs-dark" : "vs",
+  colors: colorsOf(theme),
+  inherit: true,
+  rules: ROLES.map(([token, color, fontStyle]) => ({
+    foreground: hexOf({ name: color, theme }).slice(1),
+    token,
+    ...(fontStyle ? { fontStyle } : {}),
+  })),
+});
+
+const nameOf = (theme: Theme): string => `sidecar-${theme}`;
+
+const THEMES: Theme[] = ["dark", "light"];
+
+export const EditorTheme = { nameOf, themeOf, THEMES };

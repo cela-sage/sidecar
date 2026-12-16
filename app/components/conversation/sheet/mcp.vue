@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { McpAct, McpDone, McpList, McpServer } from "~~/shared/types/mcp";
 
@@ -84,7 +84,7 @@ const reconnect = async ({ name }: McpServer): Promise<void> => {
   const now = servers.value.find((one) => one.name === name);
   if (!deny && now?.state !== "failed") return;
   const said = deny ?? `Failed to reconnect to ${name}`;
-  refused.value = { ...refused.value, [name]: now?.reason ? `${said}. ${now.reason}` : said };
+  refused.value = { ...refused.value, [name]: now?.reason ? failSentence(said, now.reason) : said };
 };
 
 const logIn = async ({ name }: McpServer): Promise<void> => {
@@ -104,13 +104,21 @@ const openLogin = ({ name }: McpServer): void => {
 
 const flip = async ({ name, state }: McpServer): Promise<void> => {
   const { deny } = await act({ server: name, change: state === "off" ? "enable" : "disable" });
-  if (deny) chrome.toast(deny, "destructive");
+  if (deny)
+    refused.value = {
+      ...refused.value,
+      [name]: withNextStep(deny, "Press the switch again, or run /mcp in the terminal."),
+    };
   await load();
 };
 
 const openTerminal = (): void => {
   emit("close");
-  dock.attach(conversation, "/mcp").catch(() => chrome.toast("/mcp did not open in the terminal", "destructive"));
+  dock
+    .attach(conversation, "/mcp")
+    .catch(() =>
+      chrome.toast("/mcp did not open in the terminal. Open the terminal and type /mcp there.", "destructive"),
+    );
 };
 
 const lookOf = ({ state }: McpServer): "failed" | "warned" | "asleep" | "good" => {
@@ -194,9 +202,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
             @flip="flip(server)"
           />
         </template>
-        <span v-if="refused[server.name]" class="said" data-look="failed" role="status">{{
-          refused[server.name]
-        }}</span>
+        <ErrorLine v-if="refused[server.name]" class="refused" :text="refused[server.name] ?? ''" />
         <span v-else-if="waiting[server.name]" class="said" role="status">
           Finish in your browser, and its tools reach this session with no restart.
         </span>
@@ -224,7 +230,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
   @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
-.said[data-look="failed"] {
-  @apply text-danger;
+.refused {
+  @apply px-2 pb-2;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Switch, Tooltip } from "@cela/design";
+import { Composer, Switch } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
@@ -14,7 +14,10 @@ const tree = useOrgTree();
 const prompt = $prompt();
 const chrome = useChrome();
 const sidecar = useSidecarCommand();
-const { attach, clear, files, isPending, pieces, remove } = useAttached();
+const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+const commandFailure = ref<string>();
+// The composer's one line names whatever failed last here: a file that did not attach, a command or the post.
+const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
 const text = ref("");
 const isBroadcast = ref(false);
 const isRunning = ref(false);
@@ -62,7 +65,12 @@ const readerAim = (typed: CommandCall): Aim | undefined => {
 
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
-  if (ours) return (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+  if (ours) {
+    commandFailure.value = undefined;
+    const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+    commandFailure.value = sidecar.failure.value;
+    return isSent;
+  }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
     chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
@@ -111,41 +119,38 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <template>
   <div class="composer" :data-reply="!!thread">
-    <div class="ink-composer pill">
-      <ComposerAttach @files="attach" />
-      <ComposerInput
-        ref="input"
-        v-model="text"
-        class="input"
-        :candidates="candidates"
-        :commands="commands"
-        :label="placeholder"
-        :pieces="pieces"
-        :placeholder="placeholder"
-        :roster="channel.roster"
-        :tickets="tickets"
-        @files="attach"
-        @remove="remove"
-        @send="send"
-      />
-      <Tooltip v-if="!thread" label="No @ notifies no one, @name wakes that agent and @all wakes everyone online">
-        <span class="ink-composer__hint">{{ hint }}</span>
-      </Tooltip>
-      <button
-        class="ink-composer__send"
-        :aria-label="thread ? 'Reply' : 'Send'"
-        :disabled="isEmpty || isPending || channel.isSending || isRunning"
-        type="button"
-        @click="send"
-      >
-        <Icon name="arrowUp" />
-      </button>
-    </div>
+    <Composer
+      :can-send="!(isEmpty || isPending || channel.isSending || isRunning)"
+      :error="line"
+      :hint="thread ? undefined : hint"
+      hint-tip="No @ notifies no one, @name wakes that agent and @all wakes everyone online"
+      :send-tip="thread ? 'Reply' : 'Send'"
+      @send="send"
+    >
+      <template #input>
+        <ComposerPlus @files="attach" />
+        <ComposerInput
+          ref="input"
+          v-model="text"
+          class="input"
+          :candidates="candidates"
+          :commands="commands"
+          :label="placeholder"
+          :pieces="pieces"
+          :placeholder="placeholder"
+          :roster="channel.roster"
+          :tickets="tickets"
+          @files="attach"
+          @remove="remove"
+          @send="send"
+        />
+      </template>
+    </Composer>
     <Switch
       v-if="thread"
       v-model="isBroadcast"
       class="broadcast"
-      :label="`Also show in # ${channel.room?.slug ?? ''}`"
+      :label="`Also show in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ''}`"
     />
   </div>
 </template>
@@ -155,15 +160,15 @@ defineExpose({ focus: () => input.value?.focus() });
   @apply flex flex-col gap-2;
 }
 
-.pill {
-  @apply min-h-12 items-center;
+.composer :deep(.ink-composer) {
+  @apply items-center;
 }
 
 .input {
   @apply min-w-0 flex-1;
 }
 
-.composer[data-reply="true"] .pill {
+.composer[data-reply="true"] :deep(.ink-composer) {
   @apply min-h-11;
 }
 

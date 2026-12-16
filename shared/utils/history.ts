@@ -1,11 +1,10 @@
-import type { HistoryEntry, HistoryKind, MentionWhere, Move, SaidBy } from "../types/history.ts";
+import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../types/history.ts";
 import type { Role, Tester, TicketLabel, Who } from "../types/task.ts";
 import { Workstreams } from "./workstream.ts";
 
 export interface HistoryLine {
   lead: string;
   text: string;
-  chips: string[];
   isDecision: boolean;
 }
 
@@ -23,8 +22,6 @@ const ROLE_NAME: Record<Role, string> = {
 const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "Sidecar " };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
 const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
-
-const moved = (move?: Move): string[] => (move ? [`${move.was} to ${move.now}`] : []);
 
 const listed = (parts: string[]): string =>
   parts.length < 2 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
@@ -79,86 +76,72 @@ const ticketed = ({ bug, label, priority, team }: EntryOf["ticket"]): string => 
 };
 
 const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
-  turn: ({ text }) => ({ lead: "", text, chips: ["turn"] }),
-  "no-lead": ({ why }) => ({ lead: "No Domain Lead started: ", text: why, chips: ["failed"] }),
+  turn: ({ text }) => ({ lead: "", text }),
+  "no-lead": ({ why }) => ({ lead: "No Domain Lead started: ", text: why }),
   onboard: ({ project, told }) => ({
     lead: told ? "Onboarded again on the user's word: " : "",
     text: told ?? `Onboarded ${project} again.`,
-    chips: ["onboard"],
   }),
-  message: ({ text, to, role }) => ({ lead: `You told ${toldWhom(to, role)}: `, text, chips: ["message"] }),
+  message: ({ text, to, role }) => ({ lead: `You told ${toldWhom(to, role)}: `, text }),
   state: (entry) => ({
     lead: "",
     text: stated(entry),
-    chips: [...(isMark(entry) ? ["decision"] : []), ...moved(entry.move)],
   }),
-  ticket: (entry) => ({ lead: "", text: ticketed(entry), chips: ["ticket"] }),
-  review: ({ move, note, step, verdict }) => ({
+  ticket: (entry) => ({ lead: "", text: ticketed(entry) }),
+  review: ({ note, step, verdict }) => ({
     lead: verdict === "back" ? "Sent it back: " : "",
     text: verdict === "back" ? (note ?? "") : `${REVIEWED[step]}${note ? ` ${note}` : ""}`,
-    chips: ["review", ...moved(move)],
   }),
-  assign: ({ move, project }) => ({ lead: "", text: `Put it on ${project}.`, chips: moved(move) }),
+  assign: ({ project }) => ({ lead: "", text: `Put it on ${project}.` }),
   content: ({ by, parts }) => ({
     lead: by ? BY_NAME[by] : "",
     text: `${by ? "wrote" : "Edited"} ${parts.length ? listed(parts) : "the document"}.`,
-    chips: ["content change"],
   }),
-  ask: ({ ask, move, text }) => ({
+  ask: ({ ask, text }) => ({
     lead: ask === "hire" ? "Proposed a hire: " : "Escalated: ",
     text,
-    chips: [...moved(move), "notified you"],
   }),
-  judge: ({ move, pick, settled, text }) => ({
+  judge: ({ settled, text }) => ({
     lead: settled ? "Settled it: " : "Judged it: ",
     text,
-    chips: [...(pick ? [`picked option ${pick}`] : []), ...(settled ? ["settled"] : []), ...moved(move)],
   }),
-  decide: ({ move, text, who, recordedBy }) => ({
+  decide: ({ text, who, recordedBy }) => ({
     lead: recordedBy ? `${recordedBy}, on your word: ` : deciderLead(who),
     text,
-    chips: ["decision", ...moved(move)],
   }),
-  rename: ({ now, was }) => ({ lead: "", text: `Renamed it ${now}, from ${was}.`, chips: ["renamed"] }),
+  rename: ({ now, was }) => ({ lead: "", text: `Renamed it ${now}, from ${was}.` }),
   describe: ({ now }) => ({
     lead: now ? "Described it: " : "",
     text: now ?? "Cleared its description.",
-    chips: ["described"],
   }),
-  kind: ({ now }) => ({ lead: "", text: `Made it ${now}.`, chips: [now] }),
+  kind: ({ now }) => ({ lead: "", text: `Made it ${now}.` }),
   domain: ({ now, was }) => ({
     lead: "",
     text: was ? `Moved it to ${now}, from ${was}.` : `Put it in ${now}.`,
-    chips: ["domain"],
   }),
   allocate: ({ key, tokens }) => ({
     lead: "",
     text: `Gave \`${key}\` a line of ${Math.round(tokens / 1000)}k.`,
-    chips: ["allocation"],
   }),
   raise: ({ key, model, effort, tokens }) => ({
     lead: "",
     text: `Raised \`${key}\` to ${model} at ${effort} effort, with a line of ${Math.round(tokens / 1000)}k.`,
-    chips: ["raised"],
   }),
-  hired: ({ team, text }) => ({ lead: `Hired for ${team}: `, text, chips: ["hire"] }),
+  hired: ({ team, text }) => ({ lead: `Hired for ${team}: `, text }),
   remove: ({ stopped }) => ({
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",
-    chips: ["removed"],
   }),
-  offline: ({ name }) => ({ lead: "", text: `Took ${name} offline.`, chips: ["offline"] }),
+  offline: ({ name }) => ({ lead: "", text: `Took ${name} offline.` }),
   mention: ({ where, who }) => ({
     lead: "",
     text: `${mentioner(who)} mentioned it ${placed(where)}.`,
-    chips: ["mention"],
   }),
   answer: ({ where, asked, text }) => ({
     lead: `You answered in #${where.slug}: `,
     text: `${text} · on "${asked}"`,
-    chips: ["decision"],
   }),
-  read: () => ({ lead: "", text: "Read the history.", chips: [] }),
+  read: () => ({ lead: "", text: "Read the history." }),
 };
 
 const lineOf = <K extends HistoryKind>(kind: K, entry: EntryOf[K]): Line => LINES[kind](entry);

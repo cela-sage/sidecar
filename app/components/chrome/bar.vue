@@ -11,7 +11,13 @@ const door = $door();
 const stack = $noticeStack();
 const task = $task();
 const titlebar = useTemplateRef<{ $el: HTMLElement }>("titlebar");
-const projectsAt = ref<DOMRect>();
+// The tree's own order of keys, so the project's icon takes the same hue here as in the tree.
+const tint = computed(() =>
+  Tasks.tintOf(
+    bar.project?.key,
+    task.projects.map((one) => one.key),
+  ),
+);
 
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
@@ -45,11 +51,6 @@ useShortcuts(
   { when: () => !isOwnedElsewhere() && !sc.failure.value },
 );
 
-const openProjects = (event: MouseEvent): void => {
-  const chip = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
-  projectsAt.value = projectsAt.value ? undefined : chip?.getBoundingClientRect();
-};
-
 void task.loadProjects();
 </script>
 
@@ -63,19 +64,28 @@ void task.loadProjects();
     :chief-open="door.isOpen"
     class="bar"
     data-region="item-bar"
-    :needs="stack.needs"
+    :needs="stack.here.needs"
     :project="bar.project?.name ?? 'No project'"
-    :project-open="!!projectsAt"
     search="Search agents, channels and threads"
     search-kbd="⌘⇧F"
     @back="nav.move(-1)"
     @chief="door.isOpen = !door.isOpen"
-    @project="openProjects"
     @search="search.open()"
   >
+    <template v-if="bar.project" #face>
+      <ProjectFace
+        :icon="bar.project.icon"
+        :image="bar.project.image"
+        :name="bar.project.name"
+        :project="bar.project.key"
+        :tint="tint"
+      />
+    </template>
+    <template #projects="{ close }">
+      <ChromeShellProject @close="close" />
+    </template>
     <template #run>
       <slot />
-      <ChromeShellProject v-if="projectsAt" :at="projectsAt" @close="projectsAt = undefined" />
     </template>
   </TitleBar>
 </template>
@@ -85,12 +95,13 @@ void task.loadProjects();
   @apply col-span-full min-w-0;
 }
 
-.bar > :deep(.ink-chip[aria-haspopup="menu"]) {
+.bar :deep(.ink-chip[aria-haspopup="menu"]) {
   --ink-fill: transparent;
 }
 
+/* The traffic lights take the bar's first 64 pt, so Back starts after them, where it always stood. */
 .shell[data-lights="true"] .bar {
-  @apply pl-[calc(--spacing(3)+--spacing(13)+--spacing(2))];
+  --ink-titlebar-inset: --spacing(16);
 }
 
 /* Never :global() here: Vue's scoped compiler keeps only what is inside it, which made the whole shell the drag region. */

@@ -1,11 +1,12 @@
 <script lang="ts" setup>
+import { CutText } from "@cela/design";
 import type { GitCommitCard } from "~~/shared/types/git";
 
 const { card } = defineProps<{ card: GitCommitCard }>();
 
 const facts = computed(() => [
   { k: "commit", v: card.short },
-  { k: "author", v: `${card.author} · ${relativeAge(new Date(card.at).toISOString())} ago` },
+  { k: "author", v: `${card.author} · ${When.age(card.at)}` },
   ...(card.branches.length ? [{ k: "in", v: card.branches.slice(0, 3).join(", ") }] : []),
   { k: "origin", v: card.isLocal ? "not on origin yet" : "on origin" },
 ]);
@@ -17,7 +18,7 @@ const facts = computed(() => [
     <div v-if="card.body" class="body">{{ card.body }}</div>
     <div v-for="fact in facts" :key="fact.k" class="fact">
       <span class="k mono-meta">{{ fact.k }}</span>
-      <span class="v" :title="fact.v">{{ fact.v }}</span>
+      <CutText class="v" :text="fact.v" />
     </div>
   </div>
 </template>
@@ -28,7 +29,7 @@ const facts = computed(() => [
 }
 
 .subject {
-  @apply ink-text-body-strong font-medium text-pretty;
+  @apply ink-text-body-strong text-pretty;
 }
 
 .body {

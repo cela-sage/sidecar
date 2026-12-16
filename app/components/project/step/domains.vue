@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const target = ref<DraftDomain>();
 const renamingId = ref<string>();
 const renamed = ref("");
@@ -18,7 +18,7 @@ const isReady = computed(() => phase.value === "ready");
 
 const openMenu = (event: MouseEvent, domain: DraftDomain): void => {
   target.value = domain;
-  menu.value?.openAt(event.clientX, event.clientY);
+  openAt(event.clientX, event.clientY);
 };
 
 const startRename = (close: () => void): void => {
@@ -67,16 +67,6 @@ const addDomain = (): void => {
 
 const vFocus = { mounted: (el: HTMLInputElement) => el.focus() };
 
-const picking = ref<{ anchor: HTMLElement; id: string }>();
-
-const openPicker = (event: MouseEvent, domain: DraftDomain): void => {
-  if (event.currentTarget instanceof HTMLElement) picking.value = { anchor: event.currentTarget, id: domain.id };
-};
-
-const pickEmoji = (emoji: string): void => {
-  if (picking.value) np.setDomainEmoji(picking.value.id, emoji);
-  picking.value = undefined;
-};
 
 onMounted(() => {
   if (!np.draft.proposalId && !np.draft.domains.length && !np.draft.isMine) void np.read();
@@ -126,18 +116,12 @@ onMounted(() => {
           <Tooltip v-if="isReady" label="Drag onto another domain to merge them">
             <Icon class="grip" name="grip" :size="12" />
           </Tooltip>
-          <Tooltip label="Change its emoji">
-            <button
-              class="emoji plain-button focusable"
-              type="button"
-              :aria-label="`The emoji of ${domain.name}`"
-             
-              :disabled="!isReady"
-              @click="openPicker($event, domain)"
-            >
-              {{ domain.emoji }}
-            </button>
-          </Tooltip>
+          <ProjectDomainIcon
+            :icon="domain.icon"
+            :is-disabled="!isReady"
+            :name="domain.name"
+            @pick="np.setDomainIcon(domain.id, $event)"
+          />
           <span class="domain-body">
             <span class="domain-head">
               <input
@@ -186,9 +170,9 @@ onMounted(() => {
           @keydown.enter="addDomain"
           @keydown.esc.stop="isAdding = false"
         />
-        <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
+        <Button v-else class="add" size="sm" variant="ghost" @click="isAdding = true">
           <Icon name="plus" :size="12" />Add a domain
-        </button>
+        </Button>
       </template>
     </div>
 
@@ -197,15 +181,18 @@ onMounted(() => {
       <button class="undo plain-button focusable" type="button" @click="np.undoMerge()">Undo</button>
     </div>
 
-    <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
-    <ContextMenu ref="menu" label="Domain" width="w-48">
+    <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-56">
       <template #default="{ close }">
-        <MenuRow @click="startRename(close)">Rename</MenuRow>
-        <MenuRow v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</MenuRow>
-        <MenuRow danger @click="remove(close)">Remove</MenuRow>
+        <MenuList label="Domain">
+          <MenuItem @click="startRename(close)">Rename</MenuItem>
+          <MenuItem v-for="other in others" :key="other.id" @click="mergeInto(close, other)">
+            Merge with {{ other.name }}
+          </MenuItem>
+          <MenuItem danger @click="remove(close)">Remove</MenuItem>
+        </MenuList>
       </template>
-    </ContextMenu>
+    </Popover>
   </div>
 </template>
 
@@ -274,9 +261,6 @@ onMounted(() => {
   @apply flex-none cursor-grab text-ink-tertiary;
 }
 
-.emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
-}
 
 .domain-body {
   @apply flex min-w-0 flex-1 flex-col gap-1;
@@ -328,7 +312,7 @@ onMounted(() => {
 }
 
 .add {
-  @apply flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong bg-transparent px-3.5 text-left ink-text-caption font-medium text-ink-secondary hover:bg-surface-raised hover:text-ink;
+  @apply self-start;
 }
 
 .toast {

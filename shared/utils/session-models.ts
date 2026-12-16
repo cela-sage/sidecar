@@ -2,17 +2,16 @@ import { ModelIds } from "./model-ids.ts";
 
 export interface SessionEffort {
   id: string;
-  short: string;
   name: string;
   tip: string;
 }
 
 const EFFORTS: SessionEffort[] = [
-  { id: "low", short: "Low", name: "Low", tip: "Low" },
-  { id: "medium", short: "Med", name: "Medium", tip: "Medium" },
-  { id: "high", short: "High", name: "High", tip: "High" },
-  { id: "xhigh", short: "XHigh", name: "Extra high", tip: "Extra high" },
-  { id: "max", short: "Max", name: "Max", tip: "Max · deepest reasoning, on supported models" },
+  { id: "low", name: "Low", tip: "Low" },
+  { id: "medium", name: "Medium", tip: "Medium" },
+  { id: "high", name: "High", tip: "High" },
+  { id: "xhigh", name: "Extra high", tip: "Extra high" },
+  { id: "max", name: "Max", tip: "Max · deepest reasoning, on supported models" },
 ];
 
 const NO_EFFORT = "claude-haiku-4-5";

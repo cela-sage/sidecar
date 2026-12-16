@@ -1,6 +1,6 @@
 import { until } from "@vueuse/core";
 import type { ComputedRef, Ref, ShallowRef } from "vue";
-import type { MascotState } from "~/components/claude/mascot.vue";
+import type { MascotState } from "~/utils/doing";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import { createReader, type ConversationReader } from "~/composables/conversation/reader";
 import type { ConversationTurn } from "~/utils/conversation-turn";

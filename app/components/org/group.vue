@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { NoticeAim } from "~/stores/notices";
 import type { OrgMoving } from "~/stores/org-order";
@@ -13,7 +14,6 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const conversationMenu = $conversationMenu();
-const chrome = useChrome();
 const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
@@ -33,6 +33,7 @@ const holdsInView = computed(
     Org.tasksOf(group).some(holdsTask),
 );
 
+// A project or domain head marks what is under it only while folded, since open, each row under it shows its own.
 const isOpen = computed(
   () => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value),
 );
@@ -71,15 +72,19 @@ const projectAim = computed(() =>
 );
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row) });
+  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
 
 const flow = $projectFlow();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
 
+// A rename that fails says so under the domain's row, until the next rename starts.
+const renameFailure = ref<{ slug: string; text: string }>();
+
 const renameDomain = async (slug: string, title: string): Promise<void> => {
   flow.renamingDomain = undefined;
+  renameFailure.value = undefined;
   await $fetch(`/api/domains/${encodeURIComponent(slug)}/title`, { body: { title }, method: "PUT" }).catch(
-    (error: unknown) => chrome.toast(failReason(error) ?? "The domain was not renamed", "destructive"),
+    (error: unknown) => (renameFailure.value = { slug, text: failLine(error, "The domain was not renamed") }),
   );
   await task.readTasks();
 };
@@ -111,16 +116,15 @@ const drop = (event: DragEvent): void => {
       :aim="projectAim"
       :is-open="isOpen"
       kind="project"
-      :mark="group.mark"
+      :mark="isOpen ? undefined : group.mark"
       :name="group.project.name"
-      :tip="group.project.name"
       @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
       @dragend="order.letGo"
       @dragstart="order.lift($event, asProject)"
       @fold="folds.toggle(group.project.key, isOpen)"
       @name="folds.toggle(group.project.key, isOpen)"
     >
-      <template #lead><OrgAvatar :project="group.project" :tint="group.tint" /></template>
+      <template #lead><ProjectFace :icon="group.project.icon" :image="group.project.image" :name="group.project.name" :project="group.project.key" :tint="group.tint" /></template>
     </OrgHead>
 
     <template v-if="isOpen">
@@ -145,17 +149,19 @@ const drop = (event: DragEvent): void => {
           :is-front="isDomainFront(domain)"
           :is-open="isDomainOpen(domain)"
           kind="domain"
-          :mark="domain.mark"
+          :mark="isDomainOpen(domain) ? undefined : domain.mark"
           :name="domain.meta.title"
-          :tip="`Opens #${domain.meta.slug}${domain.meta.description ? ` · ${domain.meta.description}` : ''}`"
           @contextmenu.prevent="
             placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
           "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="task.show({ slug: domain.meta.slug })"
         >
-          <template #lead><OrgDomainEmoji :meta="domain.meta" /></template>
+          <template #lead>
+            <Icon class="domain-icon" :name="NameIcon.pick({ emoji: domain.meta.task.emoji, icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
+          </template>
         </OrgHead>
+        <OrgFailure v-if="renameFailure?.slug === domain.meta.slug" :depth="base" :text="renameFailure.text" />
         <template v-if="isDomainOpen(domain)">
           <OrgRow
             v-for="row in domain.leads"
@@ -251,5 +257,9 @@ const drop = (event: DragEvent): void => {
 
 .carry[data-ghost="true"] {
   @apply border-dashed border-line-strong opacity-50;
+}
+
+.domain-icon {
+  @apply text-ink-secondary;
 }
 </style>

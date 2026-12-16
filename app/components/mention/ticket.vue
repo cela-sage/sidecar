@@ -14,11 +14,21 @@ const meta = computed(() =>
       [one.slug, one.task.id, ...(one.task.was ?? [])].some((name) => name?.toLowerCase() === given.toLowerCase()),
     ),
 );
+
+const isPeeking = ref(false);
+
+const open = (): void => {
+  isPeeking.value = false;
+  if (meta.value) nav.go({ kind: "ticket", slug: meta.value.slug });
+};
 </script>
 
 <template>
-  <Tag v-if="meta" kind="ticket" :title="meta.title" @click="nav.go({ kind: 'ticket', slug: meta.slug })">{{
-    meta.title
-  }}</Tag>
+  <MentionPeek v-if="meta" v-model:open="isPeeking" width="w-72">
+    <Tag :aria-label="`Open ${meta.title}`" kind="ticket" @click="open">{{ cutAtWord(meta.title) }}</Tag>
+    <template #card>
+      <TicketBoardCard :meta="meta" @open="open" />
+    </template>
+  </MentionPeek>
   <template v-else><slot /></template>
 </template>

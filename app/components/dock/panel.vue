@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
@@ -84,7 +84,13 @@ const drop = (event: DragEvent, tab: DockTab): void => {
   dock.move(moved, others.findIndex((one) => one.id === tab.id) + (side === "after" ? 1 : 0));
 };
 
-const { accept, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
+const { accept, failure, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
+const closeFailure = ref<string>();
+
+const close = async (tab: DockTab): Promise<void> => {
+  closeFailure.value = undefined;
+  closeFailure.value = await dock.close(tab);
+};
 
 const claudeLine = (): string => {
   const one = session.value;
@@ -119,7 +125,7 @@ useShortcuts({
         :min="140"
       />
       <section
-        class="dock"
+        class="dock ink-pane"
         data-region="dock"
         data-theme="dark"
         :aria-label="`${NAMES[dock.tool]}, ${front.name}`"
@@ -175,7 +181,7 @@ useShortcuts({
               icon="x"
               :label="`Close ${dock.labelOf(tab)}`"
               size="sm"
-              @click="dock.close(tab)"
+              @click="close(tab)"
             /></Tooltip>
           </div>
           <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
@@ -202,10 +208,13 @@ useShortcuts({
             {{ OFFERS[offer].label }}
           </Button>
         </Tooltip>
+        <ErrorLine v-if="closeFailure || failure" :text="closeFailure ?? failure ?? ''" />
         <span class="spacer" />
         <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
           <span class="kept">
-            <OrgAvatar v-if="one.where.project && one.where.tint" :project="one.where.project" :tint="one.where.tint" />
+            <ProjectFace
+              v-if="one.where.project && one.where.tint"
+              :icon="one.where.project.icon" :image="one.where.project.image" :name="one.where.project.name" :project="one.where.project.key" :tint="one.where.tint" />
             {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
             <span v-if="one.faces.length" class="faces">
               <OrgAgentIcon
@@ -242,7 +251,7 @@ useShortcuts({
 }
 
 .dock {
-  @apply flex flex-none flex-col overflow-hidden rounded-xl bg-surface text-ink;
+  @apply flex flex-none flex-col overflow-hidden text-ink;
 }
 
 .bar {

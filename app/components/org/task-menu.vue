@@ -1,12 +1,13 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
+const chrome = useChrome();
 const task = $task();
 const flow = $projectFlow();
 const tree = useOrgTree();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const target = ref<TaskMeta>();
 
 const teamProject = computed(() => {
@@ -17,7 +18,7 @@ const teamProject = computed(() => {
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
-const isPermanent = computed(() => !!one.value && Workstreams.isPermanent(one.value.meta.task));
+const hasLower = computed(() => isArchived.value || !!online.value.length);
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
   return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
@@ -25,7 +26,13 @@ const offlineTip = computed(() => {
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
   target.value = meta;
-  menu.value?.openAt(event.clientX, event.clientY);
+  openAt(event.clientX, event.clientY);
+};
+
+// The menu has closed by the time Restore fails, so the toast points at the row's own Restore.
+const restore = async (meta: TaskMeta): Promise<void> => {
+  const failure = await desk.restore(meta);
+  if (failure) chrome.toast(withNextStep(failure, "Press Restore on its row in the tree."), "destructive");
 };
 
 const act = (close: () => void, run: (meta: TaskMeta) => unknown): void => {
@@ -38,58 +45,29 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <ContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-56">
     <template #default="{ close }">
-      <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
-        <MenuRow @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
-          >Rules</MenuRow
-        >
-      </Tooltip>
-      <MenuRow @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuRow>
-      <MenuRow @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuRow>
-      <template v-if="one">
-        <span class="rule" aria-hidden="true" />
-        <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
-          <MenuRow @click="act(close, (meta) => desk.restore(meta))">Restore</MenuRow>
+      <MenuList data-region="org-task-menu" label="Workstream">
+        <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
+          <MenuItem
+            @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
+            >Rules</MenuItem
+          >
         </Tooltip>
-        <template v-else>
-          <Tooltip v-if="online.length" :label="offlineTip">
-            <MenuRow danger @click="act(close, (meta) => desk.takeOffline(meta))"
-              >Take its {{ plural(online.length, "agent") }} offline</MenuRow
+        <MenuItem @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuItem>
+        <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
+        <template v-if="one && hasLower">
+          <MenuSeparator />
+          <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
+            <MenuItem @click="act(close, restore)">Restore</MenuItem>
+          </Tooltip>
+          <Tooltip v-else-if="online.length" :label="offlineTip">
+            <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
+              >Take its {{ plural(online.length, "agent") }} offline</MenuItem
             >
           </Tooltip>
-          <Tooltip
-            v-if="!isPermanent"
-            :label="
-              online.length
-                ? 'Take its agents offline first'
-                : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
-            "
-          >
-            <span class="archive" :data-off="!!online.length">
-              <MenuRow :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))">"archive"</MenuRow>
-            </span>
-          </Tooltip>
         </template>
-      </template>
+      </MenuList>
     </template>
-  </ContextMenu>
+  </Popover>
 </template>
-
-<style scoped>
-.rule {
-  @apply mx-1.5 my-1 block h-px bg-line;
-}
-
-.archive {
-  @apply block;
-}
-
-.archive[data-off="true"] {
-  @apply cursor-not-allowed;
-}
-
-.archive[data-off="true"] :deep(.menu-item) {
-  @apply pointer-events-none;
-}
-</style>
