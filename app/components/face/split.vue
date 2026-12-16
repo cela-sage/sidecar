@@ -27,17 +27,27 @@ const stage = $face();
 const { initial, width } = usePaneWidth();
 const isOpen = ref(false);
 const tool = useTemplateRef<HTMLElement>("tool");
+const section = useTemplateRef<HTMLElement>("section");
+const button = shallowRef<HTMLElement>();
+const openTop = ref(8);
 
 const isFolded = computed(() => stage.width < Pane.sidebar.dock);
 
 const place = computed<Place>(() => {
   if (listed) return "listed";
   if (!isFolded.value) return "docked";
-  if (!picked && count !== 0) return "full";
+  if (!picked) return "full";
   return isOpen.value ? "open" : "folded";
 });
 
 watch(isFolded, () => (isOpen.value = false));
+
+// The open list drops from under its button in the face's head, so it never covers the button that closes it.
+watch(isOpen, (open) => {
+  const from = button.value?.getBoundingClientRect();
+  const box = section.value?.getBoundingClientRect();
+  if (open && from && box) openTop.value = Math.round(from.bottom - box.top) + 6;
+});
 
 // A menu or popover opened from the open list sits in the body, so a press in it keeps the list open.
 onClickOutside(tool, () => (isOpen.value = false), {
@@ -55,6 +65,7 @@ provide(
   FACE_LIST,
   reactive({
     count: toRef(() => count),
+    hold: (one?: HTMLElement) => (button.value = one),
     icon: toRef(() => icon),
     isFolded,
     isOpen,
@@ -66,7 +77,7 @@ provide(
 </script>
 
 <template>
-  <section class="split" :style="{ '--tool-w': `${width}px` }">
+  <section ref="section" class="split" :style="{ '--tool-w': `${width}px`, '--open-top': `${openTop}px` }">
     <div v-show="place !== 'full'" class="content">
       <slot />
     </div>
@@ -119,7 +130,7 @@ provide(
 }
 
 .tool[data-place="open"] {
-  @apply absolute inset-y-2 right-2;
+  @apply absolute top-(--open-top) right-2 bottom-2;
 }
 
 .tool[data-place="listed"] {

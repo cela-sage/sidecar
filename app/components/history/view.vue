@@ -294,7 +294,7 @@ useShortcuts(
 
 <style scoped>
 .pane {
-  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised;
+  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised [--ink-fill:var(--surface)];
 }
 
 .bar {
