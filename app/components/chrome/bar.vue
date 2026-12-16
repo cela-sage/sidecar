@@ -11,7 +11,6 @@ const door = $door();
 const stack = $noticeStack();
 const task = $task();
 const titlebar = useTemplateRef<{ $el: HTMLElement }>("titlebar");
-const projectsAt = ref<DOMRect>();
 
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
@@ -45,11 +44,6 @@ useShortcuts(
   { when: () => !isOwnedElsewhere() && !sc.failure.value },
 );
 
-const openProjects = (event: MouseEvent): void => {
-  const chip = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
-  projectsAt.value = projectsAt.value ? undefined : chip?.getBoundingClientRect();
-};
-
 void task.loadProjects();
 </script>
 
@@ -65,17 +59,17 @@ void task.loadProjects();
     data-region="item-bar"
     :needs="stack.needs"
     :project="bar.project?.name ?? 'No project'"
-    :project-open="!!projectsAt"
     search="Search agents, channels and threads"
     search-kbd="⌘⇧F"
     @back="nav.move(-1)"
     @chief="door.isOpen = !door.isOpen"
-    @project="openProjects"
     @search="search.open()"
   >
+    <template #projects="{ close }">
+      <ChromeShellProject @close="close" />
+    </template>
     <template #run>
       <slot />
-      <ChromeShellProject v-if="projectsAt" :at="projectsAt" @close="projectsAt = undefined" />
     </template>
   </TitleBar>
 </template>
@@ -85,7 +79,7 @@ void task.loadProjects();
   @apply col-span-full min-w-0;
 }
 
-.bar > :deep(.ink-chip[aria-haspopup="menu"]) {
+.bar :deep(.ink-chip[aria-haspopup="menu"]) {
   --ink-fill: transparent;
 }
 

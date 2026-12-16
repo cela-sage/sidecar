@@ -80,6 +80,17 @@ export const menu: ShotState[] = [
     steps: [{ do: "click", at: `${At.tree} *`, text: "Sweep", button: "right" }],
   },
   {
+    id: "tree-team-menu-key",
+    screen: "Menus",
+    state: "A team's context menu in the tree, the second row reached with the arrow key",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: `${At.tree} *`, text: "Sweep", button: "right" },
+      { do: "press", key: "ArrowDown" },
+      { do: "press", key: "ArrowDown" },
+    ],
+  },
+  {
     id: "tree-team-menu-row-hover",
     screen: "Menus",
     state: "A team's context menu in the tree, a row hovered",
