@@ -93,7 +93,7 @@ useResizeObserver(boardEl, ([entry]) => {
     <div class="panes">
       <aside
         v-show="!ticket.project"
-        class="side"
+        class="side ink-pane"
         aria-label="Every workstream and conversation"
         data-region="workspace-tree"
         :data-listed="artifact.isFull && artifact.isListed"
@@ -114,6 +114,7 @@ useResizeObserver(boardEl, ([entry]) => {
       <div
         v-show="!ticket.project"
         class="column"
+        :class="{ 'ink-pane': !isSplit }"
         :data-split="isSplit"
         :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
       >
@@ -141,7 +142,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </div>
 
       <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
-      <div v-if="ticket.project" class="desk">
+      <div v-if="ticket.project" class="desk ink-pane">
         <TicketBoardFront :inert="isDown" />
       </div>
 
@@ -167,7 +168,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .side {
-  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
+  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden;
 }
 
 .low {
@@ -196,12 +197,8 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
+  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
-}
-
-.column[data-split="true"] {
-  @apply border-0 bg-transparent;
 }
 
 .body {
