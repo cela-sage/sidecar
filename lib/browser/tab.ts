@@ -14,10 +14,11 @@ export interface BrowserTab {
 export interface BrowserTabOptions {
   width: number;
   height: number;
+  scale?: number;
 }
 
-export const openTab = async ({ width, height }: BrowserTabOptions): Promise<BrowserTab> => {
-  const chrome = await launchChrome({ width, height, timeoutMs: 20_000 });
+export const openTab = async ({ width, height, scale }: BrowserTabOptions): Promise<BrowserTab> => {
+  const chrome = await launchChrome({ width, height, scale, timeoutMs: 20_000 });
   try {
     const cdp = await Cdp.connect(chrome.wsUrl, 10_000);
     const created = Created.safeParse(

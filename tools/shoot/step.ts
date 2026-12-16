@@ -10,7 +10,12 @@ export const Step = z.discriminatedUnion("do", [
   Target.extend({ do: z.literal("click"), button: z.enum(["left", "right"]).optional() }),
   Target.extend({ do: z.literal("hover") }),
   Target.extend({ do: z.literal("focus") }),
-  Target.extend({ do: z.literal("scroll"), to: z.union([z.literal("end"), z.number()]) }),
+  // With no target it scrolls the scroller under the middle of the window, the one a person would wheel.
+  Target.extend({
+    at: z.string().min(1).optional(),
+    do: z.literal("scroll"),
+    to: z.union([z.literal("end"), z.number()]),
+  }),
   z.object({ do: z.literal("press"), key: z.string().min(1) }),
   z.object({ do: z.literal("type"), text: z.string() }),
   z.object({ do: z.literal("wait"), ms: z.number().int().positive() }),
@@ -83,7 +88,8 @@ const DESCRIBE: { [K in keyof StepOf]: (one: StepOf[K]) => string } = {
   focus: (one) => `focus ${targetName(one)}`,
   hover: (one) => `hover ${targetName(one)}`,
   press: (one) => `press ${one.key}`,
-  scroll: (one) => `scroll ${targetName(one)} to ${one.to}`,
+  scroll: (one) =>
+    `scroll ${one.at ? targetName({ ...one, at: one.at }) : "the scroller under the middle"} to ${one.to}`,
   type: (one) => `type "${one.text}"`,
   wait: (one) => `wait ${one.ms} ms`,
 };

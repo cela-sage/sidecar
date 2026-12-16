@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
 import type { Theme, Viewport } from "./state.ts";
 import { keyStrokeOf, type Step, type StepOf, type StepTarget } from "./step.ts";
 
@@ -80,6 +81,45 @@ const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() =>
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 })()`;
 
+const HOLD_MS = 1_000;
+const End = z.object({ top: z.number(), height: z.number(), isAtEnd: z.boolean() });
+type End = z.infer<typeof End>;
+const Evaluated = z.object({ result: z.object({ value: z.unknown().optional() }) });
+
+// The scroller under the middle of the window is the one a person would wheel, the reader's pane around a framed page.
+const SCROLLER = `let node = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  while (node && !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
+  const scroller = node ?? document.scrollingElement;`;
+
+const SCROLL_END = `(() => {
+  ${SCROLLER}
+  if (scroller.scrollHeight <= scroller.clientHeight) return undefined;
+  const isAtEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  if (!isAtEnd) scroller.scrollTop = scroller.scrollHeight;
+  return { top: scroller.scrollTop, height: scroller.scrollHeight, isAtEnd };
+})()`;
+
+const scrollTopOf = (top: number): string => `(() => {
+  ${SCROLLER}
+  scroller.scrollTop = ${top};
+})()`;
+
+// A framed page takes its height after it loads and the reader can still move its pane, so the end must hold across two reads.
+const holdEnd = async (send: Send): Promise<void> => {
+  const deadline = Date.now() + LOAD_MS;
+  let last: End | undefined;
+  while (Date.now() < deadline) {
+    const { result } = Evaluated.parse(await send("Runtime.evaluate", { expression: SCROLL_END, returnByValue: true }));
+    const now = End.optional().parse(result.value);
+    if (now?.isAtEnd && last?.isAtEnd && now.top === last.top && now.height === last.height) return;
+    last = now;
+    await sleep(HOLD_MS);
+  }
+  throw new Refusal(
+    `the scroller under the middle of the window did not hold at its end within ${LOAD_MS / 1000} s, so no shot was saved`,
+  );
+};
+
 // Focus presses a key first, because Chrome rings a scripted focus only after the keyboard was used.
 const actorOf = (send: Send) => {
   const find = async (target: StepTarget, then?: string): Promise<{ x: number; y: number }> => {
@@ -127,7 +167,10 @@ const actorOf = (send: Send) => {
     },
     hover: async (step) => move(await find(step)),
     press: (step) => press(step.key),
-    scroll: (step) => find(step, `el.scrollTop = ${step.to === "end" ? "el.scrollHeight" : String(step.to)};`),
+    scroll: async ({ at, nth, text, to }) => {
+      if (!at) return to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: scrollTopOf(to) });
+      return find({ at, nth, text }, `el.scrollTop = ${to === "end" ? "el.scrollHeight" : String(to)};`);
+    },
     type: (step) => send("Input.insertText", { text: step.text }),
     wait: (step) => sleep(step.ms),
   };
@@ -156,8 +199,9 @@ const settle = async (send: Send): Promise<void> => {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
 };
 
+// Chrome starts at scale 2 and a shot emulates only its size, since an emulated scale misses a sandboxed frame, which runs in its own process and lays out at half its box.
 export const launchShooter = async ({ width, height }: Viewport): Promise<Shooter> => {
-  const chrome = await launchChrome({ width, height, timeoutMs: LOAD_MS });
+  const chrome = await launchChrome({ width, height, scale: 2, timeoutMs: LOAD_MS });
   const cdp = await Cdp.connect(chrome.wsUrl, 10_000).catch((error: unknown) => {
     chrome.stop();
     throw error;
@@ -205,13 +249,13 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }] });
       await send("Page.enable");
       await send("Page.bringToFront");
-      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
       await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ fullScreen, theme, storage }) });
       const loaded = new Promise<void>((done) => (onLoad = done));
       await send("Page.navigate", { url });
-      await Promise.race([loaded, sleep(LOAD_MS)]);
+      await Promise.race([loaded, sleep(LOAD_MS, undefined, { ref: false })]);
       await settle(send);
       const act = actorOf(send);
       for (const step of steps) {

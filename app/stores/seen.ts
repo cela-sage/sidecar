@@ -7,9 +7,11 @@ export const $seen = defineStore(() => {
   const door = $door();
   const visibility = useDocumentVisibility();
   const keys = ref<Record<string, number>>({});
+  const isLoaded = ref(false);
 
   const load = async (): Promise<void> => {
     keys.value = await $fetch<Record<string, number>>("/api/sessions/unseen").catch(() => keys.value);
+    isLoaded.value = true;
   };
 
   const heard = ({ key, endedAt }: Topics["conversation.unseen"]): void => {
@@ -35,5 +37,5 @@ export const $seen = defineStore(() => {
     for (const key of inFront.value) if (key) void see(key);
   });
 
-  return { heard, keys, load, see };
+  return { heard, isLoaded, keys, load, see };
 });
