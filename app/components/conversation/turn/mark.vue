@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { BoardItem, BoardStatus } from "~~/shared/types/turn";
 
 export interface BoardLead {
@@ -12,7 +12,6 @@ const CHOICES: { status: BoardStatus; label: string }[] = [
   { status: "in_progress", label: "In progress" },
   { status: "completed", label: "Done" },
 ];
-const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
 const {
   item,
@@ -29,7 +28,7 @@ const turn = $turn();
 
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const trigger = useTemplateRef<HTMLElement>("trigger");
-const menu = useTemplateRef<HTMLElement>("menu");
+const isOpen = ref(false);
 
 const word = computed(() => CHOICES.find(({ status }) => status === item.status)?.label);
 const list = computed((): BoardItem[] => tasks ?? turn.board);
@@ -41,20 +40,9 @@ const when = computed(() => {
     : "Claude hears this on its next turn.";
 });
 
-watch(menu, (opened) => {
-  if (opened) opened.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-  else trigger.value?.focus();
+watch(isOpen, (open) => {
+  if (!open) trigger.value?.focus();
 });
-
-const move = (event: KeyboardEvent): void => {
-  const step = STEPS[event.key];
-  if (!step || !menu.value) return;
-  event.preventDefault();
-  const rows = [...menu.value.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-  const active = document.activeElement;
-  const at = active instanceof HTMLElement ? rows.indexOf(active) : -1;
-  rows[(at + step + rows.length) % rows.length]?.focus();
-};
 
 const pick = async (status: BoardStatus): Promise<void> => {
   popover.value?.close();
@@ -71,7 +59,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
 </script>
 
 <template>
-  <Popover ref="popover" :estimated-height="170" placement="top" width="w-61 translate-x-25">
+  <Popover ref="popover" v-model:open="isOpen" align="start" placement="top" width="w-61">
     <template #trigger="{ open }">
       <Tooltip label="Change its status">
         <button
@@ -89,22 +77,22 @@ const pick = async (status: BoardStatus): Promise<void> => {
         </button>
       </Tooltip>
     </template>
-    <div ref="menu" class="menu" aria-label="Status" data-region="turn-mark-menu" role="menu" @keydown="move">
-      <button
+    <MenuList data-region="turn-mark-menu" label="Status">
+      <MenuItem
         v-for="choice in CHOICES"
         :key="choice.status"
-        class="choice plain-button focusable"
-        role="menuitemradio"
-        type="button"
-        :aria-checked="choice.status === item.status"
+        :checked="choice.status === item.status"
+        radio
         @click="pick(choice.status)"
       >
-        <span class="box"><ConversationTurnStatus :status="choice.status" /></span>
-        <span class="label">{{ choice.label }}</span>
-        <span v-if="choice.status === item.status" class="now">now</span>
-      </button>
+        <span class="line">
+          <span class="box"><ConversationTurnStatus :status="choice.status" /></span>
+          {{ choice.label }}
+        </span>
+      </MenuItem>
+      <MenuSeparator />
       <p class="when">{{ when }}</p>
-    </div>
+    </MenuList>
   </Popover>
 </template>
 
@@ -121,37 +109,17 @@ const pick = async (status: BoardStatus): Promise<void> => {
   .mark:hover {
     @apply bg-surface-raised;
   }
-
-  .choice:hover {
-    @apply bg-line;
-  }
 }
 
-.menu {
-  @apply box-border flex flex-col gap-0.5 p-1;
-}
-
-.choice {
-  @apply box-border flex h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
-}
-
-.choice[aria-checked="true"] {
-  @apply bg-line;
+.line {
+  @apply flex min-w-0 items-center gap-2;
 }
 
 .box {
   @apply inline-flex size-5 flex-none items-center justify-center;
 }
 
-.label {
-  @apply min-w-0 flex-1;
-}
-
-.now {
-  @apply flex-none ink-text-meta font-medium text-ink-secondary;
-}
-
 .when {
-  @apply m-0 mt-0.5 border-t border-t-line px-2 pt-2 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
+  @apply m-0 px-2 pt-1 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
 }
 </style>
