@@ -157,7 +157,7 @@ watch(glance, async (now, was) => {
 
 <style scoped>
 .overlay {
-  @apply fixed inset-0 z-70 overscroll-contain bg-scrim outline-none;
+  @apply scrim z-70 overscroll-contain outline-none;
 }
 
 .stage {

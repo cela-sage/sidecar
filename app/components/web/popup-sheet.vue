@@ -26,7 +26,7 @@ useEventListener(window, "resize", measure);
 
 <template>
   <div class="sheet">
-    <div class="scrim" @click="emit('close')" />
+    <div class="veil" @click="emit('close')" />
     <div class="card" role="dialog" aria-label="Sign in">
       <header class="bar">
         <img v-if="!brokenIcon" class="favicon" :src="favicon" alt="" @error="brokenIcon = true" />
@@ -47,8 +47,8 @@ useEventListener(window, "resize", measure);
   @apply absolute inset-0 z-2;
 }
 
-.scrim {
-  @apply absolute inset-0 bg-ink/40;
+.veil {
+  @apply absolute inset-0 bg-scrim;
 }
 
 .card {
