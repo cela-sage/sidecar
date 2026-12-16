@@ -1,5 +1,5 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
-import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned, TaskRemoved } from "~~/shared/types/desk";
+import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/history";
 import type { Retitled } from "~~/shared/types/session";
 import type { TaskState } from "~~/shared/types/task";
@@ -175,25 +175,6 @@ export const $desk = defineStore(() => {
     );
   };
 
-  const remove = async (meta: TaskMeta): Promise<void> => {
-    const at = `/api/tasks/${encodeURIComponent(meta.slug)}`;
-    const gone = await $fetch<TaskRemoved>(at, { method: "DELETE" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `Could not remove ${titleOf(meta)}`, "destructive");
-      return undefined;
-    });
-    if (!gone) return;
-    if (task.slug === meta.slug) task.close();
-    await task.readTasks();
-    const stopped = gone.stopped.length
-      ? ` ${plural(gone.stopped.length, "Individual Contributor")} stopped and stay stopped if you undo.`
-      : "";
-    offer(`${titleOf(meta)} is removed.${stopped}`, async () => {
-      const back = await $fetch(`${at}/restore`, { method: "POST" }).catch(() => undefined);
-      await task.readTasks();
-      if (!back) chrome.toast(`Could not bring ${titleOf(meta)} back.`, "destructive");
-    });
-  };
-
   const renameTask = async (meta: TaskMeta, title: string): Promise<string | undefined> => {
     renaming.value = undefined;
     if (title === titleOf(meta)) return undefined;
@@ -220,7 +201,6 @@ export const $desk = defineStore(() => {
     lead,
     letGo,
     load,
-    remove,
     removeConversation,
     renameConversation,
     renameTask,
