@@ -29,7 +29,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const sc = useSidecar();
   const chrome = useChrome();
   const channel = $channel();
-  const reset = $conversationReset();
+  const reset = $contextReset();
 
   const failure = ref<string>();
   const fail =

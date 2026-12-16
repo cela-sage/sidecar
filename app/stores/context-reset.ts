@@ -1,7 +1,7 @@
 import type { Moved } from "~~/shared/types/session";
 
 // A conversation's clear, respawn and rewind, each handing its failure back as a sentence for the place that pressed it.
-export const $conversationReset = defineStore(() => {
+export const $contextReset = defineStore(() => {
   const chrome = useChrome();
   const desk = $desk();
   const clearing = ref<string[]>([]);

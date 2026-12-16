@@ -21,7 +21,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const sc = useSidecar();
   const copy = useCopy();
   const desk = $desk();
-  const reset = $conversationReset();
+  const reset = $contextReset();
   const prompt = $prompt();
   const presence = $presence();
   const chrome = useChrome();
