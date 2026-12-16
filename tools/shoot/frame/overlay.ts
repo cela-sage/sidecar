@@ -95,9 +95,9 @@ export const overlay: ShotState[] = [
     ],
   },
   {
-    id: "pick-ring",
+    id: "pick-piece",
     screen: "Pick",
-    state: "Comment mode armed and a block picked, its ring and corner chip",
+    state: "Comment mode armed and a block picked, which lands in the composer as a piece",
     path: Path.chat,
     steps: [
       { do: "press", key: "Mod+Shift+K" },
