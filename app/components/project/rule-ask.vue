@@ -46,9 +46,10 @@ const ask = async (): Promise<void> => {
       </span>
     </div>
     <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
-    <div class="ink-composer" :class="{ breathe: isAsking }">
+    <div class="ink-composer compose" :class="{ breathe: isAsking }">
       <ComposerInput
         v-model="question"
+        class="entry"
         :label="`Ask ${seatChip}`"
         placeholder="Ask this seat, against exactly the layers on screen"
         @send="ask"
@@ -97,5 +98,13 @@ const ask = async (): Promise<void> => {
 
 .eye {
   @apply tracking-wider text-ink-tertiary;
+}
+
+.compose {
+  @apply min-h-12 items-center;
+}
+
+.entry {
+  @apply min-w-0 flex-1;
 }
 </style>
