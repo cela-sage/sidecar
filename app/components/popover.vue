@@ -4,6 +4,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const {
   align = "center",
+  anchor,
   at,
   block = false,
   hover = false,
@@ -14,6 +15,7 @@ const {
   width = "w-64",
 } = defineProps<{
   align?: Align;
+  anchor?: HTMLElement;
   at?: PopoverPoint;
   block?: boolean;
   estimatedHeight?: number;
@@ -49,6 +51,7 @@ defineExpose({ close, open, toggle });
   <Popover
     v-model:open="isOpen"
     :align="align"
+    :anchor="anchor"
     :at="at"
     :block="block"
     :gap="offset"

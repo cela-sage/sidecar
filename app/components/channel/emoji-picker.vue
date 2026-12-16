@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { onClickOutside, useEventListener } from "@vueuse/core";
 import { Icon, Tooltip, type IconName } from "@cela/design";
 import type { Gemoji } from "gemoji";
 import { EmojiGroups } from "~/utils/emoji-groups";
@@ -10,9 +9,7 @@ interface Section {
   emoji: Gemoji[];
 }
 
-const WIDTH = 328;
 const MARGIN = 8;
-const GAP = 6;
 
 const ICONS: Record<string, IconName> = {
   frequent: "clock",
@@ -32,8 +29,6 @@ const channel = $channel();
 const query = ref("");
 const hovered = ref<Gemoji>();
 const active = ref("frequent");
-const at = ref({ left: -9999, top: -9999 });
-const panel = useTemplateRef<HTMLElement>("panel");
 const body = useTemplateRef<HTMLElement>("body");
 const input = useTemplateRef<HTMLInputElement>("input");
 
@@ -43,15 +38,6 @@ const sections = computed<Section[]>(() => {
   return [{ id: "frequent", label: "Frequently used", emoji: EmojiGroups.frequent(channel.used) }, ...tabs];
 });
 const strip = computed(() => [{ id: "frequent", label: "Frequently used" }, ...tabs]);
-
-const place = (): void => {
-  const height = panel.value?.offsetHeight ?? 0;
-  const box = anchor.getBoundingClientRect();
-  const left = Math.min(Math.max(MARGIN, box.right - WIDTH), window.innerWidth - WIDTH - MARGIN);
-  const above = box.top - GAP - height;
-  const top = above >= MARGIN ? above : Math.min(box.bottom + GAP, window.innerHeight - height - MARGIN);
-  at.value = { left, top };
-};
 
 const jump = async (id: string): Promise<void> => {
   query.value = "";
@@ -76,36 +62,22 @@ const first = (): void => {
   if (query.value.trim() && hit) choose(hit.emoji);
 };
 
-onMounted(() => {
-  place();
-  input.value?.focus();
-});
-onClickOutside(panel, () => emit("close"), { ignore: [anchor] });
-useEventListener(window, "keydown", (event: KeyboardEvent) => {
-  if (event.key !== "Escape") return;
-  event.preventDefault();
-  emit("close");
-});
-useEventListener(
-  window,
-  "scroll",
-  ({ target }) => {
-    if (!(target instanceof Node) || !panel.value?.contains(target)) emit("close");
-  },
-  { capture: true, passive: true },
-);
-useEventListener(window, "resize", () => emit("close"));
+// Ink places it beside its anchor and closes it on Escape or a press outside, so the picker only focuses its search.
+onMounted(() => input.value?.focus());
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      ref="panel"
-      class="picker"
-      role="dialog"
-      aria-label="Emoji picker"
-      :style="{ left: `${at.left}px`, top: `${at.top}px`, width: `${WIDTH}px` }"
-    >
+  <Popover
+    align="end"
+    :anchor="anchor"
+    label="Emoji picker"
+    :offset="6"
+    :open="true"
+    placement="top"
+    width="w-82"
+    @update:open="(open) => !open && emit('close')"
+  >
+    <div class="picker">
       <div class="search">
         <label class="field">
           <Icon name="search" :size="14" />
@@ -164,12 +136,12 @@ useEventListener(window, "resize", () => emit("close"));
         <span v-else class="hint">Pick an emoji to react with</span>
       </div>
     </div>
-  </Teleport>
+  </Popover>
 </template>
 
 <style scoped>
 .picker {
-  @apply fixed z-50 flex flex-col overflow-hidden rounded-md border border-line bg-surface-raised shadow-float;
+  @apply flex flex-col overflow-hidden;
 }
 
 .search {
