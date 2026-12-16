@@ -45,14 +45,17 @@ export const $claude = defineStore(() => {
 
   const updated = ({ isOk, words }: ClaudeUpdated): void => chrome.toast(words, isOk ? "success" : "destructive");
 
-  const restart = async (key: string): Promise<void> => {
+  // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
+  const restart = async (key: string): Promise<string | undefined> => {
     restarting.value = [...restarting.value, key];
     const url = `/api/sessions/${encodeURIComponent(key)}/restart`;
+    let failure: string | undefined;
     const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not restart it", "destructive");
+      failure = failReason(error) ?? "Could not restart it";
     });
     restarting.value = restarting.value.filter((one) => one !== key);
     if (done) presence.heard(done);
+    return failure;
   };
 
   const isRestarting = (key: string): boolean => restarting.value.includes(key);
