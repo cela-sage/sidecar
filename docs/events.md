@@ -1,0 +1,75 @@
+# Events
+
+Claude talks to Sidecar through events, the way a Kafka producer talks to its consumers. Each
+event is one row in the `events` table of `~/.claude/sidecar/sidecar.db`, under a topic, with the
+conversation's key, the time and a payload. Only the server opens that database, so every event goes
+through it, and it pushes each row to every open window as it writes it, with the row's id as the offset a
+reconnect resumes from. The topics and their payloads are `Topics` in `shared/types/events.ts`, and a topic
+only exists once it has a parser in `server/db/events.ts`, which refuses a payload that does not fit it.
+
+The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
+migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
+first time it opens the database. The first boot that finds the old `events.jsonl` or one of the old JSON
+stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it into `~/.claude/sidecar/imported/`.
+`config.json` stays a file, because you edit it by hand and the CLI and the app read it without the server.
+
+| Topic                  | Payload                                       | Published by                                                                                                                                                        | What Sidecar does                                                                 |
+| ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `artifact.created`     | `slug`, `title`, `path`                       | Sidecar, when a conversation's list first records a page it was not showing                                                                                     | Lists the page, and a notification opens it                                           |
+| `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
+| `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
+| `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
+| `ticket.chat`          | `slug`, `live`                                | the board assistant starting or ending a turn on a ticket                                                                                                           | Reads the ticket's chat again and spins the stepper while it refines                  |
+| `terminal.changed`     | `following`, `held`                           | the server, when `sidecar terminal` connects, leaves or attaches a conversation                                                                                     | The rail's Attach and a chip's terminal mark                                          |
+| `dock.changed`         | `tabs`                                        | the server, when a dock tab opens, ends or its running program changes                                                                                              | The dock's tabs and the shells still running, and each run's status and failing lines |
+| `runs.changed`         | `project`                                     | `sidecar run <project> add` and `remove`                                                                                                                            | The run widget's menu reads the project again                                         |
+| `projects.changed`     |                                               | a project created or edited through the routes                                                                                                                      | The tree reads the projects again                                                     |
+| `rule.changed`         | `project`, `domain?`, `team?`                 | a rule saved, or a draft finishing                                                                                                                                  | A rule on screen reads again                                                          |
+| `proposal.changed`     | `id`                                          | a proposal job moving: a folder read, a domain proposed, done or failed                                                                                             | The New project flow reads the job again                                              |
+| `conversation.changed` | `key`, `doing`, `asking`, `compacting` while it compacts, `presence` | the turn bus, when a conversation's turn opens or ends, a compaction starts or ends, a question opens or closes, or a kill or a wake changes its `presence` | The tree's marks, working, waiting on you or offline |
+| `conversation.unseen`  | `key`, `endedAt`                              | the turn bus, when a turn ends, and again without `endedAt` once the turn is looked at                                                                              | The tree's dot, while `endedAt` is there                                              |
+| `agent.changed`        | `key`, `id`, `state`                          | the server, when the mod tells it a specialist's turn started or ended                                                                                              | The specialist's chip and its lead's mark                                             |
+| `question.changed`     | `key`, `ref`, `questions`                     | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles                                            | The door and the chat draw the question and its options                               |
+| `login.changed`        | `keys`, `since`                               | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The door's login card                                                         |
+| `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a Sidecar message                                                                                             | The chat shows the message as landed                                                  |
+| `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
+| `conversation.rewound` | `key`                                         | `Rewind.rewind`, after it cut the transcript                                                                                                                        | An open conversation reloads from zero                                                |
+| `claude.changed`       | `installed`, `latest`, `checkedAt`, `isUpdating`, `output`, `isNew` | the server, when the installed or newest version changes, and for each line `claude update` prints                                                    | The More menu, the config screen and the Chief of Staff's count                                         |
+| `claude.updated`       | `isOk`, `words`                               | the server, when `claude update` ends                                                                                                                               | A toast with Claude Code's own words                                                  |
+| `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |
+| `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
+| `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |
+| `notices.changed`      |                                               | the asks store, whenever a row opens, closes or changes, and `POST /api/notices/hidden`                                                                             | The Chief of Staff's count and the door read their asks again, in every window                         |
+| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when Sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
+
+A producer in the server calls `publish({ topic, data })` from `server/db/events.ts`. A component consumes with
+`useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
+component's scope. Every stream the app opens takes a host name of its own under the page's, such as
+`stream-1a2b3c4d.sidecar.localhost` on the same port, because Chrome gives one host six connections and a stream holds
+one for good, so a page's document, a frame or a picture would otherwise wait behind the streams of its windows. Outside
+the app, `/api/events/stream` is plain server-sent events: each message is
+named after its topic and its id is the offset to resume from, `?topic=` narrows it, and `?since=` or a
+`Last-Event-ID` header replays from an offset where a new connection starts at the end.
+
+Inside the server a write to any transcript reaches `transcripts.on("grew", ({ key, path }) => …)` from
+`server/utils/sessions/transcripts.ts`, fed by the one watcher in `server/plugins/transcripts.ts`. The turn
+bus in `server/plugins/turns.ts` parses each growth into the chat's turns once and publishes them as
+`transcripts.on("turned", ({ key, path, turns, offset }) => …)`, so the chat stream and link adoption read the
+same turns instead of each parsing the transcript, and a `turn_duration` entry arrives as an `end` turn that
+settles the reply. Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
+`turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
+`Edges`, so a row Sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
+`compacting` flag from its real start to its real end. A /clear moves the key with no `session.start`, so the server
+carries the mod's word to the new key. A transcript row then only says a question is open: an open AskUserQuestion is
+in the transcript as a call with no result, which reads like any tool still running, so the mod tells the server it
+waits on you, and that marks the conversation asking. A session whose mod never posted, one started before this
+release, keeps the old rule in `BusyRules.next` until it restarts: a prompt opens the turn, and an `end` turn, an
+interruption or 2.5 seconds of quiet after a narration closes it, which is why a row nothing answers, such as a
+`/clear`'s note, leaves it Working until the next turn ends. Each flip is
+published as `conversation.changed`, and `GET /api/sessions/busy` returns the conversations with a turn open,
+which the app reads each time its event stream opens. A turn the mod opened before the server restarted was posted to
+the last server, so at start the server reopens the turn of every live process whose mod has posted and whose own
+status in `~/.claude/sessions` is busy or waiting, timed at that status, and the mod's next edge settles it. A turn
+that ends also publishes `conversation.unseen` ahead of that change, and `GET /api/sessions/unseen` returns the
+conversations whose last turn nobody opened, each with its end time. `POST /api/sessions/<key>/seen` with the
+`endedAt` the window saw clears that turn and no newer one, so a click that races a turn ending leaves its dot.

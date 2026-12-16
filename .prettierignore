@@ -9,6 +9,7 @@ pnpm-lock.yaml
 /desktop/dist/
 /desktop/out/
 /desktop/src/generated/
+/docs/
 eslint-suppressions.json
 structure-suppressions.json
 

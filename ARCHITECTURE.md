@@ -1,6 +1,6 @@
 # Architecture
 
-Where to start reading Sidecar. The README says how to install and use it, and this file says how it is built. Every path here is relative to the repo root.
+Where to start reading Sidecar. The guides in `docs/` say how to install and use it, and this file says how it is built. Every path here is relative to the repo root.
 
 ## The processes
 
