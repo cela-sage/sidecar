@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, MenuItem, MenuLabel, MenuList } from "@cela/design";
+import { Button, ErrorLine, MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
 
 const { offers, refused, working, workingWord } = defineProps<{
@@ -56,7 +56,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
         </template>
       </Popover>
     </template>
-    <span v-if="refused[offer.id]" class="refused" role="status">{{ refused[offer.id] }}</span>
+    <ErrorLine v-if="refused[offer.id]" class="refused" :text="refused[offer.id] ?? ''" />
   </ConversationSheetRow>
   <div v-if="offers.length > shown.length" class="cut" role="status">
     The first {{ SHOWN_MAX }} of {{ offers.length }}, so search for the rest
@@ -69,7 +69,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .refused {
-  @apply px-2 pb-2 ink-text-caption text-pretty text-danger;
+  @apply px-2 pb-2;
 }
 
 .cut {

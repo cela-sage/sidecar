@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import {
   Button,
+  ErrorLine,
   Icon,
   IconButton,
   MenuBack,
@@ -34,6 +35,7 @@ const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover
 const isOpen = ref(false);
 const view = ref<View>("root");
 const stopping = ref<string>();
+const stopFailed = ref<Partial<Record<string, string>>>({});
 
 const target = computed(() => ({ key: session.key, title: session.name ?? "" }));
 const actions = useConversationActions(
@@ -75,11 +77,13 @@ const openRun = async ({ id }: RunningRow): Promise<void> => {
   await dock.openAgentShell(session.key, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
 };
 
+// The menu stays open while a row stops, so a refusal stays under that row until Stop is pressed again.
 const stop = async ({ id }: RunningRow): Promise<void> => {
+  stopFailed.value = { ...stopFailed.value, [id]: undefined };
   stopping.value = id;
   const deny = await turn.stop(id);
   stopping.value = undefined;
-  if (deny) chrome.toast(deny, "destructive");
+  if (deny) stopFailed.value = { ...stopFailed.value, [id]: withNextStep(deny, "Press Stop again in a moment.") };
 };
 
 watchEffect(() => {
@@ -155,6 +159,7 @@ watchEffect(() => {
           <Tooltip :label="row.canStop ? `Stops this ${row.kind}` : 'Stop its workflow from /workflows'">
             <Button :disabled="!row.canStop || stopping === row.id" size="sm" @click="stop(row)">Stop</Button>
           </Tooltip>
+          <ErrorLine v-if="stopFailed[row.id]" class="stop-failed" :text="stopFailed[row.id] ?? ''" />
         </div>
       </template>
       <template v-for="group in groups" :key="group[0]?.id">
@@ -207,7 +212,11 @@ button.fact:hover .value {
 }
 
 .run {
-  @apply flex min-h-10 items-center gap-2.5 rounded-sm px-2 py-1;
+  @apply flex min-h-10 flex-wrap items-center gap-x-2.5 rounded-sm px-2 py-1;
+}
+
+.stop-failed {
+  @apply basis-full;
 }
 
 .words {
