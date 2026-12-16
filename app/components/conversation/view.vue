@@ -3,7 +3,7 @@ import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@ce
 import { useElementVisibility, useNow, useResizeObserver, useScroll, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationTurn } from "~/utils/conversation-turn";
-import { MASCOT_STATE } from "~/components/claude/mascot.vue";
+import { MASCOT_STATE } from "~/utils/doing";
 
 const SHELL_PANE_INSET = 30;
 const NOT_SWITCHED_MS = 6000;
