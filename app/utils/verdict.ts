@@ -2,19 +2,20 @@ import type { SearchSegment } from "~~/shared/types/search";
 
 export type VerdictWord = "yes" | "no";
 
-export interface VerdictLine {
-  verdict?: VerdictWord;
-  segments: SearchSegment[];
-}
+export type VerdictPart = SearchSegment | { verdict: VerdictWord };
 
-// A reply that answers yes or no opens on its reaction's emoji, which Ink draws as a state mark instead.
-const PATTERN = /^(?:\p{Extended_Pictographic}️?\s)+(?=(yes|no),)/u;
+const MARKS: Record<string, VerdictWord> = { "✅": "yes", "❌": "no" };
 
-const lineOf = (segments: SearchSegment[]): VerdictLine => {
-  const [first, ...rest] = segments;
-  const [stood, said] = (first && PATTERN.exec(first.text)) || [];
-  if (!first || !stood || (said !== "yes" && said !== "no")) return { segments };
-  return { verdict: said, segments: [{ ...first, text: first.text.slice(stood.length) }, ...rest] };
-};
+// The reactions that answer yes or no stand in a post's words as colour emoji, which Ink draws as its state marks.
+const SPLIT = /(✅|❌)️?/u;
 
-export const Verdict = { lineOf };
+const partsOf = (segments: SearchSegment[]): VerdictPart[] =>
+  segments.flatMap((one) =>
+    one.text.split(SPLIT).flatMap((text): VerdictPart[] => {
+      const verdict = MARKS[text];
+      if (verdict) return [{ verdict }];
+      return text ? [{ ...one, text }] : [];
+    }),
+  );
+
+export const Verdict = { partsOf };

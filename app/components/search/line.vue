@@ -5,22 +5,24 @@ import { Verdict } from "~/utils/verdict";
 
 const { segments } = defineProps<{ segments: SearchSegment[] }>();
 
-const line = computed(() => Verdict.lineOf(segments));
+const parts = computed(() => Verdict.partsOf(segments));
 </script>
 
 <template>
-  <StateMark
-    v-if="line.verdict"
-    class="verdict"
-    :label="line.verdict === 'yes' ? 'Yes' : 'No'"
-    :state="line.verdict === 'yes' ? 'done' : 'error'"
-  />
-  <span v-for="(one, at) in line.segments" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
+  <template v-for="(one, at) in parts" :key="at">
+    <StateMark
+      v-if="'verdict' in one"
+      class="verdict"
+      :label="one.verdict === 'yes' ? 'Yes' : 'No'"
+      :state="one.verdict === 'yes' ? 'done' : 'error'"
+    />
+    <span v-else :data-hit="!!one.hit">{{ one.text }}</span>
+  </template>
 </template>
 
 <style scoped>
 .verdict {
-  @apply mr-1 inline-flex align-middle;
+  @apply mx-0.5 inline-flex align-middle;
 }
 
 [data-hit="true"] {
