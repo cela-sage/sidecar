@@ -152,7 +152,7 @@ useShortcuts(
           v-if="history.turns.value.length"
           :label="isChangesOnly ? 'Show every turn' : 'Hide turns that changed nothing'"
         >
-          <Chip :pressed="isChangesOnly" label="changes only" @click="toggleChanges" />
+          <Chip :pressed="isChangesOnly" label="Changes only" @click="toggleChanges" />
         </Tooltip>
       </header>
 

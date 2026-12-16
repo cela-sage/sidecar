@@ -138,7 +138,7 @@ const rejectFile = (): void => {
           "
           @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
-          jobs
+          Jobs
         </Chip>
       </header>
 
