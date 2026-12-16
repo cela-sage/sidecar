@@ -84,6 +84,7 @@ export interface ArtifactTask extends TicketFields {
   kind?: "permanent" | "domain";
   domain?: string;
   emoji?: string;
+  icon?: string;
   id?: string;
   was?: string[];
 }

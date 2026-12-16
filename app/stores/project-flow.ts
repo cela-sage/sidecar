@@ -19,7 +19,6 @@ export const $projectFlow = defineStore(() => {
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
   const renamingDomain = ref<string>();
-  const pickingEmojiFor = ref<string>();
   const isCheckout = ref(false);
 
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
@@ -59,7 +58,6 @@ export const $projectFlow = defineStore(() => {
     openNew,
     openOnboard,
     openRules,
-    pickingEmojiFor,
     place,
     renamingDomain,
     saveProject,
