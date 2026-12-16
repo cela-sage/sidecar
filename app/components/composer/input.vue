@@ -33,8 +33,11 @@ const {
   candidates = [],
   commands = [],
   fillOnTab = false,
+  hasCommands = true,
+  hasShell = true,
   isTall = false,
   label,
+  menuTo,
   opens = "up",
   pieces = [],
   placeholder,
@@ -45,8 +48,13 @@ const {
   candidates?: OrgConversation[];
   commands?: SessionCommand[];
   fillOnTab?: boolean;
+  /** A composer whose words are only handed on offers no slash command and reads a leading ! as a ticket. */
+  hasCommands?: boolean;
+  hasShell?: boolean;
   isTall?: boolean;
   label: string;
+  /** Where the open list stands, flat in that element, in place of floating over the input. */
+  menuTo?: HTMLElement;
   opens?: "up" | "down";
   pieces?: ComposerPieceItem[];
   placeholder: string;
@@ -109,7 +117,7 @@ const {
   rows: commandRows,
 } = useSlashMenu({
   text: () => text.value,
-  commands: () => SlashCommand.menu(commands),
+  commands: () => (hasCommands ? SlashCommand.menu(commands) : []),
   complete,
 });
 
@@ -130,6 +138,7 @@ const {
   attached: () => attached,
   roster: () => roster,
   isBlocked: () => !!commandRows.value.length,
+  hasShell,
 });
 
 const agentWords = computed(
@@ -204,36 +213,41 @@ defineExpose({ edit, focus, focusEnd, isPicking });
 
 <template>
   <div class="composer-input" @dragover="onDragOver" @drop="take($event, $event.dataTransfer?.files)">
-    <ComposerCommands
-      v-if="commandRows.length"
-      class="menu"
-      :cursor="commandCursor"
-      :data-opens="opens"
-      :rows="commandRows"
-      @pick="complete"
-      @point="commandCursor = $event"
-    />
-    <ComposerRoster
-      v-else-if="picking && isRoster"
-      class="menu"
-      :cursor="cursor"
-      :data-opens="opens"
-      :none="menu.none"
-      :rows="picks"
-      @pick="choose"
-      @point="cursor = $event"
-    />
-    <ComposerMentions
-      v-else-if="picking"
-      class="menu"
-      :cursor="cursor"
-      :data-opens="opens"
-      :label="menu.label"
-      :none="menu.none"
-      :rows="rows"
-      @pick="choose"
-      @point="cursor = $event"
-    />
+    <Teleport defer :disabled="!menuTo" :to="menuTo ?? 'body'">
+      <ComposerCommands
+        v-if="commandRows.length"
+        :class="{ menu: !menuTo }"
+        :cursor="commandCursor"
+        :data-opens="opens"
+        :flat="!!menuTo"
+        :rows="commandRows"
+        @pick="complete"
+        @point="commandCursor = $event"
+      />
+      <ComposerRoster
+        v-else-if="picking && isRoster"
+        :class="{ menu: !menuTo }"
+        :cursor="cursor"
+        :data-opens="opens"
+        :flat="!!menuTo"
+        :none="menu.none"
+        :rows="picks"
+        @pick="choose"
+        @point="cursor = $event"
+      />
+      <ComposerMentions
+        v-else-if="picking"
+        :class="{ menu: !menuTo }"
+        :cursor="cursor"
+        :data-opens="opens"
+        :flat="!!menuTo"
+        :label="menu.label"
+        :none="menu.none"
+        :rows="rows"
+        @pick="choose"
+        @point="cursor = $event"
+      />
+    </Teleport>
     <TransitionGroup v-if="pieces.length" class="pieces" name="piece" tag="div">
       <ComposerPiece
         v-for="one in pieces"

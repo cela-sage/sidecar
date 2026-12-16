@@ -14,13 +14,11 @@ const NOTE: Partial<Record<BlockedState, string>> = {
 const blocked = $blocked();
 const sc = useSidecar();
 const tree = useOrgTree();
-const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 const whenOf = ({ at }: BlockedRow): string => {
   const now = Date.now();
   if (now - at < RECENT_MS) return "now";
-  return new Date(at).toDateString() === new Date(now).toDateString() ? time.format(at) : day.format(at);
+  return When.isToday(at, now) ? When.clock(at) : When.day(at);
 };
 
 const whereOf = ({ key }: BlockedRow): string => {

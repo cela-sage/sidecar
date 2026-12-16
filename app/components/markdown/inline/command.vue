@@ -3,19 +3,14 @@ import { Icon, Tooltip } from "@cela/design";
 
 const { text } = defineProps<{ text: string }>();
 
-const copied = ref(false);
-
-const copy = async (): Promise<void> => {
-  await navigator.clipboard.writeText(text);
-  copied.value = true;
-};
+const copy = useCopy();
 </script>
 
 <template>
-  <Tooltip :label="copied ? 'Copied' : 'Copy'">
-    <button class="command focusable" type="button" @click="copy" @mouseleave="copied = false">
+  <Tooltip label="Copy">
+    <button class="command focusable" type="button" @click="copy(text)">
       <slot />
-      <Icon class="mark" :name="copied ? 'check' : 'copy'" :size="12" />
+      <Icon class="mark" name="copy" :size="12" />
     </button>
   </Tooltip>
 </template>
