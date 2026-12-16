@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Button, Tooltip } from "@cela/design";
 import type { DoorReceipt } from "~/types/door";
 
 const { receipt } = defineProps<{ receipt: DoorReceipt }>();
@@ -32,7 +32,7 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
       }}</span>
     </span>
     <Tooltip v-if="canUndo" label="Put it back in the backlog">
-      <button class="link plain-button focusable" type="button" @click="door.undo(receipt)">Undo</button>
+      <Button size="sm" variant="ghost" @click="door.undo(receipt)">Undo</Button>
     </Tooltip>
   </div>
 </template>
@@ -60,9 +60,5 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 
 .note {
   @apply truncate text-ink-secondary normal-case;
-}
-
-.link {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption-strong text-ink-secondary underline underline-offset-3;
 }
 </style>

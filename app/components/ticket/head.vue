@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, ErrorLine, IconButton, Tag, Tooltip } from "@cela/design";
+import { AgentAvatar, Badge, Chip, ErrorLine, IconButton, Tag, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
@@ -100,9 +100,7 @@ const move = async (testing: Tester[]): Promise<void> => {
     <div class="named">
       <div class="heading">
         <Tooltip v-if="meta.task.id" label="Copy the id">
-          <button class="id plain-button focusable" type="button" @click="copy(meta.task.id, `Copied ${meta.task.id}`)">
-            {{ meta.task.id }}
-          </button>
+          <Chip mono :value="meta.task.id" @click="copy(meta.task.id, `Copied ${meta.task.id}`)" />
         </Tooltip>
         <h2 class="title">{{ meta.title }}</h2>
       </div>
@@ -143,10 +141,6 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 .heading {
   @apply flex items-baseline gap-2;
-}
-
-.id {
-  @apply inline-flex h-6 flex-none items-center rounded-full border-0 bg-surface-raised px-2 ink-label text-ink-secondary hover:text-ink;
 }
 
 .title {

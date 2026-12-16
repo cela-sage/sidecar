@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
+import { Chip, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/types/door";
 import type { Typed } from "~/utils/mentions";
@@ -57,17 +57,14 @@ defineExpose({ focus: (): void => field.value?.focus() });
       </span>
     </Tooltip>
     <Tooltip v-else-if="context" :label="`${context.title}, from the screen you are on`">
-      <button
-        class="context plain-button focusable"
+      <Chip
+        class="suggested"
         data-region="door-context"
-        data-suggested="true"
-        type="button"
+        icon="plus"
+        label="about"
+        :value="aboutOf(context)"
         @click="keepsContext = true"
-      >
-        <Icon name="plus" :size="12" />
-        <span class="about">about</span>
-        <span class="context-name">{{ aboutOf(context) }}</span>
-      </button>
+      />
     </Tooltip>
     <div class="ink-composer compose">
       <ComposerPlus @files="attachAll" />
@@ -111,8 +108,8 @@ defineExpose({ focus: (): void => field.value?.focus() });
   @apply inline-flex h-6 max-w-full items-center gap-1.5 self-start rounded-full border-0 bg-surface-raised pr-1 pl-2.5 ink-text-caption;
 }
 
-.context[data-suggested="true"] {
-  @apply bg-transparent pr-2.5 pl-2 text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
+.suggested {
+  @apply self-start;
 }
 
 .about {

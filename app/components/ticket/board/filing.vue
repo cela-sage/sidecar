@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
+import { Button, Chip, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import type { TeamGroup } from "~/utils/tasks";
 
 const { groups } = defineProps<{ groups: TeamGroup[] }>();
@@ -52,9 +52,7 @@ defineExpose({ open: (): void => popover.value?.open() });
         />
         <div class="new-row">
           <Tooltip label="A bug skips refinement and goes to its team's Todo">
-            <button class="bug plain-button focusable" :aria-pressed="isBug" type="button" @click="isBug = !isBug">
-              <Icon name="bug" />Bug
-            </button>
+            <Chip icon="bug" :pressed="isBug" value="Bug" @click="isBug = !isBug" />
           </Tooltip>
           <Popover placement="bottom" width="w-56">
             <template #trigger>
@@ -105,18 +103,6 @@ defineExpose({ open: (): void => popover.value?.open() });
 
 .new-row {
   @apply mt-0.5 flex items-center gap-2;
-}
-
-.bug {
-  @apply inline-flex h-7 flex-none items-center gap-1.5 rounded-full border-0 bg-surface pr-2.5 pl-2 ink-text-small text-ink-secondary hover:text-ink;
-}
-
-.bug[aria-pressed="true"] {
-  @apply bg-line-strong text-ink;
-}
-
-.bug[aria-pressed="true"] :deep(.ink-icon) {
-  @apply text-danger;
 }
 
 .grow {
