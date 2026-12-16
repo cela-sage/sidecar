@@ -7,9 +7,7 @@ const turn = $turn();
 
 const view = computed(() => TurnBoard.of(turn.board, { isRunning, isWhole: turn.isWhole }));
 const head = computed(() => (isRunning ? (view.value.head ?? phase) : view.value.rest));
-const meta = computed(() =>
-  isRunning && startedAt ? TurnFigures.liveLine(turn.now - startedAt, turn.live) : undefined,
-);
+const meta = computed(() => (isRunning && startedAt ? When.elapsed(turn.now - startedAt) : undefined));
 const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : undefined));
 </script>
 
