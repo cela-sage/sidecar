@@ -78,7 +78,11 @@ const kept: Manifest = existsSync(manifestPath)
   ? Manifest.parse(JSON.parse(readFileSync(manifestPath, "utf8")))
   : { url, height, entries: [] };
 
-const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: ShotState }): Promise<Entry[]> => {
+const viewport = { width: Math.max(...widths), height };
+let shooter: Shooter = await launchShooter(viewport);
+
+// A miss can leave Chrome stuck, which would miss every shot after it, so the shot after a miss starts on a fresh Chrome.
+const shoot = async ({ area, state }: { area: Area; state: ShotState }): Promise<Entry[]> => {
   mkdirSync(join(out, area), { recursive: true });
   const taken: Entry[] = [];
   for (const theme of themes) {
@@ -115,6 +119,8 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
       if (taking instanceof Error) {
         console.error(`${file} missed after ${seconds} s: ${taking.message}`);
         taken.push({ ...entry, missed: taking.message });
+        shooter.stop();
+        shooter = await launchShooter(viewport);
         continue;
       }
       const { png, refused, masks } = taking;
@@ -175,19 +181,24 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
   return lines.join("\n");
 };
 
-const shooter = await launchShooter({ width: Math.max(...widths), height });
+const write = (fresh: Entry[]): void => {
+  const byFile = new Map(kept.entries.filter(keeps).map((entry) => [entry.file, entry]));
+  for (const entry of fresh) byFile.set(entry.file, entry);
+  const manifest: Manifest = { url, height, entries: [...byFile.values()] };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+  writeFileSync(join(out, "index.md"), indexOf(manifest));
+};
+
+// The index is written after each state, so a run stopped midway keeps the rows and masks of what it took.
 const fresh: Entry[] = [];
 try {
-  for (const one of picked) fresh.push(...(await shoot(shooter, one)));
+  for (const one of picked) {
+    fresh.push(...(await shoot(one)));
+    write(fresh);
+  }
 } finally {
   shooter.stop();
 }
-
-const byFile = new Map(kept.entries.filter(keeps).map((entry) => [entry.file, entry]));
-for (const entry of fresh) byFile.set(entry.file, entry);
-const manifest: Manifest = { url, height, entries: [...byFile.values()] };
-writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
-writeFileSync(join(out, "index.md"), indexOf(manifest));
 const missed = fresh.filter((entry) => entry.missed).length;
 const saved = fresh.filter((entry) => !entry.missed && !entry.absent).length;
 console.log(`${saved} shots saved and ${missed} missed on the ${seed} seed, listed in ${join(out, "index.md")}`);
