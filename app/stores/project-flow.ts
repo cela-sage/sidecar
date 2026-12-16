@@ -15,6 +15,7 @@ const NARROW_PX = 1100;
 
 export const $projectFlow = defineStore(() => {
   const task = $task();
+  const chrome = useChrome();
   const { width } = useWindowSize();
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
@@ -48,7 +49,16 @@ export const $projectFlow = defineStore(() => {
     await task.reloadProjects();
   };
 
+  const addFolders = async (project: Project): Promise<void> => {
+    const picked = await ShellPicks.folders();
+    if (!picked.length) return;
+    await saveProject({ ...project, folders: [...project.folders, ...picked] }).catch((error: unknown) =>
+      chrome.toast(failReason(error) ?? "The folder was not added", "destructive"),
+    );
+  };
+
   return {
+    addFolders,
     close,
     isNarrow,
     isOpen,
