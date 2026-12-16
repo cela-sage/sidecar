@@ -206,7 +206,14 @@ useShortcuts(
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="git.workCount" icon="gitBranch" label="Git" region="review-git">
+  <FaceSplit
+    data-region="review"
+    :count="git.workCount"
+    icon="gitBranch"
+    label="Git"
+    :picked="!!file"
+    region="review-git"
+  >
     <template #list>
       <header class="bar">
         <ReviewTabs />
@@ -285,6 +292,7 @@ useShortcuts(
               <span data-mark="remove">−{{ churn.removed }}</span>
             </span>
             <span v-if="kindWord" class="kind-word mono-meta">{{ kindWord }}</span>
+            <FaceListButton />
           </div>
           <div class="line" data-split>
             <span class="group">
