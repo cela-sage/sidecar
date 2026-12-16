@@ -99,8 +99,8 @@ const domainsOf = (tickets: TaskMeta[]): string[] =>
 const waitsOnYou = ({ task }: TaskMeta): boolean => task.state === "blocked" || task.review === "you";
 
 const todoRefusal = ({ task }: TaskMeta): string | undefined => {
-  if (!Workstreams.isReady(task)) return "Only a refined ticket or a bug moves to todo";
-  return task.team ? undefined : "A ticket needs a team before it moves to todo";
+  if (!Workstreams.isReady(task)) return "Only a refined ticket or a bug moves to todo.";
+  return task.team ? undefined : "A ticket needs a team before it moves to todo.";
 };
 
 const dropOf = (meta: TaskMeta, to: BoardColumnKey): BoardDrop | undefined => {

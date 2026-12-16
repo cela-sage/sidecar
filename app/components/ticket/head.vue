@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Badge, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
@@ -38,16 +38,22 @@ const lead = computed(() => {
   return seat ? faceOf({ name: seat.agent?.name ?? nameOf(seat), role: "AL" }) : undefined;
 });
 
-const pick = (key: string): void => {
+// A label or a move picked in the head fails under the head, until the next pick starts.
+const failure = ref<string>();
+
+const pick = async (key: string): Promise<void> => {
   if (key === "todo") return todo.value?.open();
   const label = TicketBoard.LABELS.find((one) => one === key);
-  if (label) void ticket.set(meta.slug, { label });
+  if (!label) return;
+  failure.value = undefined;
+  failure.value = await ticket.set(meta.slug, { label });
 };
 
 const move = async (testing: Tester[]): Promise<void> => {
   todo.value?.close();
-  await ticket.move({ slug: meta.slug, state: "todo", testing });
-  ticket.toBoard();
+  failure.value = undefined;
+  failure.value = await ticket.move({ slug: meta.slug, state: "todo", testing });
+  if (!failure.value) ticket.toBoard();
 };
 </script>
 
@@ -100,6 +106,7 @@ const move = async (testing: Tester[]): Promise<void> => {
         <span v-if="lead" class="lead">{{ lead.name }}</span>
         <span>{{ where }}</span>
       </p>
+      <ErrorLine v-if="failure" :text="failure" />
     </div>
   </header>
 </template>

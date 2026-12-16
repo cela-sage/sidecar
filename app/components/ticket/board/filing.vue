@@ -5,12 +5,14 @@ import type { TeamGroup } from "~/utils/tasks";
 const { groups } = defineProps<{ groups: TeamGroup[] }>();
 
 const ticket = $ticket();
+const chrome = useChrome();
 const nav = $nav();
 const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
 const title = ref("");
 const isBug = ref(false);
 const filingTeam = ref("");
 
+// New ticket has closed by the time a filing fails, so each failure is a toast that says where to try again.
 const file = async (close: () => void): Promise<void> => {
   const named = title.value.trim();
   if (!named || !ticket.project) return;
@@ -20,9 +22,11 @@ const file = async (close: () => void): Promise<void> => {
   isBug.value = false;
   filingTeam.value = "";
   close();
-  const slug = await ticket.file({ title: named, bug });
+  const { slug, failure } = await ticket.file({ title: named, bug });
+  if (failure) chrome.toast(withNextStep(failure, "File it again from New ticket."), "destructive");
   if (!slug) return;
-  if (team) await ticket.set(slug, { team });
+  const unset = team ? await ticket.set(slug, { team }) : undefined;
+  if (unset) chrome.toast(withNextStep(unset, "Pick its team in the ticket's settings."), "destructive");
   if (!ticket.slug) nav.go({ kind: "ticket", slug });
 };
 

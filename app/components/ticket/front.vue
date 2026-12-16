@@ -10,6 +10,7 @@ interface EditorHandle {
 
 const sc = useSidecar();
 const ticket = $ticket();
+const boardAssistant = $boardAssistant();
 const task = $task();
 const editor = useTemplateRef<EditorHandle>("editor");
 const isEditing = ref(false);
@@ -60,11 +61,17 @@ const signs = computed(() => {
     : undefined;
 });
 
+// Sign off fails on its own card, which stays on the ticket until the next press.
+const signFailure = ref<string>();
+
 const signOff = async (): Promise<void> => {
   const held = meta.value;
   if (!held) return;
-  if (held.task.state === "finished") await ticket.move({ slug: held.slug, state: "archived" });
-  else await ticket.judge({ slug: held.slug, verdict: "pass" });
+  signFailure.value = undefined;
+  signFailure.value =
+    held.task.state === "finished"
+      ? await ticket.move({ slug: held.slug, state: "archived" })
+      : await ticket.judge({ slug: held.slug, verdict: "pass" });
 };
 
 const lead = computed(() => {
@@ -99,18 +106,20 @@ void task.loadProjects();
     <template v-if="meta">
       <TicketList v-if="isFull" :meta="meta" />
       <div class="main">
-        <TicketHead :is-full="isFull" :is-refining="ticket.isLive" :meta="meta" @full="isFull = !isFull" />
+        <TicketHead :is-full="isFull" :is-refining="boardAssistant.isLive" :meta="meta" @full="isFull = !isFull" />
         <div class="body">
-          <StatusLine v-if="ticket.isLive && lead" :agent="lead" time="now">
+          <StatusLine v-if="boardAssistant.isLive && lead" :agent="lead" time="now">
             {{ lead.name }} is refining it
           </StatusLine>
           <AskCard
             v-if="signs"
             :action="signs.action"
             dismiss="Send back"
+            :error="signFailure"
             kbd="↵"
             kicker="Needs you"
             :reason="meta.description"
+            :state="signFailure ? 'failed' : 'asked'"
             :title="signs.title"
             @action="signOff"
             @dismiss="isFull = true"

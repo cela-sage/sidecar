@@ -6,13 +6,16 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 const ticket = $ticket();
 const draft = ref("");
 const isSending = ref(false);
+const failure = ref<string>();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
 const send = async (): Promise<void> => {
   const text = draft.value.trim();
   if (!text || isSending.value) return;
   isSending.value = true;
-  if (await ticket.comment(text)) draft.value = "";
+  failure.value = undefined;
+  failure.value = await ticket.comment(text);
+  if (!failure.value) draft.value = "";
   isSending.value = false;
 };
 
@@ -37,6 +40,7 @@ watch(
     <TicketComposer
       v-model="draft"
       class="composer"
+      :error="failure"
       :is-busy="isSending"
       label="Comment on this ticket"
       :meta="meta"

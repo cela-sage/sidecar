@@ -1,9 +1,14 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 
-const { meta, label, isBusy = false } = defineProps<{ meta: TaskMeta; label: string; isBusy?: boolean }>();
+const {
+  error,
+  meta,
+  label,
+  isBusy = false,
+} = defineProps<{ error?: string; meta: TaskMeta; label: string; isBusy?: boolean }>();
 const emit = defineEmits<{ send: [] }>();
 const draft = defineModel<string>({ required: true });
 
@@ -45,6 +50,7 @@ const tickets = computed(() => {
         </Tooltip>
       </div>
     </div>
+    <ErrorLine v-if="error" :text="error" />
   </form>
 </template>
 
