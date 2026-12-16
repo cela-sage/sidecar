@@ -1,4 +1,5 @@
-import type { Project } from "../../shared/types/task.ts";
+import type { AgentFace } from "../../shared/types/session.ts";
+import type { Project, Role } from "../../shared/types/task.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
 import type { Mark, OrgConversation } from "./org.ts";
 import { ShellBlock } from "./shell-block.ts";
@@ -30,6 +31,9 @@ export interface MentionRow {
   group: string;
   text: string;
   mark?: Mark;
+  agent?: AgentFace;
+  role?: Role;
+  detail?: string;
 }
 
 export interface MentionSources {
@@ -85,10 +89,11 @@ interface Rowing {
 
 const rowOf = ({ row, text, group }: Rowing): MentionRow => ({
   id: row.key,
-  name: row.title,
+  name: row.agent?.name ?? row.title,
   group,
   text,
   mark: row.mark,
+  ...(row.agent ? { agent: row.agent, role: row.role, detail: row.title } : {}),
 });
 
 const ticketRowOf = ({ slug, title, task }: TaskMeta): MentionRow => ({

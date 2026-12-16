@@ -1,0 +1,84 @@
+import type { ConversationTarget } from "~/stores/conversation-menu";
+
+export type ConversationActionId =
+  "clear" | "copy" | "mention" | "offline" | "open" | "remove" | "rename" | "respawn" | "resume" | "reveal";
+
+export interface ConversationAction {
+  id: ConversationActionId;
+  label: string;
+  danger?: boolean;
+  disabled?: boolean;
+  run: () => unknown;
+}
+
+interface Actions {
+  groups: ComputedRef<ConversationAction[][]>;
+  nameOf: (one: ConversationTarget) => string;
+  rename: (title: string) => void;
+}
+
+export const useConversationActions = (target: () => ConversationTarget | undefined, renaming: () => void): Actions => {
+  const sc = useSidecar();
+  const copy = useCopy();
+  const desk = $desk();
+  const prompt = $prompt();
+  const presence = $presence();
+  const conversationMenu = $conversationMenu();
+
+  const nameOf = (one: ConversationTarget): string => one.title || one.key;
+  const calledOf = (one: ConversationTarget): string =>
+    sc.sessions.value.find((session) => session.key === one.key)?.agent?.name ?? nameOf(one);
+
+  const open = (one: ConversationTarget): void => {
+    if (one.open) return one.open();
+    sc.sessionKey.value = one.key;
+    void navigateTo(`/c/${one.key}`, { replace: true });
+  };
+
+  const groups = computed((): ConversationAction[][] => {
+    const one = target();
+    if (!one) return [];
+    const isAway = isOffline(sc.sessions.value, one.key);
+    const isClearing = desk.clearing.includes(one.key);
+    const named = { key: one.key, name: calledOf(one) };
+    const live: ConversationAction[] = [
+      {
+        id: "clear",
+        label: isClearing ? "Clearing context" : "Clear context",
+        disabled: isClearing,
+        run: () => desk.clearConversation(named),
+      },
+      { id: "respawn", label: "Respawn", disabled: isClearing, run: () => desk.respawnConversation(named) },
+      { id: "offline", label: "Take offline", run: () => presence.takeOffline(one.key) },
+    ];
+    return [
+      [
+        { id: "open", label: "Open", run: () => open(one) },
+        {
+          id: "mention",
+          label: "Mention in the prompt",
+          run: () => prompt.mention({ key: one.key, title: nameOf(one) }),
+        },
+        { id: "reveal", label: "Reveal in the tree", run: () => conversationMenu.reveal(one.key) },
+        { id: "copy", label: "Copy id", run: () => copy(one.key, `Copied ${one.key}`) },
+      ],
+      [
+        { id: "rename", label: "Rename", run: renaming },
+        ...(isAway ? [{ id: "resume" as const, label: "Resume", run: () => presence.resume(one.key) }] : live),
+        {
+          id: "remove",
+          label: "Remove",
+          danger: true,
+          run: () => desk.removeConversation({ key: one.key, name: nameOf(one) }),
+        },
+      ],
+    ];
+  });
+
+  const rename = (title: string): void => {
+    const one = target();
+    if (one && title !== one.title) void desk.renameConversation({ key: one.key, title, name: nameOf(one) });
+  };
+
+  return { groups, nameOf, rename };
+};
