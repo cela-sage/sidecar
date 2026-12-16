@@ -312,6 +312,7 @@ const agentsOf = (named: Map<string, Named>, authored: Map<string, Authored>): G
   return { total: ranked.length, rows };
 };
 
+// A channel is a name, so only a word hit lists one, and meaning finds threads and what an agent knows.
 const merge = (input: MergeInput): Groups => {
   const fused = fuse(input);
   const rows = readRows(fused.map((one) => one.row));
@@ -330,6 +331,7 @@ const merge = (input: MergeInput): Groups => {
     if (row.kind === "agent") {
       named.set(row.by, { score, row, ...(marks ? { marks } : {}) });
     } else if (row.kind === "channel") {
+      if (!marks) continue;
       groups.channels.total += 1;
       if (groups.channels.rows.length < PER_KIND) groups.channels.rows.push(SHAPE.channel(row));
     } else {

@@ -8,6 +8,7 @@ export const Path = {
   history: `/c/${Seed.conversation}?face=history`,
   editsReview: `/c/${Seed.edits}?face=review`,
   editsHistory: `/c/${Seed.edits}?face=history`,
+  editsFiles: `/c/${Seed.edits}?face=files`,
 } as const;
 
 export const At = {
