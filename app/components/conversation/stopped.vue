@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip, type IconName } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip, type IconName } from "@cela/design";
 import type { StoppedCause } from "~~/shared/types/stopped";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 
@@ -36,8 +36,11 @@ const answer = computed(() => {
   const given = stopped.answered[conversation];
   return given?.at === turn.at ? given.result : undefined;
 });
+const failure = computed(() =>
+  isLast && answer.value?.why === "failed" ? (stopped.failures[conversation] ?? Faults.NOT_SENT.failed) : undefined,
+);
 const note = computed(() => {
-  if (!isLast) return undefined;
+  if (!isLast || failure.value) return undefined;
   if (answer.value && !answer.value.isSent && answer.value.why)
     return answer.value.why === "moved" ? MOVED_ON : Faults.NOT_SENT[answer.value.why];
   return HELP[cause.value];
@@ -65,7 +68,8 @@ const press = (): void => {
         </Button>
       </Tooltip>
     </div>
-    <p v-if="note" class="note">{{ note }}</p>
+    <ErrorLine v-if="failure" class="note" :text="failure" />
+    <p v-else-if="note" class="note">{{ note }}</p>
   </div>
 </template>
 
