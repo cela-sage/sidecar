@@ -23,7 +23,7 @@ import { PathBreaks } from "./path-breaks.ts";
 import { SourceBlock } from "./source-block.ts";
 import { Toggle } from "./toggle.ts";
 
-export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
+export const BlockTone = ["error", "success"] as const;
 export type BlockTone = (typeof BlockTone)[number];
 
 const TONED = /^\[([^\]\n]+)\]\{\.tone-(error|warning|success|info|accent)\}/;
