@@ -59,7 +59,9 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
           label: "Mention in the prompt",
           run: () => prompt.mention({ key: one.key, title: nameOf(one) }),
         },
-        { id: "reveal", label: "Reveal in the tree", run: () => conversationMenu.reveal(one.key) },
+        ...(one.isInTree
+          ? []
+          : [{ id: "reveal" as const, label: "Reveal in the tree", run: () => conversationMenu.reveal(one.key) }]),
         { id: "copy", label: "Copy id", run: () => copy(one.key, `Copied ${one.key}`) },
       ],
       [
