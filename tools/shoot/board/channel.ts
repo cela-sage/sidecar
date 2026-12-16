@@ -70,6 +70,14 @@ export const channel: ShotState[] = [
     ],
   }),
   inChannel({
+    id: "channel-plus-menu",
+    state: "The channel composer's add control pressed",
+    steps: [
+      { do: "click", at: `${At.channel} .ink-composer button[aria-label="Attach a file"]` },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  inChannel({
     id: "channel-mention",
     state: "The composer's mention list after @",
     steps: [
