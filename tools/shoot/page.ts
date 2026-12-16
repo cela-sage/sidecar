@@ -140,7 +140,10 @@ const quiet = async (send: Send, { quietMs, maxMs }: { quietMs: number; maxMs: n
   const until = Date.now() + maxMs;
   while (Date.now() < until) {
     const { result } = Quiet.parse(
-      await send("Runtime.evaluate", { expression: "performance.now() - window.__shootChangedAt", returnByValue: true }),
+      await send("Runtime.evaluate", {
+        expression: "performance.now() - window.__shootChangedAt",
+        returnByValue: true,
+      }),
     );
     if (result.value >= quietMs) return;
     await sleep(QUIET_EVERY_MS);
