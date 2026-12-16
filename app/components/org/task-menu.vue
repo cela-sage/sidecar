@@ -1,12 +1,12 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
 const task = $task();
 const flow = $projectFlow();
 const tree = useOrgTree();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const target = ref<TaskMeta>();
 
 const teamProject = computed(() => {
@@ -25,7 +25,7 @@ const offlineTip = computed(() => {
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
   target.value = meta;
-  menu.value?.openAt(event.clientX, event.clientY);
+  openAt(event.clientX, event.clientY);
 };
 
 const act = (close: () => void, run: (meta: TaskMeta) => unknown): void => {
@@ -38,58 +38,55 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <ContextMenu ref="menu" data-region="org-task-menu" label="Workstream" width="w-48">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-48">
     <template #default="{ close }">
-      <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
-        <MenuRow @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
-          >Rules</MenuRow
-        >
-      </Tooltip>
-      <MenuRow @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuRow>
-      <MenuRow @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuRow>
-      <template v-if="one">
-        <span class="rule" aria-hidden="true" />
-        <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
-          <MenuRow @click="act(close, (meta) => desk.restore(meta))">Restore</MenuRow>
-        </Tooltip>
-        <template v-else>
-          <Tooltip v-if="online.length" :label="offlineTip">
-            <MenuRow danger @click="act(close, (meta) => desk.takeOffline(meta))"
-              >Take its {{ plural(online.length, "agent") }} offline</MenuRow
-            >
-          </Tooltip>
-          <Tooltip
-            v-if="!isPermanent"
-            :label="
-              online.length
-                ? 'Take its agents offline first'
-                : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
-            "
+      <MenuList data-region="org-task-menu" label="Workstream">
+        <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
+          <MenuItem
+            @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
+            >Rules</MenuItem
           >
-            <span class="archive" :data-off="!!online.length">
-              <MenuRow :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))">"archive"</MenuRow>
-            </span>
+        </Tooltip>
+        <MenuItem @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuItem>
+        <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
+        <template v-if="one">
+          <MenuSeparator />
+          <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
+            <MenuItem @click="act(close, (meta) => desk.restore(meta))">Restore</MenuItem>
           </Tooltip>
+          <template v-else>
+            <Tooltip v-if="online.length" :label="offlineTip">
+              <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
+                >Take its {{ plural(online.length, "agent") }} offline</MenuItem
+              >
+            </Tooltip>
+            <Tooltip
+              v-if="!isPermanent"
+              :label="
+                online.length
+                  ? 'Take its agents offline first'
+                  : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
+              "
+            >
+              <span class="archive" :data-off="!!online.length">
+                <MenuItem :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))"
+                  >"archive"</MenuItem
+                >
+              </span>
+            </Tooltip>
+          </template>
         </template>
-      </template>
+      </MenuList>
     </template>
-  </ContextMenu>
+  </Popover>
 </template>
 
 <style scoped>
-.rule {
-  @apply mx-1.5 my-1 block h-px bg-line;
-}
-
 .archive {
   @apply block;
 }
 
 .archive[data-off="true"] {
   @apply cursor-not-allowed;
-}
-
-.archive[data-off="true"] :deep(.menu-item) {
-  @apply pointer-events-none;
 }
 </style>

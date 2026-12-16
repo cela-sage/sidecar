@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import type { DraftDomain } from "~/utils/project-drafts";
 
 const np = $newProject();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const target = ref<DraftDomain>();
 const renamingId = ref<string>();
 const renamed = ref("");
@@ -18,7 +18,7 @@ const isReady = computed(() => phase.value === "ready");
 
 const openMenu = (event: MouseEvent, domain: DraftDomain): void => {
   target.value = domain;
-  menu.value?.openAt(event.clientX, event.clientY);
+  openAt(event.clientX, event.clientY);
 };
 
 const startRename = (close: () => void): void => {
@@ -199,13 +199,17 @@ onMounted(() => {
 
     <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
-    <ContextMenu ref="menu" label="Domain" width="w-48">
+    <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-48">
       <template #default="{ close }">
-        <MenuRow @click="startRename(close)">Rename</MenuRow>
-        <MenuRow v-for="other in others" :key="other.id" @click="mergeInto(close, other)">Merge with {{ other.name }}</MenuRow>
-        <MenuRow danger @click="remove(close)">Remove</MenuRow>
+        <MenuList label="Domain">
+          <MenuItem @click="startRename(close)">Rename</MenuItem>
+          <MenuItem v-for="other in others" :key="other.id" @click="mergeInto(close, other)">
+            Merge with {{ other.name }}
+          </MenuItem>
+          <MenuItem danger @click="remove(close)">Remove</MenuItem>
+        </MenuList>
       </template>
-    </ContextMenu>
+    </Popover>
   </div>
 </template>
 
