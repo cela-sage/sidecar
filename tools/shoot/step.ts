@@ -10,9 +10,10 @@ export const Step = z.discriminatedUnion("do", [
   Target.extend({ do: z.literal("click"), button: z.enum(["left", "right"]).optional() }),
   Target.extend({ do: z.literal("hover") }),
   Target.extend({ do: z.literal("focus") }),
-  // With no target it scrolls the scroller under the middle of the window, the one a person would wheel.
+  // With no target it scrolls the scroller under the middle of the window, the one a person would wheel, and a target scrolls sideways on the x axis.
   Target.extend({
     at: z.string().min(1).optional(),
+    axis: z.enum(["x", "y"]).optional(),
     do: z.literal("scroll"),
     to: z.union([z.literal("end"), z.number()]),
   }),
@@ -92,7 +93,7 @@ const DESCRIBE: { [K in keyof StepOf]: (one: StepOf[K]) => string } = {
   paste: (one) => `paste ${one.files.map((path) => path.split("/").at(-1)).join(", ")} into ${targetName(one)}`,
   press: (one) => `press ${one.key}`,
   scroll: (one) =>
-    `scroll ${one.at ? targetName({ ...one, at: one.at }) : "the scroller under the middle"} to ${one.to}`,
+    `scroll ${one.at ? targetName({ ...one, at: one.at }) : "the scroller under the middle"}${one.axis === "x" ? " sideways" : ""} to ${one.to}`,
   type: (one) => `type "${one.text}"`,
   wait: (one) => `wait ${one.ms} ms`,
 };

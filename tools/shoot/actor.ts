@@ -134,9 +134,10 @@ export const actorOf = (send: Send) => {
       );
     },
     press: (step) => press(step.key),
-    scroll: async ({ at, nth, text, to }) => {
+    scroll: async ({ at, axis = "y", nth, text, to }) => {
       if (!at) return to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: scrollTopOf(to) });
-      return find({ at, nth, text }, `el.scrollTop = ${to === "end" ? "el.scrollHeight" : String(to)};`);
+      const [side, length] = axis === "x" ? ["scrollLeft", "scrollWidth"] : ["scrollTop", "scrollHeight"];
+      return find({ at, nth, text }, `el.${side} = ${to === "end" ? `el.${length}` : String(to)};`);
     },
     type: (step) => send("Input.insertText", { text: step.text }),
     wait: (step) => sleep(step.ms),
