@@ -170,6 +170,9 @@ watch(
         </button>
       </Tooltip>
     </div>
+    <p v-if="prompt.failure" class="ink-composer__error" role="alert">
+      <Icon name="x" :size="14" />{{ prompt.failure }}
+    </p>
     <ConversationConfig />
     <ConversationSheet />
   </div>
