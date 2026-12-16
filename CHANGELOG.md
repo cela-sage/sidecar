@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.269.2
+
+### Fixed
+
+- **The open project's acts have a way in again.** The title bar's projects menu shows the open project's name under the list, then Edit project, Add a folder and Onboard again, then New project, where those three opened only from a project row the tree no longer draws.
+
 ## 0.269.1
 
 ### Fixed
