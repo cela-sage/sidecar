@@ -1,6 +1,6 @@
 import { useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
-import type { MascotState } from "~/components/claude/mascot.vue";
+import type { MascotState } from "~/utils/doing";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 

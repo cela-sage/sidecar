@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { useResizeObserver } from "@vueuse/core";
-
 export type RowLook = "running" | "good" | "failed" | "asleep" | "warned";
 export type RowTone = "soft" | "open";
 
@@ -25,21 +23,6 @@ const {
   tag?: string;
   tone?: RowTone;
 }>();
-
-const lines = useTemplateRef<HTMLElement>("words");
-const cut = ref<string[]>([]);
-
-// A line fades over its last letters only where it is cut, so each is measured as the row resizes or its words change.
-const measure = (): void => {
-  const all = [...(lines.value?.querySelectorAll<HTMLElement>("[data-line]") ?? [])];
-  cut.value = all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.dataset.line ?? "");
-};
-
-useResizeObserver(lines, measure);
-watch(
-  () => [name, tag, sub],
-  () => void nextTick(measure),
-);
 </script>
 
 <template>
@@ -54,14 +37,12 @@ watch(
         role="img"
       />
       <slot name="lead" />
-      <div ref="words" class="words">
+      <div class="words">
         <div class="first">
-          <span class="name" :data-cut="cut.includes('name')" data-line="name" :data-mono="isMono">{{ name }}</span>
-          <span v-if="tag" class="tag" :data-cut="cut.includes('tag')" data-line="tag">{{ tag }}</span>
+          <span class="name" :data-mono="isMono">{{ name }}</span>
+          <span v-if="tag" class="tag">{{ tag }}</span>
         </div>
-        <span v-if="sub" class="sub" :data-cut="cut.includes('sub')" data-line="sub" :data-mono="isSubMono">{{
-          sub
-        }}</span>
+        <span v-if="sub" class="sub" :data-mono="isSubMono">{{ sub }}</span>
       </div>
       <span v-if="status" class="status" :data-look="look">{{ status }}</span>
       <slot name="end" />
@@ -128,11 +109,7 @@ watch(
 .name,
 .tag,
 .sub {
-  @apply overflow-hidden whitespace-nowrap;
-}
-
-[data-cut="true"] {
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(5)), transparent);
+  @apply truncate;
 }
 
 .name {

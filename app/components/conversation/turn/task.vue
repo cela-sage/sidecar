@@ -34,8 +34,7 @@ const {
 }
 
 .subject {
-  @apply min-w-0 flex-1 overflow-hidden ink-text-caption leading-normal font-medium whitespace-nowrap text-ink-secondary;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  @apply min-w-0 flex-1 truncate ink-text-caption leading-normal font-medium text-ink-secondary;
 }
 
 .item[data-status="in_progress"] .subject {

@@ -80,8 +80,7 @@ const onSpace = (): void => {
 }
 
 .hit {
-  @apply overflow-hidden px-2 pb-2 ink-text-caption whitespace-nowrap text-ink-secondary;
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(5)), transparent);
+  @apply truncate px-2 pb-2 ink-text-caption text-ink-secondary;
 }
 
 .word {
