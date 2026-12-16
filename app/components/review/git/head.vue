@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { CutText, Icon, Tooltip } from "@cela/design";
+import { Button, Chip, CutText, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
@@ -11,18 +11,17 @@ const branches = $gitBranches();
   <div class="head" data-region="review-git-head">
     <div class="line">
       <Tooltip label="Branches · B">
-        <button
-          class="name plain-button focusable"
-          type="button"
+        <Chip
           aria-haspopup="menu"
-          data-branch-toggle
           :aria-expanded="branches.isOpen"
+          caret
+          class="name"
+          data-branch-toggle
+          :icon="repo.isDetached ? 'circleDot' : 'gitBranch'"
           @click="branches.toggle()"
         >
-          <Icon class="mark" :name="repo.isDetached ? 'circleDot' : 'gitBranch'" :size="14" />
           <CutText class="branch" :text="repo.label" />
-          <Icon class="mark" name="chevronDown" :size="12" />
-        </button>
+        </Chip>
       </Tooltip>
       <span class="spacer" />
       <Tooltip v-if="repo.isDiverged" label="Both sides moved, so a fast-forward can't work either way">
@@ -32,7 +31,7 @@ const branches = $gitBranches();
         <span class="ahead">{{ repo.ahead }}</span>
       </Tooltip>
       <Tooltip v-if="repo.hasUpdate" label="Fetch, then fast-forward · U">
-        <button class="update focusable" type="button" @click="branches.update()">Update</button>
+        <Button size="sm" variant="secondary" @click="branches.update()">Update</Button>
       </Tooltip>
     </div>
     <div v-for="fact in repo.facts" :key="fact.k" class="fact">
@@ -49,23 +48,15 @@ const branches = $gitBranches();
 }
 
 .name {
-  @apply inline-flex min-w-0 cursor-pointer items-center gap-1.5;
+  @apply min-w-0;
 }
 
 .diverged {
   @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta-strong text-ink;
 }
 
-.update {
-  @apply flex-none cursor-pointer rounded-full border border-invert bg-invert px-2 py-px ink-text-caption-strong whitespace-nowrap text-on-invert;
-}
-
 .line {
   @apply flex min-w-0 items-center gap-1.5;
-}
-
-.mark {
-  @apply flex-none text-ink-secondary;
 }
 
 .branch {
