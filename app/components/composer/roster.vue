@@ -14,13 +14,19 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 </script>
 
 <template>
-  <MenuList class="roster" :autofocus="false" data-region="channel-mentions" label="Mention">
+  <MenuList
+    class="roster"
+    :autofocus="false"
+    data-region="channel-mentions"
+    label="Mention"
+    @point="emit('point', $event)"
+  >
     <p v-if="!rows.length" class="none state-line">{{ none }}</p>
     <template v-for="(row, at) in rows" :key="row.key">
       <MenuLabel v-if="startsSection(at)">
         {{ HEADS[row.section].title }} <span class="sub">{{ HEADS[row.section].sub }}</span>
       </MenuLabel>
-      <MenuItem :current="at === cursor" @click="emit('pick', row)" @mousedown.prevent @mousemove="emit('point', at)">
+      <MenuItem :current="at === cursor" @click="emit('pick', row)" @mousedown.prevent>
         <span class="line">
           <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
           <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>

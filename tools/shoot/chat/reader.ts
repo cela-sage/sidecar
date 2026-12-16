@@ -95,6 +95,20 @@ export const reader: ShotState[] = [
     steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "~/notes.md" }],
   },
   {
+    id: "reader-list-search",
+    screen: SCREEN,
+    state: "The Artifacts list, its open field holding a search",
+    path: Path.document,
+    steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "ink design system" }],
+  },
+  {
+    id: "reader-list-address",
+    screen: SCREEN,
+    state: "The Artifacts list, its open field holding a site's address",
+    path: Path.document,
+    steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "github.com" }],
+  },
+  {
     id: "reader-fullscreen",
     screen: SCREEN,
     state: "A document in fullscreen",
