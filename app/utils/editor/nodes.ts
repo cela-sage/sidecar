@@ -178,7 +178,11 @@ interface Views {
 
 // linkify takes any word ending on a top-level domain for a link, CLAUDE.md included, so a typed word links only where Markdown reads one.
 const extensions = (views: Views = {}): AnyExtension[] => [
-  StarterKit.configure({ codeBlock: false, link: { shouldAutoLink: (url) => MARKDOWN_LINK.test(url) } }),
+  StarterKit.configure({
+    code: { HTMLAttributes: { spellcheck: "false" } },
+    codeBlock: false,
+    link: { shouldAutoLink: (url) => MARKDOWN_LINK.test(url) },
+  }),
   views.fence ?? CodeBlock,
   views.proposal ?? Proposal,
   views.table ?? Table,
