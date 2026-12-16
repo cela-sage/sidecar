@@ -325,7 +325,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .ref {
-  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium whitespace-nowrap text-ink-secondary;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta-strong whitespace-nowrap text-ink-secondary;
 }
 
 .ref[data-head="true"] {

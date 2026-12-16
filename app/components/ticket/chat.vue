@@ -39,7 +39,7 @@ watch(
 <template>
   <aside class="chat" aria-label="The board assistant on this ticket" :data-compact="isCompact">
     <header v-if="!isCompact" class="top">
-      <h2 class="ink-text-body font-medium">Assistant</h2>
+      <h2 class="ink-text-body-strong">Assistant</h2>
     </header>
     <div v-if="!isCompact || turns.length || ticket.isLive" ref="scroller" class="turns scrollbar-none">
       <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
@@ -145,6 +145,6 @@ watch(
 }
 
 .meter {
-  @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 ink-text-meta font-medium whitespace-nowrap text-ink-secondary;
+  @apply inline-flex h-7 items-center rounded-full pr-2.25 pl-1.75 ink-text-meta-strong whitespace-nowrap text-ink-secondary;
 }
 </style>

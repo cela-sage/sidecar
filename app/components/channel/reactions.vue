@@ -62,7 +62,7 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 }
 
 .count {
-  @apply ink-text-caption font-medium text-ink tabular-nums;
+  @apply ink-text-caption-strong text-ink tabular-nums;
 }
 
 .pill[data-gone="true"] .emoji {

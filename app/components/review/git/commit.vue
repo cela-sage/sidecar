@@ -245,7 +245,7 @@ useShortcuts(
 }
 
 .subject {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body font-medium text-ink outline-none;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body-strong text-ink outline-none;
 }
 
 .subject::placeholder,
@@ -283,7 +283,7 @@ useShortcuts(
 }
 
 .action {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium whitespace-nowrap text-ink;
+  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption-strong whitespace-nowrap text-ink;
 }
 
 .action:hover:not(:disabled) {
