@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
-import { useResizeObserver } from "@vueuse/core";
+import { useResizeObserver, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
@@ -38,7 +38,13 @@ chrome.view.faces.value = FACES.filter((face) => built[face]);
 const asked = FACES.find((face) => face === route.query.face);
 const linked = typeof route.query.artifact === "string" ? route.query.artifact : undefined;
 if (asked || linked) follow.show({ face: asked, slug: linked });
-if (typeof route.query.task === "string") task.show({ slug: route.query.task });
+// A ticket has one view, the board's, so its link opens there once the catalogue says it is one.
+const linkedTask = typeof route.query.task === "string" ? route.query.task : undefined;
+whenever(
+  () => sc.ready.value && linkedTask,
+  (slug) => (ticket.isTicket(slug) ? ticket.open(slug) : task.show({ slug })),
+  { immediate: true, once: true },
+);
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
