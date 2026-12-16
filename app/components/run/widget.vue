@@ -33,7 +33,7 @@ const shown = computed(() => {
     .map((group) => ({
       ...group,
       configs: group.configs.filter(
-        (one) => !words || `${group.repo ?? ""} ${one.name} ${one.shown}`.toLowerCase().includes(words),
+        (one) => !words || `${labelOf(group)} ${one.name}`.toLowerCase().includes(words),
       ),
     }))
     .filter((group) => group.configs.length);
