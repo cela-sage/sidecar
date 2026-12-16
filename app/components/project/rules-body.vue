@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleStack, RuleStackRow } from "~~/shared/types/project-proposal";
@@ -97,12 +97,7 @@ const askDraftAgain = (): void => {
   else void draftAgain(false);
 };
 
-const pickRow = (event: Event): void => {
-  const { target } = event;
-  if (!(target instanceof HTMLSelectElement)) return;
-  const row = rows.value.find((one) => one.id === target.value);
-  if (row) choose(row);
-};
+const isLayersOpen = ref(false);
 
 watch(
   () => [address.project, address.domain, address.team],
@@ -144,9 +139,6 @@ events.on("rule.changed", ({ data }) => {
         </button>
       </div>
     </aside>
-    <select v-else class="picker" :value="openId" aria-label="Which layer" @change="pickRow">
-      <option v-for="(row, at) in rows" :key="row.id" :value="row.id">{{ at + 1 }} of {{ rows.length }} · {{ row.name }}</option>
-    </select>
 
     <ProjectRuleEditor
       v-if="open"
@@ -159,6 +151,35 @@ events.on("rule.changed", ({ data }) => {
       :meta="meta"
       :title="open.name"
     >
+      <template v-if="flow.isNarrow" #lead>
+        <Popover v-model:open="isLayersOpen" align="start" width="w-72">
+          <template #trigger>
+            <Tooltip label="Loads in this order">
+              <IconButton
+                :aria-expanded="isLayersOpen"
+                icon="layers"
+                :label="`${isLayersOpen ? 'Hide' : 'Show'} the layers`"
+                :pressed="isLayersOpen"
+                size="sm"
+              />
+            </Tooltip>
+          </template>
+          <template #default="{ close }">
+            <MenuList label="Loads in this order">
+              <MenuItem
+                v-for="(row, at) in rows"
+                :key="row.id"
+                :checked="row.id === openId"
+                :detail="row.who"
+                radio
+                @click="(choose(row), close())"
+              >
+                {{ at + 1 }}. {{ row.name }}
+              </MenuItem>
+            </MenuList>
+          </template>
+        </Popover>
+      </template>
       <template #actions>
         <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes a new draft">
           <button class="quiet plain-button" type="button" :disabled="isDrafting" @click="askDraftAgain">
@@ -253,10 +274,6 @@ events.on("rule.changed", ({ data }) => {
 
 .lines {
   @apply flex-none ink-text-meta text-ink-tertiary;
-}
-
-.picker {
-  @apply h-9.5 flex-none rounded-lg border border-line-strong bg-surface px-3 ink-text-caption font-medium text-ink;
 }
 
 .quiet {
