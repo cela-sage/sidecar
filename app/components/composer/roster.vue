@@ -2,7 +2,7 @@
 import { Icon, MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { ChannelPick } from "~/utils/channel-picker";
 
-const { cursor, rows } = defineProps<{ cursor: number; rows: ChannelPick[] }>();
+const { cursor, none, rows } = defineProps<{ cursor: number; none: string; rows: ChannelPick[] }>();
 const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
 
 const HEADS: Record<ChannelPick["section"], { title: string; sub: string }> = {
@@ -15,7 +15,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <template>
   <MenuList class="roster" :autofocus="false" data-region="channel-mentions" label="Mention">
-    <p v-if="!rows.length" class="none state-line">Nobody in the channel or the tree matches that.</p>
+    <p v-if="!rows.length" class="none state-line">{{ none }}</p>
     <template v-for="(row, at) in rows" :key="row.key">
       <MenuLabel v-if="startsSection(at)">
         {{ HEADS[row.section].title }} <span class="sub">{{ HEADS[row.section].sub }}</span>

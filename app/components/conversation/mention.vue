@@ -1,9 +1,15 @@
-<script lang="ts" setup>
+<script lang="ts">
 import { AgentAvatar, Button, StateMark } from "@cela/design";
-import type { Cast } from "~/utils/channel-cast";
+import type { Cast, Speaker } from "~/utils/channel-cast";
+import type { Channel } from "~~/shared/types/channel";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { Handles } from "~~/shared/utils/handles";
 
+// An agent removed from a channel lives on only in that channel's removed list, so each channel is read once for all its cards.
+const rooms = new Map<string, Promise<Channel | undefined>>();
+</script>
+
+<script lang="ts" setup>
 const { by, cast, conversation, hints, words } = defineProps<{
   by?: string;
   cast: Cast;
@@ -18,13 +24,17 @@ const THREAD = /--thread (\S+)/;
 const QUIET = new Set(["all", "boss"]);
 const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(?=(yes|no),)/u;
 
+const sc = useSidecar();
 const channel = $channel();
+const room = shallowRef<Channel>();
 
 const note = computed(() => {
   const [opener, who = "", slug] = OPENER.exec(words) ?? [];
   if (!opener || !slug) return undefined;
+  const isKey = who.startsWith("`");
   const key = who.replaceAll("`", "");
-  const speaker = cast.get(key);
+  const gone = room.value && ChannelCast.castOf(room.value, sc.sessions.value).get(key);
+  const speaker: Speaker | undefined = isKey ? (cast.get(key) ?? gone) : { ...ChannelCast.you, key, name: key };
   const thread = hints.map((hint) => THREAD.exec(hint.command)?.[1]).find(Boolean);
   const said = words.slice(opener.length);
   const [stood, verdict] = VERDICT.exec(said) ?? [];
@@ -33,6 +43,20 @@ const note = computed(() => {
 });
 
 const self = computed(() => cast.get(conversation)?.name.toLowerCase());
+
+const readRoom = async (slug: string): Promise<void> => {
+  if (!rooms.has(slug))
+    rooms.set(
+      slug,
+      channel.read(slug).catch(() => undefined),
+    );
+  room.value = await rooms.get(slug);
+};
+
+watchEffect(() => {
+  const { key, slug, speaker } = note.value ?? {};
+  if (key && slug && !speaker && !room.value) void readRoom(slug);
+});
 
 // The card opens on the sentence that names this agent, since a post that reaches several agents says to each its own part.
 const shown = computed(() => {
