@@ -21,6 +21,8 @@ export const At = {
   openThread: '[data-region="conversation"] .mention .foot button',
   ticketTag: '[data-region="conversation"] .ink-tag--ticket',
   channelTag: '[data-region="conversation"] .ink-tag--channel',
+  fileTag: '[data-region="conversation"] .ink-tag--file',
+  agentTag: '[data-region="conversation"] .ink-tag--agent',
   worked: '[data-region="turn-worked"] .line',
   box: '[data-region="conversation-prompt"] textarea',
   plus: '[data-region="conversation-prompt"] button[aria-label="Attach, model and mode"]',

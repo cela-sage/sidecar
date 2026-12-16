@@ -105,6 +105,20 @@ export const conversation: ShotState[] = [
     steps: [{ do: "hover", at: At.channelTag, nth: 0 }],
   },
   {
+    id: "file-tag-hover",
+    screen: SCREEN,
+    state: "A file tag hovered, its first lines in the card",
+    path: Path.chat,
+    steps: [{ do: "hover", at: At.fileTag, nth: 0 }],
+  },
+  {
+    id: "agent-tag-hover",
+    screen: SCREEN,
+    state: "A conversation's tag hovered, on the sweep server whose copy of Mira's reply names Tess",
+    path: Path.online,
+    steps: [{ do: "hover", at: At.agentTag, nth: 0 }],
+  },
+  {
     id: "chat-menu",
     screen: SCREEN,
     state: "The conversation menu open on an offline conversation",
