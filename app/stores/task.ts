@@ -17,6 +17,7 @@ export interface ShowOptions {
 export const $task = defineStore(() => {
   const sc = useSidecar();
   const projects = ref<Project[]>([]);
+  const areProjectsLoaded = ref(false);
   const isEditing = ref(false);
   const tuneAsks = ref(0);
   const slug = ref<string>();
@@ -34,6 +35,7 @@ export const $task = defineStore(() => {
 
   const reloadProjects = async (): Promise<void> => {
     projects.value = await $fetch<Project[]>("/api/projects").catch(() => []);
+    areProjectsLoaded.value = true;
   };
 
   const loadProjects = async (): Promise<void> => {
@@ -131,6 +133,7 @@ export const $task = defineStore(() => {
   };
 
   return {
+    areProjectsLoaded,
     askTune,
     asks,
     close,

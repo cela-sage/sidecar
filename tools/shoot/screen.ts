@@ -3,12 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
+import { Refusal } from "../../lib/sidecar/refusal.ts";
 import { findState, storageOf } from "./area.ts";
 import { launchShooter } from "./page.ts";
 import { Step } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/screen.ts <loopback url> [--state <area>/<id>] [--size 1280x800] [--theme light|dark] [--out shot.png] [--click|--hover|--focus <css>] [--press <key>] [--type <text>] [--wait <ms>], the steps in the order given, saved in the shoot folder of the temp dir";
+  "usage: node tools/shoot/screen.ts <loopback url> [--state <area>/<id>] [--size 1280x800] [--theme light|dark] [--out shot.png] [--click|--hover|--focus <css>] [--press <key>] [--type <text>] [--wait <ms>] [--scroll top|end], the steps in the order given, saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 const Args = z.object({
@@ -30,6 +31,7 @@ const STEP_OF: Record<string, (value: string) => unknown> = {
   focus: (at) => ({ do: "focus", at }),
   hover: (at) => ({ do: "hover", at }),
   press: (key) => ({ do: "press", key }),
+  scroll: (to) => ({ do: "scroll", to: to === "end" ? "end" : 0 }),
   type: (text) => ({ do: "type", text }),
   wait: (ms) => ({ do: "wait", ms: Number(ms) }),
 };
@@ -47,6 +49,7 @@ const { positionals, values, tokens } = parseArgs({
     focus: many,
     hover: many,
     press: many,
+    scroll: many,
     type: many,
     wait: many,
   },
@@ -83,6 +86,10 @@ try {
   writeFileSync(join(folder, out), png);
   console.log(join(folder, out));
   if (refused.length) console.log(`refused, since a shot only reads: ${refused.join(", ")}`);
+} catch (error) {
+  if (!(error instanceof Refusal)) throw error;
+  console.error(`shoot: ${error.message}`);
+  process.exitCode = error.code;
 } finally {
   shooter.stop();
 }

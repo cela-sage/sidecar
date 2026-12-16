@@ -15,12 +15,14 @@ const SETTLE_MS = 400;
 export const $stopped = defineStore(() => {
   const chrome = useChrome();
   const rows = ref<StoppedRow[]>([]);
+  const isLoaded = ref(false);
   const batch = ref<StoppedBatch>();
   const answered = ref<Record<string, { at: number; result: StoppedResult }>>({});
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const load = async (): Promise<void> => {
     const got = await $fetch<StoppedRow[]>("/api/stopped").catch(() => undefined);
+    isLoaded.value = true;
     if (!got) return;
     rows.value = got;
     const kept = batch.value;
@@ -62,5 +64,5 @@ export const $stopped = defineStore(() => {
     batch.value = undefined;
   };
 
-  return { answered, batch, clear, hear, load, press, rows };
+  return { answered, batch, clear, hear, isLoaded, load, press, rows };
 });
