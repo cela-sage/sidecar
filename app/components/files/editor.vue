@@ -4,7 +4,6 @@ import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorNotes, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { FileContent, FileSave, FileUnshown } from "~~/shared/types/files";
 
 interface Disk {
@@ -214,7 +213,6 @@ onMounted(async () => {
     lineNumbersMinChars: 3,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
-    theme: EditorTheme.name,
     wordWrap: "on",
   });
   pen = EditorNotes.attach({ api, editor, onNote: openNote, onOffer: offerNote });
@@ -259,7 +257,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="editor" data-region="files-editor" :style="EditorTheme.cssVars">
+  <div class="editor" data-region="files-editor">
     <header class="bar">
       <span class="path">{{ file }}</span>
       <template v-if="!isPreviewing">
@@ -315,12 +313,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .editor {
-  @apply flex min-h-0 flex-1 flex-col bg-ed-bg text-ed-ink;
+  @apply flex min-h-0 flex-1 flex-col bg-surface-raised text-ink;
 }
 
 /* Stacked over the editor below, so a pill's tooltip is not painted under Monaco. */
 .bar {
-  @apply editor-tokens relative z-1 flex flex-none items-center gap-2 border-b border-b-ed-border bg-ed-bar px-3 py-2;
+  @apply relative z-1 flex flex-none items-center gap-2 border-b border-b-line bg-surface-raised px-3 py-2;
 }
 
 .path {
@@ -328,11 +326,11 @@ onBeforeUnmount(() => {
 }
 
 .state {
-  @apply flex-none text-ed-muted normal-case;
+  @apply flex-none text-ink-tertiary normal-case;
 }
 
 .state.warn {
-  @apply text-ed-warn;
+  @apply text-caution;
 }
 
 .body {
@@ -344,6 +342,6 @@ onBeforeUnmount(() => {
 }
 
 .empty {
-  @apply editor-tokens m-0 flex-1 p-4 text-center ink-text-small text-ink-secondary;
+  @apply m-0 flex-1 p-4 text-center ink-text-small text-ink-secondary;
 }
 </style>

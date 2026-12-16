@@ -3,7 +3,6 @@
 import { Badge, Button, Chip, Tooltip, Trace } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
-import { EditorTheme } from "~/utils/monaco/theme";
 
 const sc = useSidecar();
 const shown = useFaceShown();
@@ -252,11 +251,11 @@ useShortcuts(
         </div>
 
         <template v-if="turn.files.length">
-          <div class="heads mono-meta" :style="EditorTheme.cssVars">
+          <div class="heads mono-meta">
             <span>{{ sides[0] }}</span>
             <span>{{ sides[1] }}</span>
           </div>
-          <div ref="bodyEl" class="changes" :style="EditorTheme.cssVars" @scroll.passive="onScroll">
+          <div ref="bodyEl" class="changes" @scroll.passive="onScroll">
             <HistoryFile
               v-for="file in turn.files"
               :key="file.path"
@@ -381,11 +380,11 @@ p.ask {
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-ed-border bg-ed-bar py-1.25 pr-0 pl-13.5 text-ed-muted normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
 }
 
 .changes {
-  @apply relative min-h-0 flex-1 overflow-y-auto bg-ed-bg pb-(--float-clear);
+  @apply relative min-h-0 flex-1 overflow-y-auto bg-surface-raised pb-(--float-clear);
 }
 
 /* Waiting on a person is not work in progress, so it holds still. */</style>

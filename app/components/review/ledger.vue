@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Button, Chip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
 const sc = useSidecar();
@@ -261,7 +260,7 @@ const rejectFile = (): void => {
           This conversation isn't running, so nothing here can be applied. Resume it to act on the review.
         </p>
 
-        <div class="heads mono-meta" :data-preview="isPreviewing" :style="EditorTheme.cssVars">
+        <div class="heads mono-meta" :data-preview="isPreviewing">
           <span>{{ file.isNew ? "Did not exist" : "Original, as last approved" }}</span>
           <span>{{ file.isDeleted ? "Deleted on disk" : "Now on disk" }}</span>
         </div>
@@ -367,7 +366,7 @@ const rejectFile = (): void => {
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-ed-border bg-ed-bar py-1.25 pr-0 pl-13.5 text-ed-muted normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
 }
 
 /* The rendered sides have no line-number gutter, so each label starts at its own half. */

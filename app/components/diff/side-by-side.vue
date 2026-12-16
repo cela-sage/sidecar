@@ -6,7 +6,6 @@ import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { FileSave } from "~~/shared/types/files";
 import type { ReviewFile } from "~~/shared/types/review";
 
@@ -255,7 +254,6 @@ const build = async (): Promise<void> => {
     renderSideBySide: true,
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     scrollBeyondLastLine: false,
-    theme: EditorTheme.name,
     useInlineViewWhenSpaceIsLimited: false,
     wordWrap: isWrapped ? "on" : "off",
   });
@@ -365,7 +363,7 @@ onBeforeUnmount(() => {
     class="sbs"
     data-region="diff-side-by-side"
     :data-fill="isFill"
-    :style="[EditorTheme.cssVars, isFill ? {} : { height: `${contentHeight}px` }]"
+    :style="isFill ? {} : { height: `${contentHeight}px` }"
   >
     <div ref="host" class="host" />
     <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="shown" surface="review" />
@@ -404,7 +402,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .sbs {
-  @apply relative max-h-(--transcript-max-h) overflow-hidden bg-ed-bg;
+  @apply relative max-h-(--transcript-max-h) overflow-hidden bg-surface-raised;
 }
 
 .sbs[data-fill="true"] {
@@ -421,6 +419,6 @@ onBeforeUnmount(() => {
 }
 
 .hunk {
-  @apply pointer-events-auto absolute right-1 z-5 decision-pill editor-tokens;
+  @apply pointer-events-auto absolute right-1 z-5 decision-pill;
 }
 </style>
