@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 import type { NotebookView } from "~/composables/useNotebook";
 import type { KernelState } from "~~/shared/types/notebook";
 
@@ -25,7 +25,8 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
       <span class="light" />
       {{ LABEL[kernel] }}
     </span>
-    <Tooltip v-if="view.note.value" class="note-tip" :label="view.note.value">
+    <ErrorLine v-if="view.failure.value" class="failure" :text="view.failure.value" />
+    <Tooltip v-else-if="view.note.value" class="note-tip" :label="view.note.value">
       <span class="note" tabindex="0">{{ view.note.value }}</span>
     </Tooltip>
     <span class="spacer" />
@@ -42,6 +43,10 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 </template>
 
 <style scoped>
+.failure {
+  @apply min-w-0;
+}
+
 /* Held at the top of the pane, so Run all and Interrupt stay in reach down a long notebook. */
 .bar {
   @apply sticky top-0 z-2 mx-auto flex w-full max-w-(--page-w) items-center gap-2 border-b border-b-line bg-surface px-(--gutter) py-2;

@@ -7,6 +7,7 @@ import type { CellRun, KernelState } from "~~/shared/types/notebook";
 
 export interface NotebookView {
   attach: (page: FramedPage | undefined) => void;
+  failure: Ref<string | undefined>;
   interrupt: () => Promise<void>;
   isRunning: ComputedRef<boolean>;
   kernel: Ref<KernelState>;
@@ -37,7 +38,6 @@ const CELL = z.object({
 const isLive = (run: CellRun): boolean => run === "queued" || run === "running";
 
 export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): NotebookView => {
-  const chrome = useChrome();
   const kernel = ref<KernelState>("off");
   const note = ref<string>();
   const cells = shallowRef(new Map<string, CellState>());
@@ -51,11 +51,16 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
     page?.tell({ type: "cell", count: state.count, html: state.html, key, run: state.run });
   };
 
+  const failure = ref<string>();
+  // A press the notebook did not answer says so in its bar, and the next press clears it.
   const post = async (path: string, body?: Record<string, unknown>): Promise<void> => {
     const at = toValue(slug);
     if (!at) return;
-    await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The notebook did not answer", "destructive"),
+    failure.value = undefined;
+    await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch(
+      (error: unknown) => {
+        failure.value = nextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
+      },
     );
   };
 
@@ -113,6 +118,7 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
 
   return {
     attach,
+    failure,
     interrupt: () => post("interrupt"),
     isRunning,
     kernel,
