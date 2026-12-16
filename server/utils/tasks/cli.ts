@@ -111,6 +111,11 @@ const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: strin
   return { slug: Domains.setEmoji({ slug: given, emoji }).slug };
 };
 
+const setDomainIcon = async ({ session, given, icon }: OnTask & { icon: string }): Promise<{ slug: string }> => {
+  ownerOnly(session);
+  return { slug: Domains.setIcon({ slug: given, icon }).slug };
+};
+
 const ownedBy = (address: RuleAddress): { owns?: string } => {
   const owns = RuleStore.ownsOf(address);
   return owns ? { owns } : {};
@@ -240,6 +245,7 @@ export const LaneCli = {
   rename,
   renameDomain,
   setDomainEmoji,
+  setDomainIcon,
   show,
   state,
   targetOf,

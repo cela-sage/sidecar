@@ -25,6 +25,7 @@ const StampField = [
   "lead",
   "domain",
   "emoji",
+  "icon",
   "team",
   "thread",
   "label",
@@ -107,7 +108,7 @@ const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
 
 // Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
 const task = (stamped: StampFields): ArtifactTask | undefined => {
-  const { domain, emoji, kind, lead, project, state } = stamped;
+  const { domain, emoji, icon, kind, lead, project, state } = stamped;
   const parsed = STATE.safeParse(state);
   if (!parsed.success) return undefined;
   return {
@@ -117,6 +118,7 @@ const task = (stamped: StampFields): ArtifactTask | undefined => {
     ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
     ...(domain ? { domain } : {}),
     ...(emoji ? { emoji } : {}),
+    ...(icon ? { icon } : {}),
     ...ids(stamped),
     ...ticket(stamped),
   };
