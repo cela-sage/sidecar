@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, TextField, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, Select, TextField, Tooltip } from "@cela/design";
 import { OwnerAsks } from "~~/shared/utils/owner-asks";
 import type { ConfigChange, ConfigList, ConfigRow, ConfigValue } from "~~/shared/types/config";
 import type { SheetTab } from "./sheet/tabs.vue";
@@ -185,43 +185,14 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
               :tip="row.isLocked ? 'This one is set for you, so it stays' : undefined"
               @flip="change(row, !row.value)"
             />
-            <Popover
+            <Select
               v-else-if="row.kind === 'choice' && !row.isLocked"
-              :estimated-height="240"
-              placement="bottom"
-              width="w-52"
-            >
-              <template #trigger="{ open: isPicking }">
-                <button
-                  class="choice plain-button focusable"
-                  aria-haspopup="menu"
-                  :aria-expanded="isPicking"
-                  type="button"
-                >
-                  <span class="choice-value">{{ row.value }}</span>
-                  <Icon class="chevron" name="chevronDown" :size="12" />
-                </button>
-              </template>
-              <template #default="{ close: done }">
-                <div class="menu" role="menu" :aria-label="row.label">
-                  <button
-                    v-for="option in row.options"
-                    :key="option"
-                    class="option plain-button focusable"
-                    :aria-checked="option === row.value"
-                    role="menuitemradio"
-                    type="button"
-                    @click="
-                      done();
-                      option === row.value || change(row, option);
-                    "
-                  >
-                    <span class="option-name">{{ option }}</span>
-                    <Icon v-if="option === row.value" name="check" :size="12" />
-                  </button>
-                </div>
-              </template>
-            </Popover>
+              :aria-label="row.label"
+              :model-value="String(row.value)"
+              :options="row.options ?? []"
+              size="sm"
+              @update:model-value="(option) => option === row.value || change(row, option)"
+            />
             <Tooltip v-else label="This one is set for you, so it stays" :open="row.isLocked ? undefined : false">
               <TextField
                 :aria-label="row.label"
@@ -304,40 +275,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 
 .note {
   @apply px-2 pb-2;
-}
-
-.choice {
-  @apply inline-flex h-6.5 max-w-55 flex-none items-center gap-1 rounded-md border border-line bg-surface pr-1.75 pl-2.25 ink-text-caption font-medium text-ink;
-}
-
-.choice:hover,
-.choice[aria-expanded="true"] {
-  @apply bg-surface-raised;
-}
-
-.choice-value {
-  @apply min-w-0 truncate;
-}
-
-.chevron {
-  @apply flex-none text-ink-secondary;
-}
-
-.menu {
-  @apply flex max-h-72 flex-col gap-px overflow-y-auto p-1;
-}
-
-.option {
-  @apply flex min-h-7.5 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-small font-medium text-ink;
-}
-
-.option[aria-checked="true"],
-.option:hover {
-  @apply bg-line;
-}
-
-.option-name {
-  @apply min-w-0 flex-1;
 }
 
 .field {

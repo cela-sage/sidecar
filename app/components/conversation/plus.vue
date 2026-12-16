@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, MenuBack, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { MenuBack, MenuItem, MenuList, Tooltip } from "@cela/design";
 import type { RulesTab } from "~/components/conversation/rules.vue";
 
 const {
@@ -32,8 +32,6 @@ const prompt = $prompt();
 const models = $models();
 const presence = $presence();
 const forms = $commandForms();
-const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
-const attach = useTemplateRef<{ pick: () => void }>("attach");
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
 const isOpen = ref(false);
 const view = ref<View>("root");
@@ -52,17 +50,14 @@ watch(isOpen, (open) => {
 });
 
 watchEffect(() => {
-  if (!popover.value || forms.pickAsked !== sc.sessionKey.value) return;
+  if (forms.pickAsked !== sc.sessionKey.value) return;
   forms.pickAsked = undefined;
   view.value = presence.isOffline ? "root" : "model";
-  popover.value.open();
+  isOpen.value = true;
 });
 
-const close = (): void => popover.value?.close();
-
-const pickFile = (): void => {
-  close();
-  attach.value?.pick();
+const close = (): void => {
+  isOpen.value = false;
 };
 
 const pickModel = (id: string): void => {
@@ -83,60 +78,56 @@ const openRules = (tab: RulesTab): void => {
 </script>
 
 <template>
-  <span class="plus">
-    <ComposerAttach ref="attach" hidden @files="emit('files', $event)" />
+  <span class="host">
     <ConversationPermissions ref="panel" :mode="mode" />
-    <Popover ref="popover" v-model:open="isOpen" align="start" placement="top" width="w-74">
-      <template #trigger>
-        <Tooltip :label="PLUS">
-          <IconButton icon="plus" :label="PLUS" />
-        </Tooltip>
+    <ComposerPlus v-model:open="isOpen" :label="PLUS" @files="emit('files', $event)">
+      <template #default="{ attach }">
+        <MenuList v-if="view === 'root'" :label="PLUS">
+          <MenuItem @click="attach">Attach a file</MenuItem>
+          <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
+            <MenuItem :disabled="presence.isOffline" opens @click="view = 'model'">
+              Model
+              <template #end>
+                <span class="value">{{ modelName }}</span>
+              </template>
+            </MenuItem>
+          </Tooltip>
+          <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
+            <MenuItem :disabled="presence.isOffline" opens @click="view = 'mode'">
+              Mode
+              <template #end>
+                <span class="value">{{ modeName }}</span>
+              </template>
+            </MenuItem>
+          </Tooltip>
+        </MenuList>
+        <ModelMenu
+          v-else-if="view === 'model'"
+          :current="model"
+          :effort="effort"
+          :has-history="hasHistory"
+          scope="this session"
+          @done="close"
+          @level="pickLevel"
+          @pick="pickModel"
+        >
+          <template #lead>
+            <MenuBack @back="view = 'root'" />
+          </template>
+        </ModelMenu>
+        <ConversationMode v-else :current="mode" @done="close" @rules="openRules">
+          <template #lead>
+            <MenuBack @back="view = 'root'" />
+          </template>
+        </ConversationMode>
       </template>
-      <MenuList v-if="view === 'root'" :label="PLUS">
-        <MenuItem @click="pickFile">Attach a file</MenuItem>
-        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" opens @click="view = 'model'">
-            Model
-            <template #end>
-              <span class="value">{{ modelName }}</span>
-            </template>
-          </MenuItem>
-        </Tooltip>
-        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" opens @click="view = 'mode'">
-            Mode
-            <template #end>
-              <span class="value">{{ modeName }}</span>
-            </template>
-          </MenuItem>
-        </Tooltip>
-      </MenuList>
-      <ModelMenu
-        v-else-if="view === 'model'"
-        :current="model"
-        :effort="effort"
-        :has-history="hasHistory"
-        scope="this session"
-        @done="close"
-        @level="pickLevel"
-        @pick="pickModel"
-      >
-        <template #lead>
-          <MenuBack @back="view = 'root'" />
-        </template>
-      </ModelMenu>
-      <ConversationMode v-else :current="mode" @done="close" @rules="openRules">
-        <template #lead>
-          <MenuBack @back="view = 'root'" />
-        </template>
-      </ConversationMode>
-    </Popover>
+    </ComposerPlus>
   </span>
 </template>
 
 <style scoped>
-.plus {
-  @apply -ml-2 flex flex-none items-center;
+.host {
+  @apply contents;
 }
 
 .value {
