@@ -80,7 +80,7 @@ useShortcuts({
     run: () => run(),
     when: () => !!config.value && !isRunning.value && !isInTerminal() && !areBrowserKeysLive(),
   },
-  "Mod+R": { run: () => run(), when: () => isRunning.value && !areBrowserKeysLive() },
+  "Mod+Shift+R": { run: () => run(), when: isRunning },
   "Mod+F2": { run: stop, when: isRunning },
 });
 </script>
@@ -99,7 +99,7 @@ useShortcuts({
       </button>
     </Tooltip>
     <template v-else>
-      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘R">
+      <Tooltip :label="`Restart ${config?.name}`" kbd="⌘⇧R">
         <button class="restart act plain-button focusable" aria-label="Restart" type="button" @click="run()">
           <Icon name="rotateCcw" :size="12" />
         </button>
