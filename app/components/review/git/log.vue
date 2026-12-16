@@ -32,9 +32,9 @@ const branchLabel = computed(() => {
 const emptyText = computed(() => {
   const typed = log.text.trim();
   if (typed) return `No commit matches ${typed}`;
-  if (log.branch) return `No commit on ${log.branch} matches`;
+  if (log.branch) return `No commit on ${log.branch}`;
   const main = git.repo?.mainName;
-  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""} matches`;
+  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""}`;
 });
 
 const whenOf = (at: number): string => When.age(at);
