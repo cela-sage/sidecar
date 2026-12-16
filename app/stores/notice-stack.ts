@@ -79,7 +79,7 @@ export const $noticeStack = defineStore(() => {
   const isTyping = ref(false);
   const attached = useAttached();
   watch(attached.failure, (now) => {
-    if (now) chrome.toast(now, "destructive");
+    if (now && replying.value) failOn(replying.value, now);
   });
   const blocked = $blocked();
   const stopped = $stopped();
@@ -315,6 +315,7 @@ export const $noticeStack = defineStore(() => {
       (!typed && !attached.files.value.length)
     )
       return;
+    failOn(card.id);
     const text = AttachedFiles.append(
       typed,
       attached.files.value.map((one) => one.path),
@@ -322,7 +323,7 @@ export const $noticeStack = defineStore(() => {
     const { slug, post, from } = card.raise;
     isSending.value = true;
     const sent = await notices.answerFor({ id: card.id, reply: { text }, schema: Replied }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `Could not reply to ${card.name}`, "destructive");
+      failOn(card.id, failLine(error, `Could not reply to ${card.name}`));
       return undefined;
     });
     isSending.value = false;
@@ -337,6 +338,12 @@ export const $noticeStack = defineStore(() => {
       tip: "Open the thread",
       open: () => channel.land({ slug, thread: post }),
     });
+  };
+
+  const failures = ref<Partial<Record<string, string>>>({});
+  // A card's own failure stays at its foot, and the next press on that card clears it.
+  const failOn = (id: string, failure?: string): void => {
+    failures.value = { ...failures.value, [id]: failure };
   };
 
   const drop = (id: string): void => {
@@ -354,10 +361,11 @@ export const $noticeStack = defineStore(() => {
   };
 
   const react = async (card: MentionCard, emoji: string): Promise<void> => {
+    failOn(card.id);
     try {
       await notices.answer(card.id, { pick: emoji });
     } catch (error) {
-      chrome.toast(failReason(error) ?? "Could not react", "destructive");
+      failOn(card.id, failLine(error, "Could not react"));
       return;
     }
     keep({ ...card, emoji });
@@ -370,7 +378,12 @@ export const $noticeStack = defineStore(() => {
     await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
       method: "POST",
       body: { post, emoji: card.emoji, remove: true },
-    }).catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not take the reaction back", "destructive"));
+    }).catch((error: unknown) =>
+      chrome.toast(
+        withNextStep(failLine(error, "Could not take the reaction back"), "Take it back from the post in its channel."),
+        "destructive",
+      ),
+    );
     void notices.load();
   };
 
@@ -378,23 +391,24 @@ export const $noticeStack = defineStore(() => {
     questions.pick({ ref: card.ref, question: card.question.question, answer: pick });
 
   const decide = async (card: EscalationCard, reply: AskReply): Promise<void> => {
+    failOn(card.id);
     if (deciding.value[card.id]) return;
     deciding.value = { ...deciding.value, [card.id]: true };
     await notices
       .answer(card.id, reply)
-      .catch((error: unknown) => chrome.toast(failReason(error) ?? "Could not send the decision", "destructive"));
+      .catch((error: unknown) => failOn(card.id, failLine(error, "Could not send the decision")));
     deciding.value = without(deciding.value, card.id);
     void notices.load();
   };
 
   const approve = async (card: BlockedCard): Promise<void> => {
+    failOn(card.id);
     const reply = { pick: "Approve" };
     const sent = await notices.answerFor({ id: card.id, reply, schema: Delivered }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "It did not reach the conversation", "destructive");
+      failOn(card.id, failLine(error, "It did not reach the conversation"));
       return undefined;
     });
-    if (sent && !sent.delivered)
-      chrome.toast("It did not reach the conversation, so try again in a moment", "destructive");
+    if (sent && !sent.delivered) failOn(card.id, "It did not reach the conversation. Try again in a moment.");
     await blocked.load();
   };
 
@@ -492,6 +506,7 @@ export const $noticeStack = defineStore(() => {
   });
 
   return {
+    failures,
     answer,
     approve,
     arrived,

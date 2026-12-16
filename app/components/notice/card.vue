@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import { agentOf } from "~/components/channel/face.vue";
 import type { LoginMethod } from "~~/shared/types/account";
@@ -18,11 +18,12 @@ const { card } = defineProps<{ card: StackCard }>();
 const stack = $noticeStack();
 const logins = $logins();
 const offline = $offline();
-const chrome = useChrome();
-const toastFailure = async (pending: Promise<string | undefined>): Promise<void> => {
-  const failure = await pending;
-  if (failure) chrome.toast(failure, "destructive");
+const offlineFailure = ref<string>();
+const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  offlineFailure.value = undefined;
+  offlineFailure.value = await pending;
 };
+const failure = computed(() => stack.failures[card.id] ?? offlineFailure.value);
 
 const text = useTemplateRef<HTMLElement>("text");
 const field = useTemplateRef<HTMLElement>("field");
@@ -282,7 +283,7 @@ watch(isReplying, (on) => {
           v-else-if="canTakeOffline"
           label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
         >
-          <Button variant="secondary" @click="toastFailure(offline.press(report.slug, report.from))"
+          <Button variant="secondary" @click="placeFailure(offline.press(report.slug, report.from))"
             >Take offline</Button
           >
         </Tooltip>
@@ -314,10 +315,15 @@ watch(isReplying, (on) => {
       @pick="pick"
       @send="send"
     />
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </article>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .card {
   @apply max-w-none;
 }
