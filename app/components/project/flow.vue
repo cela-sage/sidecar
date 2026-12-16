@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
 import type { FlowStep } from "~/stores/project-flow";
 
 const STEPS: { id: FlowStep; label: string }[] = [
@@ -19,6 +19,9 @@ const canPick = ShellPicks.canPick();
 
 const stepAt = computed(() => STEPS.findIndex((one) => one.id === step));
 const currentName = computed(() => STEPS[stepAt.value]?.label ?? "");
+const steps = computed((): Tab[] =>
+  STEPS.map((one, at) => ({ ...one, ...(at === stepAt.value ? {} : { state: at < stepAt.value ? "done" : "waiting" }) })),
+);
 const isCreating = computed(() => !!np.creation);
 const isRunning = computed(() => np.phase === "reading" || np.phase === "proposing");
 const faceReady = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash);
@@ -107,25 +110,7 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       <span v-if="flow.isNarrow" class="count">
         <span class="count-n">{{ stepAt + 1 }} of {{ STEPS.length }}</span>{{ currentName }}
       </span>
-      <nav v-else class="steps" aria-label="Steps">
-        <template v-for="(one, at) in STEPS" :key="one.id">
-          <span v-if="at" class="sep" aria-hidden="true" />
-          <button
-            class="step plain-button"
-            type="button"
-            :aria-current="at === stepAt ? 'step' : undefined"
-            :data-at="at === stepAt ? 'now' : at < stepAt ? 'done' : 'later'"
-            :disabled="at >= stepAt"
-            @click="goTo(one.id)"
-          >
-            <span class="step-n">
-              <Icon v-if="at < stepAt" name="check" :size="12" />
-              <template v-else>{{ at + 1 }}</template>
-            </span>
-            {{ one.label }}
-          </button>
-        </template>
-      </nav>
+      <Tabs v-else label="Steps" :model-value="step" :tabs="steps" @update:model-value="(id) => id && goTo(id as FlowStep)" />
     </template>
 
     <div v-if="step === 'rules'" class="full"><ProjectStepRules /></div>
@@ -194,38 +179,6 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
 </template>
 
 <style scoped>
-.steps {
-  @apply inline-flex flex-none items-center gap-0.5;
-}
-
-.sep {
-  @apply h-px w-3.5 flex-none bg-line-strong;
-}
-
-.step {
-  @apply inline-flex h-7 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
-}
-
-.step[data-at="now"] {
-  @apply font-medium text-ink;
-}
-
-.step[data-at="done"] {
-  @apply font-medium text-ink;
-}
-
-.step-n {
-  @apply box-border inline-flex size-4.5 flex-none items-center justify-center rounded-full border border-line-strong ink-text-meta font-medium text-ink-secondary;
-}
-
-.step[data-at="now"] .step-n {
-  @apply border-0 bg-invert text-canvas;
-}
-
-.step[data-at="done"] .step-n {
-  @apply border-ink text-ink;
-}
-
 .count {
   @apply flex-none ink-text-caption font-medium;
 }

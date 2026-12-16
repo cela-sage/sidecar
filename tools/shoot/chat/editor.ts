@@ -18,6 +18,13 @@ const reach = (nth: number): Step[] => [
 
 export const editor: ShotState[] = [
   {
+    id: "editor-todos",
+    screen: SCREEN,
+    state: "A document's to-dos, one ticked and one open",
+    path: Path.todos,
+    steps: [],
+  },
+  {
     id: "editor-block-hover",
     screen: SCREEN,
     state: "A paragraph hovered, its block handles",

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Checkbox } from "@cela/design";
 import { NodeViewContent, NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 
 const props = defineProps(nodeViewProps);
@@ -14,18 +14,14 @@ const tick = (): void => {
 
 <template>
   <NodeViewWrapper as="li" class="to-do" :data-done="isDone">
-    <button
-      :aria-label="isDone ? 'Mark as not done' : 'Mark as done'"
-      :aria-pressed="isDone"
+    <Checkbox
+      :checked="isDone"
       class="check"
       contenteditable="false"
-      :data-done="isDone"
-      type="button"
-      @click="tick"
+      :label="isDone ? 'Mark as not done' : 'Mark as done'"
       @mousedown.prevent
-    >
-      <Icon v-if="isDone" name="check" :size="12" />
-    </button>
+      @update:checked="tick"
+    />
     <NodeViewContent as="div" class="text" />
   </NodeViewWrapper>
 </template>
@@ -35,13 +31,8 @@ const tick = (): void => {
   @apply flex gap-2.5;
 }
 
-/* The board draws the empty box on surface-raised alone, which reads faint in dark, so it takes the line that meets 3:1. */
 .check {
-  @apply mt-1 box-border grid size-4 flex-none cursor-pointer place-items-center rounded-xs border border-line-strong bg-surface-raised p-0 text-ink;
-}
-
-.check[data-done="true"] {
-  @apply border-ink bg-ink text-canvas;
+  @apply mt-1;
 }
 
 .text {

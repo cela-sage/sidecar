@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, CutText, Icon, Tooltip } from "@cela/design";
+import { Chip, CutText, Disclosure, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitGroup } from "~/stores/git";
 
@@ -68,18 +68,16 @@ const treeGroups = computed(() => {
       </section>
     </template>
     <template v-else-if="git.chip === 'worktrees'">
-      <section v-for="group in treeGroups" :key="group.id" class="group">
-        <button
-          class="group-head plain-button focusable"
-          type="button"
-          :aria-expanded="!closed.has(group.id)"
-          @click="toggle(group.id)"
-        >
-          <Icon class="chevron" :name="closed.has(group.id) ? 'chevronRight' : 'chevronDown'" :size="12" />
-          <span class="label">{{ group.label }}</span>
-          <span class="count mono-meta">{{ group.count }}</span>
-        </button>
-        <template v-if="!closed.has(group.id) && trees.detail">
+      <Disclosure
+        v-for="group in treeGroups"
+        :key="group.id"
+        class="group"
+        :count="group.count"
+        :label="group.label"
+        :open="!closed.has(group.id)"
+        @update:open="toggle(group.id)"
+      >
+        <template v-if="trees.detail">
           <ul v-if="group.id === 'tree-commits'" class="commits">
             <li v-for="commit in trees.detail.commits" :key="commit.sha" class="commit">
               <span class="sha mono-meta">{{ commit.sha }}</span>
@@ -89,34 +87,30 @@ const treeGroups = computed(() => {
           </ul>
           <ReviewGitFiles v-else is-inert :files="trees.detail.changes" :root="trees.detail.path" scope="against" />
         </template>
-      </section>
+      </Disclosure>
     </template>
     <template v-else>
       <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
       <p v-if="!git.groups.length" class="state-list">{{ empty }}</p>
-      <section v-for="group in git.groups" :key="group.id" class="group">
-        <button
-          class="group-head plain-button focusable"
-          type="button"
-          :aria-expanded="!closed.has(group.id)"
-          @click="toggle(group.id)"
-        >
-          <Icon class="chevron" :name="closed.has(group.id) ? 'chevronRight' : 'chevronDown'" :size="12" />
-          <span class="label">{{ group.label }}</span>
-          <span class="count mono-meta">{{ countOf(group) }}</span>
-        </button>
-        <template v-if="!closed.has(group.id)">
-          <ul v-if="group.kind === 'commits'" class="commits">
-            <li v-for="commit in group.commits" :key="commit.sha" class="commit">
-              <span class="sha mono-meta">{{ commit.sha }}</span>
-              <CutText class="subject" :text="commit.subject" />
-              <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
-            </li>
-          </ul>
-          <ReviewGitFiles v-else :files="group.files" :root="repo.root" :scope="group.scope" />
-        </template>
-      </section>
+      <Disclosure
+        v-for="group in git.groups"
+        :key="group.id"
+        class="group"
+        :count="countOf(group)"
+        :label="group.label"
+        :open="!closed.has(group.id)"
+        @update:open="toggle(group.id)"
+      >
+        <ul v-if="group.kind === 'commits'" class="commits">
+          <li v-for="commit in group.commits" :key="commit.sha" class="commit">
+            <span class="sha mono-meta">{{ commit.sha }}</span>
+            <CutText class="subject" :text="commit.subject" />
+            <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
+          </li>
+        </ul>
+        <ReviewGitFiles v-else :files="group.files" :root="repo.root" :scope="group.scope" />
+      </Disclosure>
     </template>
   </div>
 </template>

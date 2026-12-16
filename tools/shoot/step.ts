@@ -16,6 +16,8 @@ export const Step = z.discriminatedUnion("do", [
     do: z.literal("scroll"),
     to: z.union([z.literal("end"), z.number()]),
   }),
+  // A paste hands its target the files from disk, as a person pasting copied pictures would.
+  Target.extend({ do: z.literal("paste"), files: z.array(z.string().min(1)).min(1) }),
   z.object({ do: z.literal("press"), key: z.string().min(1) }),
   z.object({ do: z.literal("type"), text: z.string() }),
   z.object({ do: z.literal("wait"), ms: z.number().int().positive() }),
@@ -87,6 +89,7 @@ const DESCRIBE: { [K in keyof StepOf]: (one: StepOf[K]) => string } = {
   click: (one) => `${one.button === "right" ? "right click" : "click"} ${targetName(one)}`,
   focus: (one) => `focus ${targetName(one)}`,
   hover: (one) => `hover ${targetName(one)}`,
+  paste: (one) => `paste ${one.files.map((path) => path.split("/").at(-1)).join(", ")} into ${targetName(one)}`,
   press: (one) => `press ${one.key}`,
   scroll: (one) =>
     `scroll ${one.at ? targetName({ ...one, at: one.at }) : "the scroller under the middle"} to ${one.to}`,

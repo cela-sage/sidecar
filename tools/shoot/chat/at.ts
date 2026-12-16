@@ -10,6 +10,7 @@ export const Path = {
   document: `/c/${Seed.conversation}?artifact=the-sidecar-is-consistent-on`,
   findings: `/c/${Seed.conversation}?artifact=sidecar-sweep-findings`,
   page: `/c/${Seed.conversation}?artifact=ink-faces`,
+  todos: `/c/${Seed.conversation}?artifact=comark-check`,
 } as const;
 
 export const At = {

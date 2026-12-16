@@ -68,7 +68,6 @@ onMounted(() => input.value?.focus());
             @escape="quick.close()"
             @send="quick.send()"
           />
-          <kbd class="esc ink-kbd">esc</kbd>
         </div>
         <div ref="body" class="body">
           <QuickPromptList v-if="!input?.isPicking" :tags="tags" @type="type" />
@@ -80,14 +79,9 @@ onMounted(() => input.value?.focus());
           </template>
           <span v-else class="to">To {{ door.chief }}, in your room</span>
           <span class="line"><kbd class="ink-kbd">⇧↵</kbd>New line</span>
-          <Button
-            :disabled="!quick.text.trim() || quick.isSending"
-            kbd="↵"
-            size="sm"
-            variant="primary"
-            @click="quick.send()"
-            >{{ quick.failure ? "Wake and send" : "Send" }}</Button
-          >
+          <Button :disabled="!quick.text.trim() || quick.isSending" size="sm" variant="primary" @click="quick.send()">{{
+            quick.failure ? "Wake and send" : "Send"
+          }}</Button>
         </div>
       </section>
     </div>
@@ -114,10 +108,6 @@ onMounted(() => input.value?.focus());
 
 .body {
   @apply box-border flex min-h-38 flex-col gap-px border-t border-t-line p-2;
-}
-
-.esc {
-  @apply mt-1.5 flex-none text-ink-tertiary;
 }
 
 .bar {
