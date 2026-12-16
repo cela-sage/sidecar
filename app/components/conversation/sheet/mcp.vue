@@ -84,7 +84,7 @@ const reconnect = async ({ name }: McpServer): Promise<void> => {
   const now = servers.value.find((one) => one.name === name);
   if (!deny && now?.state !== "failed") return;
   const said = deny ?? `Failed to reconnect to ${name}`;
-  refused.value = { ...refused.value, [name]: now?.reason ? `${said}. ${now.reason}` : said };
+  refused.value = { ...refused.value, [name]: now?.reason ? failSentence(said, now.reason) : said };
 };
 
 const logIn = async ({ name }: McpServer): Promise<void> => {

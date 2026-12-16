@@ -26,6 +26,6 @@ const { title } = defineProps<{ title: string }>();
 }
 
 .title {
-  @apply min-w-0 truncate ink-text-subheading font-medium text-ink;
+  @apply min-w-0 truncate ink-text-subheading text-ink;
 }
 </style>
