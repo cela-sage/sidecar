@@ -332,10 +332,13 @@ export const $prompt = defineStore(() => {
       chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
       return undefined;
     });
-    uploads = uploads.then(async () => {
+    const before = uploads;
+    const land = async (): Promise<void> => {
+      await before;
       const got = await asked;
       if (got) draft?.files.push(got);
-    });
+    };
+    uploads = land();
     return uploads;
   };
 
