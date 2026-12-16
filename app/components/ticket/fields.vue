@@ -109,7 +109,9 @@ const openParent = (): void => {
         # {{ one.slug }}
       </MenuItem>
     </template>
-    <p v-if="!teamGroups.length" class="state">{{ hasTeams ? "No team matches" : "This project has no team yet" }}</p>
+    <p v-if="!teamGroups.length" class="state">
+      {{ hasTeams ? `No team matches ${query.trim()}` : "This project has no team yet" }}
+    </p>
   </MenuList>
   <MenuList v-else label="Ticket settings">
     <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>

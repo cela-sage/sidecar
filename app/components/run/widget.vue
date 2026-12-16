@@ -163,7 +163,9 @@ useShortcuts({
               </button>
             </div>
             <p v-if="!shown.length" class="state none">
-              {{ filter ? `Nothing in ${project.name} matches ${filter}` : `${project.name} has nothing to run yet` }}
+              {{
+                filter.trim() ? `No configuration matches ${filter.trim()}` : `${project.name} has nothing to run yet`
+              }}
             </p>
           </div>
           <span class="divider" aria-hidden="true" />
