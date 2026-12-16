@@ -196,7 +196,7 @@ useShortcuts(
               class="step"
               :disabled="isNewest"
               icon="chevronUp"
-              shape="pill"
+              shape="inset"
               tip="Newer turn · {K}"
               @click="step(-1)"
             />
@@ -204,7 +204,7 @@ useShortcuts(
               class="step"
               :disabled="isOldest"
               icon="chevronDown"
-              shape="pill"
+              shape="inset"
               tip="Older turn · {J}"
               @click="step(1)"
             />
@@ -238,14 +238,14 @@ useShortcuts(
               <ChromeAction
                 icon="foldVertical"
                 :is-on="review.isCompact.value"
-                shape="pill"
+                shape="inset"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
                 icon="textWrap"
                 :is-on="review.isWrapped.value"
-                shape="pill"
+                shape="inset"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
