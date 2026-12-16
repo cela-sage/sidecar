@@ -498,9 +498,11 @@ export const $prompt = defineStore(() => {
     };
     if (bang) {
       isSending.value = true;
-      const isStarted = await shell.run({ key, command: bang });
+      retry(key);
+      const failure = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (isStarted) clear();
+      if (failure) fail(key, failure);
+      else clear();
       return;
     }
     const command = SlashCommand.parse(said);

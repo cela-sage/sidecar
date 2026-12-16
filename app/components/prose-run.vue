@@ -6,6 +6,7 @@ const { command } = defineProps<{ command: string }>();
 const conversation = inject(ProseKeys.conversation, undefined);
 const presence = $presence();
 const shell = $shell();
+const chrome = useChrome();
 const root = useTemplateRef<HTMLElement>("root");
 const gate = useShellGate(() => command, root);
 
@@ -15,8 +16,12 @@ const tip = computed(() => {
   return `Opens a terminal here for ${command}, in this conversation's folder, and the model answers when it ends`;
 });
 
-const run = (): void => {
-  if (conversation && !presence.isOffline) void shell.run({ key: conversation, command });
+// An inline command sits inside a sentence, which has no room for a line, so its failure stays a toast.
+const run = async (): Promise<void> => {
+  if (!conversation || presence.isOffline) return;
+  const failure = await shell.run({ key: conversation, command });
+  if (failure)
+    chrome.toast(`${failure.replace(/\.?$/, ".")} Press Run again once the conversation is online.`, "destructive");
 };
 </script>
 
