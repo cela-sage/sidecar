@@ -177,10 +177,9 @@ useResizeObserver(
   height: calc(var(--shell-rows) * var(--shell-cell) + --spacing(5));
 }
 
+/* A focused pane takes the line Ink's composer takes while you type in it. */
 .pane[data-focused="true"] {
-  box-shadow:
-    inset 0 0 0 1px var(--invert),
-    inset 0 0 0 3px color-mix(in oklch, var(--invert) 18%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .pane-host {
