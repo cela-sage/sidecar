@@ -32,9 +32,9 @@ const branchLabel = computed(() => {
 const emptyText = computed(() => {
   const typed = log.text.trim();
   if (typed) return `No commit matches ${typed}`;
-  if (log.branch) return `No commit on ${log.branch} matches`;
+  if (log.branch) return `No commit on ${log.branch}`;
   const main = git.repo?.mainName;
-  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""} matches`;
+  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""}`;
 });
 
 const whenOf = (at: number): string => When.age(at);
@@ -151,7 +151,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
 
     <div ref="table" class="rows" role="list" aria-label="Commits">
-      <p v-if="!log.rows.length && log.isFiltering" class="none state-line">{{ emptyText }}</p>
+      <p v-if="!log.rows.length && log.isFiltering" class="state-list">{{ emptyText }}</p>
       <div
         v-for="(row, index) in log.rows"
         :key="row.sha"
@@ -268,10 +268,6 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 .rows {
   @apply min-h-0 flex-1 overflow-auto px-2 pb-1;
-}
-
-.none {
-  @apply grid h-full place-content-center px-6 text-center text-balance;
 }
 
 .row {

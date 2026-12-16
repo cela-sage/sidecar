@@ -71,7 +71,6 @@ const send = (): void => {
     <div v-if="isAction && choices[0]" class="action">
       <Button
         :disabled="isOff || choices[0].isAsleep"
-        kbd=""
         :variant="choices[0].isInk ? 'primary' : 'secondary'"
         @click="press(choices[0])"
       >

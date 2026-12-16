@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
-import { AgentAvatar, Badge, Button, Chip, Tooltip } from "@cela/design";
+import { Badge, Button, Chip, Tooltip, Trace } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
@@ -29,6 +29,7 @@ const face = computed(() =>
     role: session.value?.seat?.role,
   }),
 );
+const replyLine = computed(() => turn.value?.reply?.split("\n").find((line) => line.trim()) ?? "");
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);
 
 const visible = computed(() =>
@@ -60,15 +61,18 @@ const sides = computed(() => {
   return [`Before ${point}`, `After ${point}`];
 });
 
+// The agent is named where the conversation has one, and Claude Code, the engine, where it has none.
+const who = computed(() => session.value?.agent?.name ?? "Claude Code");
+
 const quiet = computed(() => {
   const one = turn.value;
   if (!one || one.files.length) return "";
   const label = one.isOpen ? "This work" : `Turn ${one.turn}`;
-  if (one.state === "running") return `${label} is still running. Its changes show up here as Claude makes them.`;
-  if (one.state === "waiting") return `${label} is waiting on you. Its changes show up here as Claude makes them.`;
+  if (one.state === "running") return `${label} is still running, and its changes show up here as ${who.value} makes them`;
+  if (one.state === "waiting") return `${label} is waiting on you, and its changes show up here as ${who.value} makes them`;
   if (one.commands)
-    return `Claude made no edits in this turn. It ran ${plural(one.commands, "command")}, and History can't see what a command writes.`;
-  return "No files changed in this turn. Claude read and answered.";
+    return `${who.value} made no edits in this turn, and History can't see what its ${plural(one.commands, "command")} wrote`;
+  return `${who.value} read and answered, and changed no file in this turn`;
 });
 
 const pick = (next: number): void => {
@@ -157,18 +161,16 @@ useShortcuts(
       </header>
 
       <div ref="listEl" class="scroll" data-scroll="turns">
-        <p v-if="!sc.sessionKey.value" class="state empty">No conversation is selected.</p>
-        <p v-else-if="history.loading.value" class="state empty breathe">Reading the turns…</p>
+        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
+        <p v-else-if="history.loading.value" class="state-list breathe">Reading the turns…</p>
         <div v-else-if="history.error.value" class="empty">
           <p class="state error">Couldn't read this conversation's turns.</p>
           <Tooltip :label="history.error.value">
             <Button size="sm" variant="secondary" @click="history.retry()">Try again</Button>
           </Tooltip>
         </div>
-        <p v-else-if="!history.turns.value.length" class="state empty">
-          No turns have been recorded for this conversation.
-        </p>
-        <p v-else-if="!visible.length" class="state empty">No turn has changed a file yet.</p>
+        <p v-else-if="!history.turns.value.length" class="state-list">This conversation has no turn recorded yet</p>
+        <p v-else-if="!visible.length" class="state-list">No turn has changed a file yet</p>
 
         <template v-for="one in visible" :key="one.turn">
           <p v-if="one.turn === dividerAt" class="divider mono-meta">new since you looked</p>
@@ -188,14 +190,14 @@ useShortcuts(
       <template v-if="turn">
         <header class="bar" data-layout="stacked">
           <div class="line">
-            <span class="eyebrow mono-meta">{{ eyebrow }}</span>
+            <span class="eyebrow">{{ eyebrow }}</span>
             <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
             <span class="spacer" />
             <ChromeAction
               class="step"
               :disabled="isNewest"
               icon="chevronUp"
-              shape="pill"
+              shape="inset"
               tip="Newer turn · {K}"
               @click="step(-1)"
             />
@@ -203,7 +205,7 @@ useShortcuts(
               class="step"
               :disabled="isOldest"
               icon="chevronDown"
-              shape="pill"
+              shape="inset"
               tip="Older turn · {J}"
               @click="step(1)"
             />
@@ -219,17 +221,9 @@ useShortcuts(
             {{ turn.prompt }}
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
-          <div v-if="turn.reply" class="say">
-            <AgentAvatar aria-hidden="true" class="mark" :size="20" v-bind="face" />
-            <button
-              class="reply plain-button"
-              type="button"
-              :aria-expanded="isReplyOpen"
-              @click="isReplyOpen = !isReplyOpen"
-            >
-              {{ turn.reply }}
-            </button>
-          </div>
+          <Trace v-if="turn.reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
+            {{ turn.reply }}
+          </Trace>
           <div class="line">
             <HistoryMeta :turn="turn" />
             <span class="spacer" />
@@ -237,14 +231,14 @@ useShortcuts(
               <ChromeAction
                 icon="foldVertical"
                 :is-on="review.isCompact.value"
-                shape="pill"
+                shape="inset"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
                 icon="textWrap"
                 :is-on="review.isWrapped.value"
-                shape="pill"
+                shape="inset"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
@@ -280,14 +274,11 @@ useShortcuts(
             />
           </div>
         </template>
-        <div v-else class="quiet">
-          <span v-if="turn.state !== 'done'" class="pulse dot" :data-tone="turn.state" aria-hidden="true" />
-          <p>{{ quiet }}</p>
-        </div>
+        <p v-else class="state-pane">{{ quiet }}</p>
       </template>
 
-      <p v-else-if="history.loading.value" class="state centred breathe">Reading the turns…</p>
-      <p v-else class="state centred">Pick a turn to see what it changed.</p>
+      <p v-else-if="history.loading.value" class="state-pane breathe">Reading the turns…</p>
+      <p v-else class="state-pane">Pick a turn to see what it changed</p>
     </div>
   </FaceSplit>
 </template>
@@ -326,7 +317,7 @@ useShortcuts(
 }
 
 .eyebrow {
-  @apply text-ink-tertiary;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .step:disabled {
@@ -334,35 +325,21 @@ useShortcuts(
 }
 
 /* Prompts run to 400 characters and replies have no bound, so both fold to three lines until asked. */
-.ask,
-.reply {
+.ask {
   @apply m-0 line-clamp-3 text-left text-pretty wrap-anywhere whitespace-pre-line;
 }
 
 .ask[aria-expanded="true"],
-.reply[aria-expanded="true"],
 .ask[data-open="true"] {
   @apply line-clamp-none;
 }
 
 .ask {
-  @apply ink-text-heading text-ink;
+  @apply ink-text-body text-ink;
 }
 
 p.ask {
   @apply text-ink-secondary;
-}
-
-.say {
-  @apply flex max-w-220 gap-2;
-}
-
-.mark {
-  @apply mt-px flex-none;
-}
-
-.reply {
-  @apply ink-text-body text-ink-secondary;
 }
 
 .scroll {
@@ -391,10 +368,6 @@ p.ask {
   @apply state-line;
 }
 
-.centred {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
-}
-
 .error {
   @apply text-danger;
 }
@@ -415,20 +388,4 @@ p.ask {
   @apply relative min-h-0 flex-1 overflow-y-auto bg-ed-bg pb-(--float-clear);
 }
 
-.quiet {
-  @apply flex flex-1 items-center justify-center gap-2.5 p-6 ink-text-body text-pretty text-ink-secondary;
-}
-
-.quiet p {
-  @apply m-0 max-w-90 text-center;
-}
-
-.pulse {
-  @apply breathe size-2 bg-invert;
-}
-
-/* Waiting on a person is not work in progress, so it holds still. */
-.pulse[data-tone="waiting"] {
-  @apply animate-none bg-ink-secondary;
-}
-</style>
+/* Waiting on a person is not work in progress, so it holds still. */</style>

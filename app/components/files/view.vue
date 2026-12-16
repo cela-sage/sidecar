@@ -25,8 +25,8 @@ const pickScope = (id?: string): void => {
 };
 
 const EMPTY: Record<Exclude<Scope, "all">, string> = {
-  produced: "This conversation hasn't created a file yet.",
-  interacted: "This conversation hasn't read or changed a file yet.",
+  produced: "This conversation hasn't created a file yet",
+  interacted: "This conversation hasn't read or changed a file yet",
 };
 
 const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
@@ -79,7 +79,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
         :path="selected"
         :turn="touched.get(selected)?.lastTurn"
       />
-      <p v-else class="centered">Pick a file to open it here.</p>
+      <p v-else class="state-pane">Pick a file to open it here</p>
     </ArtifactSheet>
 
     <template #list>
@@ -93,9 +93,9 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
         <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
       </div>
       <div class="scroll">
-        <p v-if="!sc.sessionKey.value" class="empty">No conversation is selected.</p>
-        <p v-else-if="scope !== 'all' && !files" class="empty">Reading the files…</p>
-        <p v-else-if="scope !== 'all' && !scoped.root.value" class="empty">{{ EMPTY[scope] }}</p>
+        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
+        <p v-else-if="scope !== 'all' && !files" class="state-list">Reading the files…</p>
+        <p v-else-if="scope !== 'all' && !scoped.root.value" class="state-list">{{ EMPTY[scope] }}</p>
         <FileTree
           v-else
           :key="`${scope}:${sc.sessionKey.value}`"
@@ -153,13 +153,5 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 
 .dot[data-latest="true"] {
   @apply bg-current;
-}
-
-.empty {
-  @apply m-0 p-2 ink-text-small text-ink-secondary;
-}
-
-.centered {
-  @apply m-0 flex flex-1 items-center justify-center p-4 ink-text-small text-ink-secondary;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, IconButton, Tooltip } from "@cela/design";
+import { Button, Chip, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
@@ -41,21 +41,21 @@ const rollTip = computed(() => {
 const emptyList = computed(() => {
   const here = git.view;
   if (here?.kind === "gone") {
-    return `${homePath(here.path)} no longer exists, so git can't read it. To review still has what Claude changed.`;
+    return `${homePath(here.path)} no longer exists, so git can't read it, and To review still has what changed`;
   }
-  return here?.kind === "none" ? "This folder isn't in a git repository." : "Reading the repository…";
+  return here?.kind === "none" ? "This folder isn't in a git repository" : "Reading the repository…";
 });
 
 const paneEmpty = computed(() => {
   if (git.diff && "reason" in git.diff) {
-    return git.diff.reason === "binary" ? "A binary file, so there is nothing to compare." : "Too large to compare.";
+    return git.diff.reason === "binary" ? "A binary file, so there is nothing to compare" : "Too large to compare";
   }
   const against = repo.value?.against;
   if (git.chip === "against" && against && !against.total) {
     const [left = "", right = ""] = against.heads.map((one) => one.split(" · ")[0] ?? "");
-    return `${right} and ${left} are the same commit.`;
+    return `${right} and ${left} are the same commit`;
   }
-  return "Nothing to compare.";
+  return "Nothing to compare";
 });
 
 const heads = computed<[string, string]>(() => {
@@ -260,20 +260,19 @@ useShortcuts(
             :label="(git.button.tip || undefined) ?? ''"
             :open="git.button.tip || undefined ? undefined : false"
           >
-            <button
-              class="action focusable"
-              type="button"
-              data-tone="primary"
+            <Button
               data-region="review-git-push"
               :disabled="git.button.isOff"
+              size="sm"
+              variant="primary"
               @click="git.press()"
             >
               {{ git.button.label }}
-            </button>
+            </Button>
           </Tooltip>
         </footer>
       </template>
-      <p v-else :class="{ breathe: !git.view }" class="empty state-line">
+      <p v-else :class="{ breathe: !git.view }" class="state-list">
         {{ emptyList }}
       </p>
     </template>
@@ -304,36 +303,36 @@ useShortcuts(
               <ChromeAction
                 icon="foldVertical"
                 :is-on="review.isCompact.value"
-                shape="pill"
+                shape="inset"
                 tip="Hide unchanged lines"
                 @click="review.isCompact.value = !review.isCompact.value"
               />
               <ChromeAction
                 icon="textWrap"
                 :is-on="review.isWrapped.value"
-                shape="pill"
+                shape="inset"
                 tip="Wrap long lines"
                 @click="review.isWrapped.value = !review.isWrapped.value"
               />
               <ChromeAction
                 icon="users"
                 :is-on="log.isBlame"
-                shape="pill"
+                shape="inset"
                 tip="Blame, who last touched each line · ⌥B"
                 @click="log.isBlame = !log.isBlame"
               />
             </span>
             <span class="group">
-              <button class="action focusable" type="button" @click="comment()">Comment</button>
+              <Button size="sm" variant="secondary" @click="comment()">Comment</Button>
               <Tooltip v-if="canRoll" :label="rollTip">
-                <button
-                  class="action focusable"
-                  type="button"
+                <Button
                   :data-armed="git.rollArm?.kind === 'file'"
+                  size="sm"
+                  variant="danger"
                   @click="git.pressRollFile()"
                 >
                   {{ rollLabel }}
-                </button>
+                </Button>
               </Tooltip>
             </span>
           </div>
@@ -364,7 +363,7 @@ useShortcuts(
           </DiffSideBySide>
         </div>
       </template>
-      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="pane-empty state-line">
+      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="state-pane">
         {{ paneEmpty }}
       </p>
 
@@ -376,10 +375,6 @@ useShortcuts(
 <style scoped>
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
-}
-
-.pane-empty {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
 .bar {
@@ -442,35 +437,11 @@ useShortcuts(
   @apply min-h-0 flex-1;
 }
 
-.empty {
-  @apply p-3.5;
-}
-
 .foot {
   @apply flex flex-none flex-wrap items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .foot-note {
   @apply m-0 basis-full ink-text-caption text-pretty text-ink-secondary;
-}
-
-.action {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
-}
-
-.action:hover:not(:disabled) {
-  @apply border-ink;
-}
-
-.action[data-tone="primary"] {
-  @apply border-invert bg-invert text-on-invert;
-}
-
-.action[data-armed="true"] {
-  @apply border-ink bg-invert text-canvas;
-}
-
-.action:disabled {
-  @apply cursor-not-allowed opacity-50;
 }
 </style>
