@@ -56,7 +56,7 @@ defineExpose({ open: (): void => popover.value?.open() });
           </Tooltip>
           <Popover placement="bottom" width="w-56">
             <template #trigger>
-              <Chip caret label="In" :value="filingTeam ? Tasks.titleOf(sc.catalogue.value, filingTeam) : 'Any team'" />
+              <Chip caret label="In" :value="filingTeam ? Tasks.saidOf(sc.catalogue.value, filingTeam) : 'Any team'" />
             </template>
             <template #default="{ close: done }">
               <MenuList label="Team">

@@ -31,7 +31,7 @@ const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
 const waiting = computed(() => ticket.tickets.filter(TicketBoard.waitsOnYou).length);
 const subtitle = computed(() => {
   const { team, domain } = ticket.filter;
-  if (team) return Tasks.titleOf(sc.catalogue.value, team);
+  if (team) return Tasks.saidOf(sc.catalogue.value, team);
   return domain ? deslug(domain) : `All of ${project.value?.name ?? ticket.project}`;
 });
 
