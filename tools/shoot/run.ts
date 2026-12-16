@@ -46,6 +46,7 @@ const Entry = z.object({
   theme: z.enum(["light", "dark"]),
   file: z.string(),
   missed: z.string().optional(),
+  refused: z.array(z.string()).optional(),
 });
 type Entry = z.infer<typeof Entry>;
 const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });
@@ -106,7 +107,7 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
         file,
       };
       const started = Date.now();
-      const png = await shooter
+      const taking = await shooter
         .shoot({
           url: new URL(state.path, url).href,
           theme,
@@ -117,14 +118,16 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
         })
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
-      if (png instanceof Error) {
-        console.error(`${file} missed after ${seconds} s: ${png.message}`);
-        taken.push({ ...entry, missed: png.message });
+      if (taking instanceof Error) {
+        console.error(`${file} missed after ${seconds} s: ${taking.message}`);
+        taken.push({ ...entry, missed: taking.message });
         continue;
       }
+      const { png, refused } = taking;
       writeFileSync(join(out, file), png);
-      console.log(`${file} in ${seconds} s`);
-      taken.push(entry);
+      const wrote = refused.length ? `, refused ${refused.join(", ")}` : "";
+      console.log(`${file} in ${seconds} s${wrote}`);
+      taken.push(refused.length ? { ...entry, refused } : entry);
     }
   }
   return taken;
@@ -135,12 +138,13 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
   const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
   const cell = (found: Entry | undefined): string => {
     if (!found) return "";
-    return found.missed ? `missed: ${found.missed.replaceAll("|", "\\|")}` : `[shot](${found.file})`;
+    if (found.missed) return `missed: ${found.missed.replaceAll("|", "\\|")}`;
+    return found.refused ? `[shot](${found.file}), refused ${found.refused.join(", ")}` : `[shot](${found.file})`;
   };
   const lines = [
     "# Capture run",
     "",
-    `Shot from ${url}, ${entries.length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps.`,
+    `Shot from ${url}, ${entries.length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
     "",
   ];
   for (const area of Object.keys(Areas)) {

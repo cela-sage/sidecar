@@ -69,7 +69,7 @@ const picked = name ? findState(name).state : undefined;
 
 const shooter = await launchShooter({ width, height });
 try {
-  const png = await shooter.shoot({
+  const { png, refused } = await shooter.shoot({
     url: picked ? new URL(picked.path, url).href : url,
     theme,
     width,
@@ -81,6 +81,7 @@ try {
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, out), png);
   console.log(join(folder, out));
+  if (refused.length) console.log(`refused, since a shot only reads: ${refused.join(", ")}`);
 } finally {
   shooter.stop();
 }
