@@ -28,16 +28,14 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
       </div>
       <p class="note">Chief of Staff reads them with your prompt. Nobody else is woken.</p>
     </template>
-    <MenuList v-else :autofocus="false" class="help" label="Tag anything">
+    <MenuList v-else :autofocus="false" flat label="Tag anything">
       <MenuLabel>Tag anything</MenuLabel>
       <MenuItem v-for="one in HELP" :key="one.symbol" @click="emit('type', one.symbol)" @mousedown.prevent>
         <span class="line">
           <kbd class="ink-kbd">{{ one.symbol }}</kbd>
           <span class="name">{{ one.name }}</span>
+          <span class="about">{{ one.why }}</span>
         </span>
-        <template #end>
-          <span class="meta">{{ one.why }}</span>
-        </template>
       </MenuItem>
     </MenuList>
   </div>
@@ -45,11 +43,7 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
 
 <style scoped>
 .list {
-  @apply box-border flex min-h-38 flex-col gap-px border-t border-t-line p-2;
-}
-
-.help {
-  @apply static min-w-0 border-0 bg-transparent p-0 shadow-none;
+  @apply flex flex-col gap-px;
 }
 
 .line {
@@ -57,11 +51,11 @@ const HELP: { symbol: MentionSymbol; name: string; why: string }[] = [
 }
 
 .name {
-  @apply min-w-0 truncate;
+  @apply flex-none;
 }
 
-.meta {
-  @apply min-w-0 truncate ink-text-caption text-ink-tertiary;
+.about {
+  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 
 .tags {
