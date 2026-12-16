@@ -78,7 +78,8 @@ const cancel = async (one: ShellRun): Promise<void> => {
 const press = async (): Promise<void> => {
   if (asleep.value || !conversation) return;
   runFailure.value = undefined;
-  runFailure.value = await shell.run({ key: conversation, command: command.value, isInBlock: true });
+  const failure = await shell.run({ key: conversation, command: command.value, isInBlock: true });
+  runFailure.value = failure && nextStep(failure, "Press Run again once the conversation is online.");
 };
 
 const measure = (): void => {

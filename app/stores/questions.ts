@@ -96,7 +96,7 @@ export const $questions = defineStore(() => {
       await $fetch(`/api/questions/${encodeURIComponent(ref)}/dismiss`, { method: "POST" });
       return undefined;
     } catch (error) {
-      return failReason(error) ?? "Could not close the question";
+      return nextStep(failReason(error) ?? "Could not close the question", "Close it again in a moment.");
     }
   };
 

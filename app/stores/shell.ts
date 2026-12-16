@@ -47,7 +47,7 @@ export const $shell = defineStore(() => {
       await $fetch(pathOf(key, `/${encodeURIComponent(id)}/${verb}`), { method: "POST" });
       return undefined;
     } catch (error) {
-      return failReason(error) ?? `It didn't ${verb}`;
+      return nextStep(failReason(error) ?? `It didn't ${verb}`, "Press it again in a moment.");
     }
   };
 

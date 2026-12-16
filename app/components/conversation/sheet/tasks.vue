@@ -38,7 +38,9 @@ const statusOf = (task: TaskRow): string => {
 
 const open = ({ id }: TaskRow): Promise<void> => {
   tried(id);
-  return dock.openAgentShell(conversation, id).catch(() => tried(id, "Its output did not open in Run"));
+  return dock
+    .openAgentShell(conversation, id)
+    .catch(() => tried(id, "Its output did not open in Run. Open it from the dock's Run panel."));
 };
 
 const stop = async ({ id }: TaskRow): Promise<void> => {
@@ -48,7 +50,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
     (error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }),
   );
   stopping.value = undefined;
-  if (deny) tried(id, deny);
+  if (deny) tried(id, nextStep(deny, "Press Stop again in a moment."));
   await load();
 };
 </script>

@@ -73,7 +73,10 @@ const act = async ({ id, change, scope }: Change): Promise<PluginDone | undefine
       const said = why ? OwnerAsks.saying(REFUSED[change] ?? "", why) : undefined;
       refused.value = {
         ...refused.value,
-        [id]: said && REFUSED[change] ? said : (why ?? `The plugin did not ${change}`),
+        [id]:
+          said && REFUSED[change]
+            ? said
+            : nextStep(why ?? `The plugin did not ${change}`, "Try again, or run /plugin in the terminal."),
       };
       return undefined;
     },
@@ -126,7 +129,11 @@ const reload = async (id: string): Promise<void> => {
     method: "POST",
   }).catch(() => undefined);
   if (sent) chrome.toast("Reloaded the plugins in this conversation", "success");
-  else refused.value = { ...refused.value, [id]: "The reload did not reach this conversation" };
+  else
+    refused.value = {
+      ...refused.value,
+      [id]: "The reload did not reach this conversation. Resume it and press Reload again.",
+    };
 };
 </script>
 

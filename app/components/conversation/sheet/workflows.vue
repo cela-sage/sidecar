@@ -47,7 +47,7 @@ const stop = async (taskId: string): Promise<void> => {
     method: "POST",
   }).catch((error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }));
   stopping.value = undefined;
-  if (deny) failed.value = { ...failed.value, [taskId]: deny };
+  if (deny) failed.value = { ...failed.value, [taskId]: nextStep(deny, "Press Stop again in a moment.") };
   await load();
 };
 </script>

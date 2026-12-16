@@ -93,7 +93,7 @@ export const $commandForms = defineStore(() => {
       () => undefined,
     );
     if (sent) return "shown";
-    $prompt().fail(key, "/export did not reach the conversation");
+    $prompt().fail(key, "/export did not reach the conversation. Send it again once the conversation is running.");
     return "failed";
   };
 

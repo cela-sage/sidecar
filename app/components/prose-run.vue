@@ -20,8 +20,7 @@ const tip = computed(() => {
 const run = async (): Promise<void> => {
   if (!conversation || presence.isOffline) return;
   const failure = await shell.run({ key: conversation, command });
-  if (failure)
-    chrome.toast(`${failure.replace(/\.?$/, ".")} Press Run again once the conversation is online.`, "destructive");
+  if (failure) chrome.toast(nextStep(failure, "Press Run again once the conversation is online."), "destructive");
 };
 </script>
 

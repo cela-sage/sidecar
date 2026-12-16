@@ -104,7 +104,11 @@ const openLogin = ({ name }: McpServer): void => {
 
 const flip = async ({ name, state }: McpServer): Promise<void> => {
   const { deny } = await act({ server: name, change: state === "off" ? "enable" : "disable" });
-  if (deny) refused.value = { ...refused.value, [name]: deny };
+  if (deny)
+    refused.value = {
+      ...refused.value,
+      [name]: nextStep(deny, "Press the switch again, or run /mcp in the terminal."),
+    };
   await load();
 };
 

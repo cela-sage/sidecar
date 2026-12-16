@@ -399,7 +399,13 @@ export const $prompt = defineStore(() => {
     try {
       await dock.attach(key, SlashCommand.line(command));
     } catch (error) {
-      fail(key, failReason(error) ?? `/${command.name} did not open in the terminal`);
+      fail(
+        key,
+        nextStep(
+          failReason(error) ?? `/${command.name} did not open in the terminal`,
+          "Open the terminal and type it there.",
+        ),
+      );
       return "failed";
     }
     return "docked";
@@ -501,7 +507,7 @@ export const $prompt = defineStore(() => {
       retry(key);
       const failure = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (failure) fail(key, failure);
+      if (failure) fail(key, nextStep(failure, "Send it again once the conversation is online."));
       else clear();
       return;
     }

@@ -83,7 +83,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
   stopping.value = id;
   const deny = await turn.stop(id);
   stopping.value = undefined;
-  if (deny) stopFailed.value = { ...stopFailed.value, [id]: deny };
+  if (deny) stopFailed.value = { ...stopFailed.value, [id]: nextStep(deny, "Press Stop again in a moment.") };
 };
 
 watchEffect(() => {

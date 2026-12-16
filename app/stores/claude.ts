@@ -51,7 +51,7 @@ export const $claude = defineStore(() => {
     const url = `/api/sessions/${encodeURIComponent(key)}/restart`;
     let failure: string | undefined;
     const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
-      failure = failReason(error) ?? "Could not restart it";
+      failure = nextStep(failReason(error) ?? "Could not restart it", "Press Restart again in a moment.");
     });
     restarting.value = restarting.value.filter((one) => one !== key);
     if (done) presence.heard(done);
