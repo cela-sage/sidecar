@@ -74,7 +74,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </Tooltip>
       </label>
 
-      <Popover placement="bottom" width="w-56" :estimated-height="240" @click.capture="branches.load()">
+      <Popover placement="bottom" width="w-56" @update:open="(open) => open && branches.load()">
         <template #trigger>
           <Tooltip label="Filter by branch">
             <Chip :pressed="!!log.branch"> {{ branchLabel }}<Icon name="chevronDown" :size="12" /> </Chip>
@@ -98,7 +98,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-56" :estimated-height="240">
+      <Popover placement="bottom" width="w-56">
         <template #trigger>
           <Tooltip label="Filter by author">
             <Chip :pressed="!!log.author">
@@ -122,7 +122,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-72" :estimated-height="80">
+      <Popover placement="bottom" width="w-72">
         <template #trigger>
           <Tooltip label="Filter by path">
             <Chip :pressed="!!log.path">
