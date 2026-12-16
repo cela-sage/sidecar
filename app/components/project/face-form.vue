@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tabs, TextField, Tooltip } from "@cela/design";
+import { ErrorLine, Tabs, TextField, Tooltip } from "@cela/design";
 
 const {
   icon,
@@ -25,9 +25,9 @@ const emit = defineEmits<{
   token: [token: string];
 }>();
 
-const chrome = useChrome();
 const iconPop = useTemplateRef<{ open: () => void }>("iconPop");
 const isOver = ref(false);
+const isRefused = ref(false);
 const flow = $projectFlow();
 const canPick = ShellPicks.canPick();
 const stale = computed(() => flow.staleTip("images"));
@@ -41,7 +41,8 @@ const picked = computed(() => (icon && NameIcon.names().some((one) => one === ic
 const fileName = computed(() => image?.split("/").at(-1));
 
 const chooseImage = async (): Promise<void> => {
-  if (!canPick) return chrome.toast(stale.value, "destructive");
+  isRefused.value = !canPick;
+  if (!canPick) return;
   const picked = await ShellPicks.image();
   if (picked) emit("face", { image: picked });
 };
@@ -55,8 +56,8 @@ const drop = (event: DragEvent): void => {
   const [file] = event.dataTransfer?.files ?? [];
   if (!file) return;
   const image = ShellPicks.pathOf(file);
+  isRefused.value = !image;
   if (image) emit("face", { image });
-  else chrome.toast(stale.value, "destructive");
 };
 </script>
 
@@ -94,6 +95,7 @@ const drop = (event: DragEvent): void => {
         ]"
       />
       <span v-if="fileName" class="file">{{ fileName }}</span>
+      <ErrorLine v-if="isRefused" class="refused" :text="stale" />
     </div>
     <div class="fields">
       <TextField
@@ -142,6 +144,10 @@ const drop = (event: DragEvent): void => {
 
 .file {
   @apply ink-text-meta text-ink-secondary;
+}
+
+.refused {
+  @apply w-40;
 }
 
 .fields {

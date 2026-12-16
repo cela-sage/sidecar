@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tabs } from "@cela/design";
+import { Button, ErrorLine, Icon, Tabs } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -16,9 +16,10 @@ const { project: key, tab } = defineProps<{ project: string; tab: EditTab }>();
 const flow = $projectFlow();
 const task = $task();
 const sc = useSidecar();
-const chrome = useChrome();
 const scans = ref<FolderScan[]>([]);
 const isSaved = ref(false);
+const saveFailure = ref<string>();
+const addFailure = ref<string>();
 const isAdding = ref(false);
 const addedName = ref("");
 const canPick = ShellPicks.canPick();
@@ -46,11 +47,13 @@ const rescan = async (): Promise<void> => {
 };
 
 const apply = async (next: Project): Promise<void> => {
+  saveFailure.value = undefined;
   try {
     await flow.saveProject(next);
     isSaved.value = true;
   } catch (error: unknown) {
-    chrome.toast(failReason(error) ?? "The project was not saved", "destructive");
+    isSaved.value = false;
+    saveFailure.value = failLine(error, "The project was not saved.");
   }
 };
 
@@ -93,9 +96,10 @@ const addDomain = async (): Promise<void> => {
   addedName.value = "";
   isAdding.value = false;
   if (!name) return;
-  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) =>
-    chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
-  );
+  addFailure.value = undefined;
+  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) => {
+    addFailure.value = failLine(error, `${name} was not opened.`);
+  });
   await task.readTasks();
 };
 
@@ -181,13 +185,15 @@ watch(() => project.value?.folders.join(), rescan);
             <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
               <Icon name="plus" :size="12" />Add a domain
             </button>
+            <ErrorLine v-if="addFailure" :text="addFailure" />
           </div>
         </template>
       </div>
     </div>
 
     <template #foot>
-      <span v-if="isSaved" class="saved">Saved</span>
+      <ErrorLine v-if="saveFailure" :text="saveFailure" />
+      <span v-else-if="isSaved" class="saved">Saved</span>
       <span class="grow" />
       <Button @click="flow.close()">Done</Button>
     </template>
