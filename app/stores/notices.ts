@@ -69,10 +69,6 @@ export const $notices = defineStore(() => {
       "done",
     );
 
-  const hasRaise = (post: string): boolean => raises.value.some(({ ask }) => ask.id === Notices.raiseId(post));
-
-  const markRead = (post: string): Promise<void> => settle([Notices.raiseId(post)], "read");
-
   const hide = async (id: string, isHidden: boolean): Promise<void> => {
     const others = feed.value.hidden.filter((one) => one !== id);
     feed.value = { ...feed.value, hidden: isHidden ? [...others, id] : others };
@@ -112,12 +108,10 @@ export const $notices = defineStore(() => {
     done,
     earlier,
     go,
-    hasRaise,
     heard,
     hidden,
     hide,
     load,
-    markRead,
     open,
     raises,
     showFor,
