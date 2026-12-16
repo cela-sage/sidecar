@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MenuItem, MenuList } from "@cela/design";
+import { CutText, MenuItem, MenuList } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import type { DoorTarget } from "~/types/door";
 import type { Mark } from "~/utils/org";
@@ -50,7 +50,7 @@ const rows = computed(() =>
           :state="row.state"
         />
       </template>
-      {{ row.title }}
+      <CutText :text="row.title" />
     </MenuItem>
   </MenuList>
 </template>

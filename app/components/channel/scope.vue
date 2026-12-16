@@ -160,7 +160,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:text-ink;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption-strong whitespace-nowrap text-ink-secondary hover:text-ink;
 }
 
 .band {

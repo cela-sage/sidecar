@@ -17,6 +17,8 @@ const { editor, save, take, unread } = useEditorFile({
   unreadable: "The description could not be read.",
 });
 
+const TONE_WORD: Record<BlockTone, string> = { error: "Error", success: "Success" };
+
 const tone = (picked: BlockTone | undefined, close: () => void): void => {
   const chain = editor.value?.chain().focus();
   if (picked) chain?.setMark("tone", { tone: picked }).run();
@@ -56,9 +58,10 @@ defineExpose({ finish: save });
         <template #default="{ close }">
           <MenuList label="Colour the selection">
             <MenuItem v-for="one in BlockTone" :key="one" @click="tone(one, close)">
-              <i class="swatch" :data-tone="one" />{{ one }}
+              <template #lead><i class="swatch" :data-tone="one" /></template>
+              {{ TONE_WORD[one] }}
             </MenuItem>
-            <MenuItem @click="tone(undefined, close)">none</MenuItem>
+            <MenuItem @click="tone(undefined, close)">None</MenuItem>
           </MenuList>
         </template>
       </Popover>
@@ -107,12 +110,12 @@ defineExpose({ finish: save });
 }
 
 .page :deep(.tiptap) {
-  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 ink-text-body leading-relaxed outline-none;
+  @apply mx-auto flex min-h-full w-full max-w-190 flex-col gap-3 px-6 py-6 ink-text-body outline-none;
 }
 
 /* The page's type stops at a block's own drawing, such as a card, which draws the way the chat draws it. */
 .page :deep(.tiptap h1:not([data-drawing] *)) {
-  @apply m-0 ink-text-title font-medium;
+  @apply m-0 ink-text-title;
 }
 
 .page :deep(.tiptap h2:not([data-drawing] *)) {
@@ -173,23 +176,8 @@ defineExpose({ finish: save });
   @apply text-danger;
 }
 
-.page :deep([data-tone="warning"]),
-.swatch[data-tone="warning"] {
-  @apply text-ink;
-}
-
 .page :deep([data-tone="success"]),
 .swatch[data-tone="success"] {
   @apply text-success;
-}
-
-.page :deep([data-tone="info"]),
-.swatch[data-tone="info"] {
-  @apply text-ink-secondary;
-}
-
-.page :deep([data-tone="accent"]),
-.swatch[data-tone="accent"] {
-  @apply text-ink-secondary;
 }
 </style>

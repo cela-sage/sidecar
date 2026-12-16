@@ -97,15 +97,15 @@ const where = computed(() => {
 }
 
 .tile {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-xs bg-surface ink-text-meta font-medium text-ink-secondary;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-xs bg-surface ink-text-meta-strong text-ink-secondary;
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .about {
-  @apply line-clamp-2 ink-text-caption leading-snug text-ink;
+  @apply line-clamp-2 ink-text-caption text-ink;
 }
 
 .faces {
@@ -121,7 +121,7 @@ const where = computed(() => {
 }
 
 .post {
-  @apply flex w-full flex-col gap-px rounded-md bg-surface px-2.25 py-1.75 ink-text-caption leading-snug;
+  @apply flex w-full flex-col gap-px rounded-md bg-surface px-2.25 py-1.75 ink-text-caption;
 }
 
 .who {

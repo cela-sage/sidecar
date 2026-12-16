@@ -304,7 +304,7 @@ const rejectFile = (): void => {
 }
 
 .title {
-  @apply ink-text-body-strong font-medium;
+  @apply ink-text-body-strong;
 }
 
 /* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */

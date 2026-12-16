@@ -80,6 +80,6 @@ const toggleLines = (): void => {
 }
 
 .confirm {
-  @apply ml-0.5 cursor-pointer rounded-full bg-invert px-2 ink-text-caption font-medium whitespace-nowrap text-on-invert;
+  @apply ml-0.5 cursor-pointer rounded-full bg-invert px-2 ink-text-caption-strong whitespace-nowrap text-on-invert;
 }
 </style>

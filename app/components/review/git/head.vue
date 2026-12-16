@@ -53,11 +53,11 @@ const branches = $gitBranches();
 }
 
 .diverged {
-  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta font-mono font-medium text-ink;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px ink-text-meta-strong text-ink;
 }
 
 .update {
-  @apply flex-none cursor-pointer rounded-full border border-invert bg-invert px-2 py-px ink-text-caption font-medium whitespace-nowrap text-on-invert;
+  @apply flex-none cursor-pointer rounded-full border border-invert bg-invert px-2 py-px ink-text-caption-strong whitespace-nowrap text-on-invert;
 }
 
 .line {

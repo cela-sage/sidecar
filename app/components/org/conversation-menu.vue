@@ -79,7 +79,7 @@ watch(
 }
 
 .title {
-  @apply truncate ink-text-caption font-medium text-ink;
+  @apply truncate ink-text-caption-strong text-ink;
 }
 
 .key {

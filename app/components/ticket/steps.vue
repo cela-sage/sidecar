@@ -47,7 +47,7 @@ const pick = (step: TicketStep): void => {
 }
 
 .step {
-  @apply inline-flex h-6 flex-none items-center gap-1.5 border-0 bg-transparent p-0 ink-text-caption font-medium whitespace-nowrap text-ink;
+  @apply inline-flex h-6 flex-none items-center gap-1.5 border-0 bg-transparent p-0 ink-text-caption-strong whitespace-nowrap text-ink;
 }
 
 .step[data-pressable="true"] {
