@@ -24,7 +24,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <ProseScroll v-if="!fit"><span ref="host" class="diagram-host" /></ProseScroll>
+  <MarkdownScroll v-if="!fit"><span ref="host" class="diagram-host" /></MarkdownScroll>
   <Tooltip v-else class="fill" label="Open the preview">
     <button class="open plain-button focusable" type="button" @click="preview">
       <span ref="host" class="diagram-host" />

@@ -101,9 +101,9 @@ watch(
         <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
       </Tooltip>
     </figcaption>
-    <pre class="body"><ProseScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></ProseScroll></pre>
+    <pre class="body"><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
   </figure>
-  <pre v-else><ProseScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></ProseScroll></pre>
+  <pre v-else><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
 </template>
 
 <style scoped>
