@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -72,7 +72,9 @@ const roll = (entry: TreeEntry): void => {
     <template #trailing="{ entry }">
       <template v-if="changeOf(entry)">
         <Tooltip v-if="changeOf(entry)?.from" :label="`Renamed from ${changeOf(entry)?.from}`">
-          <span class="from mono-meta"> ← {{ basename(changeOf(entry)?.from ?? "") }} </span>
+          <span class="from mono-meta"
+            ><Icon name="arrowLeft" :size="12" />{{ basename(changeOf(entry)?.from ?? "") }}</span
+          >
         </Tooltip>
         <Tooltip :label="GitKinds.WORD[changeOf(entry)?.kind ?? 'M']">
           <span class="kind" :data-kind="changeOf(entry)?.kind">{{ changeOf(entry)?.kind }}</span>
@@ -89,7 +91,7 @@ const roll = (entry: TreeEntry): void => {
 
 <style scoped>
 .from {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply inline-flex flex-none items-center gap-0.5 text-ink-secondary normal-case;
 }
 
 .kind {
