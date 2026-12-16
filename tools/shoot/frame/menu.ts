@@ -16,7 +16,7 @@ export const menu: ShotState[] = [
     path: Path.chat,
     steps: [
       { do: "click", at: At.more },
-      { do: "hover", at: At.menuRow, text: "Files" },
+      { do: "hover", at: At.menuRow, text: "Check for a Claude Code update" },
     ],
   },
   {
@@ -29,40 +29,6 @@ export const menu: ShotState[] = [
       { do: "press", key: "Enter" },
       { do: "press", key: "ArrowDown" },
       { do: "press", key: "ArrowDown" },
-    ],
-  },
-  {
-    id: "conversation-menu",
-    screen: "Menus",
-    state: "Conversation menu open",
-    path: Path.chat,
-    steps: [{ do: "click", at: At.conversationMenu }],
-  },
-  {
-    id: "conversation-menu-hover",
-    screen: "Menus",
-    state: "Conversation menu button hovered, its tooltip",
-    path: Path.chat,
-    steps: [{ do: "hover", at: At.conversationMenu }],
-  },
-  {
-    id: "conversation-menu-row-hover",
-    screen: "Menus",
-    state: "Conversation menu open, a row hovered",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.conversationMenu },
-      { do: "hover", at: At.menuRow, text: "Files" },
-    ],
-  },
-  {
-    id: "conversation-menu-more",
-    screen: "Menus",
-    state: "Conversation menu, Rename, stop and more open",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.conversationMenu },
-      { do: "click", at: At.menuRow, text: "Rename, stop and more" },
     ],
   },
   {
