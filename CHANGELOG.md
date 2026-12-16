@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.268.4
+
+### Fixed
+
+- **The tree takes the pointer as soon as it shows.** It drew its rows from the projects and conversations alone, then laid itself out again as the catalogue landed and again as the busy, unseen, raised and stopped marks opened the domains they touch, so rows moved for about a second after a load, and further on a busy server, while a still pointer landed on another row. The tree now shows once every one of those has loaded, laid out in its final place, and nothing in it moves until something arrives.
+
 ## 0.268.3
 
 ### Fixed
