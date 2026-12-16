@@ -106,7 +106,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .lead {
-  @apply grid size-4 flex-none place-items-center text-ink-secondary;
+  @apply grid size-4 flex-none grid-cols-1 grid-rows-1 place-items-center text-ink-secondary;
 }
 
 .lead > * {
