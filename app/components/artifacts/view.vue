@@ -137,36 +137,30 @@ const openUrl = async (): Promise<void> => {
             <IconButton icon="x" label="Hide the list" size="sm" @click="artifact.isListed = false" />
           </Tooltip>
         </div>
-        <Tooltip
-          class="open-tip"
-          kbd="↵"
-          label="An address, a search or a path like ~/notes.md opens as a tab of its own"
+        <form
+          class="open"
+          data-region="open-url"
+          :data-focused="isFocused"
+          :data-refused="!!refused"
+          @submit.prevent="openUrl"
         >
-          <form
-            class="open"
-            data-region="open-url"
-            :data-focused="isFocused"
-            :data-refused="!!refused"
-            @submit.prevent="openUrl"
-          >
-            <WebFavicon class="globe" :address="address" />
-            <input
-              v-model="address"
-              aria-label="Open a URL or a file"
-              autocomplete="off"
-              class="field"
-              inputmode="url"
-              placeholder="Open a URL or a file"
-              spellcheck="false"
-              type="text"
-              :aria-invalid="!!refused"
-              :disabled="isOpening || !sc.sessionKey.value"
-              @blur="isFocused = false"
-              @focus="isFocused = true"
-              @input="refused = undefined"
-            />
-          </form>
-        </Tooltip>
+          <WebFavicon class="globe" :address="address" />
+          <input
+            v-model="address"
+            aria-label="Open a URL or a file"
+            autocomplete="off"
+            class="field"
+            inputmode="url"
+            placeholder="Open a URL or a file"
+            spellcheck="false"
+            type="text"
+            :aria-invalid="!!refused"
+            :disabled="isOpening || !sc.sessionKey.value"
+            @blur="isFocused = false"
+            @focus="isFocused = true"
+            @input="refused = undefined"
+          />
+        </form>
         <p v-if="refused" class="hint" data-tone="error" role="alert">{{ refused }}</p>
       </header>
       <div class="scroll">
@@ -239,10 +233,6 @@ const openUrl = async (): Promise<void> => {
 
 .spacer {
   @apply flex-1;
-}
-
-.open-tip {
-  @apply w-full;
 }
 
 .open {

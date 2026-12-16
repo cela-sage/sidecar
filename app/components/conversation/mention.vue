@@ -1,5 +1,5 @@
 <script lang="ts">
-import { AgentAvatar, Button, StateMark } from "@cela/design";
+import { AgentAvatar, Button, StateMark, Tooltip } from "@cela/design";
 import type { Cast, Speaker } from "~/utils/channel-cast";
 import type { Channel } from "~~/shared/types/channel";
 import type { NoteHint } from "~~/shared/utils/channel-note";
@@ -21,6 +21,7 @@ const { by, cast, conversation, hints, words } = defineProps<{
 const OPENER =
   /^(`[0-9a-f]{8}`|[^\n`]+?) (?:in|mentioned you in|answered your @boss in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
 const THREAD = /--thread (\S+)/;
+const SIGNED = /^(?:(.+) )?([0-9a-f]{8})$/;
 const QUIET = new Set(["all", "boss"]);
 const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(?=(yes|no),)/u;
 
@@ -43,6 +44,14 @@ const note = computed(() => {
 });
 
 const self = computed(() => cast.get(conversation)?.name.toLowerCase());
+
+const author = computed(() => {
+  if (!by) return undefined;
+  const [, name, key] = SIGNED.exec(by) ?? [];
+  if (!key) return { name: by };
+  const speaker = cast.get(key);
+  return { key, name: speaker?.name ?? name ?? key, speaker, isKey: !speaker && !name };
+});
 
 const readRoom = async (slug: string): Promise<void> => {
   if (!rooms.has(slug))
@@ -82,7 +91,9 @@ const open = (): void => {
     <div class="head">
       <template v-if="note.speaker">
         <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
-        <span class="who">{{ note.speaker.name }}</span>
+        <Tooltip :label="note.key" :open="note.speaker.kind === 'you' ? false : undefined">
+          <span class="who">{{ note.speaker.name }}</span>
+        </Tooltip>
       </template>
       <template v-else>
         <AgentAvatar asleep :animated="false" mono :size="16" />
@@ -103,7 +114,14 @@ const open = (): void => {
     </div>
   </article>
   <div v-else class="said">
-    <span v-if="by" class="by">{{ by }}</span>
+    <div v-if="author" class="head">
+      <ChannelFace v-if="author.speaker" look="plain" :size="16" :speaker="author.speaker" />
+      <AgentAvatar v-else-if="author.key" asleep :animated="false" mono :size="16" />
+      <Tooltip v-if="author.key" :label="author.key">
+        <span class="who" :class="{ key: author.isKey }">{{ author.name }}</span>
+      </Tooltip>
+      <span v-else class="who">{{ author.name }}</span>
+    </div>
     <Prose :cast="cast" :conversation="conversation" :value="words" />
   </div>
 </template>
@@ -114,15 +132,11 @@ const open = (): void => {
 }
 
 .said {
-  @apply max-w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
+  @apply flex max-w-[min(--spacing(130),100%)] min-w-0 flex-col gap-1.5 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
 }
 
 .head {
   @apply flex min-w-0 items-center gap-1.5 ink-text-caption text-ink-secondary;
-}
-
-.by {
-  @apply ink-text-caption text-ink-secondary;
 }
 
 .who {
