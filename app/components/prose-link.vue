@@ -91,7 +91,6 @@ onScopeDispose(() => {
     :href="href"
     rel="noopener noreferrer"
     target="_blank"
-    :title="title"
     @click="onClick"
     @mouseenter="enter"
     @mouseleave="away"
@@ -119,7 +118,7 @@ onScopeDispose(() => {
         <div class="row">
           <WebFavicon class="icon" :address="card.url" />
           <span class="words">
-            <span class="title">{{ card.title || card.site }}</span>
+            <span class="title">{{ card.title || title || card.site }}</span>
             <span class="host">{{ card.url.replace(/^https?:\/\//, "") }}</span>
           </span>
           <Tooltip v-if="isLocal" label="Opens it as a Web entry in Artifacts">

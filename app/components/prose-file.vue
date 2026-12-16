@@ -94,15 +94,7 @@ onScopeDispose(leave);
 </script>
 
 <template>
-  <Tag
-    v-if="isFile"
-    kind="file"
-    :title="path"
-    @click="open"
-    @contextmenu.prevent="menuFor"
-    @mouseenter="enter"
-    @mouseleave="leave"
-  >
+  <Tag v-if="isFile" kind="file" @click="open" @contextmenu.prevent="menuFor" @mouseenter="enter" @mouseleave="leave">
     {{ name }}
     <Teleport to="body">
       <Transition name="peek">

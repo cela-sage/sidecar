@@ -50,10 +50,10 @@ const TYPING = /(?:^|\s)([@#!])([^\s@#!]*)$/;
 const TRIGGER = /[@#!][^\s@#!]*$/;
 const WORD = /^[\p{L}\p{N}_-]+$/u;
 
-const MENUS: Record<MentionSymbol, { label: string; none: string }> = {
-  "@": { label: "Pick who to message", none: "Nobody here matches that." },
-  "#": { label: "Pick a conversation", none: "No conversation matches that." },
-  "!": { label: "Pick a ticket", none: "No ticket matches that." },
+const MENUS: Record<MentionSymbol, { label: string; thing: string }> = {
+  "@": { label: "Pick who to message", thing: "agent" },
+  "#": { label: "Pick a conversation", thing: "conversation" },
+  "!": { label: "Pick a ticket", thing: "ticket" },
 };
 
 const isSymbol = (given?: string): given is MentionSymbol => SYMBOLS.some((one) => one === given);

@@ -109,7 +109,7 @@ const stop = (): void => cutShort("stopped");
 const nothingFound = computed(() => {
   if (deep.value?.cut === "stopped") return "You stopped it before it found any.";
   if (deep.value?.cut === "died") return "It stopped early, before it found any.";
-  return `Nothing in ${where.value} holds it.`;
+  return `No conversation in ${where.value} matches ${typed.value}`;
 });
 
 const deepNote = computed(() => {
@@ -165,7 +165,7 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
       >No conversations found in {{ where }}.</ConversationSheetNote
     >
     <ConversationSheetNote v-else-if="!rows.length && !deep">
-      Nothing in the titles, branches, folders or prompts of {{ where }}.
+      No conversation matches {{ typed }}
     </ConversationSheetNote>
     <ConversationSheetNote v-else-if="!rows.length && deep?.isDone">{{ nothingFound }}</ConversationSheetNote>
     <ConversationSheetBody v-else @scroll.passive="onScroll">

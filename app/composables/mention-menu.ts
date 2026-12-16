@@ -62,7 +62,10 @@ export const useMentionMenu = ({
       ? Mentions.rowsOf({ ...picking.value, candidates: candidates(), tickets: tickets(), projects: task.projects })
       : [],
   );
-  const menu = computed(() => Mentions.menus[picking.value?.symbol ?? "@"]);
+  const menu = computed(() => {
+    const { label, thing } = Mentions.menus[picking.value?.symbol ?? "@"];
+    return { label, none: `No ${isRoster.value ? "agent" : thing} matches ${picking.value?.query ?? ""}` };
+  });
   const choices = computed(() => (isRoster.value ? picks.value.length : rows.value.length));
 
   const choose = (row: ChannelPick | MentionRow): void =>
