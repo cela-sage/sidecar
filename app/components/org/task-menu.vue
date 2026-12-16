@@ -3,6 +3,7 @@ import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 
 const desk = $desk();
+const chrome = useChrome();
 const task = $task();
 const flow = $projectFlow();
 const tree = useOrgTree();
@@ -26,6 +27,12 @@ const offlineTip = computed(() => {
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
   target.value = meta;
   openAt(event.clientX, event.clientY);
+};
+
+// The menu has closed by the time Restore fails, so the toast points at the row's own Restore.
+const restore = async (meta: TaskMeta): Promise<void> => {
+  const failure = await desk.restore(meta);
+  if (failure) chrome.toast(withNextStep(failure, "Press Restore on its row in the tree."), "destructive");
 };
 
 const act = (close: () => void, run: (meta: TaskMeta) => unknown): void => {
@@ -52,7 +59,7 @@ defineExpose({ openFor });
         <template v-if="one && hasLower">
           <MenuSeparator />
           <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
-            <MenuItem @click="act(close, (meta) => desk.restore(meta))">Restore</MenuItem>
+            <MenuItem @click="act(close, restore)">Restore</MenuItem>
           </Tooltip>
           <Tooltip v-else-if="online.length" :label="offlineTip">
             <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
