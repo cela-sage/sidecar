@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip } from "@cela/design";
+import { Button, Chip, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
@@ -129,16 +129,15 @@ const rejectFile = (): void => {
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <Chip
-          :pressed="review.isJobsShown.value"
-         
-          :title="
+        <Tooltip
+          :label="
             review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude Code writes under .claude/jobs'
           "
-          @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
-          Jobs
-        </Chip>
+          <Chip :pressed="review.isJobsShown.value" @click="review.isJobsShown.value = !review.isJobsShown.value">
+            Jobs
+          </Chip>
+        </Tooltip>
       </header>
 
       <div class="scroll" data-scroll="files">
@@ -198,10 +197,12 @@ const rejectFile = (): void => {
           :data-cmt-excerpt="homePath(file.path)"
         >
           <div class="line">
-            <span class="title path" :title="homePath(file.path)">
-              <span class="folder">{{ folderOf(file.path) }}</span>
-              <span class="name">{{ basename(file.path) }}</span>
-            </span>
+            <Tooltip :label="homePath(file.path)">
+              <span class="title path">
+                <span class="folder">{{ folderOf(file.path) }}</span>
+                <span class="name">{{ basename(file.path) }}</span>
+              </span>
+            </Tooltip>
             <span v-if="churn" class="churn mono-meta">
               <span data-mark="add">+{{ churn.added }}</span>
               <span data-mark="remove">−{{ churn.removed }}</span>

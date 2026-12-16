@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { CutText, Icon, Tooltip } from "@cela/design";
 import type { GitTurnFile } from "~~/shared/types/git";
 
 const git = $git();
@@ -16,7 +16,7 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
           :tip="group.turn ? `Include all of turn ${group.turn} · space` : 'Include these · space'"
           @toggle="git.toggleTurn(group)"
         />
-        <span class="label" :title="group.label">{{ group.label }}</span>
+        <CutText class="label" :text="group.label" />
         <span class="count mono-meta">{{ group.files.length }}</span>
       </div>
       <button

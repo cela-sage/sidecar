@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { CutText, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
@@ -20,7 +20,7 @@ const branches = $gitBranches();
           @click="branches.toggle()"
         >
           <Icon class="mark" :name="repo.isDetached ? 'circleDot' : 'gitBranch'" :size="14" />
-          <span class="branch" :title="repo.label">{{ repo.label }}</span>
+          <CutText class="branch" :text="repo.label" />
           <Icon class="mark" name="chevronDown" :size="12" />
         </button>
       </Tooltip>
@@ -37,7 +37,7 @@ const branches = $gitBranches();
     </div>
     <div v-for="fact in repo.facts" :key="fact.k" class="fact">
       <span class="k mono-meta">{{ fact.k }}</span>
-      <span class="v" :data-muted="!!fact.isMuted" :title="fact.v">{{ fact.v }}</span>
+      <CutText class="v" :data-muted="!!fact.isMuted" :text="fact.v" />
     </div>
     <ReviewGitBranches v-if="branches.isOpen" :repo="repo" />
   </div>

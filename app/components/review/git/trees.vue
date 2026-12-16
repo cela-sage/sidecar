@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { CutText, Icon, Tooltip } from "@cela/design";
 import type { GitTreeRow } from "~~/shared/types/git";
 
 const git = $git();
@@ -26,10 +26,12 @@ const isOnly = computed(() => trees.rows.length === 1);
       @click="trees.pick(row.path)"
     >
       <span class="stack">
-        <span class="path" :title="row.path">{{ row.shown }}</span>
+        <Tooltip :label="row.path"
+          ><span class="path">{{ row.shown }}</span></Tooltip
+        >
         <span class="sub">{{ row.sub }}</span>
       </span>
-      <span class="branch" :title="row.branch">{{ row.branch }}</span>
+      <CutText class="branch" :text="row.branch" />
       <span class="who">
         <template v-if="row.person">
           <OrgAgentIcon

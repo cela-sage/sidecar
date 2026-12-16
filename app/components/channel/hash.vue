@@ -5,23 +5,20 @@ const { slug } = defineProps<{ slug: string }>();
 
 const sc = useSidecar();
 
-const domain = computed(() => {
-  const task = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task;
-  return task && Workstreams.isDomain(task) ? task : undefined;
+// A domain's channel takes the domain's Ink icon, as its tree row draws it, and any other channel a hash.
+const mark = computed(() => {
+  const meta = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug);
+  if (!meta?.task || !Workstreams.isDomain(meta.task)) return "hash";
+  return NameIcon.pick({ emoji: meta.task.emoji, icon: meta.task.icon, name: meta.title });
 });
 </script>
 
 <template>
-  <span v-if="domain" class="emoji" aria-hidden="true">{{ Workstreams.emojiOf(domain) }}</span>
-  <Icon v-else class="mark" name="hash" :size="12" />
+  <Icon class="mark" :name="mark" :size="12" />
 </template>
 
 <style scoped>
 .mark {
   @apply flex-none text-ink-tertiary;
-}
-
-.emoji {
-  @apply inline-flex size-4.5 flex-none items-center justify-center ink-text-body;
 }
 </style>
