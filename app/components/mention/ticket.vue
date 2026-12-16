@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { Tag } from "@cela/design";
-import { peekBelow } from "~/components/conversation/peek.vue";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const { slug: given } = defineProps<{ slug: string }>();
@@ -16,33 +15,20 @@ const meta = computed(() =>
     ),
 );
 
-const { at, close, enter, hold, leave } = useHoverCard({ place: peekBelow });
+const isPeeking = ref(false);
 
 const open = (): void => {
-  close();
+  isPeeking.value = false;
   if (meta.value) nav.go({ kind: "ticket", slug: meta.value.slug });
 };
 </script>
 
 <template>
-  <Tag
-    v-if="meta"
-    :aria-label="`Open ${meta.title}`"
-    kind="ticket"
-    @click="open"
-    @mouseenter="enter"
-    @mouseleave="leave"
-  >
-    {{ cutAtWord(meta.title) }}
-    <OrgFloat :at="at" @hold="hold" @leave="leave">
-      <TicketBoardCard class="card" :meta="meta" @open="open" />
-    </OrgFloat>
-  </Tag>
+  <MentionPeek v-if="meta" v-model:open="isPeeking" width="w-72">
+    <Tag :aria-label="`Open ${meta.title}`" kind="ticket" @click="open">{{ cutAtWord(meta.title) }}</Tag>
+    <template #card>
+      <TicketBoardCard :meta="meta" @open="open" />
+    </template>
+  </MentionPeek>
   <template v-else><slot /></template>
 </template>
-
-<style scoped>
-.card {
-  @apply w-72;
-}
-</style>

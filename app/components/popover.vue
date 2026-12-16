@@ -8,6 +8,7 @@ const {
   at,
   block = false,
   hover = false,
+  inline = false,
   label,
   offset = 8,
   placement = "right",
@@ -19,6 +20,7 @@ const {
   block?: boolean;
   estimatedHeight?: number;
   hover?: boolean;
+  inline?: boolean;
   label?: string;
   offset?: number;
   placement?: Side;
@@ -54,6 +56,7 @@ defineExpose({ close, open, toggle });
     :block="block"
     :gap="offset"
     :hover="hover"
+    :inline="inline"
     :label="label"
     :side="placement"
   >
