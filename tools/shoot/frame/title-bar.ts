@@ -43,6 +43,17 @@ export const titleBar: ShotState[] = [
     ],
   },
   {
+    id: "project-menu-key",
+    screen: "Title bar",
+    state: "Project menu opened from the keyboard, the next row reached with the arrow key",
+    path: Path.chat,
+    steps: [
+      { do: "focus", at: At.project },
+      { do: "press", key: "Enter" },
+      { do: "press", key: "ArrowDown" },
+    ],
+  },
+  {
     id: "project-menu-new-hover",
     screen: "Title bar",
     state: "Project menu open, New project hovered with its tooltip",
