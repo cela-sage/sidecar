@@ -56,7 +56,7 @@ const signs = computed(() => {
   const { state, review } = held.task;
   if (state === "finished") return { title: "Sign off?", action: "Sign off", note: "Moves it to Done" };
   return state === "review" && review === "you"
-    ? { title: "Sign off?", action: "Accept", note: "Moves it on" }
+    ? { title: "Sign off?", action: "Sign off", note: "Moves it on" }
     : undefined;
 });
 
