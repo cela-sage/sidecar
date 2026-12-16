@@ -152,7 +152,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     } else if (turn.kind === "printed") {
       if (last?.kind === "ran") last.printed.push(turn.text);
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
-    } else if (turn.via === "channel") {
+    } else if (turn.via === "channel" || (turn.role === "user" && SignedRelay.parse(turn.text))) {
       const signed = SignedRelay.parse(turn.text);
       const { words, hints } = ChannelNote.parse(signed?.words ?? turn.text);
       const { text, paths, pages } = AttachedFiles.mediaOf(words);

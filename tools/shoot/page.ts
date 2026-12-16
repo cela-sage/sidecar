@@ -6,6 +6,7 @@ import type { Theme, Viewport } from "./state.ts";
 import { keyStrokeOf, type Step, type StepOf, type StepTarget } from "./step.ts";
 
 export interface Shot extends Viewport {
+  fullScreen?: boolean;
   url: string;
   theme: Theme;
   steps?: Step[];
@@ -49,11 +50,11 @@ const Found = z.object({
 });
 
 // Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the storage it would have kept.
-const bootOf = ({ theme, storage }: Pick<Shot, "theme" | "storage">): string => `
+const bootOf = ({ fullScreen, theme, storage }: Pick<Shot, "fullScreen" | "theme" | "storage">): string => `
 for (const [key, value] of Object.entries(${JSON.stringify({ ...storage, "cela-theme": theme })})) localStorage.setItem(key, value);
 const none = () => () => undefined;
 window.sidecarShell = {
-  closePopup() {}, isFullScreen: false, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
+  closePopup() {}, isFullScreen: ${fullScreen ? "true" : "false"}, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
   openInChrome() {}, partition: "persist:shoot", placeLights() {}, placePopup() {},
 };
 window.__shootChangedAt = 0;
@@ -171,7 +172,15 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
   });
 
   // A shot only reads, refusing and naming any write, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
-  const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Taken> => {
+  const shoot = async ({
+    url,
+    theme,
+    width,
+    height,
+    steps = [],
+    storage = {},
+    fullScreen = false,
+  }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
     );
@@ -199,7 +208,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ theme, storage }) });
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ fullScreen, theme, storage }) });
       const loaded = new Promise<void>((done) => (onLoad = done));
       await send("Page.navigate", { url });
       await Promise.race([loaded, sleep(LOAD_MS)]);

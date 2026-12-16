@@ -23,6 +23,7 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
     :autofocus="false"
     data-region="composer-mentions"
     :label="label"
+    :rows="6"
     @point="emit('point', $event)"
   >
     <p v-if="!rows.length" class="none state-line">{{ none }}</p>
@@ -43,10 +44,6 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
 </template>
 
 <style scoped>
-.mentions {
-  @apply max-h-50 overflow-y-auto;
-}
-
 .line {
   @apply flex min-w-0 items-center gap-2;
 }

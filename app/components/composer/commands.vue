@@ -12,6 +12,7 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
     :autofocus="false"
     data-region="composer-commands"
     label="Commands and skills"
+    :rows="7"
     @point="emit('point', $event)"
   >
     <MenuItem
@@ -34,10 +35,6 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 </template>
 
 <style scoped>
-.commands {
-  @apply max-h-60 overflow-y-auto;
-}
-
 .line {
   @apply flex min-w-0 items-center gap-2.5;
 }

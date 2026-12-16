@@ -1,4 +1,5 @@
 import { At as BoardAt } from "../board/at.ts";
+import { At as ChatAt } from "../chat/at.ts";
 import type { ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 import { At, Path } from "./at.ts";
@@ -70,6 +71,17 @@ export const overlay: ShotState[] = [
       { do: "click", at: ".ink-popover .ink-chip", text: "In" },
       { do: "wait", ms: 400 },
       { do: "click", at: '.ink-popover [role^="menuitem"]', text: "# " },
+    ],
+  },
+  {
+    id: "slash-list-end",
+    screen: "A list that scrolls",
+    state: "The composer's slash list scrolled to its end",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: ChatAt.box },
+      { do: "type", text: "/" },
+      { do: "scroll", at: '[data-region="composer-commands"]', to: "end" },
     ],
   },
 ];

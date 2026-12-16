@@ -76,6 +76,7 @@ try {
     height,
     steps: [...(picked?.steps ?? []), ...steps],
     storage: picked ? storageOf(picked) : {},
+    fullScreen: picked?.fullScreen,
   });
   const folder = join(tmpdir(), "shoot");
   mkdirSync(folder, { recursive: true });
