@@ -75,7 +75,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .token-title {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .choices {
@@ -91,7 +91,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .choice-name {
-  @apply flex items-center gap-1.5 ink-text-caption font-medium text-ink-secondary;
+  @apply flex items-center gap-1.5 ink-text-caption-strong text-ink-secondary;
 }
 
 .choice[data-on="true"] .choice-name {
@@ -115,7 +115,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .count {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .count[data-waiting="true"] {

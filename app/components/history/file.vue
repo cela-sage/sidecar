@@ -146,7 +146,7 @@ const tell = computed(() => {
 
 <style scoped>
 .head {
-  @apply sticky top-0 z-2 flex items-center gap-2 border-t border-b border-t-line border-b-line bg-surface-raised py-1.5 pr-2.5 pl-3.5 text-ink-tertiary;
+  @apply sticky top-0 z-2 flex items-center gap-2 border-t border-b border-t-line border-b-line bg-surface-raised py-1.5 pr-2.5 pl-3.5 text-ink-tertiary [--ink-fill:var(--surface)];
 }
 
 .icon {

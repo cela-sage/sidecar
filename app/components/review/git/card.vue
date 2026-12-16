@@ -29,7 +29,7 @@ const facts = computed(() => [
 }
 
 .subject {
-  @apply ink-text-body-strong font-medium text-pretty;
+  @apply ink-text-body-strong text-pretty;
 }
 
 .body {

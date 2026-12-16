@@ -6,7 +6,10 @@ import type { OrgConversation } from "~/utils/org";
 const { board, name } = defineProps<{ board: TeamBoard; name: string }>();
 
 const tree = useOrgTree();
-const boards = $boards();
+const domainBoard = useDomainBoard();
+const openDomain = (): void => {
+  if (board.runBy) domainBoard.open({ domain: board.runBy, team: board.slug });
+};
 
 const verified = computed(() => board.tasks.filter(({ status }) => status === "completed").length);
 
@@ -24,7 +27,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
     </div>
     <div v-if="!board.lead" class="no-lead">
       <span class="no-lead-text">{{ Boards.NO_LEAD }}</span>
-      <Button v-if="board.runBy" size="sm" @click="boards.show(board.runBy)">Domain board</Button>
+      <Button v-if="domainBoard.leadOf(board.runBy)" size="sm" @click="openDomain">Domain board</Button>
     </div>
     <div v-for="task in board.tasks" :key="task.id" class="task" :data-status="task.status">
       <OrgFaces v-if="ownerRows(task.owner).length" :rows="ownerRows(task.owner)" />
@@ -44,7 +47,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .count {
@@ -68,11 +71,11 @@ const ownerRows = (key?: string): OrgConversation[] => {
 }
 
 .subject {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink-secondary;
 }
 
 .task[data-status="in_progress"] .subject {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .task[data-status="completed"] .subject {

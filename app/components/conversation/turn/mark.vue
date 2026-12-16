@@ -52,7 +52,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
   const { length } = list.value;
   emit("failed", undefined);
   const deny = await turn.mark({ id, status, on: lead?.key });
-  if (deny) return emit("failed", nextStep(deny, "Mark it again in a moment."));
+  if (deny) return emit("failed", withNextStep(deny, "Mark it again in a moment."));
   if (status !== "completed") return;
   const done = lead ? `All ${length} verified` : `All ${length} done, so the board left`;
   desk.offer(isLast ? done : "Marked done", () => turn.mark({ id, status: was, on: lead?.key }));

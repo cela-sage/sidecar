@@ -58,7 +58,7 @@ export const $presence = defineStore(() => {
     const failure = await change(key, "resume");
     resumeFailures.value = {
       ...resumeFailures.value,
-      [key]: failure && nextStep(failure, "Resume it again in a moment."),
+      [key]: failure && withNextStep(failure, "Resume it again in a moment."),
     };
     resuming.value = resuming.value.filter((one) => one !== key);
   };

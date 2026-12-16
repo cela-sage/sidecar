@@ -59,7 +59,7 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
     failure.value = undefined;
     await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch(
       (error: unknown) => {
-        failure.value = nextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
+        failure.value = withNextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
       },
     );
   };

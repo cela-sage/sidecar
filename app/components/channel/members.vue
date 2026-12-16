@@ -87,8 +87,9 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 </template>
 
 <style scoped>
+/* Below 800 pt the messages beside it would keep less than a line a person reads, so it lies over them instead. */
 .members {
-  @apply m-2 ml-0 flex min-h-0 w-100 flex-none flex-col rounded-lg bg-surface-raised settle;
+  @apply m-2 ml-0 flex min-h-0 w-100 flex-none flex-col rounded-lg bg-surface-raised settle @max-[50rem]:absolute @max-[50rem]:inset-y-0 @max-[50rem]:right-0 @max-[50rem]:z-10 @max-[50rem]:shadow-(--shadow-float);
 }
 
 .head {
@@ -96,7 +97,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .title {
-  @apply ink-text-body-strong font-medium tracking-tight;
+  @apply ink-text-body-strong;
 }
 
 .total {
@@ -124,7 +125,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
 }
 
 .note {
-  @apply m-0 px-2.5 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
+  @apply m-0 px-2.5 pb-1 ink-text-caption text-pretty text-ink-secondary;
 }
 
 .row {

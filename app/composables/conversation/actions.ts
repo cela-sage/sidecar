@@ -55,7 +55,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
         label: "Take offline",
         run: async () => {
           const failure = await presence.takeOffline(one.key);
-          if (failure) chrome.toast(nextStep(failure, "Take it offline again from its menu."), "destructive");
+          if (failure) chrome.toast(withNextStep(failure, "Take it offline again from its menu."), "destructive");
         },
       },
     ];

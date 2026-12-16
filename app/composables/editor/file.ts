@@ -125,7 +125,7 @@ export const useEditorFile = ({
     await save();
     failure.value = undefined;
     await $fetch(`${base.value}/edit`, { body: { action, id }, method: "POST" }).catch((error: unknown) => {
-      failure.value = failReason(error) ?? "That change could not be settled";
+      failure.value = failLine(error, "That change could not be settled");
     });
     await refresh();
   };
@@ -137,7 +137,7 @@ export const useEditorFile = ({
       headers: { "content-type": image.type },
       method: "POST",
     }).catch((error: unknown) => {
-      failure.value = failReason(error) ?? "The image did not upload";
+      failure.value = failLine(error, "The image did not upload");
       return undefined;
     });
     if (got) editor.value?.chain().focus().setImage({ alt: image.name, src: got.link }).run();

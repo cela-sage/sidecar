@@ -50,7 +50,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
     (error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }),
   );
   stopping.value = undefined;
-  if (deny) tried(id, nextStep(deny, "Press Stop again in a moment."));
+  if (deny) tried(id, withNextStep(deny, "Press Stop again in a moment."));
   await load();
 };
 </script>

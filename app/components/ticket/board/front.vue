@@ -222,7 +222,7 @@ void task.loadProjects();
 }
 
 .name {
-  @apply m-0 ink-text-subheading tracking-tight;
+  @apply m-0 ink-text-subheading;
 }
 
 .sub {

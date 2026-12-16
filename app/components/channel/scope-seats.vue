@@ -58,7 +58,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .name {
-  @apply min-w-0 truncate ink-text-caption font-medium;
+  @apply min-w-0 truncate ink-text-caption-strong;
 }
 
 .nobody {

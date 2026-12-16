@@ -9,11 +9,14 @@ export const failReason = (error: unknown): string | undefined => {
   );
 };
 
+const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+
 // A refusal is written lower case for the CLI, so after a head of its own it starts the second sentence on a capital.
 export const failSentence = (head: string, reason: string): string =>
-  `${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+  asSentence(`${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`);
 
-// The second sentence of a failure says what to do next, so the first ends on a full stop before it.
-export const nextStep = (sentence: string, next: string): string => `${sentence.replace(/\.?$/, ".")} ${next}`;
+export const failLine = (error: unknown, fallback: string): string => asSentence(failReason(error) ?? fallback);
+
+export const withNextStep = (line: string, next: string): string => `${asSentence(line)} ${next}`;
 
 export const isNotFound = (error: unknown): boolean => isRecord(error) && (error.statusCode ?? error.status) === 404;

@@ -14,9 +14,4 @@ const { tone } = defineProps<{ text: string; tone: "accent" | "error" | "info" |
 .tone[data-tone="success"] {
   @apply text-success;
 }
-
-.tone[data-tone="info"],
-.tone[data-tone="accent"] {
-  @apply text-ink-secondary;
-}
 </style>

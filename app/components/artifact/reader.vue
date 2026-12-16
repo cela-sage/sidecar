@@ -185,7 +185,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
   } catch (error) {
     anchor.drop();
     frameReady.value = true;
-    settleFailed.value = { ...settleFailed.value, [edit.id]: failReason(error) ?? "That change could not be settled" };
+    settleFailed.value = { ...settleFailed.value, [edit.id]: failLine(error, "That change could not be settled") };
   }
 };
 

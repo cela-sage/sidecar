@@ -43,5 +43,6 @@ export const SeedTwo = {
 
 // The write seed, sweep-try/seed-write.sh, holds Ren online with an edit to review, which no other seed has.
 export const SeedWrite = {
+  chief: "5eed0101",
   reviewer: "5eed0103",
 } as const;

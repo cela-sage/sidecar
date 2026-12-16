@@ -395,7 +395,7 @@ useShortcuts(
 }
 
 .title {
-  @apply ink-text-body-strong font-medium;
+  @apply ink-text-body-strong;
 }
 
 .path {

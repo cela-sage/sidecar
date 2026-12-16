@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { ErrorLine, Icon } from "@cela/design";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleAnswer } from "~~/shared/types/project-proposal";
 
@@ -45,7 +45,6 @@ const ask = async (): Promise<void> => {
         <span v-for="one in answer.from" :key="one.n" class="chip">{{ one.n }} {{ one.name }}</span>
       </span>
     </div>
-    <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
     <div class="ink-composer compose" :class="{ breathe: isAsking }">
       <ComposerInput
         v-model="question"
@@ -64,6 +63,7 @@ const ask = async (): Promise<void> => {
         <Icon name="arrowUp" />
       </button>
     </div>
+    <ErrorLine v-if="refusal" :text="refusal" />
   </div>
 </template>
 

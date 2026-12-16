@@ -78,6 +78,6 @@ onMounted(() => {
 }
 
 .field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption font-sans font-medium text-ink outline-none placeholder:text-ink-tertiary;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption-strong font-sans text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

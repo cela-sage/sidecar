@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .editor {
-  @apply flex min-h-0 flex-1 flex-col bg-surface-raised text-ink;
+  @apply flex min-h-0 flex-1 flex-col bg-surface-raised text-ink [--ink-fill:var(--surface)];
 }
 
 /* Stacked over the editor below, so a pill's tooltip is not painted under Monaco. */

@@ -41,7 +41,7 @@ export const $stopped = defineStore(() => {
       .catch((error: unknown): StoppedResult => {
         failures.value = {
           ...failures.value,
-          [key]: nextStep(failReason(error) ?? "Could not send continue", "Press Continue again in a moment."),
+          [key]: withNextStep(failReason(error) ?? "Could not send continue", "Press Continue again in a moment."),
         };
         return { key, isSent: false, why: "failed" };
       });

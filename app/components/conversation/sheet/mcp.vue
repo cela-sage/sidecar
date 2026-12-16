@@ -107,7 +107,7 @@ const flip = async ({ name, state }: McpServer): Promise<void> => {
   if (deny)
     refused.value = {
       ...refused.value,
-      [name]: nextStep(deny, "Press the switch again, or run /mcp in the terminal."),
+      [name]: withNextStep(deny, "Press the switch again, or run /mcp in the terminal."),
     };
   await load();
 };

@@ -36,7 +36,7 @@ watch(busy, (now) => {
 
 // A note that did not send says so at the card's foot, and the line goes once the next press starts.
 const showFailure = (error: unknown): void => {
-  failure.value = nextStep(failReason(error) ?? "That note could not be sent", "Send it again in a moment.");
+  failure.value = withNextStep(failReason(error) ?? "That note could not be sent", "Send it again in a moment.");
 };
 
 const filePath = (): string | undefined => {

@@ -76,7 +76,7 @@ const act = async ({ id, change, scope }: Change): Promise<PluginDone | undefine
         [id]:
           said && REFUSED[change]
             ? said
-            : nextStep(why ?? `The plugin did not ${change}`, "Try again, or run /plugin in the terminal."),
+            : withNextStep(why ?? `The plugin did not ${change}`, "Try again, or run /plugin in the terminal."),
       };
       return undefined;
     },

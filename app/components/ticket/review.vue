@@ -46,7 +46,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
 <template>
   <aside class="review" aria-label="Review of this ticket">
     <header class="top">
-      <h2 class="ink-text-body font-medium">Review</h2>
+      <h2 class="ink-text-body-strong">Review</h2>
     </header>
     <ol class="rail scrollbar-none">
       <li v-for="step in steps" :key="step.key" class="step" :data-state="step.state">
@@ -55,7 +55,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
           <span class="wire" />
         </span>
         <div class="body">
-          <span class="ink-text-body font-medium">{{ step.tip }}</span>
+          <span class="ink-text-body-strong">{{ step.tip }}</span>
           <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
           <p v-if="saidAt(step.key)" class="said ink-text-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">

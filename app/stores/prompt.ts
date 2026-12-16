@@ -118,11 +118,12 @@ const leftAfter = (now: Draft, went: Draft): Draft => ({
 type Unanswered = "no-answer";
 
 const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
-  "no-answer": "The sidecar did not answer, so your message did not go. Try again in a moment",
-  "no-live-session": "This conversation isn't running and didn't wake, so it never got the message",
-  "refused-by-inbox": "The conversation refused the message, try again in a moment",
-  "dropped-as-repeat": "Claude Code dropped it as a repeat of your last message, so change the words and send it again",
-  "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment",
+  "no-answer": "The sidecar did not answer, so your message did not go. Try again in a moment.",
+  "no-live-session": "This conversation isn't running and didn't wake, so it never got the message.",
+  "refused-by-inbox": "The conversation refused the message, try again in a moment.",
+  "dropped-as-repeat":
+    "Claude Code dropped it as a repeat of your last message, so change the words and send it again.",
+  "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment.",
 };
 
 export interface PromptPostOptions {
@@ -340,7 +341,7 @@ export const $prompt = defineStore(() => {
     const key = sc.sessionKey.value;
     if (key) retry(key);
     const asked = Attachments.upload(file).catch((error: unknown) => {
-      if (key) fail(key, failReason(error) ?? `${file.name} did not attach`);
+      if (key) fail(key, failLine(error, `${file.name} did not attach`));
       return undefined;
     });
     const before = uploads;
@@ -401,7 +402,7 @@ export const $prompt = defineStore(() => {
     } catch (error) {
       fail(
         key,
-        nextStep(
+        withNextStep(
           failReason(error) ?? `/${command.name} did not open in the terminal`,
           "Open the terminal and type it there.",
         ),
@@ -507,7 +508,7 @@ export const $prompt = defineStore(() => {
       retry(key);
       const failure = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (failure) fail(key, nextStep(failure, "Send it again once the conversation is online."));
+      if (failure) fail(key, withNextStep(failure, "Send it again once the conversation is online."));
       else clear();
       return;
     }

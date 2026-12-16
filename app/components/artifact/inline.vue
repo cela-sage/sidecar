@@ -58,12 +58,12 @@ const ask = async (): Promise<void> => {
         method: "POST",
       });
     } catch (error) {
-      failure.value = failReason(error) ?? "The edit could not be applied";
+      failure.value = failLine(error, "The edit could not be applied");
       return;
     }
     emit("applied");
   } catch (error) {
-    failure.value = nextStep(failReason(error) ?? "The model could not finish that", "Ask again in a moment.");
+    failure.value = withNextStep(failReason(error) ?? "The model could not finish that", "Ask again in a moment.");
   } finally {
     pending.value = false;
   }
