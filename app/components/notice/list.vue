@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, Icon } from "@cela/design";
+import { AgentAvatar, Badge, Icon, ListRow } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -35,11 +35,10 @@ const isPassed = (meta: TaskMeta): boolean =>
       <h2 class="section">
         Finished, waiting for your sign-off<Badge>{{ stack.here.signOffs.length }}</Badge>
       </h2>
-      <button
+      <ListRow
         v-for="meta in stack.here.signOffs"
         :key="meta.slug"
-        class="sign plain-button focusable"
-        type="button"
+        class="sign"
         @click="nav.go({ kind: 'ticket', slug: meta.slug })"
       >
         <AgentAvatar
@@ -56,7 +55,7 @@ const isPassed = (meta: TaskMeta): boolean =>
           </span>
         </span>
         <span class="sign-verb">Sign off</span>
-      </button>
+      </ListRow>
     </template>
     <button
       v-if="notices.earlier.length"
@@ -87,7 +86,7 @@ const isPassed = (meta: TaskMeta): boolean =>
 }
 
 .sign {
-  @apply flex items-center gap-3 rounded-lg border-0 bg-surface-raised py-3 pr-3 pl-3.5 text-left text-ink hover:bg-line;
+  @apply flex items-center gap-3 py-2 text-left text-ink;
 }
 
 .sign-words {
