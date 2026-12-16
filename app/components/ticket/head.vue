@@ -64,24 +64,15 @@ const move = async (testing: Tester[]): Promise<void> => {
       <TicketSteps v-else-if="meta.task.state === 'review'" :steps="review" />
       <Badge v-else>{{ column }}</Badge>
       <span class="grow" />
-      <Popover placement="bottom" width="w-80">
+      <Popover placement="bottom" width="w-72">
         <template #trigger>
-          <Tooltip label="Bug, priority, team, testers, parent and archive">
+          <Tooltip :label="meta.task.parent ? 'Bug, priority, team and parent' : 'Bug, priority and team'">
             <IconButton icon="more" label="Ticket settings" size="sm" />
           </Tooltip>
         </template>
-        <div class="settings">
-          <button
-            class="bug plain-button focusable"
-            :aria-pressed="!!meta.task.bug"
-            :disabled="!isBacklog"
-            type="button"
-            @click="ticket.set(meta.slug, { bug: !meta.task.bug })"
-          >
-            <TicketKind :bug="!!meta.task.bug" size="sm" />{{ meta.task.bug ? "Bug" : "Not a bug" }}
-          </button>
-          <TicketFields :meta="meta" />
-        </div>
+        <template #default="{ close }">
+          <TicketFields :meta="meta" @close="close" />
+        </template>
       </Popover>
       <Tooltip :label="isFull ? 'Back to the panel' : 'Open as a full page'">
         <IconButton
@@ -128,14 +119,6 @@ const move = async (testing: Tester[]): Promise<void> => {
 
 .anchor {
   @apply block size-0;
-}
-
-.settings {
-  @apply flex flex-col gap-2 p-3;
-}
-
-.bug {
-  @apply inline-flex h-7 items-center gap-1.5 self-start rounded-full border-0 bg-surface px-2.5 ink-text-small text-ink-secondary hover:text-ink disabled:cursor-default;
 }
 
 .named {
