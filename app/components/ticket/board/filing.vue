@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, MenuItem, MenuList, TextField, Tooltip } from "@cela/design";
+import { Button, Chip, Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
+import type { TeamGroup } from "~/utils/tasks";
 
-const { teams } = defineProps<{ teams: string[] }>();
+const { groups } = defineProps<{ groups: TeamGroup[] }>();
 
 const ticket = $ticket();
 const nav = $nav();
@@ -57,15 +58,18 @@ defineExpose({ open: (): void => popover.value?.open() });
             <template #default="{ close: done }">
               <MenuList label="Team">
                 <MenuItem :checked="!filingTeam" radio @click="((filingTeam = ''), done())">Any team</MenuItem>
-                <MenuItem
-                  v-for="one in teams"
-                  :key="one"
-                  :checked="filingTeam === one"
-                  radio
-                  @click="((filingTeam = one), done())"
-                >
-                  # {{ one }}
-                </MenuItem>
+                <template v-for="group in groups" :key="group.domain">
+                  <MenuLabel>{{ group.domain }}</MenuLabel>
+                  <MenuItem
+                    v-for="one in group.teams"
+                    :key="one.slug"
+                    :checked="filingTeam === one.slug"
+                    radio
+                    @click="((filingTeam = one.slug), done())"
+                  >
+                    # {{ one.slug }}
+                  </MenuItem>
+                </template>
               </MenuList>
             </template>
           </Popover>
