@@ -7,9 +7,7 @@ const turn = $turn();
 
 const view = computed(() => TurnBoard.of(turn.board, { isRunning, isWhole: turn.isWhole }));
 const head = computed(() => (isRunning ? (view.value.head ?? phase) : view.value.rest));
-const meta = computed(() =>
-  isRunning && startedAt ? TurnFigures.liveLine(turn.now - startedAt, turn.live) : undefined,
-);
+const meta = computed(() => (isRunning && startedAt ? When.elapsed(turn.now - startedAt) : undefined));
 const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : undefined));
 </script>
 
@@ -77,8 +75,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .head,
 .subject {
-  @apply min-w-0 flex-1 overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  @apply min-w-0 flex-1 truncate;
 }
 
 .head {
@@ -103,7 +100,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .items[data-whole="true"] {
   @apply max-h-66 overflow-y-auto;
-  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 
 .item {

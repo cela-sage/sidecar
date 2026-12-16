@@ -13,7 +13,7 @@ const inputEl = useTemplateRef<HTMLInputElement>("input");
 watch(inputEl, (el) => (search.inputEl = el ?? undefined), { immediate: true });
 
 const left = computed(() => {
-  const bar = artifact.isFull ? undefined : document.querySelector('[data-region="search-bar"]');
+  const bar = artifact.isFull ? undefined : document.querySelector(".ink-titlebar__search");
   const box = bar?.getBoundingClientRect();
   const centre = box ? box.left + box.width / 2 : layout.width / 2;
   return Math.max(MARGIN, Math.min(layout.width - PANEL_W - MARGIN, centre - PANEL_W / 2));

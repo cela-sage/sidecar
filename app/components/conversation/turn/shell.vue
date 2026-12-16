@@ -72,8 +72,7 @@ const emit = defineEmits<{ fold: [] }>();
 }
 
 .head {
-  @apply min-w-0 flex-1 overflow-hidden ink-text-small font-medium whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  @apply min-w-0 flex-1 truncate ink-text-small font-medium;
 }
 
 .head[data-quiet="true"] {

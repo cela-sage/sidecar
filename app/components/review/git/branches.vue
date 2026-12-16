@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitPopRow } from "~/stores/git-branches";
@@ -8,10 +8,10 @@ const { repo } = defineProps<{ repo: GitRepo }>();
 
 const branches = $gitBranches();
 const box = useTemplateRef<HTMLElement>("box");
-const searchField = useTemplateRef<HTMLInputElement>("searchField");
 const fieldInput = useTemplateRef<HTMLInputElement[]>("fieldInput");
-const toggle = shallowRef<HTMLElement>();
+const head = shallowRef<HTMLElement>();
 const menuRow = shallowRef<HTMLElement>();
+const width = ref(0);
 
 const isSel = (row: GitPopRow): boolean => row === branches.current;
 
@@ -41,9 +41,13 @@ const pressAction = (row: GitPopRow): void => {
   else branches.startNew();
 };
 
+// It opens under the Git head with the panel's outer edges on the head's, borders counted, so it never runs past the pane.
 onMounted(() => {
-  toggle.value = document.querySelector<HTMLElement>("[data-branch-toggle]") ?? undefined;
-  searchField.value?.focus();
+  head.value = document.querySelector<HTMLElement>('[data-region="review-git-head"]') ?? undefined;
+  const panel = box.value?.closest<HTMLElement>(".ink-popover");
+  const frame = panel ? panel.offsetWidth - panel.clientWidth : 0;
+  width.value = Math.max((head.value?.offsetWidth ?? 0) - frame, 0);
+  box.value?.querySelector<HTMLInputElement>(".ink-menu__input")?.focus();
 });
 // The side menu opens beside the row the keys reached, which is the one the store marks.
 watch(
@@ -81,25 +85,22 @@ const onEscape = (event: KeyboardEvent): void => {
 <template>
   <Popover
     align="start"
-    :anchor="toggle"
+    :anchor="head"
     label="Branches"
     :offset="8"
     :open="true"
     placement="bottom"
-    width="w-93"
+    width="w-auto"
     @update:open="(open) => !open && branches.close()"
   >
-    <div ref="box" class="pop" data-region="review-git-branches" @keydown.esc="onEscape">
-      <label class="search">
-        <Icon class="glass" name="search" :size="12" />
-        <input
-          ref="searchField"
-          v-model="branches.search"
-          class="field-plain"
-          :placeholder="placeholder"
-          aria-label="Search branches"
-        />
-      </label>
+    <div
+      ref="box"
+      class="pop"
+      data-region="review-git-branches"
+      :style="width ? { width: `${width}px` } : undefined"
+      @keydown.esc="onEscape"
+    >
+      <MenuField v-model="branches.search" label="Search branches" :placeholder="placeholder" />
       <MenuList :autofocus="false" label="Branches" :rows="11">
         <template v-for="(row, index) in branches.rows" :key="index">
           <MenuLabel v-if="row.kind === 'head'">{{ row.text }}</MenuLabel>
@@ -115,7 +116,12 @@ const onEscape = (event: KeyboardEvent): void => {
             <div class="field-sub">{{ fieldSub }}</div>
           </div>
           <Tooltip v-else-if="row.kind === 'action'" :label="row.tip">
-            <MenuItem :current="isSel(row)" :data-on="isSel(row)" :disabled="row.isOff" @click="pressAction(row)">
+            <MenuItem
+              :current="isSel(row) && !row.isOff"
+              :data-on="isSel(row)"
+              :disabled="row.isOff"
+              @click="pressAction(row)"
+            >
               {{ row.label }}
               <template #end
                 ><span class="sub">{{ row.sub }}</span></template
@@ -130,7 +136,7 @@ const onEscape = (event: KeyboardEvent): void => {
               @click="branches.pickRow(row.row)"
               @contextmenu.prevent="branches.openMenu(row.row)"
             >
-              <span class="name" :title="row.row.name">{{ row.row.name }}</span>
+              <span class="name">{{ row.row.name }}</span>
               <template #end>
                 <OrgAgentIcon
                   v-if="typeof row.row.holder?.person?.icon === 'number'"
@@ -174,14 +180,6 @@ const onEscape = (event: KeyboardEvent): void => {
 <style scoped>
 .pop {
   @apply flex flex-col p-1;
-}
-
-.search {
-  @apply mb-0.5 flex h-7.5 items-center gap-1.5 px-2;
-}
-
-.glass {
-  @apply flex-none text-ink-secondary;
 }
 
 .field-plain {

@@ -1,5 +1,17 @@
-import type { MascotState } from "~/components/claude/mascot.vue";
+import type { Agent } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation-turn";
+
+export type MascotState = "idle" | "thinking" | "coding" | "investigating" | "running" | "waiting" | "asleep";
+
+export const MASCOT_STATE: Record<MascotState, Agent.State> = {
+  asleep: "idle",
+  coding: "working",
+  idle: "idle",
+  investigating: "working",
+  running: "working",
+  thinking: "thinking",
+  waiting: "needs",
+};
 
 const WRITE = new Set(["Write", "Edit", "NotebookEdit"]);
 const OFFLOAD = new Set(["Agent", "Task", "Workflow"]);
