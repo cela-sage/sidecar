@@ -154,7 +154,7 @@ export const $desk = defineStore(() => {
       chrome.toast(withNextStep(`Could not stop ${refusedLine(done.refused)}`, again), "destructive");
     if (done.stopping.length)
       chrome.toast(
-        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends`,
+        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends.`,
         "warning",
       );
     if (!done.killed.length) return;
