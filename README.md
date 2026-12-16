@@ -574,7 +574,7 @@ messages, your commands with what they printed, the Compacted note with its summ
 the last text of a turn, and the chat tells it from the narration before it only once the turn has ended, on its `end`
 turn or when the registry stops calling the session busy, so a reply lands whole. Narration, tool calls and their
 results, and notes such as a task notification, a hook receipt or the interruption mark stay out, and a running turn
-is only the mascot and one phase word that names nothing of its content: Reading your message while it starts,
+is only the agent's face, how long it has run and one phase word that names nothing of its content: Reading your message while it starts,
 Thinking while it thinks and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default folds
 what lies between two answers, the tool calls and the narration between them, into one line that counts what Claude did
 the way the Claude Code terminal reads, Read 2 files, ran 1 shell command, edited 1 file, with the step that runs in a

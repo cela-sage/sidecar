@@ -21,16 +21,18 @@ const whenOf = ({ at }: BlockedRow): string => {
   return When.isToday(at, now) ? When.clock(at) : When.day(at);
 };
 
-const whereOf = ({ key }: BlockedRow): string => {
+// A gone conversation, or one known by its key alone, names nothing, since a raw key tells the reader nothing.
+const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
+  if (isGone) return undefined;
   const place = Org.placeOf(tree.value, key);
   if (place?.group) return `${place.group.project.name} · ${place.row.name}`;
   const session = sc.sessions.value.find((one) => one.key === key);
-  return session ? nameOf(session) : key;
+  return session ? nameOf(session) : undefined;
 };
 
 const whyOf = ({ reason, state }: BlockedRow): string => {
   if (state === "approved") return "Approved";
-  return state === "retrying" ? "Retrying" : `Auto mode: ${reason}`;
+  return state === "retrying" ? "Retrying" : `Auto mode: ${Blocked.categoryOf(reason)}`;
 };
 
 const noteOf = (row: BlockedRow): string | undefined =>
@@ -54,7 +56,7 @@ onMounted(() => void blocked.load());
       <div class="foot">
         <span class="why cut">
           <span class="reason">{{ whyOf(row) }}</span>
-          <span class="where"> · {{ whereOf(row) }}</span>
+          <span v-if="whereOf(row)" class="where"> · {{ whereOf(row) }}</span>
         </span>
         <Tooltip
           v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"

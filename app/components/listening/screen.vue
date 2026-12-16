@@ -7,10 +7,11 @@ const { state = "listening" } = defineProps<{ state?: ListeningState }>();
 const sc = useSidecar();
 
 const last = computed(() => sc.sessions.value.find((session) => session.key === sc.sessionKey.value));
-const lastLabel = computed(() => {
-  const ago = last.value && ageOf(last.value);
-  return ago ? `Last conversation · ${ago}` : "Last conversation";
-});
+const lastPlace = computed(() =>
+  last.value
+    ? pastLine({ at: last.value.lastActive, branch: last.value.gitBranch, folder: homePath(last.value.cwd) })
+    : "",
+);
 
 const resume = (key: string): void => {
   sc.sessionKey.value = key;
@@ -40,14 +41,11 @@ const resume = (key: string): void => {
 
         <div v-if="last" class="last" data-region="listening-last">
           <div class="last-text">
-            <span class="eyebrow mono-meta">{{ lastLabel }}</span>
+            <span class="eyebrow mono-meta">Last conversation</span>
             <span class="last-name">{{ nameOf(last) }}</span>
-            <span class="last-place mono-meta">{{ placeOf(last) }}</span>
+            <span class="last-place mono-meta">{{ lastPlace }}</span>
           </div>
-          <button class="resume focusable" type="button" @click="resume(last.key)">
-            Resume
-            <Icon name="arrowRight" :size="12" />
-          </button>
+          <button class="resume focusable" type="button" @click="resume(last.key)">Resume</button>
         </div>
 
         <div class="ways">

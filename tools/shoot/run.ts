@@ -4,11 +4,11 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Areas, isArea, storageOf, type Area } from "./area.ts";
 import { launchShooter, type Shooter } from "./page.ts";
-import type { ShotState } from "./state.ts";
+import { SeedName, type ShotState } from "./state.ts";
 import { describeStep } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark]";
+  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two]";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const CHECKOUT = resolve(import.meta.dirname, "../..");
 
@@ -33,6 +33,7 @@ const Args = z.object({
   width: list(z.coerce.number().int().positive()).default([1000, 1512]),
   height: z.coerce.number().int().positive().default(949),
   theme: list(z.enum(["light", "dark"])).default(["light", "dark"]),
+  seed: SeedName.default("first"),
 });
 
 const Entry = z.object({
@@ -63,6 +64,7 @@ const { positionals, values } = parseArgs({
     width: { type: "string" },
     height: { type: "string" },
     theme: { type: "string" },
+    seed: { type: "string" },
   },
 });
 const args = Args.safeParse({ url: positionals[0], ...values });
@@ -70,7 +72,7 @@ if (!args.success) {
   console.error(`${z.prettifyError(args.error)}\n${USAGE}`);
   process.exit(2);
 }
-const { url, out, area: areas, only, width: widths, height, theme: themes } = args.data;
+const { url, out, area: areas, only, width: widths, height, theme: themes, seed } = args.data;
 
 for (const [name, states] of Object.entries(Areas)) {
   const ids = states.map((one) => one.id);
@@ -78,11 +80,14 @@ for (const [name, states] of Object.entries(Areas)) {
   if (twice) throw new Error(`${name} has two states named ${twice}`);
 }
 
+// A run shoots the states of the seed its server holds, so a pass on the first seed never misses the second's.
 const picked = areas.flatMap((area) =>
-  Areas[area].filter((one) => !only || only.includes(one.id)).map((state) => ({ area, state })),
+  Areas[area]
+    .filter((one) => (one.seed ?? "first") === seed && (!only || only.includes(one.id)))
+    .map((state) => ({ area, state })),
 );
 if (!picked.length) {
-  console.error(`no state of ${areas.join(", ")} is named ${only?.join(", ")}`);
+  console.error(`no state of ${areas.join(", ")} on the ${seed} seed is named ${only?.join(", ")}`);
   process.exit(2);
 }
 
@@ -203,4 +208,4 @@ writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
 writeFileSync(join(out, "index.md"), indexOf(manifest));
 const missed = fresh.filter((entry) => entry.missed).length;
 const saved = fresh.filter((entry) => !entry.missed && !entry.absent).length;
-console.log(`${saved} shots saved and ${missed} missed, listed in ${join(out, "index.md")}`);
+console.log(`${saved} shots saved and ${missed} missed on the ${seed} seed, listed in ${join(out, "index.md")}`);

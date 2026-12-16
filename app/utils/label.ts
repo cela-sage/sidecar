@@ -1,4 +1,4 @@
-import { When } from "./when.ts";
+import { When, type Moment } from "./when.ts";
 
 export const homePath = (cwd: string): string => {
   const home = cwd.match(/^\/Users\/[^/]+/)?.[0];
@@ -41,6 +41,17 @@ export const deslug = (slug: string): string => {
 };
 
 export const relativeAge = (stamp?: string, now: number = Date.now()): string => When.age(stamp, now);
+
+export interface PastLineOptions {
+  at?: Moment;
+  branch?: string;
+  folder?: string;
+  size?: string;
+}
+
+// A past conversation reads its facts in one order wherever it is listed: how long ago, its branch, then its folder.
+export const pastLine = ({ at, branch, folder, size }: PastLineOptions): string =>
+  [When.age(at), branch, size, folder].filter(Boolean).join(" · ");
 
 /** "user" is the seed's own word for the person at the keyboard; the design shows the author as YOU. */
 export const authorOf = (by: string): string => {

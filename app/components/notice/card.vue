@@ -197,16 +197,28 @@ watch(isReplying, (on) => {
       <time class="at" :datetime="card.at">{{ When.stamp(card.at) }}</time>
       <Tooltip :label="closeTip"><IconButton icon="x" label="Hide" size="sm" @click="stack.hide(card.id)" /></Tooltip>
     </div>
+    <div
+      v-if="isGated"
+      :aria-label="isRead ? 'All of what it approves' : undefined"
+      class="command"
+      :data-expandable="hasReadAll"
+      :data-read="isRead"
+      :role="isRead ? 'group' : undefined"
+      :tabindex="isRead ? 0 : undefined"
+      @click="expand"
+    >
+      <span ref="text" class="command-text" :data-read="isRead" :style="{ '--lines': lines }">{{ card.text }}</span>
+    </div>
     <h3
+      v-else
       ref="text"
       class="title"
-      :data-expandable="isExpandable || hasReadAll"
-      :data-mono="isGated"
+      :data-expandable="isExpandable"
       :data-open="isExpanded"
       :style="{ '--lines': lines }"
       @click="expand"
     >
-      <template v-if="!isRead">{{ card.text }}</template>
+      {{ card.text }}
     </h3>
     <button
       v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
@@ -216,9 +228,6 @@ watch(isReplying, (on) => {
     >
       Read all
     </button>
-    <div v-if="isRead" class="full" role="group" aria-label="All of what it approves" tabindex="0">
-      {{ card.text }}
-    </div>
 
     <NoticeTargets
       v-if="card.kind === 'dismiss'"
@@ -335,16 +344,34 @@ watch(isReplying, (on) => {
   -webkit-line-clamp: unset;
 }
 
-.title[data-mono="true"] {
-  @apply ink-text-code;
-}
-
 .read {
   @apply mx-2 mb-2 self-start border-0 bg-transparent p-0 ink-text-caption text-ink underline underline-offset-2;
 }
 
-.full {
-  @apply mx-2 mb-2 max-h-60 overflow-auto rounded-md bg-surface px-2.5 py-2 ink-text-meta wrap-anywhere whitespace-pre-wrap;
+/* A command keeps one raised block, its lines cut until it is read, then whole and scrolling, with the cut inside the padding. */
+.command {
+  @apply mx-2 mt-1.5 mb-2 rounded-md bg-surface px-2.5 py-2 ink-text-meta;
+}
+
+.command[data-expandable="true"] {
+  @apply cursor-pointer;
+}
+
+.command[data-read="true"] {
+  @apply max-h-60 overflow-auto select-text;
+}
+
+.command-text {
+  @apply wrap-anywhere whitespace-pre-wrap;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+}
+
+.command-text[data-read="true"] {
+  @apply block overflow-visible;
+  -webkit-line-clamp: unset;
 }
 
 .acts {
