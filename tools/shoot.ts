@@ -7,7 +7,7 @@ import z from "zod";
 import { openTab } from "../lib/browser/tab.ts";
 
 const USAGE =
-  "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--out shot.png], saved in the shoot folder of the temp dir";
+  "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--scroll top|end] [--out shot.png], saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const LOAD_MS = 20_000;
 const SETTLE_MS = 2_500;
@@ -19,6 +19,7 @@ const Args = z.object({
     .regex(/^\d+x\d+$/)
     .default("1280x800"),
   theme: z.enum(["light", "dark"]).default("light"),
+  scroll: z.enum(["top", "end"]).default("top"),
   out: z
     .string()
     .regex(/^[\w.-]+\.png$/, "a file name ending in .png, never a path")
@@ -35,16 +36,24 @@ window.sidecarShell = {
   openInChrome() {}, partition: "persist:shoot", placeLights() {}, placePopup() {},
 };`;
 
+// The scroller under the middle of the window is the one a person would wheel, the reader's pane around a framed page.
+const SCROLL_END = `(() => {
+  let node = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  while (node && !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
+  const scroller = node ?? document.scrollingElement;
+  scroller.scrollTop = scroller.scrollHeight;
+})()`;
+
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { size: { type: "string" }, theme: { type: "string" }, out: { type: "string" } },
+  options: { size: { type: "string" }, theme: { type: "string" }, scroll: { type: "string" }, out: { type: "string" } },
 });
 const args = Args.safeParse({ url: positionals[0], ...values });
 if (!args.success) {
   console.error(`${z.prettifyError(args.error)}\n${USAGE}`);
   process.exit(2);
 }
-const { url, size, theme, out } = args.data;
+const { url, size, theme, scroll, out } = args.data;
 const [width = 0, height = 0] = size.split("x").map(Number);
 
 // A scale emulated over CDP misses a sandboxed frame, which runs in its own process and lays out at half its box.
@@ -59,6 +68,10 @@ try {
   await send("Page.navigate", { url });
   await Promise.race([loaded, sleep(LOAD_MS)]);
   await sleep(SETTLE_MS);
+  if (scroll === "end") {
+    await send("Runtime.evaluate", { expression: SCROLL_END });
+    await sleep(SETTLE_MS);
+  }
   const { data } = Shot.parse(await send("Page.captureScreenshot", { format: "png" }));
   const folder = join(tmpdir(), "shoot");
   mkdirSync(folder, { recursive: true });
