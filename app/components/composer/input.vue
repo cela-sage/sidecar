@@ -307,7 +307,7 @@ defineExpose({ edit, focus, focusEnd, isPicking });
 }
 
 .piece-enter-active {
-  @apply transition-[opacity,transform] duration-150 ease-out;
+  @apply transition-[opacity,transform] duration-quick ease-out;
 }
 
 .piece-enter-from {
