@@ -125,7 +125,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
     </div>
 
     <div v-if="adrift" key="adrift" class="perch perch-foot">
-      <Popover :estimated-height="320" :placement="away" width="w-95">
+      <Popover :placement="away" width="w-95">
         <template #trigger="{ open }">
           <Tooltip :label="`${plural(adrift.threads.length, 'note')} whose text is gone from this version`">
             <button class="loose plain-button mono-meta focusable" type="button" :data-open="open ? '' : undefined">

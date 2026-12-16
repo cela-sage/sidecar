@@ -110,7 +110,7 @@ useShortcuts({
         </button>
       </Tooltip>
     </template>
-    <Popover :estimated-height="420" placement="bottom" width="w-88">
+    <Popover placement="bottom" width="w-88">
       <template #trigger="{ open }">
         <Tooltip :label="pickTip">
           <button
