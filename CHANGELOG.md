@@ -7,6 +7,24 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.270.0
+
+### Changed
+
+- **Every screen draws its parts from Ink.** Menus, popovers, buttons, rows that open, folds, tabs, tags, checkboxes, the composer and the question card are Ink's parts, where the app drew looks of its own, and every pane has the one edge of `ink-pane`. `@cela/design` gains what the app needed for it: the menu parts, `Popover` with its hover card, `ListRow`, `Disclosure`, `Checkbox`, `ErrorLine`, `QuestionOption`, `CutText`, slots on `Composer`, a tip for each tab and a face on the title bar's chip.
+- **A failure shows on the thing that failed.** A failed send, save, git action, ticket move or command is a line under its own control, on Ink's error line, and ends on a full stop. A toast stays only where the thing is no longer on screen, and it says where to go next.
+- **A team and a domain read by their names.** A ticket, a channel, a notice, a search row and a press card show QA in Product where they showed a slug such as qa-5, and the domain follows the name only where two teams of the project share it.
+- **Files, Review and History open from the right rail.** They left the conversation's menu and the More menu.
+- **Every board column has one width.** The columns share the room at the same width, with a ticket or with none, and the board scrolls sideways with an edge on the side that has more.
+- **⌘R reloads what is in front, and Run's Restart takes ⌘⇧R.**
+- **The title bar's project chip shows the project's picture or icon,** where it showed a dot.
+
+### Removed
+
+- **A ticket's workstream page.** A `?task=` link opens the board's ticket view.
+- **Archive in a team's menu and Mark read in a post's More menu,** which no row offered in a state where they could act.
+- **The emoji button on a domain's row.** A domain's icon changes from its menu.
+
 ## 0.269.2
 
 ### Fixed
