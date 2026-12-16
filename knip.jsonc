@@ -18,7 +18,7 @@
         "tools/editor/save.ts",
         "tools/icons/*.ts",
         "tools/mod/*.ts",
-        "tools/shoot/{run,screen}.ts",
+        "tools/shoot/{run,screen,compare}.ts",
         "tools/migrations/*.ts"
       ],
       // A server template that tools/framed-agent/module.ts writes at build time.

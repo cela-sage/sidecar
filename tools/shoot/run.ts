@@ -3,6 +3,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { Areas, isArea, storageOf, type Area } from "./area.ts";
+import { Manifest, type Entry } from "./manifest.ts";
 import { launchShooter, type Shooter } from "./page.ts";
 import { SeedName, type ShotState } from "./state.ts";
 import { describeStep } from "./step.ts";
@@ -35,25 +36,6 @@ const Args = z.object({
   theme: list(z.enum(["light", "dark"])).default(["light", "dark"]),
   seed: SeedName.default("first"),
 });
-
-const Entry = z.object({
-  area: z.string(),
-  id: z.string(),
-  screen: z.string(),
-  state: z.string(),
-  path: z.string(),
-  steps: z.array(z.string()),
-  width: z.number(),
-  theme: z.enum(["light", "dark"]),
-  file: z.string(),
-  missed: z.string().optional(),
-  refused: z.array(z.string()).optional(),
-  absent: z.boolean().optional(),
-  note: z.string().optional(),
-});
-type Entry = z.infer<typeof Entry>;
-const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });
-type Manifest = z.infer<typeof Manifest>;
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -135,11 +117,11 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
         taken.push({ ...entry, missed: taking.message });
         continue;
       }
-      const { png, refused } = taking;
+      const { png, refused, masks } = taking;
       writeFileSync(join(out, file), png);
       const wrote = refused.length ? `, refused ${refused.join(", ")}` : "";
       console.log(`${file} in ${seconds} s${wrote}`);
-      taken.push(refused.length ? { ...entry, refused } : entry);
+      taken.push({ ...entry, masks, ...(refused.length ? { refused } : {}) });
     }
   }
   return taken;
