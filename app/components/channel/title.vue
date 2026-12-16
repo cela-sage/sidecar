@@ -19,7 +19,7 @@ const names = computed(() => crew.value?.speakers.map((one) => one.name).join(",
     class="channel-title"
     :agents="agents"
     :meta="chip"
-    :title="task.slug ? ChannelNames.said(sc.catalogue.value, task.slug) : ''"
+    :title="task.slug ? Tasks.saidOf(sc.catalogue.value, task.slug) : ''"
   >
     <Tooltip v-if="agents.length" label="See who is in this channel">
       <IconButton

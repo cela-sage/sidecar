@@ -102,7 +102,7 @@ export const $noticeStack = defineStore(() => {
       stopped: { rows: stopped.rows, batch: stopped.batch },
       sessions: sc.sessions.value,
       projectOf,
-      nameOf: (slug: string) => ChannelNames.said(sc.catalogue.value, slug),
+      nameOf: (slug: string) => Tasks.saidOf(sc.catalogue.value, slug),
     }),
   );
 

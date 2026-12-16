@@ -54,7 +54,7 @@ const openBoard = (): void => {
 <template>
   <section
     class="front"
-    :aria-label="task.slug ? ChannelNames.said(sc.catalogue.value, task.slug) : 'Channel'"
+    :aria-label="task.slug ? Tasks.saidOf(sc.catalogue.value, task.slug) : 'Channel'"
     data-region="channel-front"
   >
     <header class="top">
