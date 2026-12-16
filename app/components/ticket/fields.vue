@@ -9,6 +9,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const sc = useSidecar();
 const ticket = $ticket();
+const chrome = useChrome();
 const nav = $nav();
 
 const picking = ref<"priority" | "team">();
@@ -43,10 +44,12 @@ const pick = async (to: "priority" | "team"): Promise<void> => {
   teamList.value?.$el.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest" });
 };
 
-const set = (fields: TicketSet): void => {
+// The settings have closed by the time a change fails, so its toast says where to set it again.
+const set = async (fields: TicketSet): Promise<void> => {
   picking.value = undefined;
   emit("close");
-  void ticket.set(meta.slug, fields);
+  const failure = await ticket.set(meta.slug, fields);
+  if (failure) chrome.toast(withNextStep(failure, "Set it again from the ticket's settings."), "destructive");
 };
 
 const openParent = (): void => {

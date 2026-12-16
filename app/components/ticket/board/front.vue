@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-import { Button, Chip, Select, useScrollEdge, type SelectGroup, type SelectOption } from "@cela/design";
+import { Button, Chip, ErrorLine, Select, type SelectGroup, type SelectOption, useScrollEdge } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
+import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
-import type { Tester } from "~~/shared/types/task";
 
 interface PopoverHandle {
   close: () => void;
@@ -15,12 +14,12 @@ const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const nav = $nav();
-const chrome = useChrome();
 
-const carried = ref<TaskMeta>();
-const hot = ref<BoardColumnKey>();
-const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
+const { carried, failure, hot, land, leave, lift, release, settle, takes, aim, toTodo } = useTicketDrop({
+  ask: () => todo.value?.[0]?.open(),
+  close: () => todo.value?.[0]?.close(),
+});
 const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
 const isDoneOpen = ref(false);
@@ -74,56 +73,6 @@ const domainOptions = computed((): SelectOption[] => [
   { label: "All domains", value: "" },
   ...domains.value.map((one) => ({ label: deslug(one), value: one })),
 ]);
-
-const lift = (event: DragEvent, meta: TaskMeta): void => {
-  carried.value = meta;
-  if (!event.dataTransfer) return;
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", meta.slug);
-};
-
-const release = (): void => {
-  carried.value = undefined;
-  hot.value = undefined;
-};
-
-const takes = (to: BoardColumnKey): boolean => !!carried.value && !!TicketBoard.dropOf(carried.value, to);
-
-const aim = (event: DragEvent, to: BoardColumnKey): void => {
-  if (!takes(to)) return;
-  event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  hot.value = to;
-};
-
-const leave = ({ currentTarget, relatedTarget }: DragEvent, to: BoardColumnKey): void => {
-  const isInside =
-    currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
-  if (!isInside && hot.value === to) hot.value = undefined;
-};
-
-const settle = (): void => {
-  todo.value?.[0]?.close();
-  asking.value = undefined;
-};
-
-const toTodo = (testing: Tester[]): void => {
-  const meta = asking.value;
-  settle();
-  if (meta) void ticket.move({ slug: meta.slug, state: "todo", testing });
-};
-
-const land = (event: DragEvent, to: BoardColumnKey): void => {
-  const meta = carried.value;
-  const drop = meta ? TicketBoard.dropOf(meta, to) : undefined;
-  release();
-  if (!meta || !drop) return;
-  event.preventDefault();
-  if (drop.refusal) return void chrome.toast(drop.refusal, "destructive");
-  if (drop.state !== "todo") return void ticket.move({ slug: meta.slug, state: drop.state });
-  asking.value = meta;
-  todo.value?.[0]?.open();
-};
 
 void task.loadProjects();
 </script>
@@ -181,6 +130,7 @@ void task.loadProjects();
               <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
             </Popover>
           </h2>
+          <ErrorLine v-if="failure?.column === column.key" :text="failure.text" />
           <div class="cards scrollbar-none">
             <TicketBoardCard
               v-for="meta in cardsOf(column)"

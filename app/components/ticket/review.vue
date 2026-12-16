@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -9,6 +9,7 @@ const sc = useSidecar();
 const ticket = $ticket();
 const note = ref("");
 const isSending = ref(false);
+const failure = ref<string>();
 
 const isDone = computed(() => meta.task.state === "finished");
 const steps = computed(() => [
@@ -33,9 +34,13 @@ const saidAt = (step: string): string | undefined => passed.value.findLast((entr
 const judge = async (verdict: "pass" | "back"): Promise<void> => {
   isSending.value = true;
   const said = note.value.trim();
-  if (isDone.value && verdict === "pass") await ticket.move({ slug: meta.slug, state: "archived" });
-  else await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
+  failure.value = undefined;
+  failure.value =
+    isDone.value && verdict === "pass"
+      ? await ticket.move({ slug: meta.slug, state: "archived" })
+      : await ticket.judge({ slug: meta.slug, verdict, ...(said ? { note: said } : {}) });
   isSending.value = false;
+  if (failure.value) return;
   note.value = "";
   if (!ticket.meta || ticket.meta.task.state !== "review") ticket.toBoard();
 };
@@ -64,6 +69,7 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
                 Send back
               </Button>
             </span>
+            <ErrorLine v-if="failure" :text="failure" />
           </template>
         </div>
       </li>

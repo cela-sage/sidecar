@@ -2,10 +2,8 @@ import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
 import type { TaskChanged } from "~~/shared/types/desk";
 import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/history";
-import type { FileContent, FileSave } from "~~/shared/types/files";
 import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
-import type { TicketChat, TicketChatPick, TicketComment } from "~~/shared/types/ticket";
-import { TicketSource } from "~~/shared/utils/ticket";
+import type { TicketComment } from "~~/shared/types/ticket";
 import { Workstreams } from "~~/shared/utils/workstream";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
@@ -24,6 +22,12 @@ export interface TicketMove {
   state: TaskState;
   testing?: Tester[];
   reason?: string;
+}
+
+/** A filing hands back the new ticket's slug, or the sentence of why it was not filed. */
+export interface TicketFiled {
+  slug?: string;
+  failure?: string;
 }
 
 export interface TicketFiling {
@@ -45,18 +49,15 @@ export interface TicketJudged {
 export const $ticket = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
-  const chrome = useChrome();
   const router = useRouter();
   const project = ref<string>();
   const slug = ref<string>();
   const tab = ref<TicketTab>("description");
   const filter = ref<BoardFilter>({});
   const entries = ref<HistoryEntry[]>([]);
-  const chat = ref<TicketChat>();
   const comments = ref<TicketComment[]>([]);
   const beside = ref<string>();
   const events = useEvents();
-  const isLive = computed((): boolean => !!chat.value?.isLive);
 
   const changes = $changes();
   const tickets = computed((): TaskMeta[] =>
@@ -114,57 +115,73 @@ export const $ticket = defineStore(() => {
     return !!slug.value;
   };
 
-  const failed =
-    (fallback: string) =>
-    (error: unknown): undefined => {
-      chrome.toast(failReason(error) ?? fallback, "destructive");
-    };
-
-  const set = (at: string, fields: TicketSet): Promise<void> =>
-    changes.change({
-      slug: at,
-      next: (task) => withFields(task, fields),
-      send: () =>
-        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/ticket`, { method: "PUT", body: fields }).catch(
-          failed("The ticket did not change"),
-        ),
+  // Each action hands its failure back as a sentence, for the place that pressed it to show.
+  const attempt = async (
+    fallback: string,
+    run: (fail: (error: unknown) => undefined) => Promise<unknown>,
+  ): Promise<string | undefined> => {
+    let failure: string | undefined;
+    await run((error) => {
+      failure = failLine(error, fallback);
+      return undefined;
     });
+    return failure;
+  };
 
-  const move = ({ slug: at, state, testing, reason }: TicketMove): Promise<void> =>
-    changes.change({
-      slug: at,
-      next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
-      send: () =>
-        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}`, {
-          method: "PATCH",
-          body: { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) },
-        }).catch(failed("The ticket did not move")),
-    });
+  const set = (at: string, fields: TicketSet): Promise<string | undefined> =>
+    attempt("The ticket did not change", (fail) =>
+      changes.change({
+        slug: at,
+        next: (task) => withFields(task, fields),
+        send: () =>
+          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/ticket`, { method: "PUT", body: fields }).catch(
+            fail,
+          ),
+      }),
+    );
 
-  const judge = ({ slug: at, verdict, note }: TicketJudged): Promise<void> =>
-    changes.change({
-      slug: at,
-      next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
-      send: () =>
-        $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/review`, {
-          method: "POST",
-          body: { verdict, ...(note ? { note } : {}) },
-        }).catch(failed(verdict === "pass" ? "The ticket was not accepted" : "The ticket did not go back")),
-    });
+  const move = ({ slug: at, state, testing, reason }: TicketMove): Promise<string | undefined> =>
+    attempt("The ticket did not move", (fail) =>
+      changes.change({
+        slug: at,
+        next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
+        send: () =>
+          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}`, {
+            method: "PATCH",
+            body: { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) },
+          }).catch(fail),
+      }),
+    );
 
-  const file = async ({ title, bug }: TicketFiling): Promise<string | undefined> => {
+  const judge = ({ slug: at, verdict, note }: TicketJudged): Promise<string | undefined> =>
+    attempt(verdict === "pass" ? "The ticket was not signed off" : "The ticket did not go back", (fail) =>
+      changes.change({
+        slug: at,
+        next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
+        send: () =>
+          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/review`, {
+            method: "POST",
+            body: { verdict, ...(note ? { note } : {}) },
+          }).catch(fail),
+      }),
+    );
+
+  const file = async ({ title, bug }: TicketFiling): Promise<TicketFiled> => {
     const at = project.value;
-    if (!at) return undefined;
+    if (!at) return {};
     const draft = TicketHeld.draft({ title, project: at, bug });
     changes.keep(draft);
-    const filed = await $fetch<TaskChanged & { slug: string }>("/api/tasks", {
-      method: "POST",
-      body: { title, project: at, ...(bug ? { bug: true } : {}) },
-    }).catch(failed("The ticket was not filed"));
+    let filed: (TaskChanged & { slug: string }) | undefined;
+    const failure = await attempt("The ticket was not filed", async (fail) => {
+      filed = await $fetch<TaskChanged & { slug: string }>("/api/tasks", {
+        method: "POST",
+        body: { title, project: at, ...(bug ? { bug: true } : {}) },
+      }).catch(fail);
+    });
     changes.drop(draft.slug);
-    if (!filed) return undefined;
+    if (!filed) return failure ? { failure } : {};
     changes.land(filed.meta);
-    return filed.slug;
+    return { slug: filed.slug };
   };
 
   const readHistory = async (): Promise<void> => {
@@ -176,34 +193,6 @@ export const $ticket = defineStore(() => {
     if (read && slug.value === at) entries.value = read.entries;
   };
 
-  const readChat = async (): Promise<void> => {
-    const at = slug.value;
-    if (!at) return;
-    const read = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`).catch(() => undefined);
-    if (read && slug.value === at) chat.value = read;
-  };
-
-  const talk = async (failure: string, init: { method?: "POST" | "PUT"; body?: object } = {}): Promise<boolean> => {
-    const at = slug.value;
-    if (!at) return false;
-    const sent = await $fetch<TicketChat>(`/api/tasks/${encodeURIComponent(at)}/chat`, init).catch(failed(failure));
-    if (sent && slug.value === at) chat.value = sent;
-    return !!sent;
-  };
-
-  const say = (text: string): Promise<boolean> =>
-    talk("The assistant did not get that", { method: "POST", body: { text } });
-
-  const again = (): Promise<boolean> =>
-    talk("The assistant did not start again", { method: "POST", body: { again: true } });
-
-  const pick = async (change: Partial<TicketChatPick>): Promise<void> => {
-    const held = chat.value;
-    if (!held) return;
-    const { model = held.model, effort = held.effort } = change;
-    await talk("The model did not change", { method: "PUT", body: { model, ...(effort ? { effort } : {}) } });
-  };
-
   const readComments = async (): Promise<void> => {
     const at = slug.value;
     if (!at) return;
@@ -211,49 +200,28 @@ export const $ticket = defineStore(() => {
     if (read && slug.value === at) comments.value = read;
   };
 
-  const comment = async (text: string): Promise<boolean> => {
-    const at = slug.value;
-    if (!at) return false;
-    const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`, {
-      method: "POST",
-      body: { text },
-    }).catch(failed("The comment was not kept"));
-    if (read && slug.value === at) comments.value = read;
-    return !!read;
-  };
-
-  const take = async (proposal: string): Promise<void> => {
-    const at = slug.value;
-    if (!at) return;
-    const base = `/api/artifacts/${encodeURIComponent(at)}/source`;
-    const source = await $fetch<FileContent>(base).catch(() => undefined);
-    if (!source || !("text" in source)) return chrome.toast("The description could not be read", "destructive");
-    const saved = await $fetch<FileSave>(base, {
-      method: "PUT",
-      body: { base: source.hash, text: TicketSource.withBody(source.text, proposal) },
-    }).catch(() => undefined);
-    if (!saved?.saved) chrome.toast("The description did not change", "destructive");
-  };
+  const comment = (text: string): Promise<string | undefined> =>
+    attempt("The comment was not kept", async (fail) => {
+      const at = slug.value;
+      if (!at) return;
+      const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`, {
+        method: "POST",
+        body: { text },
+      }).catch(fail);
+      if (read && slug.value === at) comments.value = read;
+    });
 
   watch(slug, () => {
     entries.value = [];
-    chat.value = undefined;
     comments.value = [];
     beside.value = undefined;
     void readHistory();
-    void readChat();
     void readComments();
   });
 
   events.on("task.changed", ({ data }: { data: { slug: string } }) => {
     if (data.slug === slug.value) void readHistory();
   });
-
-  events.on("ticket.chat", ({ data }: { data: { slug: string } }) => {
-    if (data.slug === slug.value) void readChat();
-  });
-
-  events.onReady(() => void readChat());
 
   watch(
     () => task.slug,
@@ -264,9 +232,7 @@ export const $ticket = defineStore(() => {
   watch(routed, close);
 
   return {
-    again,
     beside,
-    chat,
     close,
     showBeside,
     columns,
@@ -274,17 +240,13 @@ export const $ticket = defineStore(() => {
     comments,
     entries,
     file,
-    isLive,
     isTicket,
-    say,
-    take,
     filter,
     judge,
     meta,
     move,
     open,
     openBoard,
-    pick,
     project,
     readHistory,
     set,
