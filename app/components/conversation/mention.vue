@@ -88,7 +88,11 @@ const open = (): void => {
 </script>
 
 <template>
-  <article v-if="note" class="mention" :aria-label="`${note.speaker?.name ?? note.key} in ${note.slug}`">
+  <article
+    v-if="note"
+    class="mention"
+    :aria-label="`${note.speaker?.name ?? note.key} in ${Tasks.nameOf(sc.catalogue.value, note.slug).name}`"
+  >
     <div class="head">
       <template v-if="note.speaker">
         <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
