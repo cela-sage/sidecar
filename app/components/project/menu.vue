@@ -25,11 +25,15 @@ watch(isOpen, (open) => {
 });
 
 const setIcon = async (close: () => void, icon: string): Promise<void> => {
-  const slug = target.value?.domain?.slug;
+  const domain = target.value?.domain;
   close();
-  if (!slug) return;
-  await $fetch(`/api/domains/${encodeURIComponent(slug)}/icon`, { body: { icon }, method: "PUT" }).catch(
-    (error: unknown) => chrome.toast(failReason(error) ?? "The icon was not changed", "destructive"),
+  if (!domain) return;
+  await $fetch(`/api/domains/${encodeURIComponent(domain.slug)}/icon`, { body: { icon }, method: "PUT" }).catch(
+    (error: unknown) =>
+      chrome.toast(
+        withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
+        "destructive",
+      ),
   );
   await task.readTasks();
 };

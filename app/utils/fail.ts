@@ -13,4 +13,10 @@ export const failReason = (error: unknown): string | undefined => {
 export const failSentence = (head: string, reason: string): string =>
   `${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
 
+const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+
+export const failLine = (error: unknown, fallback: string): string => asSentence(failReason(error) ?? fallback);
+
+export const withNextStep = (line: string, next: string): string => `${asSentence(line)} ${next}`;
+
 export const isNotFound = (error: unknown): boolean => isRecord(error) && (error.statusCode ?? error.status) === 404;
