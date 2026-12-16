@@ -32,11 +32,6 @@ const rules = ({ id, state, steps = [] }: StateOf): ShotState => ({
 export const project: ShotState[] = [
   flow({ id: "new-project", state: "The New project flow, its first step" }),
   flow({
-    id: "new-project-step-hover",
-    state: "A later step hovered, which waits on the folders",
-    steps: [{ do: "hover", at: '[aria-label="Steps"] button', nth: 1 }],
-  }),
-  flow({
     id: "new-project-choose-hover",
     state: "Choose folders hovered",
     steps: [{ do: "hover", at: '[aria-label="New project"] .ink-btn' }],
@@ -56,7 +51,7 @@ export const project: ShotState[] = [
     id: "rules-layer",
     state: "A layer picked in the rules",
     steps: [
-      { do: "click", at: ".body button", nth: 1 },
+      { do: "click", at: ".layers .layer", nth: 2 },
       { do: "wait", ms: 1_000 },
     ],
   }),
