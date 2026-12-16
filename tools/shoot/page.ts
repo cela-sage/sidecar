@@ -25,7 +25,9 @@ export interface Shooter {
 type Send = (method: string, params?: Record<string, unknown>) => Promise<unknown>;
 
 const LOAD_MS = 20_000;
-const SETTLE_MS = 2_500;
+const QUIET_MS = 800;
+const QUIET_MAX_MS = 10_000;
+const QUIET_EVERY_MS = 200;
 const STEP_MS = 400;
 const TOOLTIP_MS = 800;
 const SETTLE_MS_OF: Partial<Record<Step["do"], number>> = { focus: TOOLTIP_MS, hover: TOOLTIP_MS };
@@ -40,6 +42,7 @@ const Paused = z.object({ requestId: z.string(), request: z.object({ method: z.s
 type Paused = z.infer<typeof Paused>;
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const READ_POSTS = new Set(["/api/diagram", "/api/search"]);
+const Quiet = z.object({ result: z.object({ value: z.number() }) });
 const Found = z.object({
   result: z.object({ value: z.object({ x: z.number(), y: z.number() }).optional() }),
 });
@@ -51,7 +54,11 @@ const none = () => () => undefined;
 window.sidecarShell = {
   closePopup() {}, isFullScreen: false, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
   openInChrome() {}, partition: "persist:shoot", placeLights() {}, placePopup() {},
-};`;
+};
+window.__shootChangedAt = 0;
+new MutationObserver(() => (window.__shootChangedAt = performance.now())).observe(document, {
+  attributes: true, characterData: true, childList: true, subtree: true,
+});`;
 
 // Text matches whole first, then as a start, because a menu row's text runs on into its key hint.
 const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() => {
@@ -127,6 +134,19 @@ const actorOf = (send: Send) => {
   return (step: Step): Promise<unknown> => actOf(step.do, step);
 };
 
+// The tree keeps redrawing for seconds after load, and a pointer that arrives meanwhile hovers nothing, so steps wait for quiet.
+const settle = async (send: Send): Promise<void> => {
+  const until = Date.now() + QUIET_MAX_MS;
+  while (Date.now() < until) {
+    const { result } = Quiet.parse(
+      await send("Runtime.evaluate", { expression: "performance.now() - window.__shootChangedAt", returnByValue: true }),
+    );
+    if (result.value >= QUIET_MS) break;
+    await sleep(QUIET_EVERY_MS);
+  }
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+};
+
 export const launchShooter = async ({ width, height }: Viewport): Promise<Shooter> => {
   const chrome = await launchChrome({ width, height, timeoutMs: LOAD_MS });
   const cdp = await Cdp.connect(chrome.wsUrl, 10_000).catch((error: unknown) => {
@@ -167,6 +187,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       };
       await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }] });
       await send("Page.enable");
+      await send("Page.bringToFront");
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -174,7 +195,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       const loaded = new Promise<void>((done) => (onLoad = done));
       await send("Page.navigate", { url });
       await Promise.race([loaded, sleep(LOAD_MS)]);
-      await sleep(SETTLE_MS);
+      await settle(send);
       const act = actorOf(send);
       for (const step of steps) {
         await act(step);
