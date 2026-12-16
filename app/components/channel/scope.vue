@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 import { useDebounceFn } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 
@@ -121,8 +121,8 @@ events.on("rule.changed", ({ data }) => {
         <button class="quiet plain-button focusable" type="button" @click="showHistory">History</button>
       </template>
       <template #band>
-        <div v-if="refusal" class="band" role="alert">
-          <p class="refusal">{{ refusal }}</p>
+        <div v-if="refusal" class="band">
+          <ErrorLine :text="refusal" />
         </div>
         <div v-else-if="isDraft" class="band" role="status">
           <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
@@ -139,10 +139,6 @@ events.on("rule.changed", ({ data }) => {
 </template>
 
 <style scoped>
-.refusal {
-  @apply field-error;
-}
-
 .scope {
   @apply absolute inset-0 flex p-4;
 }
