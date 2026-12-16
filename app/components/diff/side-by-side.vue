@@ -62,6 +62,8 @@ defineSlots<{ hunk?: (props: { change: number }) => unknown }>();
 const hasHunkSlot = !!useSlots().hunk;
 
 const LINE_HEIGHT = 18;
+const READABLE_CHARS = 36;
+const GUTTER_CHARS = 8;
 const ESTIMATE_MAX = 480;
 
 const chrome = useChrome();
@@ -229,6 +231,13 @@ const setModels = (): void => {
   followDisk(models[1]!);
 };
 
+// Two sides each keep a line a person reads, or the diff draws as one column, and Blame's column counts against its side.
+const inlineBelow = (marks: BlameMark[]): number => {
+  const width = diff?.getModifiedEditor().getOption(api!.editor.EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+  const char = width || 7.2;
+  return Math.ceil((2 * (GUTTER_CHARS + READABLE_CHARS) + (marks.length ? EditorBlame.EXTRA_CHARS : 0)) * char);
+};
+
 // A card inside History's scrolling list hands the wheel back once its own lines run out.
 const build = async (): Promise<void> => {
   api = await Monaco.load();
@@ -252,9 +261,10 @@ const build = async (): Promise<void> => {
     renderMarginRevertIcon: false,
     renderOverviewRuler: false,
     renderSideBySide: true,
+    renderSideBySideInlineBreakpoint: inlineBelow(blame),
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     scrollBeyondLastLine: false,
-    useInlineViewWhenSpaceIsLimited: false,
+    useInlineViewWhenSpaceIsLimited: true,
     wordWrap: isWrapped ? "on" : "off",
   });
   setModels();
@@ -330,7 +340,10 @@ watch(
 watch(notes, paintNotes);
 watch(
   () => blame,
-  (next) => blames?.paint(next),
+  (next) => {
+    blames?.paint(next);
+    diff?.updateOptions({ renderSideBySideInlineBreakpoint: inlineBelow(next) });
+  },
 );
 watch(
   () => marks,
