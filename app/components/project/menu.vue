@@ -24,7 +24,10 @@ const storedIcon = computed(() => domainMeta.value?.task?.icon);
 const icons = computed(() => {
   const words = query.value.trim().toLowerCase();
   return NameIcon.names()
-    .map((name) => ({ name, words: name.replace(/([A-Z0-9])/g, " $1").toLowerCase() }))
+    .map((name) => {
+      const words = name.replace(/([A-Z0-9])/g, " $1").toLowerCase();
+      return { name, words, label: words.charAt(0).toUpperCase() + words.slice(1) };
+    })
     .filter((one) => !words || one.words.includes(words));
 });
 
@@ -91,7 +94,7 @@ defineExpose({ openFor });
           radio
           @click="setIcon(close, one.name)"
         >
-          {{ one.words }}
+          {{ one.label }}
         </MenuItem>
         <p v-if="!icons.length" class="state-list">No icon matches {{ query.trim() }}</p>
       </MenuList>
