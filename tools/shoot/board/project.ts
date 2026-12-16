@@ -16,6 +16,7 @@ const flow = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   ],
 });
 
+// The pointer leaves the tree after the menu, so a team's hover card does not open over the editor's head.
 const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   id,
   screen: "Rules",
@@ -27,6 +28,8 @@ const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
     { do: "wait", ms: 600 },
     { do: "click", at: At.menuRow, text: "Rules" },
     { do: "wait", ms: 1_500 },
+    { do: "hover", at: ".editor .text" },
+    { do: "wait", ms: 600 },
     ...steps,
   ],
 });
