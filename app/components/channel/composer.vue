@@ -112,7 +112,7 @@ defineExpose({ focus: () => input.value?.focus() });
 <template>
   <div class="composer" :data-reply="!!thread">
     <div class="ink-composer pill">
-      <ComposerAttach @files="attach" />
+      <ComposerPlus @files="attach" />
       <ComposerInput
         ref="input"
         v-model="text"
