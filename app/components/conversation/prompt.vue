@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -8,7 +8,6 @@ const {
   isBusy,
   isHeld = false,
   isPicked = false,
-  isResent = false,
   isWaiting = false,
   mode,
   model,
@@ -21,7 +20,6 @@ const {
   isBusy: boolean;
   isHeld?: boolean;
   isPicked?: boolean;
-  isResent?: boolean;
   isWaiting?: boolean;
   mode?: string;
   model?: string;
@@ -30,7 +28,6 @@ const {
   startedAt?: number;
 }>();
 
-const PLUS = "Attach, model and mode";
 const FULL_AT = 90;
 
 const prompt = $prompt();
@@ -38,14 +35,9 @@ const turn = $turn();
 const boards = $boards();
 const dock = $dock();
 const usage = $usage();
-const models = $models();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
-const plus = useTemplateRef<{ close: () => void }>("plus");
-const attach = useTemplateRef<{ pick: () => void }>("attach");
-const modelPicker = useTemplateRef<{ open: () => void }>("modelPicker");
-const modePicker = useTemplateRef<{ open: () => void }>("modePicker");
 
 const busy = $busy();
 const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
@@ -61,13 +53,6 @@ const domainBoards = computed(() =>
     (slug) => boards.domains[slug] ?? [],
   ),
 );
-
-const modelName = computed(() => {
-  const named = model ? models.nameOf(model) : "Model";
-  const level = effort ? SessionModels.levelOn(effort, model)?.name : undefined;
-  return level ? `${named} · ${level}` : named;
-});
-const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "Mode"));
 
 const contextFull = computed(() => {
   const context = usage.front?.context;
@@ -100,11 +85,6 @@ const onEscape = (): void => {
   if (isBusy && !isCompacting.value) void prompt.stop();
 };
 
-const choose = (open: () => void): void => {
-  plus.value?.close();
-  open();
-};
-
 watch(
   () => prompt.focusAsked,
   () => void nextTick(() => input.value?.focus()),
@@ -130,42 +110,16 @@ watch(
     </Transition>
     <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
     <div class="ink-composer">
-      <span class="anchors">
-        <ComposerAttach ref="attach" hidden @files="uploadAll" />
-        <ConversationModel
-          ref="modelPicker"
-          :current="model"
-          :effort="effort"
-          :has-history="hasHistory"
-          :is-held="isHeld"
-          :is-picked="isPicked"
-          :is-resent="isResent"
-          :is-waiting="isWaiting"
-        />
-        <ConversationMode ref="modePicker" :current="mode" />
-        <Popover ref="plus" :estimated-height="140" placement="top" width="w-64">
-          <template #trigger>
-            <Tooltip :label="PLUS">
-              <IconButton icon="plus" :label="PLUS" />
-            </Tooltip>
-          </template>
-          <div class="plus" role="menu" :aria-label="PLUS">
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => attach?.pick())">
-              <span class="ink-menu__label">Attach a file</span>
-            </button>
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modelPicker?.open())">
-              <span class="ink-menu__label">Model</span>
-              <span class="value">{{ modelName }}</span>
-              <Icon name="chevronRight" :size="14" />
-            </button>
-            <button class="ink-menu__item" role="menuitem" type="button" @click="choose(() => modePicker?.open())">
-              <span class="ink-menu__label">Mode</span>
-              <span class="value">{{ modeName }}</span>
-              <Icon name="chevronRight" :size="14" />
-            </button>
-          </div>
-        </Popover>
-      </span>
+      <ConversationPlus
+        :effort="effort"
+        :has-history="hasHistory"
+        :is-held="isHeld"
+        :is-picked="isPicked"
+        :is-waiting="isWaiting"
+        :mode="mode"
+        :model="model"
+        @files="uploadAll"
+      />
       <ComposerInput
         ref="input"
         v-model="prompt.text"
@@ -243,19 +197,7 @@ watch(
   @apply relative max-w-none;
 }
 
-.anchors {
-  @apply -ml-2 flex flex-none items-center;
-}
-
 .input {
   @apply flex-1 py-1.25;
-}
-
-.plus {
-  @apply flex flex-col p-1;
-}
-
-.value {
-  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 </style>

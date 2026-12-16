@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 const key = new PluginKey<DecorationSet>("pathBreaks");
-const PART = /[^/]+\/?|\//g;
+const PART = /\/?[^/]+\/?|\//g;
 // About one line of the narrowest page, so a longer part may still break instead of running past the page.
 const WHOLE_PART = 40;
 

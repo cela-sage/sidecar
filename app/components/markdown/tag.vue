@@ -33,7 +33,7 @@ const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? tic
     ><slot>{{ file }}</slot></ProseFile
   >
   <Tag v-else-if="pageMeta" kind="page" :title="pageMeta.path" @click="links.open(pageMeta.path)">{{
-    pageMeta.title
+    cutAtWord(pageMeta.title)
   }}</Tag>
   <Tag v-else-if="commit" kind="commit">{{ commit.slice(0, 8) }}</Tag>
   <slot v-else>{{ written }}</slot>

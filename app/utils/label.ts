@@ -22,6 +22,14 @@ export const sizeLabel = (bytes: number): string => {
   }).format(bytes / from);
 };
 
+// A tag is as wide as its words, so a long name is cut here at a word, never by the tag's box.
+export const cutAtWord = (text: string, most = 36): string => {
+  if (text.length <= most) return text;
+  const space = text.lastIndexOf(" ", most);
+  const cut = space > 0 ? text.slice(0, space) : text.slice(0, most);
+  return `${cut.replace(/[\s,;:.-]+$/, "")}…`;
+};
+
 export const basename = (path: string): string => {
   return path.split("/").filter(Boolean).at(-1) ?? path;
 };

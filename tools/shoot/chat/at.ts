@@ -6,6 +6,7 @@ const LAST_SAID = `.answer:has(+ ${WORKED}):not(:has(~ .answer + ${WORKED}))`;
 export const Path = {
   chat: `/c/${Seed.conversation}`,
   edits: `/c/${Seed.edits}`,
+  online: "/c/5eed0001",
   document: `/c/${Seed.conversation}?artifact=the-sidecar-is-consistent-on`,
   findings: `/c/${Seed.conversation}?artifact=sidecar-sweep-findings`,
   page: `/c/${Seed.conversation}?artifact=ink-faces`,

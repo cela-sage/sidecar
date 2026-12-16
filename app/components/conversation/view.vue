@@ -367,7 +367,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
       :is-busy="isBusy"
       :is-held="!!prompt.holding[key]"
       :is-picked="isPicked"
-      :is-resent="!!prompt.chosen[key]?.isResent"
       :is-waiting="isWaiting"
       :mode="mode"
       :model="model"

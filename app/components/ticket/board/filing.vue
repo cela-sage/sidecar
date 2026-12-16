@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, Tooltip } from "@cela/design";
+import { Button, Chip, Icon, TextField, Tooltip } from "@cela/design";
 
 const { teams } = defineProps<{ teams: string[] }>();
 
@@ -31,12 +31,19 @@ defineExpose({ open: (): void => popover.value?.open() });
 <template>
   <Popover ref="popover" align="end" placement="bottom" width="w-115">
     <template #trigger="{ open }">
-      <Button :aria-expanded="open" kbd="N" variant="secondary">New ticket</Button>
+      <Button :aria-expanded="open" kbd="N" size="sm" variant="secondary">New ticket</Button>
     </template>
     <template #default="{ close }">
       <form class="new" @keydown.esc.prevent="close" @submit.prevent="file(close)">
         <span class="new-kicker">New ticket</span>
-        <input v-model="title" class="new-title" aria-label="Title" placeholder="Name the ticket" />
+        <TextField
+          v-model="title"
+          aria-label="Title"
+          autofocus
+          class="new-title"
+          placeholder="Name the ticket"
+          size="lg"
+        />
         <div class="new-row">
           <Tooltip label="A bug skips refinement and goes to its team's Todo">
             <button class="bug plain-button focusable" :aria-pressed="isBug" type="button" @click="isBug = !isBug">
@@ -62,8 +69,8 @@ defineExpose({ open: (): void => popover.value?.open() });
             </template>
           </Popover>
           <span class="grow" />
-          <Button kbd="esc" variant="ghost" @click="close">Cancel</Button>
-          <Button :disabled="!title.trim()" kbd="↵" type="submit" variant="primary">File it</Button>
+          <Button variant="ghost" @click="close">Cancel</Button>
+          <Button :disabled="!title.trim()" type="submit" variant="primary">File it</Button>
         </div>
         <p class="new-note">
           The ticket opens as soon as you file it. Its lead refines the title, writes the description, then routes it.
@@ -87,7 +94,7 @@ defineExpose({ open: (): void => popover.value?.open() });
 }
 
 .new-title {
-  @apply box-border min-h-11 w-full rounded-lg border-0 bg-surface px-3.5 ink-text-body-lg text-ink outline-none placeholder:text-ink-tertiary focus-visible:ring-1 focus-visible:ring-line-strong;
+  @apply max-w-none;
 }
 
 .new-row {

@@ -278,7 +278,7 @@ defineExpose({ edit, focus, focusEnd });
 }
 
 .menu {
-  @apply absolute right-0 bottom-full left-0 z-3 mb-2;
+  @apply absolute top-auto right-0 bottom-full left-0 z-3 mb-2;
 }
 
 .menu[data-opens="down"] {
