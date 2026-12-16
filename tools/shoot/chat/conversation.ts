@@ -129,6 +129,21 @@ export const conversation: ShotState[] = [
     ],
   },
   {
+    id: "hook-default",
+    screen: SCREEN,
+    state: "The end of the conversation with edits in the Default detail, where a hook's receipt stood",
+    path: Path.edits,
+    steps: [{ do: "wait", ms: 800 }],
+  },
+  {
+    id: "hook-verbose",
+    screen: SCREEN,
+    state: "The same end in the Verbose detail, which keeps the hook's receipt",
+    path: Path.edits,
+    storage: { "cela-chat-view": "verbose" },
+    steps: [{ do: "wait", ms: 800 }],
+  },
+  {
     id: "chat-menu",
     screen: SCREEN,
     state: "The conversation menu open on an offline conversation",

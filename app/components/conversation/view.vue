@@ -44,7 +44,7 @@ const startedAt = computed(
 );
 const workingMeta = computed(() =>
   startedAt.value && !isCompacting.value && (!!turnNow.team || !TurnBoard.isLive(turnNow.board))
-    ? TurnFigures.liveLine(turnNow.now - startedAt.value, turnNow.live)
+    ? When.elapsed(turnNow.now - startedAt.value)
     : undefined,
 );
 const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));

@@ -59,11 +59,6 @@ const workedTip = ({
   return `${split}New input ${tokens(newInput)} · Cache reads ${tokens(cacheReads)}${cost}`;
 };
 
-const liveLine = (ms: number, live?: TurnLive): string => {
-  if (!live) return span(ms);
-  return `${span(ms)} · ↓ ${rounded(live.own + live.agentTokens)}${withAgents(live.agents)}`;
-};
-
 const liveTip = (live: TurnLive): string => {
   const split = live.agents ? ` · ${plural(live.agents, "agent")} ↓ ${tokens(live.agentTokens)}` : "";
   return `This conversation ↓ ${tokens(live.own)}${split}. An estimate until each step ends`;
@@ -82,7 +77,6 @@ const rowMeta = ({ startedAt, tokens: spent }: RunningRow, now: number): string 
 };
 
 export const TurnFigures = {
-  liveLine,
   liveTip,
   money,
   rowMeta,

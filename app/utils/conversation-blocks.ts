@@ -31,6 +31,9 @@ export interface BlocksOf {
 
 type Placed = { startedAt: number; run: ShellRun } | { startedAt: number; id: string; turns: ConversationTurn[] };
 
+// A hook's receipt names the engine, which nobody acts on, so only the Verbose detail shows it.
+const ENGINE = /^Hook\(/;
+
 const landingsOf = (stream: ConversationTurn[]): Extract<Placed, { turns: unknown }>[] => {
   const landings: Extract<Placed, { turns: unknown }>[] = [];
   let input: ConversationTurn | undefined;
@@ -123,6 +126,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     const nth = sameAt.get(turn.at) ?? 0;
     sameAt.set(turn.at, nth + 1);
     if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
+    if (detail !== "verbose" && turn.kind === "note" && ENGINE.test(turn.text)) continue;
     const id = `${turn.at}-${nth}`;
     while (placed[0] && placed[0].startedAt < turn.at) {
       const one = placed.shift();

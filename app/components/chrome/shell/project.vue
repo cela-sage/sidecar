@@ -8,6 +8,8 @@ const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
 const bar = $frontProject();
+// The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
+const keys = computed(() => task.projects.map((one) => one.key));
 
 const choose = (key: string): void => {
   emit("close");
@@ -31,7 +33,13 @@ const openNew = (): void => {
       @click="choose(one.key)"
     >
       <span class="project">
-        <ProjectFace :icon="one.icon" :image="one.image" :name="one.name" :project="one.key" />
+        <ProjectFace
+          :icon="one.icon"
+          :image="one.image"
+          :name="one.name"
+          :project="one.key"
+          :tint="Tasks.tintOf(one.key, keys)"
+        />
         <span class="name">{{ one.name }}</span>
       </span>
     </MenuItem>
