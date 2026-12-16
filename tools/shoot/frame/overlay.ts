@@ -84,4 +84,24 @@ export const overlay: ShotState[] = [
       { do: "scroll", at: '[data-region="composer-commands"]', to: "end" },
     ],
   },
+  {
+    id: "pick-hover",
+    screen: "Pick",
+    state: "Comment mode armed and a block of the conversation hovered, its chip",
+    path: Path.chat,
+    steps: [
+      { do: "press", key: "Mod+Shift+K" },
+      { do: "hover", at: '[data-region="conversation"] p', nth: 1 },
+    ],
+  },
+  {
+    id: "pick-ring",
+    screen: "Pick",
+    state: "Comment mode armed and a block picked, its ring and corner chip",
+    path: Path.chat,
+    steps: [
+      { do: "press", key: "Mod+Shift+K" },
+      { do: "click", at: '[data-region="conversation"] p', nth: 1 },
+    ],
+  },
 ];
