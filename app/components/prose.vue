@@ -6,7 +6,7 @@ import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel-cast";
 import { TicketRefs } from "~/utils/ticket/refs";
-import ProseCheck from "./prose-check.vue";
+import MarkdownCheck from "./markdown/check.vue";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseLine from "./prose-line.vue";
@@ -70,7 +70,7 @@ const COMPONENTS = {
   a: ProseLink,
   [MarkdownTree.WRITTEN]: MarkdownWritten,
   "command-ref": ProseCommand,
-  input: ProseCheck,
+  input: MarkdownCheck,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
