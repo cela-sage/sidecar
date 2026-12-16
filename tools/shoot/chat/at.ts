@@ -18,7 +18,7 @@ export const At = {
   copy: `${LAST_SAID} button[aria-label="Copy"], ${LAST_SAID} + ${WORKED} button[aria-label="Copy"]`,
   tools: '[data-region="conversation"] .ink-trace__row',
   mention: '[data-region="conversation"] .mention',
-  openThread: '[data-region="conversation"] .mention button',
+  openThread: '[data-region="conversation"] .mention .foot button',
   ticketTag: '[data-region="conversation"] .ink-tag--ticket',
   channelTag: '[data-region="conversation"] .ink-tag--channel',
   worked: '[data-region="turn-worked"] .line',

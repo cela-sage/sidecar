@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, StateMark } from "@cela/design";
+import { AgentAvatar, Button, StateMark } from "@cela/design";
 import type { Cast } from "~/utils/channel-cast";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { Handles } from "~~/shared/utils/handles";
@@ -24,12 +24,12 @@ const note = computed(() => {
   const [opener, who = "", slug] = OPENER.exec(words) ?? [];
   if (!opener || !slug) return undefined;
   const key = who.replaceAll("`", "");
-  const speaker = cast.get(key) ?? { ...ChannelCast.you, key, name: key };
+  const speaker = cast.get(key);
   const thread = hints.map((hint) => THREAD.exec(hint.command)?.[1]).find(Boolean);
   const said = words.slice(opener.length);
   const [stood, verdict] = VERDICT.exec(said) ?? [];
   const body = stood ? said.slice(stood.length) : said;
-  return { body, slug, speaker, ...(thread ? { thread } : {}), ...(verdict ? { verdict } : {}) };
+  return { body, key, slug, speaker, ...(thread ? { thread } : {}), ...(verdict ? { verdict } : {}) };
 });
 
 const self = computed(() => cast.get(conversation)?.name.toLowerCase());
@@ -54,10 +54,16 @@ const open = (): void => {
 </script>
 
 <template>
-  <article v-if="note" class="mention" :aria-label="`${note.speaker.name} in ${note.slug}`">
+  <article v-if="note" class="mention" :aria-label="`${note.speaker?.name ?? note.key} in ${note.slug}`">
     <div class="head">
-      <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
-      <span class="who">{{ note.speaker.name }}</span>
+      <template v-if="note.speaker">
+        <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
+        <span class="who">{{ note.speaker.name }}</span>
+      </template>
+      <template v-else>
+        <AgentAvatar asleep :animated="false" mono :size="16" />
+        <span class="who key">{{ note.key }}</span>
+      </template>
       <span>in</span>
       <ProseChannel :slug="note.slug">#{{ note.slug }}</ProseChannel>
       <StateMark
@@ -97,6 +103,10 @@ const open = (): void => {
 
 .who {
   @apply font-medium text-ink;
+}
+
+.key {
+  @apply font-mono font-normal;
 }
 
 .body {
