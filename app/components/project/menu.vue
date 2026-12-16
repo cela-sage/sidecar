@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MenuBack, MenuField, MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/task";
 
 export interface ProjectMenuTarget {
@@ -14,27 +14,14 @@ const task = $task();
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<ProjectMenuTarget>();
 const isPickingIcon = ref(false);
-const query = ref("");
 
-const domainMeta = computed(() => {
+const storedIcon = computed(() => {
   const slug = target.value?.domain?.slug;
-  return slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined;
-});
-const storedIcon = computed(() => domainMeta.value?.task?.icon);
-const icons = computed(() => {
-  const words = query.value.trim().toLowerCase();
-  return NameIcon.names()
-    .map((name) => {
-      const words = name.replace(/([A-Z0-9])/g, " $1").toLowerCase();
-      return { name, words, label: words.charAt(0).toUpperCase() + words.slice(1) };
-    })
-    .filter((one) => !words || one.words.includes(words));
+  return slug ? sc.catalogue.value.find((one) => one.slug === slug)?.task?.icon : undefined;
 });
 
 watch(isOpen, (open) => {
-  if (open) return;
-  isPickingIcon.value = false;
-  query.value = "";
+  if (!open) isPickingIcon.value = false;
 });
 
 const setIcon = async (close: () => void, icon: string): Promise<void> => {
@@ -76,28 +63,13 @@ defineExpose({ openFor });
 <template>
   <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="isPickingIcon ? 'w-60' : 'w-56'">
     <template #default="{ close }">
-      <MenuList v-if="isPickingIcon" label="Icon" :rows="9">
-        <MenuBack @back="isPickingIcon = false">
-          <MenuField
-            v-model="query"
-            label="Filter icons"
-            placeholder="Filter icons"
-            @enter="icons[0] && setIcon(close, icons[0].name)"
-          />
-        </MenuBack>
-        <MenuItem v-if="!query.trim()" :checked="!storedIcon" radio @click="setIcon(close, '')">From its name</MenuItem>
-        <MenuItem
-          v-for="one in icons"
-          :key="one.name"
-          :checked="storedIcon === one.name"
-          :icon="one.name"
-          radio
-          @click="setIcon(close, one.name)"
-        >
-          {{ one.label }}
-        </MenuItem>
-        <p v-if="!icons.length" class="state-list">No icon matches {{ query.trim() }}</p>
-      </MenuList>
+      <ProjectIconPick
+        v-if="isPickingIcon"
+        has-back
+        :icon="storedIcon"
+        @back="isPickingIcon = false"
+        @pick="setIcon(close, $event)"
+      />
       <MenuList v-else :label="target?.domain ? 'Domain' : 'Project'">
         <template v-if="target?.domain">
           <MenuItem @click="act(close, openRules)">Rules</MenuItem>
