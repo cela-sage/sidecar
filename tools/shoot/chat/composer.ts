@@ -189,4 +189,23 @@ export const composer: ShotState[] = [
       { do: "click", at: '[aria-label="Rules"] button[aria-haspopup="menu"]' },
     ],
   },
+  {
+    id: "resume-sheet",
+    screen: SCREEN,
+    state: "The Resume sheet from /resume, each row with its age",
+    path: Path.online,
+    steps: [...typed("/resume"), { do: "press", key: "Enter" }, { do: "wait", ms: 2500 }],
+  },
+  {
+    id: "blocked-list",
+    screen: SCREEN,
+    state: "Recently blocked from the plus menu's Mode",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.plus },
+      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
+      { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 1 },
+      { do: "wait", ms: 800 },
+    ],
+  },
 ];
