@@ -31,10 +31,10 @@ const stop = (): void => {
 </script>
 
 <template>
-  <Popover ref="popover" align="start" placement="top" width="w-72">
+  <Popover ref="popover" align="end" placement="right" width="w-72">
     <template #trigger>
-      <Tooltip label="More" side="top">
-        <IconButton aria-haspopup="menu" data-region="org-more" icon="more" label="More" size="sm" @click="opened" />
+      <Tooltip label="More" side="right">
+        <IconButton aria-haspopup="menu" data-region="org-more" icon="more" label="More" @click="opened" />
       </Tooltip>
     </template>
     <div v-if="isAsking" class="confirm" role="alertdialog" aria-label="Stop all agents?">
