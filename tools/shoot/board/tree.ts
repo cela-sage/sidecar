@@ -1,0 +1,163 @@
+import type { ShotState } from "../state.ts";
+import { At, Path, type StateOf } from "./at.ts";
+
+const tree = ({ id, state, steps = [] }: StateOf): ShotState => ({
+  id,
+  screen: "Tree",
+  state,
+  path: Path.chat,
+  steps,
+});
+
+export const orgTree: ShotState[] = [
+  tree({ id: "tree", state: "Every domain and team of the project" }),
+  tree({ id: "tree-domain-hover", state: "A domain row hovered", steps: [{ do: "hover", at: At.domainHead }] }),
+  tree({
+    id: "tree-team-hover",
+    state: "A team row hovered, its counts and marks",
+    steps: [{ do: "hover", at: At.teamHead }],
+  }),
+  tree({
+    id: "tree-team-qa-hover",
+    state: "A QA team row hovered",
+    steps: [{ do: "hover", at: At.teamHead, text: "QA" }],
+  }),
+  tree({
+    id: "tree-name-focus",
+    state: "A team's name focused from the keyboard",
+    steps: [{ do: "focus", at: At.treeName, nth: 2 }],
+  }),
+  tree({
+    id: "tree-emoji-hover",
+    state: "A domain's emoji hovered, its tooltip",
+    steps: [{ do: "hover", at: At.domainEmoji }],
+  }),
+  tree({
+    id: "tree-emoji-picker",
+    state: "A domain's emoji picker open",
+    steps: [
+      { do: "click", at: At.domainEmoji },
+      { do: "wait", ms: 800 },
+    ],
+  }),
+  tree({
+    id: "tree-emoji-picker-search",
+    state: "The emoji picker with a search typed",
+    steps: [
+      { do: "click", at: At.domainEmoji },
+      { do: "wait", ms: 800 },
+      { do: "type", text: "rock" },
+    ],
+  }),
+  tree({ id: "tree-fold-hover", state: "A domain's fold chevron hovered", steps: [{ do: "hover", at: At.fold }] }),
+  tree({
+    id: "tree-folded",
+    state: "A domain folded",
+    steps: [
+      { do: "click", at: At.fold },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-raised-hover",
+    state: "A raised mark hovered, its tooltip",
+    steps: [{ do: "hover", at: At.raised }],
+  }),
+  tree({
+    id: "tree-raised-bell",
+    state: "A raised mark pressed, the bell on it",
+    steps: [
+      { do: "click", at: At.raised },
+      { do: "wait", ms: 800 },
+    ],
+  }),
+  tree({
+    id: "tree-domain-menu",
+    state: "A domain's context menu",
+    steps: [
+      { do: "click", at: At.domainHead, button: "right" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-domain-menu-hover",
+    state: "A domain's context menu, a row hovered",
+    steps: [
+      { do: "click", at: At.domainHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "hover", at: At.menuRow, nth: 1 },
+    ],
+  }),
+  tree({
+    id: "tree-team-menu",
+    state: "A team's context menu",
+    steps: [
+      { do: "click", at: At.teamHead, button: "right" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-team-rename",
+    state: "A team being renamed in place",
+    steps: [
+      { do: "click", at: At.teamHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: At.menuRow, text: "Rename" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-team-describe",
+    state: "A team being described in place",
+    steps: [
+      { do: "click", at: At.teamHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: At.menuRow, text: "Describe" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-room-menu",
+    state: "Your room's context menu",
+    steps: [
+      { do: "click", at: `${At.tree} .head`, button: "right" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-agent-hover",
+    state: "A seated agent's row hovered",
+    steps: [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"]` }],
+  }),
+  tree({
+    id: "tree-agent-needs-hover",
+    state: "An agent that needs you, hovered",
+    steps: [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0002"]` }],
+  }),
+  tree({
+    id: "tree-agent-face-hover",
+    state: "An agent's face hovered, its card",
+    steps: [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"] .lead` }],
+  }),
+  tree({
+    id: "tree-agent-menu",
+    state: "A seated agent's context menu",
+    steps: [
+      { do: "click", at: `${At.tree} .row[data-conversation="5eed0001"]`, button: "right" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  tree({
+    id: "tree-sleepers-hover",
+    state: "The offline and removed agents tucked beside their team, hovered",
+    steps: [{ do: "hover", at: `${At.tree} .sleepers` }],
+  }),
+  tree({
+    id: "tree-sleepers-open",
+    state: "The tucked agents unfolded",
+    steps: [
+      { do: "click", at: `${At.tree} .sleepers` },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+];

@@ -1,0 +1,63 @@
+import type { ShotState } from "../state.ts";
+import { At, Path, type StateOf } from "./at.ts";
+
+const flow = ({ id, state, steps = [] }: StateOf): ShotState => ({
+  id,
+  screen: "New project",
+  state,
+  path: Path.chat,
+  steps: [
+    { do: "click", at: At.projectChip },
+    { do: "wait", ms: 600 },
+    { do: "click", at: At.menuRow, text: "New project" },
+    { do: "wait", ms: 1_200 },
+    ...steps,
+  ],
+});
+
+const rules = ({ id, state, steps = [] }: StateOf): ShotState => ({
+  id,
+  screen: "Rules",
+  state,
+  path: Path.chat,
+  steps: [
+    { do: "click", at: At.domainHead, button: "right" },
+    { do: "wait", ms: 600 },
+    { do: "click", at: At.menuRow, text: "Rules" },
+    { do: "wait", ms: 1_500 },
+    ...steps,
+  ],
+});
+
+export const project: ShotState[] = [
+  flow({ id: "new-project", state: "The New project flow, its first step" }),
+  flow({
+    id: "new-project-step-hover",
+    state: "A later step hovered, which waits on the folders",
+    steps: [{ do: "hover", at: '[aria-label="Steps"] button', nth: 1 }],
+  }),
+  flow({
+    id: "new-project-choose-hover",
+    state: "Choose folders hovered",
+    steps: [{ do: "hover", at: '[aria-label="New project"] .ink-btn' }],
+  }),
+  flow({
+    id: "new-project-close-hover",
+    state: "Its close hovered, its tooltip",
+    steps: [{ do: "hover", at: '[aria-label="New project"] button[aria-label^="Close"]' }],
+  }),
+  flow({
+    id: "new-project-escape",
+    state: "Esc closes it, the draft stays in the tree",
+    steps: [{ do: "press", key: "Escape" }],
+  }),
+  rules({ id: "rules", state: "A domain's rules" }),
+  rules({
+    id: "rules-layer",
+    state: "A layer picked in the rules",
+    steps: [
+      { do: "click", at: ".body button", nth: 1 },
+      { do: "wait", ms: 1_000 },
+    ],
+  }),
+];

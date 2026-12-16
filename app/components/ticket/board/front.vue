@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip } from "@cela/design";
+import { Button, Chip, Select, type SelectOption } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -22,6 +22,7 @@ const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
 const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
+const isDoneOpen = ref(false);
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
 const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
@@ -44,13 +45,27 @@ const columns = computed((): BoardColumn[] => {
     }));
 });
 
+const DONE_SHOWN = 3;
+const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
+  key === "finished" && !isDoneOpen.value ? tickets.slice(0, DONE_SHOWN) : tickets;
+
 useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
-const filter = (next: BoardFilter, close: () => void): void => {
+const refilter = (next: BoardFilter): void => {
   const { team, domain } = { ...ticket.filter, ...next };
   ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
-  close();
 };
+
+const team = computed({ get: () => ticket.filter.team ?? "", set: (one: string) => refilter({ team: one }) });
+const domain = computed({ get: () => ticket.filter.domain ?? "", set: (one: string) => refilter({ domain: one }) });
+const teamOptions = computed((): SelectOption[] => [
+  { label: "All teams", value: "" },
+  ...teams.value.map((one) => ({ label: `# ${one}`, value: one })),
+]);
+const domainOptions = computed((): SelectOption[] => [
+  { label: "All domains", value: "" },
+  ...domains.value.map((one) => ({ label: deslug(one), value: one })),
+]);
 
 const lift = (event: DragEvent, meta: TaskMeta): void => {
   carried.value = meta;
@@ -112,42 +127,8 @@ void task.loadProjects();
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>
       </div>
-      <Popover placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Team" :value="ticket.filter.team ? `# ${ticket.filter.team}` : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in teams"
-              :key="one"
-              :aria-pressed="ticket.filter.team === one"
-              @click="filter({ team: one }, close)"
-            >
-              # {{ one }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
-      <Popover v-if="domains.length > 1" placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Domain" :value="ticket.filter.domain ? deslug(ticket.filter.domain) : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in domains"
-              :key="one"
-              :aria-pressed="ticket.filter.domain === one"
-              @click="filter({ domain: one }, close)"
-            >
-              {{ deslug(one) }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
+      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" />
+      <Select v-if="domains.length > 1" v-model="domain" aria-label="Domain" class="filter" :options="domainOptions" />
       <Chip
         v-if="waiting || isNeedsOnly"
         label="Needs you"
@@ -171,15 +152,14 @@ void task.loadProjects();
       >
         <h2 class="column-head">
           {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
+          <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+            <template #trigger><span class="anchor" /></template>
+            <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+          </Popover>
         </h2>
-        <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
-          <template #trigger><span class="anchor" /></template>
-          <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
-        </Popover>
-        <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
-        <div v-else class="cards scrollbar-none">
+        <div class="cards scrollbar-none">
           <TicketBoardCard
-            v-for="meta in column.tickets"
+            v-for="meta in cardsOf(column)"
             :key="meta.slug"
             :data-ghost="carried?.slug === meta.slug"
             draggable="true"
@@ -188,6 +168,15 @@ void task.loadProjects();
             @dragstart="lift($event, meta)"
             @open="nav.go({ kind: 'ticket', slug: meta.slug })"
           />
+          <Button
+            v-if="column.key === 'finished' && column.tickets.length > DONE_SHOWN"
+            class="more"
+            size="sm"
+            variant="ghost"
+            @click="isDoneOpen = !isDoneOpen"
+          >
+            {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
+          </Button>
         </div>
       </section>
     </div>
@@ -216,16 +205,45 @@ void task.loadProjects();
   @apply m-0 ink-text-caption text-ink-secondary;
 }
 
-.menu {
-  @apply flex flex-col p-1;
+.filter {
+  @apply w-auto flex-none;
 }
 
 .columns {
-  @apply flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden px-5 pt-3 pb-6;
+  @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-(--gap) overflow-x-auto overflow-y-hidden pt-3 pb-6;
+  --gap: --spacing(3);
+  container-type: inline-size;
 }
 
 .column {
-  @apply flex max-h-full min-h-0 min-w-55 flex-1 basis-0 flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  @apply flex max-h-full min-h-0 flex-none snap-start flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  --shown: 1;
+  width: calc((100cqw - (var(--shown) - 1) * var(--gap)) / var(--shown));
+}
+
+/* As many whole columns as fit at Ink's 264px card width, so a narrow window scrolls by whole columns. */
+@container (width >= 540px) {
+  .column {
+    --shown: 2;
+  }
+}
+
+@container (width >= 816px) {
+  .column {
+    --shown: 3;
+  }
+}
+
+@container (width >= 1092px) {
+  .column {
+    --shown: 4;
+  }
+}
+
+@container (width >= 1368px) {
+  .column {
+    --shown: 5;
+  }
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
@@ -256,8 +274,8 @@ void task.loadProjects();
   @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
 }
 
-.grow {
-  @apply flex-1;
+.more {
+  @apply flex-none self-start;
 }
 
 .open {
