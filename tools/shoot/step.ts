@@ -17,6 +17,8 @@ export const Step = z.discriminatedUnion("do", [
     do: z.literal("scroll"),
     to: z.union([z.literal("end"), z.number()]),
   }),
+  // A choose presses its target and hands the file chooser it opens the files from disk, with no system dialog.
+  Target.extend({ do: z.literal("choose"), files: z.array(z.string().min(1)).min(1) }),
   // A paste hands its target the files from disk, as a person pasting copied pictures would.
   Target.extend({ do: z.literal("paste"), files: z.array(z.string().min(1)).min(1) }),
   z.object({ do: z.literal("press"), key: z.string().min(1) }),
@@ -87,6 +89,7 @@ const targetName = ({ at, text, nth }: StepTarget): string =>
   [at, text && `"${text}"`, nth && `#${nth}`].filter(Boolean).join(" ");
 
 const DESCRIBE: { [K in keyof StepOf]: (one: StepOf[K]) => string } = {
+  choose: (one) => `choose ${one.files.map((path) => path.split("/").at(-1)).join(", ")} through ${targetName(one)}`,
   click: (one) => `${one.button === "right" ? "right click" : "click"} ${targetName(one)}`,
   focus: (one) => `focus ${targetName(one)}`,
   hover: (one) => `hover ${targetName(one)}`,
