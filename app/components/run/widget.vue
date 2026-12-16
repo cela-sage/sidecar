@@ -32,9 +32,7 @@ const shown = computed(() => {
     .groupsOf(project.key)
     .map((group) => ({
       ...group,
-      configs: group.configs.filter(
-        (one) => !words || `${labelOf(group)} ${one.name}`.toLowerCase().includes(words),
-      ),
+      configs: group.configs.filter((one) => !words || `${labelOf(group)} ${one.name}`.toLowerCase().includes(words)),
     }))
     .filter((group) => group.configs.length);
 });
