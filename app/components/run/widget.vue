@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, MenuItem, MenuLabel, MenuList, MenuSeparator, TextField, Tooltip } from "@cela/design";
+import { Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
@@ -146,7 +146,7 @@ useShortcuts({
             type="search"
             @keydown.enter.prevent="firstShown(close)"
           />
-          <MenuList :autofocus="false" class="groups" label="Run configurations">
+          <MenuList :autofocus="false" label="Run configurations" :rows="9">
             <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
               <MenuLabel>{{ labelOf(group) }}</MenuLabel>
               <MenuItem
@@ -161,13 +161,12 @@ useShortcuts({
                 </template>
               </MenuItem>
             </template>
-            <p v-if="!shown.length" class="state none">
+            <p v-if="!shown.length" class="state-list">
               {{
                 filter.trim() ? `No configuration matches ${filter.trim()}` : `${project.name} has nothing to run yet`
               }}
             </p>
           </MenuList>
-          <MenuSeparator />
           <MenuList :autofocus="false" label="More">
             <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
               <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
@@ -243,20 +242,8 @@ useShortcuts({
   @apply mx-1 my-1;
 }
 
-.groups {
-  @apply max-h-90 overflow-y-auto p-0;
-}
-
-.state {
-  @apply state-line;
-}
-
 /* The command takes the same share as the name beside it, so neither runs into the other. */
 .command {
   @apply min-w-0 flex-1 basis-0 truncate text-right ink-text-meta text-ink-tertiary;
-}
-
-.none {
-  @apply py-4 text-center;
 }
 </style>

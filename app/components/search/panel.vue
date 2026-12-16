@@ -75,7 +75,7 @@ const emptyText = computed(() => {
   if (!a) return "";
   const now = a.state;
   if (now.phase === "reading")
-    return `Nothing yet for “${q}”, and ${(now.total - now.done).toLocaleString()} of ${now.total.toLocaleString()} are still to read.`;
+    return `Nothing yet for ${q}, and ${(now.total - now.done).toLocaleString()} of ${now.total.toLocaleString()} are still to read`;
   if (search.chips.length) {
     const from = search.chips.find((one) => one.key === "from")?.value;
     const within = search.chips.find((one) => one.key === "in")?.value;
