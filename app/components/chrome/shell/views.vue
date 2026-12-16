@@ -36,5 +36,12 @@ const select = (item: NamedRailItem): void => {
 </script>
 
 <template>
-  <ChromeShellRail :bottom="bottom" class="justify-self-center" :items="items" label="Views" @select="select" />
+  <ChromeShellRail
+    side="right"
+    :bottom="bottom"
+    class="justify-self-center"
+    :items="items"
+    label="Views"
+    @select="select"
+  />
 </template>
