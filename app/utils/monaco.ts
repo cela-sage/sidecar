@@ -40,6 +40,7 @@ const BY_NAME: Record<string, string> = {
 
 // Loaded on first use, so the editor's few megabytes never weigh on a face that does not show a file.
 // Monaco holds one theme for every editor, so it follows the app's and a switch recolours an open file in place.
+// Pair colouring is a model's own option, on by default, which an editor's option never reaches, so each model turns it off.
 // The package maps `monaco-editor/<path>` onto `esm/vs/<path>.js`, so a deep import drops both.
 const load = (): Promise<typeof MonacoApi> => {
   loading ??= (async () => {
@@ -68,6 +69,11 @@ const load = (): Promise<typeof MonacoApi> => {
       monaco.editor.defineTheme(EditorTheme.nameOf(theme), EditorTheme.themeOf(theme));
     const { theme } = useTheme();
     watch(theme, (now) => monaco.editor.setTheme(EditorTheme.nameOf(now)), { immediate: true });
+    monaco.editor.onDidCreateModel((model) =>
+      model.updateOptions({
+        bracketColorizationOptions: { enabled: false, independentColorPoolPerBracketType: false },
+      }),
+    );
     monaco.editor.registerLinkOpener({ open: (uri) => opener(uri.toString(true)) });
     return monaco;
   })();
