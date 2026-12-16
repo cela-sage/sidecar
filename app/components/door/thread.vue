@@ -53,7 +53,7 @@ const ask = computed(() => questions.openIn(door.key));
 }
 
 .you {
-  @apply m-0 max-w-11/12 self-end rounded-lg rounded-br-sm bg-surface-raised px-3 py-2 ink-text-body leading-normal text-pretty whitespace-pre-wrap;
+  @apply m-0 max-w-11/12 self-end rounded-lg rounded-br-sm bg-surface-raised px-3 py-2 ink-text-body text-pretty whitespace-pre-wrap;
 }
 
 .receipts {

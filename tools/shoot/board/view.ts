@@ -91,4 +91,45 @@ export const view: ShotState[] = [
       { do: "wait", ms: 600 },
     ],
   }),
+  board({
+    id: "board-new-ticket-cancel",
+    state: "New ticket opened, then Cancel pressed",
+    steps: [
+      { do: "click", at: At.newTicket },
+      { do: "wait", ms: 600 },
+      { do: "click", at: ".ink-btn", text: "Cancel" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  board({
+    id: "board-new-ticket-bug",
+    state: "New ticket with Bug pressed",
+    steps: [
+      { do: "click", at: At.newTicket },
+      { do: "wait", ms: 600 },
+      { do: "click", at: ".ink-chip", text: "Bug" },
+    ],
+  }),
+  board({
+    id: "board-team-filtered",
+    state: "The board filtered to one team",
+    steps: [
+      { do: "click", at: At.filter },
+      { do: "wait", ms: 400 },
+      { do: "click", at: '[role="option"], [role^="menuitem"]', nth: 1 },
+      { do: "wait", ms: 800 },
+    ],
+  }),
+  {
+    id: "project-menu-edit",
+    screen: "Title bar",
+    state: "The project menu, then Edit project",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.projectChip },
+      { do: "wait", ms: 400 },
+      { do: "click", at: '[role^="menuitem"]', text: "Edit project" },
+      { do: "wait", ms: 1_200 },
+    ],
+  },
 ];

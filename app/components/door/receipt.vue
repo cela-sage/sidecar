@@ -51,7 +51,7 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 }
 
 .project {
-  @apply flex flex-none items-center gap-1 ink-text-caption font-medium text-ink-secondary;
+  @apply flex flex-none items-center gap-1 ink-text-caption-strong text-ink-secondary;
 }
 
 .title {
@@ -63,6 +63,6 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
 }
 
 .link {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption font-medium text-ink-secondary underline underline-offset-3;
+  @apply flex-none border-0 bg-transparent px-1 ink-text-caption-strong text-ink-secondary underline underline-offset-3;
 }
 </style>

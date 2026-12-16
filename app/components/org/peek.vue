@@ -17,7 +17,7 @@ const ownerRows = (key?: string): OrgConversation[] => {
 </script>
 
 <template>
-  <div class="peek-board" role="dialog" :aria-label="`${name}, who is on what`">
+  <div class="peek-board">
     <div class="top">
       <span class="name">{{ name }}</span>
       <span v-if="board.tasks.length" class="count">{{ verified }} of {{ board.tasks.length }} verified</span>

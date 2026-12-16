@@ -17,8 +17,7 @@ const teamProject = computed(() => {
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
 const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
-const isPermanent = computed(() => !!one.value && Workstreams.isPermanent(one.value.meta.task));
-const hasLower = computed(() => isArchived.value || !!online.value.length || !isPermanent.value);
+const hasLower = computed(() => isArchived.value || !!online.value.length);
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
   return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
@@ -55,39 +54,13 @@ defineExpose({ openFor });
           <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
             <MenuItem @click="act(close, (meta) => desk.restore(meta))">Restore</MenuItem>
           </Tooltip>
-          <template v-else>
-            <Tooltip v-if="online.length" :label="offlineTip">
-              <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
-                >Take its {{ plural(online.length, "agent") }} offline</MenuItem
-              >
-            </Tooltip>
-            <Tooltip
-              v-if="!isPermanent"
-              :label="
-                online.length
-                  ? 'Take its agents offline first'
-                  : 'Closes it and its channel. Restore it from Archived · Undo ⌘Z'
-              "
+          <Tooltip v-else-if="online.length" :label="offlineTip">
+            <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
+              >Take its {{ plural(online.length, "agent") }} offline</MenuItem
             >
-              <span class="archive" :data-off="!!online.length">
-                <MenuItem :disabled="!!online.length" @click="act(close, (meta) => desk.archive(meta))"
-                  >Archive</MenuItem
-                >
-              </span>
-            </Tooltip>
-          </template>
+          </Tooltip>
         </template>
       </MenuList>
     </template>
   </Popover>
 </template>
-
-<style scoped>
-.archive {
-  @apply block;
-}
-
-.archive[data-off="true"] {
-  @apply cursor-not-allowed;
-}
-</style>
