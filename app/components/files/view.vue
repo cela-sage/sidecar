@@ -66,9 +66,13 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
     icon="folderTree"
     label="Files"
     :listed="artifact.isFull && artifact.isListed"
+    :picked="!!selected"
     region="files-table"
   >
     <ArtifactSheet :conversation="sc.sessionKey.value" :path="selected" :slug="pageOf">
+      <template #end>
+        <FaceListButton />
+      </template>
       <FilesEditor
         v-if="selected && sc.sessionKey.value"
         :conversation="sc.sessionKey.value"

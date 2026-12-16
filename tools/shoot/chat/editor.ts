@@ -67,7 +67,7 @@ export const editor: ShotState[] = [
     screen: SCREEN,
     state: "A slash and two letters typed, the filtered block list",
     path: Path.document,
-    steps: [...newLine, { do: "type", text: "/ta" }],
+    steps: [...newLine, { do: "type", text: "/" }, { do: "type", text: "ta" }],
   },
   {
     id: "editor-slash-key",

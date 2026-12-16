@@ -11,7 +11,7 @@ const GAP = 4;
 const TURNS = EditorMenu.turns();
 
 const raised = ref(TURNS.find((row) => EditorMenu.isKind(row, current))?.id);
-const spot = ref<EditorRowSpot>({ height: 0, top: 0 });
+const spot = ref<EditorRowSpot>({ height: 0 });
 const room = ref<MenuRoom>({ room: 360, side: "below" });
 
 const hovered = computed(() => TURNS.find((row) => row.id === raised.value));
@@ -50,7 +50,13 @@ defineExpose({ place });
       @place="spot = $event"
       @raise="raised = $event.id"
     />
-    <EditorMenuPreview v-if="hovered" :line="hovered.line" :top="spot.top" :value="turned" variant="turn" />
+    <EditorMenuPreview
+      v-if="hovered && spot.row"
+      :anchor="spot.row"
+      :line="hovered.line"
+      :value="turned"
+      variant="turn"
+    />
   </div>
 </template>
 

@@ -35,7 +35,7 @@ export const DRAWINGS = {
     form: "fence",
     language: "html",
     props: NONE,
-    slash: { group: "Drawings", icon: "code", label: "HTML" },
+    slash: { group: "Drawings", icon: "appWindow", label: "HTML" },
     summary: "a small widget, run in a sandbox",
     tags: ["pre"],
   }),
