@@ -161,7 +161,7 @@ useShortcuts({
                 </template>
               </MenuItem>
             </template>
-            <p v-if="!shown.length" class="state none">
+            <p v-if="!shown.length" class="state-list">
               {{
                 filter.trim() ? `No configuration matches ${filter.trim()}` : `${project.name} has nothing to run yet`
               }}
@@ -247,16 +247,8 @@ useShortcuts({
   @apply max-h-90 overflow-y-auto p-0;
 }
 
-.state {
-  @apply state-line;
-}
-
 /* The command takes the same share as the name beside it, so neither runs into the other. */
 .command {
   @apply min-w-0 flex-1 basis-0 truncate text-right ink-text-meta text-ink-tertiary;
-}
-
-.none {
-  @apply py-4 text-center;
 }
 </style>

@@ -23,9 +23,9 @@ const toggle = (id: string): void => {
 const allBox = computed(() => GitBoxes.ofAll(repo.work));
 
 const empty = computed(() => {
-  if (git.chip === "work") return "The working tree matches HEAD.";
-  if (git.chip === "log") return "Pick a commit to see its files.";
-  return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}.`;
+  if (git.chip === "work") return "The working tree matches HEAD";
+  if (git.chip === "log") return "Pick a commit to see its files";
+  return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}`;
 });
 
 const whenOf = (at: number): string => When.age(at);
@@ -94,7 +94,7 @@ const treeGroups = computed(() => {
     <template v-else>
       <ReviewGitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
-      <p v-if="!git.groups.length" class="empty state-line">{{ empty }}</p>
+      <p v-if="!git.groups.length" class="state-list">{{ empty }}</p>
       <section v-for="group in git.groups" :key="group.id" class="group">
         <button
           class="group-head plain-button focusable"
@@ -128,10 +128,6 @@ const treeGroups = computed(() => {
 
 .scope {
   @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary normal-case;
-}
-
-.empty {
-  @apply p-2;
 }
 
 .group {

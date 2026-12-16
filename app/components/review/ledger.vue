@@ -41,11 +41,11 @@ watch(
 );
 
 const empty = computed(() => {
-  if (!sc.sessionKey.value) return "No conversation is selected.";
+  if (!sc.sessionKey.value) return "No conversation is selected";
   if (!review.snapshot.value) return "Reading the review…";
   return review.snapshot.value.turn
-    ? "Every change is approved. The review is clean."
-    : "Nothing captured yet. The sidecar mod records each file as Claude first changes it.";
+    ? "Every change is approved"
+    : "No changes to review yet";
 });
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 
@@ -134,7 +134,7 @@ const rejectFile = (): void => {
           :pressed="review.isJobsShown.value"
          
           :title="
-            review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude writes under .claude/jobs'
+            review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude Code writes under .claude/jobs'
           "
           @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
@@ -143,7 +143,7 @@ const rejectFile = (): void => {
       </header>
 
       <div class="scroll" data-scroll="files">
-        <p v-if="!files.length" :class="{ breathe: isReading }" class="state-line empty">{{
+        <p v-if="!files.length" :class="{ breathe: isReading }" class="state-list">{{
           empty
         }}</p>
         <ReviewFiles v-else @rejected="rejectedRow" />
@@ -308,7 +308,7 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <p v-else class="clean state-line" :class="{ breathe: isReading }">{{ empty }}</p>
+      <p v-else class="state-pane" :class="{ breathe: isReading }">{{ empty }}</p>
     </div>
   </FaceSplit>
 </template>
@@ -424,13 +424,5 @@ const rejectFile = (): void => {
 
 .notice {
   @apply m-0 flex-none bg-surface-raised px-3.5 py-2.25 ink-text-body text-ink-secondary;
-}
-
-.empty {
-  @apply p-2;
-}
-
-.clean {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 </style>

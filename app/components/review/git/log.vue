@@ -151,7 +151,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
     <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
 
     <div ref="table" class="rows" role="list" aria-label="Commits">
-      <p v-if="!log.rows.length && log.isFiltering" class="none state-line">{{ emptyText }}</p>
+      <p v-if="!log.rows.length && log.isFiltering" class="state-list">{{ emptyText }}</p>
       <div
         v-for="(row, index) in log.rows"
         :key="row.sha"
@@ -268,10 +268,6 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
 .rows {
   @apply min-h-0 flex-1 overflow-auto px-2 pb-1;
-}
-
-.none {
-  @apply grid h-full place-content-center px-6 text-center text-balance;
 }
 
 .row {

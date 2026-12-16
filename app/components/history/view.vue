@@ -60,15 +60,18 @@ const sides = computed(() => {
   return [`Before ${point}`, `After ${point}`];
 });
 
+// The agent is named where the conversation has one, and Claude Code, the engine, where it has none.
+const who = computed(() => session.value?.agent?.name ?? "Claude Code");
+
 const quiet = computed(() => {
   const one = turn.value;
   if (!one || one.files.length) return "";
   const label = one.isOpen ? "This work" : `Turn ${one.turn}`;
-  if (one.state === "running") return `${label} is still running. Its changes show up here as Claude makes them.`;
-  if (one.state === "waiting") return `${label} is waiting on you. Its changes show up here as Claude makes them.`;
+  if (one.state === "running") return `${label} is still running, and its changes show up here as ${who.value} makes them`;
+  if (one.state === "waiting") return `${label} is waiting on you, and its changes show up here as ${who.value} makes them`;
   if (one.commands)
-    return `Claude made no edits in this turn. It ran ${plural(one.commands, "command")}, and History can't see what a command writes.`;
-  return "No files changed in this turn. Claude read and answered.";
+    return `${who.value} made no edits in this turn, and History can't see what its ${plural(one.commands, "command")} wrote`;
+  return `${who.value} read and answered, and changed no file in this turn`;
 });
 
 const pick = (next: number): void => {
@@ -157,18 +160,16 @@ useShortcuts(
       </header>
 
       <div ref="listEl" class="scroll" data-scroll="turns">
-        <p v-if="!sc.sessionKey.value" class="state empty">No conversation is selected.</p>
-        <p v-else-if="history.loading.value" class="state empty breathe">Reading the turns…</p>
+        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
+        <p v-else-if="history.loading.value" class="state-list breathe">Reading the turns…</p>
         <div v-else-if="history.error.value" class="empty">
           <p class="state error">Couldn't read this conversation's turns.</p>
           <Tooltip :label="history.error.value">
             <Button size="sm" variant="secondary" @click="history.retry()">Try again</Button>
           </Tooltip>
         </div>
-        <p v-else-if="!history.turns.value.length" class="state empty">
-          No turns have been recorded for this conversation.
-        </p>
-        <p v-else-if="!visible.length" class="state empty">No turn has changed a file yet.</p>
+        <p v-else-if="!history.turns.value.length" class="state-list">This conversation has no turn recorded yet</p>
+        <p v-else-if="!visible.length" class="state-list">No turn has changed a file yet</p>
 
         <template v-for="one in visible" :key="one.turn">
           <p v-if="one.turn === dividerAt" class="divider mono-meta">new since you looked</p>
@@ -280,14 +281,11 @@ useShortcuts(
             />
           </div>
         </template>
-        <div v-else class="quiet">
-          <span v-if="turn.state !== 'done'" class="pulse dot" :data-tone="turn.state" aria-hidden="true" />
-          <p>{{ quiet }}</p>
-        </div>
+        <p v-else class="state-pane">{{ quiet }}</p>
       </template>
 
-      <p v-else-if="history.loading.value" class="state centred breathe">Reading the turns…</p>
-      <p v-else class="state centred">Pick a turn to see what it changed.</p>
+      <p v-else-if="history.loading.value" class="state-pane breathe">Reading the turns…</p>
+      <p v-else class="state-pane">Pick a turn to see what it changed</p>
     </div>
   </FaceSplit>
 </template>
@@ -391,10 +389,6 @@ p.ask {
   @apply state-line;
 }
 
-.centred {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
-}
-
 .error {
   @apply text-danger;
 }
@@ -415,20 +409,4 @@ p.ask {
   @apply relative min-h-0 flex-1 overflow-y-auto bg-ed-bg pb-(--float-clear);
 }
 
-.quiet {
-  @apply flex flex-1 items-center justify-center gap-2.5 p-6 ink-text-body text-pretty text-ink-secondary;
-}
-
-.quiet p {
-  @apply m-0 max-w-90 text-center;
-}
-
-.pulse {
-  @apply breathe size-2 bg-invert;
-}
-
-/* Waiting on a person is not work in progress, so it holds still. */
-.pulse[data-tone="waiting"] {
-  @apply animate-none bg-ink-secondary;
-}
-</style>
+/* Waiting on a person is not work in progress, so it holds still. */</style>

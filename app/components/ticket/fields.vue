@@ -90,7 +90,7 @@ const openParent = (): void => {
         # {{ one.slug }}
       </MenuItem>
     </template>
-    <p v-if="!teamGroups.length" class="state">
+    <p v-if="!teamGroups.length" class="state-list">
       {{ hasTeams ? `No team matches ${query.trim()}` : "This project has no team yet" }}
     </p>
   </MenuList>
@@ -131,9 +131,5 @@ const openParent = (): void => {
 
 .teams {
   @apply max-h-96 overflow-auto;
-}
-
-.state {
-  @apply state-line text-center;
 }
 </style>
