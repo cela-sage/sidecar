@@ -15,6 +15,8 @@ export const At = {
   board: 'nav[aria-label="Views"] button[aria-label="Board"]',
   terminal: 'nav[aria-label="Views"] button[aria-label="Terminal"]',
   artifacts: 'nav[aria-label="Beside"] button[aria-label="Artifacts"]',
+  conversation: 'nav[aria-label="Beside"] button[aria-label="Conversation"]',
+  historyList: '[data-fold="history-turns"] button',
   more: '[data-region="org-more"]',
   usage: ".ink-statusbar__usage",
   conversationMenu: 'button[aria-label="Files, history, branch, cost and context"]',
