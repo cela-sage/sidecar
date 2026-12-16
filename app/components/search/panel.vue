@@ -188,10 +188,7 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div class="foot">
-        <span class="key"><kbd class="ink-kbd">↑↓</kbd>move</span>
-        <span class="key"><kbd class="ink-kbd">↵</kbd>{{ search.offer ? "take it" : "open" }}</span>
         <span class="key"><kbd class="ink-kbd">tab</kbd>{{ search.offer ? "take it" : "kind" }}</span>
-        <span class="key"><kbd class="ink-kbd">esc</kbd>close</span>
         <span class="spacer" />
         <span class="narrowers">in:#channel · from:@name</span>
       </div>
