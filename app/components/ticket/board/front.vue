@@ -130,8 +130,15 @@ void task.loadProjects();
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>
       </div>
-      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" />
-      <Select v-if="domains.length > 1" v-model="domain" aria-label="Domain" class="filter" :options="domainOptions" />
+      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" size="sm" />
+      <Select
+        v-if="domains.length > 1"
+        v-model="domain"
+        aria-label="Domain"
+        class="filter"
+        :options="domainOptions"
+        size="sm"
+      />
       <Chip
         v-if="waiting || isNeedsOnly"
         label="Needs you"

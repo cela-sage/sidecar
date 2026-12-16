@@ -31,7 +31,7 @@ defineExpose({ open: (): void => popover.value?.open() });
 <template>
   <Popover ref="popover" align="end" placement="bottom" width="w-115">
     <template #trigger="{ open }">
-      <Button :aria-expanded="open" kbd="N" variant="secondary">New ticket</Button>
+      <Button :aria-expanded="open" kbd="N" size="sm" variant="secondary">New ticket</Button>
     </template>
     <template #default="{ close }">
       <form class="new" @keydown.esc.prevent="close" @submit.prevent="file(close)">
