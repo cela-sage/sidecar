@@ -67,7 +67,7 @@ const text = (value: unknown): string | undefined => {
   return said || undefined;
 };
 const untitled = (said: unknown, signed = typeof said === "string" && SignedRelay.parse(said)): string | undefined =>
-  text(signed && / [0-9a-f]{8}$/.test(signed.by) ? `${signed.by.slice(0, -9)}: ${signed.words}` : said);
+  text(signed ? `${`${signed.by}: `.replace(/ ?[0-9a-f]{8}: $/, ": ").replace(/^: /, "")}${signed.words}` : said);
 
 const isHeadless = (records: Record<string, unknown>[]): boolean =>
   records.some((one) => String(one.entrypoint).startsWith("sdk-"));
