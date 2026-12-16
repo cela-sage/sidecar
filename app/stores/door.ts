@@ -28,7 +28,6 @@ export const $door = defineStore(() => {
   const task = $task();
   const desk = $desk();
   const prompt = $prompt();
-  const chrome = useChrome();
   const front = $frontProject();
   const isOpen = ref(false);
   const draft = ref("");
@@ -146,13 +145,15 @@ export const $door = defineStore(() => {
       : said;
   };
 
-  const attach = async (file: File): Promise<AttachedFile | undefined> => {
-    const got = await Attachments.upload(file).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
-      return undefined;
-    });
-    if (got) attached.value = [...attached.value, got];
-    return got;
+  // A file that did not attach comes back as its sentence, for the composer that took it to show.
+  const attach = async (file: File): Promise<AttachedFile | string> => {
+    try {
+      const got = await Attachments.upload(file);
+      attached.value = [...attached.value, got];
+      return got;
+    } catch (error) {
+      return failLine(error, `${file.name} did not attach`);
+    }
   };
 
   const slugOf = (context?: DoorContext): string | undefined => (context?.kind === "task" ? context.slug : undefined);

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { IconButton, Tooltip } from "@cela/design";
+import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
@@ -74,6 +74,7 @@ const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
 const isDirty = ref(false);
 const isSaving = ref(false);
+const saveFailure = ref<string>();
 // A turn can touch dozens of files, so a card builds its editor only once it scrolls near the view.
 const isNear = ref(isFill);
 const contentHeight = ref(
@@ -187,6 +188,7 @@ const save = async (): Promise<void> => {
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
   const text = modified.getValue();
   isSaving.value = true;
+  saveFailure.value = undefined;
   try {
     const reply = await $fetch<FileSave>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
       body: { base: base.hash, path: file.path, text },
@@ -197,12 +199,12 @@ const save = async (): Promise<void> => {
       markDirty();
       chrome.toast(`Saved ${basename(file.path)}`);
     } else if (reply.reason === "changed-on-disk") {
-      chrome.toast("The file changed on disk since this diff loaded. Undo your edit to load it.", "destructive");
+      saveFailure.value = "The file changed on disk since this diff loaded. Undo your edit to load it.";
     } else {
-      chrome.toast("That file can't be saved from here.", "destructive");
+      saveFailure.value = "That file can't be saved from here.";
     }
   } catch {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    saveFailure.value = withNextStep("The save never reached the sidecar", "Save again once the sidecar is back.");
   } finally {
     isSaving.value = false;
   }
@@ -379,6 +381,7 @@ onBeforeUnmount(() => {
     :style="isFill ? {} : { height: `${contentHeight}px` }"
   >
     <div ref="host" class="host" />
+    <ErrorLine v-if="saveFailure" class="save-failure" :text="saveFailure" />
     <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="shown" surface="review" />
     <div v-if="(!isReadonly || hasHunkSlot) && hunks.length" class="hunks" :style="{ left: `${seam}px` }">
       <div
@@ -424,6 +427,11 @@ onBeforeUnmount(() => {
 
 .host {
   @apply size-full;
+}
+
+/* A save is the diff's own action, so its failure lies across the diff's top until the next save. */
+.save-failure {
+  @apply absolute inset-x-0 top-0 z-2 border-b border-line bg-surface px-3 py-1.5;
 }
 
 /* Pinned to the seam between the panes, over the original's right edge where its scrollbar would be. */

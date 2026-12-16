@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/types/door";
 import type { Typed } from "~/utils/mentions";
@@ -30,10 +30,15 @@ const unpiece = (path: string): void => {
   if (file) door.draft = Attachments.drop(door.draft, file);
 };
 
+// A file that did not attach says so under the composer, until the next file is attached.
+const failure = ref<string>();
+
 const attachAll = async (files: File[]): Promise<void> => {
+  failure.value = undefined;
   for (const file of files) {
     const got = await door.attach(file);
-    if (got) field.value?.edit((from) => Attachments.insert(from, got.name));
+    if (typeof got === "string") failure.value = got;
+    else field.value?.edit((from) => Attachments.insert(from, got.name));
   }
 };
 
@@ -93,6 +98,7 @@ defineExpose({ focus: (): void => field.value?.focus() });
         <Icon name="arrowUp" />
       </button>
     </div>
+    <ErrorLine v-if="failure" :text="failure" />
   </footer>
 </template>
 
