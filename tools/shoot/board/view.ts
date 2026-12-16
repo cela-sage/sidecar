@@ -49,7 +49,7 @@ export const view: ShotState[] = [
     steps: [
       { do: "click", at: At.newTicket },
       { do: "wait", ms: 600 },
-      { do: "click", at: ".ink-popover .ink-chip", text: "team" },
+      { do: "click", at: ".ink-chip", text: "In" },
       { do: "wait", ms: 400 },
     ],
   }),
