@@ -14,27 +14,7 @@
       "count": 1
     }
   },
-  "app/components/channel/post.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/claude/mascot.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/composer/input.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/conversation/config.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/conversation/model.vue": {
     "max-lines": {
       "count": 1
     }
@@ -75,11 +55,6 @@
     }
   },
   "app/components/notice/card.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/org/group.vue": {
     "max-lines": {
       "count": 1
     }
@@ -141,7 +116,7 @@
   },
   "app/composables/chrome/comment.ts": {
     "no-restricted-syntax": {
-      "count": 8
+      "count": 7
     }
   },
   "app/composables/useArtifactAddress.ts": {
@@ -181,24 +156,18 @@
   },
   "app/composables/useChrome.ts": {
     "no-restricted-syntax": {
-      "count": 5
+      "count": 4
     },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useCommentPick.ts": {
-    "max-lines": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/useConversation.ts": {
-    "max-lines": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -245,11 +214,6 @@
     "max-lines": {
       "count": 1
     },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useHoverCard.ts": {
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -349,9 +313,6 @@
     }
   },
   "app/composables/useTray.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
     "sidecar/kebab-case-file": {
       "count": 1
     }
@@ -363,11 +324,6 @@
   },
   "app/composables/useWebviewShell.ts": {
     "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/stores/desk.ts": {
-    "max-lines": {
       "count": 1
     }
   },
