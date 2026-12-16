@@ -120,7 +120,7 @@ const drop = (event: DragEvent): void => {
       @fold="folds.toggle(group.project.key, isOpen)"
       @name="folds.toggle(group.project.key, isOpen)"
     >
-      <template #lead><OrgAvatar :project="group.project" :tint="group.tint" /></template>
+      <template #lead><ProjectFace :icon="group.project.icon" :image="group.project.image" :name="group.project.name" :project="group.project.key" :tint="group.tint" /></template>
     </OrgHead>
 
     <template v-if="isOpen">

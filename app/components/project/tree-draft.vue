@@ -5,7 +5,6 @@ const flow = $projectFlow();
 
 const isRunning = computed(() => np.phase === "reading" || np.phase === "proposing");
 const domains = computed(() => np.draft.domains);
-const letter = computed(() => np.draft.name.slice(0, 1).toUpperCase());
 
 const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.step : "folders");
 </script>
@@ -24,7 +23,7 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
       @name="open"
     >
       <template #lead>
-        <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :letter="letter" />
+        <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :name="np.draft.name" />
       </template>
       <Tooltip v-if="domains.length === 1" label="A Domain Lead starts here when you press Create">
         <span class="tile" />

@@ -26,7 +26,14 @@ const meta = computed(() =>
 <template>
   <span v-if="place" class="peek" role="group" :aria-label="place.row.title">
     <span class="head">
-      <OrgAvatar v-if="place.group" :project="place.group.project" :tint="place.group.tint" />
+      <ProjectFace
+        v-if="place.group"
+        :icon="place.group.project.icon"
+        :image="place.group.project.image"
+        :name="place.group.project.name"
+        :project="place.group.project.key"
+        :tint="place.group.tint"
+      />
       <span class="title">{{ place.row.title }}</span>
     </span>
     <span class="step">

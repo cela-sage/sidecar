@@ -205,7 +205,9 @@ useShortcuts({
         <span class="spacer" />
         <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
           <span class="kept">
-            <OrgAvatar v-if="one.where.project && one.where.tint" :project="one.where.project" :tint="one.where.tint" />
+            <ProjectFace
+              v-if="one.where.project && one.where.tint"
+              :icon="one.where.project.icon" :image="one.where.project.image" :name="one.where.project.name" :project="one.where.project.key" :tint="one.where.tint" />
             {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
             <span v-if="one.faces.length" class="faces">
               <OrgAgentIcon
