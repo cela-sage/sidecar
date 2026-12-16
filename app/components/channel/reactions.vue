@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { Chip, IconButton, Tooltip } from "@cela/design";
 import type { ReactionItem } from "~/utils/channel-view";
 
 const { isLocked = false, reactions } = defineProps<{ isLocked?: boolean; reactions: ReactionItem[] }>();
@@ -20,19 +20,16 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
     <Tooltip v-for="one in reactions" :key="one.emoji" :label="tipOf(one)">
-      <button
-        class="pill focusable"
+      <Chip
+        class="pill"
         :aria-label="labelOf(one)"
-        :aria-pressed="one.own"
         :data-gone="one.gone"
-        :data-own="one.own"
         :disabled="isLocked"
-        type="button"
+        :label="one.emoji"
+        :pressed="one.own"
+        :value="String(one.count)"
         @click="emit('toggle', one)"
-      >
-        <span class="emoji">{{ one.emoji }}</span>
-        <span class="count">{{ one.count }}</span>
-      </button>
+      />
     </Tooltip>
     <Tooltip v-if="!isLocked" label="Add reaction"
       ><IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))"
@@ -45,38 +42,9 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
   @apply mt-1 flex flex-wrap items-center gap-1;
 }
 
-.pill {
-  @apply inline-flex h-6 items-center gap-1 rounded-full border-0 bg-surface-raised pr-2 pl-1.5 transition-colors duration-instant ease-out;
-}
-
-.pill:disabled {
-  @apply cursor-default;
-}
-
-.pill[data-own="true"] {
-  @apply bg-line;
-}
-
-.emoji {
-  @apply text-base leading-none;
-}
-
-.count {
-  @apply ink-text-caption-strong text-ink tabular-nums;
-}
-
-.pill[data-gone="true"] .emoji {
-  @apply opacity-60 grayscale;
-}
-
-.pill[data-gone="true"] .count {
-  @apply text-ink-tertiary;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pill:not(:disabled):hover {
-    @apply bg-line;
-  }
+/* A reaction whose agent is gone stays, its count quieter. */
+.pill[data-gone="true"] {
+  @apply opacity-60;
 }
 
 .add {

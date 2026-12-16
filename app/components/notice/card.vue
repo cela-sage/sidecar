@@ -226,14 +226,15 @@ watch(isReplying, (on) => {
     >
       {{ card.text }}
     </h3>
-    <button
+    <Button
       v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
-      class="read plain-button focusable"
-      type="button"
+      class="read"
+      size="sm"
+      variant="ghost"
       @click="stack.readAll(card)"
     >
       Read all
-    </button>
+    </Button>
 
     <NoticeTargets
       v-if="card.kind === 'dismiss'"
@@ -358,7 +359,7 @@ watch(isReplying, (on) => {
 }
 
 .read {
-  @apply mx-2 mb-2 self-start border-0 bg-transparent p-0 ink-text-caption text-ink underline underline-offset-2;
+  @apply mb-1 self-start;
 }
 
 /* A command keeps one raised block, its lines cut until it is read, then whole and scrolling, with the cut inside the padding. */
