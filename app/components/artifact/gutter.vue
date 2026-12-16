@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Tooltip } from "@cela/design";
 import { useElementSize } from "@vueuse/core";
 import type { ComponentPublicInstance } from "vue";
 import type { ReviewThread } from "~~/shared/types/artifact";
@@ -126,14 +127,11 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
     <div v-if="adrift" key="adrift" class="perch perch-foot">
       <Popover :estimated-height="320" :placement="away" width="w-95">
         <template #trigger="{ open }">
-          <button
-            class="loose plain-button mono-meta focusable"
-            type="button"
-            :data-open="open ? '' : undefined"
-            :title="`${plural(adrift.threads.length, 'note')} whose text is gone from this version`"
-          >
-            {{ adrift.threads.length }} adrift
-          </button>
+          <Tooltip :label="`${plural(adrift.threads.length, 'note')} whose text is gone from this version`">
+            <button class="loose plain-button mono-meta focusable" type="button" :data-open="open ? '' : undefined">
+              {{ adrift.threads.length }} adrift
+            </button>
+          </Tooltip>
         </template>
 
         <template #default="{ close }">
