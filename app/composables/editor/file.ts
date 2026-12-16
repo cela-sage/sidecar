@@ -26,6 +26,7 @@ export interface EditorFileOptions {
 
 export interface EditorFile {
   editor: ReturnType<typeof useEditor>;
+  failure: Ref<string | undefined>;
   refresh: () => Promise<void>;
   save: () => Promise<boolean>;
   settle: (settle: ProposalSettle) => Promise<void>;
@@ -45,7 +46,6 @@ export const useEditorFile = ({
   unmapped,
   unreadable,
 }: EditorFileOptions): EditorFile => {
-  const chrome = useChrome();
   const unread = ref<string>();
   const isDirty = ref(false);
 
@@ -57,8 +57,10 @@ export const useEditorFile = ({
   const read = (): Promise<FileContent | undefined> =>
     $fetch<FileContent>(`${base.value}/source`).catch(() => undefined);
 
+  const failure = ref<string>();
+  // What failed in the editor says so on its line above the page, and the next try clears it.
   const fail = (message: string): false => {
-    chrome.toast(message, "destructive");
+    failure.value = message;
     return false;
   };
 
@@ -69,12 +71,15 @@ export const useEditorFile = ({
   };
 
   const write = async (): Promise<boolean> => {
+    failure.value = undefined;
     const got = await read();
     const view = editor.value;
     const codec = view && codecOf(view);
-    if (!got || !("text" in got) || !view || !codec || !opened) return fail("The save never reached the sidecar");
+    if (!got || !("text" in got) || !view || !codec || !opened)
+      return fail("The save never reached the sidecar. Your next edit saves it again.");
     const saved = EditorSource.write({ codec, doc: view.state.doc.children, fresh: got.text, opened });
-    if (!saved) return fail("The file changed on disk where you were editing");
+    if (!saved)
+      return fail("The file changed on disk where you were editing. Reload the file and make your edit again.");
     if (saved.reload && saved.opened) EditorSource.show(view, saved.opened);
     opened = saved.disk;
     if (saved.text === got.text) return true;
@@ -84,7 +89,7 @@ export const useEditorFile = ({
     }).catch(() => undefined);
     if (reply?.saved) return landed(saved.opened);
     isDirty.value = true;
-    if (!reply) return fail("The save never reached the sidecar");
+    if (!reply) return fail("The save never reached the sidecar. Your next edit saves it again.");
     void autosave();
     return false;
   };
@@ -118,19 +123,21 @@ export const useEditorFile = ({
 
   const settle = async ({ action, id }: ProposalSettle): Promise<void> => {
     await save();
+    failure.value = undefined;
     await $fetch(`${base.value}/edit`, { body: { action, id }, method: "POST" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
+      failure.value = failReason(error) ?? "That change could not be settled";
     });
     await refresh();
   };
 
   const upload = async (image: File): Promise<void> => {
+    failure.value = undefined;
     const got = await $fetch<ArtifactUpload>(`${base.value}/uploads`, {
       body: image,
       headers: { "content-type": image.type },
       method: "POST",
     }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "The image did not upload", "destructive");
+      failure.value = failReason(error) ?? "The image did not upload";
       return undefined;
     });
     if (got) editor.value?.chain().focus().setImage({ alt: image.name, src: got.link }).run();
@@ -181,5 +188,5 @@ export const useEditorFile = ({
 
   onBeforeUnmount(() => void save());
 
-  return { editor, refresh, save, settle, take, unread };
+  return { editor, failure, refresh, save, settle, take, unread };
 };

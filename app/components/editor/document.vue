@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { ErrorLine } from "@cela/design";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { EditorContent } from "@tiptap/vue-3";
@@ -104,7 +105,7 @@ const note = (event: KeyboardEvent): boolean => {
   return true;
 };
 
-const { editor, refresh, save, settle, unread } = useEditorFile({
+const { editor, failure, refresh, save, settle, unread } = useEditorFile({
   editorProps: { handleKeyDown: (_view, event) => note(event) },
   slug: () => slug,
   unmapped: () => emit("unmapped"),
@@ -174,6 +175,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   <div ref="root" class="document" data-region="artifact-page">
     <p v-if="unread" class="state">{{ unread }}</p>
     <template v-else>
+      <ErrorLine v-if="failure" class="failure" :text="failure" />
       <EditorContent class="page" :editor="editor" />
       <EditorHandles v-if="editor" :editor="editor" />
       <EditorMenuSlash v-if="editor" :editor="editor" />
@@ -183,6 +185,10 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 </template>
 
 <style scoped>
+.failure {
+  @apply sticky top-0 z-10 bg-canvas px-6 py-2;
+}
+
 .document {
   @apply relative mx-auto flex w-full max-w-(--page-w) flex-col px-16 py-8;
 }
