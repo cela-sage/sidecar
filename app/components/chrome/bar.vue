@@ -57,7 +57,7 @@ void task.loadProjects();
     :chief-open="door.isOpen"
     class="bar"
     data-region="item-bar"
-    :needs="stack.needs"
+    :needs="stack.here.needs"
     :project="bar.project?.name ?? 'No project'"
     search="Search agents, channels and threads"
     search-kbd="⌘⇧F"
