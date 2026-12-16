@@ -142,7 +142,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     else console.error("[shoot] Chrome paused a request that did not parse");
   });
 
-  // A shot only reads, so a step that would write to the server's copy of the board is refused and named.
+  // A shot only reads, refusing and naming any write, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
   const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
@@ -180,7 +180,8 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
         await act(step);
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
       }
-      const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png" }));
+      const clip = { x: 0, y: 0, width, height, scale: 1 };
+      const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png", clip }));
       return { png: Buffer.from(data, "base64"), refused };
     } finally {
       await cdp
