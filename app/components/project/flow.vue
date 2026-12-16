@@ -155,7 +155,9 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
         </Tooltip>
       </div>
       <ProjectPickGate is-labelled>
-        <MenuRow :disabled="!canPick" @click="np.pick()">{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}</MenuRow>
+        <Button :disabled="!canPick" size="sm" variant="ghost" @click="np.pick()">
+          {{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+        </Button>
       </ProjectPickGate>
     </div>
 

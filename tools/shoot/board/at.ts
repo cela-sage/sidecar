@@ -14,7 +14,7 @@ export const At = {
   board: 'nav[aria-label="Views"] button[aria-label="Board"]',
   boardRoot: '[data-region="board"]',
   card: '[data-region="board"] .ink-card',
-  filter: '[data-region="board"] .bar :is(.ink-chip, select)',
+  filter: '[data-region="board"] .bar :is(.ink-chip, .ink-input--select, select)',
   newTicket: '[data-region="board"] .bar .ink-btn',
   doneMore: '[data-region="board"] .more',
   ticket: '[data-region="board"] .open',
@@ -44,4 +44,4 @@ export const openTeam = (name: string): Step[] => [
 ];
 
 /** A state of a screen whose path and opening steps its helper already knows. */
-export type StateOf = Pick<ShotState, "id" | "state" | "steps">;
+export type StateOf = Pick<ShotState, "id" | "state" | "steps" | "widths">;
