@@ -48,7 +48,7 @@ const groups = computed(() =>
 );
 const repo = computed(() => session.cwd.split("/").findLast(Boolean));
 const isBusy = computed(() => !presence.isOffline && !!busy.keys[session.key]?.doing);
-const contextLine = computed(() => (presence.isOffline ? OFFLINE : `${fill.value?.percent ?? 0}% full`));
+const percent = computed(() => `${fill.value?.percent ?? 0}%`);
 
 watch(isOpen, (open) => {
   if (!open) view.value = "root";
@@ -131,12 +131,14 @@ watchEffect(() => {
       </div>
       <template v-if="usage.front">
         <MenuSeparator />
-        <MenuItem :disabled="presence.isOffline" :opens="!presence.isOffline" @click="view = 'context'">
-          Context
-          <template #end
-            ><span class="value">{{ contextLine }}</span></template
-          >
-        </MenuItem>
+        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'context'">
+            Context
+            <template v-if="!presence.isOffline" #end
+              ><span class="value">{{ percent }}</span></template
+            >
+          </MenuItem>
+        </Tooltip>
       </template>
       <template v-if="turn.running.length">
         <MenuSeparator />

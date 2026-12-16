@@ -55,13 +55,10 @@ const domainBoards = computed(() =>
 );
 
 const fill = useContextFill();
-// The sidecar compacts when a turn ends past its own line, so past that line the warning says so instead of a percent.
+// The sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
 const contextFull = computed(() => {
   const { percent = 0, line } = fill.value ?? {};
-  if (line) {
-    if (line.percent >= 100) return "Compacts when this turn ends";
-    return line.percent >= FULL_AT ? `Compacts past ${Usage.kilo(line.tokens)}` : undefined;
-  }
+  if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
   if (percent >= 100) return "Context is full";
   return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
 });
