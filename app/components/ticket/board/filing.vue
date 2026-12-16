@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, Tooltip } from "@cela/design";
+import { Button, Chip, Icon, TextField, Tooltip } from "@cela/design";
 
 const { teams } = defineProps<{ teams: string[] }>();
 
@@ -36,7 +36,14 @@ defineExpose({ open: (): void => popover.value?.open() });
     <template #default="{ close }">
       <form class="new" @keydown.esc.prevent="close" @submit.prevent="file(close)">
         <span class="new-kicker">New ticket</span>
-        <input v-model="title" class="new-title" aria-label="Title" placeholder="Name the ticket" />
+        <TextField
+          v-model="title"
+          aria-label="Title"
+          autofocus
+          class="new-title"
+          placeholder="Name the ticket"
+          size="lg"
+        />
         <div class="new-row">
           <Tooltip label="A bug skips refinement and goes to its team's Todo">
             <button class="bug plain-button focusable" :aria-pressed="isBug" type="button" @click="isBug = !isBug">
@@ -87,7 +94,7 @@ defineExpose({ open: (): void => popover.value?.open() });
 }
 
 .new-title {
-  @apply box-border min-h-11 w-full rounded-lg border-0 bg-surface px-3.5 ink-text-body-lg text-ink outline-none placeholder:text-ink-tertiary focus-visible:ring-1 focus-visible:ring-line-strong;
+  @apply max-w-none;
 }
 
 .new-row {
