@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip } from "@cela/design";
+import { Button, Chip, Select, type SelectOption } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -51,11 +51,21 @@ const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
 
 useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
-const filter = (next: BoardFilter, close: () => void): void => {
+const refilter = (next: BoardFilter): void => {
   const { team, domain } = { ...ticket.filter, ...next };
   ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
-  close();
 };
+
+const team = computed({ get: () => ticket.filter.team ?? "", set: (one: string) => refilter({ team: one }) });
+const domain = computed({ get: () => ticket.filter.domain ?? "", set: (one: string) => refilter({ domain: one }) });
+const teamOptions = computed((): SelectOption[] => [
+  { label: "All teams", value: "" },
+  ...teams.value.map((one) => ({ label: `# ${one}`, value: one })),
+]);
+const domainOptions = computed((): SelectOption[] => [
+  { label: "All domains", value: "" },
+  ...domains.value.map((one) => ({ label: deslug(one), value: one })),
+]);
 
 const lift = (event: DragEvent, meta: TaskMeta): void => {
   carried.value = meta;
@@ -117,42 +127,8 @@ void task.loadProjects();
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>
       </div>
-      <Popover placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Team" :value="ticket.filter.team ? `# ${ticket.filter.team}` : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in teams"
-              :key="one"
-              :aria-pressed="ticket.filter.team === one"
-              @click="filter({ team: one }, close)"
-            >
-              # {{ one }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
-      <Popover v-if="domains.length > 1" placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Domain" :value="ticket.filter.domain ? deslug(ticket.filter.domain) : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in domains"
-              :key="one"
-              :aria-pressed="ticket.filter.domain === one"
-              @click="filter({ domain: one }, close)"
-            >
-              {{ deslug(one) }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
+      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" />
+      <Select v-if="domains.length > 1" v-model="domain" aria-label="Domain" class="filter" :options="domainOptions" />
       <Chip
         v-if="waiting || isNeedsOnly"
         label="Needs you"
@@ -229,8 +205,8 @@ void task.loadProjects();
   @apply m-0 ink-text-caption text-ink-secondary;
 }
 
-.menu {
-  @apply flex flex-col p-1;
+.filter {
+  @apply w-auto flex-none;
 }
 
 .columns {
