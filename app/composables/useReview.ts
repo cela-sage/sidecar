@@ -67,6 +67,7 @@ export const useReview = (): ReviewFace => {
   const isJobsShown = useState("rv:jobs", () => false);
   const confirming = useState<string | undefined>("rv:confirming");
   const busy = useState("rv:busy", () => false);
+  const actions = $review();
 
   const file = computed(() => {
     const files = snapshot.value?.files ?? [];
@@ -77,15 +78,16 @@ export const useReview = (): ReviewFace => {
     const key = sc.sessionKey.value;
     if (!key || busy.value) return;
     busy.value = true;
+    actions.failure = undefined;
     try {
       const reply = await $fetch<ReviewActionReply>(`/api/sessions/${encodeURIComponent(key)}/review`, {
         body: action,
         method: "POST",
       });
       if (reply.delivered) chrome.toast(done);
-      else chrome.toast(FAILED[reply.reason], "warning");
+      else actions.failure = FAILED[reply.reason];
     } catch {
-      chrome.toast("The sidecar could not reach its server.", "destructive");
+      actions.failure = "The sidecar could not reach its server. Try again once the sidecar is back.";
     } finally {
       busy.value = false;
       confirming.value = undefined;
