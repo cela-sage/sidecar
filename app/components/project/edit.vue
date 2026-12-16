@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, Icon, Tabs } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -34,6 +34,11 @@ const tokenClash = computed(
       (one) => one.key !== key && one.token.toLowerCase() === project.value?.token.trim().toLowerCase(),
     )?.name,
 );
+
+const pickTab = (id?: string): void => {
+  const next = TABS.find((one) => one.id === id);
+  if (next) flow.openEdit(key, next.id);
+};
 
 const rescan = async (): Promise<void> => {
   const paths = project.value?.folders ?? [];
@@ -103,19 +108,7 @@ watch(() => project.value?.folders.join(), rescan);
 <template>
   <ProjectFrame :title="`Edit ${project?.name ?? key}`" @close="flow.close()">
     <template #steps>
-      <nav class="tabs" aria-label="Sections">
-        <button
-          v-for="one in TABS"
-          :key="one.id"
-          class="tab plain-button"
-          type="button"
-          :aria-current="one.id === tab ? 'step' : undefined"
-          :data-on="one.id === tab"
-          @click="flow.openEdit(key, one.id)"
-        >
-          {{ one.label }}
-        </button>
-      </nav>
+      <Tabs label="Sections" :model-value="tab" :tabs="TABS" @update:model-value="pickTab" />
     </template>
 
     <ProjectRulesBody v-if="tab === 'rules'" :address="{ project: key }" />
@@ -202,18 +195,6 @@ watch(() => project.value?.folders.join(), rescan);
 </template>
 
 <style scoped>
-.tabs {
-  @apply inline-flex flex-none items-center gap-0.5;
-}
-
-.tab {
-  @apply inline-flex h-7 items-center rounded-lg border-0 bg-transparent px-2 ink-text-caption font-medium whitespace-nowrap text-ink-secondary hover:bg-surface-raised;
-}
-
-.tab[data-on="true"] {
-  @apply font-medium text-ink;
-}
-
 .scroll {
   @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-8 pb-4;
 }
