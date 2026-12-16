@@ -43,7 +43,7 @@ export const $gitTrees = defineStore(() => {
     const git = useGitHost();
     const url = urlOf("/worktree");
     git.closeArms();
-    if (url) await $fetch<GitLanding>(url, { body: { path }, method: "DELETE" }).catch(git.toastFailure);
+    if (url) await git.tried($fetch<GitLanding>(url, { body: { path }, method: "DELETE" }));
     await git.refresh();
     await load();
   };

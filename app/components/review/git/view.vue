@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, IconButton, Tooltip } from "@cela/design";
+import { Button, Chip, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { PickMarks } from "~/utils/monaco/picks";
@@ -240,6 +240,7 @@ useShortcuts(
           />
         </Tooltip>
       </header>
+      <ErrorLine v-if="git.failure" class="failure" :text="git.failure" />
 
       <template v-if="repo">
         <ReviewGitHead :repo="repo" />
@@ -374,6 +375,10 @@ useShortcuts(
 </template>
 
 <style scoped>
+.failure {
+  @apply flex-none border-b border-b-line px-3.5 py-2;
+}
+
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }
