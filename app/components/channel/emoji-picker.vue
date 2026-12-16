@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip, type IconName } from "@cela/design";
+import { Icon, IconButton, Tooltip, type IconName } from "@cela/design";
 import type { Gemoji } from "gemoji";
 import { EmojiGroups } from "~/utils/emoji-groups";
 
@@ -93,18 +93,15 @@ onMounted(() => input.value?.focus());
           />
         </label>
       </div>
-      <div class="tabs" role="tablist" aria-label="Categories">
+      <div class="categories" role="group" aria-label="Categories">
         <Tooltip v-for="one in strip" :key="one.id" :label="one.label">
-          <button
-            class="tab focusable"
-            :aria-label="one.label"
-            :aria-selected="!query.trim() && active === one.id"
-            role="tab"
-            type="button"
+          <IconButton
+            :current="!query.trim() && active === one.id"
+            :icon="ICONS[one.id] ?? 'user'"
+            :label="one.label"
+            size="sm"
             @click="jump(one.id)"
-          >
-            <Icon :name="ICONS[one.id] ?? 'user'" :size="14" />
-          </button>
+          />
         </Tooltip>
       </div>
       <div ref="body" class="body" @scroll.passive="follow">
@@ -157,22 +154,8 @@ onMounted(() => input.value?.focus());
   @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
-.tabs {
-  @apply flex justify-between border-b border-line px-2.5 pb-1.5 text-ink-secondary;
-}
-
-.tab {
-  @apply flex h-7 w-7.5 items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit;
-}
-
-.tab[aria-selected="true"] {
-  @apply bg-line text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tab:hover {
-    @apply bg-line text-ink;
-  }
+.categories {
+  @apply flex justify-between border-b border-line px-2.5 pb-1.5;
 }
 
 .body {
