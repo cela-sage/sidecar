@@ -53,7 +53,13 @@ export const $projectFlow = defineStore(() => {
     const picked = await ShellPicks.folders();
     if (!picked.length) return;
     await saveProject({ ...project, folders: [...project.folders, ...picked] }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The folder was not added", "destructive"),
+      chrome.toast(
+        withNextStep(
+          failLine(error, `The folder was not added to ${project.name}.`),
+          "Try again from the project's menu.",
+        ),
+        "destructive",
+      ),
     );
   };
 
