@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Icon } from "@cela/design";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleAnswer } from "~~/shared/types/project-proposal";
 
@@ -46,17 +46,23 @@ const ask = async (): Promise<void> => {
       </span>
     </div>
     <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
-    <form class="field" @submit.prevent="ask">
-      <input
+    <div class="ink-composer" :class="{ breathe: isAsking }">
+      <ComposerInput
         v-model="question"
-        class="input"
-        :aria-label="`Ask ${seatChip}`"
-        :class="{ breathe: isAsking }"
-        :disabled="isAsking"
+        :label="`Ask ${seatChip}`"
         placeholder="Ask this seat, against exactly the layers on screen"
+        @send="ask"
       />
-      <Button :disabled="!question.trim() || isAsking" size="sm" type="submit">Ask</Button>
-    </form>
+      <button
+        class="ink-composer__send"
+        :aria-label="`Ask ${seatChip}`"
+        type="button"
+        :disabled="!question.trim() || isAsking"
+        @click="ask"
+      >
+        <Icon name="arrowUp" />
+      </button>
+    </div>
   </div>
 </template>
 
@@ -91,13 +97,5 @@ const ask = async (): Promise<void> => {
 
 .eye {
   @apply tracking-wider text-ink-tertiary;
-}
-
-.field {
-  @apply flex items-center gap-2;
-}
-
-.input {
-  @apply h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 ink-text-caption text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>
