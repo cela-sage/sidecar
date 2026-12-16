@@ -41,10 +41,12 @@ const pressAction = (row: GitPopRow): void => {
   else branches.startNew();
 };
 
-// It opens under the Git head and as wide as it, so it never runs past the pane onto the rail.
+// It opens under the Git head with the panel's outer edges on the head's, borders counted, so it never runs past the pane.
 onMounted(() => {
   head.value = document.querySelector<HTMLElement>('[data-region="review-git-head"]') ?? undefined;
-  width.value = head.value?.offsetWidth ?? 0;
+  const panel = box.value?.closest<HTMLElement>(".ink-popover");
+  const frame = panel ? panel.offsetWidth - panel.clientWidth : 0;
+  width.value = Math.max((head.value?.offsetWidth ?? 0) - frame, 0);
   box.value?.querySelector<HTMLInputElement>(".ink-menu__input")?.focus();
 });
 // The side menu opens beside the row the keys reached, which is the one the store marks.
