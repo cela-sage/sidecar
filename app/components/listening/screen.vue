@@ -8,7 +8,9 @@ const sc = useSidecar();
 
 const last = computed(() => sc.sessions.value.find((session) => session.key === sc.sessionKey.value));
 const lastPlace = computed(() =>
-  last.value ? [placeOf(last.value), ageOf(last.value)].filter(Boolean).join(" · ") : "",
+  last.value
+    ? pastLine({ at: last.value.lastActive, branch: last.value.gitBranch, folder: homePath(last.value.cwd) })
+    : "",
 );
 
 const resume = (key: string): void => {
