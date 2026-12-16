@@ -125,7 +125,7 @@ useShortcuts({
         :min="140"
       />
       <section
-        class="dock"
+        class="dock ink-pane"
         data-region="dock"
         data-theme="dark"
         :aria-label="`${NAMES[dock.tool]}, ${front.name}`"
@@ -251,7 +251,7 @@ useShortcuts({
 }
 
 .dock {
-  @apply flex flex-none flex-col overflow-hidden rounded-xl bg-surface text-ink;
+  @apply flex flex-none flex-col overflow-hidden text-ink;
 }
 
 .bar {

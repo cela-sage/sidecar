@@ -161,7 +161,7 @@ void task.loadProjects();
 
 <style scoped>
 .board {
-  @apply absolute inset-0 flex flex-col rounded-xl bg-surface;
+  @apply absolute inset-0 flex flex-col;
 }
 
 .bar {
