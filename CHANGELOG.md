@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.269.0
+
+### Added
+
+- **`tools/shoot.ts --scroll end` shoots the end of the reader at a normal window.** It scrolls the scroller under the middle of the window until it holds at its end across two reads a second apart, scrolling again when it moves back or grows, and exits 1 with no shot when nothing holds within 20 s, so a shot named end never shows the top.
+
+### Fixed
+
+- **`tools/shoot.ts` no longer saves a framed page blank.** Headless Chrome composited with Skia Graphite on SwiftShader, on the CPU, and under load a sandboxed frame in its own process got no frames, so a tall window often came out as an empty reader. `launchChrome` now composites in software with `--disable-gpu-compositing`, while WebGL still runs on SwiftShader, so `sidecar check` keeps its 3D pages. This corrects 0.268.3, whose line that `tools/shoot.ts` shoots a framed page at its whole length held only for a window tall enough and only when it painted.
+- **`tools/shoot.ts` exits once it has shot or refused**, in 5 to 6 s, because the load timeout's timer and Chrome's output pipes no longer keep node alive.
+
 ## 0.268.4
 
 ### Fixed
