@@ -2,7 +2,6 @@ import { InkRegistry, type InkGroup, type InkName, type InkShape } from "../../.
 import { EditorCommand, type EditorKind } from "./commands.ts";
 
 export interface EditorRow {
-  glyph?: string;
   group: InkGroup;
   icon: string;
   id: string;
@@ -19,18 +18,18 @@ export interface EditorRowSpot {
 }
 
 interface Variant {
-  glyph?: string;
+  icon: string;
   keys?: string;
   label: string;
   preview: string;
 }
 
 const VARIANTS: Partial<Record<string, Variant>> = {
-  h1: { glyph: "H1", keys: "#", label: "Heading 1", preview: "# Problem" },
-  h2: { glyph: "H2", keys: "##", label: "Heading 2", preview: "## Problem" },
-  h3: { glyph: "H3", keys: "###", label: "Heading 3", preview: "### Problem" },
-  ul: { keys: "-", label: "Bulleted list", preview: "- Slash menu\n- Toolbar" },
-  ol: { glyph: "1.", keys: "1.", label: "Numbered list", preview: "1. Slash menu\n2. Toolbar" },
+  h1: { icon: "heading1", keys: "#", label: "Heading 1", preview: "# Problem" },
+  h2: { icon: "heading2", keys: "##", label: "Heading 2", preview: "## Problem" },
+  h3: { icon: "heading3", keys: "###", label: "Heading 3", preview: "### Problem" },
+  ul: { icon: "list", keys: "-", label: "Bulleted list", preview: "- Slash menu\n- Toolbar" },
+  ol: { icon: "listOrdered", keys: "1.", label: "Numbered list", preview: "1. Slash menu\n2. Toolbar" },
 };
 
 const GROUPS: readonly InkGroup[] = ["Text", "Cards", "Drawings", "Inline"];
@@ -48,9 +47,8 @@ const rowsOf = (name: InkName): EditorRow[] => {
   return EditorCommand.tagsOf(name).map((tag) => {
     const variant = tag ? VARIANTS[tag] : undefined;
     return {
-      glyph: variant?.glyph,
       group: slash.group,
-      icon: slash.icon,
+      icon: variant?.icon ?? slash.icon,
       id: tag ? `${name}:${tag}` : name,
       keys: variant?.keys ?? slash.keys,
       kind: { name, tag },

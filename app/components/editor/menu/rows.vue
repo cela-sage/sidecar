@@ -87,8 +87,7 @@ watch(
         @mousedown.prevent
         @mouseenter="emit('raise', row)"
       >
-        <span v-if="row.glyph" class="glyph">{{ row.glyph }}</span>
-        <Icon v-else-if="isIcon(row.icon)" :name="row.icon" />
+        <Icon v-if="isIcon(row.icon)" :name="row.icon" />
         <span v-else class="glyph" />
         <span class="ink-menu__label">{{ row.label }}</span>
         <Icon v-if="EditorMenu.isKind(row, current)" class="check" name="check" />

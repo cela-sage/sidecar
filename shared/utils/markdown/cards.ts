@@ -75,7 +75,7 @@ export const CARDS = {
     }),
     slash: {
       group: "Cards",
-      icon: "terminal",
+      icon: "squareTerminal",
       label: "Terminal",
     },
     summary: "a command and its output",

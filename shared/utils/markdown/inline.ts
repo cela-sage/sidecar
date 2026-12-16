@@ -15,7 +15,7 @@ export const INLINE = {
     form: "inline",
     ink: "Tag",
     props: tag,
-    slash: { group: "Inline", icon: "ticket", label: "Tag" },
+    slash: { group: "Inline", icon: "atSign", label: "Tag" },
     summary: `a reference drawn by name, one of ${TAG_KINDS.map((kind) => `\`${kind}\``).join(", ")}`,
   }),
   badge: plain({
