@@ -1,13 +1,12 @@
 <script lang="ts" setup>
-import { TeamRow, Tooltip, type Agent } from "@cela/design";
-import type { DomainBoard, DomainTeam } from "~~/shared/types/turn";
+import { Tooltip } from "@cela/design";
+import type { DomainBoard } from "~~/shared/types/turn";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
 const { board } = defineProps<{ board: DomainBoard }>();
 
 const boards = $boards();
 const tree = useOrgTree();
-const sc = useSidecar();
 const { isFolded, toggle } = useBoardFold(() => board.slug);
 watch(isFolded, async (folded) => {
   const wanted = boards.team;
@@ -22,12 +21,6 @@ const nameOf = (key: string): string => {
   return row?.agent?.name ?? row?.name ?? key;
 };
 const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
-
-// A team's row shows its lead's face, and a second line only when it has no Accountable Lead to run it.
-const teamLeadOf = ({ slug }: DomainTeam): Agent | undefined => {
-  const seat = Tasks.railOf(sc.sessions.value, slug).find((one) => one.seat?.role === "AL");
-  return seat ? faceOf({ name: seat.agent?.name ?? seat.name ?? seat.key, role: "AL" }) : undefined;
-};
 </script>
 
 <template>
@@ -52,14 +45,10 @@ const teamLeadOf = ({ slug }: DomainTeam): Agent | undefined => {
     </template>
     <p v-if="!board.lists.length" class="none">The Domain Lead has no list yet</p>
     <Tooltip v-for="team in board.teams" :key="team.slug" label="Opens this team's board">
-      <TeamRow
-        class="team"
-        :data-team="team.slug"
-        :lead="teamLeadOf(team)"
-        :name="team.title"
-        :note="team.hasLead ? undefined : Boards.teamLine(team)"
-        @open="boards.show(team.slug)"
-      />
+      <button class="team plain-button focusable" :data-team="team.slug" type="button" @click="boards.show(team.slug)">
+        <span class="name">{{ team.title }}</span>
+        <span class="count">{{ Boards.teamLine(team) }}</span>
+      </button>
     </Tooltip>
   </ConversationTurnShell>
 </template>
@@ -73,8 +62,26 @@ const teamLeadOf = ({ slug }: DomainTeam): Agent | undefined => {
   @apply m-0 py-1 ink-text-caption text-ink-secondary;
 }
 
+.team {
+  @apply flex min-h-6 w-full min-w-0 items-center gap-2 rounded-sm border-0 bg-transparent px-1 text-left;
+}
+
 .lead + .team,
 .none + .team {
   @apply mt-1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .team:hover {
+    @apply bg-surface-raised;
+  }
+}
+
+.name {
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
+}
+
+.count {
+  @apply flex-none ink-text-meta text-ink-secondary tabular-nums;
 }
 </style>
