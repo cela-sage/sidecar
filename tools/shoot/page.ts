@@ -16,6 +16,8 @@ export interface Let {
 export interface Shot extends Viewport {
   fullScreen?: boolean;
   lets?: Let[];
+  /** The folders the shell's picker hands back, which only the write set gives, so Add a folder has a picker. */
+  picks?: string[];
   url: string;
   theme: Theme;
   steps?: Step[];
@@ -50,17 +52,24 @@ const Attached = z.object({ sessionId: z.string() });
 const Captured = z.object({ data: z.string() });
 const Paused = z.object({ requestId: z.string(), request: z.object({ method: z.string(), url: z.string() }) });
 type Paused = z.infer<typeof Paused>;
+const Chooser = z.object({ backendNodeId: z.number() });
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const READ_POSTS = new Set(["/api/diagram", "/api/search"]);
 const Quiet = z.object({ result: z.object({ value: z.number() }) });
 
 // Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the storage it would have kept.
-const bootOf = ({ fullScreen, theme, storage }: Pick<Shot, "fullScreen" | "theme" | "storage">): string => `
+const bootOf = ({
+  fullScreen,
+  theme,
+  storage,
+  picks,
+}: Pick<Shot, "fullScreen" | "theme" | "storage" | "picks">): string => `
 for (const [key, value] of Object.entries(${JSON.stringify({ ...storage, "cela-theme": theme })})) localStorage.setItem(key, value);
 const none = () => () => undefined;
 window.sidecarShell = {
   closePopup() {}, isFullScreen: ${fullScreen ? "true" : "false"}, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
   openInChrome() {}, partition: "persist:shoot", placeLights() {}, placePopup() {},
+  ${picks ? `pickFolders: async () => ${JSON.stringify(picks)}, pickImage: async () => undefined, pathOf: () => undefined,` : ""}
 };
 window.__shootChangedAt = 0;
 new MutationObserver(() => (window.__shootChangedAt = performance.now())).observe(document, {
@@ -96,7 +105,12 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
   });
   let onLoad = (): void => undefined;
   let onPause = (_: Paused): void => undefined;
+  let onChooser = (_: number): void => undefined;
   cdp.on("Page.loadEventFired", () => onLoad());
+  cdp.on("Page.fileChooserOpened", (params) => {
+    const opened = Chooser.safeParse(params);
+    if (opened.success) onChooser(opened.data.backendNodeId);
+  });
   cdp.on("Fetch.requestPaused", (params) => {
     const paused = Paused.safeParse(params);
     if (paused.success) onPause(paused.data);
@@ -114,6 +128,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     fullScreen = false,
     lets = [],
     moving,
+    picks,
   }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
@@ -146,12 +161,14 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ fullScreen, theme, storage }) });
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ fullScreen, theme, storage, picks }) });
+      if (steps.some((step) => step.do === "choose"))
+        await send("Page.setInterceptFileChooserDialog", { enabled: true });
       const loaded = new Promise<void>((done) => (onLoad = done));
       await send("Page.navigate", { url });
       await Promise.race([loaded, sleep(LOAD_MS, undefined, { ref: false })]);
       await settle(send);
-      const act = actorOf(send);
+      const act = actorOf(send, () => new Promise<number>((done) => (onChooser = done)));
       for (const step of steps) {
         await act(step);
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);

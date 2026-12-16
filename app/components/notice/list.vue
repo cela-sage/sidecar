@@ -26,14 +26,14 @@ const isPassed = (meta: TaskMeta): boolean =>
   <div class="needs" data-region="notice-list">
     <template v-if="blocking">
       <h2 class="section">
-        Blocking an agent<span class="count">{{ blocking }}</span>
+        Blocking an agent<Badge>{{ blocking }}</Badge>
       </h2>
       <NoticeCard v-for="one in stack.here.cards" :key="one.id" :card="one" />
       <NoticeHiddenRow v-for="one in stack.here.hiddenCards" :key="one.id" :card="one" />
     </template>
     <template v-if="stack.here.signOffs.length">
       <h2 class="section">
-        Finished, waiting for your sign-off<span class="count">{{ stack.here.signOffs.length }}</span>
+        Finished, waiting for your sign-off<Badge>{{ stack.here.signOffs.length }}</Badge>
       </h2>
       <button
         v-for="meta in stack.here.signOffs"
@@ -83,11 +83,7 @@ const isPassed = (meta: TaskMeta): boolean =>
 }
 
 .section {
-  @apply m-0 flex items-baseline gap-2 px-1.5 pt-2 ink-text-caption text-ink-secondary;
-}
-
-.count {
-  @apply text-ink-tertiary;
+  @apply m-0 flex items-center gap-2 px-1.5 pt-2 ink-label text-ink-tertiary;
 }
 
 .sign {

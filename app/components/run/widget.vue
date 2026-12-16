@@ -132,7 +132,7 @@ useShortcuts({
         <div class="menu" data-region="run-menu">
           <div class="head">
             <Tooltip :label="project.name">
-              <span class="title">Run configurations</span>
+              <span class="ink-label">Run configurations</span>
             </Tooltip>
           </div>
           <TextField
@@ -232,10 +232,6 @@ useShortcuts({
 
 .head {
   @apply flex items-center gap-2 px-2 pt-2 pb-1;
-}
-
-.title {
-  @apply ink-text-caption font-medium;
 }
 
 .filter {
