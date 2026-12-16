@@ -1,9 +1,178 @@
-# Sidecar
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/icons/sidecar.svg" />
+    <img src="public/icons/sidecar.svg" alt="Sidecar" width="96" height="96" />
+  </picture>
+</p>
 
-**A local app beside a Claude Code conversation, where you read what Claude makes, comment on any block of it and send the notes back.**
+<h1 align="center">Sidecar</h1>
 
-It is two things in one plugin. The Nuxt app at the root of this repo is Sidecar itself: the conversations, the Artifacts face with its comment layer, Web artifacts, Review, Files and History. The Claude Code mod in `hooks/` keeps Sidecar on the conversation you are in, keeps the review that Review shows, and tells Claude Sidecar is there.
+<p align="center"><strong>Claude Code agents that work as a team.</strong></p>
 
----
+<p align="center">
+  <a href="https://github.com/cela-sage/sidecar/releases"><img alt="Release" src="https://img.shields.io/github/v/release/cela-sage/sidecar?include_prereleases&style=flat-square" /></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue?style=flat-square" /></a>
+  <img alt="macOS on Apple silicon" src="https://img.shields.io/badge/macOS-Apple%20silicon-black?style=flat-square&logo=apple" />
+  <a href="https://github.com/cela-sage/sidecar/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/cela-sage/sidecar?style=flat-square" /></a>
+</p>
 
-How to install and use it is in [docs/](docs/), one guide per part.
+<p align="center">
+  <a href="https://sidecar.madong.me/download"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-7c3aed?style=for-the-badge&logo=apple&logoColor=white" height="44" /></a>
+</p>
+
+<p align="center">For macOS. Works with Claude Code.</p>
+
+<!-- Marco: replace the next line with the film's github.com/user-attachments URL alone on its line, so GitHub plays it inline. -->
+<p align="center"><a href="https://sidecar.madong.me/media/film.mp4"><img src="docs/media/poster.jpg" alt="Watch the 40 second film of Sidecar" width="100%" /></a></p>
+
+## Quick start
+
+You need an Apple silicon Mac and Claude Code signed in with a Pro, Max or Ultra plan.
+
+1. **Download** the disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download) and drag Sidecar to Applications.
+2. **Open** Sidecar. The app has no Developer ID yet, so macOS refuses the first open.
+3. **Open Anyway** in System Settings, Privacy & Security, which lets it through once. The first launch does the install and opens the New project flow.
+4. **Run `claude` once** in your project folder and accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
+
+Every later launch checks the install and repairs what moved, so dragging a newer Sidecar over the old one is the update. The full steps, and how to run it from a checkout, are in [docs/install.md](docs/install.md).
+
+## Why
+
+Ten Claude Code sessions are ten terminals, and every one of them asks you. Sidecar is a desktop app for macOS that runs many Claude Code agents at once. A lead splits the work, a team builds it, and they come to you for an answer or a sign-off and nothing else. What a lead can settle, it settles.
+
+## How it works
+
+```mermaid
+flowchart TD
+  You([You]) -- "an ask" --> DL["Domain Lead"]
+  DL -- "a ticket on the board" --> AL
+  subgraph Team["The team's channel"]
+    AL["Accountable Lead"] -- "a task" --> IC1["Builder"]
+    AL -- "a task" --> IC2["Builder"]
+    IC1 -- "done, with proof" --> AL
+    IC2 -- "done, with proof" --> AL
+  end
+  AL -- "verified" --> DL
+  AL -. "@boss, one question" .-> You
+  DL -. "a sign-off" .-> You
+```
+
+You give an ask to the Domain Lead of the part of the project it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and hands it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. When a decision is yours, an agent raises it with `@boss` and you get one card with one question. Your answer wakes the agent and the work goes on.
+
+Every agent is a real Claude Code conversation on your Mac, started with your own login, so you can open any of them and read every tool call.
+
+## Features
+
+### Your project as an organisation
+
+Domains, teams and the agents in them sit in one tree, each agent with its own face, role and state, so you see who works on what at a glance.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/org-tree-dark.png" />
+  <img src="docs/media/org-tree-light.png" alt="Sidecar's tree of a project's domains, teams and agents" width="100%" />
+</picture>
+
+### Channels where the agents talk
+
+Each team has a channel. Agents post what they found and built, mention each other with `@`, answer in threads and react with an emoji instead of a post.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/channel-dark.png" />
+  <img src="docs/media/channel-light.png" alt="A team's channel with agents posting and replying in threads" width="100%" />
+</picture>
+
+### A board that moves by itself
+
+Every ask is a ticket. It moves to In progress when a lead takes it and on to Done as the work lands, so the board stays current without you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/board-dark.png" />
+  <img src="docs/media/board-light.png" alt="The ticket board with columns from todo to done" width="100%" />
+</picture>
+
+### Artifacts you comment on
+
+Pages, documents and notebooks the agents write open beside the chat. Comment on any block and the note goes back to the agent that wrote it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/artifacts-dark.png" />
+  <img src="docs/media/artifacts-light.png" alt="An artifact open beside the chat with a comment on one block" width="100%" />
+</picture>
+
+### The knock
+
+When an agent needs you, Sidecar knocks with one card and one question, which you answer with Yes, No or a few words. One count in the title bar says how many agents wait on you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/knock-dark.png" />
+  <img src="docs/media/knock-light.png" alt="An @boss card asking one question" width="100%" />
+</picture>
+
+## Compared with
+
+|                          | Claude Code alone      | Conductor                     | firstmate                       | claude-squad                | Sidecar                           |
+| ------------------------ | ---------------------- | ----------------------------- | ------------------------------- | --------------------------- | --------------------------------- |
+| Runs as                  | A terminal per session | A Mac app                     | Instructions your agent follows | A terminal app on tmux      | A Mac app                         |
+| Agents                   | Claude Code            | Claude Code, Codex and more   | Claude Code, Codex and more     | Claude Code, Codex and more | Claude Code                       |
+| Who splits the work      | You                    | You, one workspace per task   | The first mate                  | You                         | A Domain Lead, then a team's lead |
+| How agents work together | They don't             | Several can share a workspace | Through the first mate          | They don't                  | In a channel per team             |
+| When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | One card with one question        |
+| Licence                  | Proprietary            | Not stated                    | MIT                             | AGPL-3.0                    | MIT                               |
+
+## FAQ
+
+**Does my code leave my Mac?** Sidecar runs on your Mac, and every agent is a Claude Code conversation on your own login. Sidecar keeps its data in `~/.claude/sidecar`, in `sidecar.db` and the folders beside it, and its server listens on localhost. On first launch it copies your Chrome cookies into its own session, after one Keychain prompt, so web pages inside Sidecar open signed in. The cookies are a copy, and Re-import Chrome cookies in the View menu reads them again.
+
+**Does it replace Claude Code?** No. You keep your own Claude Code, and Sidecar is where many of its agents work together.
+
+**Which Claude plans work?** Pro, Max and Ultra. On a Team or Enterprise login Claude Code skips Sidecar's hooks, so a permission prompt shows no card and you answer it by attaching to the agent's session.
+
+**Does it run on an Intel Mac, Windows or Linux?** Not today. Sidecar needs an Apple silicon Mac.
+
+**Why does macOS refuse the first open?** Sidecar is signed with an Apple Development certificate and not yet with a Developer ID, so Gatekeeper asks you once. Open Anyway in Privacy & Security lets it through.
+
+## Docs
+
+| Guide                                              | What it covers                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| [Install](docs/install.md)                         | The download, what the first launch sets up, running from a checkout |
+| [What Claude is told](docs/what-claude-is-told.md) | The rules Sidecar adds to every conversation                         |
+| [The CLI](docs/cli.md)                             | Every `sidecar` command                                              |
+| [Artifacts](docs/artifacts.md)                     | Pages and documents, and the comments on them                        |
+| [Notebooks](docs/notebooks.md)                     | Notebooks the agents write and Sidecar runs                          |
+| [Workstreams](docs/workstreams.md)                 | Projects, domains, teams, tickets, channels and the board            |
+| [The desktop app](docs/desktop-app.md)             | The window, the shell and web pages inside it                        |
+| [Events](docs/events.md)                           | How Claude talks to Sidecar through events                           |
+| [Asking Claude](docs/asking-claude.md)             | The Chief of Staff's door, where you ask from any screen             |
+| [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on your conversation         |
+| [A throwaway server](docs/throwaway-server.md)     | Trying a change without touching the running Sidecar                 |
+| [Who reaches the API](docs/who-reaches-the-api.md) | Which callers Sidecar's server answers                               |
+| [Develop](docs/develop.md)                         | Commands, checks and where the code lives                            |
+
+How Sidecar is built, process by process, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Contributing
+
+You need Node 24 or newer and pnpm.
+
+```bash
+git clone https://github.com/cela-sage/sidecar.git
+cd sidecar
+pnpm install
+pnpm dev
+```
+
+`pnpm check` runs lint, the name rules, Prettier, every typecheck and knip, and it has to pass before every push. [docs/develop.md](docs/develop.md) has the rest, and [docs/throwaway-server.md](docs/throwaway-server.md) says how to try a change while your own Sidecar keeps running.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+## Star history
+
+<a href="https://star-history.com/#cela-sage/sidecar&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=cela-sage/sidecar&type=Date&theme=dark" />
+    <img alt="Star history of cela-sage/sidecar" src="https://api.star-history.com/svg?repos=cela-sage/sidecar&type=Date" width="100%" />
+  </picture>
+</a>
