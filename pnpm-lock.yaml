@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@cela/design':
         specifier: git+https://github.com/cela-sage/design.git#sweep/ink
-        version: git+https://github.com/cela-sage/design.git#3ddeb96791d2cfb06b704e01b8de0fbc7fc6c97c(vue@3.5.42(typescript@6.0.3))
+        version: git+https://github.com/cela-sage/design.git#cae86e9f37a5c2996d9b85bf752565538a5a8ba6(vue@3.5.42(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(8e8e3075b11c5057235df77f61aa9bb3)
@@ -345,8 +345,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#3ddeb96791d2cfb06b704e01b8de0fbc7fc6c97c':
-    resolution: {commit: 3ddeb96791d2cfb06b704e01b8de0fbc7fc6c97c, repo: https://github.com/cela-sage/design.git, type: git}
+  '@cela/design@git+https://github.com/cela-sage/design.git#cae86e9f37a5c2996d9b85bf752565538a5a8ba6':
+    resolution: {commit: cae86e9f37a5c2996d9b85bf752565538a5a8ba6, repo: https://github.com/cela-sage/design.git, type: git}
     version: 1.0.0
     peerDependencies:
       vue: ^3.5.34
@@ -5688,7 +5688,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@git+https://github.com/cela-sage/design.git#3ddeb96791d2cfb06b704e01b8de0fbc7fc6c97c(vue@3.5.42(typescript@6.0.3))':
+  '@cela/design@git+https://github.com/cela-sage/design.git#cae86e9f37a5c2996d9b85bf752565538a5a8ba6(vue@3.5.42(typescript@6.0.3))':
     dependencies:
       vue: 3.5.42(typescript@6.0.3)
 
