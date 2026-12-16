@@ -90,7 +90,7 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
   await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf(theme) });
   await send("Page.navigate", { url });
-  await Promise.race([loaded, sleep(LOAD_MS)]);
+  await Promise.race([loaded, sleep(LOAD_MS, undefined, { ref: false })]);
   await sleep(SETTLE_MS);
   if (scroll === "end") await holdEnd(send);
   const { data } = Shot.parse(await send("Page.captureScreenshot", { format: "png" }));

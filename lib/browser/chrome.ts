@@ -68,10 +68,13 @@ export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaun
   );
 
   let isStopped = false;
+  // Chrome's helpers outlive the killed browser and hold its output pipes, which would keep node running.
   const stop = (): void => {
     if (isStopped) return;
     isStopped = true;
     child.kill("SIGKILL");
+    child.stdout?.destroy();
+    child.stderr?.destroy();
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     process.off("exit", stop);
   };
