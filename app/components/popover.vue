@@ -40,7 +40,7 @@ const toggle = (): void => {
   isOpen.value = !isOpen.value;
 };
 
-// Escape reaches the sidecar's layers only when the focus is outside the panel, where Ink's own key never fires.
+// Escape reaches Sidecar's layers only when the focus is outside the panel, where Ink's own key never fires.
 useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 
 defineExpose({ close, open, toggle });

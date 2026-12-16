@@ -81,7 +81,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     if (to.href !== address.value) web.visit(to);
   };
 
-  // Chrome refuses a file:// address from the sidecar's page, so the server opens a file in its own app.
+  // Chrome refuses a file:// address from Sidecar's page, so the server opens a file in its own app.
   const openOut = async (): Promise<void> => {
     if (isWeb.value) {
       if (address.value) window.open(address.value, "_blank", "noopener");
@@ -90,7 +90,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     await $fetch(`/api/artifacts/${toValue(slug)}/outside`, { method: "POST" }).catch((error: unknown) =>
       chrome.toast(
         withNextStep(
-          failLine(error, "The file could not be opened outside the sidecar"),
+          failLine(error, "The file could not be opened outside Sidecar"),
           "Copy its path from the same menu and open it from Finder.",
         ),
         "destructive",

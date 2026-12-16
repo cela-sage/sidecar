@@ -21,7 +21,7 @@ export type FramedTold =
   | { type: "wide"; wide: boolean }
   | { type: "zoom"; zoom: number };
 
-/** A block in the page's own viewport, which the sidecar offsets by where its frame sits. */
+/** A block in the page's own viewport, which Sidecar offsets by where its frame sits. */
 export interface WebHit {
   height: number;
   key: string;

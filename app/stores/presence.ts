@@ -38,7 +38,7 @@ export const $presence = defineStore(() => {
     const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
       failure = failSentence(
         `Could not ${SAID[verb].failed} ${called(key)}`,
-        failReason(error) ?? "The sidecar refused it.",
+        failReason(error) ?? "Sidecar refused it.",
       );
       return undefined;
     });
@@ -73,7 +73,7 @@ export const $presence = defineStore(() => {
     const done = await $fetch<StoppedAll>(STOP_ALL, { method: "POST" }).catch((error: unknown) => {
       chrome.toast(
         withNextStep(
-          failSentence("Could not stop the agents", failReason(error) ?? "The sidecar refused it."),
+          failSentence("Could not stop the agents", failReason(error) ?? "Sidecar refused it."),
           "Stop them again from the same menu.",
         ),
         "destructive",

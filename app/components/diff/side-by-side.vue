@@ -204,7 +204,7 @@ const save = async (): Promise<void> => {
       saveFailure.value = "That file can't be saved from here.";
     }
   } catch {
-    saveFailure.value = withNextStep("The save never reached the sidecar", "Save again once the sidecar is back.");
+    saveFailure.value = withNextStep("The save never reached Sidecar", "Save again once Sidecar is back.");
   } finally {
     isSaving.value = false;
   }

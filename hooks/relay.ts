@@ -1,4 +1,4 @@
-// cc-sidecar and mode-relay v1 are what the sidecar sent before, and a queued delivery can still carry them.
+// cc-sidecar and mode-relay v1 are what Sidecar sent before, and a queued delivery can still carry them.
 const MARKER = /^\[\[(?:sidecar|cc-sidecar|mode-relay v1)(?: slug=[A-Za-z0-9._-]+)?(?: from=[0-9a-f]{8})?\]\]\n?/;
 // Claude Code puts these around a peer delivery when it stores the row, after session.receive has run.
 const FRAME_HEAD = /^Another Claude session sent a message:\s*/;
@@ -26,7 +26,7 @@ export const Relay = {
       .replaceAll(/<\s*\/\s*system-reminder\s*>/gi, "&lt;/system-reminder&gt;")
       .replaceAll(/<(?=\s*\/\s*system-reminder\b)/gi, "&lt;"),
 
-  /** The user's own words when this is a delivery from the sidecar, with the marker gone. */
+  /** The user's own words when this is a delivery from Sidecar, with the marker gone. */
   unwrap(text: string): string | undefined {
     const body = text.trim();
     return MARKER.test(body) ? body.replace(MARKER, "").trim() : undefined;

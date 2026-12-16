@@ -19,7 +19,7 @@ const isNewerThanConversation = (path: string, key: string): boolean => {
 };
 
 const framed = (body: string): string =>
-  `The sidecar passes you your seat file again, because it changed since this conversation started and a restart keeps the old text. Work by this from here:\n\n${body}`;
+  `Sidecar passes you your seat file again, because it changed since this conversation started and a restart keeps the old text. Work by this from here:\n\n${body}`;
 
 const of = (seat?: Seat): string | undefined => {
   const path = Roles.agentFor(seat)?.file;

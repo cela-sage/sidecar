@@ -14,7 +14,7 @@ const loopback = loopbackOf(url);
 const port = new URL(url).port || "80";
 const Manifest = z.object({ name: z.string().optional() }).catch({});
 
-// The manifest's name is what tells the sidecar apart from anything else that took the port.
+// The manifest's name is what tells Sidecar apart from anything else that took the port.
 const isUp = async (): Promise<boolean> => {
   const reply = await fetch(`${loopback}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
     () => undefined,

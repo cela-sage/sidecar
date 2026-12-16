@@ -5,7 +5,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 
 const USAGE = `usage: sidecar [command]
 
-  open [key]  the default: point the sidecar at the conversation, and open the desktop app or bring it
+  open [key]  the default: point Sidecar at the conversation, and open the desktop app or bring it
               to the front.
               The conversation is the key given, else the Claude Code session this runs in, and
               --artifact <slug|url> opens that page there, in Artifacts, an address as a new Web artifact
@@ -55,9 +55,9 @@ const USAGE = `usage: sidecar [command]
               name this conversation; where it sits is its seat, never its name
   run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
-              plus its own, which add and remove change and every open sidecar picks up
+              plus its own, which add and remove change and every open Sidecar picks up
   rule <project> [--domain d | --team t] [--from <file|-> | --draft]
-              read or write a project's, domain's or team's rule in the sidecar's store, which agents load
+              read or write a project's, domain's or team's rule in Sidecar's store, which agents load
               on their path, or draft the project's from its folders' CLAUDE.md files
   remember ["<line>" --as fact|lesson|commitment --source "<where>"] | forget <n> --reason "<why>"
               an agent's own memory, which loads into every session of it: print it numbered, add a dated,
@@ -73,14 +73,14 @@ const USAGE = `usage: sidecar [command]
               home for each team with none, and writes a draft scope for every level. An agent needs --told
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
-  terminal    follow the sidecar in this terminal: it opens on agent view, Attach on a conversation opens
+  terminal    follow Sidecar in this terminal: it opens on agent view, Attach on a conversation opens
               it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
               and quitting agent view stops following
   claude plugin <event>
               the Claude Code plugin's own lane: config says which events the mod forwards, and each
               forwarded event runs here with its input on stdin
 
-It asks the sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
+It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
 const args = process.argv.slice(3);
 

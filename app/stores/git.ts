@@ -215,7 +215,7 @@ export const $git = defineStore(() => {
     try {
       return await asked;
     } catch (error) {
-      failure.value = failLine(error, "The sidecar could not reach its server. Try again once the sidecar is back.");
+      failure.value = failLine(error, "Sidecar could not reach its server. Try again once Sidecar is back.");
       return undefined;
     }
   };
@@ -529,7 +529,7 @@ export const $git = defineStore(() => {
     const arm = rollArm.value;
     const here = current.value;
     if (!arm || !here) return undefined;
-    const KEPT = "The sidecar keeps the text, so Undo brings it back.";
+    const KEPT = "Sidecar keeps the text, so Undo brings it back.";
     if (arm.kind === "hunk") {
       const hunk = file.value?.changes[arm.change];
       const others = (file.value?.changes.length ?? 1) - 1;

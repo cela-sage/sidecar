@@ -55,7 +55,7 @@ export interface ProjectCreated extends Project {
   domains: { slug: string; title: string }[];
 }
 
-// Any page on the sidecar's origin can load a project's picture, so it is never a file the sidecar keeps for itself.
+// Any page on Sidecar's origin can load a project's picture, so it is never a file Sidecar keeps for itself.
 const isPicture = (path: string): boolean => isFile(path) && FileKind.of(path) === "image" && !Sidecar.isPrivate(path);
 
 const checked = (row: ProjectRow): ProjectRow => {
@@ -67,8 +67,7 @@ const checked = (row: ProjectRow): ProjectRow => {
     const holder = others.find((one) => one.folders.includes(folder));
     if (holder) throw new Refusal(`the folder ${folder} already belongs to ${holder.name}`, 2);
   }
-  if (row.image && !isPicture(row.image))
-    throw new Refusal(`${row.image} is not an image file the sidecar can show`, 2);
+  if (row.image && !isPicture(row.image)) throw new Refusal(`${row.image} is not an image file Sidecar can show`, 2);
   return row;
 };
 

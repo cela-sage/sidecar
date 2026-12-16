@@ -1,6 +1,6 @@
 # Sidecar repo
 
-**Purpose:** conventions for working in the sidecar: the Nuxt app, its CLI, the Electron shell and the Claude Code mod that ship as one plugin.
+**Purpose:** conventions for working in Sidecar: the Nuxt app, its CLI, the Electron shell and the Claude Code mod that ship as one plugin.
 **Loads:** when you touch any file under `projects/Cela/sidecar`.
 **Never put here:** global behaviour goes to `~/.claude/CLAUDE.md` · code and TS style go to `~/.claude/on-demand/code-style.md` · the modes system goes to the mode plugin's own repo · the Cela product domain goes to `projects/Cela/CLAUDE.md`.
 
@@ -10,17 +10,17 @@ GitHub `cela-sage/sidecar`.
 
 ## Naming · fires: on every user-facing string and new code
 
-The product, its CLI and its plugin are **the sidecar**, never "Mode". Mode is a separate plugin the sidecar only talks to through `mode forget` when a conversation is removed.
+The product, its CLI and its plugin are **Sidecar**, a proper noun that takes no article: never "the sidecar", and never "the Sidecar app" or "the Sidecar server" either, so a string says "Sidecar keeps the text" and "Sidecar's server". Lowercase `sidecar` is only the command, a path or an identifier. It is never "Mode": Mode is a separate plugin Sidecar only talks to through `mode forget` when a conversation is removed.
 
-## The app · fires: when code asks where the sidecar runs
+## The app · fires: when code asks where Sidecar runs
 
-The sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with imported Chrome cookies.
+Sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with imported Chrome cookies.
 
 ## Design · fires: on every component, style or animation in `app/`
 
-The app is built on `@cela/design`, Ink. `app/assets/css/main.css` imports `tailwindcss`, then `@cela/design/css`, then `@cela/design/css/tailwind`, then `sidecar.css`, so Tailwind's own palette, radius and shadow scales are off and every colour, radius, shadow, duration and ease is an Ink token (`bg-surface`, `text-ink-secondary`, `border-line`, `rounded-md`, `shadow-float`, `duration-quick`, `ease-out`), and every type style an `ink-text-*` utility. A component is imported by name where it is used, `import { Button, Tooltip } from "@cela/design"`, and an icon is an Ink icon name, on `Icon` or a component's `icon` prop. Where an Ink component cannot hold what the sidecar needs, the sidecar puts Ink's own classes on its markup (`ink-menu__*`, `ink-titlebar*`, `ink-statusbar*`, `ink-rail*`, `ink-kbd`) instead of drawing a look of its own.
+The app is built on `@cela/design`, Ink. `app/assets/css/main.css` imports `tailwindcss`, then `@cela/design/css`, then `@cela/design/css/tailwind`, then `sidecar.css`, so Tailwind's own palette, radius and shadow scales are off and every colour, radius, shadow, duration and ease is an Ink token (`bg-surface`, `text-ink-secondary`, `border-line`, `rounded-md`, `shadow-float`, `duration-quick`, `ease-out`), and every type style an `ink-text-*` utility. A component is imported by name where it is used, `import { Button, Tooltip } from "@cela/design"`, and an icon is an Ink icon name, on `Icon` or a component's `icon` prop. Where an Ink component cannot hold what Sidecar needs, Sidecar puts Ink's own classes on its markup (`ink-menu__*`, `ink-titlebar*`, `ink-statusbar*`, `ink-rail*`, `ink-kbd`) instead of drawing a look of its own.
 
-The sidecar adds only what Ink lacks. `Popover` in `app/components/popover.vue` is Ink's `Popover` with the sidecar's overlay layer for Escape, and a menu inside it is Ink's `MenuList` with `MenuItem`, `MenuLabel`, `MenuSeparator` and `MenuField`. A menu at a point is the sidecar's `Popover` with `at` from `useMenuAt`. Both rails are Ink's `Rail`, which names each button with a `Tooltip`. `sidecar.css` adds `breathe`, Ink's pulse for work in progress, since nothing in the interface spins, and `state-line` for an empty or waiting state as one line in `ink-secondary`. An icon button is named by a `Tooltip` around it, with `kbd` where it has a key, and a raised container sets `--ink-fill: var(--surface)` so the controls inside it step down. An agent's face is `AgentAvatar` bound to `faceOf({ name, role, state })` from `app/utils/face.ts`, whose role key is required, so one agent draws one face everywhere. Keys come from `useShortcuts` and `Layer` in `app/composables/chrome/shortcut/`, scoped with `{ target }`, and motion that script runs reads its timing from `Motion` in `app/utils/motion.ts`, which reads Ink's tokens. The screens follow the design that the Design section of `projects/Cela/CLAUDE.md` names.
+Sidecar adds only what Ink lacks. `Popover` in `app/components/popover.vue` is Ink's `Popover` with Sidecar's overlay layer for Escape, and a menu inside it is Ink's `MenuList` with `MenuItem`, `MenuLabel`, `MenuSeparator` and `MenuField`. A menu at a point is Sidecar's `Popover` with `at` from `useMenuAt`. Both rails are Ink's `Rail`, which names each button with a `Tooltip`. `sidecar.css` adds `breathe`, Ink's pulse for work in progress, since nothing in the interface spins, and `state-line` for an empty or waiting state as one line in `ink-secondary`. An icon button is named by a `Tooltip` around it, with `kbd` where it has a key, and a raised container sets `--ink-fill: var(--surface)` so the controls inside it step down. An agent's face is `AgentAvatar` bound to `faceOf({ name, role, state })` from `app/utils/face.ts`, whose role key is required, so one agent draws one face everywhere. Keys come from `useShortcuts` and `Layer` in `app/composables/chrome/shortcut/`, scoped with `{ target }`, and motion that script runs reads its timing from `Motion` in `app/utils/motion.ts`, which reads Ink's tokens. The screens follow the design that the Design section of `projects/Cela/CLAUDE.md` names.
 
 ## Names · fires: when writing a doc or a user-facing string
 
@@ -28,7 +28,7 @@ Nothing in the tree names a client, a ticket, a person or a private path, becaus
 
 ## Tests · fires: on every change, before writing a test
 
-The sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
+Sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
 
 ## Lint · fires: before every push, and on every domain pass
 

@@ -27,7 +27,7 @@ const resume = (key: string): void => {
         <ListeningTag state="reconnecting" />
         <h1 class="title">Reconnecting…</h1>
         <p class="hint">
-          Can't reach the sidecar server, retrying every few seconds. If it stays down, run
+          Can't reach Sidecar's server, retrying every few seconds. If it stays down, run
           <code>sidecar</code> in a terminal.
         </p>
       </div>
@@ -36,7 +36,7 @@ const resume = (key: string): void => {
         <div class="lead">
           <ListeningTag />
           <h1 class="title">Waiting for Claude Code</h1>
-          <p class="hint">The sidecar follows whichever conversation Claude Code points it at.</p>
+          <p class="hint">Sidecar follows whichever conversation Claude Code points it at.</p>
         </div>
 
         <div v-if="last" class="last" data-region="listening-last">

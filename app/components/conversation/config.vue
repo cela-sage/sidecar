@@ -166,8 +166,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
             </span>
           </div>
           <span v-if="claude.state.isNew" class="saved note" role="status">
-            The sidecar has not run this version before. This note leaves when the first conversation starts on it
-            clean.
+            Sidecar has not run this version before. This note leaves when the first conversation starts on it clean.
           </span>
         </div>
       </template>

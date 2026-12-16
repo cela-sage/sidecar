@@ -56,7 +56,7 @@ export const $web = defineStore(() => {
     if (!trail.value.urls.length && held) trail.value = held;
   };
 
-  // A frame the sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
+  // A frame Sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
   const arrive = ({ how, url }: { how: WebArrival; url: string }): void => {
     trail.value = Trail.arrive(trail.value, { aim, how: isLanding ? "replace" : how, url });
     aim = undefined;

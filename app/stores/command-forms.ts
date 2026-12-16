@@ -18,7 +18,7 @@ const THEMES = new Set(["dark", "light"]);
 
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
 
-// Claude Code draws these only in a terminal, and the sidecar has its own form of each.
+// Claude Code draws these only in a terminal, and Sidecar has its own form of each.
 export const $commandForms = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();

@@ -208,7 +208,7 @@ export const $door = defineStore(() => {
     const started = await $fetch<Started>("/api/assistant", {
       body: { text: composed(sent), ...(slug ? { slug } : {}), ...(at ? { project: at } : {}) },
       method: "POST",
-    }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
+    }).catch((): Started => ({ started: false, reason: "Sidecar could not reach its server." }));
     if (!started.started)
       return settle(made, { step: "failed", failure: failSentence(`${chief.value} did not start`, started.reason) });
     if (!started.key)

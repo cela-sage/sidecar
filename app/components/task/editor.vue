@@ -82,7 +82,7 @@ const write = async (text: string): Promise<boolean> => {
     method: "PUT",
   }).catch(() => undefined);
   if (!reply) {
-    failure.value = "The save never reached the sidecar. Save again once the sidecar is back.";
+    failure.value = "The save never reached Sidecar. Save again once Sidecar is back.";
     return false;
   }
   if (!reply.saved) {

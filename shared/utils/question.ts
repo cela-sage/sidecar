@@ -28,7 +28,7 @@ const optionOf = (value: unknown): QuestionOption[] => {
     : [];
 };
 
-// The tool's own input says multiSelect, the sidecar's turns say multi, and both read here.
+// The tool's own input says multiSelect, Sidecar's turns say multi, and both read here.
 const questionOf = (value: unknown): Question[] => {
   if (!isObject(value) || !("question" in value)) return [];
   const question = textOf(value.question);

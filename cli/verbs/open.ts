@@ -26,7 +26,7 @@ const pointAt = async ({ key, slug }: Point): Promise<void> => {
 const open = async ({ key, slug }: Point): Promise<number> => {
   if (slug && !key)
     throw new Refusal(`no conversation to open ${slug} in: run it inside Claude Code, or give the key`, 2);
-  if (!launch()) throw new Refusal("the Sidecar app is not installed: open Sidecar.dmg and drag it to Applications");
+  if (!launch()) throw new Refusal("Sidecar is not installed: open Sidecar.dmg and drag it to Applications");
   await ServerCall.ready();
   if (key) await pointAt({ key, slug });
   const what = slug ? `${slug} in conversation ${key}` : `conversation ${key}`;

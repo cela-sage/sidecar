@@ -1,8 +1,8 @@
-# sidecar
+# Sidecar
 
 **A local app beside a Claude Code conversation, where you read what Claude makes, comment on any block of it and send the notes back.**
 
-It is two things in one plugin. The Nuxt app at the root of this repo is the sidecar itself: the conversations, the Artifacts face with its comment layer, Web artifacts, Review, Files and History. The Claude Code mod in `hooks/` keeps the sidecar on the conversation you are in, keeps the review that Review shows, and tells Claude the sidecar is there.
+It is two things in one plugin. The Nuxt app at the root of this repo is Sidecar itself: the conversations, the Artifacts face with its comment layer, Web artifacts, Review, Files and History. The Claude Code mod in `hooks/` keeps Sidecar on the conversation you are in, keeps the review that Review shows, and tells Claude Sidecar is there.
 
 ---
 
@@ -32,13 +32,13 @@ pnpm app:install
 
 ## What Claude is told
 
-While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rules/sidecar.md` to the start of every conversation, because a hook on the system prompt never reaches a session started with `--agent` and a Team or Enterprise login skips it. A start, a `/clear` and a `/compact` each add one copy, and a resume adds one only when the transcript holds none. The rule stays under 9,500 characters, because past 10,000 Claude Code gives the model a path and the first 2,000, so a line added there may need another taken out, and `pnpm build` fails past it. It says: the sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from the sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
+While the plugin is installed, `hooks/rule.sh`, a `SessionStart` hook, adds `rules/sidecar.md` to the start of every conversation, because a hook on the system prompt never reaches a session started with `--agent` and a Team or Enterprise login skips it. A start, a `/clear` and a `/compact` each add one copy, and a resume adds one only when the transcript holds none. The rule stays under 9,500 characters, because past 10,000 Claude Code gives the model a path and the first 2,000, so a line added there may need another taken out, and `pnpm build` fails past it. It says: Sidecar is installed, pages and documents written for you to read go into `~/.claude/sidecar/artifacts/` as `<slug>.html` or `<slug>.md`, an answer picks its format by what it carries (text under about 120 words by default, a `mermaid` fence for a flow, an order, states or a relation, a table for a comparison, a page with its path alone on a line for interaction, real data or more than a screen, sent only after `sidecar check` runs it clean), a plan or anything to keep and comment on goes there as a `.md`, a message opening on a `[[sidecar]]` line is you writing from Sidecar, a page's open threads are read with `sidecar comments <slug>` before it changes, a task's channel is read with `sidecar task <slug> channel --new` and spoken in with `post`, where an @ reaches a member, every member or you, a reaction with `react <id> :emoji:` says it without a post, another conversation is named by its key alone in backticks, a conversation working on a part of a task is titled under that task's slug so the tree groups it there, and one titled outside its task is retitled from any session through `PATCH /api/sessions/<key>` with `{"title"}`, a code block that quotes a file names the file and its lines after the fence's language, as in `ts [src/menu.ts:3-9]`, and an image, video or audio file is named by its path in backticks. Uninstalling the plugin takes the section away, and nothing is written into anyone's `CLAUDE.md` or rules.
 
 Beside it, one `SessionStart` hook per level, `sidecar claude plugin layer project|domain|team|agent|profile`, adds the rules on the conversation's path, which the store in *Projects and their rules* keeps, the agent's own record and your profile, so each has Claude Code's limit to itself, and they land in the order the hooks finish. The hook asks the server, `POST /api/cli/layer`, because the seat says the path: every seat of a project gets its project rule, a DL, SL, AL or IC of a domain its domain rule, an AL or IC of a team its team rule, and a Chief of Staff the card of its own project instead. Every seated conversation, a Chief of Staff too, also gets an `<agent>` block: the six lines on how to use memory, then its person's numbered memory, its career and, once it has one, its personality under the line that the job wins when voice and job disagree. Every seated conversation also gets a `<profile>` block once your profile holds a line. A conversation with no seat belongs to the project holding its folder and gets neither block. A new conversation's hooks run before `claude --bg` prints its key, so the server waits out the launches in flight before it reads a seat it does not have yet. An empty rule or a draft adds nothing. A start, a `/clear` and a `/compact` each add them, and a resume adds a rule only when the transcript holds none and the agent or profile block only when its record changed since the newest copy the transcript holds, which the block's `at`, the record's last write, tells. A conversation seated after it started gets them at its next `/clear` or `/compact`. With your own rules, the seat's file and the repo's `CLAUDE.md`, which Claude Code loads itself, an IC of a team reads eight layers, and no repo file is ever touched.
 
 ## The CLI
 
-`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach the sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on the sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
+`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach Sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on Sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
 sidecar             # same as open
@@ -77,18 +77,18 @@ sidecar claude plugin heard turn|message  # the mod's forward of a turn or a pro
 sidecar claude plugin review  # the mod's forward of an edit, a turn or a Review action, as JSON on stdin
 ```
 
-Working on the sidecar from a checkout, the server and the app have their own scripts:
+Working on Sidecar from a checkout, the server and the app have their own scripts:
 
 ```sh
 pnpm server:status   # whether it is up or only slow to answer, where, whether launchd runs it in your login session, and whether the fingerprint prompt can ask
 pnpm server:start    # build it, then hand it to launchd in your login session, waiting until it answers
 pnpm server:stop     # wherever it was started from, a terminal's pnpm dev included, and keep it down
-pnpm server:restart  # build beside the running one, then swap them, which is how a change to the sidecar goes live
+pnpm server:restart  # build beside the running one, then swap them, which is how a change to Sidecar goes live
 pnpm app:install     # build the desktop app from this checkout, install it and open it
 ```
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
-bundler, so an edit to the sidecar shows up only after `pnpm server:restart`. To work on it with hot
+bundler, so an edit to Sidecar shows up only after `pnpm server:restart`. To work on it with hot
 reload, run `pnpm server:stop` and then `pnpm dev`, and `pnpm server:restart` brings the build back. A restart builds the
 commit at HEAD and never the working tree, so a file modified or untracked in the checkout never goes live: it copies that
 commit with `git archive` into `~/.claude/sidecar/head-build` beside the checkout's `node_modules`, prints
@@ -99,23 +99,23 @@ crashes at boot and does not answer within 30 seconds is swapped back, the old s
 Two restarts never build at once: the second waits, then says `waited 12 s for another sidecar restart`, and gives up after 5 minutes.
 Every build of a checkout reads `.nuxt` through the root tsconfig, and a build in `.nuxt` clears it first, so `pnpm build` and the two steps of `pnpm check` that read or write `.nuxt`, ESLint and `pnpm typecheck`, take one lock per checkout, in `node_modules/.cache`. The second prints `waiting for pnpm check in this checkout, pid 85041`, naming `pnpm build` or `pnpm check`, then how long it waited, and gives up after 5 minutes. A check holds the lock only for those two steps, so a build waits seconds on it and not its whole run. A restart builds in its copy with a `.nuxt` of its own, so it takes no part in that lock and never waits on either. A bare `nuxt build` takes no part in that lock, so either one also waits on Nuxt's own lock in `.nuxt`, printing `waiting for another Nuxt build in this checkout, pid 85041`. A dev server holds that lock for as long as it runs, so a build never waits on one. `pnpm build` builds in `.nuxt-check` and `.output-check`, so `pnpm check` and ESLint keep reading the `.nuxt` the last release built.
 
-At most two Nuxt builds of the sidecar run at once on the whole Mac, from any checkout, worktree or throwaway copy, because a burst of them pushes the Mac into swap. `pnpm build` and a restart's build each take a slot in one queue at `~/.claude/sidecar/build-queue`, a path read from the user's passwd entry, so a throwaway with its own `CLAUDE_CONFIG_DIR` still shares it. A build asked for while two run waits with no give-up and prints `waiting for a build slot, number 3 in the queue while pnpm build in /path/to/checkout, pid 85041 and pnpm build in /path/to/worktree, pid 85102 run`, again whenever its place changes, then how long it waited. A restart goes ahead of every queued build, because it carries a live fix, and a holder that died frees its slot at the next look. A build takes its slot before the checkout's lock, so a queued build never keeps `pnpm check` waiting, and `pnpm check` takes no slot. `SIDECAR_BUILD_SLOTS` changes the count, and nothing moves the folder, so no process leaves the one queue.
-Whatever listens on the port counts as the sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped, and `pnpm server:status` calls it up and slow to answer, with its pid. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
+At most two Nuxt builds of Sidecar run at once on the whole Mac, from any checkout, worktree or throwaway copy, because a burst of them pushes the Mac into swap. `pnpm build` and a restart's build each take a slot in one queue at `~/.claude/sidecar/build-queue`, a path read from the user's passwd entry, so a throwaway with its own `CLAUDE_CONFIG_DIR` still shares it. A build asked for while two run waits with no give-up and prints `waiting for a build slot, number 3 in the queue while pnpm build in /path/to/checkout, pid 85041 and pnpm build in /path/to/worktree, pid 85102 run`, again whenever its place changes, then how long it waited. A restart goes ahead of every queued build, because it carries a live fix, and a holder that died frees its slot at the next look. A build takes its slot before the checkout's lock, so a queued build never keeps `pnpm check` waiting, and `pnpm check` takes no slot. `SIDECAR_BUILD_SLOTS` changes the count, and nothing moves the folder, so no process leaves the one queue.
+Whatever listens on the port counts as Sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped, and `pnpm server:status` calls it up and slow to answer, with its pid. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
 The conversation `open` points at is the key given, else the Claude Code session it runs in, read
 from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
 `http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
-`~/.claude/sidecar/server.log`. Stop only signals a server that answers as the sidecar, so another app
+`~/.claude/sidecar/server.log`. Stop only signals a server that answers as Sidecar, so another app
 on the port is left alone.
 
 The server runs as the LaunchAgent `local.sidecar.server` in `~/Library/LaunchAgents`, so launchd starts
 it in your login session at every login and stops it at logout. That matters because the server's
 terminals, its Run tabs and the Claude Code daemon it starts all inherit its session, and a process
 that outlives its login loses the user database, the Keychain and file watching, so `git fetch` says
-"No user exists for uid 501" and the sidecar stops updating live. `start` and `restart` never run the
+"No user exists for uid 501" and Sidecar stops updating live. `start` and `restart` never run the
 server as their own child: they build it and let launchd start it. `stop` writes
 `~/.claude/sidecar/server.held`, which launchd reads as keep it down, and `start` removes it, so a
-conversation or a shell that outlived your login can still restart the sidecar even though launchd
+conversation or a shell that outlived your login can still restart Sidecar even though launchd
 answers nothing there. The CLI reaches the server on `localhost` rather than `sidecar.localhost`, since
 such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
 first `pnpm server:start` runs once in your own terminal, and the script prints that command when it is
@@ -146,15 +146,15 @@ Without the desktop app, launchd runs the login shell directly and the prompts n
 Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md` or a `.ipynb` notebook, and
 each conversation shows the pages it wrote, read off `~/.claude/artifacts/session-<key>`, the list a
 conversation's writes are recorded in. A `.md` that list records under `~/.claude/jobs` is a job's scratch and
-never lists. A page that list records for the first time while the sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in the sidecar,
-which keeps its threads in one trailing `<!-- rv:seed -->` comment, or in the sidecar's database for a
+never lists. A page that list records for the first time while Sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in Sidecar,
+which keeps its threads in one trailing `<!-- rv:seed -->` comment, or in Sidecar's database for a
 `.md` outside the folder and for a notebook or an image anywhere. `sidecar comments <slug>` prints the threads
-and answers them, and picks up a page's Save from `~/Downloads` when no sidecar is running.
+and answers them, and picks up a page's Save from `~/Downloads` when Sidecar is not running.
 
-An open artifact follows its file. The sidecar keeps one watch per open file and draws the page again when
+An open artifact follows its file. Sidecar keeps one watch per open file and draws the page again when
 what it renders changes, putting the block that was at the top of the pane back where it was, so Claude
 rewriting a plan you are reading leaves you on the same paragraph. A comment written into a page's own seed,
-or a write the sidecar made itself, never reloads it.
+or a write Sidecar made itself, never reloads it.
 
 The list keeps one watch on the whole folder too, so `GET /api/artifacts` reads again only the files that
 watch reported, or that a `task.changed` or `artifact.created` names, and never lists the folder on each call.
@@ -172,7 +172,7 @@ link to this machine never reaches. The open-outside action sends a site to your
 
 ## Notebooks
 
-A `.ipynb` renders as a page: Markdown cells through the sidecar's Markdown, code highlighted, and the outputs
+A `.ipynb` renders as a page: Markdown cells through Sidecar's Markdown, code highlighted, and the outputs
 Jupyter would draw, tables, images, text and tracebacks in their colours. A bar above it shows the kernel with
 Run all, Interrupt and Restart, and each code cell has its own run button. The first run builds a venv at
 `~/.claude/sidecar/python` from `python3` with `jupyter_server` and `ipykernel` in it, which takes about a minute and
@@ -182,34 +182,34 @@ prefix, and on a Mac whose `python3` is Xcode's that is inside Xcode.app, where 
 App Management. Install what a notebook imports with `~/.claude/sidecar/python/bin/pip install`, or point
 `SIDECAR_PYTHON` at a Python of your own that has `jupyter_server` and `ipykernel`. Outputs stream into the page as they arrive, and each finished cell's outputs and count are written back
 into the `.ipynb` the way Jupyter saves, so they survive a reload and Claude can read what ran. A failing cell
-cancels the cells queued after it. The Jupyter server stops with the sidecar, which ends the kernels' sessions,
+cancels the cells queued after it. The Jupyter server stops with Sidecar, which ends the kernels' sessions,
 signals the server and waits for it to exit, killing it after five seconds if it ignores the signal. It stops itself
-after an hour idle if the sidecar died first. In Files a notebook previews without its run buttons.
+after an hour idle if Sidecar died first. In Files a notebook previews without its run buttons.
 
 `sidecar open --artifact localhost:3000/guide`, or any http or https address, opens a live site the same
 way: the desktop app shows it as a real page in a webview with the comment layer injected, keeps the Web
-artifact in the sidecar's database, and `sidecar comments` answers its threads like a page's. A Web artifact
+artifact in Sidecar's database, and `sidecar comments` answers its threads like a page's. A Web artifact
 is a tab, and every Web artifact is a tab of the same browser session. Open a URL always makes a new one, and
 inside it links, redirects, forms and the address bar go to any site in place, with back and forward walking
 through all of them. Every webview shares one session, so a sign-in, a solved captcha or anything a site stores
 carries from one Web artifact to the next, and cookies and storage last across conversations and restarts. Text that isn't an address searches Google, in Open a URL and in the address
-bar alike. `sidecar open --artifact <url>` and a link clicked in the sidecar reuse the conversation's
+bar alike. `sidecar open --artifact <url>` and a link clicked in Sidecar reuse the conversation's
 artifact already opened on or showing that address, so Claude opening localhost:3000 every turn doesn't
 pile up copies. Each artifact keeps its own back and forward history in its record, so ⌘[ and ⌘]
-step through it after a switch or a reload, and ⌘L edits the address. A link clicked in the sidecar opens
-there too, a web address as a Web entry and a local file the sidecar can draw, a page, a `.md`, a notebook, an
-image, a video, audio or a PDF, as a File entry, which the sidecar's database remembers until you
-remove it, so the sidecar serves only files someone opened. A file it cannot draw opens in Files.
+step through it after a switch or a reload, and ⌘L edits the address. A link clicked in Sidecar opens
+there too, a web address as a Web entry and a local file Sidecar can draw, a page, a `.md`, a notebook, an
+image, a video, audio or a PDF, as a File entry, which Sidecar's database remembers until you
+remove it, so Sidecar serves only files someone opened. A file it cannot draw opens in Files.
 
 A conversation also lists what its turns hand over. The reply that ends Claude's turn lists every web
-address it writes outside code as a Web entry, and every path to a file the sidecar can draw, written bare,
+address it writes outside code as a Web entry, and every path to a file Sidecar can draw, written bare,
 in inline code or as a `file://` link from `/` or `~`, as a File entry as if its link were clicked. Narration
 along the way never lists, so a rule or a README Claude only reads or edits stays out, and neither do the web
 addresses of a reply whose turn searched or fetched the web, since those are its sources. A message of yours
 lists its web addresses and the pages in the artifacts folder it names, but no other local file, because a
 handover another session writes reads the same as yours and its "read this first" is not for you. Each lands
 once per conversation, so an entry you remove stays removed, as the turn ends, whichever conversation is on
-screen, with the toast a new page gets, and one said while the sidecar was stopped lands quietly once it is back.
+screen, with the toast a new page gets, and one said while Sidecar was stopped lands quietly once it is back.
 
 ## Workstreams
 
@@ -223,14 +223,14 @@ that ticket, and it lists with
 the state `claude agents` gives it and the subagents running inside it. A comment on the document goes to the
 conversation the stamp's `lead` names, else the first Individual Contributor on it. The selected Individual Contributor row, that one
 unless you click another, has a message field that sends what you write through `/api/sessions/:key/message`,
-and anything the sidecar sends an Individual Contributor that way lands in the workstream's history as your message. The field is the
+and anything Sidecar sends an Individual Contributor that way lands in the workstream's history as your message. The field is the
 chat's composer, so `/` lists the Individual Contributor's commands, which run as commands and not as a message, and `@` points
 at the project's other conversations.
 
 Edit, or E, puts the markdown in an editor beside the page it renders, and saves as you type unless the file
 changed on disk since you opened it. A pasted image is saved to `~/.claude/sidecar/uploads/<slug>/` and linked
-as `../uploads/<slug>/<name>`, which resolves from the artifacts folder on disk and from `/uploads/` in the
-sidecar, and shows as a captioned figure. ⌘⇧K tunes the paragraph around the selection with the fast model, and
+as `../uploads/<slug>/<name>`, which resolves from the artifacts folder on disk and from `/uploads/` in
+Sidecar, and shows as a captioned figure. ⌘⇧K tunes the paragraph around the selection with the fast model, and
 the proposal is written into the file between `<del data-sc-edit>` and `<ins data-sc-edit>`, struck and
 highlighted until Keep or Discard, so a reload or the read view still offers it. Outside edit mode ⌘⇧K stays
 Comment, and holding C comments in either.
@@ -291,7 +291,7 @@ and 2 of 7 specialists`, while a question or a wait on you still wins. The mod t
 start and end, published as `agent.changed`, and a conversation on an older mod, or one the server has not heard since
 it started, reads the specialist's own `subagents/agent-<id>.jsonl`, whose turn stays open until the model's last
 message ends without asking for a tool, so an open turn with no write for ten minutes reads idle. The dot clears when the conversation comes in front, by a click on its
-row or any other road, and a turn that ends while it is in front in a visible window never draws it. The sidecar
+row or any other road, and a turn that ends while it is in front in a visible window never draws it. Sidecar
 keeps which turns nobody opened in `~/.claude/sidecar/seen.json` with each turn's end time, so a reload, the desktop
 app and Chrome agree. A question open or a wait keeps its red, amber or clock mark over the dot, and a project or a
 workstream shows the dot while one of its conversations does and nothing waits on you. A workstream with an Individual Contributor working under it reads In progress
@@ -314,7 +314,7 @@ which zod parses again, cached until the workstream changes, and the ticket stay
 tell. `PATCH /api/tasks/:slug` with a project assigns a task through the lane, so it lands in the history and on the bus.
 Eight seconds after, unless it went back to the inbox, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
-Domain Lead running, the sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
+Domain Lead running, Sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
 the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
 for any role.
 
@@ -439,7 +439,7 @@ offline, on the row's menu and on the menu behind the ellipsis beside the conver
 title staying. Resume, in the same two menus and beside the Offline note at the right of the faces, runs
 `POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
 `{ key, presence }`, or 409 with a reason when the state already holds. Both, Remove's `DELETE /api/sessions/<key>` and
-`POST /api/sessions/stop-all` take only the sidecar's own page, so a process that sends no Origin is refused with 403. A stop on a key a move left stops the process where
+`POST /api/sessions/stop-all` take only Sidecar's own page, so a process that sends no Origin is refused with 403. A stop on a key a move left stops the process where
 it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
 stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
 resume while every word you read says offline and online. A kill or a wake announces itself as `conversation.changed`
@@ -453,7 +453,7 @@ message resumes it.
 Clear context, in the same menu for a conversation that is online, gives an agent a fresh context and keeps it the same
 agent. `POST /api/sessions/<key>/clear` stops a running turn the way an @name interrupts it, runs `/clear` in that
 session and answers `{ from, to }` once the process has moved to its new session id. A clear moves a conversation to a
-new id, and the sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
+new id, and Sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
 and icon in `agents.jsonl`, its artifact list and its tree row to the new key, and each channel it belongs to gets a
 clear entry that moves its membership, posts and DMs and reads "You cleared Eva's context". The title travels in the
 transcript by itself. `~/.claude/sidecar/moving.json` holds every running process on the id the server last followed, for
@@ -500,7 +500,7 @@ conversation with no name takes its name there, and the channel reads "Eva moved
 name, and an @ still reaches it". Two plain conversations stay two rows.
 A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `attach` take only that one.
 
-A conversation named by its key alone in backticks, as the sidecar's rule asks, or as `@<key>` or the door's
+A conversation named by its key alone in backticks, as Sidecar's rule asks, or as `@<key>` or the door's
 `@<title> (<key>)`, in the chat, an answer in the door, a comment thread or a side question, draws as its tree
 row inline: the project's avatar, the row's mark, role, icon and name, and a terminal mark while your terminal holds
 it. Clicking the name brings it
@@ -530,16 +530,16 @@ a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's
 come from one draw. The drawing sits in the chat with no card, border, background or padding, and a small overlay at its top right, shown while the pointer is over it or focus is inside it, holds Show the source and Copy. Show the source swaps in the code card with its bar, whose toggle goes back to the drawing. A fence with no closing line stays code, and
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
 because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
-iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach the sidecar, and
+iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach Sidecar, and
 a CSP meta with `default-src 'none'` keeps it off the network. It takes the theme on `<html data-theme>`, sizes to its
 content, draws a top-level `<svg>` with no `width` at its `viewBox` width, centred and never wider than the frame, and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
 inside the frame. A part with `data-prompt="<text>"`, or an `onclick` that calls `sendPrompt` with a plain string, sends
-on a click or on Enter, and on hover or focus it shows the sidecar's own tip over it, `Ask:` and the text on one line.
+on a click or on Enter, and on hover or focus it shows Sidecar's own tip over it, `Ask:` and the text on one line.
 A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
 code. The path or slug of a page, a markdown document or a notebook
 in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
 height and Open. It runs sandboxed, as [Who reaches the API](#who-reaches-the-api) says, it mounts when it first scrolls into view,
-it follows the sidecar's theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
+it follows Sidecar's theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
 stays a link, so the agent chooses by where it writes the path. Today a text block reaches the chat whole, so an open
 fence is an answer that was cut off.
 
@@ -562,7 +562,7 @@ transcript holds it, and one typed in the terminal says so under it with the tim
 Claude Code stores on the row. A message that joins a turn already running, yours or a relay from another session,
 gets no user row, only a `queued_command` attachment stamped with when it arrived, which the server reads as a user
 turn marked `joined` that leaves the running turn open, so it stays in the chat after a reload. Claude Code writes
-it only when the turn next reads its inbox, so the mod also tells the sidecar the moment it takes the message
+it only when the turn next reads its inbox, so the mod also tells Sidecar the moment it takes the message
 (`POST /api/sessions/:key/landed`, published as `message.landed`) and the chat draws it from then on, with its
 picture cards and chips, instead of captioning it queued, and the transcript's row keeps that place. A queued copy
 never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
@@ -623,11 +623,11 @@ A file path in a reply draws as a file chip when the file is on disk: an absolut
 backticks, or in backticks a path relative to the conversation's folder, where a bare name such as `package.json`
 counts only with a known extension, and a path with no file behind it stays code. Hovering the chip shows a card
 with the picture of an image or the first lines of a text file, its folder and its size. A click is
-`POST /api/files/open`, which lists the file in Artifacts when the sidecar knows its kind (a page, a notebook,
-markdown, an image, a video, audio or a PDF) and opens Files for anything else, refuses a file the sidecar keeps for
+`POST /api/files/open`, which lists the file in Artifacts when Sidecar knows its kind (a page, a notebook,
+markdown, an image, a video, audio or a PDF) and opens Files for anything else, refuses a file Sidecar keeps for
 itself, and a right-click offers Open, Copy
 path and Copy filename. The chat reads such a file through `files/stat`, `files/raw` and `files/content` for a path
-it touched, sits under, or names in a message of its own, never one the sidecar keeps for itself, and writes through none of them. A markdown quote draws with a grey bar
+it touched, sits under, or names in a message of its own, never one Sidecar keeps for itself, and writes through none of them. A markdown quote draws with a grey bar
 at its left, a lighter background and a text a size smaller. A conversation's title in backticks draws as that
 conversation's chip like its key does, when exactly one conversation in the tree has it. In a sentence the chip is the
 agent's icon with its presence dot, or the status mark when the conversation has no agent, then the role token and the
@@ -647,7 +647,7 @@ user messages, your words with an `[Image #2]` marker and a second one that hold
 draws the same picture the prose uses for an image path, under your message. The path is the picture: when
 the file is gone, `files/raw` and `files/stat` answer from the base64 block
 sent beside it. A marker with no source line to match, such as one queued mid-turn, stays a chip that opens nothing.
-An image you attached through the sidecar's prompt or the door draws the same way: the `Attached: <path>` lines
+An image you attached through Sidecar's prompt or the door draws the same way: the `Attached: <path>` lines
 ending the message leave its bubble for the picture, and a file that is not an image or a page keeps its line.
 A picture is the picture: it draws at the column's width, or at its own size when that is smaller, with no card or file
 chip, each on its own row, and a click opens it in Files. An `.svg` is a picture too, drawn through `<img>` so a script
@@ -655,20 +655,20 @@ inside it never runs. An `Attached: <path>` of an `.html` file draws as a frame 
 alone on its line does, served by the conversation's own `files/raw`, and a file beside it needs Open to load. A diagram scales down to the column and never
 clips, and a click opens it at its own size.
 
-The prompt attaches files, from the paperclip, a paste or a drop, and blocks of text that another part of the
-sidecar hands it through `$prompt().attach({ label, text })`, each a removable chip that goes into the message
+The prompt attaches files, from the paperclip, a paste or a drop, and blocks of text that another part of
+Sidecar hands it through `$prompt().attach({ label, text })`, each a removable chip that goes into the message
 under its label. An image shows as a thumbnail in its chip, and hovering the chip previews the picture, while the
 message still carries `Attached: <path>` for the model. Enter sends, a message sent mid-turn queues behind it, and with the field empty Stop, or esc,
 ends the running turn through `POST /api/sessions/:key/stop`. Stop and the Working line show as soon as the turn bus
 has the turn open, before its first block lands, and only while a model turn runs, so a `/clear`, a `/fork` or a note
-the sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place, with no Stop, since a compaction is no turn for Stop to end. The model picker shows the session's model, read from its newest turn, and
-lists the newest model of each family Claude Code offers, with the rest as Older models by family. The server asks the installed Claude Code for that list through `GET /api/models`, with the `initialize` request of a headless `claude --safe-mode -p` over stream-json, which sends no message, runs none of your hooks and keeps no session. The names, the line under each model and the cut-off for old models are the ones Claude Code gives that login, and the sidecar keeps no list of models, so a login that Claude Code offers Mythos sees it here and one that is not offered it does not. The list is read again when the binary changes and every 5 minutes, so a `claude update` or a new login shows with no restart or release here. The pill and the switch prompt name a model as Claude Code does when it is in the list, and read the name from its id otherwise. A pick that has not landed after 6 seconds, with no `Set model to` row and no turn since, turns the pill to `<model> · waiting`, and a press on a level while a pick stands in for the pill sends that level again, since the pill's value is then no turn's. A pick runs `/model` in the
+Sidecar appended never shows them, and a `/compact` shows Compacting in the Working line's place, with no Stop, since a compaction is no turn for Stop to end. The model picker shows the session's model, read from its newest turn, and
+lists the newest model of each family Claude Code offers, with the rest as Older models by family. The server asks the installed Claude Code for that list through `GET /api/models`, with the `initialize` request of a headless `claude --safe-mode -p` over stream-json, which sends no message, runs none of your hooks and keeps no session. The names, the line under each model and the cut-off for old models are the ones Claude Code gives that login, and Sidecar keeps no list of models, so a login that Claude Code offers Mythos sees it here and one that is not offered it does not. The list is read again when the binary changes and every 5 minutes, so a `claude update` or a new login shows with no restart or release here. The pill and the switch prompt name a model as Claude Code does when it is in the list, and read the name from its id otherwise. A pick that has not landed after 6 seconds, with no `Set model to` row and no turn since, turns the pill to `<model> · waiting`, and a press on a level while a pick stands in for the pill sends that level again, since the pill's value is then no turn's. A pick runs `/model` in the
 session through `POST /api/sessions/:key/model` once its turn ends. A pick made while a turn runs is held in the page, so it never reaches Claude Code's queue, where a Stop would drop it: the pill reads `<model> · after this turn`, a second pick replaces the first, and the pick is sent the moment the turn ends. A pick that still has not landed once the conversation is idle is sent once more, and the pill's tip says so. With history to re-read, the popover warns about
 the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
-`PreModelSwitch` hook while a run the sidecar asked for is going, a typed `/model <name>` in the prompt included. A
+`PreModelSwitch` hook while a run Sidecar asked for is going, a typed `/model <name>` in the prompt included. A
 `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still wins. `/model`
 always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so a pick
-in the sidecar reads the default from the file first, through `GET /api/sessions/:key/defaults`, since Claude Code's own read can miss a put back, and once the switch is done puts it back through
+in Sidecar reads the default from the file first, through `GET /api/sessions/:key/defaults`, since Claude Code's own read can miss a put back, and once the switch is done puts it back through
 `POST /api/sessions/:key/defaults`. That write changes only the `model`, `effortLevel` and `modelSettings` keys, all three on every pick because Claude Code's next write brings back what its cache still holds, and lands on the file a symlinked
 `settings.json` points at, so the link stays, and the row says the switch is for this session only. A Fable pick that needs credit consent opens that dialog in the terminal first, which no hook can
 answer. The picker shows the pick until the next turn lands,
@@ -748,12 +748,12 @@ folder. `/release-notes` prints this version's notes, `/memory` the memory files
 file and says where it is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and a
 path in what a command prints opens in Files. `/artifacts` and `/diff` open the Artifacts tab and Review, `/copy` copies
 the last answer and `/copy 2` an older one, `/help` opens the slash menu, `/skills` prints the skills in use, and `/theme`
-switches the sidecar's theme or sets it with `/theme dark` or `/theme light`. A bare `/export` names the file itself, writes it to the conversation's
+switches Sidecar's theme or sets it with `/theme dark` or `/theme light`. A bare `/export` names the file itself, writes it to the conversation's
 folder and prints where. `/cd` and
 `/add-dir` run with no terminal unless Claude Code has a permission question to ask, on an untrusted folder or a folder
 outside the working one. That question stays Claude Code's own and opens in the dock, because `/cd`'s lists what the
 folder's hooks and settings would do, and an answer from the server would let anything that reaches it widen an
-agent's access. A command that draws a screen only a terminal can show, such as `/design-login`, runs in the sidecar's
+agent's access. A command that draws a screen only a terminal can show, such as `/design-login`, runs in Sidecar's
 own terminal: the dock opens that conversation with
 `claude attach` and types the command there, so it draws its own screen, and Ctrl+Z hands the conversation back. It
 works the same from the prompt, the door, an Individual Contributor's field and the
@@ -765,16 +765,16 @@ command's own left open, such as a login you detached from, still takes the keys
 `/config`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none
 of these, so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a
 session on an older mod reads too. A hand-kept list misses a command, and a screen opened in a background session holds
-every later message until someone presses Esc there, so when a command sent from the sidecar leaves its session at
+every later message until someone presses Esc there, so when a command sent from Sidecar leaves its session at
 `dialog open` for 2 seconds, the dock opens on that session whatever the command was, and a toast says why. A command that only prints reads as a dialog while it mounts, which is why one look isn't enough. The chat draws a command as Claude Code does, `❯ /compact` with what the command
 printed under it, and a name the session does not have prints the reason under it. A command sent mid-turn waits
 for the turn to end, and a conversation started before 0.48.0 has to be restarted before it runs one, since its
 mod hands the command to Claude as words.
 
-That menu is the union of Claude Code's commands and the sidecar's own, in the prompt, the door, an Individual
-Contributor's field and the channel's composer. The sidecar's exist only here and are never registered with Claude Code,
+That menu is the union of Claude Code's commands and Sidecar's own, in the prompt, the door, an Individual
+Contributor's field and the channel's composer. Sidecar's exist only here and are never registered with Claude Code,
 so a terminal does not list them, and their rows read `sidecar`. A name Claude Code lists or answers to stays Claude
-Code's: its row wins and the sidecar's is dropped. `SlashCommand.menu` builds the list
+Code's: its row wins and Sidecar's is dropped. `SlashCommand.menu` builds the list
 and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/slash-command.ts`.
 
 `/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
@@ -794,7 +794,7 @@ says to name one, and a command that is not in the menu posts as the message it 
 Respawn, in the same menu for an online conversation and as `/respawn` in the prompt, is `/clear` with a new process: the
 agent starts fresh in a new process and keeps who it is, and it runs at once on an idle or a busy agent, with no dialog,
 because a busy agent's turn and shells stop. `POST /api/sessions/<key>/respawn` is a thin route over `Lifecycle.respawn`
-that takes only the sidecar's own page, as the kill does, and answers the same `{ from, to }` as a clear, so `session.moved` turns an open view to the new key and the sidebar, the
+that takes only Sidecar's own page, as the kill does, and answers the same `{ from, to }` as a clear, so `session.moved` turns an open view to the new key and the sidebar, the
 tree and the channels stay as they were. In a conversation's prompt `/respawn` acts on that conversation, and in a
 channel's composer it takes an `@name`, as `/offline` does. It has no undo, because the old process is gone.
 
@@ -804,7 +804,7 @@ transcript record, goes through `server/utils/sessions/rewind.ts`: it stops the 
 transcript from the message's parent record onward to `~/.claude/sidecar/rewinds/<key>/<time>.jsonl`, cuts the file there,
 appends the last title records again and wakes the agent if it was online, on the same key. The turns after the message
 are gone from the agent and from the view, which reloads from zero on `conversation.rewound`. Files the agent changed stay
-as they are, because the engine keeps no file checkpoint for a message the sidecar sent. Only a background session outside
+as they are, because the engine keeps no file checkpoint for a message Sidecar sent. Only a background session outside
 worktree isolation can be rewound, and the same check, `canRewind` on the session row, hides both buttons on any other. A conversation's first message has no record before it, so it gets neither button.
 Edit rewinds and puts the message's words, pictures and picked elements in the prompt ahead of any draft. There is no undo
 in the app, and the copied tail is what a rewind leaves behind.
@@ -870,7 +870,7 @@ attached conversation ends or you detach it, agent view comes back, and quitting
 The rail's Attach on the one the terminal holds shows pressed, and a chip for it shows a terminal mark, while a
 switch you make inside Claude Code with the left arrow is not seen. With no follower running, the dot in the workstream rail's header says so and Attach copies the
 `claude attach` line instead. The stream opens with a `ready`
-event carrying what the sidecar thinks the terminal holds, so the follower corrects the sidecar when the two
+event carrying what Sidecar thinks the terminal holds, so the follower corrects Sidecar when the two
 differ. A session draws at one size, so it has one holder: while the terminal dock is open Attach goes to the
 dock, and a conversation the dock takes gets a `release` event that sends the follower back to agent view, the
 same way an Attach to the follower detaches the dock's tab for that conversation.
@@ -904,7 +904,7 @@ their last screens, and they end when you `exit` or close them or the server sto
 page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
 and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Listening. Attach while the
 dock is open runs `claude attach <key>` in a tab of Claude's, Ctrl+Z there detaches it, and a conversation in another project
-takes the sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
+takes Sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
 described under Run configurations, and after them one tab for each background shell an agent started in that project's
 conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command
@@ -931,7 +931,7 @@ WS   /api/dock/<id>     up: {"kind":"input","data":"…"} | {"kind":"resize","co
 ```
 
 A browser lets any site post JSON or open a websocket to `localhost`, and these type into live shells, so every
-one of them refuses an origin that is not the sidecar's own. The websocket replays the tab's last 256 KB first,
+one of them refuses an origin that is not Sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
 
 ### Taking an agent offline
@@ -966,7 +966,7 @@ A turn that ends on `API Error: Can't reach the API server`, a sleeping computer
 conversation stopped, and Claude Code sends nothing on its own after that. The parser now keeps the error row as a `fault` turn
 with Claude Code's own words and a cause read off the row's `error` and `apiError` fields, so the chat shows it on a warning tint
 with a cloud-off icon, and **Continue** on the last row only, which sends the word `continue` as if you typed it. A later row takes
-the button away and the old one goes gray. The press goes through the sidecar's own page only. While Claude Code is still retrying,
+the button away and the old one goes gray. The press goes through Sidecar's own page only. While Claude Code is still retrying,
 about 3 minutes by default, the conversation reads as working and nothing shows.
 
 Only `apiError: connection_failed` or `error: server_error` get Continue. A rate limit, a login failure, no credit, a refused
@@ -984,14 +984,14 @@ Nothing continues on its own.
 ### Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
-first. The mod reports each `PermissionDenied` block and the server keeps the list in `blocked.json` in the sidecar's home, so it
+first. The mod reports each `PermissionDenied` block and the server keeps the list in `blocked.json` in Sidecar's home, so it
 outlasts a resume and a restart, which the terminal's own list does not. A row is the model's description, the whole command, the
 reason as the terminal writes it, the conversation and the time. Approve writes the terminal's words into that conversation and
 starts the turn that retries the command. When the conversation is working the mod holds the retry until that turn ends, and the
 row reads `Approved` meanwhile, then `Retrying` once the turn starts. An offline conversation resumes first. Approve adds no rule,
 and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. A retry auto mode refuses again
 keeps the row and says so, and one the model ended without retrying puts the row back with Approve and a line saying the model
-didn't retry it. A removed conversation's row keeps only its X, and Approve takes only the sidecar's own page. A conversation on an
+didn't retry it. A removed conversation's row keeps only its X, and Approve takes only Sidecar's own page. A conversation on an
 older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts.
 
 A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
@@ -1050,7 +1050,7 @@ it went. Typing searches titles, branches, folders and those prompts, and Search
 A press resumes a conversation and leaves yours running, Space reads it asleep, and one already online opens with no second process.
 `/resume <exact title or full id>` goes straight to it, and a part of a title opens the sheet searched.
 
-Every write takes only the sidecar's own page, and no sheet needs a restart.
+Every write takes only Sidecar's own page, and no sheet needs a restart.
 
 ### What a conversation is doing
 
@@ -1102,8 +1102,8 @@ replies, mouse reports, arrows, Tab, a bare Enter and ctrl-c, so the model gets 
 `[The user typed into this command, so the rest of its output is held back.]`, and the rest stays in the page until you reload.
 The text comes from a headless terminal reading the normal buffer, so a full-screen program leaves only what printed around it.
 Past `bashOutputMaxChars` the model gets the first 2000 characters and a path in the conversation's `tool-results` folder. The
-tab stays out of the dock and `events.jsonl`, and `shell-runs.json` in the sidecar's home holds the command and the state and
-never the output, so a row can say the sidecar restarted while it ran.
+tab stays out of the dock and `events.jsonl`, and `shell-runs.json` in Sidecar's home holds the command and the state and
+never the output, so a row can say Sidecar restarted while it ran.
 
 The whole command is always in front of you. A shell block wraps instead of scrolling, a block past 12 rows sleeps until you
 read it, a block holding a character you can't see marks it and has no Run, a fence still arriving has no Run, and a command your
@@ -1112,7 +1112,7 @@ output and anything an agent relayed get no Run.
 
 ### Context by seat
 
-Every conversation the sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Chief of Staff, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Chief of Staff when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
+Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Chief of Staff, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Chief of Staff when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
@@ -1124,7 +1124,7 @@ A launch takes its model and effort from its seat's role and team, and a running
 | Domain Lead             | none  | Opus xhigh    |
 | Chief of Staff          | none  | Sonnet xhigh  |
 
-`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. An explicit `--model` or `--effort` on `relay --new` still wins, and a sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
+`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
 
 An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus xhigh with a line at the allocation ceiling. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. A raise changes no effort, since no control message sets one. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
 
@@ -1158,7 +1158,7 @@ front as a block labelled with the run.
 
 Ask the Chief of Staff for one opens the door with a draft for the project, and the Chief of Staff writes the
 configuration with the CLI, which keeps it in `~/.claude/sidecar/runs.json` by project and tells every open
-sidecar through `runs.changed`:
+Sidecar through `runs.changed`:
 
 ```sh
 sidecar run <project>                                            # its configurations, by repo and file
@@ -1173,7 +1173,7 @@ POST /api/runs/<project>  {"command":"<shell>","folder"?:"<absolute>","cols":<n>
 POST /api/dock/<id>/stop                                            ->  {"stopped":true}
 ```
 
-Both POSTs refuse an origin that is not the sidecar's own. A configuration's command comes from what the server
+Both POSTs refuse an origin that is not Sidecar's own. A configuration's command comes from what the server
 reads, and only the `command` shape carries its own, the way the websocket types into a shell.
 
 ### The workstream lane
@@ -1247,7 +1247,7 @@ in the header marks it a bug, which needs no refinement. Priority and Team are s
 the board assistant's first pass, reading the project's folders and the images pasted into that ticket, in
 `~/.claude/sidecar/uploads/<slug>/`, and no other ticket's, with a chat kept with the ticket in the pane beside
 it, resumed turn after turn and compacted at 128K. The assistant never writes a file itself. While the ticket is to
-refine, every description it gives is written into the ticket by the sidecar, opening on a mermaid diagram of the
+refine, every description it gives is written into the ticket by Sidecar, opening on a mermaid diagram of the
 flow or the states the ticket changes above the template's four headings, with a line saying its canvas is owed when
 it changes a screen or a user flow, and
 so is one it gives in answer to your own message in any state, the label and the threads and escalations under the
@@ -1285,16 +1285,16 @@ The parent follows its subtasks. It moves from Backlog or Todo to In progress on
 every subtask is finished or archived, with no review step of its own, because each subtask had one. A parent in Done
 goes back to In progress when a subtask is sent back or a new one is added, and returns to Done once that one is
 finished again, while an archived parent never moves, because Archived is your mark. Every move lands in its history as
-the sidecar's and names the subtasks that made it. The dispatcher never hands a parent to a lead, even
+Sidecar's and names the subtasks that made it. The dispatcher never hands a parent to a lead, even
 one with a team. The parent's card draws one segment per subtask, green once you sign it off, with how many are.
-A todo ticket whose team has no lead, online or offline, makes the sidecar start one, seated in the team and naming itself,
+A todo ticket whose team has no lead, online or offline, makes Sidecar start one, seated in the team and naming itself,
 in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 
 The Comments tab, beside Description, holds your directions on how to build the ticket, while the description stays
 its context. It is open in every state, lists the comments oldest first with when each was written, and takes a new
-one in the same composer as the assistant's chat. They are kept with the ticket in the sidecar's database, as
+one in the same composer as the assistant's chat. They are kept with the ticket in Sidecar's database, as
 `ticket-comments:<slug>`, and only you write them. A lead's brief, on the first take and after a send-back alike,
 calls the description the context of the work and quotes every comment after it, oldest first, as directions where
 the later one wins, and a ticket with no comments gets the brief it always had. A comment on a running ticket goes to
@@ -1304,17 +1304,17 @@ A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, 
 first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
 each owner of its subtasks, read from where their transcripts worked since the ticket moved to running, so a lead in
 its project folder still answers for its builders' worktrees. It refuses while one has uncommitted changes or commits
-on no remote, naming the git command that clears it, and the sidecar removes each one once its conversation goes
+on no remote, naming the git command that clears it, and Sidecar removes each one once its conversation goes
 offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
 in its lead's brief.
 
-At the QA step the sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
+At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
 pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
 on its step if it is still testing, and is removed with its line when you sign the ticket off or delete it. The QA step
-in the review rail shows the agent live, and the review rail shows you the buttons on every step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. The sidecar hands it to its
+in the review rail shows the agent live, and the review rail shows you the buttons on every step: Approve and Send back on the QA step, which moves the ticket to its next step, and Accept and Send back on yours, where Send back needs a note and returns the ticket to Todo with its testers. Sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
 ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done. Until you
@@ -1368,7 +1368,7 @@ lane in its own process. The mod pipes each Individual Contributor's turn and wh
 prompt awaits, so a server that is down costs the turn nothing. It waits in the background and lands when the server is back, and
 a turn is lost only when the server stays down past that wait.
 
-Escalate and hire notify you. When a sidecar page is open, the one holding the `sidecar:task-notices` lock
+Escalate and hire notify you. When a Sidecar page is open, the one holding the `sidecar:task-notices` lock
 raises a notification whose click opens the workstream's document in the main panel; with no page open, or without notification permission,
 it is `osascript display notification`, whose click can only open Script Editor, since macOS ties it to that app.
 
@@ -1392,7 +1392,7 @@ it is read or posted to, so a member it has not seen before gets a join line, a 
 offline line, one that comes back gets an online line, one whose conversation is gone gets a single removed line in
 place of the offline one, and the workstream moving to archived or back out of it gets an
 archive or a restore line naming who moved it. A join line names who spawned the agent, read
-from `session.spawned`, which the sidecar records when it starts a conversation for you and anything else records by
+from `session.spawned`, which Sidecar records when it starts a conversation for you and anything else records by
 importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
 
 A ticket has no channel, because it lives on the board and its team's channel is where it is talked about. Every
@@ -1404,7 +1404,7 @@ A guest is the one member a title does not put there. An `invite` line names who
 gets what a member gets, an @ and `@all` reach it, it posts and mentions members and its presence lines show, while
 it keeps its own title, its row in the tree and its own workstream. Only an `uninvite` line takes it out, since a
 member that joined by its title stays until its conversation is removed, and `uninvite` refuses such a member. The user
-and a Chief of Staff invite from the sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
+and a Chief of Staff invite from Sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
 
 The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
 random and once: a short given name no conversation of its project that still exists holds, and an icon from the 64 of the pack. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws from a reserve of more given names, so a name stays one word. Both are kept in `~/.claude/sidecar/agents.jsonl`
@@ -1540,8 +1540,8 @@ The composer and the reply box both attach files the way the prompt does, from t
 removable chip with a thumbnail for an image. A file uploads through `POST /api/uploads` and the post goes out with one
 `Attached: <path>` line per file at the end of its text, so `POST /api/tasks/:slug/channel` stays text-only and an agent
 that reads the channel with `sidecar task <slug> channel` sees the absolute path it can open. Send waits for an upload
-in flight, and a refused post keeps its text and its files. In the stream and the thread an image saved in the
-sidecar's uploads leaves the post's text for the picture the conversation draws, served by `/uploads/<slug>/<name>`
+in flight, and a refused post keeps its text and its files. In the stream and the thread an image saved in
+Sidecar's uploads leaves the post's text for the picture the conversation draws, served by `/uploads/<slug>/<name>`
 with its path opening in Files. An agent's `Attached:` image, `.svg` or `.html` draws too, and so does an image path
 alone on a line, served by that agent's own conversation, which is the one that can vouch for a path outside the
 uploads. The user's files outside the uploads and any other file keep their line.
@@ -1587,8 +1587,8 @@ A web page in front keeps ⌘[ for its own history, and the editor keeps it for 
 Each workstream keeps `~/.claude/sidecar/history/<slug>.jsonl`, one entry a line, from four feeds: every turn an Individual
 Contributor ends with an answer, which the mod hands over off `turn.complete` for a conversation whose title holds IC
 and the workstream's slug or ticket; status and content changes, from the lane and from Edit mode's saves and Keep;
-escalations, verdicts and your decisions; and what you type at an Individual Contributor's own prompt or send it from the
-sidecar, while a relayed message stays out, since one from another lead reads the same. A message the sidecar
+escalations, verdicts and your decisions; and what you type at an Individual Contributor's own prompt or send it from
+Sidecar, while a relayed message stays out, since one from another lead reads the same. A message Sidecar
 sends with a workstream's slug, from the Chief of Staff's door while that workstream is open, joins its history whoever it went to. `sidecar task <slug>` run from a Domain Lead also marks
 the history read. The door reaches the open project's Chief of Staff and wakes it when it is offline, and its answer keeps what was said before a Stop hook, so a hook's forced extra turn only adds to it.
 Your answer to an `@boss` raise that names a ticket by its slug, bare, as `#slug` or in a ticket link, which is how a Domain
@@ -1613,28 +1613,28 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folders, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
-carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, never one the sidecar keeps for itself, and `icon` an
+carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, never one Sidecar keeps for itself, and `icon` an
 emoji shown when there is no image. A conversation belongs to the project its seat names, and to the deepest project folder holding it when it has no seat. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 `POST /api/projects` with `{ name, token?, folders, icon?, image?, rule?: { text, isDraft } }` creates one, deriving the key from the name, and answers with the whole project. `PUT /api/projects/:key` replaces the row with `{ name, token, folders, icon?, image? }`, so a folder is added or removed by sending the new list, and a face left out is cleared. Both answer 409 with a `message` for a folder that is gone, the exact folder of another project, a key or token that is taken, or an image that is not one. A folder nested inside another project's is allowed.
 
-Each project's rules are one Markdown file per level in the sidecar's own store, `~/.claude/sidecar/projects/<key>/rule.md`, `<key>/domains/<domain>/rule.md` and `<key>/teams/<team>/rule.md`, created when the project, domain or team is, a domain's and a team's holding the scope it was made with under `# <name>`, or the draft onboarding wrote. `GET` and `PUT /api/projects/:key/rule`, with `?domain=d` or `?team=t`, read `{ text, isDraft, isDrafting, updatedAt }` and write `{ text }`, and `sidecar rule` does both from the CLI. A rule holds 9,500 characters. Creating a project with no `rule` has Opus xhigh draft its project rule from the folders' `CLAUDE.md` files in the background, and `POST /api/projects/:key/rule/draft` drafts it again, refusing over a saved rule unless the body carries `isReplacing: true`. A draft opens on a `<!-- draft -->` line and loads into no agent until it is saved, so accepting one is a `PUT` of its text.
+Each project's rules are one Markdown file per level in Sidecar's own store, `~/.claude/sidecar/projects/<key>/rule.md`, `<key>/domains/<domain>/rule.md` and `<key>/teams/<team>/rule.md`, created when the project, domain or team is, a domain's and a team's holding the scope it was made with under `# <name>`, or the draft onboarding wrote. `GET` and `PUT /api/projects/:key/rule`, with `?domain=d` or `?team=t`, read `{ text, isDraft, isDrafting, updatedAt }` and write `{ text }`, and `sidecar rule` does both from the CLI. A rule holds 9,500 characters. Creating a project with no `rule` has Opus xhigh draft its project rule from the folders' `CLAUDE.md` files in the background, and `POST /api/projects/:key/rule/draft` drafts it again, refusing over a saved rule unless the body carries `isReplacing: true`. A draft opens on a `<!-- draft -->` line and loads into no agent until it is saved, so accepting one is a `PUT` of its text.
 
-An agent is a person that outlives its conversation. The first face the sidecar draws for a seated agent mints a person, a `person` document under its own id that the sidecar finds from any key the conversation moved to, through the recorded moves, so a respawn or a clear keeps it, and every change to it is appended to its `person:<id>` stream. A Chief of Staff, which draws no face, and an agent seated before persons existed get theirs the first time anything needs one, and a conversation the sidecar never seated has none. A person holds a memory of facts, lessons and commitments, each dated and sourced, which the agent writes with `sidecar remember` and `sidecar forget` through `POST /api/cli/memory`. The memory holds 6,000 characters as its numbered lines print, so a line past that is refused with the size and nothing is written, and forgetting takes a line out while the stream keeps it with the reason. A person also holds its career, one line per seat it took: spawn when its first face mints it, move and promotion when `sidecar seat` or a ticket's lead changes the place or the role of a seat it held, and respawn and clear on the new key a respawn or a clear moves it to, each with its seat and date. `POST /api/cli/person` reads the person at a key. Removing the key a person sits at archives it, so a later agent with the same name starts as someone new, and removing an old key a respawn left behind keeps it.
+An agent is a person that outlives its conversation. The first face Sidecar draws for a seated agent mints a person, a `person` document under its own id that Sidecar finds from any key the conversation moved to, through the recorded moves, so a respawn or a clear keeps it, and every change to it is appended to its `person:<id>` stream. A Chief of Staff, which draws no face, and an agent seated before persons existed get theirs the first time anything needs one, and a conversation Sidecar never seated has none. A person holds a memory of facts, lessons and commitments, each dated and sourced, which the agent writes with `sidecar remember` and `sidecar forget` through `POST /api/cli/memory`. The memory holds 6,000 characters as its numbered lines print, so a line past that is refused with the size and nothing is written, and forgetting takes a line out while the stream keeps it with the reason. A person also holds its career, one line per seat it took: spawn when its first face mints it, move and promotion when `sidecar seat` or a ticket's lead changes the place or the role of a seat it held, and respawn and clear on the new key a respawn or a clear moves it to, each with its seat and date. `POST /api/cli/person` reads the person at a key. Removing the key a person sits at archives it, so a later agent with the same name starts as someone new, and removing an old key a respawn left behind keeps it.
 
 A domain or a team renamed with `sidecar domain rename` or `sidecar team rename` takes the slug of its new name, `<project>-<word>` for a domain, and the rename carries everything kept under the old one: the `.md` and its stamp, which keeps the old slug in `was`, the `team:`, `parent:` and `domain:` fields of every stamp that names it, the history and the channel with its catch-up offset, the seats, the rule folder, the team's terms in `teamSeats`, a team change still waiting, the asks and the notices you hid. `sidecar task <old-slug>` still finds it, because an exact old slug resolves through `was` before any guess, and a ticket keeps its slug through a rename.
 
-The New project flow lives in the main panel beside the tree, from the tree's `New project` row and the first screen of a sidecar with no project, and the same flow opens from a project's row as tabs. Folders come from the system's folder picker or a drop, and `POST /api/projects/scan` with `{ paths, project? }` says of each whether it exists, whether it is a git repo, whether it has a `CLAUDE.md` and a README, which project holds it exactly and which project's folder it sits inside. Leaving Folders starts `POST /api/projects/proposals` with `{ folders }`, a job that has Haiku read each folder and Opus xhigh propose the domains, one line at a time, while the rule is drafted from the folders' `CLAUDE.md` files. `GET /api/projects/proposals/:id` reads it, the `proposal.changed` event says when it moved, `POST .../retry` runs only what is left, and `PUT` with new `folders` reads only the new ones. The job lives in the server's memory, so a restart loses it and the flow reads again. The pickers and the drop are the shell's, so on an app older than the plugin each button says Update the app, the tip names `pnpm app:install` only when the server runs from a checkout, which `GET /api/projects/install` answers, and everything else in the flow keeps working.
+The New project flow lives in the main panel beside the tree, from the tree's `New project` row and the first screen of Sidecar with no project, and the same flow opens from a project's row as tabs. Folders come from the system's folder picker or a drop, and `POST /api/projects/scan` with `{ paths, project? }` says of each whether it exists, whether it is a git repo, whether it has a `CLAUDE.md` and a README, which project holds it exactly and which project's folder it sits inside. Leaving Folders starts `POST /api/projects/proposals` with `{ folders }`, a job that has Haiku read each folder and Opus xhigh propose the domains, one line at a time, while the rule is drafted from the folders' `CLAUDE.md` files. `GET /api/projects/proposals/:id` reads it, the `proposal.changed` event says when it moved, `POST .../retry` runs only what is left, and `PUT` with new `folders` reads only the new ones. The job lives in the server's memory, so a restart loses it and the flow reads again. The pickers and the drop are the shell's, so on an app older than the plugin each button says Update the app, the tip names `pnpm app:install` only when the server runs from a checkout, which `GET /api/projects/install` answers, and everything else in the flow keeps working.
 
 Nothing exists until Create. `POST /api/projects` then takes `domains?: { name, note?, rule? }[]` as well and answers with the project and its domains, and one `POST /api/spawn` per domain starts its Domain Lead, so a lead that fails can be retried alone. The draft is kept in the app while the flow is closed, and Discard forgets it. A project with one domain shows no domain level.
 
 Opus xhigh writes the proposal in one pass: each folder's digest from Haiku, the folders' `CLAUDE.md` and README files, and for an existing project what Haiku read in its workstreams and channels, in, and a document for the project, each domain and each team, what it owns, what it leaves to others and its rules, and an emoji per domain, out. A document's rules hold only what no file on an agent's path says, what spans folders, what the level decided and how its teams hand work over, because a folder's `CLAUDE.md` loads by itself, so a document names that file by path, copies nothing from it and carries no person's or client's private details, and a project whose own file says everything gets a short one. What the sources do not say is left out, a part with nothing to say goes with its heading, and a document never talks about its own reading. It names no one who sits at the level, because a written name goes stale at the next hire, and no ticket, part, version or task in flight, which belong on the board. Every document lands as a draft, which loads into no agent until it is used, one at a time or all with `PUT /api/projects/:key/rule` and `{ "useAll": true }`. `POST /api/projects/:key/onboard` starts that pass for a project that exists and, with `{ id, emojis?, homes? }`, applies it: folders, face, domains and teams are kept, domains are offered only where it has none, a team with no domain gets a home, and a rule someone saved is never replaced. `sidecar project onboard <key>` does the same in one command and prints what it opened, moved and wrote, and an agent runs it only with `--told "<the user's words>"`, which each domain's and team's history keeps.
 
-The rule editor opens from a project's, a domain's or a team's row and shows what that seat loads, from `GET /api/projects/:key/layers` with `?domain=` or `?team=`: your rules, the project rule, the domain rule, the team rule, the seat file and, for a team, each folder's `CLAUDE.md`, the last read-only with the rows the sidecar does not keep. Only the three rules the sidecar keeps can be edited, and each row says whether a draft holds it out of the agents. A drafted rule shows each line with the file and line it came from until you edit it. The editor asks a seat one question against exactly the layers on screen, through `POST /api/projects/:key/ask` with `{ question, domain?, team? }`, and the answer names the layers it used.
+The rule editor opens from a project's, a domain's or a team's row and shows what that seat loads, from `GET /api/projects/:key/layers` with `?domain=` or `?team=`: your rules, the project rule, the domain rule, the team rule, the seat file and, for a team, each folder's `CLAUDE.md`, the last read-only with the rows Sidecar does not keep. Only the three rules Sidecar keeps can be edited, and each row says whether a draft holds it out of the agents. A drafted rule shows each line with the file and line it came from until you edit it. The editor asks a seat one question against exactly the layers on screen, through `POST /api/projects/:key/ask` with `{ question, domain?, team? }`, and the answer names the layers it used.
 
 ## The desktop app
 
-The sidecar runs only as a small Electron shell around the Nuxt app, packaged to `~/Applications/Sidecar.app`.
+Sidecar runs only as a small Electron shell around the Nuxt app, packaged to `~/Applications/Sidecar.app`.
 A Web artifact is a real top-level page on Chromium, so Gmail, Reddit and anything that refuses framing work,
 and the comment layer, the pins and Ask Claude draw over it. Since Electron has no find bar of its
 own, ⌘F there turns the title island into one for any artifact, searching the page and its frames, with ↵ or
@@ -1659,7 +1659,7 @@ The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app
 
 ## Events
 
-Claude talks to the sidecar through events, the way a Kafka producer talks to its consumers. Each
+Claude talks to Sidecar through events, the way a Kafka producer talks to its consumers. Each
 event is one row in the `events` table of `~/.claude/sidecar/sidecar.db`, under a topic, with the
 conversation's key, the time and a payload. Only the server opens that database, so every event goes
 through it, and it pushes each row to every open window as it writes it, with the row's id as the offset a
@@ -1672,9 +1672,9 @@ first time it opens the database. The first boot that finds the old `events.json
 stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it into `~/.claude/sidecar/imported/`.
 `config.json` stays a file, because you edit it by hand and the CLI and the app read it without the server.
 
-| Topic                  | Payload                                       | Published by                                                                                                                                                        | What the sidecar does                                                                 |
+| Topic                  | Payload                                       | Published by                                                                                                                                                        | What Sidecar does                                                                 |
 | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `artifact.created`     | `slug`, `title`, `path`                       | the sidecar, when a conversation's list first records a page it was not showing                                                                                     | Lists the page, and a notification opens it                                           |
+| `artifact.created`     | `slug`, `title`, `path`                       | Sidecar, when a conversation's list first records a page it was not showing                                                                                     | Lists the page, and a notification opens it                                           |
 | `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
 | `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
 | `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
@@ -1690,7 +1690,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `agent.changed`        | `key`, `id`, `state`                          | the server, when the mod tells it a specialist's turn started or ended                                                                                              | The specialist's chip and its lead's mark                                             |
 | `question.changed`     | `key`, `ref`, `questions`                     | the server, when the mod opens an AskUserQuestion or a permission prompt and again, without `questions`, when it settles                                            | The door and the chat draw the question and its options                               |
 | `login.changed`        | `keys`, `since`                               | the server, when the mod tells it a turn failed for want of a login and again when that ask is answered or the login lands, `keys` being every conversation stopped | The door's login card                                                         |
-| `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a sidecar message                                                                                             | The chat shows the message as landed                                                  |
+| `message.landed`       | `key`, `text`                                 | the server, when the mod tells it that a session took a Sidecar message                                                                                             | The chat shows the message as landed                                                  |
 | `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
 | `conversation.rewound` | `key`                                         | `Rewind.rewind`, after it cut the transcript                                                                                                                        | An open conversation reloads from zero                                                |
 | `claude.changed`       | `installed`, `latest`, `checkedAt`, `isUpdating`, `output`, `isNew` | the server, when the installed or newest version changes, and for each line `claude update` prints                                                    | The More menu, the config screen and the Chief of Staff's count                                         |
@@ -1699,7 +1699,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `channel.changed`      | `slug`, `raised`                              | the channel, for every post, reach and system line                                                                                                                  | The channel reads itself again, and the tree counts its raised posts                  |
 | `channel.raised`       | `slug`, `title`, `post`, `from`, `text`       | a post with `@boss`                                                                                                                                                 | Notifies you the way an escalation does                                               |
 | `notices.changed`      |                                               | the asks store, whenever a row opens, closes or changes, and `POST /api/notices/hidden`                                                                             | The Chief of Staff's count and the door read their asks again, in every window                         |
-| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when the sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
+| `session.spawned`      | `key`, `by`                                   | `Spawns.record`, when Sidecar or `sidecar relay --new` starts a conversation                                                                                            | The channel's join line names the spawner                                             |
 
 A producer in the server calls `publish({ topic, data })` from `server/db/events.ts`. A component consumes with
 `useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
@@ -1717,7 +1717,7 @@ bus in `server/plugins/turns.ts` parses each growth into the chat's turns once a
 same turns instead of each parsing the transcript, and a `turn_duration` entry arrives as an `end` turn that
 settles the reply. Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
 `turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
-`Edges`, so a row the sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
+`Edges`, so a row Sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
 `compacting` flag from its real start to its real end. A /clear moves the key with no `session.start`, so the server
 carries the mod's word to the new key. A transcript row then only says a question is open: an open AskUserQuestion is
 in the transcript as a call with no result, which reads like any tool still running, so the mod tells the server it
@@ -1760,7 +1760,7 @@ chat learn the question from `question.changed` into one `$questions` store and 
 them to the waiting call, so the terminal's dialog closes and the model reads the same result a pick in the
 terminal gives. The terminal stays a place to answer, with an Attach beside the options, and whichever answers
 first wins. A message typed in the field still waits in the queue behind the open question, and an answer
-the session never takes, one with no sidecar mod or already answered, says so and points at the terminal.
+the session never takes, one without Sidecar's mod or already answered, says so and points at the terminal.
 The block goes back to working once the answer lands. The header's Chief of Staff name opens a menu with every
 Chief of Staff, each with its mark from the turn bus, as the tree draws it, and its key. Each project has its own
 Chief of Staff, a conversation seated EA on that project, and `POST /api/assistant` takes the open project's key, or
@@ -1793,9 +1793,9 @@ memory only like `/btw`.
 
 ## The mod
 
-Typing in a session's prompt points the sidecar there, at most once every two seconds, and never
+Typing in a session's prompt points Sidecar there, at most once every two seconds, and never
 holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
-is how the sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
+is how Sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
 answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
 only for an Individual Contributor's conversation, in its workstream's history. A subagent's or a teammate's turn
 start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `working`, then `idle`, or `offline` when the
@@ -1809,7 +1809,7 @@ and lists at `GET /api/questions`, runs the dialog, and at the same time long-po
 the door posts within those seconds, or in the two after one ends, comes back to the hook, which returns it as
 the tool's result and so closes the dialog. However the call settles, a pick in either place or Esc
 interrupting the turn, the hook closes the question with `DELETE /api/questions/<tool id>`, which also ends its
-poll. With the sidecar down it tries again every five seconds, and the dialog answers as it always did. A sidecar
+poll. With Sidecar down it tries again every five seconds, and the dialog answers as it always did. A Sidecar
 that restarted under an open question has forgotten it and answers the poll with a 404, which makes the hook announce
 the question again, so it is back in the list within five seconds of the server being up and takes a pick at once. The
 server answers a body it cannot read with a 400, and the hook's rest between retries is a `sleep` process, because a
@@ -1830,8 +1830,8 @@ Neither ask needs a terminal. In a `claude --bg` conversation with nothing attac
 own background screen and the registry says `waiting`, the same two hooks run, and a pick from the chat or the door
 settles the call and the turn goes on, however long the ask has waited.
 
-A message the sidecar delivers is unwrapped by the `session.receive` hook, which then tells the sidecar with
-`POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up, and with the sidecar down
+A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
+`POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up, and with Sidecar down
 the chat falls back to the transcript. Claude Code drops a message that repeats the last one its sender sent that
 session, and its notice of the drop is throttled, so most drops leave one trace only: Claude Code writes a
 `queue-operation` enqueue record to the transcript for every message it keeps, and none for one it drops. The delivery
@@ -1872,7 +1872,7 @@ moves the base names who stands on it. None of this forces anything, and a refus
 commit made by a conversation shows that conversation in the log, matched from the commands in its transcript, and one
 press opens that turn in History.
 
-The server keeps the review the sidecar's Review face shows, and the mod only forwards to it through
+The server keeps the review Sidecar's Review face shows, and the mod only forwards to it through
 `sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
 shell command, the server stores what the file held, and each turn it records which files moved, in
 `~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by hash. Every
@@ -1894,7 +1894,7 @@ with a login submits it again as your words. A later message that gets an answer
 Only the text runs again, not an attached image. A login from your terminal, the dock or another conversation all
 count, because the mod asks the session and not the file.
 
-The sidecar URL is the `url` option in `/config`, `http://sidecar.localhost:4747` by default: its own name
+Sidecar's URL is the `url` option in `/config`, `http://sidecar.localhost:4747` by default: its own name
 and port, so it never shares an origin or a port with another app on `localhost:3000`. The name needs no
 setup, because Chrome, curl and Node resolve any `*.localhost` to this machine and the dev server accepts
 those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point goes to `localhost` on the
@@ -1904,17 +1904,17 @@ same port, and the CLI gets the option as `SIDECAR_URL`.
 POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
 ```
 
-The sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
-and a page that connects later gets it first, so `sidecar open` lands in an app it has just launched. The sidecar
+Sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
+and a page that connects later gets it first, so `sidecar open` lands in an app it has just launched. Sidecar
 no longer reads Terminal: a new osascript every second left WindowServer about one Mach port each, and after
 about 100 awake hours WindowServer ran out of ports and macOS logged the user out.
 
-A move by typing or by Terminal's tab no longer switches the sidecar: the page follows only what Claude points it at,
+A move by typing or by Terminal's tab no longer switches Sidecar: the page follows only what Claude points it at,
 `source: "claude"`, so an explicit `sidecar open` always lands, and so does Listening, which has no
 conversation of its own to stay on. The switching mode, with Follow terminal at the top of the tree and its Your
 terminal moved card, is gone, and `sc:follow-mode` in the browser is no longer read.
 
-What the sidecar sends a session, notes and Review's buttons alike, opens on a `[[sidecar]]` line
+What Sidecar sends a session, notes and Review's buttons alike, opens on a `[[sidecar]]` line
 (`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.
 The line carries `slug=<slug>` when the message is about a workstream and `from=<key>` when another conversation sent it.
 The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes its own conversation, read from
@@ -1947,8 +1947,8 @@ so a reload of the mod keeps them:
 
 ## A throwaway server
 
-The live `~/.claude` has one server. A server that starts on it while another one listens on the sidecar's port exits
-before any plugin starts a sweep, printing `[server] the sidecar already runs on ~/.claude at
+The live `~/.claude` has one server. A server that starts on it while another one listens on Sidecar's port exits
+before any plugin starts a sweep, printing `[server] Sidecar already runs on ~/.claude at
 http://sidecar.localhost:4747, so this server exits before it sweeps beside it`, with a pointer to this section. That
 check is `server/plugins/server.ts`, which `nuxt.config.ts` lists before the scanned plugins.
 
@@ -2045,7 +2045,7 @@ node tools/shoot/writes.ts --sweep <folder with serve.sh and seed-write.sh> --ou
 
 ## Who reaches the API
 
-Every `/api/` route answers the sidecar's own hosts and nothing else, which `server/middleware/cors.ts` decides through
+Every `/api/` route answers Sidecar's own hosts and nothing else, which `server/middleware/cors.ts` decides through
 `shared/utils/own-host.ts`. An allowed `Origin` is `sidecar.localhost`, `localhost` or a `stream-*` host under either, over
 http on the port the request came in on, and `Access-Control-Allow-Origin` echoes it. Any other `Origin` gets 403 on a read
 and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
@@ -2103,12 +2103,12 @@ replace the helper, which is an act the classifier can read.
 
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
-because any page on a `*.localhost` name is same-site with the sidecar. `server/middleware/host.ts` refuses a `Host` outside
+because any page on a `*.localhost` name is same-site with Sidecar. `server/middleware/host.ts` refuses a `Host` outside
 those names, `127.0.0.1` and `[::1]` on every route, because a page on a name rebound to this machine asks same-origin and
 sends no `Origin`. The terminal's websocket passes neither middleware, so it checks its own `Origin` and refuses a call
 with none.
 
-Every page the sidecar frames runs with no origin of its own, so the API refuses whatever its script calls. The chat, a
+Every page Sidecar frames runs with no origin of its own, so the API refuses whatever its script calls. The chat, a
 post, the reader, the four ticket views and Files frame it with `sandbox="allow-scripts allow-forms"` and no
 `allow-same-origin`, and every page, SVG or XML document `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
 `frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so one opened straight in a window has no origin either. A PDF
@@ -2124,18 +2124,18 @@ the frame it holds and parses it with `lib/web/page/said.ts`, and it carries the
 selections, the page's height, marks, anchors and pending edits, keys, find in page, notebook cells, a fragment link
 scrolled into the reader's pane, and Files' zoom and paired scroll. The page's own script can post as its agent, so every
 message only moves the reader's own UI, and the two that reach past it, a link and a notebook run, act only on a real
-press. A web link opens through the app, and in the preview a local file or the sidecar's own host stays behind Open. A
+press. A web link opens through the app, and in the preview a local file or Sidecar's own host stays behind Open. A
 page still can't reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a
 popup or download.
 
 Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
-would still run in the sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
-keeps it on the sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page's own
+would still run in Sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
+keeps it on Sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page's own
 header sandboxes it.
 
 ## Develop
 
-The app is `pnpm dev`, `pnpm typecheck` and `pnpm build`. Its look is `@cela/design`, Ink, imported by name, with the few pieces the sidecar adds on top listed in the
+The app is `pnpm dev`, `pnpm typecheck` and `pnpm build`. Its look is `@cela/design`, Ink, imported by name, with the few pieces Sidecar adds on top listed in the
 Design section of `CLAUDE.md`. The mod is one hooks module,
 `hooks/register.tsx`, with the review logic in `hooks/review/` and one file per other domain beside it
 (`pick.ts`, `delivery.ts`, `asks.ts`, `effort.ts`, `report-usage.ts`).
@@ -2148,9 +2148,9 @@ template and `gc.auto` at 256, so git packs it by itself once a few hundred loos
 before 0.122.3 still holds its loose objects and git's sample hooks, and
 `node tools/migrations/pack-version-stores.ts` packs every one of them once. It runs fsck on a store before it
 touches it and again after, compares the commit count, HEAD, object count and how many of the hashes in its
-`index.json` the store still holds, leaves a store that fails alone and exits 1. `--dry` shows the plan and `--home` points it at another sidecar folder.
+`index.json` the store still holds, leaves a store that fails alone and exits 1. `--dry` shows the plan and `--home` points it at another Sidecar folder.
 
-Removing a conversation in the sidecar also runs `mode forget` when the Mode
+Removing a conversation in Sidecar also runs `mode forget` when the Mode
 plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
 
 ## Licence

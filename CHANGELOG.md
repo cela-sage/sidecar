@@ -25,6 +25,12 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Archive in a team's menu and Mark read in a post's More menu,** which no row offered in a state where they could act.
 - **The emoji button on a domain's row.** A domain's icon changes from its menu.
 
+## 0.269.3
+
+### Changed
+
+- **The product is called Sidecar, with no article, everywhere.** Every toast, refusal, CLI line, prompt and note that said "the sidecar" now says Sidecar, as in "Sidecar could not reach its server" and "Sidecar's review", and so do the README, the house rule, the agents' role files, this changelog and the comments in the code. The Naming section of `CLAUDE.md` now asks for it. The house rule opens on "Sidecar is installed", and a transcript that holds the older opening still counts as holding the rule. The CLI shim in `~/.local/bin` is marked `# written by Sidecar`, and one an older build wrote is still rewritten.
+
 ## 0.269.2
 
 ### Fixed
@@ -70,7 +76,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **`sidecar check` runs the page under the policy `/artifact/<slug>` sends itself**, `sandbox allow-scripts allow-forms`, so it no longer adds one of its own through CDP, and its headless Chrome keeps local network checks on, because a page loaded straight from the sidecar reaches it for its own loads. The page still runs with a null origin, and its calls to `/api/cli` and `/api/dock` and its terminal socket are still refused.
+- **`sidecar check` runs the page under the policy `/artifact/<slug>` sends itself**, `sandbox allow-scripts allow-forms`, so it no longer adds one of its own through CDP, and its headless Chrome keeps local network checks on, because a page loaded straight from Sidecar reaches it for its own loads. The page still runs with a null origin, and its calls to `/api/cli` and `/api/dock` and its terminal socket are still refused.
 
 ## 0.268.0
 
@@ -84,20 +90,20 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **No artifact, link or project picture hands a page a file the sidecar keeps for itself.** `POST /api/files/open` refuses such a file with a 403 instead of entering it as an artifact, a conversation's links no longer enter one, an entry made before is no longer listed or served at `/artifact/<slug>`, and `GET /api/projects/face` and a project's picture refuse one too, so a rule, a database, a log or a stored version in `~/.claude/sidecar` reaches no reader page.
+- **No artifact, link or project picture hands a page a file Sidecar keeps for itself.** `POST /api/files/open` refuses such a file with a 403 instead of entering it as an artifact, a conversation's links no longer enter one, an entry made before is no longer listed or served at `/artifact/<slug>`, and `GET /api/projects/face` and a project's picture refuse one too, so a rule, a database, a log or a stored version in `~/.claude/sidecar` reaches no reader page.
 
 ## 0.267.1
 
 ### Fixed
 
-- **No route hands a page a file the sidecar keeps for itself**, such as the CLI's secret, its database or its logs, even for a conversation whose folder is the home folder. `Sidecar.isPrivate` counts everything in `~/.claude/sidecar` but the artifacts and uploads folders, read through symlinks and letter case, and `FileReach`, which `files/content`, `files/raw`, `files/stat`, a save and a review original all ask, refuses it, and so does git's path guard for a diff, a blame, a stage or a rollback.
+- **No route hands a page a file Sidecar keeps for itself**, such as the CLI's secret, its database or its logs, even for a conversation whose folder is the home folder. `Sidecar.isPrivate` counts everything in `~/.claude/sidecar` but the artifacts and uploads folders, read through symlinks and letter case, and `FileReach`, which `files/content`, `files/raw`, `files/stat`, a save and a review original all ask, refuses it, and so does git's path guard for a diff, a blame, a stage or a rollback.
 
 ## 0.267.0
 
 ### Fixed
 
-- **A page on the sidecar's origin can no longer act as the user through the CLI's API.** Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes and every later one reads, and `server/middleware/cli.ts` refuses a call without it, so a page's call with no session no longer reads as the user. A hook or script that calls `/api/cli` sends it as `x-sidecar-cli`.
-- **`sidecar check` opens the page under the chat frame's `allow-scripts` sandbox**, adding the policy itself, so the page runs on an opaque origin whose calls to any `/api` route the server refuses, and its headless Chrome runs with local network checks off so the page's own loads still reach the sidecar.
+- **A page on Sidecar's origin can no longer act as the user through the CLI's API.** Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes and every later one reads, and `server/middleware/cli.ts` refuses a call without it, so a page's call with no session no longer reads as the user. A hook or script that calls `/api/cli` sends it as `x-sidecar-cli`.
+- **`sidecar check` opens the page under the chat frame's `allow-scripts` sandbox**, adding the policy itself, so the page runs on an opaque origin whose calls to any `/api` route the server refuses, and its headless Chrome runs with local network checks off so the page's own loads still reach Sidecar.
 - The app opens, renames and gives an emoji to a domain through `/api/domains`, so it never calls `/api/cli`, and opening one from the app no longer fails for want of a scope.
 
 ## 0.266.10
@@ -134,7 +140,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **The save check reads one fixture**, `tools/fixtures/text.md`, for text no document holds yet: a bare `::columns`, `::columns` named in the middle of a line, and `CLAUDE.md` ending a heading. Pass 2 also types a word after each document's first heading, one key at a time, and fails when the editor changes what was typed, so a link that autolink adds is caught. The Tests section of the sidecar's `CLAUDE.md` now allows a fixture in `tools/fixtures` only, for the save check alone.
+- **The save check reads one fixture**, `tools/fixtures/text.md`, for text no document holds yet: a bare `::columns`, `::columns` named in the middle of a line, and `CLAUDE.md` ending a heading. Pass 2 also types a word after each document's first heading, one key at a time, and fails when the editor changes what was typed, so a link that autolink adds is caught. The Tests section of Sidecar's `CLAUDE.md` now allows a fixture in `tools/fixtures` only, for the save check alone.
 
 ## 0.266.4
 
@@ -173,7 +179,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- `tools/fixtures` is gone, since the sidecar keeps no fixtures, and the examples hold no real ticket or person.
+- `tools/fixtures` is gone, since Sidecar keeps no fixtures, and the examples hold no real ticket or person.
 
 ## 0.265.1
 
@@ -308,7 +314,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **A Chief of Staff sees its own project only.** Its brief holds its project's card and the unassigned tickets, its rule layer is its project's card, and its route ask offers only its project's domains, teams and agents as places. `sidecar brief` from a terminal, or from any other agent, still prints every project.
 - **A Chief of Staff acts in its own project.** `team`, `domain dismiss`, `agent dismiss` and `agent tier` take its project from its seat, and naming another with `--project` is refused with the reason, as a Domain Lead's already is.
 - **The prompts call the EA seat Chief of Staff.** Its role file opens on Chief of Staff, says once that its seat is written EA and that it is its project's Chief of Staff, and no longer says there is one of it. The house rule and the Domain Lead's role file say Chief of Staff where they said the Assistant. The seat's code `EA`, the file `executive-assistant.md` and `--agent executive-assistant` stay.
-- **The sidecar calls the EA seat Chief of Staff too.** Refusals, CLI help, the name a channel read shows for it, the member list, the quick prompt, the run widget, Quit's warning, the README and ARCHITECTURE say Chief of Staff where they said the Assistant.
+- **Sidecar calls the EA seat Chief of Staff too.** Refusals, CLI help, the name a channel read shows for it, the member list, the quick prompt, the run widget, Quit's warning, the README and ARCHITECTURE say Chief of Staff where they said the Assistant.
 
 ## 0.254.1
 
@@ -379,7 +385,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **A reply draws every registry component as Ink.** `prose.vue` maps each block and inline entry to its drawing, typed `satisfies Record<InkWritten, Component>`, so an entry with no drawing fails typecheck: callout, toggle and columns, the tag with its six kinds, badge, state as Ink's StatePill, key, a command that copies, a tone, and the ticket, agent, brief, file list, terminal, timeline and tool cards on BoardCard, AgentCard, BriefCard, FileList, TerminalBlock, Timeline and ToolCall. A `diff` fence with `file=` draws as DiffBlock. A block whose inside is text, such as a terminal's output or a file list, hands its lines over as written instead of parsing them as Markdown.
-- **The references the sidecar finds draw as the one tag.** A ticket id, an agent's key, a `#channel` and a file path become a `tag` node with that kind, drawn by the same component an agent's own `:tag{...}` uses. A command, a line of a side question, a picture and a framed page keep their own drawings.
+- **The references Sidecar finds draw as the one tag.** A ticket id, an agent's key, a `#channel` and a file path become a `tag` node with that kind, drawn by the same component an agent's own `:tag{...}` uses. A command, a line of a side question, a picture and a framed page keep their own drawings.
 - **A conversation's own reply is checked against its author's seat**, so an entry whose writers leave out that role draws as written, and an entry can carry `fits`, a check on the parsed node that does the same.
 
 ### Fixed
@@ -415,7 +421,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **Only your own terminal writes your profile without a yes.** A conversation the sidecar never seated proposed a profile line and had it land at once, as if it were you, so now only a call with no session, which is your own terminal, adds a line straight away, and every conversation, seated or not, proposes it for your ✅. `sidecar profile drop <n> --reason "<why>"` takes a line out, from your own terminal only, and the profile's history, the `profile:user` stream, keeps every line added and every line dropped with its reason.
+- **Only your own terminal writes your profile without a yes.** A conversation Sidecar never seated proposed a profile line and had it land at once, as if it were you, so now only a call with no session, which is your own terminal, adds a line straight away, and every conversation, seated or not, proposes it for your ✅. `sidecar profile drop <n> --reason "<why>"` takes a line out, from your own terminal only, and the profile's history, the `profile:user` stream, keeps every line added and every line dropped with its reason.
 
 ## 0.247.2
 
@@ -433,13 +439,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Every agent the sidecar starts gets a personality of its own.** When a seated agent is launched, one sonnet call drafts its voice while `claude --bg` starts, so the spawn never waits on it. The draft mixes five traits drawn at random, a temperament, a tone, a humour, a taste and where its imagery comes from, with the vibe lines of the project's other agents, so it reads unlike them, and it returns a personality of at most 2,000 characters, voice only, and a one-line vibe. Its prompt says the job wins whenever voice and job disagree, and that a personality never sets a catchphrase, a format or a length. Drafts in flight at the same time draw different traits. The draft is held under the key `claude --bg` prints and lands on the person through `People.soul`, and the agent layer waits on it through `Personality.awaitOf` for at most 20 seconds on a spawn's first session and never on a resume. A draft that fails or comes late never blocks the spawn: the agent starts without one, and an agent with no personality and none in flight, such as one from before this version, gets one drafted in the background, one at a time, for its next session.
+- **Every agent Sidecar starts gets a personality of its own.** When a seated agent is launched, one sonnet call drafts its voice while `claude --bg` starts, so the spawn never waits on it. The draft mixes five traits drawn at random, a temperament, a tone, a humour, a taste and where its imagery comes from, with the vibe lines of the project's other agents, so it reads unlike them, and it returns a personality of at most 2,000 characters, voice only, and a one-line vibe. Its prompt says the job wins whenever voice and job disagree, and that a personality never sets a catchphrase, a format or a length. Drafts in flight at the same time draw different traits. The draft is held under the key `claude --bg` prints and lands on the person through `People.soul`, and the agent layer waits on it through `Personality.awaitOf` for at most 20 seconds on a spawn's first session and never on a resume. A draft that fails or comes late never blocks the spawn: the agent starts without one, and an agent with no personality and none in flight, such as one from before this version, gets one drafted in the background, one at a time, for its next session.
 
 ## 0.246.0
 
 ### Added
 
-- **A person keeps its career.** The sidecar writes one line to the person's career, and to its history stream, each time it takes a seat: spawn when its first face mints it, move when `sidecar seat` or a ticket's lead puts it in another place, promotion when its role changes, and respawn and clear on the key a respawn or a clear moves it to, each with the seat it holds and the date. A seat given again unchanged writes nothing, and an agent minted after it started opens its career on its next move. The memory stays through all of them.
+- **A person keeps its career.** Sidecar writes one line to the person's career, and to its history stream, each time it takes a seat: spawn when its first face mints it, move when `sidecar seat` or a ticket's lead puts it in another place, promotion when its role changes, and respawn and clear on the key a respawn or a clear moves it to, each with the seat it holds and the date. A seat given again unchanged writes nothing, and an agent minted after it started opens its career on its next move. The memory stays through all of them.
 
 ## 0.245.1
 
@@ -457,13 +463,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Every seated agent starts with its own record.** A fourth `SessionStart` hook, `sidecar claude plugin layer agent`, adds an `<agent>` block to every seat, the Assistant too, apart from the rules on its path. It opens on the six lines on how to use memory, the last saying memory holds only what is true of this one agent, then lists the person's memory numbered for `forget`, its career, and its personality under the line that the job wins when voice and job disagree. A start, a `/clear` and a `/compact` add it, and a resume adds it again only when the person was written since the newest copy the transcript holds, read from the block's `at`. A conversation the sidecar never seated gets none.
+- **Every seated agent starts with its own record.** A fourth `SessionStart` hook, `sidecar claude plugin layer agent`, adds an `<agent>` block to every seat, the Assistant too, apart from the rules on its path. It opens on the six lines on how to use memory, the last saying memory holds only what is true of this one agent, then lists the person's memory numbered for `forget`, its career, and its personality under the line that the job wins when voice and job disagree. A start, a `/clear` and a `/compact` add it, and a resume adds it again only when the person was written since the newest copy the transcript holds, read from the block's `at`. A conversation Sidecar never seated gets none.
 
 ## 0.243.0
 
 ### Added
 
-- **An agent keeps a memory of its own.** `sidecar remember "<line>" --as fact|lesson|commitment --source "<where>"` adds a dated, sourced line to the memory of the person the conversation is, `sidecar remember` alone prints it numbered, and `sidecar forget <n> --reason "<why>"` takes line n out, while the person's history stream keeps the line and the reason. Both write through `POST /api/cli/memory`, which refuses a line that would take the memory past 6,000 characters, as its numbered lines print, and says the size it would reach, so nothing is written and the agent chooses what to merge or drop. Only a conversation the sidecar seated has a memory, so the Assistant gets its person on its first line, and a respawn or a clear reads the same memory from its new key.
+- **An agent keeps a memory of its own.** `sidecar remember "<line>" --as fact|lesson|commitment --source "<where>"` adds a dated, sourced line to the memory of the person the conversation is, `sidecar remember` alone prints it numbered, and `sidecar forget <n> --reason "<why>"` takes line n out, while the person's history stream keeps the line and the reason. Both write through `POST /api/cli/memory`, which refuses a line that would take the memory past 6,000 characters, as its numbered lines print, and says the size it would reach, so nothing is written and the agent chooses what to merge or drop. Only a conversation Sidecar seated has a memory, so the Assistant gets its person on its first line, and a respawn or a clear reads the same memory from its new key.
 
 ## 0.242.0
 
@@ -481,7 +487,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **An agent is a person that outlives its conversation.** The first face the sidecar draws for a seated agent mints a person, stored as a `person` document under its own id, with every change appended to its `person:<id>` history stream. The person is found from any key the conversation moved to, through the recorded moves, the way a seat is, so a respawn or a clear keeps it. A conversation the sidecar never seated has none, and the Assistant and an agent from before this version get theirs the first time anything needs one. Removing the key a person sits at archives it, so a later agent with the same name starts as someone new, and removing an old key a respawn left behind keeps it. `POST /api/cli/person` reads the person at a key, its memory and career empty until the verbs that write them land.
+- **An agent is a person that outlives its conversation.** The first face Sidecar draws for a seated agent mints a person, stored as a `person` document under its own id, with every change appended to its `person:<id>` history stream. The person is found from any key the conversation moved to, through the recorded moves, the way a seat is, so a respawn or a clear keeps it. A conversation Sidecar never seated has none, and the Assistant and an agent from before this version get theirs the first time anything needs one. Removing the key a person sits at archives it, so a later agent with the same name starts as someone new, and removing an old key a respawn left behind keeps it. `POST /api/cli/person` reads the person at a key, its memory and career empty until the verbs that write them land.
 
 ## 0.240.0
 
@@ -596,7 +602,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A probe owns what it starts, by its record.** A conversation that `relay --new` started inside `sidecar probe` was seated in its team, so the tree drew it there, and without `--cwd` it started in the project folder, so the sweep, which went by folder, left it behind. Now the seat of anything started while a probe runs carries that probe, whatever its place or folder: `relay --new` takes it from the check's `SIDECAR_PROBE` and refuses a folder the sidecar did not make, every other start inherits it from the conversation that asked, and a later move keeps it. Under a probe `relay --new` starts in the probe's folder unless `--cwd` says another, and prints the folder it used. The tree draws nothing that carries a probe, and the sweep removes everything that carries it, plus anything running in the folder with no record, such as a bare `claude`, and only for a probe the server made.
+- **A probe owns what it starts, by its record.** A conversation that `relay --new` started inside `sidecar probe` was seated in its team, so the tree drew it there, and without `--cwd` it started in the project folder, so the sweep, which went by folder, left it behind. Now the seat of anything started while a probe runs carries that probe, whatever its place or folder: `relay --new` takes it from the check's `SIDECAR_PROBE` and refuses a folder Sidecar did not make, every other start inherits it from the conversation that asked, and a later move keeps it. Under a probe `relay --new` starts in the probe's folder unless `--cwd` says another, and prints the folder it used. The tree draws nothing that carries a probe, and the sweep removes everything that carries it, plus anything running in the folder with no record, such as a bare `claude`, and only for a probe the server made.
 
 ## 0.231.0
 
@@ -609,13 +615,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A probe folder is one Claude Code trusts.** `sidecar probe` made its folder under the system temp, which has no trusted parent, so `claude --bg` refused to start there with "Workspace not trusted" and the check ran nothing. Every probe folder now sits under `~/.claude/sidecar/probes`, outside every project, which the user trusts once by running `claude` there from a terminal, because the sidecar never answers Claude Code's trust prompt. Until then the start refuses with that one line, read from Claude Code's own config, instead of letting the check fail inside. The sweep still takes only a folder the sidecar made and recorded.
+- **A probe folder is one Claude Code trusts.** `sidecar probe` made its folder under the system temp, which has no trusted parent, so `claude --bg` refused to start there with "Workspace not trusted" and the check ran nothing. Every probe folder now sits under `~/.claude/sidecar/probes`, outside every project, which the user trusts once by running `claude` there from a terminal, because Sidecar never answers Claude Code's trust prompt. Until then the start refuses with that one line, read from Claude Code's own config, instead of letting the check fail inside. The sweep still takes only a folder Sidecar made and recorded.
 
 ## 0.230.0
 
 ### Added
 
-- **`sidecar probe -- <command>`** runs a check in a throwaway folder the sidecar makes outside every project, with `SIDECAR_PROBE` set to it, and when the check exits, whatever its code, removes every conversation whose folder is inside it and then the folder, so a real `claude --bg` started for a check never stays behind or lands in a project. The sweep takes only a folder the sidecar made and recorded, never a path given to it, so a typo cannot sweep real conversations. `rules/sidecar.md` tells an agent to run such a check under it.
+- **`sidecar probe -- <command>`** runs a check in a throwaway folder Sidecar makes outside every project, with `SIDECAR_PROBE` set to it, and when the check exits, whatever its code, removes every conversation whose folder is inside it and then the folder, so a real `claude --bg` started for a check never stays behind or lands in a project. The sweep takes only a folder Sidecar made and recorded, never a path given to it, so a typo cannot sweep real conversations. `rules/sidecar.md` tells an agent to run such a check under it.
 
 ## 0.229.1
 
@@ -649,7 +655,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **The sidecar names no conversation it starts, and the agent names itself.** `/spawn`, `relay --new`, the Assistant, a Domain Lead started from the desk or for an ask, an Accountable Lead from dispatch and a QA agent all start with no name, and `rules/sidecar.md` tells each agent to name itself on its first turn with `sidecar title`, so the name says what it works on and its seat says where it sits. `relay --new` takes no `--name`, and a conversation dropped on a ticket keeps its name. A respawn keeps the name the agent gave itself.
+- **Sidecar names no conversation it starts, and the agent names itself.** `/spawn`, `relay --new`, the Assistant, a Domain Lead started from the desk or for an ask, an Accountable Lead from dispatch and a QA agent all start with no name, and `rules/sidecar.md` tells each agent to name itself on its first turn with `sidecar title`, so the name says what it works on and its seat says where it sits. `relay --new` takes no `--name`, and a conversation dropped on a ticket keeps its name. A respawn keeps the name the agent gave itself.
 
 ## 0.225.1
 
@@ -696,7 +702,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **The sidecar keeps each conversation's seat.** Every conversation it starts gets a seat in its database, written when `claude --bg` names it: the role and the agent, the project, the domain a lead sits on or the team anyone else works in, and the ticket it was started for. `/spawn`, `relay --new`, the Assistant, a domain's and a team's lead, a QA agent and a conversation dropped on a workstream all write one, a respawn keeps the one it had, and a seat follows clears, rewinds and respawns through the moves. A launch now takes its model and effort from its seat's team instead of its title, and the sessions list carries the seat. Nothing else reads it yet. `tools/migrations/seats-from-titles.ts` seats the conversations started before this, once, from their titles.
+- **Sidecar keeps each conversation's seat.** Every conversation it starts gets a seat in its database, written when `claude --bg` names it: the role and the agent, the project, the domain a lead sits on or the team anyone else works in, and the ticket it was started for. `/spawn`, `relay --new`, the Assistant, a domain's and a team's lead, a QA agent and a conversation dropped on a workstream all write one, a respawn keeps the one it had, and a seat follows clears, rewinds and respawns through the moves. A launch now takes its model and effort from its seat's team instead of its title, and the sessions list carries the seat. Nothing else reads it yet. `tools/migrations/seats-from-titles.ts` seats the conversations started before this, once, from their titles.
 
 ## 0.222.0
 
@@ -771,7 +777,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **The live `~/.claude` has one server.** A server that starts on it while another one listens on the sidecar's port exits before any plugin starts a sweep, with one line that names the README's throwaway section. Before, a second build started on the live root ran every sweep beside the live server on the same `sidecar.db`.
+- **The live `~/.claude` has one server.** A server that starts on it while another one listens on Sidecar's port exits before any plugin starts a sweep, with one line that names the README's throwaway section. Before, a second build started on the live root ran every sweep beside the live server on the same `sidecar.db`.
 - **A throwaway server runs no sweep.** Every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, which runs it only on the live root, so a server on a copy of the config dispatches nothing, starts no QA agent, restarts no conversation, takes up no ticket chat pass a restart cut short and runs no git on a ticket's worktree in a real repo. A sweep added later gets the same check.
 
 ### Changed
@@ -827,7 +833,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **Every place a seat's terms are read resolves the seat's team.** A conversation started through `relay --new`, `/spawn` or any other launch takes its model and effort from its team's terms, and the Accountable Lead the sidecar starts on a team's first ticket in todo takes both its model and its line from them. `lineOf` gives the meter and the compaction the team's line, and an allocated line still holds over it. `allocate` refuses a line below the team's contributor line, and its ceiling rises to that line when the team's passes it. `raise` and `relay --new --raised` record, allocate and tell the team's raised terms. A respawn reads the job's own flags first, as before, so a team's terms fill only what the flags leave out, and a contributor on its team's raised terms is told at its start and on its respawn that research is its own.
+- **Every place a seat's terms are read resolves the seat's team.** A conversation started through `relay --new`, `/spawn` or any other launch takes its model and effort from its team's terms, and the Accountable Lead Sidecar starts on a team's first ticket in todo takes both its model and its line from them. `lineOf` gives the meter and the compaction the team's line, and an allocated line still holds over it. `allocate` refuses a line below the team's contributor line, and its ceiling rises to that line when the team's passes it. `raise` and `relay --new --raised` record, allocate and tell the team's raised terms. A respawn reads the job's own flags first, as before, so a team's terms fill only what the flags leave out, and a contributor on its team's raised terms is told at its start and on its respawn that research is its own.
 
 ## 0.210.0
 
@@ -845,7 +851,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **An allocated line holds for its Individual Contributor until it is changed.** The Accountable Lead's tick on any board task the contributor owned dropped its allocation, so a contributor given 500k kept it only until its first task after the allocate was ticked, and from then on the meter read its seat's 250k and the sidecar compacted it there, while `allocate` had printed 500k. The tick no longer touches the allocation, so the meter and the compaction read the allocated line across every task until `allocate` or a raise changes it, and `allocate` prints that the line holds until it is changed instead of naming a task. A QA agent's line still goes when the agent is removed.
+- **An allocated line holds for its Individual Contributor until it is changed.** The Accountable Lead's tick on any board task the contributor owned dropped its allocation, so a contributor given 500k kept it only until its first task after the allocate was ticked, and from then on the meter read its seat's 250k and Sidecar compacted it there, while `allocate` had printed 500k. The tick no longer touches the allocation, so the meter and the compaction read the allocated line across every task until `allocate` or a raise changes it, and `allocate` prints that the line holds until it is changed instead of naming a task. A QA agent's line still goes when the agent is removed.
 
 ## 0.208.2
 
@@ -892,7 +898,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A board assistant pass that a restart cut short starts again when the server boots.** The pass lived only in the server's memory, so a restart left a ticket in To refine with no turn and nothing running. On boot the sidecar now asks again the question that has no answer and the first pass of every backlog ticket to refine with none yet, a pass cut by the server's own stop keeps no failed turn, and a failed pass says the assistant stopped and offers Run it again.
+- **A board assistant pass that a restart cut short starts again when the server boots.** The pass lived only in the server's memory, so a restart left a ticket in To refine with no turn and nothing running. On boot Sidecar now asks again the question that has no answer and the first pass of every backlog ticket to refine with none yet, a pass cut by the server's own stop keeps no failed turn, and a failed pass says the assistant stopped and offers Run it again.
 
 ## 0.207.0
 
@@ -929,7 +935,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **His own words no longer reach an agent signed `Sidecar:`.** `deliver()` signs anything with no sender, so a ticket comment sent to the lead, the Desk handoff to a Domain Lead (message and launch prompt) and the answer to an escalation or a hire, which `decide` files from a terminal or through `--told`, all arrived under the sidecar's own author line and the rule read them as carrying none of the user's authority. Each now passes `isHis`, so it lands with no author line like the rest of what the user sends. `TaskLane.tell` takes `isHis` beside `from` and `fromPlugin`, and a `judge` by an agent keeps its `from`.
+- **His own words no longer reach an agent signed `Sidecar:`.** `deliver()` signs anything with no sender, so a ticket comment sent to the lead, the Desk handoff to a Domain Lead (message and launch prompt) and the answer to an escalation or a hire, which `decide` files from a terminal or through `--told`, all arrived under Sidecar's own author line and the rule read them as carrying none of the user's authority. Each now passes `isHis`, so it lands with no author line like the rest of what the user sends. `TaskLane.tell` takes `isHis` beside `from` and `fromPlugin`, and a `judge` by an agent keeps its `from`.
 
 ## 0.206.0
 
@@ -939,7 +945,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **Respawn takes only the sidecar's own page, as Offline does.** `POST /api/sessions/<key>/respawn` had no guard, so a bare request from any process on the Mac could start an agent fresh, where Offline, Resume, Restart and Stop answered 403. It now calls `OwnPage.demand` like them, and the rule and the Accountable Lead, Domain Lead and Assistant role files name `sidecar agent offline|stop|resume|restart|respawn <@name|key>`, which is how an agent asks for these on the user's Touch ID. The rule drops words the role files and the `sidecar task` usage already carry, so it stays under its 9,500 characters.
+- **Respawn takes only Sidecar's own page, as Offline does.** `POST /api/sessions/<key>/respawn` had no guard, so a bare request from any process on the Mac could start an agent fresh, where Offline, Resume, Restart and Stop answered 403. It now calls `OwnPage.demand` like them, and the rule and the Accountable Lead, Domain Lead and Assistant role files name `sidecar agent offline|stop|resume|restart|respawn <@name|key>`, which is how an agent asks for these on the user's Touch ID. The rule drops words the role files and the `sidecar task` usage already carry, so it stays under its 9,500 characters.
 
 ## 0.205.7
 
@@ -957,13 +963,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A brief from the sidecar asks for a short closing message.** The todo brief, the QA brief and the QA return note end on "End your turn in at most two plain sentences.", and the rule says the closing message to an agent's, the sidecar's or a task notification's prompt is at most two plain sentences. Twelve brief runs without the line closed on a median of about 10 sentences, and with it on a median of about 4, with no list, fence or table in any.
+- **A brief from Sidecar asks for a short closing message.** The todo brief, the QA brief and the QA return note end on "End your turn in at most two plain sentences.", and the rule says the closing message to an agent's, Sidecar's or a task notification's prompt is at most two plain sentences. Twelve brief runs without the line closed on a median of about 10 sentences, and with it on a median of about 4, with no list, fence or table in any.
 
 ## 0.205.4
 
 ### Fixed
 
-- **A Web artifact whose read fails says so again.** Since the frame draws from the list, the reader's error state never showed for a listed entry, so a failed read left the page with nothing but its title. The reader now says "could not be read from the sidecar's web entries" over the webview when the read of that slug failed and no entry arrived, and the webview stays drawn from the list.
+- **A Web artifact whose read fails says so again.** Since the frame draws from the list, the reader's error state never showed for a listed entry, so a failed read left the page with nothing but its title. The reader now says "could not be read from Sidecar's web entries" over the webview when the read of that slug failed and no entry arrived, and the webview stays drawn from the list.
 
 ## 0.205.3
 
@@ -988,7 +994,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A session knows who wrote each prompt, and answers for who asked.** Every prompt the sidecar delivers that the user did not type now opens on its author: `Name key:` for a relay, `` `key` in #slug: `` for a channel note as before, and `Sidecar:` for a brief the sidecar wrote itself, such as a ticket taken from todo, a QA brief, a comment notice, a respawn note or the confirm note. A message with no author line is the user's own, typed in the sidecar, in the terminal or sent as a note. `rules/sidecar.md` names the three forms and turns the answer on them: the user's own prompt gets the answer built to read, with the diagram, the table and the drawn records, and an agent's or the sidecar's gets at most two plain sentences with no list, fence, table, page or recap. `Roles.launch` signs the first prompt of a seat the sidecar starts, unless `isHis` says the user's own command started it, and `deliver` signs the same way unless the call carries `from`, `fromPlugin` or `isHis`. The conversation shows a `Sidecar:` brief as a channel note by Sidecar. The rule stays under its 9,500 characters, with the same sentences, and loses only two examples that other examples in it repeat.
+- **A session knows who wrote each prompt, and answers for who asked.** Every prompt Sidecar delivers that the user did not type now opens on its author: `Name key:` for a relay, `` `key` in #slug: `` for a channel note as before, and `Sidecar:` for a brief Sidecar wrote itself, such as a ticket taken from todo, a QA brief, a comment notice, a respawn note or the confirm note. A message with no author line is the user's own, typed in Sidecar, in the terminal or sent as a note. `rules/sidecar.md` names the three forms and turns the answer on them: the user's own prompt gets the answer built to read, with the diagram, the table and the drawn records, and an agent's or Sidecar's gets at most two plain sentences with no list, fence, table, page or recap. `Roles.launch` signs the first prompt of a seat Sidecar starts, unless `isHis` says the user's own command started it, and `deliver` signs the same way unless the call carries `from`, `fromPlugin` or `isHis`. The conversation shows a `Sidecar:` brief as a channel note by Sidecar. The rule stays under its 9,500 characters, with the same sentences, and loses only two examples that other examples in it repeat.
 
 ## 0.204.4
 
@@ -1023,7 +1029,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **At most two Nuxt builds of the sidecar run at once on the Mac.** `pnpm build` and a restart's build, from any checkout, worktree or throwaway copy, take a slot in one queue at `~/.claude/sidecar/build-queue`. The others wait with no give-up and print their place, a restart goes ahead of every queued build because it carries a live fix, a build asked for alone starts at once, and a holder that died frees its slot. `pnpm check` takes no slot.
+- **At most two Nuxt builds of Sidecar run at once on the Mac.** `pnpm build` and a restart's build, from any checkout, worktree or throwaway copy, take a slot in one queue at `~/.claude/sidecar/build-queue`. The others wait with no give-up and print their place, a restart goes ahead of every queued build because it carries a live fix, a build asked for alone starts at once, and a holder that died frees its slot. `pnpm check` takes no slot.
 
 ## 0.203.3
 
@@ -1125,7 +1131,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A finished ticket can be sent back until it is signed off.** A ticket QA passed sat in Done with Sign off as its only control, because `Reviews.judge` refused any ticket outside review. A finished ticket now opens on its review rail with one more step of yours, Sign off and Send back with a note, and Send back, or `sidecar task <slug> back "<note>"` from you, records your review verdict on that step and returns it to Todo with its testers, so the sidecar hands the note to its lead and QA runs again after the hand-off. An agent's `back` on a finished ticket is refused, and a signed-off ticket shows neither control.
+- **A finished ticket can be sent back until it is signed off.** A ticket QA passed sat in Done with Sign off as its only control, because `Reviews.judge` refused any ticket outside review. A finished ticket now opens on its review rail with one more step of yours, Sign off and Send back with a note, and Send back, or `sidecar task <slug> back "<note>"` from you, records your review verdict on that step and returns it to Todo with its testers, so Sidecar hands the note to its lead and QA runs again after the hand-off. An agent's `back` on a finished ticket is refused, and a signed-off ticket shows neither control.
 
 ## 0.195.12
 
@@ -1157,7 +1163,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **A restart waits for a running build instead of failing.** `pnpm server:restart` failed at once when another Nuxt build held `.nuxt`, and the old server stayed. It now waits for that build as it waits for another restart, says which pid it waits for and how long it waited, then builds and swaps, and gives up after 5 minutes naming the pid. A build that takes the lock between the wait and its own start sends it back to waiting.
 - **A gate build and a restart's build run side by side.** `pnpm build` builds in `.nuxt-check`, through the new `SIDECAR_NUXT_DIR`, so it never holds the lock a restart needs, and `pnpm check` and ESLint keep reading `.nuxt`.
-- **`pnpm server:status` tells a slow sidecar from a stranger.** When the port's holder runs this checkout's `.output/server/index.mjs` and the health probe times out, it says the server is up and slow to answer, with its pid, and keeps "not the sidecar" for any other process.
+- **`pnpm server:status` tells a slow Sidecar from a stranger.** When the port's holder runs this checkout's `.output/server/index.mjs` and the health probe times out, it says the server is up and slow to answer, with its pid, and keeps "not Sidecar" for any other process.
 
 ## 0.195.7
 
@@ -1193,7 +1199,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A message you type in the sidecar's own prompt shows Copy, Rewind and Edit again.** It was drawn as a channel note because every peer row read as one. A peer row from the sidecar's page now draws as your bubble, and a relay from another agent, a channel post and a hand-back draw as before.
+- **A message you type in Sidecar's own prompt shows Copy, Rewind and Edit again.** It was drawn as a channel note because every peer row read as one. A peer row from Sidecar's page now draws as your bubble, and a relay from another agent, a channel post and a hand-back draw as before.
 - **Tabbing into your bubble's foot shows Copy, Rewind and Edit together.** Focus on any of them reveals all three, and they hide again when the pointer and focus leave.
 
 ## 0.195.1
@@ -1231,7 +1237,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Rewind and Edit sit beside Copy under each of your messages.** On hover and on focus, Rewind takes the conversation back to before that message and Edit does the same and puts its words, pictures and picked elements in the prompt ahead of any draft. Both ask once with how many of your messages go, say the running turn stops first when one runs, and say "Files the agent changed stay as they are", because the engine keeps no file checkpoint for a message the sidecar sent. The conversation is stopped, its transcript cut at the message's parent record with the cut tail copied to `~/.claude/sidecar/rewinds/<key>/`, and the agent woken on the same key if it was online, so it no longer knows the dropped turns. It works on an offline conversation, which stays offline, and on a message sent while a turn ran. Only a background session outside worktree isolation shows the buttons, and a conversation's first message, which has nothing before it, shows neither. Edit leaves the caret at the end of the prompt. `POST /api/sessions/<key>/rewind` takes `{ id }`, and open views reload from zero on `conversation.rewound`.
+- **Rewind and Edit sit beside Copy under each of your messages.** On hover and on focus, Rewind takes the conversation back to before that message and Edit does the same and puts its words, pictures and picked elements in the prompt ahead of any draft. Both ask once with how many of your messages go, say the running turn stops first when one runs, and say "Files the agent changed stay as they are", because the engine keeps no file checkpoint for a message Sidecar sent. The conversation is stopped, its transcript cut at the message's parent record with the cut tail copied to `~/.claude/sidecar/rewinds/<key>/`, and the agent woken on the same key if it was online, so it no longer knows the dropped turns. It works on an offline conversation, which stays offline, and on a message sent while a turn ran. Only a background session outside worktree isolation shows the buttons, and a conversation's first message, which has nothing before it, shows neither. Edit leaves the caret at the end of the prompt. `POST /api/sessions/<key>/rewind` takes `{ id }`, and open views reload from zero on `conversation.rewound`.
 
 ## 0.192.6
 
@@ -1309,7 +1315,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model picker lists what Claude Code's `/model` offers your login, Mythos 5.1 and 5.2 included,** where it scanned the binary for four families and left Mythos out for everyone. The server now asks the installed `claude` for its list through a headless `initialize` request, and the names, descriptions and cut-off for old models come from Claude Code, so a `claude update` shows a new model within 5 minutes with no release, and a login that is not offered Mythos does not see it. The picker keeps its layout, the newest of each family on top and the rest under Older models, and the Default row is left out because it is the model it resolves to.
-- **A model's name is the one Claude Code gives it,** on the pill, in the switch prompt and in the context panel, so a session on Mythos 5.2 reads Mythos 5.2 and not its id. A model missing from the list is still named from its id, with no family list in the sidecar.
+- **A model's name is the one Claude Code gives it,** on the pill, in the switch prompt and in the context panel, so a session on Mythos 5.2 reads Mythos 5.2 and not its id. A model missing from the list is still named from its id, with no family list in Sidecar.
 
 ## 0.188.0
 
@@ -1346,26 +1352,26 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A test server starts no conversation, with or without the README's wrapper.** A sidecar server whose config root is not the default `~/.claude` used to start a real lead or QA agent on the Mac for a ticket in todo or at its QA step. It now logs `[launch] <title> not started: a test server starts no conversation` and the ticket stays where it is. `SIDECAR_LAUNCH=echo` logs what would start, with a made-up key, for a test that needs to see a launch.
+- **A test server starts no conversation, with or without the README's wrapper.** A Sidecar server whose config root is not the default `~/.claude` used to start a real lead or QA agent on the Mac for a ticket in todo or at its QA step. It now logs `[launch] <title> not started: a test server starts no conversation` and the ticket stays where it is. `SIDECAR_LAUNCH=echo` logs what would start, with a made-up key, for a test that needs to see a launch.
 
 ## 0.186.0
 
 ### Added
 
-- **A parent ticket follows its subtasks.** It moves to In progress once any subtask runs and to Done once every subtask is archived, and its history credits the sidecar and names them, with no review step of its own. The dispatcher never hands a parent to a lead.
+- **A parent ticket follows its subtasks.** It moves to In progress once any subtask runs and to Done once every subtask is archived, and its history credits Sidecar and names them, with no review step of its own. The dispatcher never hands a parent to a lead.
 - **A parent's board card shows how many of its subtasks are signed off,** one segment per subtask, green once archived.
 
 ## 0.185.0
 
 ### Added
 
-- **A ticket that goes to review leaves no worktree behind,** in every project. `done` run from a worktree refuses while it has uncommitted changes or commits on no remote, with the git command that clears it, and the sidecar removes the worktree once the conversation that ran `done` goes offline, never forced, so the branch stays. A ticket sent back carries `git worktree add` on that branch in its lead's brief.
+- **A ticket that goes to review leaves no worktree behind,** in every project. `done` run from a worktree refuses while it has uncommitted changes or commits on no remote, with the git command that clears it, and Sidecar removes the worktree once the conversation that ran `done` goes offline, never forced, so the branch stays. A ticket sent back carries `git worktree add` on that branch in its lead's brief.
 
 ## 0.184.6
 
 ### Fixed
 
-- **The sidecar no longer logs the Mac out after about four days.** While a page listened, the server started a new osascript every second to read Terminal's front tab, and WindowServer kept about one Mach port for each. At 305,834 ports the kernel killed WindowServer, which logged the user out and closed every app. The Terminal read is gone, and the sidecar follows only what Claude Code points it at, which a page that opens later still gets.
+- **Sidecar no longer logs the Mac out after about four days.** While a page listened, the server started a new osascript every second to read Terminal's front tab, and WindowServer kept about one Mach port for each. At 305,834 ports the kernel killed WindowServer, which logged the user out and closed every app. The Terminal read is gone, and Sidecar follows only what Claude Code points it at, which a page that opens later still gets.
 
 ## 0.184.5
 
@@ -1389,13 +1395,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A second sidecar server starts, wakes and stops conversations only under its own `CLAUDE_CONFIG_DIR`.** Every Claude Code call used to drop it, so a throwaway server's lead for a todo ticket started on the real daemon. The README's throwaway wrapper now refuses every call that would start a conversation.
+- **A second Sidecar server starts, wakes and stops conversations only under its own `CLAUDE_CONFIG_DIR`.** Every Claude Code call used to drop it, so a throwaway server's lead for a todo ticket started on the real daemon. The README's throwaway wrapper now refuses every call that would start a conversation.
 
 ## 0.184.1
 
 ### Fixed
 
-- **A second sidecar server no longer ends the first one's conversations.** A server lists only the jobs whose state sits under its own `CLAUDE_CONFIG_DIR`, so a throwaway server whose `CLAUDE_BIN` reaches the real Claude Code no longer removes a QA agent whose ticket it does not hold.
+- **A second Sidecar server no longer ends the first one's conversations.** A server lists only the jobs whose state sits under its own `CLAUDE_CONFIG_DIR`, so a throwaway server whose `CLAUDE_BIN` reaches the real Claude Code no longer removes a QA agent whose ticket it does not hold.
 - **The board assistant places work that spans teams in their domain** even while it still asks about the details, where it used to ask which team and place nothing. It holds a ticket back only when it cannot tell which teams the work touches.
 
 ## 0.184.0
@@ -1420,7 +1426,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. The sidecar writes `# <name>` as its first line, in place of any heading it had. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
+- **A team is made with its scope,** where `sidecar team new` made one with an empty rule nobody loaded. It takes `--scope <file|->`, a Markdown file that holds an `**Owns:**` line and a `**Leaves to others:**` line within a rule's 9,500 characters, and is refused with what to add without one. Sidecar writes `# <name>` as its first line, in place of any heading it had. The yes or no in the domain's channel shows the scope under the question, and your ✅ writes it as the team's rule.
 - **A domain is opened with its scope too,** the same check and heading, where `sidecar domain new` opened one with an empty rule. It takes `--scope <file|->`, and a new project is refused until each domain's rule holds both lines, naming the domain that misses one. Onboarding still writes its drafts as they come, and the proposal asks every domain's draft for both lines, where a project with one domain names what sits outside the project.
 
 ## 0.182.5
@@ -1600,7 +1606,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- The session rule no longer sends an agent to `agents.jsonl` for a name's key, since the sidecar keeps names in its database now. It points at a channel's member list.
+- The session rule no longer sends an agent to `agents.jsonl` for a name's key, since Sidecar keeps names in its database now. It points at a channel's member list.
 
 ## 0.172.3
 
@@ -1666,7 +1672,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- The sidecar compacts a ticket's chat itself: past 128K the old session writes what the next one needs, and the next one starts from that.
+- Sidecar compacts a ticket's chat itself: past 128K the old session writes what the next one needs, and the next one starts from that.
 
 ## 0.168.0
 
@@ -1731,7 +1737,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- A channel note opens on the speaker's key alone, `` `100d9c29` in #conversation: ``, since the sidecar draws that key as the agent's tag with its name and role. The reply hint still names the agent to @.
+- A channel note opens on the speaker's key alone, `` `100d9c29` in #conversation: ``, since Sidecar draws that key as the agent's tag with its name and role. The reply hint still names the agent to @.
 
 ## 0.164.0
 
@@ -1743,7 +1749,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A clickable part of a drawing says what it will ask.** A part written with `data-prompt` sends its text on a click or Enter with no script, and on hover or keyboard focus it shows a tip that reads `Ask:` and the text. An `onclick` that calls `sendPrompt` with a plain string shows the same tip, and the sidecar rule now tells agents to write `data-prompt`.
+- **A clickable part of a drawing says what it will ask.** A part written with `data-prompt` sends its text on a click or Enter with no script, and on hover or keyboard focus it shows a tip that reads `Ask:` and the text. An `onclick` that calls `sendPrompt` with a plain string shows the same tip, and Sidecar's rule now tells agents to write `data-prompt`.
 
 ## 0.162.0
 
@@ -1761,7 +1767,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **An svg or html fence runs live in the chat.** It draws in a sandboxed frame with no network and the sidecar's theme, sized to fit, and its `sendPrompt(text)` sends your next message on a click. A bare `<svg>` block between blank lines draws too, and the sidecar rule tells every agent to write the fence.
+- **An svg or html fence runs live in the chat.** It draws in a sandboxed frame with no network and Sidecar's theme, sized to fit, and its `sendPrompt(text)` sends your next message on a click. A bare `<svg>` block between blank lines draws too, and Sidecar's rule tells every agent to write the fence.
 
 ## 0.159.0
 
@@ -1803,7 +1809,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- Who sits in a scope now comes only from the seats the sidecar holds for that project, domain or team, by the rule the tree and the board read, and the heading goes when nobody sits there. It is never inferred from a commit log.
+- Who sits in a scope now comes only from the seats Sidecar holds for that project, domain or team, by the rule the tree and the board read, and the heading goes when nobody sits there. It is never inferred from a commit log.
 
 ## 0.158.3
 
@@ -1922,9 +1928,9 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **The New project flow.** A sidecar with no project opens on it, and the tree has a `New project` row beside the projects. Pick folders, name it and give it a face, and while you do Haiku reads each folder and Opus xhigh proposes the domains, which you rename, merge, add or remove before anything exists. The project rule is drafted from the folders' own `CLAUDE.md` files, and Create makes the project, its domains and their channels, starts one Domain Lead per domain, and lands on a first status in the door. A closed flow keeps its draft in the tree until Discard.
+- **The New project flow.** Sidecar with no project opens on it, and the tree has a `New project` row beside the projects. Pick folders, name it and give it a face, and while you do Haiku reads each folder and Opus xhigh proposes the domains, which you rename, merge, add or remove before anything exists. The project rule is drafted from the folders' own `CLAUDE.md` files, and Create makes the project, its domains and their channels, starts one Domain Lead per domain, and lands on a first status in the door. A closed flow keeps its draft in the tree until Discard.
 - **Editing a project later** is the same flow as tabs, from its row, and the row's menu adds a folder or opens its rules.
-- **The rule editor.** From a project's, a domain's or a team's row it shows the layers that seat loads, in order, and edits the ones the sidecar keeps, with each repo's `CLAUDE.md` read-only. Draft again over a saved rule asks first.
+- **The rule editor.** From a project's, a domain's or a team's row it shows the layers that seat loads, in order, and edits the ones Sidecar keeps, with each repo's `CLAUDE.md` read-only. Draft again over a saved rule asks first.
 - **Each drafted line shows the file it came from** until you edit it.
 - **Ask this seat.** The rule editor answers one question against exactly the layers on screen, and names the layers it used.
 
@@ -1960,9 +1966,9 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **Context follows the seat.** Each seat has a line in tokens: 250k for an Individual Contributor, 600k for an Accountable Lead, 750k for a Solution Lead, none for a Domain Lead or the Assistant. `sidecar task <slug> allocate <key> <tokens>` gives an Individual Contributor up to 600k for its task, and the prompt row reads the tokens against the line.
-- **The sidecar compacts at the turn's end.** Past its line, a conversation gets `/compact` when its turn ends, and never mid-turn or while a question or a permission waits. Claude Code's own auto-compact setting stays where it is.
+- **Sidecar compacts at the turn's end.** Past its line, a conversation gets `/compact` when its turn ends, and never mid-turn or while a question or a permission waits. Claude Code's own auto-compact setting stays where it is.
 - **The team board moves context.** A ticked task compacts its Individual Contributor and takes it offline. The next task compacts it again, and what is sent to it waits for that. A milestone clears the team when the Accountable Lead's turn ends.
-- **A spawn takes its model and effort from the seat,** on `relay --new`, `/spawn`, a Domain Lead and the Assistant, and a sidecar job runs on Haiku medium. An explicit flag still wins.
+- **A spawn takes its model and effort from the seat,** on `relay --new`, `/spawn`, a Domain Lead and the Assistant, and a Sidecar job runs on Haiku medium. An explicit flag still wins.
 - **A subagent is Haiku medium or nothing** in a seated conversation, held by a mod hook on the Agent tool that says why it refused.
 - **A changed seat file reaches a running conversation at its next start.** `claude respawn` was measured keeping the agent file it started with, so the mod asks the server at each start and the new text is appended with no turn.
 - **An approved hire is recorded in its domain's history,** and subagents and jobs are counted.
@@ -2035,7 +2041,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Claude Code updates from the sidecar.** The More menu shows the installed version and offers Update Claude Code when the registry holds a newer one, the bell lists it once, and one press runs `claude update` from the server with its output on screen and its result as a toast. A conversation still on the old binary reads Restarts on the new version in its row and top bar, and restarts through the wake path when it goes idle, or at once on Restart. The config screen lists the version and notes one the sidecar has not run before. New env: `SIDECAR_CLAUDE_REGISTRY`, `SIDECAR_CLAUDE_CHECK_MS`, `SIDECAR_CLAUDE_SWEEP_MS`.
+- **Claude Code updates from Sidecar.** The More menu shows the installed version and offers Update Claude Code when the registry holds a newer one, the bell lists it once, and one press runs `claude update` from the server with its output on screen and its result as a toast. A conversation still on the old binary reads Restarts on the new version in its row and top bar, and restarts through the wake path when it goes idle, or at once on Restart. The config screen lists the version and notes one Sidecar has not run before. New env: `SIDECAR_CLAUDE_REGISTRY`, `SIDECAR_CLAUDE_CHECK_MS`, `SIDECAR_CLAUDE_SWEEP_MS`.
 
 ## 0.146.0
 
@@ -2047,7 +2053,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The Assistant is one lasting conversation.** The door reaches the conversation titled `[<home>] EA assistant`, waking it when offline, and starts one only when none exists, so New assistant is gone from its menu. Older Assistant conversations stay in the list and the door no longer picks them. Its seat file is Sonnet xhigh and works from `sidecar brief`.
-- **The model pick follows the installed Claude Code.** The server reads the models from the registry inside the `claude` binary, newest of each family first and the rest under Older models, and reads it again when that binary changes, so a new model such as Fable 5.2 shows with no release here. Names come from the id, and a model the sidecar never saw has no about line. Nothing before version 4.5 shows, and Mythos stays out because it is for approved organizations. A Fable pick that needs consent still opens Claude Code's dialog.
+- **The model pick follows the installed Claude Code.** The server reads the models from the registry inside the `claude` binary, newest of each family first and the rest under Older models, and reads it again when that binary changes, so a new model such as Fable 5.2 shows with no release here. Names come from the id, and a model Sidecar never saw has no about line. Nothing before version 4.5 shows, and Mythos stays out because it is for approved organizations. A Fable pick that needs consent still opens Claude Code's dialog.
 - **The Worked line's tip says `priced as Fable 5.2`** for a turn on a model the price list does not know yet, and Fable 5.2 has its own row, $8 in, $40 out and $0.20 cache read per million tokens.
 - **The server keeps the Review ledger, and the mod forwards to it through `sidecar claude plugin review`.** A fix to review now reaches every conversation on the next server restart, with no mod reload. Conversations that started before this release keep their own ledger until they restart.- **Web artifacts, stored comments and opened files move into SQLite.** `~/.claude/sidecar/web/`, `comments/` and `tracked.json` are imported on the first boot and moved into `~/.claude/sidecar/imported/`. `config.json` stays a file you edit.
 - **`sidecar check` asks the server which page a slug names,** so the CLI reads no store of the server's.
@@ -2068,7 +2074,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **The sidecar keeps its state in SQLite.** The event log, the channels, the task histories and every registry live in `~/.claude/sidecar/sidecar.db`, which only the server opens. The first boot imports the old files and moves them into `~/.claude/sidecar/imported/`. Documents, versions, review blobs and uploads stay files.
+- **Sidecar keeps its state in SQLite.** The event log, the channels, the task histories and every registry live in `~/.claude/sidecar/sidecar.db`, which only the server opens. The first boot imports the old files and moves them into `~/.claude/sidecar/imported/`. Documents, versions, review blobs and uploads stay files.
 - **Every CLI verb asks the server over HTTP.** `relay`, `run`, `stamp`, `comments` and `open --artifact` no longer write files themselves, and a server that does not answer gets one kick of its LaunchAgent before the CLI gives up.
 - **The CLI and the server run on the app's own binary as Node,** so neither needs a Node on PATH and `~/.claude/sidecar/node` is gone.
 
@@ -2082,7 +2088,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **The comment ring sits on the block you point at.** Its border runs outside the block on every side, where it sat 2px up and to the left.
-- **On desktop, a live site at its own zoom rings the block under the pointer.** The desktop app keeps a zoom per site, so a live page could sit at another zoom than the sidecar, and the ring, the composer and the selection chip drifted further from the block the further it sat from the page's top left. They are placed in the sidecar's pixels now.
+- **On desktop, a live site at its own zoom rings the block under the pointer.** The desktop app keeps a zoom per site, so a live page could sit at another zoom than Sidecar, and the ring, the composer and the selection chip drifted further from the block the further it sat from the page's top left. They are placed in Sidecar's pixels now.
 - **On desktop, a click on a live site in comment mode opens the composer.** The click moved focus into the site, which blurred the window, and that disarmed comment mode and closed the composer before you could write.
 
 ## 0.144.0
@@ -2112,7 +2118,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **A stranger can install the sidecar with one pasted command, `tools/install.sh`, and the same command updates it and keeps their data.** It reads the release of this private repo through `gh`, fetches `gh` when they have none, logs out at the end when it logged in itself, and leaves a login it found alone. The package is a web tarball for Apple silicon with its own Node and no desktop app, which `pnpm package` builds, and `sidecar install` says what it adds and rolls back when the new version does not come up.
+- **A stranger can install Sidecar with one pasted command, `tools/install.sh`, and the same command updates it and keeps their data.** It reads the release of this private repo through `gh`, fetches `gh` when they have none, logs out at the end when it logged in itself, and leaves a login it found alone. The package is a web tarball for Apple silicon with its own Node and no desktop app, which `pnpm package` builds, and `sidecar install` says what it adds and rolls back when the new version does not come up.
 - **The plugin carries generic role files in `agents/`, and a file of your own in `~/.claude/agents` still wins.** They pin no model, so a lead runs on your default.
 - **`sidecar relay`, `sidecar stamp` and `sidecar title`**, so the org needs nothing outside the plugin.
 - **`sidecar setup` adds the folder it runs in as your first project** when you have none, and the Assistant starts there rather than in a project called meta.
@@ -2137,7 +2143,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **Working, Stop and the tree's spinner follow a model turn and nothing else.** The mod posts each main-loop `turn.start` and
-  `turn.complete` to the new `POST /api/sessions/:key/running`, so a `/clear`, a `/fork`, a note or a Run row the sidecar appends no
+  `turn.complete` to the new `POST /api/sessions/:key/running`, so a `/clear`, a `/fork`, a note or a Run row Sidecar appends no
   longer reads as a turn that never ends. A `/compact` shows Compacting, in Working's place, from its real start to its real end, with
   no reply needed and with no Stop, which could not end a compaction. `GET /api/sessions/busy` keeps its shape, with `compacting: true` added while one runs, and `doing` is now exactly
   what the mod says, which is what the auto-offline waits on. The conversation page stops inferring Working a second time from its own
@@ -2148,7 +2154,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **The sidecar ships with nobody's name in it.** What the CLI prints and what agents read name you from `user` in `~/.claude/sidecar/config.json`, and say "the user" when it is unset, and your projects come only from `projects` in that file, so none is built in. A config without `projects` now lists none, so add yours there.
+- **Sidecar ships with nobody's name in it.** What the CLI prints and what agents read name you from `user` in `~/.claude/sidecar/config.json`, and say "the user" when it is unset, and your projects come only from `projects` in that file, so none is built in. A config without `projects` now lists none, so add yours there.
 - **`sidecar uninstall` asks before it deletes your config.** The question names the projects it holds, and only a yes deletes it, so Enter, Ctrl+D or no terminal keeps it.
 
 ### Added
@@ -2165,7 +2171,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   Open on each row and stops nothing, a terminal hold reads Goes offline when its terminal closes with Keep online beside it, and
   `DELETE /api/tasks/:slug/offline` takes a hold back. Only ✅ confirms: your ✅ on a finished report is the same
   confirmation as the press, and a finished report raised to him is a stack card tagged Finished with Take offline beside Open and
-  Reply, which says Going offline and goes once the agent is stopped. The sidecar rule's line on finishing is one line now, to fit
+  Reply, which says Going offline and goes once the agent is stopped. Sidecar rule's line on finishing is one line now, to fit
   the hook's size limit.
 
 ## 0.138.0
@@ -2196,7 +2202,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **What you send from the sidecar during a turn reads as yours, on every field.** A real reminder carries an id, which the mod did not expect, so your words reached the agent framed as another session's, and they stayed on its list and took the frame off a stranger's same words later. A channel post, a thread reply, a card's Reply, a reaction and your own words on an escalation were framed the same way, and they read as yours now while an agent's post, a relay and a claimed origin keep the frame. A running conversation needs a restart for this, since it holds the mod it started with.
+- **What you send from Sidecar during a turn reads as yours, on every field.** A real reminder carries an id, which the mod did not expect, so your words reached the agent framed as another session's, and they stayed on its list and took the frame off a stranger's same words later. A channel post, a thread reply, a card's Reply, a reaction and your own words on an escalation were framed the same way, and they read as yours now while an agent's post, a relay and a claimed origin keep the frame. A running conversation needs a restart for this, since it holds the mod it started with.
 - **What you type while your last message is on its way stays in the prompt.** It was wiped when the send came back.
 - **`/resume` lists the conversations it was missing.** A row holding a whole request can outgrow the 64 KB it read from a transcript's end, so a short conversation read as having no turns and stayed out, 34 of 893 on this machine. What you typed in the page now counts as a prompt in its search as well.
 - **`/resume`'s search says how it ended.** Stopping it before it finds any reads `You stopped it before it found any.`, one that dies reads `It stopped early, with 9 so far.` instead of counting those as what holds the word, and a search that finds none says so once, with no count under it.
@@ -2211,7 +2217,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **`sidecar restart` no longer refuses a sidecar that is too busy to answer, and no longer leaves launchd unable to bring it back.** It read the live server as another program on the port when its manifest took more than 2 seconds, which happens right after a build, and it stopped there with the build wasted. It had also written the hold file first and never took it away, so launchd, which keeps the server running only while that file is absent, would not have started a server that later died. The listener now counts as the sidecar when it answers or when it runs this checkout's own `.output/server/index.mjs`, and a refusal lets the hold go.
+- **`sidecar restart` no longer refuses Sidecar when it is too busy to answer, and no longer leaves launchd unable to bring it back.** It read the live server as another program on the port when its manifest took more than 2 seconds, which happens right after a build, and it stopped there with the build wasted. It had also written the hold file first and never took it away, so launchd, which keeps the server running only while that file is absent, would not have started a server that later died. The listener now counts as Sidecar when it answers or when it runs this checkout's own `.output/server/index.mjs`, and a refusal lets the hold go.
 
 ## 0.135.0
 
@@ -2265,14 +2271,14 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   Continue that sends `continue` as if you typed it, and one card in the stack and one entry in the bell say how many stopped,
   across every project, with **Continue all N**. Each press checks every conversation again and sends only to the ones still
   stopped, and nothing continues on its own. A rate limit, a login failure, no credit, a refusal, a prompt that is too long and a
-  missing model read gray with a line on what helps and no press. New: `GET /api/stopped`, `POST /api/stopped/continue` (the
-  sidecar's own page only), a `fault` kind and field on a conversation turn, and `pnpm check:stopped`.
+  missing model read gray with a line on what helps and no press. New: `GET /api/stopped`, `POST /api/stopped/continue` (
+  Sidecar's own page only), a `fault` kind and field on a conversation turn, and `pnpm check:stopped`.
 
 ## 0.131.0
 
 ### Fixed
 
-- **A role session gets the sidecar's rule.** The rule was a section the mod added to the system prompt, and `--agent` replaces that prompt, so the Assistant, a Domain Lead, a Solution Lead and an Individual Contributor never read it. It now comes from `hooks/rule.sh`, a `SessionStart` hook that needs no Node, as text in the first message. Every session gets one copy at its start, after a `/clear` and after a `/compact`, and a resume adds one only to a transcript that holds none, so a conversation from before this release gets it at its next wake. A conversation running when this lands never holds two copies: a plain one keeps its system prompt copy until its next compact or clear, which leaves it with none until its process restarts, and a role one has none until then, as before. The rule names `sidecar` bare, because the plugin's `bin/` is on the Bash tool's `PATH`.
+- **A role session gets Sidecar's rule.** The rule was a section the mod added to the system prompt, and `--agent` replaces that prompt, so the Assistant, a Domain Lead, a Solution Lead and an Individual Contributor never read it. It now comes from `hooks/rule.sh`, a `SessionStart` hook that needs no Node, as text in the first message. Every session gets one copy at its start, after a `/clear` and after a `/compact`, and a resume adds one only to a transcript that holds none, so a conversation from before this release gets it at its next wake. A conversation running when this lands never holds two copies: a plain one keeps its system prompt copy until its next compact or clear, which leaves it with none until its process restarts, and a role one has none until then, as before. The rule names `sidecar` bare, because the plugin's `bin/` is on the Bash tool's `PATH`.
 
 ## 0.130.0
 
@@ -2305,7 +2311,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **Stopping, waking and removing a conversation take only the sidecar's own page.** `POST /api/sessions/<key>/kill`,
+- **Stopping, waking and removing a conversation take only Sidecar's own page.** `POST /api/sessions/<key>/kill`,
   `POST /api/sessions/<key>/resume`, `DELETE /api/sessions/<key>` and `POST /api/sessions/stop-all` answered any local
   process, so a script with no Origin could stop a session or every agent. They answer 403 now, like the routes that write as
   the user. The mod and the hooks call none of them, and a script that used them has to send the page's Origin or go through a
@@ -2355,7 +2361,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **The command sheets.** `/plugin`, `/mcp`, `/hooks`, `/workflows`, `/tasks`, and `/bug` or `/feedback` open a dialog in the sidecar instead of the terminal. Install, update, uninstall and reload a plugin, see what it adds and costs, log in to or reconnect an MCP server, read your hooks, watch and stop a workflow or a background task, and send feedback.
+- **The command sheets.** `/plugin`, `/mcp`, `/hooks`, `/workflows`, `/tasks`, and `/bug` or `/feedback` open a dialog in Sidecar instead of the terminal. Install, update, uninstall and reload a plugin, see what it adds and costs, log in to or reconnect an MCP server, read your hooks, watch and stop a workflow or a background task, and send feedback.
 
 ### Changed
 
@@ -2425,7 +2431,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **An agent can no longer post as you by mistake.** A post or a read from an agent's CLI landed as you in the second after a clear,
   from a shell still on the key a clear left, from a leftover of a stopped agent, and from a session nothing knows. Now the first
-  three act as the agent and the last is refused with the words `the sidecar knows no conversation`. Your own terminal, a
+  three act as the agent and the last is refused with the words `Sidecar knows no conversation`. Your own terminal, a
   conversation with no role and the page stay yours.
 - **`POST /api/tasks/:slug/channel`, `/react`, `/invite` and `/uninvite` answer the page alone,** because they write as you.
   Anything else gets a 403, and the CLI has `/api/cli/channel/*`, which demands a `session` field. A script that curled these routes
@@ -2462,7 +2468,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **Run in the dock is gone from the chat.** A command from a chat runs in the chat. `POST /api/runs` now takes only the sidecar's
+- **Run in the dock is gone from the chat.** A command from a chat runs in the chat. `POST /api/runs` now takes only Sidecar's
   own page, and `@xterm/headless` joins the server's dependencies.
 
 ## 0.122.4
@@ -2531,14 +2537,14 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **What you type in the sidecar during a turn reaches the model as yours.** It used to arrive framed as another session's, with
+- **What you type in Sidecar during a turn reaches the model as yours.** It used to arrive framed as another session's, with
   the warning that it can't approve anything. It now reads word for word as what you type at your terminal, while a relay, a
   channel note and a message with no page Origin keep the warning. A session started before this version keeps the frame until
   it restarts.
 
 ### Fixed
 
-- **A marker written into a message no longer passes as the sidecar.** `POST /message` with no page Origin refuses a text that
+- **A marker written into a message no longer passes as Sidecar.** `POST /message` with no page Origin refuses a text that
   opens on `[[sidecar]]`, which could otherwise lose the frame and run as a control such as Stop.
 
 ## 0.120.1
@@ -2817,7 +2823,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **`pnpm check:lifecycle`** runs a `/branch` from the sidecar and from the terminal, and a `/resume` onto each kind of key.
+- **`pnpm check:lifecycle`** runs a `/branch` from Sidecar and from the terminal, and a `/resume` onto each kind of key.
 
 ## 0.107.0
 
@@ -2825,7 +2831,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **`/artifacts`, `/copy`, `/diff`, `/help`, `/skills` and `/theme` need no terminal.** `/artifacts` and `/diff` open the
   Artifacts tab and Review. `/copy` copies the last answer and `/copy 2` an older one. `/help` opens the slash menu, which
-  lists every command. `/skills` prints the skills in use and what each costs. `/theme` switches the sidecar's theme, and
+  lists every command. `/skills` prints the skills in use and what each costs. `/theme` switches Sidecar's theme, and
   `/theme dark` or `/theme light` sets it.
 
 ## 0.106.0
@@ -2853,7 +2859,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **The dock no longer opens for a command that asks nothing.** The page's list of conversations can be 5 seconds old, so
-  a screen that had just closed could read as the next command's. The sidecar now asks for a fresh list first.
+  a screen that had just closed could read as the next command's. Sidecar now asks for a fresh list first.
 
 ## 0.104.0
 
@@ -2971,7 +2977,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **A model pick in the sidecar is for this session only.** `/model <name>` always saves the model as the default for
+- **A model pick in Sidecar is for this session only.** `/model <name>` always saves the model as the default for
   new sessions, so the mod reads the default before a pick and puts it back after the switch, through
   `POST /api/sessions/:key/default-model`. Only the `model` key changes, and a symlinked `settings.json` stays a link.
   The popover says "this session" again and the row says "for this session only". A `/model` typed in the terminal still
@@ -3023,7 +3029,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **A key with no turn in it is never woken.** A transcript with only a `/clear` and the sidecar's note has nothing to
+- **A key with no turn in it is never woken.** A transcript with only a `/clear` and Sidecar's note has nothing to
   resume, so an `@` reports the miss and Resume refuses with the reason. This includes an agent that was cleared and
   then went offline before its next turn, for example after 8 idle hours, which stays offline until it is removed.
 
@@ -3031,7 +3037,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **`pnpm check:lifecycle`** runs real `claude` background conversations, with the real daemon and the real mod, against an
   isolated server and a local stub of the Messages API, so it needs no login and spends no tokens. It runs two clears
-  under a held `/compact` and a held turn, a typed clear on top of a sidecar clear, a clear then an `@` to the old key, a
+  under a held `/compact` and a held turn, a typed clear on top of a Sidecar clear, a clear then an `@` to the old key, a
   stop then an `@`, a key with no turn, and undo, and after each it asserts one process, one key, one member and one name.
 
 ## 0.98.1
@@ -3070,8 +3076,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **A model pick in the sidecar switches with no terminal step.** The mod answers `allow` to Claude Code's
-  `PreModelSwitch` hook while a run the sidecar asked for is going, so the confirm that only the terminal shows stays
+- **A model pick in Sidecar switches with no terminal step.** The mod answers `allow` to Claude Code's
+  `PreModelSwitch` hook while a run Sidecar asked for is going, so the confirm that only the terminal shows stays
   shut, for the picker and for a `/model <name>` typed in the prompt. The popover keeps the cost warning, and its button
   is now Switch. A `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still
   wins. A Fable pick that needs credit consent still opens that dialog in the terminal, which no hook can answer.
@@ -3091,18 +3097,18 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **No other site can frame a page of the sidecar.** A foreign page could frame an artifact, an upload or the app itself,
-  and the framed page ran in the sidecar's origin with the API. Every route now answers `frame-ancestors 'self'`, which the
-  desktop app's webview session keeps for the sidecar's own pages. The frames in the chat and the pane load as before. A
+- **No other site can frame a page of Sidecar.** A foreign page could frame an artifact, an upload or the app itself,
+  and the framed page ran in Sidecar's origin with the API. Every route now answers `frame-ancestors 'self'`, which the
+  desktop app's webview session keeps for Sidecar's own pages. The frames in the chat and the pane load as before. A
   foreign page can still send a tab to an artifact, and `pnpm check:origin` prints that as a note.
 
 ## 0.96.2
 
 ### Fixed
 
-- **The API answers only the sidecar's own hosts.** `Access-Control-Allow-Origin: *` let any web page read every
+- **The API answers only Sidecar's own hosts.** `Access-Control-Allow-Origin: *` let any web page read every
   conversation, post a message as you and start an agent. Now `sidecar.localhost`, `localhost` and the `stream-*` hosts on
-  the sidecar's own port are allowed, and anything else gets 403 on read and write, `Origin: null` and an encoded path such
+  Sidecar's own port are allowed, and anything else gets 403 on read and write, `Origin: null` and an encoded path such
   as `/%61pi/spawn` included. A cross-site request with no `Origin` gets 403 through `Sec-Fetch-Site`, and a name rebound to
   this machine gets 403 through its `Host`. The CLI, the hooks and the agents send no `Origin` and work as before, and that
   now reaches the dock, runs, `stop-all` and `notices/done` too, since the checks on those routes went. A page opened from
@@ -3160,7 +3166,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **A build that crashes at boot no longer leaves you with no sidecar.** The old build stays until the new server
+- **A build that crashes at boot no longer leaves you without Sidecar.** The old build stays until the new server
   answers. If that takes more than 30 seconds, it comes back, the old server starts, and `sidecar restart` exits 1.
 
 ## 0.94.1
@@ -3189,7 +3195,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **A release covers the page for a second or two.** `sidecar restart` builds beside the running server and swaps only
   after that, where it used to stop the server and make you wait through the whole build. A failed build changes
-  nothing and the running sidecar stays up, with the log at `~/.claude/sidecar/build.log`. `sidecar update` on the
+  nothing and Sidecar stays up, with the log at `~/.claude/sidecar/build.log`. `sidecar update` on the
   web surface restarts the same way.
 - **Each window follows on its own.** A window lets go only of the automatic tab it opened, so the desktop app and
   Chrome no longer close each other's tab. It shows another window's automatic tab only on the conversation they share,
@@ -3275,7 +3281,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
   closing line stays code, and the code stays up until the SVG is in hand.
 - **A page frames in the chat.** The path or slug of a page, a markdown document or a notebook in the artifact folder,
   alone on its own line of an answer, draws a frame under that line with its title, a fixed height and Open, which opens
-  it in the pane. The frame uses the pane's stage, follows the sidecar's theme and loads only when it scrolls into view.
+  it in the pane. The frame uses the pane's stage, follows Sidecar's theme and loads only when it scrolls into view.
   A wheel over it keeps scrolling the chat until you press the frame. In a sentence or a bullet the path stays a link.
 - **Agents pick a format.** `rules/sidecar.md` and the prose rule say how: text under about 120 words by default, a
   fence for a flow, an order, states or a relation, a table for a comparison, and a page with its path alone on a line
@@ -3389,7 +3395,7 @@ Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again
 
 ### Fixed
 
-- **A restart that changes the LaunchAgent no longer leaves the sidecar down.** `launchctl bootout` returns while
+- **A restart that changes the LaunchAgent no longer leaves Sidecar down.** `launchctl bootout` returns while
   launchd still tears the old service down, and the start that followed revived the old one, which the teardown then
   killed five seconds later, so the server was gone with nothing loaded. `sidecar start` now waits until launchd has
   dropped the old service, then loads the new one.
@@ -3402,7 +3408,7 @@ Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again
 
 - **A notebook and the test suite no longer write into Xcode.app.** Jupyter creates `etc/jupyter` under its Python's
   prefix, which on a Mac whose `python3` is Xcode's is inside Xcode.app, so macOS refused the write and, from 0.82.0,
-  would ask for App Management in Sidecar's name on every notebook run and `pnpm test`. The sidecar now builds a venv at
+  would ask for App Management in Sidecar's name on every notebook run and `pnpm test`. Sidecar now builds a venv at
   `~/.claude/sidecar/python` with `jupyter_server` and `ipykernel` in it the first time a notebook runs, about a minute
   with the network, and starts Jupyter and the tests from it. `SIDECAR_PYTHON` still overrides it. The venv does not see
   the packages of the `python3` it was made from, so a notebook that imports one needs
@@ -3412,7 +3418,7 @@ Server.app` from 0.83.0 is gone, and the web surface's prompts name `node` again
 
 ### Changed
 
-- **A privacy prompt from the sidecar names Sidecar, not node.** `Sidecar.app` now carries a helper,
+- **A privacy prompt from Sidecar names Sidecar, not node.** `Sidecar.app` now carries a helper,
   `Contents/Helpers/Sidecar Server.app` (`local.sidecar.server`), and the LaunchAgent starts the server through it,
   so macOS takes Sidecar as responsible for the server, its terminals and every agent under the Claude Code daemon
   it starts. The helper's ad-hoc signature is the same on every build, so a grant survives a restart and a
@@ -3446,8 +3452,8 @@ prompt"` while the prompt shows.
 
 ### Fixed
 
-- **A conversation that outlived your login can restart the sidecar again.** Such a shell cannot resolve
-  `sidecar.localhost`, so the CLI saw no sidecar and `stop` refused to touch the port. The CLI's own requests,
+- **A conversation that outlived your login can restart Sidecar again.** Such a shell cannot resolve
+  `sidecar.localhost`, so the CLI did not see Sidecar and `stop` refused to touch the port. The CLI's own requests,
   `status`, `stop`, `restart`, `open`, `task` and `terminal`, now reach the server on `localhost`, while the page it
   opens keeps `sidecar.localhost`.
 
@@ -3465,7 +3471,7 @@ prompt"` while the prompt shows.
 
 ### Changed
 
-- **The sidecar server runs as a LaunchAgent in your login session,** `local.sidecar.server`, so it starts at
+- **Sidecar's server runs as a LaunchAgent in your login session,** `local.sidecar.server`, so it starts at
   login and stops at logout. `sidecar start` and `restart` build it and hand it to launchd instead of running it as
   their own child, because a server started from a shell that outlived its login kept that dead session, and its
   terminals then failed `git fetch` with "No user exists for uid 501" and its file watches failed with EMFILE.
@@ -3495,20 +3501,20 @@ prompt"` while the prompt shows.
 
 - **The dock never types a command into a conversation that waits on a question or a permission.** An Enter there
   picks the first option, so `/login` typed into an open permission prompt could approve a tool use nobody saw.
-  `POST /api/dock/session` now answers 409 with the reason, which the sidecar shows, and the dock checks again right
+  `POST /api/dock/session` now answers 409 with the reason, which Sidecar shows, and the dock checks again right
   before it types, for a prompt that opens while the attach draws.
 
 ## 0.79.0
 
 ### Added
 
-- **A command that draws its own screen runs in the sidecar's terminal.** `/login`, `/status`, `/usage`, a bare
+- **A command that draws its own screen runs in Sidecar's terminal.** `/login`, `/status`, `/usage`, a bare
   `/model` and every other command that used to say "Run it in your terminal" now opens its conversation in the dock
   with `claude attach` and types the command there, from the prompt, the door, an Individual Contributor's field and
   the channel. In the channel `/login`, `/logout` and `/design-login` need no `@name`, since a login is the machine's.
   `/logout` opens a shell that runs `claude auth logout` instead, since Claude Code ignores it in a background session.
   `POST /api/dock/session` and `POST /api/dock/shell` take an optional `typed` slash command line.
-- **`/logout` and `/design-login` are on the terminal list,** since Claude Code draws both and refused them from the sidecar.
+- **`/logout` and `/design-login` are on the terminal list,** since Claude Code draws both and refused them from Sidecar.
 - **A message that failed with "Not logged in" runs again once a login lands,** with nothing to send. The mod keeps it
   and submits it again as your words when the session holds a login, from your terminal, the dock or any other
   conversation. A spare process from before the login needs nothing, since Claude Code reads the login on the next message.
@@ -3548,9 +3554,9 @@ prompt"` while the prompt shows.
 
 ### Fixed
 
-- **Stopping Jupyter waits for the server to end.** The sidecar sent one SIGTERM and moved on, so a server that did not
+- **Stopping Jupyter waits for the server to end.** Sidecar sent one SIGTERM and moved on, so a server that did not
   handle it stayed alive and kept the process open, which hung a full test run after the notebooks test. It now ends
-  each kernel's session first, signals the server, waits for the exit and kills it after five seconds, in the sidecar's
+  each kernel's session first, signals the server, waits for the exit and kills it after five seconds, in Sidecar's
   own shutdown too. The notebooks test checks that it leaves no process behind, with a fake server that ignores SIGTERM.
 
 ## 0.77.7
@@ -3657,7 +3663,7 @@ prompt"` while the prompt shows.
 
 ### Migration
 
-Run once from the sidecar's checkout with the server stopped, after pulling this release:
+Run once from Sidecar's checkout with the server stopped, after pulling this release:
 
 ```sh
 node tools/migrations/killed-to-offline.ts --dry   # prints what it would change
@@ -3672,8 +3678,8 @@ A second run changes nothing. Until it runs, those lines fail to parse and the c
 
 ### Added
 
-- **One slash menu, Claude Code's commands plus the sidecar's.** The prompt, the door, an Individual Contributor's field
-  and the channel's composer list both. The sidecar's rows read `sidecar`, exist only in the sidecar and are never
+- **One slash menu, Claude Code's commands plus Sidecar's.** The prompt, the door, an Individual Contributor's field
+  and the channel's composer list both. Sidecar's rows read `sidecar`, exist only in Sidecar and are never
   registered with Claude Code, and a name Claude Code lists or answers to stays Claude Code's.
 - **`/spawn [opus|sl] <prompt>` starts an agent** in the workstream you are in: an Individual Contributor on Sonnet at
   xhigh, Opus with `opus`, the Solution Lead with `sl`. Its title carries the slug, it joins the channel with a line
@@ -3693,7 +3699,7 @@ A second run changes nothing. Until it runs, those lines fail to parse and the c
 ### Changed
 
 - **The app is called Sidecar.** The desktop bundle is `~/Applications/Sidecar.app`, and its window, menu, Dock name
-  and the page title say Sidecar, as does the manifest the CLI and the shell use to tell a sidecar from anything else
+  and the page title say Sidecar, as does the manifest the CLI and the shell use to tell Sidecar from anything else
   on the port. The Electron packages are `sidecar-desktop` and `sidecar-app`. The bundle identifier
   `local.sidecar.desktop` is unchanged, so macOS keeps what it granted the app.
 - **The shell strips the app's name from the user agent** it shows pages, which Electron builds from the product name,
@@ -3708,8 +3714,8 @@ A second run changes nothing. Until it runs, those lines fail to parse and the c
   `tools/migrations/claude-code-sidecar-to-sidecar.ts` before they place the new bundle. It quits the old app if it
   runs, moves the folder when `Sidecar` has none yet, and removes the old bundle. `--dry` prints the plan, and a
   later release drops the call.
-- **Stop the sidecar before pulling this release.** A server on an older build answers as `Claude Code Sidecar`, so
-  `sidecar stop` from this build refuses it as not the sidecar, and a `sidecar update` that pulls this release still
+- **Stop Sidecar before pulling this release.** A server on an older build answers as `Claude Code Sidecar`, so
+  `sidecar stop` from this build refuses it as not Sidecar, and a `sidecar update` that pulls this release still
   runs the old code for its install. Run `sidecar stop`, `git pull`, then `sidecar update`.
 - A Dock icon pinned to the old app points at nothing now, so pin Sidecar again.
 
@@ -3733,7 +3739,7 @@ A second run changes nothing. Until it runs, those lines fail to parse and the c
 
 - **A job is keyed by its current session id,** and `claude stop`, `rm`, `attach` and a rename take the job's own id,
   which a clear never changes.
-- **`/resume <id>` runs from the sidecar,** and only a bare `/resume` still asks for the terminal.
+- **`/resume <id>` runs from Sidecar,** and only a bare `/resume` still asks for the terminal.
 
 ### Upgrade
 
@@ -3750,7 +3756,7 @@ gets no note, a `/clear` typed in its terminal is not followed, and its Undo is 
   process is gone.
 - **A lead reads working while any of its specialists works,** its tip saying which, `Working: 2 of 7 specialists`,
   and a question or a wait on you still wins.
-- **The mod tells the sidecar each specialist's turn start and end** with `POST /api/sessions/<key>/agents`, published
+- **The mod tells Sidecar each specialist's turn start and end** with `POST /api/sessions/<key>/agents`, published
   as `agent.changed`. A conversation on an older mod reads the specialist's transcript instead until it restarts, and
   `SIDECAR_SPECIALIST_STALE_MS` sets how long an open turn with no write stays working, ten minutes by default.
 
@@ -3806,7 +3812,7 @@ gets no note, a `/clear` typed in its terminal is not followed, and its Undo is 
 
 ### Migration
 
-Run once from the sidecar's checkout with the server stopped, after pulling this release and Mode 0.27.0:
+Run once from Sidecar's checkout with the server stopped, after pulling this release and Mode 0.27.0:
 
 ```sh
 node tools/migrations/done-to-archived.ts --dry   # prints what it would change
@@ -3893,7 +3899,7 @@ and the snapshots in `~/.claude/sidecar/versions` keep theirs, so a page restore
 ### Removed
 
 - **Follow terminal.** The tree's header row, its three switching modes and the Your terminal moved card are gone, and
-  a move by typing or by Terminal's tab no longer switches the sidecar. A move Claude points at, `/sidecar` and
+  a move by typing or by Terminal's tab no longer switches Sidecar. A move Claude points at, `/sidecar` and
   `sidecar open` still land. `sc:follow-mode` is no longer read.
 - **Attach on a tree row, on a task row for its lead, in the row and chip menus, on the chip's hover card and in the
   door's header.** It stays on a task's rail, where the follower still takes it.
@@ -3926,20 +3932,20 @@ and the snapshots in `~/.claude/sidecar/versions` keep theirs, so a page restore
   relays between two of its members as DMs, folded into its own file from where it last read the log. The CLI passes
   its own conversation, and the page passes none.
 - **`session.spawned` records who started a conversation,** through `Spawns.record({ key, by })` in
-  `server/utils/sessions/spawns.ts`, which the sidecar calls when it starts one for you and `relay --new` can import.
+  `server/utils/sessions/spawns.ts`, which Sidecar calls when it starts one for you and `relay --new` can import.
 
 ## 0.67.0
 
 ### Changed
 
-- **The roles are the Domain Lead (DL), the Solution Lead (SL) and the Individual Contributor (IC),** and the sidecar
+- **The roles are the Domain Lead (DL), the Solution Lead (SL) and the Individual Contributor (IC),** and Sidecar
   reads and writes only those tokens and EA, with no mapping of the old PL, DL and TL kept. The tree files a Domain Lead
   and a Solution Lead per project and an Individual Contributor under its task, the drop on a task writes
   `[<project>] IC <slug> <subject>`, and the history, the escalation card, the CLI help, the rule and `agents` in
   `~/.claude/sidecar/config.json` (now keyed DL, SL, IC) say the new names. A title that still holds PL or TL is no
   longer a role conversation, so it files as a plain one.
 - **Only SL and IC carry a task slug,** so a drop or a project move strips a hyphenated word after the role only for
-  those two, and a Domain Lead the sidecar starts for a task is named `[<project token>] DL <project name>`.
+  those two, and a Domain Lead Sidecar starts for a task is named `[<project token>] DL <project name>`.
 
 ### Migration
 
@@ -4215,7 +4221,7 @@ which the reader skips.
 
 ### Fixed
 
-- **A permission prompt keeps its chat card while the sidecar is down for more than ten seconds,** where it used to
+- **A permission prompt keeps its chat card while Sidecar is down for more than ten seconds,** where it used to
   lose it for good. The mod rested between retries on a clock wait, and the engine ends a hook after ten seconds of
   those, so a restart took the prompt's wait with it. A conversation started before this release keeps the old mod.
 
@@ -4223,7 +4229,7 @@ which the reader skips.
 
 ### Fixed
 
-- **A question or a permission prompt left open when the sidecar restarts comes back in the chat and the door,** about
+- **A question or a permission prompt left open when Sidecar restarts comes back in the chat and the door,** about
   ten seconds after the server is up. The mod announced it once, so a restart left the conversation waiting on a
   dialog only a terminal could answer. A conversation started before this release keeps the old mod and still loses it.
 
@@ -4288,7 +4294,7 @@ which the reader skips.
   or bringing it in front any other way makes it the check, and a turn that ends while the conversation is in front in
   a visible window never draws the dot. A question open, a wait and a working turn keep their marks over it, and a
   project or a task shows the dot while one of its conversations does.
-- **The sidecar keeps which turns nobody opened in `~/.claude/sidecar/seen.json`,** with each turn's end time, so a
+- **Sidecar keeps which turns nobody opened in `~/.claude/sidecar/seen.json`,** with each turn's end time, so a
   reload, the desktop app and Chrome agree. It publishes `conversation.unseen`, and `GET /api/sessions/unseen` and
   `POST /api/sessions/<key>/seen` read and clear it.
 
@@ -4299,7 +4305,7 @@ which the reader skips.
 - **The chat draws a pending AskUserQuestion with its header, options and picks,** where its tool row sat with a
   spinner, and a click answers it through the door's `POST /api/questions/:ref/answer`. A pick in the chat closes the
   terminal's dialog, and a late one says it didn't reach the question.
-- **A message the session takes mid-turn reads as landed.** The mod's `session.receive` tells the sidecar with
+- **A message the session takes mid-turn reads as landed.** The mod's `session.receive` tells Sidecar with
   `POST /api/sessions/:key/landed`, published as the new `message.landed` topic, and the chat draws the message in the
   stream with its picture cards and chips instead of captioning it "queued behind the turn in flight". It covers a
   relay from another session too.
@@ -4308,7 +4314,7 @@ which the reader skips.
 
 - **The door and the chat share one `$questions` store and one `QuestionAsk` component.** The door no longer keeps
   the question on its exchange, and a conversation started before this version has to restart before its mod tells
-  the sidecar a message landed.
+  Sidecar a message landed.
 - **The chat hides its Working line while a question waits on you.**
 - **`app/components/door/question.vue` moved to `question/options.vue`,** as `QuestionOptions`.
 
@@ -4316,7 +4322,7 @@ which the reader skips.
 
 ### Added
 
-- **A message to a conversation no process runs wakes it.** The sidecar resumes the session in the background with
+- **A message to a conversation no process runs wakes it.** Sidecar resumes the session in the background with
   `claude --bg --resume`, waits for its inbox and delivers, so the chat, the door, the notes, a task's message box,
   an escalation's answer, a handoff and a review action land on a lead whose process died. The conversation keeps its
   title and its role, and messages sent while it wakes share one resume.
@@ -4347,7 +4353,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 - **The Done fold lists done alone,** so a task someone still works on never sits in it.
 - **A lead's `done` on a task you already marked leaves it Done.**
-- **The sidecar rule says `done` means finished and waits on your check,** and that a conversation leads one task only.
+- **Sidecar's rule says `done` means finished and waits on your check,** and that a conversation leads one task only.
   A conversation started before this version keeps the old wording, but its `done` files finished all the same.
 - Nothing migrates: tasks that were Done stay Done.
 
@@ -4393,7 +4399,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   otherwise, and a right-click offers Open, Copy path and Copy filename.
 - **A conversation's title in backticks is its chip,** like its key, when exactly one conversation has that title.
 - **A quote has a grey bar, a lighter background and smaller text.**
-- **The sidecar rule says to name a conversation by its key alone and a file by its path alone,** with no
+- **Sidecar's rule says to name a conversation by its key alone and a file by its path alone,** with no
   `claude attach` line and no slug. It takes effect in a session once the plugin has updated.
 
 ### Changed
@@ -4410,7 +4416,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 - **An image you attached shows in the chat as the picture card,** not as its `Attached: <path>` line. The lines that
   end a message leave its bubble for the card under it, and a file that is not an image keeps its line. `files/raw`
-  and `files/stat` answer for such a path only when it sits in the sidecar's `uploads/` folder.
+  and `files/stat` answer for such a path only when it sits in Sidecar's `uploads/` folder.
 
 ## 0.46.0
 
@@ -4507,10 +4513,10 @@ done` typed at your own terminal move the task to Done and file it in the histor
   its screen, marked passed, stopped or failed, and a failed one shows the lines that name the failure with Send
   to Claude, which adds them to the prompt.
 - **`sidecar run <project> [add|remove]`,** which Ask the Assistant for one leads to, and the `runs.changed`
-  event that shows a new one in every open sidecar at once.
+  event that shows a new one in every open Sidecar at once.
 - **`GET /api/runs/<project>`, `POST /api/runs/<project>` and `POST /api/dock/<id>/stop`,** which refuse every
-  origin but the sidecar's own, and `dock.changed` tabs carry a run's configuration, status and failing lines.
-- **`$door().compose(text)`** opens the door on a draft with its field focused, for any part of the sidecar that
+  origin but Sidecar's own, and `dock.changed` tabs carry a run's configuration, status and failing lines.
+- **`$door().compose(text)`** opens the door on a draft with its field focused, for any part of Sidecar that
   writes one for you to finish.
 
 ## 0.43.0
@@ -4521,7 +4527,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   mid-turn queues, and one typed in the terminal says so under it. Stop, or esc, ends the running turn, and the
   model picker shows the session's model and runs `/model` with Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5 or one
   of the Older models once the turn ends. The prompt takes files and blocks of text, the latter through
-  `$prompt().attach({ label, text })` for any part of the sidecar that has lines to send.
+  `$prompt().attach({ label, text })` for any part of Sidecar that has lines to send.
 - **Tool calls are folded rows paired to their result:** Read with the files and lines it read, Edited and Wrote
   with `+` and `−` counts, the diff and Review, Ran with its command and output, and a failed call in red.
 - **In the chat, a fence named `ts [src/menu.ts:3-9]` opens Files at those lines,** every fence has Copy, a media
@@ -4535,7 +4541,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 ### Changed
 
-- **The sidecar rule tells Claude to name another conversation by its key alone in backticks,** such as
+- **Sidecar's rule tells Claude to name another conversation by its key alone in backticks,** such as
   `70ef962c`, and to name a fence's file and lines and a media file by path. `@<key>` and the door's
   `@<title> (<key>)` still draw as the chip.
 - **`/api/web/preview` answers 204 when there is nothing to preview,** rather than 404.
@@ -4553,12 +4559,12 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **Follow terminal heads the tree** as the canvas draws it, the mode named beside it, with Auto, Ask and Manual
   switch in its menu and Your terminal moved under it, Switch or ↵ to go and Not now or esc to stay.
 - **`GET /api/dock`, `POST /api/dock/shell`, `POST /api/dock/session`** and the websocket at `/api/dock/<id>`,
-  which refuse every origin but the sidecar's own, and the `dock.changed` event with the tabs.
+  which refuse every origin but Sidecar's own, and the `dock.changed` event with the tabs.
 
 ### Changed
 
 - **Attach goes to the dock while it is open,** as a tab running `claude attach`, and a conversation in another
-  project takes the sidecar there. A session has one holder, so the follower gets a `release` event and goes back
+  project takes Sidecar there. A session has one holder, so the follower gets a `release` event and goes back
   to agent view when the dock takes its conversation, and an Attach to the follower detaches the dock's tab.
 - **The card asking to switch lives under Follow terminal** rather than in the bottom left.
 
@@ -4613,11 +4619,11 @@ done` typed at your own terminal move the task to Done and file it in the histor
 ### Added
 
 - **`@<key>` draws as that conversation live,** its tree row inline with project, mark, name and Attach, wherever
-  the sidecar renders prose. The door's `@<title> (<key>)` reads the same, and a key the tree does not list stays
+  Sidecar renders prose. The door's `@<title> (<key>)` reads the same, and a key the tree does not list stays
   text.
 - **One conversation menu** on a right-click of a chip or a conversation row in the tree: Open, Attach, Rename and
   Remove, the transcript staying on disk.
-- **The sidecar rule tells Claude to write another conversation as `@<key>`.**
+- **Sidecar's rule tells Claude to write another conversation as `@<key>`.**
 
 ### Fixed
 
@@ -4738,7 +4744,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 - **The tree lists only the conversations agent view lists.**
 - **A fold of done tasks or done Task Leads opens below its toggle,** not above it.
-- **The rule names every task verb,** and the title shape the sidecar reads a role and a task from.
+- **The rule names every task verb,** and the title shape Sidecar reads a role and a task from.
 - **One `Agent` domain runs every blank Claude,** `Agent.haiku` and `Agent.sonnet` in safe mode with no tools unless
   given, and Route to asks Haiku at low effort with the assistant's home `CLAUDE.md` as its map.
 
@@ -4848,13 +4854,13 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 - **A Tasks tab in the top-right island** opens the Desk on Tasks from any page, beside a conversation's faces or
   a task's Document and History, and on its own where there are none.
-- **The title island carries the sidecar icon,** and in the desktop app it starts at the window's left edge with
+- **The title island carries Sidecar's icon,** and in the desktop app it starts at the window's left edge with
   the traffic lights inside it, moved with the zoom so they stay there.
 
 ### Fixed
 
 - **`sidecar terminal` no longer sits silent.** It says it is connecting, and the attach stream greets it with a
-  `ready` event carrying what the sidecar thinks it holds, so a dev server's proxy sends the headers at once.
+  `ready` event carrying what Sidecar thinks it holds, so a dev server's proxy sends the headers at once.
 
 ## 0.26.0
 
@@ -4865,7 +4871,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   routed to the fast model's suggestion is assigned through the lane, with Undo. The project's Project Lead gets
   the task to assess once Undo's window has passed. New task writes an unassigned `.md` with the four parts and
   opens it in Edit.
-- **`sidecar terminal` follows the sidecar.** Started once in a terminal, it attaches the conversation you
+- **`sidecar terminal` follows Sidecar.** Started once in a terminal, it attaches the conversation you
   Attach on a task's rail or in the Terminal pill with `claude attach`, detaching the one it held with Ctrl+Z
   first, and the pill says which one it holds. It adds `node-pty` 1.1.0.
 - **A Task Lead takes a message from its document,** through the field on its selected rail row.
@@ -4873,7 +4879,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 ### Changed
 
 - **`/desk` opens on Tasks,** and the conversations it listed before are its Conversations face.
-- **What the sidecar sends a Task Lead lands in the task's history** as your message, the notes tray's included.
+- **What Sidecar sends a Task Lead lands in the task's history** as your message, the notes tray's included.
 
 ## 0.25.0
 
@@ -4893,8 +4899,8 @@ done` typed at your own terminal move the task to Done and file it in the histor
   `done` rewrite the stamp, thread an escalation or a hire on the document, append to the task's history and
   publish `task.changed`, `task.escalated` or `task.decided`, and bare it prints where the task stands. An
   escalation blocks the task, its decision puts it back to running and reaches the conversation that asked.
-- **Escalate and hire notify you,** through the open sidecar, whose notification opens the task, or through
-  `osascript` when no sidecar is open, whose click macOS sends to Script Editor.
+- **Escalate and hire notify you,** through Sidecar when it is open, whose notification opens the task, or through
+  `osascript` when Sidecar is not open, whose click macOS sends to Script Editor.
 - **Every task keeps a history** in `~/.claude/sidecar/history/<slug>.jsonl`, fed by the turns a Task Lead
   ends with an answer, the lane, Edit mode's saves, and what you type at a Task Lead's prompt. History on the
   task face opens on where it stands, written by the fast model and cached until the history changes, then
@@ -4981,7 +4987,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 
 ### Changed
 
-- **The sidecar has its own repository, `cela-sage/sidecar`, and is one plugin named `sidecar`.** It
+- **Sidecar has its own repository, `cela-sage/sidecar`, and is one plugin named `sidecar`.** It
   left the mode plugin, whose history up to 0.17.0 is below, and took in its Claude Code mod, so the app,
   its CLI, the Electron shell and the mod install together and the modes system is no longer part of it.
 - **The mod finds the CLI in its own checkout**, `bin/sidecar` beside its manifest, instead of reading
@@ -4990,20 +4996,20 @@ done` typed at your own terminal move the task to Done and file it in the histor
   `~/.claude/sidecar/node`, where it was `~/.claude/mode/node`, carried over once.
 - **The desktop app's bundle id is `local.sidecar.desktop`**, so macOS asks once more for the Keychain
   key the cookie import reads.
-- **The sidecar no longer jumps to the conversation you type in by default.** A switching mode beside the
+- **Sidecar no longer jumps to the conversation you type in by default.** A switching mode beside the
   theme toggle picks Ask to switch, the new default, which shows a card in the bottom left that switches when
   pressed, Auto switch, which moves straight there as before, or Manual switch, which never moves on its own.
   An explicit `/sidecar` still always lands.
 
 ### Added
 
-- **Installing the sidecar tells Claude it is there.** The mod adds `rules/sidecar.md` to every system
+- **Installing Sidecar tells Claude it is there.** The mod adds `rules/sidecar.md` to every system
   prompt: where to save pages for you, that chat says only what Claude did while any explanation goes
   there as a `.md`, that a `[[sidecar]]` message is yours, and to read a page's threads with
   `sidecar comments` before changing it.
 - **⌘F finds in a Web artifact on the desktop surface.** The title island turns into a find field with a
   match count, ↵ and ⌘G step forward, ⇧↵ and ⇧⌘G step back, and Esc hands the keys back to the page.
-- **`sidecar update`** pulls the latest sidecar on the current branch, then rebuilds your surface: the
+- **`sidecar update`** pulls Sidecar's latest on the current branch, then rebuilds your surface: the
   desktop app and its server for desktop, the server for a webapp. It never quits or opens the app, so a
   running one picks the new build up the next time you reopen it. A dirty or diverged checkout stops it with a
   message rather than a half-update.
@@ -5015,7 +5021,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **The desktop build fetches Electron's binary itself when it is missing** rather than crashing with a raw
   `ENOENT`, which can happen when a checkout links Electron without running its postinstall.
 - **Closing the sign-in sheet in macOS fullscreen no longer crashes the app.** The OAuth window stays pinned to
-  the sidecar while it is open and leaves its parent the instant before it closes, so dismissing it no longer
+  Sidecar while it is open and leaves its parent the instant before it closes, so dismissing it no longer
   runs the exit-fullscreen transition AppKit choked on.
 - **The sign-in sheet now reads as embedded.** The page webview hides while the sheet is up, so its dim and
   origin header show instead of a bare floating Google window, since an Electron webview always paints over
@@ -5025,7 +5031,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **Relaunching the desktop app opens a window** even when it was sitting windowless in the dock.
 - **`sidecar import` refuses to run while the desktop app is open**, since a running app keeps the cookies it
   loaded in memory and never sees the import.
-- **The desktop app wears the sidecar icon** instead of the default Electron one.
+- **The desktop app wears Sidecar's icon** instead of the default Electron one.
 - **Google sign-in no longer stops on a cookie settings error.** The cookie import widened Chrome's host-only
   cookies into domain cookies, so a site's own cookie landed beside a stale copy and Google refused the pair.
   They now import host-only, expired ones stay out, and the next launch re-imports once to clear the copies,
@@ -5034,17 +5040,17 @@ done` typed at your own terminal move the task to Done and file it in the histor
   trust, such as mkcert's, failed with `ERR_CERT_AUTHORITY_INVALID`, and it now loads the way it already did
   through the proxy, while a remote site with a bad cert is still refused.
 - **Open in your browser opens your default browser in the desktop app**, along with the links in a page or
-  a reply, where each one used to open a second sidecar window.
+  a reply, where each one used to open a second Sidecar window.
 
 ## 0.17.0
 
 ### Added
 
 - **`mode forget --session <id>`** deletes every state file mode holds for a conversation that is gone,
-  which is what the sidecar runs when you remove one.
-- **Two surfaces, chosen in `sidecar setup`.** `sidecar setup` asks whether to run the sidecar as a desktop
+  which is what Sidecar runs when you remove one.
+- **Two surfaces, chosen in `sidecar setup`.** `sidecar setup` asks whether to run Sidecar as a desktop
   app or as a webapp in Chrome and remembers the choice, prompting on first run (or `sidecar setup desktop|web`).
-  Desktop builds and packages a small Electron app around the same sidecar and opens it, where a Web artifact
+  Desktop builds and packages a small Electron app around Sidecar and opens it, where a Web artifact
   is a real top-level Chromium page rather than a framed one, so Gmail, Reddit and anything that refuses framing
   work, with the comment layer, pins and Ask Claude drawing over it as before. On first launch it copies your
   Chrome cookies into its own session, decrypting them with a key read once from the login Keychain, so you
@@ -5058,8 +5064,8 @@ done` typed at your own terminal move the task to Done and file it in the histor
   Close it with its own button or by clicking away. Google may still refuse a from-scratch sign-in inside an
   embedded browser, where Open in Chrome remains the way out.
 - **Every link in the chat opens as a Web artifact.** A web address you or Claude write in a conversation,
-  outside code, lands in its Artifacts once, the same entry clicking it in the sidecar makes, as it is said
-  and with the New artifact toast, whichever conversation is on screen. One said while the sidecar was
+  outside code, lands in its Artifacts once, the same entry clicking it in Sidecar makes, as it is said
+  and with the New artifact toast, whichever conversation is on screen. One said while Sidecar was
   stopped lands quietly once it is back. A link you remove stays removed however often it is said again, and
   a page a WebFetch or WebSearch brought back stays out even when Claude cites it, unless you write it
   yourself.
@@ -5074,43 +5080,43 @@ done` typed at your own terminal move the task to Done and file it in the histor
   agent, so a block takes a thread, Ask Claude and the tray the way an artifact's does, and Claude answers
   with `artifact comments`. A Web artifact is a tab, and every one is a tab of the same browser: Open a URL
   always makes a new one, and inside it links, redirects, forms, scripts and the address bar go to any
-  site in place. Every site gets one host of its own under the sidecar's, the same in every artifact, so a
+  site in place. Every site gets one host of its own under Sidecar's, the same in every artifact, so a
   site's cookies are shared by its other hosts, its cross-site scripts and their CORS answers load, as
   reddit's did not before, and a sign-in, a solved captcha or anything a site stores carries from one Web
   artifact to the next and lasts across conversations and browser restarts. Text that isn't an address
   searches Google. Open a URL and the address bar show the typed site's favicon, with a spinner while it
   is fetched, Google's G for a search, or a globe when the site has none.
-  `artifact open <url>` and a link clicked in the sidecar reuse the conversation's artifact already on that
+  `artifact open <url>` and a link clicked in Sidecar reuse the conversation's artifact already on that
   address. A thread names the whole address it was left on, a thin bar under the header runs while a page
-  loads, hovering a Web entry offers to remove it with Undo, no site can navigate the sidecar window
+  loads, hovering a Web entry offers to remove it with Undo, no site can navigate Sidecar's window
   itself, and a page reaches no host closer to this machine than its own, as Chrome's Private Network
-  Access draws it, so a remote site can't call localhost, the local network or the sidecar's API. Back and
-  forward arrows, ⌘[ and ⌘], step through the artifact's own history across every site and never the
-  sidecar's, each artifact keeps that history in its record so it survives a switch or a reload, a reload
+  Access draws it, so a remote site can't call localhost, the local network or Sidecar's API. Back and
+  forward arrows, ⌘[ and ⌘], step through the artifact's own history across every site and never
+  Sidecar's, each artifact keeps that history in its record so it survives a switch or a reload, a reload
   button after the arrows does what ⌘R does, and ⌘L edits the address. A reCAPTCHA checkbox and its
   picture challenge work inside a Web artifact, so the "unusual traffic" check Google gives a browser it doesn't know can be passed there.
 
-- **Fullscreen is three islands over the page.** F, from the sidecar or inside a live site, grows any artifact to the whole window
+- **Fullscreen is three islands over the page.** F, from Sidecar or inside a live site, grows any artifact to the whole window
   under a strip of islands: the list button on the left, which lays Artifacts or Files over the left edge
   to switch without leaving fullscreen, the title in the middle, and Comment, the theme and Exit on the
   right. A live site's title island carries the arrows, its favicon, title and host, and open in a browser
   tab, and clicking the title edits the URL in place. The top bar, the board and the dock step aside, and
-  Esc closes comment mode before it leaves fullscreen, from the sidecar or inside a live site.
+  Esc closes comment mode before it leaves fullscreen, from Sidecar or inside a live site.
 
 - **A live site's threads sit beside their blocks.** On the face they dock in a gutter at the sheet's
   right edge headed by the page and its thread count, and the frame narrows to make room. Grown, each
   card floats on its own beside its block on a short tether, and leaving fullscreen docks it again.
 
-- **Links open in Artifacts.** A link anywhere in the sidecar, in a page, a rendered file, a live site, a
+- **Links open in Artifacts.** A link anywhere in Sidecar, in a page, a rendered file, a live site, a
   note, an answer or the code editor, opens there instead of in a browser tab: a web address as a Web entry,
   a local `.md` or `.html` as a File entry listed beside the pages, with its threads kept beside the file
   rather than in it, and any other file in Files. A relative link reads against the file it sits in, a mail
   link still leaves, and the href stays real so Copy link gives it.
 
-- **A live site follows the sidecar's theme.** Light or dark reaches the page through the frame's
-  `color-scheme`, so `prefers-color-scheme` answers with the sidecar's choice, and a `data-theme` on its root.
+- **A live site follows Sidecar's theme.** Light or dark reaches the page through the frame's
+  `color-scheme`, so `prefers-color-scheme` answers with Sidecar's choice, and a `data-theme` on its root.
 
-- **Ask Claude, `/btw` from the sidecar.** The session's mascot sits beside the notes, hovering it slides its
+- **Ask Claude, `/btw` from Sidecar.** The session's mascot sits beside the notes, hovering it slides its
   field out without taking focus, and ⌥↵ or a click puts the cursor there to ask a side question with the whole conversation as context, the running turn
   included, and nothing reaches the transcript. The mascot acts out the session's status, hopping under a
   "!" while it waits on you and asleep once it's gone, apart from the side chat's state. The exchanges
@@ -5124,11 +5130,11 @@ done` typed at your own terminal move the task to Done and file it in the histor
   which also carries what is still in the field, and the lines an answer names light up as chips you
   can click. Asks never enter the tray.
 
-- **Claude reaches the sidecar through events, and a new artifact raises a notification.** Producers
+- **Claude reaches Sidecar through events, and a new artifact raises a notification.** Producers
   append typed events to `~/.claude/sidecar/events.jsonl`, and `/api/events/stream` streams them to every
-  open sidecar with Kafka's offsets, so a consumer resumes where it stopped. The first topic,
+  open Sidecar with Kafka's offsets, so a consumer resumes where it stopped. The first topic,
   `artifact.created`, is published by `artifact new` and by the observe hook when Write creates a page in
-  the artifacts folder; the sidecar shows "New artifact" with an Open that takes you to it, and the
+  the artifacts folder; Sidecar shows "New artifact" with an Open that takes you to it, and the
   Artifacts list picks the page up without a reload. `sidecar publish <topic> <json>` publishes from a
   shell and `useEvents().on(topic, handler)` consumes in the app.
 - **create-artifact builds pages from a component kit.** `artifact new <slug> --ds <key>` scaffolds a
@@ -5157,8 +5163,8 @@ done` typed at your own terminal move the task to Done and file it in the histor
   focusing a row lays the hunk seam's check and cross over its right end, so the row keeps its full
   width at rest and its name runs under the pill with no ellipsis. A folder's pill opens on how many
   files it decides and sends their paths in one press, which ⌘Z takes back as one step. Reject arms
-  first and asks Reject 8?, the second press opens the composer to say why, and Esc disarms it. The
-  sidecar mod labels a step over several files by their count and shared folder, `approving 8 files in
+  first and asks Reject 8?, the second press opens the composer to say why, and Esc disarms it.
+  Sidecar's mod labels a step over several files by their count and shared folder, `approving 8 files in
 .claude/hooks/`, so the undo tooltip stays one line.
 - **The chat island is hidden; Claude Code is the chat.** The prompt, the transcript and the mode and
   style pickers no longer show in a conversation or on an artifact page. Notes left on a page or a line
@@ -5204,31 +5210,31 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **One file tree for every face.** `<FileTree>` draws any `TreeSource`: `useFolderTree` lists a folder
   a directory at a time as it opens, with git deciding what is ignored, and `usePathsTree` lays out a
   fixed set of files with single-folder chains merged. Files uses the first, Review the second.
-- **The sidecar listens to Claude Code.** Home no longer shows the desk: it says it is listening to a
+- **Sidecar listens to Claude Code.** Home no longer shows the desk: it says it is listening to a
   Claude Code session and jumps to the one Claude Code points it at, and every conversation page
-  follows the next point. The `sidecar` mod points it: `/sidecar` in a conversation, which starts the
-  sidecar when it is down and opens it only when no page is listening, and typing in a conversation's
+  follows the next point. The `sidecar` mod points it: `/sidecar` in a conversation, which starts
+  Sidecar when it is down and opens it only when no page is listening, and typing in a conversation's
   prompt. `POST /api/follow` takes the point, with an optional `face` to show there, and
-  `/api/follow/stream` carries it. While a page listens the sidecar also reads Terminal's front tab
+  `/api/follow/stream` carries it. While a page listens Sidecar also reads Terminal's front tab
   title once a second and moves when that tab switches to another conversation, so a `/sidecar` point
   holds until you switch. Following and the jump palette replace the page rather than push it, so Back
-  never walks through every conversation the sidecar followed. The head carries only the conversation's
+  never walks through every conversation Sidecar followed. The head carries only the conversation's
   name, where the link back to the desk was, and the desk itself moved to `/desk`. ⌘K means comment
   everywhere: an editor notes its selection, a picked block opens its edit, and anywhere else it arms
   the comment picker, so it no longer opens the jump palette.
-- **The sidecar installs as an app, at an address of its own.** `nuxt dev` serves it on port 4747, read
+- **Sidecar installs as an app, at an address of its own.** `nuxt dev` serves it on port 4747, read
   at `http://sidecar.localhost:4747`, which Chrome resolves to this machine with no hosts file, so it
   shares neither a port nor an origin with whatever else runs on `localhost:3000`. A web app
-  manifest, icons and a title bar colour that follows the sidecar's theme make it installable from Chrome
+  manifest, icons and a title bar colour that follows Sidecar's theme make it installable from Chrome
   as a standalone window with its own Dock icon, and `/sidecar` launches that app when it is installed,
   else a Chrome app window, else the default browser. `node tools/icons/render.ts` redraws the PNG
   icons from their SVGs.
-- **`bin/sidecar` opens, starts, stops, restarts and installs the sidecar, and `/sidecar` is that
+- **`bin/sidecar` opens, starts, stops, restarts and installs Sidecar, and `/sidecar` is that
   CLI.** Bare `sidecar` opens it the way `/sidecar` always did: started when down and pointed at the
-  conversation, then a sidecar window already open in Chrome comes to the front, even one still
+  conversation, then a Sidecar window already open in Chrome comes to the front, even one still
   reconnecting after a restart, and a new window opens only when there is none. A page whose follow
   stream a restart closed opens it again by itself. `status` says whether it is up. `stop` takes
-  down a sidecar wherever it was started, a terminal's `pnpm dev` included, and leaves another app on
+  down Sidecar wherever it was started, a terminal's `pnpm dev` included, and leaves another app on
   the port alone. `install` makes it a launchd agent that starts at login. `/sidecar <args>` runs
   `sidecar <args>` in the session and shows what it printed.
 - **"you are dispatcher." takes a pinned default, and the dispatcher runs in `fast`.** A contract that
@@ -5282,28 +5288,28 @@ done` typed at your own terminal move the task to Done and file it in the histor
   disagree. `prose` carries the flag and a four-line reminder, and `mode why` lists it.
 - **A tenth chip colour, `orange`.** ANSI 256-colour 208, the first code outside the sixteen, because
   the unused brights (91, 92, 93, 96, 97) sit too close to red, green, yellow, cyan and grey to read
-  apart, and the sidecar already paints `orange` in a tint no other mode holds. The ten modes hold
+  apart, and Sidecar already paints `orange` in a tint no other mode holds. The ten modes hold
   all ten colours again, so an eleventh mode means an eleventh colour.
-- **The sidecar's home page shows the conversations `claude agents` shows, and deletes them the same
+- **Sidecar's home page shows the conversations `claude agents` shows, and deletes them the same
   way.** The list used to be built from whichever sessions had left an artifact list behind, which on
   this machine meant 89 rows against the agent view's 9. It now takes its set from
   `claude agents --json --all`, cached for one poll, so the names and the lane each conversation sits
   in are the CLI's own rather than something re-derived; reading the job files directly is a fallback
-  for a machine with no CLI, and a lane that came from there is marked as derived. Everything the
-  sidecar kept but no background job owns is still returned and still reachable by link, flagged
+  for a machine with no CLI, and a lane that came from there is marked as derived. Everything
+  Sidecar kept but no background job owns is still returned and still reachable by link, flagged
   archived and folded behind a toggle in the header.
 - **The home page is a canvas.** Conversations are cards on the same pannable, zoomable plane the
   session canvas uses, arranged where you drop them, with the layout held in this browser rather than
   in the conversation. Each card carries a thumbnail of that conversation's own canvas, drawn from the
   placement it saved, or nothing when it never saved one. Double-click opens it.
-- **A conversation can be deleted from the sidecar.** The card's context menu asks a second time in
+- **A conversation can be deleted from Sidecar.** The card's context menu asks a second time in
   place, the way `claude agents` wants ctrl+x twice. It stops the worker before it removes anything,
   and gives up rather than escalating if the worker will not stop, so a live one is never stranded.
-  It removes the job directory and the six places the sidecar keeps per-session state. It never
+  It removes the job directory and the six places Sidecar keeps per-session state. It never
   touches the transcript, the file history, or a document that a conversation's artifact list merely
   points at, and it refuses outright on a job running in worktree isolation.
 
-- **The sidecar's board writes Claude Code's task store directly.** Ticking a task complete, adding
+- **Sidecar's board writes Claude Code's task store directly.** Ticking a task complete, adding
   one, or reassigning it in the Board panel now writes the task file itself, stamped
   `#id [CATEGORY] subject` exactly as a `TaskCreate` would be, and sends nothing to the chat. The
   agent learns what moved from one line of injected context on its next `PostToolUse`,
@@ -5325,7 +5331,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   panel's own fenced code blocks too. One shared util, `Syntax` (`shared/utils/highlight.ts`,
   re-exported from `app/utils/highlight.ts` for the client), wraps `@speed-highlight/core` and maps
   its token classes onto the app's own light/dark theme colours rather than a bundled theme, so it
-  reads like the rest of the sidecar in either mode.
+  reads like the rest of Sidecar in either mode.
 - **One guard can be turned off without the rest.** `"disarm": ["board-check"]` in
   `~/.claude/mode/config.json` silences only the guards it names, by file stem, where `"guards": "off"`
   still turns every one of them off.
@@ -5342,7 +5348,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   before a one-operand `--delete` mirrors a scratch folder onto the current directory. What it can't see,
   such as an unknown variable or `xargs rm`, is denied too. The session's `$CLAUDE_JOB_DIR/tmp` and build
   output like `node_modules` stay free.
-- **Following Claude Code switches pages under a loading veil.** When the sidecar moves on its own,
+- **Following Claude Code switches pages under a loading veil.** When Sidecar moves on its own,
   from a conversation to Listening, from Listening to a conversation or between two conversations, a
   blurred veil fades over the page, the page changes underneath it and the veil lifts once the new one
   has rendered. Claude shows up on it only when the new page is slow, and a switch you start yourself
@@ -5359,23 +5365,23 @@ done` typed at your own terminal move the task to Done and file it in the histor
 ### Changed
 
 - **`artifact` knows only pages and recorded documents.** `artifact list`, `path`, `url`, `touch` and
-  `stamp` no longer see Web artifacts or files a link opened, which are the sidecar's, so the status line
+  `stamp` no longer see Web artifacts or files a link opened, which are Sidecar's, so the status line
   stops showing Web artifacts. The `artifacts` key in `~/.claude/mode/config.json` is gone, and
-  `NOTES_ARTIFACTS` is the one way to move the folder, read the same by the sidecar.
-- **The sidecar announces a new page itself.** It watches the conversation lists in `~/.claude/artifacts/`
+  `NOTES_ARTIFACTS` is the one way to move the folder, read the same by Sidecar.
+- **Sidecar announces a new page itself.** It watches the conversation lists in `~/.claude/artifacts/`
   and toasts a page the first time a conversation records one it was not already showing, so
   `artifact new` and the observe hook no longer publish `artifact.created`. The observe hook now records
   every page Write or Edit touches in the artifacts folder against the conversation, where before only
-  `artifact stamp` did. A page made while the sidecar is stopped lists when it starts, without a toast.
-- **Comments and opening a page moved to the sidecar CLI.** `artifact comments <slug>` is now
+  `artifact stamp` did. A page made while Sidecar is stopped lists when it starts, without a toast.
+- **Comments and opening a page moved to Sidecar's CLI.** `artifact comments <slug>` is now
   `sidecar comments <slug>`, with the same `--reply`, `--resolve`, `--json` and `--ingest`, and
   `artifact open <slug|url>` is now `sidecar open --artifact <slug|url>`. The `user` key that names who
   left a comment moved from `~/.claude/mode/config.json` to `~/.claude/sidecar/config.json`, carried over
   once. `artifact` keeps scaffolding, stamping and `review`, which installs the layer.
-- **The sidecar keeps its own list of conversations.** It used to find past conversations by reading
-  mode's session state, so the list now comes from `~/.claude/sidecar/conversations/`, where the sidecar's
+- **Sidecar keeps its own list of conversations.** It used to find past conversations by reading
+  mode's session state, so the list now comes from `~/.claude/sidecar/conversations/`, where Sidecar's
   Claude Code mod leaves one empty file per conversation as it takes a turn. Removing a conversation in
-  the sidecar runs `mode forget` for mode's share of it, and `/api/sessions` no longer carries each
+  Sidecar runs `mode forget` for mode's share of it, and `/api/sessions` no longer carries each
   session's mode, style and pipeline, which nothing read. Conversations listed before this are carried
   over once from mode's state.
 - **Comment mode lights the paragraph under the pointer, not its whole wrapper.** A pick is the
@@ -5385,11 +5391,11 @@ done` typed at your own terminal move the task to Done and file it in the histor
   are still indexed, so a thread left on one before this keeps its place. The banner says ⌥ widens, and
   pressing or releasing ⌥, or holding C to arm, re-lights the block under a resting pointer at once, with
   no need to move the mouse.
-- **The sidecar is styled with Tailwind and Cela's tokens.** Every component's scoped style `@apply`s
+- **Sidecar is styled with Tailwind and Cela's tokens.** Every component's scoped style `@apply`s
   Tailwind and `@cela/design` utilities in place of about 3,700 hand-written declarations, and every size,
   radius and colour is an existing token, so text sits on Cela's `typo-*` scale (12.5px text is 13px now),
   radii on `rounded-field` and Tailwind's scale, and a Surface's own radius is no longer overridden.
-  `sidecar.css` registers the sidecar's colours and the faces' split layout in `@theme` and its shared
+  `sidecar.css` registers Sidecar's colours and the faces' split layout in `@theme` and its shared
   helpers as `@utility`, and what stays raw is what no token can say, such as keyframe animations and SVG
   geometry. Prettier sorts the classes, `tools/mascot-states.ts` compiles the mascot's style before
   inlining it, and `rules/code-style.md` asks the same of every Tailwind project.
@@ -5417,8 +5423,8 @@ done` typed at your own terminal move the task to Done and file it in the histor
   others once opened, so switching back fades the face in with nothing read again, and a list says it is
   reading until its data lands instead of saying it is empty.
 - **Loading shows a spinner, not the mascot.** The cover between Listening and a conversation spins the
-  favicon's loader once a switch runs slow, and the sidecar's first load shows the same loader on the
-  theme's own canvas, so a dark sidecar never starts white.
+  favicon's loader once a switch runs slow, and Sidecar's first load shows the same loader on the
+  theme's own canvas, so a dark Sidecar never starts white.
 - **Picking another page, file or turn never flashes.** A loading line waits a beat before fading in,
   so a quick read never shows it. Another artifact no longer blinks "could not be read" or the last
   page's versions while it loads, Files keeps the last file up until the next one lands, and History's
@@ -5426,36 +5432,36 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **Artifacts rows show their kind as an icon.** A Web artifact shows its site's favicon, a `.md` the VS
   Code Markdown mark and an `.html` page its `<>`, in place of the Web, Page and Plan chips, and a row's
   title and every toast stop at two lines.
-- **The sidecar opened at plain localhost moves to sidecar.localhost.** A site in it opens on a
-  subdomain of the sidecar's host, and under plain localhost that frame is cross-site, so no login stuck.
-  Theme, pane width and the other settings the sidecar keeps in the browser start over once.
+- **Sidecar opened at plain localhost moves to sidecar.localhost.** A site in it opens on a
+  subdomain of Sidecar's host, and under plain localhost that frame is cross-site, so no login stuck.
+  Theme, pane width and the other settings Sidecar keeps in the browser start over once.
 - **comment-guard challenges every comment an Edit adds.** Two short notes per edit no longer pass
   quietly, and a comment the edit only carries over from `old_string` no longer counts, so a short
   one-liner that restates the code gets flagged the moment it lands.
-- **Leaving a conversation in Terminal sends the sidecar to Listening.** When Terminal's front tab
+- **Leaving a conversation in Terminal sends Sidecar to Listening.** When Terminal's front tab
   switches to one with no conversation in it, or the conversation in it exits, the page goes to
   Listening, and coming back to the same conversation opens it again. A Terminal that could not be
   asked counts as no change. A conversation opened by hand or pointed at by `/sidecar` still stays put
   until the front tab switches.
 - **Review leaves out `.claude` files.** Plans, job scratch, artifacts and config under a `.claude`
   folder never show in the Review face, so Approve all and Reject all never touch them either.
-- **A sidecar that opens shows the conversation in front in Terminal.** Opening the app, reloading or
+- **Sidecar, when it opens, shows the conversation in front in Terminal.** Opening the app, reloading or
   coming back on a restored page reads Terminal's front tab first, and goes to Listening when no
   conversation is there. Whichever came last wins, a `/sidecar` point or the front tab switching after
-  it, so the app `/sidecar` launches opens on what it pointed at, and a switch made while the sidecar
+  it, so the app `/sidecar` launches opens on what it pointed at, and a switch made while Sidecar
   was closed still counts because the front tab is read when the point is made. Before, an opening page
   went to whatever was pointed at last.
 - **A session waiting on a permission prompt or a question reports `waiting`.** `/api/sessions` used to
   drop that status to nothing, so a client reading `status` sees a third value beside `busy` and `idle`.
-- **Every key the sidecar shows is a keycap, and only in the one tooltip under the pointer.** A tip
+- **Every key Sidecar shows is a keycap, and only in the one tooltip under the pointer.** A tip
   writes its shortcut as `{cmd K}` so it shows inverse caps, as in "Comment on anything · ⌘K or hold C",
   and no screen draws a cap inline anymore. A key sits in the tip of the button it presses, and a key
   with no button, such as ↑↓ in a list, ↵ in a field or esc on the comment banner, sits in a tip on that
   list, field or surface, which opens on hover and never while you type. The key legends under the Desk,
   the jump palette, Ask Claude, the comment popover, the edit panel and an adrift thread are gone, and
   `app/utils/keycaps.test.ts` fails when a component mounts `UiKbd` again.
-- **Listening and the Desk follow the Sidecar design.** Home waits for Claude Code under a breathing
-  Listening tag, offers to resume the last conversation, lists the three ways to point the sidecar and
+- **Listening and the Desk follow Sidecar's design.** Home waits for Claude Code under a breathing
+  Listening tag, offers to resume the last conversation, lists the three ways to point Sidecar and
   links to the Desk, a link that goes quiet with a tooltip when no other conversation exists. The Desk at
   `/desk` is a centred list instead of a canvas of cards: the conversations `claude agents` lists, the
   ones ready for review or needing input first, each with its tint, its age and the job's one-line status
@@ -5491,31 +5497,31 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **The notes column shows only on a routed page or a fullscreen sheet, and ⌘↵ sends the notes.** On a face
   the sheet is too narrow for it, so notes stay in the tray until the page grows. ⌘↵ does what Send notes to
   Claude does, unless a note box already took the keystroke to save.
-- **The sidecar app keeps shared state in Pinia.** Stores are `$<name>()` and composables stay `use<Name>()`.
+- **Sidecar's app keeps shared state in Pinia.** Stores are `$<name>()` and composables stay `use<Name>()`.
   A store in `app/stores` is written `export const $artifact = defineStore(() => {...})` and the build
   (`app/utils/define-store/`) injects the id `artifact` from the variable, so the name is written once; an explicit id still wins.
   It is used as a plain Pinia store: `const artifact = $artifact()`, then `artifact.isFull = true` and `artifact.open()`.
   The first is `$artifact`, holding the fullscreen flag and replacing the `useArtifactFullscreen` composable;
   the other `useState` flags move as they are touched.
-- **`artifact open` shows the page in the sidecar, not the browser.** `artifact open <slug>` points the
-  sidecar at the conversation and shows the page in Artifacts. The browser is still `artifact open <slug> --browser`,
+- **`artifact open` shows the page in Sidecar, not the browser.** `artifact open <slug>` points
+  Sidecar at the conversation and shows the page in Artifacts. The browser is still `artifact open <slug> --browser`,
   or `--web` for the published URL, and `sidecar open --artifact <slug>` and `POST /api/follow` with a `slug`
   do the same from outside.
 - **create-artifact no longer opens the page it built.** It hands over the path and stops, and the artifact
   rule says the same, so a finished page opens only when you run `artifact open <slug>` yourself.
-- **What the sidecar sends a session opens on `[[sidecar]]`, and a Review press is just its JSON under it.**
+- **What Sidecar sends a session opens on `[[sidecar]]`, and a Review press is just its JSON under it.**
   `[[cc-sidecar]]` and the inner `[[turn-diff v1]]` are no longer sent, and `[[cc-sidecar]]` and
-  `[[mode-relay v1]]` are still read in older transcripts. A conversation started before this update runs the
-  old sidecar mod, which reads neither, so restart it before pressing anything in Review.
+  `[[mode-relay v1]]` are still read in older transcripts. A conversation started before this update runs Sidecar's
+  old mod, which reads neither, so restart it before pressing anything in Review.
 - **The Review file tree drops its trailing labels.** The `T3 T5` turn tags on files and the file count
   on folders are gone, and a line down the left of each open folder wraps its children instead.
-- **The sidecar keeps its data under `~/.claude/sidecar/`.** The server log is `server.log` there, History's
+- **Sidecar keeps its data under `~/.claude/sidecar/`.** The server log is `server.log` there, History's
   versions moved from `~/.claude/mode/versions/` to `versions/`, and the Review ledger is written to `review/`.
   A review already begun in `~/.claude/turn-diff/` is still read from there and carries on in it, and the
   existing versions were moved by hand, so a machine with older ones needs
   `mv ~/.claude/mode/versions ~/.claude/sidecar/versions`.
 - **Artifacts live in `~/.claude/sidecar/artifacts` by default, instead of `~/artifacts`.** `NOTES_ARTIFACTS`
-  and the `artifacts` key in `~/.claude/mode/config.json` still override it, and the CLI and the sidecar now
+  and the `artifacts` key in `~/.claude/mode/config.json` still override it, and the CLI and Sidecar now
   resolve it in one place. A machine on the old default either runs `mv ~/artifacts ~/.claude/sidecar/artifacts`
   or sets the key to `~/artifacts`.
 - **The deliverable guard only counts a page directly inside an `artifacts/` folder as an artifact.** Code
@@ -5529,7 +5535,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
   older installer still calls jq, so re-run `./install.sh --force` if you remove jq. The plugin's
   own suite is `pnpm test:plugin` and its typecheck `pnpm typecheck:plugin`.
 - **The theme switch is one island in the top right of every route and face,** beside the other
-  islands, and no view carries its own copy. It themes the whole sidecar, and the page inside the
+  islands, and no view carries its own copy. It themes all of Sidecar, and the page inside the
   frame follows it. Comment sits with the page, as a pill in its Files header and as an island when it
   is fullscreen or open on its own. Comment, the theme switch, Fullscreen and X are one
   `<ChromeAction>`, a pill in a bar or an island in the top row, so each keeps one icon, one tooltip
@@ -5537,7 +5543,7 @@ done` typed at your own terminal move the task to Done and file it in the histor
 - **The board and the notes float over the faces,** which now run to the bottom of the window, the
   counter above Send notes is gone, every island is liquid glass, and the faces read Files, Review,
   History.
-- **A delivery from the sidecar reads as what the user wrote.** The sidecar marks what it sends
+- **A delivery from Sidecar reads as what the user wrote.** Sidecar marks what it sends
   `[[cc-sidecar]]` instead of `[[mode-relay v1]]`, and the `sidecar` mod takes it out of Claude Code's
   peer envelope before it lands, so the "Another Claude session sent a message" lines never reach
   the conversation. `hooks/relay.ts` still reads both markers, for a session running without the mod.
@@ -5580,10 +5586,10 @@ done` typed at your own terminal move the task to Done and file it in the histor
   where the word used to be.
 - **A saved note lands beside its line, and the notes column snaps open.** The column used to tween its
   width, which re-wrapped the page and moved every mark on every frame.
-- **Moving between Terminal tabs no longer sends the sidecar to Listening.** A front tab with no
-  conversation in it leaves the page where it is, and the sidecar switches only when a conversation is
+- **Moving between Terminal tabs no longer sends Sidecar to Listening.** A front tab with no
+  conversation in it leaves the page where it is, and Sidecar switches only when a conversation is
   detected, in front or pointed at by `/sidecar`.
-- **The sidecar's controls come from `@cela/design`.** Buttons, badges, initials marks, warning banners,
+- **Sidecar's controls come from `@cela/design`.** Buttons, badges, initials marks, warning banners,
   approve and reject, the zoom stepper and the Files scopes are the design system's own components, so
   they press, squash and tint the way Cela's do, the main action is the gradient pill, and every tooltip
   is a design tip. The dark editor bars remap the palette to One Dark, so the same components sit on them.
@@ -5607,15 +5613,15 @@ done` typed at your own terminal move the task to Done and file it in the histor
   `deliverable-guard`, the `deliverables:` front matter key, the status-line chip and the
   `Deliverable:` line in the injection are gone, so an edit, a commit, a push or a post is no longer
   held to a named north star. The `delivery` config rows stay, since `board-deliver` still reads them.
-- **`artifact wait` and the page's local sink.** The review layer sends Send and Approve to the
-  sidecar relay, and with no sidecar running it downloads `<slug>.comments.json` for
+- **`artifact wait` and the page's local sink.** The review layer sends Send and Approve to
+  Sidecar's relay, and with Sidecar not running it downloads `<slug>.comments.json` for
   `artifact comments` to pick up. `artifact review --sink` goes with it, and a page built by an
   older layer still pings port 7391, which now just fails and falls through to the download.
 - **The python hooks.** `hooks/*.py`, `hooks/guards/*.py` and `hooks/sync.sh` are gone, since every
   hook runs from its `.ts` beside them. A session opened before 0.17.0 still calls the python files
   and has every guarded tool call blocked once they are missing, so restart it after updating.
 - **Starting at login through launchd.** `sidecar install`/`uninstall` and the `~/Library/LaunchAgents`
-  plist are gone; the sidecar starts when you run `sidecar`, `/sidecar` or `open`, which brings it up when
+  plist are gone; Sidecar starts when you run `sidecar`, `/sidecar` or `open`, which brings it up when
   it is down. `sidecar uninstall` now removes the desktop app and all its data instead, and `sidecar desktop
 install|import|uninstall` became `sidecar setup`, `sidecar import` and `sidecar uninstall`.
 
@@ -5633,34 +5639,34 @@ install|import|uninstall` became `sidecar setup`, `sidecar import` and `sidecar 
   that opened it hear each other at the addresses they expect.
 - **A Web entry's domain stays on one line in the Artifacts list.** A long one wrapped under its icon and
   now truncates.
-- **The sidecar stops flooding `/api/why`.** Every five-second poll asked for the why of every listed
+- **Sidecar stops flooding `/api/why`.** Every five-second poll asked for the why of every listed
   conversation, close to 300 requests a tick, for a tab rail nothing renders anymore, so the poll and
   the screen's gate and ground rule counts it fed are gone.
 - **The five-second poll asks for live conversations only.** It fetched every conversation on disk, about
   330 KB and 170ms of server work a tick with three hundred of them, and now asks for the running ones,
   the jobs and the one on screen, about 28 KB in 16ms, while the full list loads once with the page.
 - **Gmail and the Google Store open from google.com.** The proxy sent each request marked as a framed
-  page with the sidecar as its referrer, which Google's sign-in answers with a 401, and a form posted to
+  page with Sidecar as its referrer, which Google's sign-in answers with a 401, and a form posted to
   the site's own or another of its hosts, such as the consent page's, left the proxy for a 403. Requests
   now go out as a browser tab's, forms and redirects stay on the proxy, a link clicked inside a site opens
   where it points, and all of a remote site's hosts share one cookie jar. A remote entry opened before
   this starts with fresh cookies once, because its proxy origin is now named after its site.
 - **Google's cookie consent sticks.** A site's calls to its other hosts, such as consent.google.com, go
   through its proxy, so the cookies they set land where the site reads them.
-- **A live page shows as soon as it is parsed.** The sidecar held a site behind its full load, which on
+- **A live page shows as soon as it is parsed.** Sidecar held a site behind its full load, which on
   Storybook meant its own slow preview, and the loading line now sits centred instead of over the page.
 - **Switching faces keeps a live page loaded.** Artifacts stays mounted behind Files, Review and History
   once opened, so a site comes back with its scroll and sign-in as you left it, and its F, ⌘R and Esc
   stay quiet while another face is up.
-- **Switching apps no longer sends the sidecar to Listening.** While another app activates, Terminal
+- **Switching apps no longer sends Sidecar to Listening.** While another app activates, Terminal
   reports a hidden tabless window, or another of its windows, as the front one for a moment, and a read
   landing there left the conversation. The read now skips hidden windows, and a front tab change counts
   only once it still holds 300ms later.
-- **Listening opens the conversation it offers to resume.** Pointing the sidecar at the last
+- **Listening opens the conversation it offers to resume.** Pointing Sidecar at the last
   conversation, from Terminal, `/sidecar` or typing, left the page on Listening, because it took that
   conversation for the one already on screen. Now it opens it like any other.
 - **Edit on an artifact block and Ask AI on a note run through Claude Code.** They called the Anthropic
-  API and failed without `ANTHROPIC_API_KEY` in the sidecar's environment, then fell back to Gemini
+  API and failed without `ANTHROPIC_API_KEY` in Sidecar's environment, then fell back to Gemini
   through `agy`. Now both are `claude -p` on your own login, Haiku first and Sonnet when Haiku hands
   the instruction over, so nothing outside Claude Code needs setting up. When neither answers, the toast
   says why, such as not being logged in or Claude Code not being installed.
@@ -5669,13 +5675,13 @@ install|import|uninstall` became `sidecar setup`, `sidecar import` and `sidecar 
 - **Artifacts and Files open what this conversation picked, not the last page opened anywhere.** Each
   conversation keeps its own pick, so switching to one that never made a page opens its own first page
   or nothing. Before, the page last opened in any conversation stayed open in every other one.
-- **A restarted sidecar opens a conversation only when one is in front in Terminal.** When the server
+- **A restarted Sidecar opens a conversation only when one is in front in Terminal.** When the server
   goes down the page now leaves for Listening and shows Reconnecting there, so once the server is back
   it opens whatever conversation is in front and otherwise stays on Listening. Before, the page waited
   under the Reconnecting cover and came back on the conversation it was showing.
 - **Notes beside an artifact push its content, not the page.** The page keeps its full width and its own
   background runs under the notes column, while its content reflows clear of the notes. Before, the
-  whole page narrowed and the notes sat on the sidecar's background beside it.
+  whole page narrowed and the notes sat on Sidecar's background beside it.
 - **`artifact review` and `artifact kit` no longer list a page as the conversation's own.** Refreshing
   the layer or the kit is upkeep, so a conversation that refreshes many pages no longer shows them all
   in its Artifacts face. `artifact new` and `artifact stamp` still record the pages a conversation builds.

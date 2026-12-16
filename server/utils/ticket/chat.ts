@@ -101,7 +101,7 @@ const read = (given: string): Chat => {
   };
 };
 
-// The sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
+// Sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
 const carriedFrom = async (slug: string, session: string): Promise<string | undefined> => {
   const asked = {
     ...runnerOf(slug),

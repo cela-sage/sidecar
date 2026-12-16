@@ -55,7 +55,7 @@ const domainBoards = computed(() =>
 );
 
 const fill = useContextFill();
-// The sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
+// Sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
 const contextFull = computed(() => {
   const { percent = 0, line } = fill.value ?? {};
   if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;

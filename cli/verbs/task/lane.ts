@@ -150,8 +150,8 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   const { file, n, decisions, raised }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   const where =
     raised === "page"
-      ? `the open sidecar notified ${SidecarConfig.user()}`
-      : `notified ${SidecarConfig.user()} on the Mac, whose click opens Script Editor rather than ${file.slug} in the sidecar`;
+      ? `Sidecar's open window notified ${SidecarConfig.user()}`
+      : `notified ${SidecarConfig.user()} on the Mac, whose click opens Script Editor rather than ${file.slug} in Sidecar`;
   console.log(
     [
       `#${n} is on ${file.slug}, ${file.task.state}, and ${where}.`,

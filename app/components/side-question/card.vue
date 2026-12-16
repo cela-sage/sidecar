@@ -72,7 +72,7 @@ const send = async (): Promise<void> => {
   try {
     const reply = await sides.send(thread.id);
     if (reply === "unreachable")
-      sendFailure.value = "The sidecar could not reach its server. Send it again once the sidecar is back.";
+      sendFailure.value = "Sidecar could not reach its server. Send it again once Sidecar is back.";
     else if (reply && !reply.delivered)
       sendFailure.value = "The conversation did not take it. Send it again in a moment.";
   } finally {

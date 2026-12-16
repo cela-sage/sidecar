@@ -38,7 +38,7 @@ interface Server {
 }
 
 const READY_MS = 30_000;
-// Culled after an hour idle, so a server the sidecar never got to stop does not outlive it for long.
+// Culled after an hour idle, so a server Sidecar never got to stop does not outlive it for long.
 const IDLE_S = "3600";
 
 const Wire = z.object({
@@ -208,7 +208,7 @@ const open = async ({ kernel, onClose, onMessage, path }: JupyterKernelOptions):
   };
 };
 
-// A server that ignores SIGTERM keeps the sidecar's process alive for good, so it gets a grace and then SIGKILL.
+// A server that ignores SIGTERM keeps Sidecar's process alive for good, so it gets a grace and then SIGKILL.
 const stop = async (graceMs = 5_000): Promise<void> => {
   const held = await server?.catch(() => undefined);
   server = undefined;

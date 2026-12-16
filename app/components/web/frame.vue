@@ -42,7 +42,7 @@ const onTarget = ({ url }: { url: string }): void => {
 const rect = (): DOMRect | undefined => view.value?.getBoundingClientRect();
 const scale = ref(1);
 
-// A webview keeps a zoom per site, so the page's pixels drift from the sidecar's and its boxes need converting.
+// A webview keeps a zoom per site, so the page's pixels drift from Sidecar's and its boxes need converting.
 const measureScale = async (): Promise<void> => {
   const ratio: unknown = await view.value?.executeJavaScript("devicePixelRatio").catch(() => undefined);
   if (typeof ratio === "number" && ratio > 0) scale.value = ratio / window.devicePixelRatio;
@@ -99,7 +99,7 @@ const onFail = (event: { errorCode: number; isMainFrame: boolean }): void => {
   web.isBusy = false;
 };
 
-// The webview carries the agent's messages over its host channel, since a real page cannot postMessage the sidecar window.
+// The webview carries the agent's messages over its host channel, since a real page cannot postMessage Sidecar's window.
 const onIpc = (event: { args: unknown[]; channel: string }): void => {
   if (event.channel !== IPC) return;
   const [message] = event.args;

@@ -30,7 +30,7 @@ type Handler<K extends AskType> = (ask: AskOf<K>, context: AnswerContext) => Pro
 
 const DONE = "done";
 const AUTHOR = { by: "YOU", who: "YOU" } as const;
-const FORGOTTEN = "because the sidecar no longer holds this card";
+const FORGOTTEN = "because Sidecar no longer holds this card";
 
 const needs = (what: string): never => {
   throw new Refusal(`this card takes ${what}`, 2);

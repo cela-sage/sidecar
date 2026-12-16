@@ -75,7 +75,7 @@ export const $desk = defineStore(() => {
       sc.sessions.value = sc.sessions.value.filter((session) => session.key !== key);
       chrome.toast(`Removed ${name}. Its transcript stays on disk.`, "success");
     } catch (error) {
-      const said = failSentence(`Could not remove ${name}`, failReason(error) ?? "The sidecar refused it.");
+      const said = failSentence(`Could not remove ${name}`, failReason(error) ?? "Sidecar refused it.");
       chrome.toast(withNextStep(said, "Remove it again from its menu."), "destructive");
     }
   };

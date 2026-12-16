@@ -20,7 +20,7 @@
   --dot-size: 7px;
 }
 
-/* The sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
+/* Sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
   /* Inline, so --side-w resolves on the workspace that sets it rather than once at the root. */

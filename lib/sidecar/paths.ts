@@ -42,7 +42,7 @@ export const Sidecar = {
   artifacts: (): string =>
     process.env.NOTES_ARTIFACTS ? expandHome(process.env.NOTES_ARTIFACTS) : join(configRoot(), "sidecar", "artifacts"),
   home: (): string => join(configRoot(), "sidecar"),
-  // Its pages and their uploads are what the sidecar serves, and everything else in its home, the CLI's secret first, is its own.
+  // Its pages and their uploads are what Sidecar serves, and everything else in its home, the CLI's secret first, is its own.
   isPrivate: (path: string): boolean => {
     const real = realOf(resolve(path));
     const isUnder = (folder: string): boolean => isInside(realOf(folder), real);

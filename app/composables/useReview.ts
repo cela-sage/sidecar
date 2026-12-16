@@ -87,7 +87,7 @@ export const useReview = (): ReviewFace => {
       if (reply.delivered) chrome.toast(done);
       else actions.failure = FAILED[reply.reason];
     } catch {
-      actions.failure = "The sidecar could not reach its server. Try again once the sidecar is back.";
+      actions.failure = "Sidecar could not reach its server. Try again once Sidecar is back.";
     } finally {
       busy.value = false;
       confirming.value = undefined;

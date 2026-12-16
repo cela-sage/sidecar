@@ -208,7 +208,7 @@ export const isTurn = (entry: Record<string, unknown>): boolean => {
   );
 };
 
-// A /clear writes its command, a caveat and the sidecar's note, and none of those is a conversation to resume.
+// A /clear writes its command, a caveat and Sidecar's note, and none of those is a conversation to resume.
 export const hasTurn = ({ path }: TranscriptRef): boolean => {
   const window = readWindow({ path, from: "head", bytes: TURN_BYTES });
   if (!window) return false;

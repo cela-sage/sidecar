@@ -76,7 +76,7 @@ export const useEditorFile = ({
     const view = editor.value;
     const codec = view && codecOf(view);
     if (!got || !("text" in got) || !view || !codec || !opened)
-      return fail("The save never reached the sidecar. Your next edit saves it again.");
+      return fail("The save never reached Sidecar. Your next edit saves it again.");
     const saved = EditorSource.write({ codec, doc: view.state.doc.children, fresh: got.text, opened });
     if (!saved)
       return fail("The file changed on disk where you were editing. Reload the file and make your edit again.");
@@ -89,7 +89,7 @@ export const useEditorFile = ({
     }).catch(() => undefined);
     if (reply?.saved) return landed(saved.opened);
     isDirty.value = true;
-    if (!reply) return fail("The save never reached the sidecar. Your next edit saves it again.");
+    if (!reply) return fail("The save never reached Sidecar. Your next edit saves it again.");
     void autosave();
     return false;
   };

@@ -223,7 +223,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
     by: me || "YOU",
   });
   if ("failed" in ran) throw new Refusal(ran.failed, 2);
-  if (!ran.key) throw new Refusal("claude started no conversation the sidecar could name", 2);
+  if (!ran.key) throw new Refusal("claude started no conversation Sidecar could name", 2);
   if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,

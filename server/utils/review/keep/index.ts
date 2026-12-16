@@ -143,7 +143,7 @@ const run = async (port: Port, { cwd, step }: Omit<ReviewAsk, "session">): Promi
   const action = Action.safeParse(step.action);
   if (!action.success) return false;
   await act({ port, action: action.data, shown }).catch(() =>
-    port.toast(`The sidecar review could not ${action.data.do} that`),
+    port.toast(`Sidecar's review could not ${action.data.do} that`),
   );
   return true;
 };

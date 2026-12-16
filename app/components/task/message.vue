@@ -47,7 +47,7 @@ const send = async (): Promise<void> => {
       isSending.value = false;
     });
   if (!reply) {
-    failure.value = "The sidecar could not reach its server. Send it again once the sidecar is back.";
+    failure.value = "Sidecar could not reach its server. Send it again once Sidecar is back.";
     return;
   }
   if (!reply.delivered) {

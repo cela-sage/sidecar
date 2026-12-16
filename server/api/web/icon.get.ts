@@ -10,7 +10,7 @@ const originOf = (raw: unknown): string | undefined => {
   }
 };
 
-// Served from the sidecar's own origin, so an SVG opened directly must not run its scripts here.
+// Served from Sidecar's own origin, so an SVG opened directly must not run its scripts here.
 export default defineEventHandler(async (event): Promise<Uint8Array> => {
   const origin = originOf(getQuery(event).origin);
   if (!origin) throw createError({ statusCode: 400, statusMessage: "give the site's http or https origin" });

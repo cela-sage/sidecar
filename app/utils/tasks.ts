@@ -187,7 +187,7 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   AGENT_ORDER.indexOf(agentStateOf(a)) - AGENT_ORDER.indexOf(agentStateOf(b)) ||
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
-// The seats in a team or on a ticket, as the sidecar seated them.
+// The seats in a team or on a ticket, as Sidecar seated them.
 export interface TeamGroup {
   domain: string;
   teams: TaskMeta[];

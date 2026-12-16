@@ -5,7 +5,7 @@ import { tell } from "./tell";
 type On = Parameters<Register>[0];
 
 const REFUSED =
-  'The sidecar runs a subagent on Haiku at medium effort and on nothing else, because a prompt cannot hold a tier. Call Agent again with model "haiku" and effort "medium", or do the work yourself. A fork always keeps your own model, so it is refused too.';
+  'Sidecar runs a subagent on Haiku at medium effort and on nothing else, because a prompt cannot hold a tier. Call Agent again with model "haiku" and effort "medium", or do the work yourself. A fork always keeps your own model, so it is refused too.';
 
 async function hasSeat($: EngineInterface, api: string): Promise<boolean> {
   const id = await $.session.id();
