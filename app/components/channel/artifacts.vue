@@ -12,7 +12,7 @@ const titleOf = ({ meta }: PostedRow): string => meta.title || deslug(meta.slug)
 const preview = (row: PostedRow): void => {
   const { path, slug } = row.meta;
   overlay.open({
-    byline: `${row.speaker.name} · ${clockOf(row.at)}`,
+    byline: `${row.speaker.name} · ${When.stamp(row.at)}`,
     kind: "page",
     path,
     src: `/artifact/${encodeURIComponent(slug)}?cells=static`,
@@ -55,7 +55,7 @@ const preview = (row: PostedRow): void => {
               <ChannelFace :size="18" :speaker="row.speaker" />
               <span class="name">{{ row.speaker.name }}</span>
             </span>
-            <time class="at" :datetime="row.at">{{ clockOf(row.at) }}</time>
+            <time class="at" :datetime="row.at">{{ When.stamp(row.at) }}</time>
           </div>
         </section>
       </div>

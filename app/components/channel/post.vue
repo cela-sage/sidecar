@@ -26,7 +26,7 @@ const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
 const agent = computed(() => agentOf(item.speaker));
-const time = computed(() => clockOf(item.at));
+const time = computed(() => When.stamp(item.at));
 const isFollow = computed(() => !isPane && !item.opensGroup);
 const isYou = computed(() => item.speaker.kind === "you");
 const isAsking = computed(() => item.raise === "waiting");
@@ -154,7 +154,7 @@ const pick = (key: MoreItem["key"]): void => {
       :name="isYou ? 'You' : item.speaker.name"
       :rank="agent.rank"
       :state="agent.state"
-      :time="isFollow ? hourOf(item.at) : time"
+      :time="isFollow ? When.clock(item.at) : time"
     >
       <template v-if="!isPane && !isYou" #face>
         <span class="face"><ChannelFace is-openable look="plain" :size="32" :speaker="item.speaker" /></span>

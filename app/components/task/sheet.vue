@@ -49,9 +49,7 @@ const faces = computed(() => [
 ]);
 
 const title = computed(() => meta.title || deslug(meta.slug));
-const updated = computed(() =>
-  meta.updated ? new Date(meta.updated).toLocaleDateString([], { day: "numeric", month: "short" }) : "",
-);
+const updated = computed(() => When.day(meta.updated));
 const eyebrow = computed(() =>
   ["Workstream", project ? `on ${project.name}` : "in the backlog", updated.value && `updated ${updated.value}`]
     .filter(Boolean)

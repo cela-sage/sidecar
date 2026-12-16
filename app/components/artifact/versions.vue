@@ -56,7 +56,7 @@ const ageOf = (version: FileVersion): string => {
 // The baseline belongs to the first version, so its sentence rides there rather than on every tab.
 const titleOf = (version: FileVersion, index: number): string => {
   const age = ageOf(version);
-  const head = `${version.by} · t${version.turn}${age ? ` · ${age} ago` : ""} · +${version.added} −${version.removed}`;
+  const head = `${version.by} · t${version.turn}${age ? ` · ${age}` : ""} · +${version.added} −${version.removed}`;
   return index === 0 && note.value ? `${head} · ${note.value.text}` : head;
 };
 

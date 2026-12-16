@@ -3,10 +3,11 @@ import type { ArtifactTask } from "../../shared/types/task.ts";
 import { AgentActs } from "../../shared/utils/agent-acts.ts";
 import { AttachedFiles } from "../../shared/utils/attached-files.ts";
 import { Plain } from "../../shared/utils/plain.ts";
+import { When } from "./when.ts";
 import { UploadedFiles } from "../../shared/utils/uploaded-files.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
 import { ChannelCast, type Cast, type Speaker } from "./channel-cast.ts";
-import { andList, isToday, shorten } from "./label.ts";
+import { andList, shorten } from "./label.ts";
 import type { TaskMeta } from "./tasks.ts";
 
 export type ChannelTab = "arts" | "dms" | "document" | "messages";
@@ -388,7 +389,7 @@ const foldOf = (lines: SystemItem[]): FoldItem => ({
 // Who went offline only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
 const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): StreamItem[] => {
   const context = contextOf(channel, cast);
-  const shown = channel.lines.filter((line) => line.kind === "post" || isToday(line.at, now));
+  const shown = channel.lines.filter((line) => line.kind === "post" || When.isToday(line.at, now));
   const first = firstNewOf(shown, since);
   const items: StreamItem[] = [];
   let run: SystemItem[] = [];
