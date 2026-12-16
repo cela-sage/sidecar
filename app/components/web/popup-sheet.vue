@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { ViewRect } from "~/types/frame";
 
@@ -29,20 +30,11 @@ useEventListener(window, "resize", measure);
     <div class="card" role="dialog" aria-label="Sign in">
       <header class="bar">
         <img v-if="!brokenIcon" class="favicon" :src="favicon" alt="" @error="brokenIcon = true" />
-        <svg v-else class="favicon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4" />
-          <path
-            d="M1.75 8h12.5M8 1.75c1.8 1.7 1.8 10.8 0 12.5M8 1.75C6.2 3.45 6.2 12.55 8 14.25"
-            stroke="currentColor"
-            stroke-width="1.4"
-          />
-        </svg>
+        <Icon v-else class="favicon" name="globe" :size="16" />
         <span class="origin">{{ origin }}</span>
         <span class="from">from {{ opener }}</span>
         <button type="button" class="close" aria-label="Close sign-in" @click="emit('close')">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
+          <Icon name="x" :size="14" />
         </button>
       </header>
       <div ref="well" class="well" />
@@ -81,10 +73,6 @@ useEventListener(window, "resize", measure);
 
 .close {
   @apply ml-auto grid size-6 shrink-0 place-items-center rounded-lg text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-.close svg {
-  @apply size-3.5;
 }
 
 .close:hover {

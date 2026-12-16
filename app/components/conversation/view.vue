@@ -258,7 +258,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
             <p v-if="block.line" class="line">
-              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ block.line }}</span>
+              <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ block.line }}</span>
             </p>
             <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
@@ -336,7 +336,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <template v-for="one in pending" :key="one.at">
           <div v-if="SlashCommand.parse(one.text)" class="ran" data-pending="true">
             <p class="line">
-              <span class="arrow" aria-hidden="true">❯</span><span class="words">{{ one.text }}</span>
+              <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ one.text }}</span>
             </p>
             <span class="queued">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
@@ -470,7 +470,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .arrow {
-  @apply flex-none text-ink-tertiary;
+  @apply mt-0.5 flex-none text-ink-tertiary;
 }
 
 .words {
