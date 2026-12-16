@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button } from "@cela/design";
 import { useThrottleFn } from "@vueuse/core";
-import type { OnboardReport, ProjectProposal, ProposedDomain } from "~~/shared/types/project-proposal";
+import type { OnboardReport, ProjectProposal } from "~~/shared/types/project-proposal";
 
 const LISTEN_MS = 150;
 
@@ -12,9 +12,9 @@ const task = $task();
 const events = useEvents();
 const proposal = ref<ProjectProposal>();
 const report = ref<OnboardReport>();
-const emojis = ref<Record<string, string>>({});
+const domainIcons = useDomainIcons(() => key);
+const iconMisses = domainIcons.misses;
 const homes = ref<Record<string, string>>({});
-const picking = ref<{ anchor: HTMLElement; name: string }>();
 const refusal = ref<string>();
 const isApplying = ref(false);
 const used = ref<number>();
@@ -66,17 +66,6 @@ const retry = async (): Promise<void> => {
   });
 };
 
-const emojiOf = (domain: ProposedDomain): string | undefined => emojis.value[domain.name] ?? domain.emoji;
-
-const openPicker = (event: MouseEvent, domain: ProposedDomain): void => {
-  if (event.currentTarget instanceof HTMLElement) picking.value = { anchor: event.currentTarget, name: domain.name };
-};
-
-const pickEmoji = (emoji: string): void => {
-  if (picking.value) emojis.value = { ...emojis.value, [picking.value.name]: emoji };
-  picking.value = undefined;
-};
-
 const homeOf = (slug: string, proposed?: string): string => homes.value[slug] ?? proposed ?? "";
 
 const setHome = (slug: string, event: Event): void => {
@@ -87,7 +76,7 @@ const apply = async (): Promise<void> => {
   if (!proposal.value) return;
   isApplying.value = true;
   refusal.value = undefined;
-  const body = { id: proposal.value.id, emojis: emojis.value, homes: homes.value };
+  const body = { id: proposal.value.id, homes: homes.value };
   report.value = await $fetch<OnboardReport>(`/api/projects/${encodeURIComponent(key)}/onboard`, {
     body,
     method: "POST",
@@ -96,7 +85,9 @@ const apply = async (): Promise<void> => {
     return undefined;
   });
   isApplying.value = false;
-  if (report.value) await task.readTasks();
+  if (!report.value) return;
+  await task.readTasks();
+  if (await domainIcons.setAll()) await task.readTasks();
 };
 
 const useAll = async (): Promise<void> => {
@@ -143,6 +134,10 @@ onMounted(start);
               <span class="title">{{ one.name }}</span
               ><span class="right">its saved {{ one.level }} rule kept</span>
             </div>
+            <div v-for="title in iconMisses" :key="`icon${title}`" class="row" role="listitem">
+              <span class="title">{{ title }}</span
+              ><span class="right">kept the icon its name picks, and Change icon in its menu sets another</span>
+            </div>
           </div>
           <p v-if="used !== undefined" class="sub">{{ plural(used, "draft") }} in use now.</p>
         </template>
@@ -167,16 +162,11 @@ onMounted(start);
               <span class="eye mono-meta">Domains</span>
               <div class="list" role="list">
                 <div v-for="domain in domains" :key="domain.name" class="row" role="listitem">
-                  <Tooltip label="Change its emoji">
-                    <button
-                      class="emoji plain-button focusable"
-                      type="button"
-                      :aria-label="`The emoji of ${domain.name}`"
-                      @click="openPicker($event, domain)"
-                    >
-                      {{ emojiOf(domain) }}
-                    </button>
-                  </Tooltip>
+                  <ProjectDomainIcon
+                    :icon="domainIcons.iconOf(domain.name)"
+                    :name="domain.name"
+                    @pick="domainIcons.pick({ name: domain.name, icon: $event })"
+                  />
                   <span class="what">
                     <span class="title">{{ domain.name }}</span>
                     <span class="note">{{ domain.note }}</span>
@@ -214,8 +204,6 @@ onMounted(start);
         </template>
       </div>
     </div>
-
-    <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
     <template #foot>
       <span class="grow" />
@@ -263,10 +251,6 @@ onMounted(start);
 
 .row {
   @apply flex min-h-11 items-center gap-2.5 border-t border-line px-3.5 py-1.5 first:border-t-0;
-}
-
-.emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
 }
 
 .what {

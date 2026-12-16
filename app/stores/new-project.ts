@@ -15,6 +15,7 @@ export interface LeadStart {
   state: "waiting" | "starting" | "started" | "failed";
   key?: string;
   failure?: string;
+  isIconKept?: boolean;
 }
 
 export interface Creation {
@@ -171,8 +172,23 @@ export const $newProject = defineStore(() => {
   const setDomainRule = (id: string, rule: string): void =>
     editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, rule, isRuleTyped: true } : one)));
 
-  const setDomainEmoji = (id: string, emoji: string): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, emoji } : one)));
+  const setDomainIcon = (id: string, icon: string): void =>
+    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
+
+  // The create call carries no icon, so each pick is set once its domain exists, and a miss keeps the one its name picks.
+  const setIcons = async (made: ProjectCreated, domains: DraftDomain[]): Promise<Set<string>> => {
+    const icons = new Map(domains.flatMap(({ name, icon }) => (icon ? [[name, icon] as const] : [])));
+    const missed = new Set<string>();
+    await Promise.all(
+      made.domains.map(async ({ slug, title }) => {
+        const icon = icons.get(title);
+        if (!icon) return;
+        const path = `/api/domains/${encodeURIComponent(slug)}/icon`;
+        await $fetch(path, { body: { icon }, method: "PUT" }).catch(() => missed.add(slug));
+      }),
+    );
+    return missed;
+  };
 
   const merge = (fromId: string, intoId: string): void => {
     const { domains } = draft.value;
@@ -273,9 +289,16 @@ export const $newProject = defineStore(() => {
     if (!made) return;
     await task.reloadProjects();
     const notes = new Map(held.domains.map((one) => [one.name, one.note]));
+    const missed = await setIcons(made, held.domains);
     creation.value = {
       project: made,
-      leads: made.domains.map(({ slug, title }) => ({ slug, title, note: notes.get(title) ?? "", state: "waiting" })),
+      leads: made.domains.map(({ slug, title }) => ({
+        slug,
+        title,
+        note: notes.get(title) ?? "",
+        state: "waiting",
+        ...(missed.has(slug) ? { isIconKept: true } : {}),
+      })),
     };
     await startLeads();
   };
@@ -323,7 +346,7 @@ export const $newProject = defineStore(() => {
     retryLead,
     scan,
     scanned,
-    setDomainEmoji,
+    setDomainIcon,
     setDomainRule,
     setFace,
     toFix,
