@@ -23,6 +23,8 @@ const rename = (title: string): void => {
   actions.rename(title);
 };
 
+watch(isOpen, (open) => !open && conversationMenu.closed());
+
 watch(
   () => conversationMenu.asked,
   (asked) => {
