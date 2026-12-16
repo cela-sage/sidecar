@@ -12,11 +12,14 @@ const MARGIN = 16;
 const inputEl = useTemplateRef<HTMLInputElement>("input");
 watch(inputEl, (el) => (search.inputEl = el ?? undefined), { immediate: true });
 
-const left = computed(() => {
-  const bar = artifact.isFull ? undefined : document.querySelector('[data-region="search-bar"]');
+// The panel opens over its field at the field's own left and width, and centred when the field is hidden.
+const place = computed(() => {
+  const room = layout.width - MARGIN * 2;
+  const bar = artifact.isFull ? undefined : document.querySelector(".ink-titlebar__search");
   const box = bar?.getBoundingClientRect();
-  const centre = box ? box.left + box.width / 2 : layout.width / 2;
-  return Math.max(MARGIN, Math.min(layout.width - PANEL_W - MARGIN, centre - PANEL_W / 2));
+  if (box) return { left: `${box.left}px`, top: `${box.top}px`, width: `${Math.min(box.width, room)}px` };
+  const width = Math.min(PANEL_W, room);
+  return { left: `${(layout.width - width) / 2}px`, width: `${width}px` };
 });
 
 const state = computed(() => search.answer?.state);
@@ -110,14 +113,7 @@ const onKey = (event: KeyboardEvent): void => {
 <template>
   <Teleport to="body">
     <div aria-hidden="true" class="scrim" @click="search.close()" />
-    <div
-      aria-label="Search"
-      class="panel"
-      data-region="search-panel"
-      role="dialog"
-      :style="{ left: `${left}px` }"
-      @keydown="onKey"
-    >
+    <div aria-label="Search" class="panel" data-region="search-panel" role="dialog" :style="place" @keydown="onKey">
       <div class="input-row">
         <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
@@ -206,7 +202,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float;
+  @apply fixed top-1.5 z-41 flex flex-col overflow-hidden bg-surface-raised shadow-float;
   max-height: min(45rem, calc(100vh - --spacing(7)));
 }
 
@@ -294,8 +290,9 @@ const onKey = (event: KeyboardEvent): void => {
   @apply underline;
 }
 
+/* The panel is as wide as its field, so the narrowing hint keeps its words together on a line of its own when the keys fill the row. */
 .foot {
-  @apply flex flex-none items-center gap-3.5 border-t border-t-line px-3.5 py-2;
+  @apply flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-t-line px-3.5 py-2;
 }
 
 .spacer {
@@ -307,6 +304,6 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .narrowers {
-  @apply ink-text-meta tracking-widest text-ink-tertiary;
+  @apply ink-text-meta tracking-widest whitespace-nowrap text-ink-tertiary;
 }
 </style>
