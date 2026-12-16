@@ -21,7 +21,7 @@ interface EditorHandle {
 const task = $task();
 const artifact = $artifact();
 const shown = useFaceShown();
-const { decide, isSending } = useTaskDecide();
+const { decide, failures, isSending } = useTaskDecide();
 const editor = useTemplateRef<EditorHandle>("editor");
 const savedAt = ref<string>();
 const isFolded = ref(true);
@@ -163,6 +163,7 @@ onBeforeUnmount(() => (task.isEditing = false));
             <TaskEscalation
               v-for="thread in asking"
               :key="thread.id"
+              :error="failures[thread.id]"
               :is-sending="isSending"
               :thread="thread"
               @decide="decide(thread, $event)"
