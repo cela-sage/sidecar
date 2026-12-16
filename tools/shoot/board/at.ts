@@ -1,4 +1,4 @@
-import { Seed } from "../state.ts";
+import { Seed, type ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 
 export const Path = {
@@ -42,3 +42,6 @@ export const openTeam = (name: string): Step[] => [
   { do: "click", at: At.treeName, text: name },
   { do: "wait", ms: 1_500 },
 ];
+
+/** A state of a screen whose path and opening steps its helper already knows. */
+export type StateOf = Pick<ShotState, "id" | "state" | "steps">;

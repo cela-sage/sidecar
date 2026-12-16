@@ -1,7 +1,7 @@
 import type { ShotState } from "../state.ts";
-import { At, openBoard, Path } from "./at.ts";
+import { At, openBoard, Path, type StateOf } from "./at.ts";
 
-const board = (id: string, state: string, steps: ShotState["steps"] = []): ShotState => ({
+const board = ({ id, state, steps = [] }: StateOf): ShotState => ({
   id,
   screen: "Board",
   state,
@@ -10,41 +10,75 @@ const board = (id: string, state: string, steps: ShotState["steps"] = []): ShotS
 });
 
 export const view: ShotState[] = [
-  board("board", "The project's board"),
-  board("board-card-hover", "A card hovered", [{ do: "hover", at: At.card }]),
-  board("board-card-focus", "A card focused from the keyboard", [{ do: "focus", at: At.card }]),
-  board("board-review-card-hover", "A card that waits on a sign-off, hovered", [
-    { do: "hover", at: At.card, text: "CELA-150" },
-  ]),
-  board("board-team-filter", "The Team filter opened", [{ do: "click", at: At.filter }]),
-  board("board-domain-filter", "The Domain filter opened", [{ do: "click", at: At.filter, nth: 1 }]),
-  board("board-filter-hover", "The Team filter hovered", [{ do: "hover", at: At.filter }]),
-  board("board-filter-focus", "The Team filter focused", [{ do: "focus", at: At.filter }]),
-  board("board-needs-you", "Needs you pressed, so only what waits on you shows", [
-    { do: "click", at: '[data-region="board"] .bar .ink-chip', text: "Needs you" },
-    { do: "wait", ms: 600 },
-  ]),
-  board("board-new-ticket-hover", "New ticket hovered", [{ do: "hover", at: At.newTicket }]),
-  board("board-new-ticket", "The New ticket popover", [
-    { do: "click", at: At.newTicket },
-    { do: "wait", ms: 600 },
-  ]),
-  board("board-new-ticket-typed", "The New ticket popover with a title typed", [
-    { do: "click", at: At.newTicket },
-    { do: "wait", ms: 600 },
-    { do: "type", text: "Board columns hold whole cards" },
-  ]),
-  board("board-new-ticket-key", "N opens the New ticket popover", [
-    { do: "press", key: "n" },
-    { do: "wait", ms: 600 },
-  ]),
-  board("board-done-more-hover", "The Done column's count of the rest, hovered", [{ do: "hover", at: At.doneMore }]),
-  board("board-done-open", "The Done column opened to every ticket", [
-    { do: "click", at: At.doneMore },
-    { do: "wait", ms: 600 },
-  ]),
-  board("board-scrolled", "The board scrolled sideways to Done, its last column", [
-    { do: "hover", at: '[data-region="board"] .column', nth: 4 },
-    { do: "wait", ms: 600 },
-  ]),
+  board({ id: "board", state: "The project's board" }),
+  board({ id: "board-card-hover", state: "A card hovered", steps: [{ do: "hover", at: At.card }] }),
+  board({ id: "board-card-focus", state: "A card focused from the keyboard", steps: [{ do: "focus", at: At.card }] }),
+  board({
+    id: "board-review-card-hover",
+    state: "A card that waits on a sign-off, hovered",
+    steps: [{ do: "hover", at: At.card, text: "CELA-150" }],
+  }),
+  board({ id: "board-team-filter", state: "The Team filter opened", steps: [{ do: "click", at: At.filter }] }),
+  board({
+    id: "board-domain-filter",
+    state: "The Domain filter opened",
+    steps: [{ do: "click", at: At.filter, nth: 1 }],
+  }),
+  board({ id: "board-filter-hover", state: "The Team filter hovered", steps: [{ do: "hover", at: At.filter }] }),
+  board({ id: "board-filter-focus", state: "The Team filter focused", steps: [{ do: "focus", at: At.filter }] }),
+  board({
+    id: "board-needs-you",
+    state: "Needs you pressed, so only what waits on you shows",
+    steps: [
+      { do: "click", at: '[data-region="board"] .bar .ink-chip', text: "Needs you" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  board({ id: "board-new-ticket-hover", state: "New ticket hovered", steps: [{ do: "hover", at: At.newTicket }] }),
+  board({
+    id: "board-new-ticket",
+    state: "The New ticket popover",
+    steps: [
+      { do: "click", at: At.newTicket },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  board({
+    id: "board-new-ticket-typed",
+    state: "The New ticket popover with a title typed",
+    steps: [
+      { do: "click", at: At.newTicket },
+      { do: "wait", ms: 600 },
+      { do: "type", text: "Board columns hold whole cards" },
+    ],
+  }),
+  board({
+    id: "board-new-ticket-key",
+    state: "N opens the New ticket popover",
+    steps: [
+      { do: "press", key: "n" },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  board({
+    id: "board-done-more-hover",
+    state: "The Done column's count of the rest, hovered",
+    steps: [{ do: "hover", at: At.doneMore }],
+  }),
+  board({
+    id: "board-done-open",
+    state: "The Done column opened to every ticket",
+    steps: [
+      { do: "click", at: At.doneMore },
+      { do: "wait", ms: 600 },
+    ],
+  }),
+  board({
+    id: "board-scrolled",
+    state: "The board scrolled sideways to Done, its last column",
+    steps: [
+      { do: "hover", at: '[data-region="board"] .column', nth: 4 },
+      { do: "wait", ms: 600 },
+    ],
+  }),
 ];

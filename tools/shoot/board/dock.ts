@@ -1,7 +1,7 @@
 import type { ShotState } from "../state.ts";
-import { At, Path } from "./at.ts";
+import { At, Path, type StateOf } from "./at.ts";
 
-const dock = (id: string, state: string, steps: ShotState["steps"] = []): ShotState => ({
+const dock = ({ id, state, steps = [] }: StateOf): ShotState => ({
   id,
   screen: "Terminal dock",
   state,
@@ -10,13 +10,21 @@ const dock = (id: string, state: string, steps: ShotState["steps"] = []): ShotSt
 });
 
 export const terminal: ShotState[] = [
-  dock("dock", "The terminal dock open"),
-  dock("dock-tab-hover", "A dock tab hovered", [{ do: "hover", at: '[data-region="dock"] [role="tab"]' }]),
-  dock("dock-new-hover", "New shell hovered, its tooltip", [
-    { do: "hover", at: '[data-region="dock"] button[aria-label="New terminal"]' },
-  ]),
-  dock("dock-resizer-hover", "The dock's resize handle hovered", [
-    { do: "hover", at: '[aria-label="Resize the tool window"]' },
-  ]),
-  dock("dock-closed-key", "⌥F12 closes it again", [{ do: "press", key: "Alt+F12" }]),
+  dock({ id: "dock", state: "The terminal dock open" }),
+  dock({
+    id: "dock-tab-hover",
+    state: "A dock tab hovered",
+    steps: [{ do: "hover", at: '[data-region="dock"] [role="tab"]' }],
+  }),
+  dock({
+    id: "dock-new-hover",
+    state: "New shell hovered, its tooltip",
+    steps: [{ do: "hover", at: '[data-region="dock"] button[aria-label="New terminal"]' }],
+  }),
+  dock({
+    id: "dock-resizer-hover",
+    state: "The dock's resize handle hovered",
+    steps: [{ do: "hover", at: '[aria-label="Resize the tool window"]' }],
+  }),
+  dock({ id: "dock-closed-key", state: "⌥F12 closes it again", steps: [{ do: "press", key: "Alt+F12" }] }),
 ];

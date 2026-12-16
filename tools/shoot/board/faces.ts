@@ -2,7 +2,7 @@ import type { ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 import { Path } from "./at.ts";
 
-const face = (screen: string, id: string, state: string, path: string, steps: ShotState["steps"] = []): ShotState => ({
+const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotState => ({
   id,
   screen,
   state,
@@ -16,50 +16,125 @@ const list = (name: string): Step[] => [
 ];
 
 export const faces: ShotState[] = [
-  face("Files", "files", "The Files face, its list folded", Path.files),
-  face("Files", "files-stripe-hover", "The folded list's stripe hovered", Path.files, [
-    { do: "hover", at: 'button[aria-label="Show the files list"]' },
-  ]),
-  face("Files", "files-list", "The Files list open", Path.files, list("files")),
-  face("Files", "files-produced", "The Files list on Produced", Path.files, [
-    ...list("files"),
-    { do: "click", at: '[data-region="files"] [role="tab"]', text: "Produced" },
-    { do: "wait", ms: 1_200 },
-  ]),
-  face("Files", "files-interacted", "The Files list on Interacted", Path.files, [
-    ...list("files"),
-    { do: "click", at: '[data-region="files"] [role="tab"]', text: "Interacted" },
-    { do: "wait", ms: 1_200 },
-  ]),
-  face("Files", "files-tab-hover", "A tab of the Files list hovered", Path.files, [
-    ...list("files"),
-    { do: "hover", at: '[data-region="files"] [role="tab"]', nth: 1 },
-  ]),
-  face("Review", "review", "The Review face, nothing captured yet", Path.review),
-  face("Review", "review-list", "The To review list open", Path.review, list("to review")),
-  face("Review", "review-git", "The Git tab", Path.review, [
-    ...list("to review"),
-    { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
-    { do: "wait", ms: 1_500 },
-  ]),
-  face("Review", "review-branches", "The branches popover", Path.review, [
-    ...list("to review"),
-    { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
-    { do: "wait", ms: 1_500 },
-    { do: "press", key: "b" },
-    { do: "wait", ms: 800 },
-  ]),
-  face("Review", "review-edits", "The Review face of a conversation with edits", Path.editsReview),
-  face("Review", "review-edits-list", "Its To review list", Path.editsReview, list("to review")),
-  face("History", "history", "The History face on the newest turn", Path.history),
-  face("History", "history-list", "The Turns list open", Path.history, list("turns")),
-  face("History", "history-older", "An older turn", Path.history, [
-    { do: "click", at: 'button[aria-label="Older turn"]' },
-    { do: "wait", ms: 1_000 },
-  ]),
-  face("History", "history-pill-hover", "Older turn hovered, its tooltip", Path.history, [
-    { do: "hover", at: 'button[aria-label="Older turn"]' },
-  ]),
-  face("History", "history-edits", "The History face of a conversation with edits", Path.editsHistory),
-  face("History", "history-edits-list", "Its Turns list", Path.editsHistory, list("turns")),
+  face({ screen: "Files", id: "files", state: "The Files face, its list folded", path: Path.files }),
+  face({
+    screen: "Files",
+    id: "files-stripe-hover",
+    state: "The folded list's stripe hovered",
+    path: Path.files,
+    steps: [{ do: "hover", at: 'button[aria-label="Show the files list"]' }],
+  }),
+  face({ screen: "Files", id: "files-list", state: "The Files list open", path: Path.files, steps: list("files") }),
+  face({
+    screen: "Files",
+    id: "files-produced",
+    state: "The Files list on Produced",
+    path: Path.files,
+    steps: [
+      ...list("files"),
+      { do: "click", at: '[data-region="files"] [role="tab"]', text: "Produced" },
+      { do: "wait", ms: 1_200 },
+    ],
+  }),
+  face({
+    screen: "Files",
+    id: "files-interacted",
+    state: "The Files list on Interacted",
+    path: Path.files,
+    steps: [
+      ...list("files"),
+      { do: "click", at: '[data-region="files"] [role="tab"]', text: "Interacted" },
+      { do: "wait", ms: 1_200 },
+    ],
+  }),
+  face({
+    screen: "Files",
+    id: "files-tab-hover",
+    state: "A tab of the Files list hovered",
+    path: Path.files,
+    steps: [...list("files"), { do: "hover", at: '[data-region="files"] [role="tab"]', nth: 1 }],
+  }),
+  face({ screen: "Review", id: "review", state: "The Review face, nothing captured yet", path: Path.review }),
+  face({
+    screen: "Review",
+    id: "review-list",
+    state: "The To review list open",
+    path: Path.review,
+    steps: list("to review"),
+  }),
+  face({
+    screen: "Review",
+    id: "review-git",
+    state: "The Git tab",
+    path: Path.review,
+    steps: [
+      ...list("to review"),
+      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
+  face({
+    screen: "Review",
+    id: "review-branches",
+    state: "The branches popover",
+    path: Path.review,
+    steps: [
+      ...list("to review"),
+      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "wait", ms: 1_500 },
+      { do: "press", key: "b" },
+      { do: "wait", ms: 800 },
+    ],
+  }),
+  face({
+    screen: "Review",
+    id: "review-edits",
+    state: "The Review face of a conversation with edits",
+    path: Path.editsReview,
+  }),
+  face({
+    screen: "Review",
+    id: "review-edits-list",
+    state: "Its To review list",
+    path: Path.editsReview,
+    steps: list("to review"),
+  }),
+  face({ screen: "History", id: "history", state: "The History face on the newest turn", path: Path.history }),
+  face({
+    screen: "History",
+    id: "history-list",
+    state: "The Turns list open",
+    path: Path.history,
+    steps: list("turns"),
+  }),
+  face({
+    screen: "History",
+    id: "history-older",
+    state: "An older turn",
+    path: Path.history,
+    steps: [
+      { do: "click", at: 'button[aria-label="Older turn"]' },
+      { do: "wait", ms: 1_000 },
+    ],
+  }),
+  face({
+    screen: "History",
+    id: "history-pill-hover",
+    state: "Older turn hovered, its tooltip",
+    path: Path.history,
+    steps: [{ do: "hover", at: 'button[aria-label="Older turn"]' }],
+  }),
+  face({
+    screen: "History",
+    id: "history-edits",
+    state: "The History face of a conversation with edits",
+    path: Path.editsHistory,
+  }),
+  face({
+    screen: "History",
+    id: "history-edits-list",
+    state: "Its Turns list",
+    path: Path.editsHistory,
+    steps: list("turns"),
+  }),
 ];
