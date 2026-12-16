@@ -80,10 +80,10 @@ const send = async (): Promise<void> => {
 }
 
 .sent-title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .sent-id {
-  @apply ink-text-caption font-mono text-ink-secondary;
+  @apply ink-text-meta text-ink-secondary;
 }
 </style>

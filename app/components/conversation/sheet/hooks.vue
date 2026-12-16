@@ -82,7 +82,7 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
 }
 
 .file {
-  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
+  @apply border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
 }
 
 .file:hover {
@@ -90,6 +90,6 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
 }
 
 .block {
-  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 ink-text-caption font-mono wrap-anywhere whitespace-pre-wrap;
+  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 ink-text-meta wrap-anywhere whitespace-pre-wrap;
 }
 </style>

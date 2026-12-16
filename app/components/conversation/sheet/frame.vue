@@ -79,7 +79,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .title {
-  @apply ink-text-body-lg font-medium tracking-tight;
+  @apply ink-text-heading;
 }
 
 .spacer {

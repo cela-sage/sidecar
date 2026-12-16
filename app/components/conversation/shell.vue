@@ -157,11 +157,11 @@ useResizeObserver(
 }
 
 .ran {
-  @apply min-w-0 flex-1 truncate ink-text-meta font-mono text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
 .status {
-  @apply flex-none ink-text-caption font-medium text-ink-secondary;
+  @apply flex-none ink-text-caption-strong text-ink-secondary;
 }
 
 .status[data-tone="error"] {
@@ -191,7 +191,7 @@ useResizeObserver(
 }
 
 .output {
-  @apply px-3.5 py-2.5 ink-text-meta font-mono;
+  @apply px-3.5 py-2.5 ink-text-meta;
 }
 
 .line {

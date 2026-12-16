@@ -99,7 +99,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 }
 
 .title {
-  @apply ink-text-caption font-medium;
+  @apply ink-text-caption-strong;
 }
 
 .about {

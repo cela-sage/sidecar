@@ -20,7 +20,7 @@ const open = (): void => {
 
 <style scoped>
 .ref {
-  @apply relative -top-px inline-flex h-5.5 items-center gap-1.25 rounded-full border border-line bg-surface px-2 align-middle ink-text-caption leading-none font-medium text-ink transition-colors duration-quick ease-out;
+  @apply relative -top-px inline-flex h-5.5 items-center gap-1.25 rounded-full border border-line bg-surface px-2 align-middle ink-text-caption-strong text-ink transition-colors duration-quick ease-out;
 }
 
 .icon {

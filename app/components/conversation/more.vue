@@ -215,10 +215,10 @@ button.fact:hover .value {
 }
 
 .name {
-  @apply truncate ink-text-small font-medium text-ink;
+  @apply truncate ink-text-small-strong text-ink;
 }
 
 .name[data-kind="shell"] {
-  @apply ink-text-meta font-medium;
+  @apply ink-text-meta-strong;
 }
 </style>
