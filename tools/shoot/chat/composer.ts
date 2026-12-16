@@ -160,6 +160,17 @@ export const composer: ShotState[] = [
     ],
   },
   {
+    id: "composer-model-confirm",
+    screen: SCREEN,
+    state: "An online conversation with history, another model picked, and its confirm before the switch",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.plus },
+      { do: "click", at: At.menuRow, text: "Model" },
+      { do: "click", at: At.menuRow, text: "Haiku" },
+    ],
+  },
+  {
     id: "composer-mode-online",
     screen: SCREEN,
     state: "An online conversation, the mode list opened from the plus menu",
