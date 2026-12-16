@@ -170,6 +170,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
           key: row.key,
           title: row.title,
           open: () => emit('open', row),
+          isInTree: true,
         })
       "
       @open="emit('open', row)"
