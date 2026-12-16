@@ -9,6 +9,7 @@ import type {
   ResumeScope,
 } from "../../../shared/types/resumable.ts";
 import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
+import { SignedRelay } from "../../../shared/utils/signed-relay.ts";
 import { Projects } from "../projects.ts";
 import { cwdOf } from "../tree/index.ts";
 import { liveSessions, realName } from "./index.ts";
@@ -54,6 +55,8 @@ const PAGE = 50;
 const PROMPTS_KEPT = 12;
 const PROMPT_CHARS = 400;
 const TITLE_CHARS = 200;
+const untitled = (prompt: string, signed = SignedRelay.parse(prompt)): string =>
+  signed && / [0-9a-f]{8}$/.test(signed.by) ? `${signed.by.slice(0, -9)}: ${signed.words}` : prompt;
 const AROUND = 60;
 const BREATHE_EVERY = 64;
 const FILES_PER_GREP = 64;
@@ -113,7 +116,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     path,
     at: mtimeMs,
     size,
-    title: named ?? (last ?? text(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
+    title: named ?? untitled(last ?? text(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
     ...(branch ? { branch } : {}),
     folder: folder ?? cwdFromSlug(slug),
     prompts: kept,
