@@ -10,7 +10,7 @@ export const $face = defineStore(() => {
 
   const width = computed(() => {
     if (!isOpen.value || !room.value) return 0;
-    if (isFolded.value) return room.value - Pane.stripe;
+    if (isFolded.value) return room.value;
     return Math.max(Pane.sidebar.min, Math.min(chrome.view.width.value, limit.value));
   });
 

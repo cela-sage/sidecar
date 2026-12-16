@@ -93,10 +93,9 @@ follow.listen();
         :data-handle="!sidebar.isCramped"
         :data-split="sidebar.isOpen"
       >
-        <div class="chat">
+        <div v-show="!sidebar.isFolded" class="chat">
           <ConversationFaces v-if="session && !sidebar.isFolded" :session="session" />
           <div class="talk">
-            <FaceChat v-if="sidebar.isFolded" />
             <FaceHost class="turns">
               <ConversationView />
             </FaceHost>
