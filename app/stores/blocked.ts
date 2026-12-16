@@ -2,7 +2,6 @@ import type { BlockedRow } from "~~/shared/types/blocked";
 import type { Delivery } from "~~/shared/types/session";
 
 export const $blocked = defineStore(() => {
-  const chrome = useChrome();
   const rows = ref<BlockedRow[]>([]);
   const pressed = ref<string[]>([]);
 
@@ -11,27 +10,34 @@ export const $blocked = defineStore(() => {
     if (got) rows.value = got;
   };
 
+  const failures = ref<Partial<Record<string, string>>>({});
+  // A row's failed Approve or Dismiss stays under it, and the next press on that row clears it.
+  const failOn = (id: string, failure?: string): void => {
+    failures.value = { ...failures.value, [id]: failure };
+  };
+
   const approve = async ({ id }: BlockedRow): Promise<void> => {
     if (pressed.value.includes(id)) return;
+    failOn(id);
     pressed.value.push(id);
     const sent = await $fetch<Delivery>(`/api/blocked/${encodeURIComponent(id)}/approve`, { method: "POST" }).catch(
       (error: unknown) => {
-        chrome.toast(failReason(error) ?? "It did not reach the conversation", "destructive");
+        failOn(id, failLine(error, "It did not reach the conversation"));
         return undefined;
       },
     );
-    if (sent && !sent.delivered)
-      chrome.toast("It did not reach the conversation, so try again in a moment", "destructive");
+    if (sent && !sent.delivered) failOn(id, "It did not reach the conversation. Try again in a moment.");
     await load();
     pressed.value = pressed.value.filter((one) => one !== id);
   };
 
   const dismiss = async ({ id }: BlockedRow): Promise<void> => {
+    failOn(id);
     await $fetch(`/api/blocked/${encodeURIComponent(id)}/dismiss`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "It is still here, so try again in a moment", "destructive"),
+      failOn(id, withNextStep(failLine(error, "It is still here"), "Dismiss it again in a moment.")),
     );
     await load();
   };
 
-  return { approve, dismiss, load, pressed, rows };
+  return { approve, dismiss, failures, load, pressed, rows };
 });
