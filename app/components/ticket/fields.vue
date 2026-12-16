@@ -89,13 +89,14 @@ const openParent = (): void => {
     </MenuItem>
   </MenuList>
   <MenuList v-else-if="picking === 'team'" ref="teamList" class="teams" label="Team">
-    <MenuBack @back="picking = undefined" />
-    <MenuField
-      v-model="query"
-      label="Filter teams"
-      placeholder="Filter teams"
-      @enter="firstTeam && set({ team: firstTeam.slug })"
-    />
+    <MenuBack @back="picking = undefined">
+      <MenuField
+        v-model="query"
+        label="Filter teams"
+        placeholder="Filter teams"
+        @enter="firstTeam && set({ team: firstTeam.slug })"
+      />
+    </MenuBack>
     <template v-for="group in teamGroups" :key="group.domain">
       <MenuLabel>{{ group.domain }}</MenuLabel>
       <MenuItem
