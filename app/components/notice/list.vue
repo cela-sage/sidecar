@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, Icon, ListRow } from "@cela/design";
+import { AgentAvatar, Badge, Disclosure, ListRow } from "@cela/design";
 import type { TaskMeta } from "~/utils/tasks";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -57,22 +57,20 @@ const isPassed = (meta: TaskMeta): boolean =>
         <span class="sign-verb">Sign off</span>
       </ListRow>
     </template>
-    <button
+    <Disclosure
       v-if="notices.earlier.length"
-      class="earlier plain-button focusable"
-      type="button"
-      :aria-expanded="isEarlierOpen"
-      @click="isEarlierOpen = !isEarlierOpen"
+      v-model:open="isEarlierOpen"
+      class="earlier"
+      :count="notices.earlier.length"
+      label="Answered this week"
     >
-      <span class="earlier-label">Answered this week</span>
-      <Icon class="chevron" name="chevronRight" :size="14" />
-    </button>
-    <ul v-if="isEarlierOpen" class="past" aria-label="Answered this week">
-      <li v-for="row in notices.earlier" :key="row.id" class="past-row">
-        <span class="past-line">{{ row.who }}, {{ row.where }}</span>
-        <span class="past-what">{{ row.what }}</span>
-      </li>
-    </ul>
+      <ul class="past" aria-label="Answered this week">
+        <li v-for="row in notices.earlier" :key="row.id" class="past-row">
+          <span class="past-line">{{ row.who }}, {{ row.where }}</span>
+          <span class="past-what">{{ row.what }}</span>
+        </li>
+      </ul>
+    </Disclosure>
   </div>
 </template>
 
@@ -99,22 +97,6 @@ const isPassed = (meta: TaskMeta): boolean =>
 
 .sign-where {
   @apply flex items-center gap-1.5 ink-text-caption text-ink-secondary;
-}
-
-.earlier {
-  @apply mt-1.5 flex h-8 items-center gap-2 rounded-md border-0 bg-transparent px-1.5 text-left ink-text-caption text-ink-secondary transition-colors duration-quick ease-out hover:text-ink;
-}
-
-.earlier-label {
-  @apply flex-1;
-}
-
-.chevron {
-  @apply transition-transform duration-quick ease-out;
-}
-
-.earlier[aria-expanded="true"] .chevron {
-  @apply rotate-90;
 }
 
 .past {
