@@ -148,7 +148,12 @@ void task.loadProjects();
       />
       <TicketBoardFiling ref="filing" :teams="teams" />
     </header>
-    <div ref="host" class="columns" :data-carrying="!!carried" :style="{ '--column': `${fit.width.value}px` }">
+    <div
+      ref="host"
+      class="columns"
+      :data-carrying="!!carried"
+      :style="{ '--column': `${fit.width.value}px`, '--tail': `${fit.tail.value}px` }"
+    >
       <section
         v-for="column in columns"
         :key="column.key"
@@ -222,6 +227,7 @@ void task.loadProjects();
 
 .columns {
   @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
+  padding-inline-end: var(--tail);
 }
 
 .column {
