@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Icon, Tooltip, type IconName } from "@cela/design";
+import { ErrorLine, Icon, Tooltip, type IconName } from "@cela/design";
 
 export interface ChatMedia {
   path: string;
@@ -16,6 +16,12 @@ const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
+const openFailure = ref<string>();
+
+const openPath = async (): Promise<void> => {
+  openFailure.value = undefined;
+  openFailure.value = await links.open(media.path, { quiet: true });
+};
 const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
@@ -106,13 +112,14 @@ onMounted(async () => {
   <figure v-else class="media" :data-kind="media.kind">
     <figcaption class="caption">
       <Tooltip class="path-tip" label="Open in Files">
-        <a class="path" :href="media.path" @click.prevent="links.open(media.path)">
+        <a class="path" :href="media.path" @click.prevent="openPath">
           <Icon class="kind" :name="ICONS[media.kind]" :size="12" />
           <span class="name">{{ media.path }}</span>
         </a>
       </Tooltip>
       <span class="meta">{{ meta }}</span>
     </figcaption>
+    <ErrorLine v-if="openFailure" class="open-failed" :text="openFailure" />
 
     <div v-if="media.kind === 'video'" class="screen">
       <video
@@ -179,6 +186,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.open-failed {
+  @apply px-3 pb-2;
+}
+
 .media {
   @apply m-0 flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
