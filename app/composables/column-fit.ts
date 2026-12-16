@@ -31,7 +31,7 @@ export const useColumnFit = ({ host, columns }: ColumnFitOptions): ColumnFit => 
     for (const one of folded) room -= one.offsetWidth + gap;
     const shown = Math.max(1, Math.min(full, Math.floor((room + gap) / (CARD_PX + gap))));
     width.value = Math.max(CARD_PX, (room - (shown - 1) * gap) / shown);
-    tail.value = shown < full ? Math.max(0, el.clientWidth - room - gap) : 0;
+    tail.value = shown < full ? el.clientWidth - room : 0;
   };
 
   useResizeObserver(host, fit);
