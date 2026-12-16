@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import type { LeadStart } from "~/stores/new-project";
 
 const np = $newProject();
@@ -147,7 +147,7 @@ const hasCreation = computed(() => !!made.value);
       <Button size="sm" @click="draft.ruleChoice = 'used'">Use the rule</Button>
     </div>
 
-    <p v-if="np.refusal" class="field-error" role="alert">{{ np.refusal }}</p>
+    <ErrorLine v-if="np.refusal" :text="np.refusal" />
   </div>
 </template>
 

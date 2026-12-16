@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 import { useThrottleFn } from "@vueuse/core";
 import type { OnboardReport, ProjectProposal } from "~~/shared/types/project-proposal";
 
@@ -154,7 +154,7 @@ onMounted(start);
             </p>
           </div>
           <ProjectReading v-if="!isReady" :phase="phase" :proposal="proposal" />
-          <p v-if="proposal?.failure" class="field-error" role="alert">{{ proposal.failure }}</p>
+          <ErrorLine v-if="proposal?.failure" :text="proposal.failure" />
           <div v-if="phase === 'failed'" class="acts"><Button size="sm" @click="retry">Retry</Button></div>
 
           <template v-if="isReady">
@@ -200,7 +200,7 @@ onMounted(start);
               {{ plural(writtenCount, "scope") }} written as drafts. A rule you already saved is kept as it is.
             </p>
           </template>
-          <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
+          <ErrorLine v-if="refusal" :text="refusal" />
         </template>
       </div>
     </div>

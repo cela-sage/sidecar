@@ -35,6 +35,19 @@ const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
 });
 
 export const project: ShotState[] = [
+  {
+    id: "onboard-refused",
+    screen: "Onboard",
+    state: "Onboard again, whose reading the run refuses, so its failure shows under the reading",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.projectChip },
+      { do: "wait", ms: 600 },
+      { do: "click", at: At.menuRow, text: "Onboard again" },
+      { do: "wait", ms: 2_000 },
+      { do: "hover", at: "h1, h2", text: "Reading what it has" },
+    ],
+  },
   flow({ id: "new-project", state: "The New project flow, its first step" }),
   flow({
     id: "new-project-step-hover",
@@ -58,6 +71,27 @@ export const project: ShotState[] = [
     steps: [{ do: "press", key: "Escape" }],
   }),
   rules({ id: "rules", state: "A domain's rules" }),
+  rules({
+    id: "rules-ask-refused",
+    state: "A question asked of the seat, which the run refuses, so its failure shows under the composer",
+    steps: [
+      { do: "click", at: ".compose textarea" },
+      { do: "type", text: "Which rule covers names?" },
+      { do: "press", key: "Enter" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
+  rules({
+    id: "rules-save-refused",
+    state: "A typed edit saved with Command S, which the run refuses, so the failure shows in the head's band",
+    steps: [
+      { do: "click", at: ".editor .text" },
+      { do: "press", key: "End" },
+      { do: "type", text: " Keep it short." },
+      { do: "press", key: "Meta+s" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
   rules({
     id: "rules-layer",
     state: "A layer picked in the rules",
