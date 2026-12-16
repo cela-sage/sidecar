@@ -18,7 +18,7 @@ const meta = computed(() =>
 
 <template>
   <Tag v-if="meta" kind="ticket" :title="meta.title" @click="nav.go({ kind: 'ticket', slug: meta.slug })">{{
-    meta.title
+    cutAtWord(meta.title)
   }}</Tag>
   <template v-else><slot /></template>
 </template>
