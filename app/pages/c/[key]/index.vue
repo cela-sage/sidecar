@@ -36,11 +36,8 @@ chrome.view.faces.value = FACES.filter((face) => built[face]);
 
 // A link such as `?face=review`, `?artifact=<slug>` or `?task=<slug>` picks once, then the switcher owns it.
 const asked = FACES.find((face) => face === route.query.face);
-if (asked) chrome.view.set(asked);
-if (typeof route.query.artifact === "string") {
-  chrome.view.set("artifacts");
-  follow.opening = route.query.artifact;
-}
+const linked = typeof route.query.artifact === "string" ? route.query.artifact : undefined;
+if (asked || linked) follow.show({ face: asked, slug: linked });
 if (typeof route.query.task === "string") task.show({ slug: route.query.task });
 
 const key = computed(() => String(route.params.key ?? ""));

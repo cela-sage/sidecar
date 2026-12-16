@@ -311,6 +311,7 @@ onScopeDispose(() => {
       >
         <EditorDocument
           v-if="isWriting"
+          :key="slug"
           ref="page"
           :can-ask="canAsk"
           :file="path"
