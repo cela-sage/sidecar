@@ -21,7 +21,6 @@ const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
 const nav = $nav();
-const notices = $notices();
 const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived);
@@ -81,10 +80,8 @@ provide(
 const items = computed((): MoreItem[] => {
   const { name, presence } = item.speaker;
   const canOpen = !isYou.value && presence !== "removed";
-  const canRead = item.raise === "waiting" && notices.hasRaise(item.id);
   return [
     ...(canOpen ? [{ key: "open" as const, label: `Open ${name}'s conversation` }] : []),
-    ...(canRead ? [{ key: "read" as const, label: "Mark read" }] : []),
     { key: "link", label: "Copy link", kbd: "L" },
     { key: "id", label: "Copy id" },
   ];
@@ -115,7 +112,6 @@ const pick = (key: MoreItem["key"]): void => {
   else if (key === "id") void copy(item.id, `Copied ${item.id}`);
   else if (key === "link" && channel.room)
     void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
-  else if (key === "read") void notices.markRead(item.id);
 };
 </script>
 

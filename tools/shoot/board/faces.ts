@@ -2,7 +2,7 @@ import type { ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 import { Path } from "./at.ts";
 
-const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotState => ({
+export const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotState => ({
   id,
   screen,
   state,
@@ -71,6 +71,20 @@ export const faces: ShotState[] = [
     steps: [
       { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
       { do: "wait", ms: 1_500 },
+    ],
+  }),
+  face({
+    screen: "Review",
+    id: "review-git-log",
+    state: "The Git tab's Log, its groups folding under their heads",
+    path: Path.review,
+    steps: [
+      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
+      { do: "wait", ms: 1_500 },
+      ...list("git"),
+      { do: "click", at: ".ink-chip", text: "Log" },
+      { do: "wait", ms: 1_500 },
+      { do: "hover", at: '[data-region="review-git-head"]' },
     ],
   }),
   face({

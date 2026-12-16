@@ -175,4 +175,54 @@ export const orgTree: ShotState[] = [
       { do: "wait", ms: 600 },
     ],
   }),
+  tree({
+    id: "tree-team-rules",
+    state: "A team's menu, then Rules",
+    steps: [
+      { do: "click", at: At.teamHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '[role^="menuitem"]', text: "Rules" },
+      { do: "wait", ms: 1_200 },
+    ],
+  }),
+  tree({
+    id: "tree-domain-rules",
+    state: "A domain's menu, then Rules",
+    steps: [
+      { do: "click", at: At.domainHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '[role^="menuitem"]', text: "Rules" },
+      { do: "wait", ms: 1_200 },
+    ],
+  }),
+  tree({
+    id: "tree-domain-rename",
+    state: "A domain's menu, then Rename, the field in place",
+    steps: [
+      { do: "click", at: At.domainHead, button: "right" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '[role^="menuitem"]', text: "Rename" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  tree({
+    id: "tree-team-board",
+    state: "A team's hover card, then Domain board",
+    steps: [
+      { do: "hover", at: At.teamHead },
+      { do: "wait", ms: 900 },
+      { do: "click", at: ".ink-btn", text: "Domain board" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
+  tree({
+    id: "tree-agent-open",
+    state: "An agent's card, then Open conversation",
+    steps: [
+      { do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"] .lead` },
+      { do: "wait", ms: 900 },
+      { do: "click", at: ".ink-btn", text: "Open conversation" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
 ];

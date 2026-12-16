@@ -49,4 +49,16 @@ export const run: ShotState[] = [
       { do: "type", text: "qqqzzz" },
     ],
   },
+  {
+    id: "run-menu-cleared",
+    screen: "Run",
+    state: "Run configurations filtered, then the filter cleared",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.runPick },
+      { do: "type", text: "dev" },
+      { do: "click", at: ".ink-input__clear" },
+      { do: "wait", ms: 400 },
+    ],
+  },
 ];

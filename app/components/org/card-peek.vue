@@ -33,7 +33,16 @@ const open = (): void => {
 </script>
 
 <template>
-  <Popover v-if="shown" v-model:open="isOpen" align="start" :block="isRow" hover :placement="SIDES[side]" width="w-72">
+  <Popover
+    v-if="shown"
+    v-model:open="isOpen"
+    align="start"
+    :block="isRow"
+    hover
+    :label="shown.card.name"
+    :placement="SIDES[side]"
+    width="w-72"
+  >
     <template #trigger>
       <span class="card-peek" :data-row="isRow"><slot /></span>
     </template>

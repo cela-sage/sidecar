@@ -91,6 +91,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     align="start"
     block
     hover
+    :label="`${one.meta.title || deslug(one.meta.slug)}, who is on what`"
     :offset="PEEK_GAP"
     :open="isPeek"
     placement="right"

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge } from "@cela/design";
+import { Badge, ListRow } from "@cela/design";
 
 const channel = $channel();
 
@@ -26,14 +26,7 @@ watch(
           <span class="eyebrow mono-meta">Between agents</span>
           <span class="sub">you can read every one</span>
         </div>
-        <button
-          v-for="dm in dms"
-          :key="dm.id"
-          class="pair plain-button focusable"
-          type="button"
-          :aria-current="dm.id === open?.id"
-          @click="channel.pair = dm.id"
-        >
+        <ListRow v-for="dm in dms" :key="dm.id" :current="dm.id === open?.id" @click="channel.pair = dm.id">
           <span class="duo">
             <span class="first"><ChannelFace :size="22" :speaker="dm.pair[0]" /></span>
             <span class="second"><ChannelFace is-stacked :size="22" :speaker="dm.pair[1]" /></span>
@@ -43,7 +36,7 @@ watch(
             <span class="pair-last">{{ dm.last }}</span>
           </span>
           <time class="at" :datetime="dm.at">{{ When.stamp(dm.at) }}</time>
-        </button>
+        </ListRow>
       </nav>
       <section v-if="open" class="read" :aria-label="open.names">
         <header class="read-head">
@@ -107,20 +100,6 @@ watch(
 
 .sub {
   @apply ink-text-caption text-ink-secondary;
-}
-
-.pair {
-  @apply flex items-center gap-2.5 rounded-md border-0 bg-transparent p-2 text-left text-ink;
-}
-
-.pair[aria-current="true"] {
-  @apply bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pair:not([aria-current="true"]):hover {
-    @apply bg-surface-raised;
-  }
 }
 
 .duo {

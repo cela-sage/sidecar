@@ -124,4 +124,44 @@ export const ticket: ShotState[] = [
     state: "That ticket's Activity",
     steps: [{ do: "click", at: `${At.ticket} [role="tab"]`, text: "Activity" }],
   }),
+  inParented({
+    id: "ticket-settings-priority-back",
+    state: "Priority's pick, then Back to the settings",
+    steps: [
+      { do: "click", at: '[role^="menuitem"]', text: "Priority" },
+      { do: "wait", ms: 400 },
+      { do: "click", at: ".ink-menu__back" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  inParented({
+    id: "ticket-settings-team-back",
+    state: "The team pick, then Back to the settings",
+    steps: [
+      { do: "click", at: '[role^="menuitem"]', text: "Team" },
+      { do: "wait", ms: 400 },
+      { do: "click", at: ".ink-menu__back" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  inParented({
+    id: "ticket-settings-team-filtered",
+    state: "The team pick with a filter typed",
+    steps: [
+      { do: "click", at: '[role^="menuitem"]', text: "Team" },
+      { do: "wait", ms: 400 },
+      { do: "type", text: "qa" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  inTicket({
+    id: "ticket-block-colours",
+    state: "A backlog ticket's description in Edit, its colours open",
+    steps: [
+      { do: "click", at: ".ink-btn", text: "Edit" },
+      { do: "wait", ms: 800 },
+      { do: "click", at: 'button[aria-label="Colour the selection"]' },
+      { do: "wait", ms: 400 },
+    ],
+  }),
 ];

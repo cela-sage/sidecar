@@ -3,7 +3,7 @@ import { MenuItem, MenuList } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 
 export interface MoreItem {
-  key: "id" | "link" | "open" | "read";
+  key: "id" | "link" | "open";
   kbd?: string;
   label: string;
 }

@@ -169,14 +169,6 @@ export const $desk = defineStore(() => {
   const shelve = ({ meta, state, what }: DeskShelveOptions): Promise<boolean> =>
     attempt(task.move(meta.slug, state), what);
 
-  const archive = async (meta: TaskMeta): Promise<void> => {
-    const was = meta.task.state;
-    if (!(await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)}` }))) return;
-    offer(`${titleOf(meta)} is archived. Restore it from Archived.`, () =>
-      shelve({ meta, state: was, what: `Could not bring ${titleOf(meta)} back` }),
-    );
-  };
-
   const restore = async (meta: TaskMeta): Promise<void> => {
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/history`;
     const { entries } = await $fetch<{ entries: HistoryEntry[] }>(at).catch(() => ({ entries: [] }));
@@ -260,7 +252,6 @@ export const $desk = defineStore(() => {
 
   return {
     asks,
-    archive,
     carry,
     carrying,
     clearConversation,

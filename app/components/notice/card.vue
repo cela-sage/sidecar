@@ -246,8 +246,8 @@ watch(isReplying, (on) => {
 
     <template v-if="card.kind === 'mention'">
       <div v-if="isReplying" class="reply" data-region="notice-reply">
+        <NoticeChips v-if="stack.files.length" class="attached" :files="stack.files" @remove="stack.removeFile" />
         <div ref="field" class="field">
-          <NoticeChips v-if="stack.files.length" :files="stack.files" @remove="stack.removeFile" />
           <input
             v-model="stack.draft"
             class="field-input"
@@ -383,7 +383,11 @@ watch(isReplying, (on) => {
 }
 
 .reply {
-  @apply px-2;
+  @apply flex flex-col gap-1.5 px-2;
+}
+
+.attached {
+  @apply px-1.5;
 }
 
 .field {
