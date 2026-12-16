@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/blocked";
 
 const RECENT_MS = 60_000;
@@ -69,7 +69,8 @@ onMounted(() => void blocked.load());
           <IconButton icon="x" label="Dismiss" size="sm" @click="blocked.dismiss(row)" />
         </Tooltip>
       </div>
-      <span v-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
+      <ErrorLine v-if="blocked.failures[row.id]" class="note" :text="blocked.failures[row.id] ?? ''" />
+      <span v-else-if="noteOf(row)" class="note" role="status">{{ noteOf(row) }}</span>
     </div>
   </TransitionGroup>
 </template>
