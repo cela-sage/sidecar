@@ -45,14 +45,14 @@ onMounted(() => void blocked.load());
   <TransitionGroup v-else class="rows" name="row" tag="div">
     <div v-for="row in blocked.rows" :key="row.id" class="row" :data-gone="!!row.isGone" :data-state="row.state">
       <div class="top">
-        <span class="what fades">{{ row.what }}</span>
+        <span class="what cut">{{ row.what }}</span>
         <span class="when">{{ whenOf(row) }}</span>
       </div>
       <Tooltip class="command-tip" :label="row.command">
-        <span class="command fades" tabindex="0">{{ row.command }}</span>
+        <span class="command cut" tabindex="0">{{ row.command }}</span>
       </Tooltip>
       <div class="foot">
-        <span class="why fades">
+        <span class="why cut">
           <span class="reason">{{ whyOf(row) }}</span>
           <span class="where"> · {{ whereOf(row) }}</span>
         </span>
@@ -119,9 +119,8 @@ onMounted(() => void blocked.load());
   }
 }
 
-.fades {
-  @apply min-w-0 overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(4)), transparent);
+.cut {
+  @apply min-w-0 truncate;
 }
 
 .top {

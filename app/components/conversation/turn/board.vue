@@ -75,8 +75,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .head,
 .subject {
-  @apply min-w-0 flex-1 overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  @apply min-w-0 flex-1 truncate;
 }
 
 .head {
