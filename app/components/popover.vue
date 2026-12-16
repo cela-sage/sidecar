@@ -18,7 +18,6 @@ const {
   anchor?: HTMLElement;
   at?: PopoverPoint;
   block?: boolean;
-  estimatedHeight?: number;
   hover?: boolean;
   inline?: boolean;
   label?: string;

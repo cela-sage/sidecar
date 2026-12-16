@@ -53,7 +53,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 
 <template>
   <span v-if="isShown" class="rewinds">
-    <Popover v-for="one in WAYS" :key="one.way" :estimated-height="190" placement="top" width="w-72">
+    <Popover v-for="one in WAYS" :key="one.way" placement="top" width="w-72">
       <template #trigger="{ open }">
         <Tooltip :label="one.label">
           <IconButton
