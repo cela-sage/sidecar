@@ -165,7 +165,7 @@ const recentRows = ({ recent, here }: RowsInput): SearchRow[] => {
 export interface SearchRowsForOptions<T extends { kind: string }> {
   group: { total: number; rows: T[] };
   label: string;
-  plural: string;
+  noun: string;
   groupKind: Exclude<SearchKind, "all">;
   toRow: (one: T, at: number) => SearchRow;
 }
@@ -178,7 +178,7 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
   const rowsFor = <T extends { kind: string }>({
     group,
     label,
-    plural,
+    noun,
     groupKind,
     toRow,
   }: SearchRowsForOptions<T>): void => {
@@ -186,27 +186,28 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     out.push(head(label, group.total));
     const cap = kind === "all" && !narrowed ? CAPS[groupKind] : group.rows.length;
     for (const [at, one] of group.rows.slice(0, cap).entries()) out.push(toRow(one, at));
-    if (group.total > cap) out.push(more(`${group.total - cap} more ${plural}`, groupKind));
+    const left = group.total - cap;
+    if (left > 0) out.push(more(`${left} more ${noun}${left === 1 ? "" : "s"}`, groupKind));
   };
   const agentsLabel = answer.agents.rows[0]?.knows ? "Who knows" : "Agents";
   rowsFor({
     group: answer.agents,
     label: agentsLabel,
-    plural: "agents",
+    noun: "agent",
     groupKind: "agents",
     toRow: (result) => ({ type: "agent", id: `a:${result.key}`, result, selectable: true }),
   });
   rowsFor({
     group: answer.channels,
     label: "Channels",
-    plural: "channels",
+    noun: "channel",
     groupKind: "channels",
     toRow: (result) => ({ type: "channel", id: `c:${result.slug}`, result, selectable: true }),
   });
   rowsFor({
     group: answer.threads,
     label: "Threads",
-    plural: "threads",
+    noun: "thread",
     groupKind: "threads",
     toRow: (result) => ({ type: "thread", id: `t:${result.id}`, result, selectable: true }),
   });

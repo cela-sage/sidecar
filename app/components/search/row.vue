@@ -92,7 +92,7 @@ const pick = (): void => search.pick(row);
     <span class="name">{{ row.result.name }}</span>
     <span v-if="agentParts.role" class="role">{{ agentParts.role }}</span>
     <span class="line">
-      <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
+      <SearchLine :segments="row.result.line" />
       <template v-if="row.result.knows">
         · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went offline" : "" }}</template
       >
@@ -147,7 +147,7 @@ const pick = (): void => search.pick(row);
         <span v-else-if="metaOf(row.result)" class="meta">{{ metaOf(row.result)?.label }}</span>
       </span>
       <span class="said-line">
-        <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
+        <SearchLine :segments="row.result.line" />
       </span>
     </span>
   </div>
@@ -252,10 +252,6 @@ const pick = (): void => search.pick(row);
 
 .line {
   @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
-}
-
-[data-hit="true"] {
-  @apply font-medium text-ink;
 }
 
 .where {
