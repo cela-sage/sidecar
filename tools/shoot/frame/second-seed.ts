@@ -29,4 +29,20 @@ export const secondSeed: ShotState[] = [
       { do: "wait", ms: 800 },
     ],
   },
+  {
+    id: "door-pick-older",
+    screen: "Door",
+    seed: "two",
+    state: "Who to ask, the older Chief of Staff picked, then the pick opened again",
+    path: Path.chat,
+    steps: [
+      ...pickMadong,
+      { do: "click", at: At.chief },
+      { do: "click", at: '[data-region="door-pick"]' },
+      { do: "click", at: '[data-region="door-menu"] [role^="menuitem"]', text: "Madong's Chief of Staff in November" },
+      { do: "wait", ms: 800 },
+      { do: "click", at: '[data-region="door-pick"]' },
+      { do: "wait", ms: 600 },
+    ],
+  },
 ];

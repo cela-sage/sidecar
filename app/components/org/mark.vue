@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Agent, StateMark } from "@cela/design";
+import { type Agent, Icon, StateMark } from "@cela/design";
 import type { Mark } from "~/utils/org";
 
 export const MARK_LABEL: Record<Mark, string> = {
@@ -42,6 +42,7 @@ const { color, label, mark } = defineProps<{ color?: Agent.Color; label?: string
     :label="label ?? MARK_LABEL[mark]"
     :state="STATE[mark]"
   />
+  <StateMark v-else-if="mark === 'idle'" :data-mark="mark" :label="label ?? MARK_LABEL[mark]" seen state="done" />
   <span v-else class="mark" role="img" :aria-label="label ?? MARK_LABEL[mark]" :data-mark="mark">
     <svg v-if="mark === 'queued'" class="hollow" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="2.75" />
@@ -49,14 +50,7 @@ const { color, label, mark } = defineProps<{ color?: Agent.Color; label?: string
     <svg v-else-if="mark === 'offline'" class="offline" viewBox="0 0 12 12" aria-hidden="true">
       <circle cx="6" cy="6" r="3" />
     </svg>
-    <svg v-else-if="mark === 'archived'" class="archive" viewBox="0 0 24 24" aria-hidden="true">
-      <rect width="20" height="5" x="2" y="3" rx="1" />
-      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
-      <path d="M10 12h4" />
-    </svg>
-    <svg v-else class="check" viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M2.4 6.3 4.9 8.7 9.6 3.6" />
-    </svg>
+    <Icon v-else-if="mark === 'archived'" class="archive" name="archive" :size="12" />
   </span>
 </template>
 
@@ -80,16 +74,6 @@ svg {
 }
 
 .archive {
-  @apply stroke-ink-tertiary;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.check {
-  @apply stroke-ink-tertiary;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  @apply text-ink-tertiary;
 }
 </style>

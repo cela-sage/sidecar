@@ -98,4 +98,38 @@ export const channel: ShotState[] = [
   inChannel({ id: "channel-team", state: "A team's channel, with its seated agents", steps: [], team: "Sweep" }),
   inChannel({ id: "channel-team-dms", state: "That team's DMs", steps: tab("DMs"), team: "Sweep" }),
   inChannel({ id: "channel-other-team", state: "Another team's channel", steps: [], team: "Board" }),
+  inChannel({
+    id: "channel-post-open",
+    state: "A post's More menu, then Open its writer's conversation",
+    steps: [
+      { do: "hover", at: At.post, nth: 2 },
+      { do: "click", at: 'button[aria-label="More actions"]' },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '[role^="menuitem"]', text: "Open" },
+      { do: "wait", ms: 1_500 },
+    ],
+  }),
+  inChannel({
+    id: "channel-emoji-typed",
+    state: "A post's emoji picker, typed into as it opens",
+    steps: [
+      { do: "hover", at: At.post, nth: 2 },
+      { do: "click", at: 'button[aria-label="Add reaction"]' },
+      { do: "wait", ms: 800 },
+      { do: "type", text: "tada" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  inChannel({
+    id: "channel-members-cleared",
+    state: "The members list filtered, then the filter cleared",
+    steps: [
+      { do: "click", at: 'button[aria-label^="Members:"]' },
+      { do: "wait", ms: 600 },
+      { do: "click", at: 'input[placeholder="Find members"]' },
+      { do: "type", text: "ju" },
+      { do: "click", at: '[data-region="channel-members"] .ink-input__clear' },
+      { do: "wait", ms: 400 },
+    ],
+  }),
 ];

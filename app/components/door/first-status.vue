@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Chip } from "@cela/design";
 import type { FirstStatus } from "~/types/door";
 
 const { status } = defineProps<{ status: FirstStatus }>();
@@ -28,20 +28,9 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
         <span class="text">{{ row.text }}</span>
       </div>
     </div>
-    <div class="chips" role="listbox" aria-label="Fill the prompt">
-      <button
-        v-for="chip in chips"
-        :key="chip"
-        class="chip plain-button focusable"
-        type="button"
-        role="option"
-        @click="emit('fill', chip)"
-      >
-        <Icon name="cornerDownRight" :size="12" />{{ chip }}
-      </button>
-      <button class="chip plain-button focusable" type="button" role="option" @click="flow.openNew()">
-        <Icon name="cornerDownRight" :size="12" />Add another project
-      </button>
+    <div class="chips" role="group" aria-label="Fill the prompt">
+      <Chip v-for="chip in chips" :key="chip" icon="cornerDownRight" @click="emit('fill', chip)">{{ chip }}</Chip>
+      <Chip icon="plus" @click="flow.openNew()">Add another project</Chip>
     </div>
   </section>
 </template>
@@ -56,7 +45,7 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .said {
-  @apply m-0 ink-text-body leading-relaxed text-ink;
+  @apply m-0 ink-text-body text-ink;
 }
 
 .rows {
@@ -68,7 +57,7 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .name {
-  @apply flex-none ink-text-caption font-medium text-ink;
+  @apply flex-none ink-text-caption-strong text-ink;
 }
 
 .text {
@@ -76,10 +65,6 @@ const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What 
 }
 
 .chips {
-  @apply -mx-2 flex flex-col gap-px;
-}
-
-.chip {
-  @apply flex h-7.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left ink-text-caption text-ink-secondary hover:bg-surface-raised hover:text-ink;
+  @apply flex flex-wrap gap-1.5;
 }
 </style>
