@@ -5,6 +5,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 const {
   align = "center",
   at,
+  block = false,
   hover = false,
   label,
   offset = 8,
@@ -13,6 +14,7 @@ const {
 } = defineProps<{
   align?: Align;
   at?: PopoverPoint;
+  block?: boolean;
   estimatedHeight?: number;
   hover?: boolean;
   label?: string;
@@ -42,7 +44,16 @@ defineExpose({ close, open, toggle });
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" :align="align" :at="at" :gap="offset" :hover="hover" :label="label" :side="placement">
+  <Popover
+    v-model:open="isOpen"
+    :align="align"
+    :at="at"
+    :block="block"
+    :gap="offset"
+    :hover="hover"
+    :label="label"
+    :side="placement"
+  >
     <template v-if="$slots.trigger" #trigger>
       <slot :open="isOpen" name="trigger" />
     </template>
