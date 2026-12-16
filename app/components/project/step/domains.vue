@@ -67,16 +67,6 @@ const addDomain = (): void => {
 
 const vFocus = { mounted: (el: HTMLInputElement) => el.focus() };
 
-const picking = ref<{ anchor: HTMLElement; id: string }>();
-
-const openPicker = (event: MouseEvent, domain: DraftDomain): void => {
-  if (event.currentTarget instanceof HTMLElement) picking.value = { anchor: event.currentTarget, id: domain.id };
-};
-
-const pickEmoji = (emoji: string): void => {
-  if (picking.value) np.setDomainEmoji(picking.value.id, emoji);
-  picking.value = undefined;
-};
 
 onMounted(() => {
   if (!np.draft.proposalId && !np.draft.domains.length && !np.draft.isMine) void np.read();
@@ -126,18 +116,12 @@ onMounted(() => {
           <Tooltip v-if="isReady" label="Drag onto another domain to merge them">
             <Icon class="grip" name="grip" :size="12" />
           </Tooltip>
-          <Tooltip label="Change its emoji">
-            <button
-              class="emoji plain-button focusable"
-              type="button"
-              :aria-label="`The emoji of ${domain.name}`"
-             
-              :disabled="!isReady"
-              @click="openPicker($event, domain)"
-            >
-              {{ domain.emoji }}
-            </button>
-          </Tooltip>
+          <ProjectDomainIcon
+            :icon="domain.icon"
+            :is-disabled="!isReady"
+            :name="domain.name"
+            @pick="np.setDomainIcon(domain.id, $event)"
+          />
           <span class="domain-body">
             <span class="domain-head">
               <input
@@ -197,7 +181,6 @@ onMounted(() => {
       <button class="undo plain-button focusable" type="button" @click="np.undoMerge()">Undo</button>
     </div>
 
-    <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
     <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-56">
       <template #default="{ close }">
@@ -278,9 +261,6 @@ onMounted(() => {
   @apply flex-none cursor-grab text-ink-tertiary;
 }
 
-.emoji {
-  @apply inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-surface-raised ink-text-body-lg leading-none;
-}
 
 .domain-body {
   @apply flex min-w-0 flex-1 flex-col gap-1;

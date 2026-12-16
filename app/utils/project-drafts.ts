@@ -9,6 +9,7 @@ export interface DraftDomain {
   folders: string[];
   rule: string;
   emoji?: string;
+  icon?: string;
   isRuleTyped?: boolean;
 }
 
