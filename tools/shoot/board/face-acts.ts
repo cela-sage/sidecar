@@ -1,61 +1,52 @@
-import type { ShotState } from "../state.ts";
+import { SeedWrite, type ShotState } from "../state.ts";
 import { Path } from "./at.ts";
 import { face } from "./faces.ts";
 
 // Presses on the faces that only open, pick, filter or switch a view, so the run sees each control still work.
 export const faceActs: ShotState[] = [
   face({
-    screen: "Files",
+    screen: "File menu",
     id: "files-menu",
-    state: "A file's menu in the Files list",
-    path: Path.editsFiles,
+    state: "A file tag's menu in a chat message",
+    path: Path.chat,
     steps: [
-      { do: "click", at: '[data-region="files"] button', text: "secret.ts", button: "right" },
+      { do: "click", at: ".ink-tag", text: "the-sidecar-is-consistent-on.md", button: "right" },
       { do: "wait", ms: 600 },
     ],
   }),
-  face({
-    screen: "Files",
-    id: "files-menu-open",
-    state: "A file's menu, then Open",
-    path: Path.editsFiles,
-    steps: [
-      { do: "click", at: '[data-region="files"] button', text: "secret.ts", button: "right" },
-      { do: "wait", ms: 600 },
-      { do: "click", at: '[role^="menuitem"]', text: "Open" },
-      { do: "wait", ms: 2_000 },
-    ],
-  }),
-  face({
+  {
     screen: "Review",
     id: "review-edits-hide-unchanged",
     state: "Hide unchanged lines pressed",
-    path: Path.editsReview,
+    seed: "write",
+    path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
       { do: "click", at: 'button[aria-label="Hide unchanged lines"]' },
       { do: "wait", ms: 800 },
     ],
-  }),
-  face({
+  },
+  {
     screen: "Review",
     id: "review-edits-wrap",
     state: "Wrap long lines pressed",
-    path: Path.editsReview,
+    seed: "write",
+    path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
       { do: "click", at: 'button[aria-label="Wrap long lines"]' },
       { do: "wait", ms: 800 },
     ],
-  }),
-  face({
+  },
+  {
     screen: "Review",
     id: "review-edits-comment",
     state: "Comment pressed, the pick armed",
-    path: Path.editsReview,
+    seed: "write",
+    path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
-      { do: "click", at: '[data-region="comment-arm"]' },
+      { do: "click", at: "button", text: "Comment" },
       { do: "wait", ms: 600 },
     ],
-  }),
+  },
   face({
     screen: "Review",
     id: "review-git-hide-unchanged",
@@ -100,23 +91,29 @@ export const faceActs: ShotState[] = [
     steps: [
       { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
       { do: "wait", ms: 1_500 },
-      { do: "press", key: "3" },
+      { do: "click", at: 'button[aria-label="Show the git list"]' },
+      { do: "wait", ms: 800 },
+      { do: "click", at: ".ink-chip", text: "Log" },
       { do: "wait", ms: 1_500 },
-      { do: "click", at: '[data-region="review-git-log"] .ink-chip', text: "This branch" },
+      { do: "click", at: '[data-region="review-git-log"] .ink-chip', text: "Branch" },
       { do: "wait", ms: 1_200 },
     ],
   }),
   face({
     screen: "Review",
     id: "review-git-log-author",
-    state: "The Git log filtered by a commit's author",
+    state: "The Git log filtered by an author",
     path: Path.review,
     steps: [
       { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
       { do: "wait", ms: 1_500 },
-      { do: "press", key: "3" },
+      { do: "click", at: 'button[aria-label="Show the git list"]' },
+      { do: "wait", ms: 800 },
+      { do: "click", at: ".ink-chip", text: "Log" },
       { do: "wait", ms: 1_500 },
-      { do: "click", at: '[data-region="review-git-log"] .maker' },
+      { do: "click", at: '[data-region="review-git-log"] .ink-chip', text: "Author" },
+      { do: "wait", ms: 600 },
+      { do: "click", at: '[role^="menuitem"]', nth: 1 },
       { do: "wait", ms: 1_200 },
     ],
   }),
@@ -152,6 +149,8 @@ export const faceActs: ShotState[] = [
     state: "Changes only pressed",
     path: Path.history,
     steps: [
+      { do: "click", at: 'button[aria-label="Show the turns list"]' },
+      { do: "wait", ms: 800 },
       { do: "click", at: ".ink-chip", text: "Changes only" },
       { do: "wait", ms: 800 },
     ],
