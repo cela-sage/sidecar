@@ -303,7 +303,7 @@ its bar, and esc closes it back to the conversation. The document renders like a
 Backlog, Todo, In progress and Archived, where clicking a step moves the workstream there through the same lane once
 it is on a project, and an escalation that settles puts a blocked workstream back in progress. A finished workstream shows a red
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
-the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online, as the row's menu does. The conversations on
+the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
 Agents move the same states through the lane's verbs. An unassigned ticket is routed only from Chief of Staff's route
 ask, which sends nothing before your press and offers only its own project's domains, teams and agents as places. A ticket `sidecar task new` files outside a domain gets its domain from the
@@ -413,8 +413,7 @@ row's tip show it. Mode's `artifact stamp` keeps the same line, since each stamp
 steps. Take its N agents offline, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
 the workstream's Individual Contributors alone and names them in its tip, and the toast's Undo, or ⌘Z, runs
 `POST /api/tasks/:slug/resume` with exactly the keys it took offline, while a conversation that would not stop or start is
-named in a toast with its reason. Archive is off, with "Take its agents offline first", while any is online, and archives the
-workstream through the lane, and the toast's Undo moves it back to the state it left. On an archived row Restore, in
+named in a toast with its reason, and then the strip's Archived step archives it. On an archived row Restore, in
 its menu and as a button on the row, moves it back to the state its history says it left, finished when the history
 never recorded it, with an Undo that archives it again, and its agents stay offline. A workstream's menu has no Mark done and
 no Remove. A backlog row's trash goes through
@@ -1353,8 +1352,8 @@ way a decide does and is kept in your decisions, but is filed under the agent's 
 history, on the card and on the step, so it never reads as you typing it. Your words, or an option's number, are the
 decision, a conversation of yours is refused with `you are <your name>`, and the conversation that asked hears
 `<Your name>'s decision, as Sol recorded your words`. A done, or a `state archived`, from a role conversation moves the workstream
-to finished, which waits on your mark, and a done typed at your own terminal, from the strip's Archived step or from
-the tree row's menu is your mark: the workstream is archived and the history files it as your decision, the way a
+to finished, which waits on your mark, and a done typed at your own terminal or from the strip's Archived step is your
+mark: the workstream is archived and the history files it as your decision, the way a
 decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a
 lead's `state` to anything else is refused, so only you move it back. `state done` is refused with
 the list of states. A judge alone is the Domain Lead's read and waits on you, while
@@ -1524,12 +1523,8 @@ reaction opens a picker with search, the categories and Frequently used, which c
 
 More actions ends the bar on every post, in the stream and on the parent and each reply of a thread, where Reply in thread is
 left out. Its menu opens below the
-bar: Open the agent's conversation, which a post of yours or of a removed agent does not offer, then Mark read on a
-waiting `@boss` post, then Copy link and Copy id, which shows the post's id and is the one `sidecar task <slug> react`
-takes. Mark read takes the post out of the Chief of Staff's count, clears its red and the tree's count, and a reply or a reaction still answers it,
-because the channel leaves a read raise out of what it lists as raised, which is why it stays clear after a reload and in
-every window. It closes the raise's ask as read through `POST /api/asks/raise:<post>/answer` with `{ pick: "read" }`, and
-the channel counts a raise closed as read or done as settled. Copy link puts
+bar: Open the agent's conversation, which a post of yours or of a removed agent does not offer, then Copy link and
+Copy id, which shows the post's id and is the one `sidecar task <slug> react` takes. Copy link puts
 `<origin>/#/channel/<slug>/<post>` on the clipboard, and L does the same while the menu is open. The app follows such a
 link by landing on the channel, bringing the post to the middle and tinting it for a moment, and then drops the hash. There
 is no Edit, no Delete and no Mark unread.
