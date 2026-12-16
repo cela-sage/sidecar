@@ -1,3 +1,5 @@
+import { When } from "./when.ts";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
@@ -8,8 +10,4 @@ const span = (ms: number): string => {
   return `${Math.floor(ms / HOUR)} h${minutes ? ` ${minutes} min` : ""}`;
 };
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-
-const dayOf = (at: number): string => day.format(at);
-
-export const SheetTime = { dayOf, span };
+export const SheetTime = { dayOf: When.day, span };

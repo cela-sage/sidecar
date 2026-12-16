@@ -104,7 +104,7 @@ const chips = computed<{ count?: number; label: string; tip: string; value: GitC
 
 const fetchedTip = computed(() => {
   const at = repo.value?.fetchedAt;
-  return at ? `Fetch from origin · last fetched ${relativeAge(new Date(at).toISOString())} ago` : "Fetch from origin";
+  return at ? `Fetch from origin · last fetched ${When.age(at)}` : "Fetch from origin";
 });
 
 const marks = computed(() => {

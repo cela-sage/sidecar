@@ -28,7 +28,7 @@ const empty = computed(() => {
   return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}.`;
 });
 
-const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+const whenOf = (at: number): string => When.age(at);
 
 const listScope = computed(() => {
   if (git.chip === "compare") return branches.compare?.scope;

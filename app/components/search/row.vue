@@ -139,7 +139,7 @@ const pick = (): void => search.pick(row);
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
         <span class="to">in</span>
         <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
-        <time class="at">{{ clockOf(row.result.at) }}</time>
+        <time class="at">{{ When.stamp(row.result.at) }}</time>
         <span class="spacer" />
         <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">
           <span class="meta">{{ metaOf(row.result)?.label }}</span>

@@ -10,7 +10,7 @@ const {
 } = defineProps<{ turn: Turn; isPicked?: boolean; inView?: string; now: number }>();
 const emit = defineEmits<{ pick: []; file: [path: string] }>();
 
-const age = computed(() => relativeAge(new Date(turn.at).toISOString(), now));
+const age = computed(() => When.age(turn.at, now));
 const ask = computed(() => (turn.isOpen ? `Agents kept working after turn ${turn.turn - 1}` : (turn.prompt ?? "")));
 
 const tell = computed(() => {

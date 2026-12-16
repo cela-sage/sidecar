@@ -13,9 +13,7 @@ const settledBy = computed(() => {
   return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
 });
 const isHistoric = computed(() => byYou.value || !!recorder.value);
-const at = computed(() =>
-  decision.value ? new Date(decision.value.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
-);
+const at = computed(() => When.clock(decision.value?.at));
 </script>
 
 <template>

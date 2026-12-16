@@ -24,9 +24,6 @@ const settledBy = computed(() => {
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
 
-const clock = (at?: string): string =>
-  at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-
 interface Speaking {
   title?: string;
   nobody: string;
@@ -41,7 +38,7 @@ const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } =
 const asker = computed(() => speaker({ title: ask.value?.from, nobody: "The Individual Contributor" }));
 const judge = computed(() => speaker({ title: ask.value?.verdict?.from, nobody: "The Domain Lead" }));
 const asked = computed(() =>
-  isAsking.value ? `needs input · ${relativeAge(thread.at, now.value.getTime())}` : `asked at ${clock(thread.at)}`,
+  isAsking.value ? `needs input · ${When.age(thread.at, now.value)}` : `asked at ${When.clock(thread.at)}`,
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
 
@@ -67,10 +64,12 @@ const sendWords = (): void => {
       <span v-if="isAsking" class="needs-dot dot" />
       <Icon v-else class="check" name="check" :size="12" />
       <span class="what">{{ what }}</span>
-      <span class="meta mono-meta">{{ clock(thread.at) }} · notified you</span>
+      <span class="meta mono-meta">{{ When.clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
-      <span v-else class="settled"><Icon name="check" :size="12" />{{ settledBy }} · {{ clock(decision?.at) }}</span>
+      <span v-else class="settled"
+        ><Icon name="check" :size="12" />{{ settledBy }} · {{ When.clock(decision?.at) }}</span
+      >
     </header>
 
     <div class="body">
@@ -142,7 +141,7 @@ const sendWords = (): void => {
               <span class="title">{{
                 recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it"
               }}</span>
-              <span class="state mono-meta">{{ clock(decision.at) }} · {{ later }} later</span>
+              <span class="state mono-meta">{{ When.clock(decision.at) }} · {{ later }} later</span>
             </span>
             <span class="text">{{ decision.text }}</span>
           </div>

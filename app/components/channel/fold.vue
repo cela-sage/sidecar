@@ -6,8 +6,8 @@ const { item } = defineProps<{ item: FoldItem }>();
 
 const isOpen = ref(false);
 const span = computed(() => {
-  const from = clockOf(item.at);
-  const to = clockOf(item.until);
+  const from = When.stamp(item.at);
+  const to = When.stamp(item.until);
   return from === to ? from : `${from}–${to}`;
 });
 </script>
