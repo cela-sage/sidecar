@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Select, type SelectGroup, type SelectOption } from "@cela/design";
+import { Button, Chip, Select, useScrollEdge, type SelectGroup, type SelectOption } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -48,6 +48,7 @@ const columns = computed((): BoardColumn[] => {
 });
 
 const fit = useColumnFit({ host, columns });
+const edge = useScrollEdge(host, "x");
 
 const DONE_SHOWN = 3;
 const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
@@ -152,57 +153,59 @@ void task.loadProjects();
       />
       <TicketBoardFiling ref="filing" :groups="teamGroups" />
     </header>
-    <div
-      ref="host"
-      class="columns"
-      :data-carrying="!!carried"
-      :style="{
-        '--column': `${fit.width.value}px`,
-        '--tail': `${fit.tail.value}px`,
-        width: fit.span.value ? `${fit.span.value}px` : undefined,
-      }"
-    >
-      <section
-        v-for="column in columns"
-        :key="column.key"
-        class="column"
-        :aria-label="column.title"
-        :data-empty="!column.tickets.length"
-        :data-hot="hot === column.key"
-        :data-takes="takes(column.key)"
-        @dragleave="leave($event, column.key)"
-        @dragover="aim($event, column.key)"
-        @drop="land($event, column.key)"
+    <div class="ink-scroll-edge-x edge" :data-edge-end="edge.end.value" :data-edge-start="edge.start.value">
+      <div
+        ref="host"
+        class="columns"
+        :data-carrying="!!carried"
+        :style="{
+          '--column': `${fit.width.value}px`,
+          '--tail': `${fit.tail.value}px`,
+          width: fit.span.value ? `${fit.span.value}px` : undefined,
+        }"
       >
-        <h2 class="column-head">
-          {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
-          <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
-            <template #trigger><span class="anchor" /></template>
-            <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
-          </Popover>
-        </h2>
-        <div class="cards scrollbar-none">
-          <TicketBoardCard
-            v-for="meta in cardsOf(column)"
-            :key="meta.slug"
-            :data-ghost="carried?.slug === meta.slug"
-            draggable="true"
-            :meta="meta"
-            @dragend="release"
-            @dragstart="lift($event, meta)"
-            @open="nav.go({ kind: 'ticket', slug: meta.slug })"
-          />
-          <Button
-            v-if="column.key === 'finished' && column.tickets.length > DONE_SHOWN"
-            class="more"
-            size="sm"
-            variant="ghost"
-            @click="isDoneOpen = !isDoneOpen"
-          >
-            {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
-          </Button>
-        </div>
-      </section>
+        <section
+          v-for="column in columns"
+          :key="column.key"
+          class="column"
+          :aria-label="column.title"
+          :data-empty="!column.tickets.length"
+          :data-hot="hot === column.key"
+          :data-takes="takes(column.key)"
+          @dragleave="leave($event, column.key)"
+          @dragover="aim($event, column.key)"
+          @drop="land($event, column.key)"
+        >
+          <h2 class="column-head">
+            {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
+            <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+              <template #trigger><span class="anchor" /></template>
+              <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+            </Popover>
+          </h2>
+          <div class="cards scrollbar-none">
+            <TicketBoardCard
+              v-for="meta in cardsOf(column)"
+              :key="meta.slug"
+              :data-ghost="carried?.slug === meta.slug"
+              draggable="true"
+              :meta="meta"
+              @dragend="release"
+              @dragstart="lift($event, meta)"
+              @open="nav.go({ kind: 'ticket', slug: meta.slug })"
+            />
+            <Button
+              v-if="column.key === 'finished' && column.tickets.length > DONE_SHOWN"
+              class="more"
+              size="sm"
+              variant="ghost"
+              @click="isDoneOpen = !isDoneOpen"
+            >
+              {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
+            </Button>
+          </div>
+        </section>
+      </div>
     </div>
     <TicketFront v-if="ticket.slug" class="open" />
   </section>
@@ -233,8 +236,13 @@ void task.loadProjects();
   @apply w-auto flex-none;
 }
 
+/* The hairline on the side with more says columns are past the edge, which the board alone does not show. */
+.edge {
+  @apply mx-5 flex min-h-0 flex-1 flex-col;
+}
+
 .columns {
-  @apply mx-5 flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
+  @apply flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
   padding-inline-end: var(--tail);
 }
 
