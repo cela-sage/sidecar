@@ -1,0 +1,184 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import z from "zod";
+import { Areas, isArea, storageOf, type Area } from "./area.ts";
+import { launchShooter, type Shooter } from "./page.ts";
+import type { ShotState } from "./state.ts";
+import { describeStep } from "./step.ts";
+
+const USAGE =
+  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark]";
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const CHECKOUT = resolve(import.meta.dirname, "../..");
+
+const list = <T extends z.ZodType>(item: T) =>
+  z.preprocess((text) => (typeof text === "string" ? text.split(",").filter(Boolean) : text), z.array(item).min(1));
+
+const Args = z.object({
+  url: z.url().refine((url) => LOOPBACK.has(new URL(url).hostname), "only a page served on this Mac"),
+  out: z
+    .string()
+    .refine(isAbsolute, "an absolute folder")
+    .refine(
+      (folder) => relative(CHECKOUT, folder).startsWith(".."),
+      "a folder outside the checkout, so no shot reaches git",
+    ),
+  area: list(z.custom<Area>((name) => typeof name === "string" && isArea(name), "frame, board or chat")).default([
+    "frame",
+    "board",
+    "chat",
+  ]),
+  only: list(z.string()).optional(),
+  width: list(z.coerce.number().int().positive()).default([1000, 1512]),
+  height: z.coerce.number().int().positive().default(949),
+  theme: list(z.enum(["light", "dark"])).default(["light", "dark"]),
+});
+
+const Entry = z.object({
+  area: z.string(),
+  id: z.string(),
+  screen: z.string(),
+  state: z.string(),
+  path: z.string(),
+  steps: z.array(z.string()),
+  width: z.number(),
+  theme: z.enum(["light", "dark"]),
+  file: z.string(),
+  missed: z.string().optional(),
+});
+type Entry = z.infer<typeof Entry>;
+const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });
+type Manifest = z.infer<typeof Manifest>;
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    out: { type: "string" },
+    area: { type: "string" },
+    only: { type: "string" },
+    width: { type: "string" },
+    height: { type: "string" },
+    theme: { type: "string" },
+  },
+});
+const args = Args.safeParse({ url: positionals[0], ...values });
+if (!args.success) {
+  console.error(`${z.prettifyError(args.error)}\n${USAGE}`);
+  process.exit(2);
+}
+const { url, out, area: areas, only, width: widths, height, theme: themes } = args.data;
+
+for (const [name, states] of Object.entries(Areas)) {
+  const ids = states.map((one) => one.id);
+  const twice = ids.find((id, index) => ids.indexOf(id) !== index);
+  if (twice) throw new Error(`${name} has two states named ${twice}`);
+}
+
+const picked = areas.flatMap((area) =>
+  Areas[area].filter((one) => !only || only.includes(one.id)).map((state) => ({ area, state })),
+);
+if (!picked.length) {
+  console.error(`no state of ${areas.join(", ")} is named ${only?.join(", ")}`);
+  process.exit(2);
+}
+
+const manifestPath = join(out, "index.json");
+const kept: Manifest = existsSync(manifestPath)
+  ? Manifest.parse(JSON.parse(readFileSync(manifestPath, "utf8")))
+  : { url, height, entries: [] };
+
+const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: ShotState }): Promise<Entry[]> => {
+  mkdirSync(join(out, area), { recursive: true });
+  const taken: Entry[] = [];
+  for (const theme of themes) {
+    for (const width of widths) {
+      const file = `${area}/${state.id}--${width}-${theme}.png`;
+      const entry = {
+        area,
+        id: state.id,
+        screen: state.screen,
+        state: state.state,
+        path: state.path,
+        steps: (state.steps ?? []).map(describeStep),
+        width,
+        theme,
+        file,
+      };
+      const started = Date.now();
+      const png = await shooter
+        .shoot({
+          url: new URL(state.path, url).href,
+          theme,
+          width,
+          height,
+          steps: state.steps,
+          storage: storageOf(state),
+        })
+        .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      if (png instanceof Error) {
+        console.error(`${file} missed after ${seconds} s: ${png.message}`);
+        taken.push({ ...entry, missed: png.message });
+        continue;
+      }
+      writeFileSync(join(out, file), png);
+      console.log(`${file} in ${seconds} s`);
+      taken.push(entry);
+    }
+  }
+  return taken;
+};
+
+const indexOf = ({ url, height, entries }: Manifest): string => {
+  const sizes = [...new Set(entries.map((entry) => entry.width))].sort((a, b) => a - b);
+  const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
+  const cell = (found: Entry | undefined): string => {
+    if (!found) return "";
+    return found.missed ? `missed: ${found.missed.replaceAll("|", "\\|")}` : `[shot](${found.file})`;
+  };
+  const lines = [
+    "# Capture run",
+    "",
+    `Shot from ${url}, ${entries.length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps.`,
+    "",
+  ];
+  for (const area of Object.keys(Areas)) {
+    const ofArea = entries.filter((entry) => entry.area === area);
+    if (!ofArea.length) continue;
+    lines.push(`## ${area}`, "");
+    for (const screen of [...new Set(ofArea.map((entry) => entry.screen))]) {
+      lines.push(`### ${screen}`, "");
+      lines.push(`| State | Steps | ${columns.map(({ width, theme }) => `${width} ${theme}`).join(" | ")} |`);
+      lines.push(`| --- | --- | ${columns.map(() => "---").join(" | ")} |`);
+      const ofScreen = ofArea.filter((entry) => entry.screen === screen);
+      for (const id of [...new Set(ofScreen.map((entry) => entry.id))]) {
+        const rows = ofScreen.filter((entry) => entry.id === id);
+        const [first] = rows;
+        if (!first) continue;
+        const cells = columns.map(({ width, theme }) =>
+          cell(rows.find((entry) => entry.width === width && entry.theme === theme)),
+        );
+        lines.push(`| ${first.state} \`${id}\` | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`);
+      }
+      lines.push("");
+    }
+  }
+  return lines.join("\n");
+};
+
+const shooter = await launchShooter({ width: Math.max(...widths), height });
+const fresh: Entry[] = [];
+try {
+  for (const one of picked) fresh.push(...(await shoot(shooter, one)));
+} finally {
+  shooter.stop();
+}
+
+const byFile = new Map(kept.entries.map((entry) => [entry.file, entry]));
+for (const entry of fresh) byFile.set(entry.file, entry);
+const manifest: Manifest = { url, height, entries: [...byFile.values()] };
+writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+writeFileSync(join(out, "index.md"), indexOf(manifest));
+const missed = fresh.filter((entry) => entry.missed).length;
+console.log(`${fresh.length - missed} shots saved and ${missed} missed, listed in ${join(out, "index.md")}`);
