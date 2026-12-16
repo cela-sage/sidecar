@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 
 const { isRunning, phase, startedAt } = defineProps<{ isRunning: boolean; phase: string; startedAt?: number }>();
 
@@ -52,9 +52,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
           </div>
         </div>
         <Tooltip v-if="view.more" :label="turn.isWhole ? 'Back to what is open' : 'Shows every item'">
-          <button class="more plain-button focusable" type="button" @click="turn.isWhole = !turn.isWhole">
-            {{ view.more }}
-          </button>
+          <Button class="more" size="sm" variant="ghost" @click="turn.isWhole = !turn.isWhole">{{ view.more }}</Button>
         </Tooltip>
       </div>
     </Transition>
@@ -146,7 +144,7 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 }
 
 .more {
-  @apply mt-0.5 ml-4 self-start border-0 bg-transparent p-0 ink-text-meta text-ink-secondary;
+  @apply self-start;
 }
 
 .unfold-enter-active,
