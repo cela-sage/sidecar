@@ -133,9 +133,11 @@ watch(() => project.value?.folders.join(), rescan);
               @open-project="(other) => flow.openEdit(other)"
             />
             <ProjectPickGate is-labelled>
-              <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-                <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
-              </button>
+              <div class="add-row">
+                <Button :disabled="!canPick" size="sm" variant="ghost" @click="addFolders">
+                  <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+                </Button>
+              </div>
             </ProjectPickGate>
           </div>
         </template>
@@ -182,9 +184,11 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.enter="addDomain"
               @keydown.esc.stop="isAdding = false"
             />
-            <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-              <Icon name="plus" :size="12" />Add a domain
-            </button>
+            <div v-else class="add-row">
+              <Button size="sm" variant="ghost" @click="isAdding = true"
+                ><Icon name="plus" :size="12" />Add a domain</Button
+              >
+            </div>
             <ErrorLine v-if="addFailure" :text="addFailure" />
           </div>
         </template>
@@ -225,8 +229,8 @@ watch(() => project.value?.folders.join(), rescan);
   @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
-.add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-5 text-left ink-text-caption font-medium text-ink-secondary first:border-t-0 enabled:hover:bg-surface-raised enabled:hover:text-ink;
+.add-row {
+  @apply flex h-11 items-center border-t border-line px-3 first:border-t-0;
 }
 
 .add-field {
