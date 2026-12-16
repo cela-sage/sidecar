@@ -88,7 +88,7 @@ watch(
         :radio="!!current"
         @click="emit('pick', row)"
         @mousedown.prevent
-        @mouseenter="emit('raise', row)"
+        @mousemove="row.id !== raised && emit('raise', row)"
       >
         {{ row.label }}
       </MenuItem>
