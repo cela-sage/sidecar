@@ -79,9 +79,9 @@ const emptyText = computed(() => {
   if (search.chips.length) {
     const from = search.chips.find((one) => one.key === "from")?.value;
     const within = search.chips.find((one) => one.key === "in")?.value;
-    return `Nothing ${from ? `from ${from} ` : ""}${within ? `in #${within} ` : ""}matches “${q}”.`;
+    return `No message ${from ? `from ${from} ` : ""}${within ? `in #${within} ` : ""}matches ${q}`;
   }
-  return `Nothing matches “${q}” in agents, channels or threads.`;
+  return `No agent, channel or thread matches ${q}`;
 });
 
 const hasWiden = computed(() => !!emptyText.value && !!search.chips.length);

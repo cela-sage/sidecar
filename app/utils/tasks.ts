@@ -149,8 +149,6 @@ const agentStateOf = (session: LiveSession): AgentState => {
   return session.status === "waiting" ? "needs input" : "idle";
 };
 
-const tipOf = ({ title, description }: TaskMeta): string => (description ? `${title} · ${description}` : title);
-
 const order = (a: TaskMeta, b: TaskMeta): number =>
   PRESSING.indexOf(a.task.state) - PRESSING.indexOf(b.task.state) || a.title.localeCompare(b.title);
 
@@ -159,6 +157,31 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
 // The seats in a team or on a ticket, as the sidecar seated them.
+export interface TeamGroup {
+  domain: string;
+  teams: TaskMeta[];
+}
+
+export interface TeamGroupsOptions {
+  project?: string;
+  query?: string;
+}
+
+// Every list of teams reads alike: under its domain's title, the domains and the teams each in order of name.
+const teamGroupsOf = (catalogue: ArtifactMeta[], { project, query = "" }: TeamGroupsOptions): TeamGroup[] => {
+  const words = query.trim().toLowerCase();
+  const groups = new Map<string, TaskMeta[]>();
+  for (const one of withDomains(catalogue)) {
+    if (!Workstreams.isTeam(one.task) || one.task.project !== project) continue;
+    if (words && !one.slug.includes(words)) continue;
+    const name = domainOf(catalogue, one)?.title ?? "No domain";
+    groups.set(name, [...(groups.get(name) ?? []), one]);
+  }
+  return [...groups]
+    .map(([domain, teams]) => ({ domain, teams: teams.toSorted((a, b) => a.slug.localeCompare(b.slug)) }))
+    .toSorted((a, b) => a.domain.localeCompare(b.domain));
+};
+
 const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
   sessions
     .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))
@@ -173,7 +196,7 @@ export const Tasks = {
   railOf,
   stateBeforeArchive,
   stepsOf,
+  teamGroupsOf,
   tintOf,
-  tipOf,
   withDomains,
 };

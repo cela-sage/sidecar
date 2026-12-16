@@ -1,17 +1,11 @@
 <script lang="ts" setup>
 import { MenuBack, MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
 import { Priority } from "~~/shared/types/task";
-import { Workstreams } from "~~/shared/utils/workstream";
 import type { TicketSet } from "~/stores/ticket";
 import type { TaskMeta } from "~/utils/tasks";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ close: [] }>();
-
-interface TeamGroup {
-  domain: string;
-  teams: TaskMeta[];
-}
 
 const sc = useSidecar();
 const ticket = $ticket();
@@ -26,24 +20,10 @@ const parent = computed(() => {
   const slug = meta.task.parent;
   return slug ? (sc.catalogue.value.find((one) => one.slug === slug)?.title ?? slug) : undefined;
 });
-const teamGroups = computed((): TeamGroup[] => {
-  const words = query.value.trim().toLowerCase();
-  const groups = new Map<string, TaskMeta[]>();
-  for (const one of Tasks.withDomains(sc.catalogue.value)) {
-    if (!Workstreams.isTeam(one.task) || one.task.project !== meta.task.project) continue;
-    if (words && !one.slug.includes(words)) continue;
-    const name = Tasks.domainOf(sc.catalogue.value, one)?.title ?? "No domain";
-    groups.set(name, [...(groups.get(name) ?? []), one]);
-  }
-  return [...groups]
-    .map(([name, teams]) => ({ domain: name, teams: teams.toSorted((a, b) => a.slug.localeCompare(b.slug)) }))
-    .toSorted((a, b) => a.domain.localeCompare(b.domain));
-});
-const hasTeams = computed(() =>
-  Tasks.withDomains(sc.catalogue.value).some(
-    (one) => Workstreams.isTeam(one.task) && one.task.project === meta.task.project,
-  ),
+const teamGroups = computed(() =>
+  Tasks.teamGroupsOf(sc.catalogue.value, { project: meta.task.project, query: query.value }),
 );
+const hasTeams = computed(() => !!Tasks.teamGroupsOf(sc.catalogue.value, { project: meta.task.project }).length);
 const firstTeam = computed(() => teamGroups.value[0]?.teams[0]);
 const lead = computed(() => {
   const { team } = meta.task;
@@ -89,14 +69,16 @@ const openParent = (): void => {
     </MenuItem>
   </MenuList>
   <MenuList v-else-if="picking === 'team'" ref="teamList" class="teams" label="Team">
-    <MenuBack @back="picking = undefined" />
-    <MenuField
-      v-model="query"
-      label="Filter teams"
-      placeholder="Filter teams"
-      @enter="firstTeam && set({ team: firstTeam.slug })"
-    />
-    <template v-for="group in teamGroups" :key="group.domain">
+    <MenuBack @back="picking = undefined">
+      <MenuField
+        v-model="query"
+        label="Filter teams"
+        placeholder="Filter teams"
+        @enter="firstTeam && set({ team: firstTeam.slug })"
+      />
+    </MenuBack>
+    <template v-for="(group, at) in teamGroups" :key="group.domain">
+      <MenuSeparator v-if="at" />
       <MenuLabel>{{ group.domain }}</MenuLabel>
       <MenuItem
         v-for="one in group.teams"
@@ -108,7 +90,9 @@ const openParent = (): void => {
         # {{ one.slug }}
       </MenuItem>
     </template>
-    <p v-if="!teamGroups.length" class="state">{{ hasTeams ? "No team matches" : "This project has no team yet" }}</p>
+    <p v-if="!teamGroups.length" class="state">
+      {{ hasTeams ? `No team matches ${query.trim()}` : "This project has no team yet" }}
+    </p>
   </MenuList>
   <MenuList v-else label="Ticket settings">
     <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Select, type SelectOption } from "@cela/design";
+import { Button, Chip, Select, type SelectGroup, type SelectOption } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
@@ -11,6 +11,7 @@ interface PopoverHandle {
   open: () => void;
 }
 
+const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const nav = $nav();
@@ -26,7 +27,7 @@ const isDoneOpen = ref(false);
 const host = useTemplateRef<HTMLElement>("host");
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
-const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
+const teamGroups = computed(() => Tasks.teamGroupsOf(sc.catalogue.value, { project: ticket.project }));
 const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
 const waiting = computed(() => ticket.tickets.filter(TicketBoard.waitsOnYou).length);
 const subtitle = computed(() => {
@@ -61,9 +62,12 @@ const refilter = (next: BoardFilter): void => {
 
 const team = computed({ get: () => ticket.filter.team ?? "", set: (one: string) => refilter({ team: one }) });
 const domain = computed({ get: () => ticket.filter.domain ?? "", set: (one: string) => refilter({ domain: one }) });
-const teamOptions = computed((): SelectOption[] => [
+const teamOptions = computed((): (SelectGroup | SelectOption)[] => [
   { label: "All teams", value: "" },
-  ...teams.value.map((one) => ({ label: `# ${one}`, value: one })),
+  ...teamGroups.value.map(({ domain, teams }) => ({
+    label: domain,
+    options: teams.map(({ slug }) => ({ label: `# ${slug}`, value: slug })),
+  })),
 ]);
 const domainOptions = computed((): SelectOption[] => [
   { label: "All domains", value: "" },
@@ -146,7 +150,7 @@ void task.loadProjects();
         :value="waiting"
         @click="isNeedsOnly = !isNeedsOnly"
       />
-      <TicketBoardFiling ref="filing" :teams="teams" />
+      <TicketBoardFiling ref="filing" :groups="teamGroups" />
     </header>
     <div
       ref="host"

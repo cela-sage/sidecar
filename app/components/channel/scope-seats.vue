@@ -21,17 +21,19 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         :aria-label="`Open ${row.agent?.name ?? row.name}'s conversation`"
         @click="open(row)"
       >
-        <OrgCardPeek class="who" :card="Org.cardOf(tree, row.key)" :icon="row.agent?.icon" @open="open(row)">
-          <OrgAgentIcon
-            v-if="row.agent"
-            :icon="row.agent.icon"
-            :name="row.agent.name"
-            :presence="Org.presenceOf(row)"
-            :role="row.role"
-            :size="16"
-          />
-          <span class="name">{{ row.agent?.name ?? row.name }}</span>
-          <OrgRoleTag :role="row.role" />
+        <OrgCardPeek :card="Org.cardOf(tree, row.key)" :icon="row.agent?.icon" @open="open(row)">
+          <span class="who">
+            <OrgAgentIcon
+              v-if="row.agent"
+              :icon="row.agent.icon"
+              :name="row.agent.name"
+              :presence="Org.presenceOf(row)"
+              :role="row.role"
+              :size="16"
+            />
+            <span class="name">{{ row.agent?.name ?? row.name }}</span>
+            <OrgRoleTag :role="row.role" />
+          </span>
         </OrgCardPeek>
       </button>
     </div>
@@ -52,7 +54,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
 }
 
 .who {
-  @apply gap-1.75;
+  @apply flex min-w-0 items-center gap-1.75;
 }
 
 .name {
