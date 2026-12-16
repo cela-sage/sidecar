@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
 import type { FramedPage } from "~/composables/frame";
 import type { FindTarget } from "~/stores/find";
@@ -47,6 +47,7 @@ const marks = ref<FrameMark[]>([]);
 const measured = ref(false);
 const panel = ref<FrameSelection>();
 const pendingEdits = ref<FramePending[]>([]);
+const settleFailed = ref<Partial<Record<string, string>>>({});
 const edition = ref(0);
 const awaiting = ref(false);
 const closedIds = new Set<string>();
@@ -169,6 +170,7 @@ const onApplied = (): void => {
 const settle = async (action: "accept" | "revert", edit: FramePending): Promise<void> => {
   const at = sc.slug.value;
   if (!at) return;
+  settleFailed.value = { ...settleFailed.value, [edit.id]: undefined };
   anchor.hold();
   frameReady.value = false;
   try {
@@ -183,7 +185,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
   } catch (error) {
     anchor.drop();
     frameReady.value = true;
-    chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
+    settleFailed.value = { ...settleFailed.value, [edit.id]: failReason(error) ?? "That change could not be settled" };
   }
 };
 
@@ -376,6 +378,7 @@ onScopeDispose(() => {
           <Tooltip label="Restore the old text">
             <Button size="sm" variant="ghost" @click="settle('revert', edit)">Revert</Button>
           </Tooltip>
+          <ErrorLine v-if="settleFailed[edit.id]" class="settle-failed" :text="settleFailed[edit.id] ?? ''" />
         </div>
       </CommentLayer>
     </template>
@@ -413,5 +416,10 @@ onScopeDispose(() => {
 
 .settle {
   @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-1 rounded-full bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
+}
+
+/* The pill holds only its two presses, so a failed one hangs under it on the same raised surface. */
+.settle-failed {
+  @apply absolute top-full left-0 mt-1 w-72 rounded-md bg-surface-raised px-2.5 py-1.5 shadow-float;
 }
 </style>

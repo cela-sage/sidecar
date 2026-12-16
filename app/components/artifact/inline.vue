@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { ErrorLine } from "@cela/design";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
 import type { FrameSelection } from "~/types/frame";
 
@@ -17,6 +18,7 @@ const chrome = useChrome();
 const sc = useSidecar();
 const instruction = ref("");
 const pending = ref(false);
+const failure = ref<string>();
 const field = ref<HTMLInputElement>();
 const panel = ref<HTMLElement>();
 
@@ -36,6 +38,7 @@ const ask = async (): Promise<void> => {
     return;
   }
   const quote = selection.quote;
+  failure.value = undefined;
   pending.value = true;
   try {
     const body = {
@@ -55,12 +58,12 @@ const ask = async (): Promise<void> => {
         method: "POST",
       });
     } catch (error) {
-      chrome.toast(failReason(error) ?? "The edit could not be applied", "destructive");
+      failure.value = failReason(error) ?? "The edit could not be applied";
       return;
     }
     emit("applied");
   } catch (error) {
-    chrome.toast(failReason(error) ?? "The model could not finish that", "destructive");
+    failure.value = nextStep(failReason(error) ?? "The model could not finish that", "Ask again in a moment.");
   } finally {
     pending.value = false;
   }
@@ -128,7 +131,8 @@ onMounted(() => {
         />
       </div>
       <footer>
-        <span class="hint">{{ pending ? "working…" : "↵ edits it, esc closes" }}</span>
+        <ErrorLine v-if="failure && !pending" :text="failure" />
+        <span v-else class="hint">{{ pending ? "working…" : "↵ edits it, esc closes" }}</span>
       </footer>
     </div>
   </div>
