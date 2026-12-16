@@ -68,7 +68,9 @@ const emojied = async (given: string, emoji: string): Promise<number> => {
 };
 
 const iconed = async (given: string, icon: string): Promise<number> => {
-  console.log(`${(await ask("icon", { given, icon })).slug} ${icon ? `draws ${icon}` : "draws the default for its name"}`);
+  console.log(
+    `${(await ask("icon", { given, icon })).slug} ${icon ? `draws ${icon}` : "draws the default for its name"}`,
+  );
   return 0;
 };
 
