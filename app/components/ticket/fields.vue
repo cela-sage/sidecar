@@ -21,7 +21,6 @@ const picking = ref<"priority" | "team">();
 const query = ref("");
 const teamList = useTemplateRef<{ $el: HTMLElement }>("teamList");
 
-const canSet = computed(() => meta.task.state === "backlog");
 const domain = computed(() => Tasks.domainOf(sc.catalogue.value, meta)?.title);
 const parent = computed(() => {
   const slug = meta.task.parent;
@@ -112,9 +111,9 @@ const openParent = (): void => {
     <p v-if="!teamGroups.length" class="state">{{ hasTeams ? "No team matches" : "This project has no team yet" }}</p>
   </MenuList>
   <MenuList v-else label="Ticket settings">
-    <MenuItem :checked="!!meta.task.bug" :disabled="!canSet" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>
+    <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>
     <MenuSeparator />
-    <MenuItem :disabled="!canSet" opens @click="pick('priority')">
+    <MenuItem opens @click="pick('priority')">
       Priority
       <template #end>
         <span class="value level">
@@ -122,7 +121,7 @@ const openParent = (): void => {
         </span>
       </template>
     </MenuItem>
-    <MenuItem :detail="teamDetail" :disabled="!canSet" opens @click="pick('team')">
+    <MenuItem :detail="teamDetail" opens @click="pick('team')">
       Team
       <template #end>
         <span class="value">{{ meta.task.team ? `# ${meta.task.team}` : "none" }}</span>
