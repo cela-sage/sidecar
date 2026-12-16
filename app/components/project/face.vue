@@ -50,6 +50,11 @@ watch(source, () => (isBroken.value = false));
   @apply text-tint;
 }
 
+/* A menu greys the icons in its rows, and the face keeps its own colour there. */
+.face .icon {
+  @apply text-current;
+}
+
 .image {
   @apply size-full object-contain;
 }
