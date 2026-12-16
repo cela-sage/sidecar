@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
+import { ErrorLine, IconButton, ListRow, Tabs, Tooltip, type Tab } from "@cela/design";
 import { isLocalPath } from "~~/lib/web/target";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 
@@ -179,9 +179,9 @@ const openUrl = async (): Promise<void> => {
           :data-kind="meta.kind"
           :data-slug="meta.slug"
         >
-          <button
-            class="entry plain-button focusable"
-            type="button"
+          <ListRow
+            class="entry"
+            :current="meta.slug === selected"
             :data-selected="meta.slug === selected"
             data-cmt="artifact"
             :data-cmt-label="nameOf(meta)"
@@ -194,7 +194,7 @@ const openUrl = async (): Promise<void> => {
               <span v-else-if="meta.updated" class="age">{{ relativeAge(meta.updated) }}</span>
             </span>
             <span class="name">{{ nameOf(meta) }}</span>
-          </button>
+          </ListRow>
           <Tooltip v-if="meta.kind === 'web' || meta.kind === 'file'" class="actions" kbd="⌘⌫" :label="removeTip(meta)">
             <IconButton
               data-region="remove-entry"
@@ -313,12 +313,7 @@ const openUrl = async (): Promise<void> => {
 }
 
 .entry {
-  @apply flex w-full flex-col gap-1.5 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-quick ease-out;
-}
-
-.item:hover .entry,
-.entry[data-selected="true"] {
-  @apply bg-line;
+  @apply flex w-full flex-col items-stretch gap-1.5 py-2 text-left;
 }
 
 .head {

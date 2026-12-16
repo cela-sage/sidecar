@@ -4,6 +4,7 @@ import {
   ErrorLine,
   Icon,
   IconButton,
+  ListRow,
   MenuBack,
   MenuItem,
   MenuLabel,
@@ -119,11 +120,11 @@ watchEffect(() => {
     </MenuList>
     <MenuList v-else class="menu" :label="LABEL">
       <div v-if="repo || turn.state.usd" class="facts">
-        <button v-if="turn.state.request" class="fact plain-button focusable" type="button" @click="openRequest">
+        <ListRow v-if="turn.state.request" class="fact" @click="openRequest">
           <Icon class="mark" name="gitBranch" :size="14" />
           <span class="value">{{ repo }}</span>
           <span class="detail">{{ turn.state.branch }} · {{ turn.state.request.label }}</span>
-        </button>
+        </ListRow>
         <span v-else-if="repo" class="fact">
           <Icon class="mark" name="gitBranch" :size="14" />
           <span class="value">{{ repo }}</span>
@@ -149,10 +150,10 @@ watchEffect(() => {
         <MenuSeparator />
         <MenuLabel>In the background</MenuLabel>
         <div v-for="row in turn.running" :key="row.id" class="run">
-          <button v-if="row.kind === 'shell'" class="words plain-button focusable" type="button" @click="openRun(row)">
+          <ListRow v-if="row.kind === 'shell'" class="words" @click="openRun(row)">
             <span class="name" :data-kind="row.kind">{{ row.name }}</span>
             <span class="detail">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
-          </button>
+          </ListRow>
           <span v-else class="words">
             <span class="name" :data-kind="row.kind">{{ row.name }}</span>
             <span class="detail">{{ TurnFigures.rowMeta(row, turn.now) }}</span>
@@ -189,7 +190,7 @@ watchEffect(() => {
 }
 
 .fact {
-  @apply flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left ink-text-caption text-ink;
+  @apply flex min-w-0 items-center gap-2 text-left ink-text-caption text-ink;
 }
 
 button.fact:hover .value {
@@ -221,7 +222,7 @@ button.fact:hover .value {
 }
 
 .words {
-  @apply flex min-w-0 flex-1 flex-col gap-px border-0 bg-transparent p-0 text-left;
+  @apply flex min-w-0 flex-1 flex-col items-start gap-px text-left;
 }
 
 .name {
