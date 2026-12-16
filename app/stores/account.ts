@@ -18,7 +18,9 @@ export const $account = defineStore(() => {
     if (key) $prompt().retry(key);
     const method = args || "claudeai";
     if (!isMethod(method)) {
-      chrome.toast("Sign in with /login, /login console or /login sso", "warning");
+      const line = "Sign in with /login, /login console or /login sso.";
+      if (key) $prompt().fail(key, line);
+      else chrome.toast(line, "warning");
       return "failed";
     }
     const started = await $fetch("/api/account/login", { body: { method }, method: "POST" }).catch((error: unknown) =>
