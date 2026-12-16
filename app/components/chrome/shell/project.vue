@@ -9,8 +9,6 @@ const nav = $nav();
 const flow = $projectFlow();
 const bar = $frontProject();
 
-const letterOf = (name: string): string => name.charAt(0).toUpperCase();
-
 const choose = (key: string): void => {
   emit("close");
   bar.pick(key);
@@ -33,7 +31,7 @@ const openNew = (): void => {
       @click="choose(one.key)"
     >
       <span class="project">
-        <ProjectFace :icon="one.icon" :image="one.image" :letter="letterOf(one.name)" size="sm" />
+        <ProjectFace :icon="one.icon" :image="one.image" :name="one.name" :project="one.key" />
         <span class="name">{{ one.name }}</span>
       </span>
     </MenuItem>

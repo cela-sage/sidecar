@@ -17,7 +17,13 @@ const canUndo = computed(() => !receipt.isUndone && receipt.was === "unassigned"
     <span class="what">
       <span class="line">
         <span v-if="line.where" class="project">
-          <OrgAvatar :project="line.where.project" :tint="line.where.tint" />{{ line.where.project.name }}
+          <ProjectFace
+            :icon="line.where.project.icon"
+            :image="line.where.project.image"
+            :name="line.where.project.name"
+            :project="line.where.project.key"
+            :tint="line.where.tint"
+          />{{ line.where.project.name }}
         </span>
         <span class="title">{{ line.title }}</span>
       </span>
