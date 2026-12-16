@@ -47,6 +47,7 @@ const Entry = z.object({
   file: z.string(),
   missed: z.string().optional(),
   refused: z.array(z.string()).optional(),
+  absent: z.boolean().optional(),
 });
 type Entry = z.infer<typeof Entry>;
 const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });
@@ -106,6 +107,10 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
         theme,
         file,
       };
+      if (state.widths && !state.widths.includes(width)) {
+        taken.push({ ...entry, absent: true });
+        continue;
+      }
       const started = Date.now();
       const taking = await shooter
         .shoot({
@@ -138,13 +143,14 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
   const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
   const cell = (found: Entry | undefined): string => {
     if (!found) return "";
+    if (found.absent) return "not at this width";
     if (found.missed) return `missed: ${found.missed.replaceAll("|", "\\|")}`;
     return found.refused ? `[shot](${found.file}), refused ${found.refused.join(", ")}` : `[shot](${found.file})`;
   };
   const lines = [
     "# Capture run",
     "",
-    `Shot from ${url}, ${entries.length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
+    `Shot from ${url}, ${entries.filter((entry) => !entry.missed && !entry.absent).length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
     "",
   ];
   for (const area of Object.keys(Areas)) {
@@ -179,10 +185,12 @@ try {
   shooter.stop();
 }
 
-const byFile = new Map(kept.entries.map((entry) => [entry.file, entry]));
+const stands = (entry: Entry): boolean => isArea(entry.area) && Areas[entry.area].some((one) => one.id === entry.id);
+const byFile = new Map(kept.entries.filter(stands).map((entry) => [entry.file, entry]));
 for (const entry of fresh) byFile.set(entry.file, entry);
 const manifest: Manifest = { url, height, entries: [...byFile.values()] };
 writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
 writeFileSync(join(out, "index.md"), indexOf(manifest));
 const missed = fresh.filter((entry) => entry.missed).length;
-console.log(`${fresh.length - missed} shots saved and ${missed} missed, listed in ${join(out, "index.md")}`);
+const saved = fresh.filter((entry) => !entry.missed && !entry.absent).length;
+console.log(`${saved} shots saved and ${missed} missed, listed in ${join(out, "index.md")}`);

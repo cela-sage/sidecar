@@ -162,4 +162,11 @@ export const composer: ShotState[] = [
       { do: "click", at: At.menuRow, text: "Mode" },
     ],
   },
+  {
+    id: "composer-context-warning",
+    screen: SCREEN,
+    state: "Context past its line, the composer's warning pressed and the context panel beside it",
+    path: Path.online,
+    steps: [{ do: "click", at: "button.ink-composer__hint" }],
+  },
 ];

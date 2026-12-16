@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Icon, TextField, Tooltip } from "@cela/design";
+import { Button, Chip, Icon, MenuItem, MenuList, TextField, Tooltip } from "@cela/design";
 
 const { teams } = defineProps<{ teams: string[] }>();
 
@@ -55,17 +55,18 @@ defineExpose({ open: (): void => popover.value?.open() });
               <Chip caret label="In" :value="filingTeam ? `# ${filingTeam}` : 'Any team'" />
             </template>
             <template #default="{ close: done }">
-              <div class="menu">
-                <MenuRow :aria-pressed="!filingTeam" @click="((filingTeam = ''), done())">Any team</MenuRow>
-                <MenuRow
+              <MenuList label="Team">
+                <MenuItem :checked="!filingTeam" radio @click="((filingTeam = ''), done())">Any team</MenuItem>
+                <MenuItem
                   v-for="one in teams"
                   :key="one"
-                  :aria-pressed="filingTeam === one"
+                  :checked="filingTeam === one"
+                  radio
                   @click="((filingTeam = one), done())"
                 >
                   # {{ one }}
-                </MenuRow>
-              </div>
+                </MenuItem>
+              </MenuList>
             </template>
           </Popover>
           <span class="grow" />
@@ -81,10 +82,6 @@ defineExpose({ open: (): void => popover.value?.open() });
 </template>
 
 <style scoped>
-.menu {
-  @apply flex flex-col p-1;
-}
-
 .new {
   @apply flex flex-col gap-2.5 p-4;
 }

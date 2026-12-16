@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { EditorContent } from "@tiptap/vue-3";
 import { useEditorFile } from "~/composables/editor/file";
 import { BlockTone, EditorCommand } from "~/utils/editor";
@@ -54,10 +54,12 @@ defineExpose({ finish: save });
           </Tooltip>
         </template>
         <template #default="{ close }">
-          <MenuRow v-for="one in BlockTone" :key="one" @click="tone(one, close)">
-            <i class="swatch" :data-tone="one" />{{ one }}
-          </MenuRow>
-          <MenuRow @click="tone(undefined, close)">none</MenuRow>
+          <MenuList label="Colour the selection">
+            <MenuItem v-for="one in BlockTone" :key="one" @click="tone(one, close)">
+              <i class="swatch" :data-tone="one" />{{ one }}
+            </MenuItem>
+            <MenuItem @click="tone(undefined, close)">none</MenuItem>
+          </MenuList>
         </template>
       </Popover>
       <span class="grow" />

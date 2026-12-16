@@ -7,6 +7,7 @@ export interface ShotState {
   path: string;
   steps?: Step[];
   storage?: Record<string, string>;
+  widths?: number[];
 }
 
 export type Theme = "light" | "dark";

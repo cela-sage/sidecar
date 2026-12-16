@@ -104,4 +104,48 @@ export const conversation: ShotState[] = [
     path: Path.chat,
     steps: [{ do: "hover", at: At.channelTag, nth: 0 }],
   },
+  {
+    id: "chat-menu",
+    screen: SCREEN,
+    state: "The conversation menu open on an offline conversation",
+    path: Path.chat,
+    steps: [{ do: "click", at: At.conversationMenu }],
+  },
+  {
+    id: "chat-menu-row-hover",
+    screen: SCREEN,
+    state: "The conversation menu open, an action hovered",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.conversationMenu },
+      { do: "hover", at: At.menuRow, text: "Rename" },
+    ],
+  },
+  {
+    id: "chat-menu-rename",
+    screen: SCREEN,
+    state: "The conversation menu renaming in place",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.conversationMenu },
+      { do: "click", at: At.menuRow, text: "Rename" },
+    ],
+  },
+  {
+    id: "chat-menu-online",
+    screen: SCREEN,
+    state: "The conversation menu open on an online conversation",
+    path: Path.online,
+    steps: [{ do: "click", at: At.conversationMenu }],
+  },
+  {
+    id: "chat-menu-context",
+    screen: SCREEN,
+    state: "The conversation menu showing the context panel in place",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.conversationMenu },
+      { do: "click", at: At.menuRow, text: "Context" },
+    ],
+  },
 ];
