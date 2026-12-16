@@ -1,19 +1,8 @@
 <script lang="ts" setup>
 import { Button, IconButton, MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 
-const FACES: { face: Face; label: string }[] = [
-  { face: "files", label: "Files" },
-  { face: "review", label: "Review" },
-  { face: "history", label: "History" },
-];
-
-const sc = useSidecar();
-const chrome = useChrome();
 const presence = $presence();
 const claude = $claude();
-const ticket = $ticket();
-const task = $task();
-const follow = $follow();
 const look = useTheme();
 const shown = computed(() => claude.state.output.slice(-8));
 const installed = computed(() => {
@@ -33,15 +22,6 @@ const opened = async (): Promise<void> => {
 const pick = (run: () => void): void => {
   popover.value?.close();
   run();
-};
-
-const openFace = (face: Face): void => {
-  const key = sc.sessionKey.value;
-  if (!key) return;
-  if (chrome.view.current.value === face) return chrome.view.close();
-  ticket.close();
-  task.close();
-  follow.show({ face, key });
 };
 
 const stop = (): void => {
@@ -68,16 +48,6 @@ const stop = (): void => {
     <MenuList v-else label="More">
       <MenuItem data-region="theme-toggle" @click="pick(look.toggle)">
         {{ look.theme.value === "dark" ? "Light theme" : "Dark theme" }}
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem
-        v-for="one in FACES"
-        :key="one.face"
-        :checked="chrome.view.current.value === one.face"
-        :disabled="!sc.sessionKey.value"
-        @click="pick(() => openFace(one.face))"
-      >
-        {{ one.label }}
       </MenuItem>
       <MenuSeparator />
       <ChromeDetailRows />

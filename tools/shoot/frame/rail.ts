@@ -89,4 +89,52 @@ export const rail: ShotState[] = [
     path: Path.chat,
     steps: [{ do: "hover", at: At.treeResizer }],
   },
+  {
+    id: "face-review",
+    screen: "Right rail",
+    state: "Review open beside the conversation",
+    path: `${Path.chat}?face=review`,
+    steps: [{ do: "wait", ms: 1_500 }],
+  },
+  {
+    id: "face-files",
+    screen: "Right rail",
+    state: "Files open beside the conversation",
+    path: `${Path.chat}?face=files`,
+    steps: [{ do: "wait", ms: 1_500 }],
+  },
+  {
+    id: "face-history",
+    screen: "Right rail",
+    state: "History open beside the conversation",
+    path: `${Path.chat}?face=history`,
+    steps: [{ do: "wait", ms: 1_500 }],
+  },
+  {
+    id: "conversation-hover",
+    screen: "Right rail",
+    state: "Conversation hovered, its tooltip",
+    path: Path.chat,
+    steps: [{ do: "hover", at: At.conversation }],
+  },
+  {
+    id: "conversation-reveal",
+    screen: "Right rail",
+    state: "Artifacts open, then Conversation pressed",
+    path: `${Path.chat}?face=artifacts`,
+    steps: [
+      { do: "wait", ms: 1_500 },
+      { do: "click", at: At.conversation },
+    ],
+  },
+  {
+    id: "face-history-list",
+    screen: "Right rail",
+    state: "History beside the conversation, its folded list opened from the head",
+    path: `${Path.chat}?face=history`,
+    steps: [
+      { do: "wait", ms: 1_500 },
+      { do: "click", at: At.historyList },
+    ],
+  },
 ];

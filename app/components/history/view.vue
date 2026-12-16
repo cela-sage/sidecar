@@ -135,7 +135,14 @@ useShortcuts(
 </script>
 
 <template>
-  <FaceSplit data-region="history" :count="asked" icon="history" label="Turns" region="history-turns">
+  <FaceSplit
+    data-region="history"
+    :count="asked"
+    icon="history"
+    label="Turns"
+    :picked="!!turn"
+    region="history-turns"
+  >
     <template #list>
       <header class="bar">
         <span class="title">Turns</span>
@@ -200,6 +207,7 @@ useShortcuts(
               tip="Older turn · {J}"
               @click="step(1)"
             />
+            <FaceListButton />
           </div>
           <button
             v-if="turn.prompt"

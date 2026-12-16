@@ -118,7 +118,14 @@ const rejectFile = (): void => {
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="files.length" icon="fileDiff" label="To review" region="review-files">
+  <FaceSplit
+    data-region="review"
+    :count="files.length"
+    icon="fileDiff"
+    label="To review"
+    :picked="!!file"
+    region="review-files"
+  >
     <template #list>
       <header class="bar">
         <ReviewTabs />
@@ -204,6 +211,7 @@ const rejectFile = (): void => {
               <span data-mark="add">+{{ churn.added }}</span>
               <span data-mark="remove">−{{ churn.removed }}</span>
             </span>
+            <FaceListButton />
           </div>
           <div class="line" data-split>
             <span class="group">
