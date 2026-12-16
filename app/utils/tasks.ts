@@ -116,6 +116,12 @@ const titleOf = (catalogue: ArtifactMeta[], slug: string): string => {
   return domain ? `${name} · ${domain}` : name;
 };
 
+// The same name said in one line, with the domain after it where two teams share the name.
+const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
+  const { name, domain } = nameOf(catalogue, slug);
+  return domain ? `${name} in ${domain}` : name;
+};
+
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
   return at < 0 ? "slate" : (TINTS[at % TINTS.length] ?? "slate");
@@ -227,6 +233,7 @@ export const Tasks = {
   titleOf,
   order,
   railOf,
+  saidOf,
   stateBeforeArchive,
   stepsOf,
   teamGroupsOf,

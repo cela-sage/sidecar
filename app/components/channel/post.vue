@@ -70,7 +70,7 @@ const answers = computed(() => [
   { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
 ]);
 const kicker = computed(() =>
-  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? ChannelNames.said(sc.catalogue.value, channel.room.slug) : ""}`,
+  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ""}`,
 );
 
 provide(

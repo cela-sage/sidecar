@@ -50,7 +50,7 @@ const isPassed = (meta: TaskMeta): boolean =>
         <span class="sign-words">
           <span class="sign-title">{{ meta.title }}</span>
           <span class="sign-where">
-            {{ meta.task.team ? `# ${ChannelNames.said(sc.catalogue.value, meta.task.team)}` : "No team yet" }}
+            {{ meta.task.team ? `# ${Tasks.saidOf(sc.catalogue.value, meta.task.team)}` : "No team yet" }}
             <Badge v-if="isPassed(meta)">QA passed</Badge>
           </span>
         </span>

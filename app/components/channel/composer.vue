@@ -150,7 +150,7 @@ defineExpose({ focus: () => input.value?.focus() });
       v-if="thread"
       v-model="isBroadcast"
       class="broadcast"
-      :label="`Also show in # ${channel.room ? ChannelNames.said(sc.catalogue.value, channel.room.slug) : ''}`"
+      :label="`Also show in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ''}`"
     />
   </div>
 </template>

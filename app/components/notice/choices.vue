@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon } from "@cela/design";
+import { Button, ErrorLine, QuestionOption } from "@cela/design";
 import type { Choice } from "~/utils/notice-cards";
 
 const {
@@ -79,25 +79,18 @@ const send = (): void => {
       <span v-if="choices[0].tip" class="tip">{{ choices[0].tip }}</span>
     </div>
     <div v-else-if="choices.length || hint" class="choices" role="group" :aria-label="label">
-      <button
+      <QuestionOption
         v-for="(one, at) in choices"
         :key="one.label"
-        class="ink-question__option"
-        :aria-pressed="isOn(one)"
         :disabled="isOff || one.isAsleep"
-        type="button"
+        :label="one.label"
+        :letter="LETTERS.charAt(at)"
+        :pressed="isOn(one)"
+        :reason="one.tip"
+        :reason-icon="one.isTouch ? 'fingerprint' : undefined"
         @click="press(one)"
-      >
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(at) }}</kbd>
-        <span class="ink-question__text">
-          <span>{{ one.label }}</span>
-          <span v-if="one.tip || one.isTouch" class="ink-question__reason">
-            <Icon v-if="one.isTouch" class="touch" name="fingerprint" :size="12" />{{ one.tip }}
-          </span>
-        </span>
-      </button>
-      <label v-if="hint" class="ink-question__option other" :data-typing="!!typed || !!files.length">
-        <kbd class="ink-question__letter">{{ LETTERS.charAt(choices.length) }}</kbd>
+      />
+      <QuestionOption v-if="hint" :letter="LETTERS.charAt(choices.length)">
         <span class="other-body">
           <NoticeChips v-if="files.length" :files="files" @remove="remove" />
           <input
@@ -120,7 +113,7 @@ const send = (): void => {
         >
           Send
         </Button>
-      </label>
+      </QuestionOption>
     </div>
     <ErrorLine v-if="failure" class="failed" :text="failure" />
   </div>
@@ -157,22 +150,6 @@ const send = (): void => {
 
 .choices {
   @apply flex flex-col;
-}
-
-.ink-question__option[aria-pressed="true"] {
-  @apply bg-line;
-}
-
-.ink-question__option:disabled {
-  @apply cursor-default opacity-60;
-}
-
-.touch {
-  @apply mr-1 inline align-[-2px];
-}
-
-.other {
-  @apply items-center;
 }
 
 .other-body {

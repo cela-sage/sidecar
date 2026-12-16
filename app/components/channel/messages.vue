@@ -76,7 +76,7 @@ watch(
         <ErrorLine v-if="restoreFailure" class="restore-failed" :text="restoreFailure" />
       </div>
       <div v-else-if="channel.room" class="foot">
-        <ChannelComposer :placeholder="`Message # ${ChannelNames.said(sc.catalogue.value, channel.room.slug)}`" />
+        <ChannelComposer :placeholder="`Message # ${Tasks.saidOf(sc.catalogue.value, channel.room.slug)}`" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />
