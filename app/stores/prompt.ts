@@ -323,7 +323,7 @@ export const $prompt = defineStore(() => {
     focus();
   };
 
-  let landing: Promise<void> = Promise.resolve();
+  let uploads: Promise<void> = Promise.resolve();
 
   // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
   const upload = (file: File): Promise<void> => {
@@ -332,11 +332,11 @@ export const $prompt = defineStore(() => {
       chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
       return undefined;
     });
-    landing = landing.then(async () => {
+    uploads = uploads.then(async () => {
       const got = await asked;
       if (got) draft?.files.push(got);
     });
-    return landing;
+    return uploads;
   };
 
   const unattach = (id: string): void => {
