@@ -130,7 +130,7 @@ export const ticket: ShotState[] = [
     steps: [
       { do: "click", at: '[role^="menuitem"]', text: "Priority" },
       { do: "wait", ms: 400 },
-      { do: "click", at: ".ink-menu__back" },
+      { do: "click", at: '[role^="menuitem"]', text: "Back" },
       { do: "wait", ms: 400 },
     ],
   }),
@@ -140,7 +140,7 @@ export const ticket: ShotState[] = [
     steps: [
       { do: "click", at: '[role^="menuitem"]', text: "Team" },
       { do: "wait", ms: 400 },
-      { do: "click", at: ".ink-menu__back" },
+      { do: "click", at: '[role^="menuitem"]', text: "Back" },
       { do: "wait", ms: 400 },
     ],
   }),
@@ -154,14 +154,22 @@ export const ticket: ShotState[] = [
       { do: "wait", ms: 400 },
     ],
   }),
-  inTicket({
+  {
     id: "ticket-block-colours",
+    screen: "Ticket",
     state: "A backlog ticket's description in Edit, its colours open",
+    path: Path.chat,
     steps: [
+      { do: "click", at: At.projectChip },
+      { do: "click", at: '[aria-label="Projects"] [role="menuitemradio"]', nth: 0 },
+      { do: "wait", ms: 800 },
+      ...openBoard,
+      { do: "click", at: At.card, text: "MF-25" },
+      { do: "wait", ms: 1_500 },
       { do: "click", at: ".ink-btn", text: "Edit" },
       { do: "wait", ms: 800 },
       { do: "click", at: 'button[aria-label="Colour the selection"]' },
       { do: "wait", ms: 400 },
     ],
-  }),
+  },
 ];
