@@ -2002,20 +2002,26 @@ sqlite3 ~/.claude/sidecar/sidecar.db ".backup $T/claude/sidecar/sidecar.db"
 cp -R ~/.claude/sidecar/artifacts $T/claude/sidecar/
 ```
 
-`tools/shoot/screen.ts` takes that screenshot, of a page served on this Mac only, in a headless Chrome at twice the size given,
-and saves it by the file name `--out` gives into the `shoot` folder of the system temp dir, never anywhere else.
-Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the theme is stored
-where the app's boot script reads it, so one run per theme compares light and dark at the same size. Steps run before the
-shot in the order given: `--click`, `--hover` and `--focus` take a CSS selector, `--press` a key such as `Mod+Shift+F`,
-`--type` text and `--wait` milliseconds. `--state <area>/<id>` opens a state of the capture run instead of a bare URL.
+`tools/shoot/screen.ts` takes that screenshot, of a page served on this Mac only, in a headless Chrome started at twice
+the scale, because a scale emulated over CDP misses a framed page, which runs in its own process and then lays out at half
+its frame. That Chrome composites in software, because SwiftShader composites on the CPU and starves a framed page of
+frames, which then shoots blank. It saves the shot by the file name `--out` gives into the `shoot` folder of the system
+temp dir, never anywhere else. Outside the Electron shell the app finds no bridge, so the page gets one that opens no
+windows, and the theme is stored where the app's boot script reads it, so one run per theme compares light and dark at the
+same size. Steps run before the shot in the order given: `--click`, `--hover` and `--focus` take a CSS selector, `--press`
+a key such as `Mod+Shift+F`, `--type` text and `--wait` milliseconds. `--scroll end` scrolls the scroller under the middle
+of the window to its end and shoots once it holds there across two reads a second apart, so the end of a long page in the
+reader shows at a normal window size; when no scroller holds at its end within 20 s, it exits 1 and saves nothing.
+`--state <area>/<id>` opens a state of the capture run instead of a bare URL.
 
 ```sh
 node tools/shoot/screen.ts http://localhost:4848/c/<key> --size 1100x1300 --theme dark --out dark.png
+node tools/shoot/screen.ts http://localhost:4848/c/<key>/<slug> --size 1512x949 --scroll end --out end.png
 node tools/shoot/screen.ts http://localhost:4848 --state frame/more-menu --size 1000x949 --hover '[role="menuitem"]'
 ```
 
-The capture run, `tools/shoot/run.ts`, shoots every state of `tools/shoot/frame.ts`, `board.ts` and `chat.ts` at each
-width and theme, each in a fresh browser context with reduced motion, into a folder outside the checkout with an
+The capture run, `tools/shoot/run.ts`, shoots every state of the folders `tools/shoot/frame/`, `board/` and `chat/` at
+each width and theme, each in a fresh browser context with reduced motion, into a folder outside the checkout with an
 `index.md` that names the screen, the state, its steps, the size and the theme. A state is a path and its steps, and a
 run of one area or a few states with `--only` replaces only their rows in the index. A shot only reads: any request to
 `/api/` that is not a GET, HEAD or OPTIONS, or the search and diagram POSTs, is refused and named in its row, so a step
