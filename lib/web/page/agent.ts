@@ -45,7 +45,7 @@ let frame = 0;
 let shown = "";
 const bound = new WeakSet<Document>();
 
-// The page talks to its own window, where the webview preload is listening to carry it to the sidecar.
+// The page talks to its own window, where the webview preload is listening to carry it to Sidecar.
 const post = (message: AgentMessage): void => {
   const envelope = { ...message, channel: CHANNEL } satisfies Envelope<AgentMessage>;
   window.postMessage({ data: envelope, sidecar: "up" }, "*");
@@ -135,7 +135,7 @@ const schedule = (reindex = false): void => {
   if (!frame && isGreeted) frame = requestAnimationFrame(layout);
 };
 
-// A new tab or the window above would take the page out of the sidecar, so those links open in place.
+// A new tab or the window above would take the page out of Sidecar, so those links open in place.
 const leave = (event: MouseEvent): void => {
   const link = hasClosest(event.target) ? event.target.closest("a[href]") : undefined;
   if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
@@ -327,5 +327,5 @@ window.addEventListener("message", (event: MessageEvent) => {
   else applySidecar(message);
 });
 
-// Said once the document is parsed, so the sidecar shows the page without waiting on every subresource and nested frame.
+// Said once the document is parsed, so Sidecar shows the page without waiting on every subresource and nested frame.
 post({ type: "ready" });

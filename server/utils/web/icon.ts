@@ -7,7 +7,7 @@ export interface SiteIcon {
 
 export interface IconInput {
   origin: string;
-  /** The sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
+  /** Sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
   userAgent?: string;
 }
 

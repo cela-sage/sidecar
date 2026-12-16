@@ -74,7 +74,7 @@ export interface HandOptions {
 }
 
 const leadAsk = (team: TaskFile, project: Project): string =>
-  `The sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because a ticket of the team reached todo. Its document is ${team.path}. The sidecar sends you the ticket next.`;
+  `Sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because a ticket of the team reached todo. Its document is ${team.path}. Sidecar sends you the ticket next.`;
 
 // A lead that registers late is not started twice, because the retry window outlasts it.
 const startLead = async (team: TaskFile): Promise<void> => {

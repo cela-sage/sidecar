@@ -77,7 +77,7 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
 
   const finish = async ({ call, stepLabel, sub, title }: RollbackFinishOptions): Promise<GitLanding> => {
     const landing = Runs.begin(repo.root, {
-      meta: "the sidecar keeps the text",
+      meta: "Sidecar keeps the text",
       steps: [{ command: printed(call), label: stepLabel, mark: "todo", sub }],
       title,
     });

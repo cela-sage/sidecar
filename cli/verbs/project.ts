@@ -67,7 +67,7 @@ const onboard = async (argv: string[]): Promise<number> => {
       isOnce,
     });
   const started = (await call({}, true)).proposal;
-  if (!started) throw new Refusal("the sidecar did not start the proposal");
+  if (!started) throw new Refusal("Sidecar did not start the proposal");
   let job = started;
   let said = "";
   while (job.phase === "reading" || job.phase === "proposing") {
@@ -79,7 +79,7 @@ const onboard = async (argv: string[]): Promise<number> => {
   }
   if (job.phase === "failed") throw new Refusal(`the proposal did not finish: ${job.failure ?? "no reason given"}`);
   const report = (await call({ id: job.id, isApplied: true }, true)).report;
-  if (!report) throw new Refusal("the sidecar did not apply the proposal");
+  if (!report) throw new Refusal("Sidecar did not apply the proposal");
   console.log(printed(report));
   return 0;
 };

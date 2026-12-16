@@ -20,7 +20,7 @@ const ROLE_NAME: Record<Role, string> = {
   IC: "the Individual Contributor",
 };
 
-const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "The sidecar " };
+const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "Sidecar " };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
 const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
 

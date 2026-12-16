@@ -144,7 +144,7 @@ const save = async (): Promise<void> => {
       chrome.toast(UNSAVED[reply.reason], "destructive");
     }
   } catch {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    chrome.toast("The save never reached Sidecar", "destructive");
   } finally {
     isSaving.value = false;
   }

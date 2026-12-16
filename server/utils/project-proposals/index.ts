@@ -219,7 +219,7 @@ const onboard = ({ key, folders }: Project): ProjectProposal => {
 const of = (id: string): ProjectProposal => {
   const job = jobs.get(id);
   if (job) return job;
-  throw new Refusal(`no proposal ${id}, because the sidecar restarted since it read your folders`, 2);
+  throw new Refusal(`no proposal ${id}, because Sidecar restarted since it read your folders`, 2);
 };
 
 const isRunning = ({ phase }: ProjectProposal): boolean => phase === "reading" || phase === "proposing";

@@ -29,7 +29,7 @@ const pathOf = (href: string): string => {
   return decodeURIComponent(href.split(/[?#]/)[0] ?? "");
 };
 
-// Every link in the sidecar lands in Artifacts, since following one in place would leave the conversation behind.
+// Every link in Sidecar lands in Artifacts, since following one in place would leave the conversation behind.
 export const useLinks = (): Links => {
   const sc = useSidecar();
   const chrome = useChrome();

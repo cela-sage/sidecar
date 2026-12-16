@@ -95,7 +95,7 @@ const countOf = (count: number, noun: string): string => {
 const placeOf = ({ seat }: LiveSession): string => {
   const team = Teams.inside(seat);
   if (team) return `#${team.slug}`;
-  return Projects.find(seat?.project)?.name ?? "the sidecar";
+  return Projects.find(seat?.project)?.name ?? "Sidecar";
 };
 
 const rowOf = (target: Dismissable): DismissRow => {

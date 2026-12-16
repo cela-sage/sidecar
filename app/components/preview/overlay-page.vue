@@ -14,7 +14,7 @@ const isLoaded = ref(false);
 const framed = PageFrame.srcOf(src, look.theme.value);
 const page = useFramedPage({ fit: false, frame });
 
-// A local file or the sidecar's own host would run outside the sandbox, so only the Open button reaches them.
+// A local file or Sidecar's own host would run outside the sandbox, so only the Open button reaches them.
 const follow = (href: string): void => {
   if (!navigator.userActivation.isActive) return;
   const to = URL.parse(href);

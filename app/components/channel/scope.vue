@@ -30,7 +30,7 @@ const query = computed(() => ({
 }));
 const isBlank = computed(() => !held.value.replace(/<!--[\s\S]*?-->/g, "").trim());
 const meta = computed(
-  () => `the sidecar's store · ${plural(held.value.trim() ? held.value.trim().split("\n").length : 0, "line")}`,
+  () => `Sidecar's store · ${plural(held.value.trim() ? held.value.trim().split("\n").length : 0, "line")}`,
 );
 
 const load = async (): Promise<void> => {

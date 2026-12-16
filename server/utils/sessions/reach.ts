@@ -13,7 +13,7 @@ const isInWorkspace = ({ key, path }: FileReach.At): boolean => {
   return (!!root && isInside(root, path)) || filesOf({ key }).files.some((file) => file.path === path);
 };
 
-// What the conversation touched or what sits under its working directory, never an arbitrary file nor the sidecar's own.
+// What the conversation touched or what sits under its working directory, never an arbitrary file nor Sidecar's own.
 const isReachable = (at: FileReach.At): boolean => {
   return !Sidecar.isPrivate(at.path) && isInWorkspace(at);
 };

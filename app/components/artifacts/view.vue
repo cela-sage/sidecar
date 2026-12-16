@@ -106,7 +106,7 @@ const openUrl = async (): Promise<void> => {
     else selected.value = (await web.open(url)).slug;
     address.value = "";
   } catch {
-    refused.value = "The sidecar could not open that. Try again in a moment.";
+    refused.value = "Sidecar could not open that. Try again in a moment.";
   } finally {
     isOpening.value = false;
   }

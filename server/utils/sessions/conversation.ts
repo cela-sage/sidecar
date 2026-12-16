@@ -68,7 +68,7 @@ export interface ConversationTurn {
   out?: string;
   diff?: ToolDiff;
   failed?: true;
-  /** `terminal` typed at the session's own prompt, `channel` a channel's note; a message typed in the sidecar carries none. */
+  /** `terminal` typed at the session's own prompt, `channel` a channel's note; a message typed in Sidecar carries none. */
   via?: TurnVia;
   picked?: PickedElement[];
   model?: string;

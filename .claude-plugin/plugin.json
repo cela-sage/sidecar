@@ -10,7 +10,7 @@
     "url": {
       "type": "string",
       "title": "Sidecar URL",
-      "description": "Where the sidecar runs",
+      "description": "Where Sidecar runs",
       "default": "http://sidecar.localhost:4747"
     }
   }

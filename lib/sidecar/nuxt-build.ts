@@ -104,7 +104,7 @@ const hold = async ({ run, ...options }: HoldOptions): Promise<string | undefine
 // A build that lost Nuxt's lock to a bare build between the wait and its start waits for it again.
 const compileRetrying = async (options: NuxtBuildOptions): Promise<string | undefined> => {
   const deadline = Date.now() + PATIENCE_MS;
-  console.info("building the sidecar");
+  console.info("building Sidecar");
   for (;;) {
     if (await compile(options)) return undefined;
     if (!isLostRace(options.log) || Date.now() > deadline)

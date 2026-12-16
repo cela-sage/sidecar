@@ -4,7 +4,7 @@ import { isObject } from "../../lib/text.ts";
 const DEPTH = 50;
 
 export interface TrailArrival {
-  /** The index a step from the sidecar asked for, which wins whatever the frame calls the move. */
+  /** The index a step from Sidecar asked for, which wins whatever the frame calls the move. */
   aim?: number;
   how: WebArrival;
   url: string;

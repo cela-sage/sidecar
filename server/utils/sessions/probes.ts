@@ -45,7 +45,7 @@ const isTrusted = (dir: string): boolean => {
   }
 };
 
-// Every probe folder sits under one root outside every project, which the user trusts once, since the sidecar never answers Claude Code's trust prompt.
+// Every probe folder sits under one root outside every project, which the user trusts once, since Sidecar never answers Claude Code's trust prompt.
 const start = (): string => {
   const root = join(Sidecar.home(), "probes");
   mkdirSync(root, { recursive: true });

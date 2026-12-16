@@ -15,7 +15,7 @@ export default defineWebSocketHandler({
   upgrade(request) {
     const origin = request.headers.get("origin");
     if (!origin || !OwnHost.isOrigin({ host: new URL(request.url).host, origin }))
-      throw new Response("only the sidecar's own page can open a terminal", { status: 403 });
+      throw new Response("only Sidecar's own page can open a terminal", { status: 403 });
   },
 
   open(peer) {

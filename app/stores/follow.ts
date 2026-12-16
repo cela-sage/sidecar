@@ -8,7 +8,7 @@ export interface FollowOptions {
 
 export type FollowPlace = Pick<FollowTarget, "face" | "key" | "slug">;
 
-// A page that never reports finishing still lifts the veil, rather than leaving the sidecar covered.
+// A page that never reports finishing still lifts the veil, rather than leaving Sidecar covered.
 const SWITCH_CAP_MS = 2000;
 
 const wait = (ms: number): Promise<void> => {

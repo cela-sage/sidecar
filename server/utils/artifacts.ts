@@ -357,7 +357,7 @@ export const describeDraft = ({ path, slug, text }: { path: string; slug: string
   return DESCRIBE.md({ file: { format: "md", name: basename(path), slug }, path, text: text.slice(0, HEAD_BYTES) });
 };
 
-/** The sidecar draws the notes in its own gutter, so the page's own comment surface would be a second one. */
+/** Sidecar draws the notes in its own gutter, so the page's own comment surface would be a second one. */
 export const stripReviewLayer = (html: string): string => {
   return html.replace(RV_LAYER, "");
 };

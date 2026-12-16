@@ -211,7 +211,7 @@ export const $git = defineStore(() => {
   };
 
   const toastFailure = (error: unknown): void => {
-    chrome.toast(failReason(error) ?? "The sidecar could not reach its server.", "destructive");
+    chrome.toast(failReason(error) ?? "Sidecar could not reach its server.", "destructive");
   };
 
   const post = async (tail: string, payload?: object): Promise<void> => {
@@ -520,7 +520,7 @@ export const $git = defineStore(() => {
     const arm = rollArm.value;
     const here = current.value;
     if (!arm || !here) return undefined;
-    const KEPT = "The sidecar keeps the text, so Undo brings it back.";
+    const KEPT = "Sidecar keeps the text, so Undo brings it back.";
     if (arm.kind === "hunk") {
       const hunk = file.value?.changes[arm.change];
       const others = (file.value?.changes.length ?? 1) - 1;

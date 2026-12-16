@@ -82,7 +82,7 @@ const write = async (text: string): Promise<boolean> => {
     method: "PUT",
   }).catch(() => undefined);
   if (!reply) {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    chrome.toast("The save never reached Sidecar", "destructive");
     return false;
   }
   if (!reply.saved) {

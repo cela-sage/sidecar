@@ -31,7 +31,7 @@ export const kOf = (event: KeyboardEvent): "prompt" | "comment" | undefined => {
   return event.shiftKey ? "comment" : "prompt";
 };
 
-/** `prevent` is the sidecar's press, `after` goes to the page's own handler first, `pass` keeps the page's default too. */
+/** `prevent` is Sidecar's press, `after` goes to the page's own handler first, `pass` keeps the page's default too. */
 export interface Press {
   key: WebKey;
   take: "after" | "pass" | "prevent";

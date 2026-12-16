@@ -90,7 +90,7 @@ const uninstall = (): void => {
           :is-locked="plugin.isLocked"
           :is-on="plugin.isEnabled"
           :label="plugin.name"
-          :tip="plugin.isLocked ? 'The sidecar runs on this one, so it stays' : undefined"
+          :tip="plugin.isLocked ? 'Sidecar runs on this one, so it stays' : undefined"
           @flip="emit('flip')"
         />
       </template>

@@ -45,7 +45,7 @@ const answers = async (): Promise<boolean> => {
 };
 
 const spawnServer = (): ChildProcess => {
-  if (!existsSync(SERVER_ENTRY)) throw new Error(`no sidecar server build at ${SERVER_ENTRY}`);
+  if (!existsSync(SERVER_ENTRY)) throw new Error(`no Sidecar server build at ${SERVER_ENTRY}`);
   return spawn(process.execPath, [SERVER_ENTRY], {
     env: {
       ...process.env,
@@ -63,14 +63,14 @@ const spawnServer = (): ChildProcess => {
 const startServer = async (): Promise<void> => {
   if (await answers()) return;
   if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
-  if (!(await until(answers, { every: 500, within: 90_000 }))) throw new Error("the sidecar server did not come up");
+  if (!(await until(answers, { every: 500, within: 90_000 }))) throw new Error("Sidecar's server did not come up");
 };
 
 const chromeUserAgent = (): string => {
   return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
 };
 
-// Stripped for webviews alone, so an inline script runs in the real page's world, but a sidecar page keeps its own, or a site could frame it.
+// Stripped for webviews alone, so an inline script runs in the real page's world, but a Sidecar page keeps its own, or a site could frame it.
 const stripPagePolicy = (ses: Electron.Session): void => {
   ses.webRequest.onHeadersReceived((details, done) => {
     const isOwn = OwnHost.isOrigin({ host: new URL(SIDECAR_URL).host, origin: new URL(details.url).origin });

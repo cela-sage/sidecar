@@ -45,7 +45,7 @@ const of = (session: string): Caller => {
   const found = liveSessions({ scope: "live", key }).find((one) => one.key === key);
   if (!found)
     throw new Refusal(
-      `the sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,
+      `Sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,
       2,
     );
   const { seat } = found;
@@ -54,7 +54,7 @@ const of = (session: string): Caller => {
 
 const seatless = (act: string): Refusal =>
   new Refusal(
-    `this conversation has no seat, so it never acts as ${SidecarConfig.user()}, and ${act} is theirs to do from their own shell or the sidecar's page`,
+    `this conversation has no seat, so it never acts as ${SidecarConfig.user()}, and ${act} is theirs to do from their own shell or Sidecar's page`,
     2,
   );
 

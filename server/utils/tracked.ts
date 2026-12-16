@@ -21,7 +21,7 @@ const isIn = (path: string, folder: string): boolean => {
 
 const isPage = (path: string): boolean => isIn(path, Sidecar.artifacts()) && /\.(html|ipynb|md)$/i.test(path);
 
-// A local file a link opened, kept by its document slug so the sidecar serves only paths someone chose to open.
+// A local file a link opened, kept by its document slug so Sidecar serves only paths someone chose to open.
 export const Tracked = {
   // A page or plan already has its entry, so only a file from anywhere else is tracked under a slug of its own.
   enter(path: string, key?: string): string {
@@ -41,7 +41,7 @@ export const Tracked = {
 
   isPage,
 
-  // An entry is what /artifact serves to any page on the sidecar's origin, so a file the sidecar keeps for itself never becomes one.
+  // An entry is what /artifact serves to any page on Sidecar's origin, so a file Sidecar keeps for itself never becomes one.
   isTrackable: (path: string): boolean => !!FileKind.of(path) && !Sidecar.isPrivate(path),
 
   paths(): Map<string, string> {

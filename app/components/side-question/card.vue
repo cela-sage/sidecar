@@ -68,7 +68,7 @@ const send = async (): Promise<void> => {
   isSending.value = true;
   try {
     const reply = await sides.send(thread.id);
-    if (reply === "unreachable") chrome.toast("The sidecar could not reach its server.", "destructive");
+    if (reply === "unreachable") chrome.toast("Sidecar could not reach its server.", "destructive");
     else if (reply && !reply.delivered)
       chrome.toast("The conversation did not take it, try again in a moment.", "warning");
   } finally {

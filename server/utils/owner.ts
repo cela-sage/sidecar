@@ -17,13 +17,13 @@ export interface OwnerAsk {
 }
 
 const REASON_MAX = 200;
-const CANNOT_ASK: OwnerRefusal = { kind: "unable", why: "because the sidecar could not ask for your fingerprint" };
+const CANNOT_ASK: OwnerRefusal = { kind: "unable", why: "because Sidecar could not ask for your fingerprint" };
 const NO_ANSWER: OwnerRefusal = { kind: "unanswered", why: "because nobody answered Touch ID" };
 const ALREADY_ASKING: OwnerRefusal = { kind: "busy", why: "because Touch ID is already asking about another change" };
 const REFUSALS: Partial<Record<number, OwnerRefusal>> = {
   1: { kind: "no", why: "because your fingerprint or password did not pass" },
   2: { kind: "no", why: "because you cancelled Touch ID" },
-  3: { kind: "unable", why: "because the sidecar can't reach your login session to ask for your fingerprint" },
+  3: { kind: "unable", why: "because Sidecar can't reach your login session to ask for your fingerprint" },
   5: { kind: "unable", why: "because macOS closed Touch ID" },
 };
 

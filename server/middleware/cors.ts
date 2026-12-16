@@ -6,7 +6,7 @@ export default defineEventHandler((event): string | undefined => {
   const origin = getRequestHeader(event, "origin");
   const site = getRequestHeader(event, "sec-fetch-site");
   if (!OwnHost.allows({ host: getRequestHost(event), origin, site }))
-    throw createError({ statusCode: 403, statusMessage: "only the sidecar's own pages can reach its API" });
+    throw createError({ statusCode: 403, statusMessage: "only Sidecar's own pages can reach its API" });
 
   if (origin)
     setResponseHeaders(event, {

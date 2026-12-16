@@ -121,7 +121,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
     return hit && { ...ringOf(hit), label: name };
   };
 
-  // The webview's own pixels, so the sidecar's ring over it never lands in the picture.
+  // The webview's own pixels, so Sidecar's ring over it never lands in the picture.
   const pictureOf = async (element: PageElement): Promise<string | undefined> => {
     const blob = await capture(element.box);
     if (!blob) return undefined;

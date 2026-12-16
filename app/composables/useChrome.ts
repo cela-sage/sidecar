@@ -63,7 +63,7 @@ export interface Chrome {
     pick: Maybe<FrameHit>;
     release: () => void;
     select: (hit?: FrameHit) => void;
-    /** A sidecar view's note becomes a piece in the prompt at once. */
+    /** A Sidecar view's note becomes a piece in the prompt at once. */
     take: (at: CommentSpot) => void;
     /** ⌥ is down, wherever focus is, so every surface widens its ring without waiting for the pointer to move. */
     wide: Ref<boolean>;

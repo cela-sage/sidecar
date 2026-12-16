@@ -5,7 +5,7 @@ import { errorText } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
-  "sidecar probe -- <command> [args...] runs a check in a throwaway folder the sidecar makes under ~/.claude/sidecar/probes, outside every project and trusted once by the user, with SIDECAR_PROBE set to it, owns every conversation the check starts, so the tree draws none of it, relay --new starts in that folder by default, and when the check exits removes every conversation it owns or that runs in the folder, and the folder, whatever the exit";
+  "sidecar probe -- <command> [args...] runs a check in a throwaway folder Sidecar makes under ~/.claude/sidecar/probes, outside every project and trusted once by the user, with SIDECAR_PROBE set to it, owns every conversation the check starts, so the tree draws none of it, relay --new starts in that folder by default, and when the check exits removes every conversation it owns or that runs in the folder, and the folder, whatever the exit";
 
 const Made = z.object({ dir: z.string() });
 const Ended = z.object({ removed: z.array(z.string()), refused: z.array(z.string()) });
@@ -35,7 +35,7 @@ const ended = async (dir: string): Promise<void> => {
     reply: Ended,
     isOnce: true,
   }).catch((error: unknown) => {
-    console.error(`probe  the sidecar did not answer, so ${dir} and what started there stay: ${errorText(error)}`);
+    console.error(`probe  Sidecar did not answer, so ${dir} and what started there stay: ${errorText(error)}`);
     return undefined;
   });
   if (!reply) return;

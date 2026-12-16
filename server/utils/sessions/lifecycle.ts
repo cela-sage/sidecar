@@ -181,7 +181,7 @@ const stopped = async (key: string): Promise<void> => {
 const openingOf = (by: string): string => {
   const who =
     by === "YOU"
-      ? `${SidecarConfig.userAtStart()} respawned this conversation from the sidecar`
+      ? `${SidecarConfig.userAtStart()} respawned this conversation from Sidecar`
       : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
   return Follows.fresh(who);
 };
@@ -194,7 +194,7 @@ const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved>
   await stopped(key);
   const ran = await Roles.relaunch({ ...launch, prompt, by });
   if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
-  if (!ran.key) throw new Refusal("it stopped, and claude started no conversation the sidecar could name");
+  if (!ran.key) throw new Refusal("it stopped, and claude started no conversation Sidecar could name");
   const moved = { from: key, to: ran.key };
   const id = jobSessionIdOf(ran.key);
   if (id) Board.carry({ from: job.id, to: id });

@@ -8,7 +8,7 @@ const is = (event: H3Event): boolean =>
   OwnHost.isPage({ host: getRequestHost(event), origin: getRequestHeader(event, "origin") });
 
 const demand = (event: H3Event): void => {
-  if (!is(event)) throw createError({ statusCode: 403, statusMessage: "Only the sidecar's own page can do this" });
+  if (!is(event)) throw createError({ statusCode: 403, statusMessage: "Only Sidecar's own page can do this" });
 };
 
 const sending = (event: H3Event): { fromPlugin: string } | { isMarked: false } =>
