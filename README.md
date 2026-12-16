@@ -2017,7 +2017,9 @@ node tools/shoot/screen.ts http://localhost:4848 --state frame/more-menu --size 
 The capture run, `tools/shoot/run.ts`, shoots every state of `tools/shoot/frame.ts`, `board.ts` and `chat.ts` at each
 width and theme, each in a fresh browser context with reduced motion, into a folder outside the checkout with an
 `index.md` that names the screen, the state, its steps, the size and the theme. A state is a path and its steps, and a
-run of one area or a few states with `--only` replaces only their rows in the index.
+run of one area or a few states with `--only` replaces only their rows in the index. A shot only reads: any request to
+`/api/` that is not a GET, HEAD or OPTIONS, or the search and diagram POSTs, is refused and named in its row, so a step
+never writes into the server's copy of the board.
 
 ```sh
 node tools/shoot/run.ts http://localhost:4848 --out /tmp/shots --area frame --only more-menu --width 1000,1512
