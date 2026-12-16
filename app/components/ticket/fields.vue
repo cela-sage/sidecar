@@ -68,7 +68,7 @@ const openParent = (): void => {
       <span class="level"><TicketPriority :level="one" />{{ one }}</span>
     </MenuItem>
   </MenuList>
-  <MenuList v-else-if="picking === 'team'" ref="teamList" class="teams" label="Team">
+  <MenuList v-else-if="picking === 'team'" ref="teamList" label="Team" :rows="9">
     <MenuBack @back="picking = undefined">
       <MenuField
         v-model="query"
@@ -77,8 +77,7 @@ const openParent = (): void => {
         @enter="firstTeam && set({ team: firstTeam.slug })"
       />
     </MenuBack>
-    <template v-for="(group, at) in teamGroups" :key="group.domain">
-      <MenuSeparator v-if="at" />
+    <template v-for="group in teamGroups" :key="group.domain">
       <MenuLabel>{{ group.domain }}</MenuLabel>
       <MenuItem
         v-for="one in group.teams"
@@ -127,9 +126,5 @@ const openParent = (): void => {
 
 .level {
   @apply flex items-center gap-1.5;
-}
-
-.teams {
-  @apply max-h-96 overflow-auto;
 }
 </style>
