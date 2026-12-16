@@ -183,6 +183,11 @@ watch(blocks, (now) => {
   isPrimed ||= live.stream.value.length > 0;
 });
 
+const saidBefore = (place: number): string | undefined => {
+  const before = blocks.value[place - 1];
+  return before?.kind === "said" ? before.turn.text : undefined;
+};
+
 const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
 const youIds = computed(() =>
   blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
@@ -306,9 +311,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 :turn="block.turn.id"
                 :value="block.turn.text"
               />
-              <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
-                <ConversationCopy class="copy" :text="block.turn.text" />
-              </div>
             </div>
           </div>
           <ConversationGroup
@@ -318,7 +320,11 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :results="live.results.value"
             :turns="block.turns"
           />
-          <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
+          <ConversationTurnWorked
+            v-else-if="block.kind === 'worked'"
+            :text="saidBefore(place)"
+            :worked="block.worked"
+          />
           <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
           <ConversationTools
@@ -434,10 +440,6 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
   @apply flex-none ink-text-caption text-ink-tertiary tabular-nums;
 }
 
-.answer .foot {
-  @apply mt-1 -ml-1.5;
-}
-
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .answer[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
@@ -448,8 +450,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .you:hover .copy,
-.answer:hover .copy,
-.foot:has(:focus-visible) .copy {
+.foot:has(:focus-visible) .copy,
+.answer:hover + .worked :deep(.copy) {
   @apply opacity-100;
 }
 
