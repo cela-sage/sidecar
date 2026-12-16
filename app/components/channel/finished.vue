@@ -10,6 +10,11 @@ const { item } = defineProps<{ item: PostItem }>();
 const channel = $channel();
 const nav = $nav();
 const offline = $offline();
+const chrome = useChrome();
+const toastFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  const failure = await pending;
+  if (failure) chrome.toast(failure, "destructive");
+};
 
 const key = computed(() => item.speaker.key);
 const slug = computed(() => channel.room?.slug ?? "");
@@ -64,10 +69,10 @@ watch(hasCheck, (on) => {
         v-if="canPress"
         label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
       >
-        <Button size="sm" variant="secondary" @click="offline.press(slug, key)">Take offline</Button>
+        <Button size="sm" variant="secondary" @click="toastFailure(offline.press(slug, key))">Take offline</Button>
       </Tooltip>
       <Tooltip v-if="isHeld" label="Leaves it online, and its terminal stays as it is">
-        <Button size="sm" variant="secondary" @click="offline.keepOnline(slug, key)">Keep online</Button>
+        <Button size="sm" variant="secondary" @click="toastFailure(offline.keepOnline(slug, key))">Keep online</Button>
       </Tooltip>
     </p>
     <ul v-if="open.length" class="open" aria-label="What is still open">

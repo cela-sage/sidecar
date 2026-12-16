@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { Badge, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/task";
 
 const emit = defineEmits<{ close: [] }>();
@@ -9,6 +9,7 @@ const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
 const bar = $frontProject();
+const stack = $noticeStack();
 const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
 const keys = computed(() => task.projects.map((one) => one.key));
@@ -49,6 +50,7 @@ const act = (run: (project: Project) => unknown): void => {
           :tint="Tasks.tintOf(one.key, keys)"
         />
         <span class="name">{{ one.name }}</span>
+        <Badge v-if="stack.needsIn(one.key)">{{ stack.needsIn(one.key) }}</Badge>
       </span>
     </MenuItem>
     <template v-if="bar.project">

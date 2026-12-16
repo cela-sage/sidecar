@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 
 const { isStacked = false, reason } = defineProps<{ isStacked?: boolean; reason: string }>();
 
@@ -9,7 +9,8 @@ const presence = $presence();
 
 <template>
   <div class="offline" :data-stacked="isStacked" role="status">
-    <span class="reason">{{ reason }}</span>
+    <ErrorLine v-if="presence.resumeFailure" class="reason" :text="presence.resumeFailure" />
+    <span v-else class="reason">{{ reason }}</span>
     <Button
       :disabled="presence.isResuming"
       size="sm"

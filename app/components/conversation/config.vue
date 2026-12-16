@@ -218,9 +218,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
           <span v-if="refusal?.key === row.key" class="refused" role="status">
             <template v-if="SessionConfig.needsPanel(refusal.deny)">
               Claude Code changes this one only in its own panel.
-              <button class="refused-open plain-button focusable" type="button" @click="openTerminal">
-                Open /config
-              </button>
+              <Button class="refused-open" size="sm" variant="ghost" @click="openTerminal">Open /config</Button>
             </template>
             <template v-else>{{ SessionConfig.saying(refusal.deny) }}</template>
           </span>
@@ -286,10 +284,6 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .refused-open {
-  @apply border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
-}
-
-.refused-open:hover {
-  @apply text-ink;
+  @apply ml-1 align-middle;
 }
 </style>

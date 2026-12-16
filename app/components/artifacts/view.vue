@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
+import { ErrorLine, IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
 import { isLocalPath } from "~~/lib/web/target";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 
@@ -204,6 +204,11 @@ const openUrl = async (): Promise<void> => {
               @click="web.remove(meta)"
             />
           </Tooltip>
+          <ErrorLine
+            v-if="web.removeFailures[meta.slug]"
+            class="remove-failed"
+            :text="web.removeFailures[meta.slug] ?? ''"
+          />
         </div>
       </div>
     </aside>
@@ -281,6 +286,10 @@ const openUrl = async (): Promise<void> => {
 
 .scroll {
   @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5;
+}
+
+.remove-failed {
+  @apply px-3 pb-2;
 }
 
 .item {

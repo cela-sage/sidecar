@@ -47,7 +47,7 @@ onMounted(() => input.value?.focus());
 
 <template>
   <Teleport to="body">
-    <div class="scrim" data-region="quick-prompt" @click.self="quick.close()">
+    <div class="layer scrim" data-region="quick-prompt" @click.self="quick.close()">
       <section aria-label="Ask Chief of Staff" aria-modal="true" class="panel" role="dialog">
         <div class="head">
           <AgentAvatar
@@ -89,8 +89,8 @@ onMounted(() => input.value?.focus());
 </template>
 
 <style scoped>
-.scrim {
-  @apply fixed inset-0 z-40 flex items-start justify-center bg-scrim pt-37;
+.layer {
+  @apply z-40 flex items-start justify-center pt-37;
 }
 
 .panel {

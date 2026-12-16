@@ -27,7 +27,11 @@ const {
 }>();
 const emit = defineEmits<{ pick: [label: string]; send: [text: string] }>();
 
-const { attach, clear, files, isPending, remove } = useAttached();
+const { attach, clear, failure, files, isPending, remove } = useAttached();
+const chrome = useChrome();
+watch(failure, (now) => {
+  if (now) chrome.toast(now, "destructive");
+});
 const LETTERS = "ABCDEFGHIJ";
 
 const chosen = ref<string[]>([]);

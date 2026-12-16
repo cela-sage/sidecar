@@ -135,7 +135,7 @@ void task.loadProjects();
             <TicketTabActivity v-else />
           </div>
         </div>
-        <TicketChat v-if="!isFull && !isReview" class="chat" is-compact :meta="meta" />
+        <TicketChat v-if="!isFull && !isReview && ticket.tab !== 'comments'" class="chat" is-compact :meta="meta" />
       </div>
       <template v-if="isFull">
         <TicketBeside v-if="ticket.beside" :conversation="conversation" :slug="ticket.beside" />

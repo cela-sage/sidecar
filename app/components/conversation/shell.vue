@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useDebounceFn, useResizeObserver } from "@vueuse/core";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { ShellShown } from "~/utils/shell-shown";
@@ -17,6 +17,13 @@ const copyText = useCopy();
 const links = useLinks();
 const prompt = $prompt();
 const shell = $shell();
+const actFailure = ref<string>();
+
+const act = async (verb: "cancel" | "stop"): Promise<void> => {
+  if (!run) return;
+  actFailure.value = undefined;
+  actFailure.value = await shell[verb](run);
+};
 const paneHost = useTemplateRef<HTMLElement>("paneHost");
 const terminal = shallowRef<ShellTerminal>();
 
@@ -95,15 +102,16 @@ useResizeObserver(
       <span class="ran">! {{ command }}</span>
       <span v-if="look" class="status" :data-tone="look.status.tone" role="status">{{ look.status.text }}</span>
       <Tooltip v-if="isWaiting && run" label="It won't run">
-        <Button size="sm" @click="shell.cancel(run)">Cancel</Button>
+        <Button size="sm" @click="act('cancel')">Cancel</Button>
       </Tooltip>
       <Tooltip v-if="isRunning && run" label="Kills everything on its terminal, and what printed so far stays">
-        <Button class="stop" size="sm" @click="shell.stop(run)">Stop</Button>
+        <Button class="stop" size="sm" @click="act('stop')">Stop</Button>
       </Tooltip>
       <Tooltip label="Copy the output">
         <IconButton icon="copy" label="Copy the output" size="sm" @click="copy" />
       </Tooltip>
     </figcaption>
+    <ErrorLine v-if="actFailure" class="act-failed" :text="actFailure" />
     <Tooltip
       v-if="showsTerminal"
       class="pane-tip"
@@ -130,7 +138,7 @@ useResizeObserver(
         >{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span
       >
       <Tooltip label="Open it in Files">
-        <button class="open plain-button focusable" type="button" @click="links.open(saved.path)">Open</button>
+        <Button class="open" size="sm" variant="ghost" @click="links.open(saved.path)">Open</Button>
       </Tooltip>
     </div>
     <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{
@@ -140,6 +148,10 @@ useResizeObserver(
 </template>
 
 <style scoped>
+.act-failed {
+  @apply px-3.5 py-2;
+}
+
 .pane-tip {
   @apply w-full;
 }
@@ -215,13 +227,7 @@ useResizeObserver(
 }
 
 .open {
-  @apply flex-none border-0 bg-transparent p-0 font-medium text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .open:hover {
-    @apply text-ink;
-  }
+  @apply flex-none;
 }
 
 .foot {

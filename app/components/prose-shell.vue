@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntervalFn, useResizeObserver } from "@vueuse/core";
+import type { ShellRun } from "~~/shared/types/shell";
 import { ShellBlock as Block } from "~/utils/shell-block";
 
 const { isOpen = false, language, text } = defineProps<{ isOpen?: boolean; language?: string; text: string }>();
@@ -67,9 +68,18 @@ const runTip = computed(() => {
   return `Opens a terminal here${what}, in this conversation's folder, and the model answers when it ends`;
 });
 
-const press = (): void => {
+const runFailure = ref<string>();
+
+const cancel = async (one: ShellRun): Promise<void> => {
+  runFailure.value = undefined;
+  runFailure.value = await shell.cancel(one);
+};
+
+const press = async (): Promise<void> => {
   if (asleep.value || !conversation) return;
-  void shell.run({ key: conversation, command: command.value, isInBlock: true });
+  runFailure.value = undefined;
+  const failure = await shell.run({ key: conversation, command: command.value, isInBlock: true });
+  runFailure.value = failure && withNextStep(failure, "Press Run again once the conversation is online.");
 };
 
 const measure = (): void => {
@@ -100,7 +110,7 @@ useResizeObserver(body, measure);
       </Tooltip>
       <span v-if="status" class="status" :data-tone="status.tone" role="status">{{ status.text }}</span>
       <Tooltip v-if="isCancellable && live" label="It won't run">
-        <Button size="sm" variant="ghost" @click="shell.cancel(live)">Cancel</Button>
+        <Button size="sm" variant="ghost" @click="cancel(live)">Cancel</Button>
       </Tooltip>
       <Tooltip v-if="hasRun" :label="runTip">
         <Button :aria-disabled="!!asleep" class="run" :data-asleep="!!asleep" size="sm" @click="press">
@@ -127,10 +137,11 @@ useResizeObserver(body, measure);
       </div>
     </div>
     <Tooltip v-if="isTall" :label="isRead ? 'Fold it' : 'Read all of it, and Run wakes'">
-      <button class="read plain-button focusable" type="button" @click="isRead = !isRead">
+      <Button class="read" size="sm" variant="ghost" @click="isRead = !isRead">
         {{ isRead ? "Fold" : "Read all" }}
-      </button>
+      </Button>
     </Tooltip>
+    <ErrorLine v-if="runFailure" class="run-failed" :text="runFailure" />
   </figure>
 </template>
 
@@ -203,7 +214,11 @@ useResizeObserver(body, measure);
 }
 
 .read {
-  @apply mx-3.5 mb-2.5 self-start border-0 bg-transparent p-0 ink-text-meta font-medium text-ink;
+  @apply mx-2 mb-1.5 self-start;
+}
+
+.run-failed {
+  @apply mx-3.5 mb-2.5;
 }
 
 @media (hover: hover) and (pointer: fine) {

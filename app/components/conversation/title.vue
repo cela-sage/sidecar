@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, ErrorLine, Tooltip } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import type { AgentCardInfo } from "~/utils/agent-icons";
 
@@ -7,6 +7,12 @@ const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
 const claude = $claude();
+const restartFailure = ref<string>();
+
+const restart = async (): Promise<void> => {
+  restartFailure.value = undefined;
+  restartFailure.value = await claude.restart(session.key);
+};
 const busy = $busy();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
@@ -51,11 +57,10 @@ const place = computed(() => card.value.team ?? card.value.domain);
       </span>
     </OrgCardPeek>
     <span v-if="restartsOn" class="restarts">
-      Restarts on {{ restartsOn }}
+      <ErrorLine v-if="restartFailure" :text="restartFailure" />
+      <template v-else>Restarts on {{ restartsOn }}</template>
       <Tooltip label="Restarts it now on the new Claude Code, and stops a turn that is running">
-        <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="claude.restart(session.key)"
-          >Restart</Button
-        >
+        <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="restart">Restart</Button>
       </Tooltip>
     </span>
   </div>

@@ -17,7 +17,11 @@ const step = computed(() => {
   return session.value?.detail || (mark ? MARK_LABEL[mark] : "");
 });
 const meta = computed(() =>
-  [conversation, place.value?.group?.project.name, task.value && (task.value.title || deslug(task.value.slug))]
+  [
+    conversation,
+    place.value?.group?.project.name,
+    task.value && (task.value.title || Tasks.nameOf(sc.catalogue.value, task.value.slug).name),
+  ]
     .filter(Boolean)
     .join(" · "),
 );

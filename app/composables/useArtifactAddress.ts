@@ -68,10 +68,16 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     const typed = draft.value.trim();
     isEditing.value = false;
     if (!typed) return;
-    if (isLocalPath(typed)) return links.open(typed);
+    if (isLocalPath(typed)) {
+      await links.open(typed);
+      return;
+    }
     const to = addressOf(typed);
     if (!to) return;
-    if (!isWeb.value) return links.open(to.href);
+    if (!isWeb.value) {
+      await links.open(to.href);
+      return;
+    }
     if (to.href !== address.value) web.visit(to);
   };
 

@@ -9,11 +9,11 @@ export const failReason = (error: unknown): string | undefined => {
   );
 };
 
+const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+
 // A refusal is written lower case for the CLI, so after a head of its own it starts the second sentence on a capital.
 export const failSentence = (head: string, reason: string): string =>
-  `${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
-
-const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+  asSentence(`${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`);
 
 export const failLine = (error: unknown, fallback: string): string => asSentence(failReason(error) ?? fallback);
 
