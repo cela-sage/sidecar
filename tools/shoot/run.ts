@@ -9,7 +9,7 @@ import { SeedName, type ShotState } from "./state.ts";
 import { describeStep } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two]";
+  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two|write]";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const CHECKOUT = resolve(import.meta.dirname, "../..");
 

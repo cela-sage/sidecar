@@ -102,8 +102,8 @@ export const channel: ShotState[] = [
     id: "channel-post-open",
     state: "A post's More menu, then Open its writer's conversation",
     steps: [
-      { do: "hover", at: At.post, nth: 2 },
-      { do: "click", at: 'button[aria-label="More actions"]' },
+      { do: "hover", at: '[data-post][data-presence="offline"]', nth: 1 },
+      { do: "click", at: '[data-post][data-presence="offline"] button[aria-label="More actions"]', nth: 1 },
       { do: "wait", ms: 600 },
       { do: "click", at: '[role^="menuitem"]', text: "Open" },
       { do: "wait", ms: 1_500 },

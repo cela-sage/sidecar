@@ -107,7 +107,7 @@ export const view: ShotState[] = [
     steps: [
       { do: "click", at: At.newTicket },
       { do: "wait", ms: 600 },
-      { do: "click", at: ".ink-chip", text: "Bug" },
+      { do: "click", at: ".new-row button", text: "Bug" },
     ],
   }),
   board({
