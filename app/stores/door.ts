@@ -209,7 +209,7 @@ export const $door = defineStore(() => {
       method: "POST",
     }).catch((): Started => ({ started: false, reason: "The sidecar could not reach its server." }));
     if (!started.started)
-      return settle(made, { step: "failed", failure: `${chief.value} did not start. ${started.reason}` });
+      return settle(made, { step: "failed", failure: failSentence(`${chief.value} did not start`, started.reason) });
     if (!started.key)
       return settle(made, { step: "answered", answer: "Started. It lists in the tree once Claude Code registers it." });
     made.to = started.key;
