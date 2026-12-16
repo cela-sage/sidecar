@@ -238,7 +238,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap :not(pre) > code:not([data-drawing] *)) {
-  @apply rounded-sm bg-surface-raised px-1 font-mono;
+  @apply rounded-sm bg-surface-raised box-decoration-clone px-1 font-mono;
 }
 
 .page :deep(.tiptap img:not([data-drawing] *)) {

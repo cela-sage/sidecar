@@ -55,11 +55,11 @@ watch(
 
 <style scoped>
 .island {
-  @apply absolute bottom-4 left-1/2 z-6 w-[min(calc(100%_-_32px),700px)] max-w-none -translate-x-1/2 items-center shadow-float;
+  @apply absolute bottom-4 left-1/2 z-6 w-[min(calc(100%_-_32px),700px)] max-w-none -translate-x-1/2 shadow-float;
 }
 
 .island > :first-child {
-  @apply flex-1;
+  @apply flex-1 py-1.25;
 }
 
 .arrive-enter-active,

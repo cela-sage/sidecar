@@ -19,6 +19,7 @@ import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { Callout } from "./callout.ts";
 import { Literal } from "./literal.ts";
+import { PathBreaks } from "./path-breaks.ts";
 import { SourceBlock } from "./source-block.ts";
 import { Toggle } from "./toggle.ts";
 
@@ -147,6 +148,7 @@ const Columns = Node.create({
 
 const OWN: AnyExtension[] = [
   Image,
+  PathBreaks,
   ToneMark,
   Literal,
   Column,
