@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Tag, Button } from "@cela/design";
 import type { HookList, HookPlace, SettingsHook } from "~~/shared/types/hooks";
 
 const { conversation } = defineProps<{ conversation: string }>();
@@ -43,7 +43,7 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
     <template #head>
       <span class="line">
         These live in your settings, and this list only reads them.
-        <button class="file plain-button focusable" type="button" @click="openFile">Open settings.json</button>
+        <Tag aria-label="Open settings.json" kind="file" @click="openFile">settings.json</Tag>
         takes you to the file.
       </span>
       <ConversationSheetSearch v-if="!isNone" v-model="query" placeholder="Search hooks" />
@@ -79,14 +79,6 @@ const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHA
 <style scoped>
 .line {
   @apply ink-text-caption text-pretty text-ink-secondary;
-}
-
-.file {
-  @apply border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
-}
-
-.file:hover {
-  @apply text-ink;
 }
 
 .block {
