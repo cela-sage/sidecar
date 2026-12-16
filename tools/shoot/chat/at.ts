@@ -1,5 +1,7 @@
 import { Seed } from "../state.ts";
 
+const LAST_WORKED = '[data-region="turn-worked"]:not(:has(~ [data-region="turn-worked"]))';
+
 export const Path = {
   chat: `/c/${Seed.conversation}`,
   edits: `/c/${Seed.edits}`,
@@ -10,8 +12,8 @@ export const Path = {
 
 export const At = {
   scroll: '[data-region="conversation"] .scroll',
-  reply: '[data-region="conversation"] .answer',
-  copy: '[data-region="conversation"] button[aria-label="Copy"]',
+  reply: `[data-region="conversation"] .answer:has(+ ${LAST_WORKED})`,
+  copy: `.answer:has(+ ${LAST_WORKED}) button[aria-label="Copy"], ${LAST_WORKED} button[aria-label="Copy"]`,
   tools: '[data-region="conversation"] .ink-trace__row',
   mention: '[data-region="conversation"] .mention',
   openThread: '[data-region="conversation"] .mention button',
