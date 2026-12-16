@@ -20,6 +20,7 @@ export interface Shot extends Viewport {
   theme: Theme;
   steps?: Step[];
   storage?: Record<string, string>;
+  moving?: string;
 }
 
 export interface Taken {
@@ -112,6 +113,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     storage = {},
     fullScreen = false,
     lets = [],
+    moving,
   }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
@@ -155,7 +157,9 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
         if (step.do === "click") await quiet(send, { quietMs: STEP_MS, maxMs: CLICK_QUIET_MAX_MS });
       }
-      const masks = Masks.of(await send("Runtime.evaluate", { expression: Masks.EXPRESSION, returnByValue: true }));
+      const masks = Masks.of(
+        await send("Runtime.evaluate", { expression: Masks.expression(moving), returnByValue: true }),
+      );
       const clip = { x: 0, y: 0, width, height, scale: 1 };
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png", clip }));
       return { png: Buffer.from(data, "base64"), refused, wrote, masks };

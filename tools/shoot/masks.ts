@@ -5,12 +5,12 @@ export const MaskBox = z.object({
   y: z.number(),
   width: z.number(),
   height: z.number(),
-  why: z.enum(["time", "usage"]),
+  why: z.enum(["time", "usage", "motion"]),
 });
 export type MaskBox = z.infer<typeof MaskBox>;
 
-// The parts that change between two runs of the same build, the clock, an age and the usage meter, measured where they are drawn, so a compare leaves them out and says where.
-const EXPRESSION = `(() => {
+// The parts that change between two runs of the same build, the clock, an age, the usage meter and a box the state names as moving, measured where they are drawn, so a compare leaves them out and says where.
+const expression = (moving?: string): string => `(() => {
   const boxes = [];
   const add = (rect, why) => {
     const left = Math.max(0, Math.floor(rect.left));
@@ -31,10 +31,11 @@ const EXPRESSION = `(() => {
     }
   }
   for (const meter of document.querySelectorAll(".ink-statusbar__usage")) add(meter.getBoundingClientRect(), "usage");
+  ${moving ? `for (const box of document.querySelectorAll(${JSON.stringify(moving)})) add(box.getBoundingClientRect(), "motion");` : ""}
   return JSON.stringify(boxes);
 })()`;
 const Read = z.object({ result: z.object({ value: z.string() }) });
 
 const of = (read: unknown): MaskBox[] => z.array(MaskBox).parse(JSON.parse(Read.parse(read).result.value));
 
-export const Masks = { EXPRESSION, of };
+export const Masks = { expression, of };

@@ -15,6 +15,7 @@ export interface ShotState {
   path: string;
   steps?: Step[];
   storage?: Record<string, string>;
+  moving?: string;
   widths?: number[];
 }
 
