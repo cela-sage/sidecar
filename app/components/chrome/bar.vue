@@ -83,8 +83,9 @@ void task.loadProjects();
   --ink-fill: transparent;
 }
 
+/* The traffic lights take the bar's first 64 pt, so Back starts after them, where it always stood. */
 .shell[data-lights="true"] .bar {
-  @apply pl-[calc(--spacing(3)+--spacing(13)+--spacing(2))];
+  --ink-titlebar-inset: --spacing(16);
 }
 
 /* Never :global() here: Vue's scoped compiler keeps only what is inside it, which made the whole shell the drag region. */
