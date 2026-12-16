@@ -2,7 +2,7 @@ import type { ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 import { Path } from "./at.ts";
 
-const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotState => ({
+export const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotState => ({
   id,
   screen,
   state,
