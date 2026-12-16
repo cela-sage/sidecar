@@ -142,4 +142,24 @@ export const composer: ShotState[] = [
     path: Path.edits,
     steps: typed(LONG),
   },
+  {
+    id: "composer-model-online",
+    screen: SCREEN,
+    state: "An online conversation, the model list opened from the plus menu",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.plus },
+      { do: "click", at: At.menuRow, text: "Model" },
+    ],
+  },
+  {
+    id: "composer-mode-online",
+    screen: SCREEN,
+    state: "An online conversation, the mode list opened from the plus menu",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.plus },
+      { do: "click", at: At.menuRow, text: "Mode" },
+    ],
+  },
 ];
