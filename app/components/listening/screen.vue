@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { ListeningState } from "~/components/listening/tag.vue";
 
 const { state = "listening" } = defineProps<{ state?: ListeningState }>();
@@ -45,7 +45,7 @@ const resume = (key: string): void => {
             <span class="last-name">{{ nameOf(last) }}</span>
             <span class="last-place mono-meta">{{ lastPlace }}</span>
           </div>
-          <button class="resume focusable" type="button" @click="resume(last.key)">Resume</button>
+          <Button class="resume" @click="resume(last.key)">Resume</Button>
         </div>
 
         <div class="ways">
@@ -121,7 +121,7 @@ code {
 }
 
 .resume {
-  @apply inline-flex h-8.5 flex-none cursor-pointer items-center gap-1.5 rounded-full border-0 bg-invert px-4 py-0 ink-text-small font-medium text-on-invert;
+  @apply flex-none;
 }
 
 .ways {
