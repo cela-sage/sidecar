@@ -415,7 +415,11 @@ export const $prompt = defineStore(() => {
   const run = async ({ key, command, where = {} }: PromptRunOptions): Promise<PromptRun> => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
-    if (ours) return sidecar.run(ours, where);
+    if (ours) {
+      const ran = await sidecar.run(ours, where);
+      if (key && sidecar.failure.value) fail(key, sidecar.failure.value);
+      return ran;
+    }
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     const form = commandForms.of(command);
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
