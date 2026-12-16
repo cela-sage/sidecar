@@ -24,9 +24,7 @@ export interface PressCardState {
   whenOf: (outcome?: PressOutcome) => string | undefined;
 }
 
-const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-
-const clockOf = (at?: string): string | undefined => (at ? CLOCK.format(new Date(at)) : undefined);
+const clockOf = (at?: string): string | undefined => (at ? When.clock(at) : undefined);
 
 // A card acts only inside a conversation's own reply, which is the only place Prose provides a reply to inject.
 export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
