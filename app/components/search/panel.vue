@@ -15,7 +15,7 @@ watch(inputEl, (el) => (search.inputEl = el ?? undefined), { immediate: true });
 // The panel opens over its field at the field's own left and width, and centred when the field is hidden.
 const place = computed(() => {
   const room = layout.width - MARGIN * 2;
-  const bar = artifact.isFull ? undefined : document.querySelector('[data-region="search-bar"]');
+  const bar = artifact.isFull ? undefined : document.querySelector('.ink-titlebar__search');
   const box = bar?.getBoundingClientRect();
   if (box) return { left: `${box.left}px`, top: `${box.top}px`, width: `${Math.min(box.width, room)}px` };
   const width = Math.min(PANEL_W, room);
