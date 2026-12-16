@@ -40,9 +40,11 @@ const sameRun = (row: TimelineRow, entry: HistoryEntry): boolean => {
   return entry.kind === "content" && row.by === entry.by && Date.parse(row.at) - Date.parse(entry.at) < FOLD_MS;
 };
 
-// Only a move earns a chip, since the line already says what kind of thing happened.
-const movedOf = (entry: HistoryEntry): string[] =>
-  "move" in entry && entry.move ? [`${entry.move.was} to ${entry.move.now}`] : [];
+// Only what the line does not say earns a chip: what moved, and the option a judge picked.
+const chipsOf = (entry: HistoryEntry): string[] => [
+  ...(entry.kind === "judge" && entry.pick ? [`picked option ${entry.pick}`] : []),
+  ...("move" in entry && entry.move ? [`${entry.move.was} to ${entry.move.now}`] : []),
+];
 
 const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
   const line = HistoryLines.of(entry);
@@ -55,7 +57,7 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
     kind: entry.kind,
     lead: line.lead,
     text: line.text,
-    chips: movedOf(entry),
+    chips: chipsOf(entry),
     isDecision: line.isDecision,
     ...(thread ? { thread } : {}),
     ...(entry.kind === "content" ? { parts: entry.parts, ...(entry.by ? { by: entry.by } : {}) } : {}),
