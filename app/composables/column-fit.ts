@@ -1,7 +1,8 @@
 import { useResizeObserver } from "@vueuse/core";
 import type { Ref, ShallowRef, WatchSource } from "vue";
 
-const CARD_PX = 264;
+const NARROWEST_PX = 264;
+const WIDEST_PX = 340;
 
 export interface ColumnFitOptions {
   host: Readonly<ShallowRef<HTMLElement | null>>; // external contract
@@ -10,32 +11,42 @@ export interface ColumnFitOptions {
 
 export interface ColumnFit {
   width: Ref<number>;
+  span: Ref<number>;
   tail: Ref<number>;
 }
 
-// Folded columns are as wide as their head's text, so only the page can say how much room the full ones share, and a
-// board that scrolls ends on that much padding, so its last view holds whole columns too.
+// Folded heads take their text's width, so only the page knows the room, and the end padding keeps the last view whole.
 export const useColumnFit = ({ host, columns }: ColumnFitOptions): ColumnFit => {
-  const width = ref(CARD_PX);
+  const width = ref(NARROWEST_PX);
+  const span = ref(0);
   const tail = ref(0);
 
   const fit = (): void => {
     const el = host.value;
-    if (!el) return;
-    const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
+    const board = el?.parentElement;
+    if (!el || !board) return;
+    const style = getComputedStyle(el);
+    const gap = Number.parseFloat(style.columnGap) || 0;
     const all = [...el.children].filter((one): one is HTMLElement => one instanceof HTMLElement);
     const folded = all.filter((one) => one.dataset.empty === "true");
     const full = all.length - folded.length;
-    if (!full) return;
-    let room = el.clientWidth;
-    for (const one of folded) room -= one.offsetWidth + gap;
-    const shown = Math.max(1, Math.min(full, Math.floor((room + gap) / (CARD_PX + gap))));
-    width.value = Math.max(CARD_PX, (room - (shown - 1) * gap) / shown);
-    tail.value = shown < full ? el.clientWidth - room : 0;
+    const whole = board.clientWidth - Number.parseFloat(style.marginLeft) - Number.parseFloat(style.marginRight);
+    let folds = 0;
+    for (const one of folded) folds += one.offsetWidth + gap;
+    if (!full) {
+      span.value = 0;
+      tail.value = 0;
+      return;
+    }
+    const room = whole - folds;
+    const shown = Math.max(1, Math.min(full, Math.floor((room + gap) / (NARROWEST_PX + gap))));
+    width.value = Math.min(WIDEST_PX, Math.max(NARROWEST_PX, (room - (shown - 1) * gap) / shown));
+    span.value = Math.min(whole, folds + shown * width.value + (shown - 1) * gap);
+    tail.value = shown < full ? folds : 0;
   };
 
-  useResizeObserver(host, fit);
+  useResizeObserver(() => host.value?.parentElement, fit);
   watch(columns, fit, { flush: "post" });
 
-  return { tail, width };
+  return { span, tail, width };
 };
