@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { IconButton, MenuBack, MenuItem, MenuList, Tooltip } from "@cela/design";
 import type { RulesTab } from "~/components/conversation/rules.vue";
 
 const {
@@ -95,20 +95,18 @@ const openRules = (tab: RulesTab): void => {
       <MenuList v-if="view === 'root'" :label="PLUS">
         <MenuItem @click="pickFile">Attach a file</MenuItem>
         <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" @click="view = 'model'">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'model'">
             Model
             <template #end>
               <span class="value">{{ modelName }}</span>
-              <Icon name="chevronRight" :size="14" />
             </template>
           </MenuItem>
         </Tooltip>
         <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" @click="view = 'mode'">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'mode'">
             Mode
             <template #end>
               <span class="value">{{ modeName }}</span>
-              <Icon name="chevronRight" :size="14" />
             </template>
           </MenuItem>
         </Tooltip>
@@ -124,14 +122,12 @@ const openRules = (tab: RulesTab): void => {
         @pick="pickModel"
       >
         <template #lead>
-          <MenuItem icon="chevronLeft" @click="view = 'root'">Back</MenuItem>
-          <MenuSeparator />
+          <MenuBack @back="view = 'root'" />
         </template>
       </ModelMenu>
       <ConversationMode v-else :current="mode" @done="close" @rules="openRules">
         <template #lead>
-          <MenuItem icon="chevronLeft" @click="view = 'root'">Back</MenuItem>
-          <MenuSeparator />
+          <MenuBack @back="view = 'root'" />
         </template>
       </ConversationMode>
     </Popover>

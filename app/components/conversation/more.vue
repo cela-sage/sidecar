@@ -1,7 +1,17 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import {
+  Button,
+  Icon,
+  IconButton,
+  MenuBack,
+  MenuItem,
+  MenuLabel,
+  MenuList,
+  MenuSeparator,
+  Tooltip,
+} from "@cela/design";
 import { useConversationActions, type ConversationAction } from "~/composables/conversation/actions";
-import { useContextPercent } from "~/composables/conversation/context";
+import { useContextFill } from "~/composables/conversation/context";
 import type { LiveSession } from "~~/shared/types/session";
 import type { RunningRow } from "~~/shared/types/turn";
 
@@ -19,7 +29,7 @@ const usage = $usage();
 const presence = $presence();
 const busy = $busy();
 const forms = $commandForms();
-const percent = useContextPercent();
+const fill = useContextFill();
 const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
 const isOpen = ref(false);
 const view = ref<View>("root");
@@ -38,7 +48,7 @@ const groups = computed(() =>
 );
 const repo = computed(() => session.cwd.split("/").findLast(Boolean));
 const isBusy = computed(() => !presence.isOffline && !!busy.keys[session.key]?.doing);
-const contextLine = computed(() => (presence.isOffline ? OFFLINE : `${percent.value ?? 0}% full`));
+const percent = computed(() => `${fill.value?.percent ?? 0}%`);
 
 watch(isOpen, (open) => {
   if (!open) view.value = "root";
@@ -99,8 +109,7 @@ watchEffect(() => {
       />
     </MenuList>
     <MenuList v-else-if="view === 'context'" class="menu" label="Context">
-      <MenuItem icon="chevronLeft" @click="view = 'root'">Back</MenuItem>
-      <MenuSeparator />
+      <MenuBack @back="view = 'root'" />
       <ConversationContextPanel :is-busy="isBusy" @done="close" />
     </MenuList>
     <MenuList v-else class="menu" :label="LABEL">
@@ -122,10 +131,14 @@ watchEffect(() => {
       </div>
       <template v-if="usage.front">
         <MenuSeparator />
-        <MenuItem :detail="contextLine" :disabled="presence.isOffline" @click="view = 'context'">
-          Context
-          <template #end><Icon class="opens" name="chevronRight" :size="14" /></template>
-        </MenuItem>
+        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
+          <MenuItem :disabled="presence.isOffline" opens @click="view = 'context'">
+            Context
+            <template v-if="!presence.isOffline" #end
+              ><span class="value">{{ percent }}</span></template
+            >
+          </MenuItem>
+        </Tooltip>
       </template>
       <template v-if="turn.running.length">
         <MenuSeparator />
@@ -177,9 +190,12 @@ button.fact:hover .value {
   @apply underline;
 }
 
-.mark,
-.opens {
+.mark {
   @apply flex-none text-ink-tertiary;
+}
+
+.value {
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .value {

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, Popover, Tooltip } from "@cela/design";
-import { useContextPercent } from "~/composables/conversation/context";
+import { useContextFill } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
@@ -54,10 +54,13 @@ const domainBoards = computed(() =>
   ),
 );
 
-const percent = useContextPercent();
+const fill = useContextFill();
+// The sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
 const contextFull = computed(() => {
-  if (!percent.value || percent.value < FULL_AT) return undefined;
-  return percent.value >= 100 ? "Context is full" : `Context ${percent.value}% full`;
+  const { percent = 0, line } = fill.value ?? {};
+  if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
+  if (percent >= 100) return "Context is full";
+  return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
 });
 const warning = useTemplateRef<HTMLElement>("warning");
 const isContextOpen = ref(false);

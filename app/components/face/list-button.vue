@@ -2,10 +2,12 @@
 import { Badge, IconButton, Tooltip } from "@cela/design";
 
 const list = useFaceList();
+const button = useTemplateRef<HTMLElement>("button");
+watch(button, (one) => list?.hold(one ?? undefined));
 </script>
 
 <template>
-  <span v-if="list?.isFolded" class="list-button" :data-fold="list.region">
+  <span v-if="list?.isFolded" ref="button" class="list-button" :data-fold="list.region">
     <Badge v-if="list.count" class="count">{{ list.count }}</Badge>
     <Tooltip :label="list.label" side="bottom">
       <IconButton

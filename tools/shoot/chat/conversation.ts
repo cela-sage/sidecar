@@ -132,6 +132,16 @@ export const conversation: ShotState[] = [
     ],
   },
   {
+    id: "chat-menu-context-offline",
+    screen: SCREEN,
+    state: "The conversation menu offline, its Context row hovered and the reason beside the menu",
+    path: Path.chat,
+    steps: [
+      { do: "click", at: At.conversationMenu },
+      { do: "hover", at: At.menuRow, text: "Context" },
+    ],
+  },
+  {
     id: "chat-menu-online",
     screen: SCREEN,
     state: "The conversation menu open on an online conversation",

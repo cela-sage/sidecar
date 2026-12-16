@@ -19,7 +19,6 @@ export const At = {
   historyList: '[data-fold="history-turns"] button',
   more: '[data-region="org-more"]',
   usage: ".ink-statusbar__usage",
-  conversationMenu: 'button[aria-label="Files, history, branch, cost and context"]',
   treeResizer: '[aria-label="Resize the tree"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
   tree: '[data-region="workspace-tree"]',

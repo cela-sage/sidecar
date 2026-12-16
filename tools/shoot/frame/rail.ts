@@ -128,6 +128,19 @@ export const rail: ShotState[] = [
     ],
   },
   {
+    id: "face-review-git-branches",
+    screen: "Right rail",
+    state: "Review beside the conversation, its Git tab, then B for the branches",
+    path: `${Path.chat}?face=review`,
+    steps: [
+      { do: "wait", ms: 1_500 },
+      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "wait", ms: 1_500 },
+      { do: "press", key: "b" },
+      { do: "wait", ms: 800 },
+    ],
+  },
+  {
     id: "face-history-list",
     screen: "Right rail",
     state: "History beside the conversation, its folded list opened from the head",
