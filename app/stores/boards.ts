@@ -5,6 +5,7 @@ export const $boards = defineStore(() => {
   const all = shallowRef<Record<string, TeamBoard>>({});
   const domains = shallowRef<Record<string, DomainBoard>>({});
   const asked = ref<string>();
+  const team = ref<string>();
 
   let reading: Promise<void> | undefined;
   let isStale = false;
@@ -46,5 +47,5 @@ export const $boards = defineStore(() => {
   events.on("channel.changed", heard);
   events.onReady(() => void read());
 
-  return { all, asked, domains, read, show };
+  return { all, asked, domains, read, show, team };
 });
