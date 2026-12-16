@@ -332,7 +332,7 @@ watch(isReplying, (on) => {
 
 .title[data-open="true"] {
   @apply select-text;
-  max-height: none;
+  -webkit-line-clamp: unset;
 }
 
 .title[data-mono="true"] {
