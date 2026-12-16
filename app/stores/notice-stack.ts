@@ -78,6 +78,9 @@ export const $noticeStack = defineStore(() => {
   const isSending = ref(false);
   const isTyping = ref(false);
   const attached = useAttached();
+  watch(attached.failure, (now) => {
+    if (now) chrome.toast(now, "destructive");
+  });
   const blocked = $blocked();
   const stopped = $stopped();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
