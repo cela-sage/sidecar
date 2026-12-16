@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { configRoot, isLiveRoot, Sidecar } from "~~/lib/sidecar/paths.ts";
-import { SidecarServer } from "~~/lib/sidecar/server.ts";
+import { SidecarServer } from "~~/lib/server/address.ts";
 
 export default defineNitroPlugin(() => {
   if (!isLiveRoot() || SidecarServer.listeners().every((pid) => pid === process.pid)) return;

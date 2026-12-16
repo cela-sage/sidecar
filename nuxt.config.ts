@@ -33,11 +33,16 @@ export default defineNuxtConfig({
     "@comark/nuxt",
     "@nuxt/eslint",
     "@pinia/nuxt",
-    "./app/utils/define-store/module",
+    "./modules/store/module",
     "./tools/icons/module",
     "./tools/framed-agent/module",
   ],
+  imports: {
+    dirs: ["composables/*/index.ts", "utils/*/index.ts", "~~/shared/utils/*/index.ts", "~~/shared/types/*/index.ts"],
+  },
+  pinia: { storesDirs: ["./stores/**"] },
   nitro: {
+    imports: { dirs: ["./shared/utils/*/index.ts", "./shared/types/*/index.ts"] },
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
     // and the transcript index is watched before any of them looks a transcript up.

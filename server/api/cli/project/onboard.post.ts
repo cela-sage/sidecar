@@ -1,10 +1,10 @@
 import z from "zod";
-import { Refusal } from "~~/lib/sidecar/refusal";
-import { ProjectProposals } from "~~/server/utils/project-proposals";
-import { ProjectOnboard } from "~~/server/utils/project-proposals/onboard";
-import { Projects } from "~~/server/utils/projects";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { OnboardReport, ProjectProposal } from "~~/shared/types/project-proposal";
+import { Refusal } from "~~/lib/refusal";
+import { ProjectProposals } from "~~/server/utils/project/proposal";
+import { ProjectOnboard } from "~~/server/utils/project/proposal/onboard";
+import { Projects } from "~~/server/utils/project";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { OnboardReport, ProjectProposal } from "~~/shared/types/project";
 
 const Body = z.object({
   session: z.string(),

@@ -1,6 +1,6 @@
 import type { FollowReply } from "~~/shared/types/review";
-import { pointAt } from "~~/server/utils/review/follow";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { pointAt } from "~~/server/utils/follow";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 import { isObject } from "~~/lib/text";
 
 const fieldOf = (raw: unknown, name: string): string => {

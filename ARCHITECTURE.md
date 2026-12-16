@@ -273,6 +273,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `notice`        | the asks' cards                                                                                                 |
 | `org`           | the tree of projects, domains, teams, workstreams and conversations                                             |
 | `owner`         | the Touch ID gate and the asks only the owner answers                                                           |
+| `person`        | an agent's person: memory, career, the layer handed at spawn, and the user's profile                            |
 | `personality`   | an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land                       |
 | `permission`    | a tool call waiting on a yes, and the allow and deny rules in `settings.json`                                   |
 | `preview`       | the overlay that shows a page or a picture large                                                                |

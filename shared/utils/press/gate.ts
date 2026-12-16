@@ -1,6 +1,6 @@
 import type { Node } from "comark";
-import type { Seat } from "../../types/session.ts";
-import type { Role } from "../../types/task.ts";
+import type { Seat } from "../../types/conversation/status.ts";
+import type { Role } from "../../types/workstream/state.ts";
 import { MarkdownTree } from "../markdown/tree.ts";
 import { Seated } from "../seated.ts";
 import { PressCards, type PressCard } from "./card.ts";

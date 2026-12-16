@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Tag } from "@cela/design";
 import type { Attachment } from "~/utils/attachments";
-import { FileKind } from "~~/shared/utils/file-kind";
+import { FileKind } from "~~/shared/utils/file";
 
 defineProps<{ files: Attachment[] }>();
 const emit = defineEmits<{ remove: [path: string] }>();

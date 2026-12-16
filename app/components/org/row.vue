@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
-import type { AgentFace, Presence } from "~~/shared/types/session";
-import type { Role } from "~~/shared/types/task";
-import type { Mark } from "~/utils/org";
+import type { AgentFace, Presence } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
+import type { Mark } from "~/utils/org/seat";
 
 const {
   agent,
@@ -64,7 +64,7 @@ const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : 
       :open="(card ? undefined : (tip ?? name)) ? undefined : false"
     >
       <button class="open plain-button focusable" type="button" @click="emit('open')">
-        <OrgCardPeek :card="card" :icon="agent?.icon" is-home is-row side="right" @open="emit('open')">
+        <OrgPeekCard :card="card" :icon="agent?.icon" is-home is-row side="right" @open="emit('open')">
           <span class="who">
             <span class="lead" aria-hidden="true">
               <OrgAgentIcon
@@ -78,10 +78,10 @@ const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : 
               />
               <Icon v-else name="message" :size="12" />
             </span>
-            <span v-if="agent" class="tag"><OrgRoleTag :role="role" /></span>
+            <span v-if="agent" class="tag"><OrgAgentRoleTag :role="role" /></span>
             <span class="name">{{ agent?.name ?? name }}</span>
           </span>
-        </OrgCardPeek>
+        </OrgPeekCard>
         <slot />
         <span v-if="id" class="id">{{ id }}</span>
       </button>

@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Presses } from "~~/server/utils/press";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/press";
 
 const Body = z.object({

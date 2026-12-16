@@ -1,6 +1,6 @@
 import z from "zod";
-import { ProjectRules, type RuleRead } from "~~/server/utils/rules";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { ProjectRules, type RuleRead } from "~~/server/utils/rule";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({
   project: z.string().min(1),

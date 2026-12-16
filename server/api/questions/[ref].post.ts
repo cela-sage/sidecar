@@ -1,5 +1,5 @@
 import z from "zod";
-import { OpenQuestions } from "~~/server/utils/sessions/questions";
+import { OpenQuestions } from "~~/server/utils/question/open";
 import { Questions } from "~~/shared/utils/question";
 
 const Body = z.object({ key: z.string().regex(/^[0-9a-f]{8}$/), questions: z.array(z.unknown()) });

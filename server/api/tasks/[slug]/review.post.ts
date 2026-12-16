@@ -1,9 +1,9 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Reviews } from "~~/server/utils/ticket/review";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskChanged } from "~~/shared/types/desk";
-import { ReviewVerdict } from "~~/shared/types/history";
+import { ReviewVerdict } from "~~/shared/types/workstream/history";
 
 const Body = z.object({
   verdict: z.enum(ReviewVerdict),

@@ -1,6 +1,6 @@
-import { Rules } from "~~/server/utils/sessions/rules";
-import { cwdOf } from "~~/server/utils/tree";
-import type { PermissionRule } from "~~/shared/types/rules";
+import { Rules } from "~~/server/utils/permission/rule";
+import { cwdOf } from "~~/server/utils/file/tree";
+import type { PermissionRule } from "~~/shared/types/permission";
 
 export default defineEventHandler((event): { rules: PermissionRule[] } => {
   const cwd = cwdOf(getRouterParam(event, "key") || "");

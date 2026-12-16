@@ -1,5 +1,5 @@
-import { AgentShells } from "~~/server/utils/sessions/agent-shells";
-import type { TaskRow } from "~~/shared/types/background";
+import { AgentShells } from "~~/server/utils/conversation/process/agent-shell";
+import type { TaskRow } from "~~/shared/types/conversation/background";
 
 export default defineEventHandler((event): Record<string, TaskRow[]> => {
   const { keys } = getQuery(event);

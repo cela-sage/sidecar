@@ -1,9 +1,9 @@
-import { TurnBus } from "~~/server/utils/sessions/busy";
-import { SessionCommands } from "~~/server/utils/sessions/commands";
-import { conversationOf } from "~~/server/utils/sessions/conversation";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { liveEntries } from "~~/server/utils/sessions/registry";
-import { transcriptIndex, transcripts } from "~~/server/utils/sessions/transcripts";
+import { TurnBus } from "~~/server/utils/conversation/turn/bus";
+import { SessionCommands } from "~~/server/utils/command";
+import { conversationOf } from "~~/server/utils/conversation/turn/chat";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { liveEntries } from "~~/server/utils/conversation/list/registry";
+import { transcriptIndex, transcripts } from "~~/server/utils/conversation/list/transcripts";
 
 // A turn a mod opened before this server started was told to the last one, so Claude Code's own status reopens it.
 const reopenTurns = (): void => {

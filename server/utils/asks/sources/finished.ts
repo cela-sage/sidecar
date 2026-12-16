@@ -1,8 +1,8 @@
 import type { AskSeedOf, AskSettled } from "../../../../shared/types/asks.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
-import { Notices } from "../../../../shared/utils/notices.ts";
-import { Workstreams } from "../../../../shared/utils/workstream.ts";
-import { TaskHistory } from "../../tasks/history.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { Notices } from "../../../../shared/utils/notice.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { TaskHistory } from "../../workstream/history.ts";
 import type { AskSource } from "./source.ts";
 
 const movedTo = (slug: string, now: "finished" | "archived"): { at?: string; from?: string } => {

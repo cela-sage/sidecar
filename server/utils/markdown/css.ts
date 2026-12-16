@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { readTextSafe } from "../../../lib/files.ts";
+import { readTextSafe } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
 // The house style every page artifact starts from, so a .md reads as one of them and follows its data-ds.

@@ -1,5 +1,5 @@
 import z from "zod";
-import type { DeliveryRefusal } from "./session.ts";
+import type { DeliveryRefusal } from "./conversation/status.ts";
 
 export interface ReviewFile {
   path: string;

@@ -1,8 +1,8 @@
 import * as Events from "../../db/events.ts";
-import type { HistoryEntry, Said } from "../../../shared/types/history.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
-import type { Caller } from "./caller.ts";
-import { TaskHistory } from "./history.ts";
+import type { HistoryEntry, Said } from "../../../shared/types/workstream/history.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskHistory } from "../workstream/history.ts";
 
 const now = (): string => new Date().toISOString();
 

@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import type { GitBox, GitRows, GitTurnFile, GitTurnGroup, GitWorkChange } from "../../../shared/types/git.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
-import type { ParsedTurn } from "../sessions/receipts.ts";
-import { Stage } from "./stage.ts";
+import type { ParsedTurn } from "../conversation/turn/receipts.ts";
+import { Stage } from "./change/stage.ts";
 
 export interface GitTurnsOptions {
   root: string;

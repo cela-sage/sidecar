@@ -1,7 +1,7 @@
 import type { ClaudePending } from "./claude.ts";
 import type { DeskAsk } from "./desk.ts";
-import type { NoticeFinished, NoticeRaise } from "./notices.ts";
-import type { Who } from "./task.ts";
+import type { NoticeFinished, NoticeRaise } from "./notice.ts";
+import type { Who } from "./workstream/state.ts";
 
 export const AskType = [
   "mention",

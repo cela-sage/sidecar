@@ -1,7 +1,7 @@
 import { useEventListener, useLocalStorage } from "@vueuse/core";
 import type { DockKind, DockSize, DockTab } from "~~/shared/types/dock";
-import type { Project } from "~~/shared/types/task";
-import type { OrgConversation } from "~/utils/org";
+import type { Project } from "~~/shared/types/workstream/state";
+import type { OrgConversation } from "~/utils/org/seat";
 
 export type DockTool = "terminal" | "run" | "claude";
 

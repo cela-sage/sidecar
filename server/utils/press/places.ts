@@ -1,15 +1,15 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { PressPlace } from "../../../shared/utils/press/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { Projects } from "../projects.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { isKey } from "../sessions/paths.ts";
-import { Roles } from "../sessions/roles.ts";
-import { Domains } from "../tasks/domains.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Projects } from "../project/index.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { isKey } from "../conversation/list/paths.ts";
+import { Roles } from "../conversation/process/role.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { Teams } from "../tasks/teams.ts";
 
 export interface Recipient {

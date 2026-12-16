@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { useElementSize } from "@vueuse/core";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import type { PreviewScroll } from "~/utils/preview";
-import type { FileKind } from "~~/shared/utils/file-kind";
+import type { PreviewScroll } from "~/utils/preview/scroll";
+import type { FileKind } from "~~/shared/utils/file";
 import { Zoom } from "~~/shared/utils/zoom";
 
 const {

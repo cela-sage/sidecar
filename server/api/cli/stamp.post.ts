@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { Sidecar } from "~~/lib/sidecar/paths";
-import { Stamp } from "~~/lib/sidecar/stamp";
+import { Stamp } from "~~/lib/artifact/stamp";
 
 const Body = z.object({
   slug: z.string().min(1),

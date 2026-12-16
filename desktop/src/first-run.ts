@@ -11,7 +11,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
-import { Desktop } from "../../lib/sidecar/desktop.ts";
+import { Desktop } from "../../lib/desktop.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Sidecar, configRoot } from "../../lib/sidecar/paths.ts";
 

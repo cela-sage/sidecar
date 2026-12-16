@@ -1,5 +1,5 @@
 import z from "zod";
-import { Asked } from "~~/server/utils/sessions/asked";
+import { Asked } from "~~/server/utils/question/record";
 
 const Body = z.looseObject({ id: z.string().min(1) });
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { AgentAvatar, type Agent } from "@cela/design";
-import type { Role } from "~~/shared/types/task";
-import type { Speaker } from "~/utils/channel-cast";
+import type { Role } from "~~/shared/types/workstream/state";
+import type { Speaker } from "~/utils/channel/cast";
 
 export const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 

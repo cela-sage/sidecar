@@ -2,13 +2,13 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { Host } from "../lib/host/index.ts";
+import { Host } from "../lib/claude.ts";
 import { until } from "../lib/polling.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
-import { Refusal } from "../lib/sidecar/refusal.ts";
+import { Refusal } from "../lib/refusal.ts";
 import { CliSecret } from "../lib/sidecar/secret.ts";
-import { SidecarConfig } from "../lib/sidecar/config.ts";
-import { SidecarServer } from "../lib/sidecar/server.ts";
+import { SidecarConfig } from "../lib/config.ts";
+import { SidecarServer } from "../lib/server/address.ts";
 
 export interface ServerAsk<T> {
   address: string;

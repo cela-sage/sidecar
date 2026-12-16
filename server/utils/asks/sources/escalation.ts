@@ -1,11 +1,11 @@
 import type { AskSeedOf, AskSettled } from "../../../../shared/types/asks.ts";
 import type { DeskAsk } from "../../../../shared/types/desk.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
-import { Notices } from "../../../../shared/utils/notices.ts";
-import { Workstreams } from "../../../../shared/utils/workstream.ts";
-import { Threads } from "../../comments/threads.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { Notices } from "../../../../shared/utils/notice.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { Threads } from "../../comment/thread.ts";
 import { Desk } from "../../desk/index.ts";
-import { TaskLane } from "../../tasks/lane.ts";
+import { TaskLane } from "../../workstream/lane.ts";
 import type { AskSource } from "./source.ts";
 
 const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({

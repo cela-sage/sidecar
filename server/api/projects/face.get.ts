@@ -1,6 +1,6 @@
 import z from "zod";
-import { Media } from "~~/server/utils/media";
-import { ProjectEdit } from "~~/server/utils/project-edit";
+import { Media } from "~~/server/utils/artifact/media";
+import { ProjectEdit } from "~~/server/utils/project/edit";
 
 const Query = z.object({ path: ProjectEdit.Path });
 

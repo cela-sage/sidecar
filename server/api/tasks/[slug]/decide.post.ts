@@ -1,8 +1,8 @@
 import z from "zod";
-import { TaskLane, type Decided } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { TaskDecided } from "~~/shared/types/history";
-import { OwnPage } from "~~/server/utils/own-page";
+import { TaskLane, type Decided } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { TaskDecided } from "~~/shared/types/workstream/history";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 
 const Body = z
   .object({ thread: z.string().min(1), option: z.number().int().positive().optional(), text: z.string().optional() })

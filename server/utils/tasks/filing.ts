@@ -1,16 +1,16 @@
-import type { LaneCreated } from "../../../lib/sidecar/lane.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { TaskFile, WorkstreamKind } from "../../../shared/types/task.ts";
+import type { LaneCreated } from "../../../shared/types/workstream/lane.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { TaskFile, WorkstreamKind } from "../../../shared/types/workstream/state.ts";
 import { errorText } from "../../../lib/text.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { DeskRoutes } from "../desk/routes.ts";
 import { Tickets } from "../ticket/fields.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
-import type { Asked } from "./cli.ts";
-import { Domains } from "./domains.ts";
-import { TaskFiles } from "./file.ts";
-import { TaskLane } from "./lane.ts";
-import { Spinoff } from "./spinoff.ts";
+import { TaskCaller, type Caller } from "../workstream/caller.ts";
+import type { Asked } from "../workstream/cli.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskLane } from "../workstream/lane.ts";
+import { Spinoff } from "../workstream/spinoff.ts";
 import { Teams } from "./teams.ts";
 
 export interface CreateAsked extends Asked {

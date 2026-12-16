@@ -3,8 +3,8 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { Sidecar, expandHome } from "~~/lib/sidecar/paths";
 import { Tracked } from "~~/server/utils/tracked";
-import { isKey } from "~~/server/utils/sessions/paths";
-import type { FileOpenReply } from "~~/shared/types/files";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import type { FileOpenReply } from "~~/shared/types/file";
 import { isObject } from "~~/lib/text";
 
 const fieldOf = (raw: unknown, name: string): string => {

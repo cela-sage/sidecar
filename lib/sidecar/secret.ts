@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe } from "../file.ts";
 import { Sidecar } from "./paths.ts";
 
 const HEADER = "x-sidecar-cli";

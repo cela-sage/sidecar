@@ -1,19 +1,19 @@
 import { createError } from "h3";
 import z from "zod";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { LoginMethod } from "../../../shared/types/account.ts";
 import type { AskOf, AskReply, AskType } from "../../../shared/types/asks.ts";
-import { OwnerAsks } from "../../../shared/utils/owner-asks.ts";
+import { OwnerAsks } from "../../../shared/utils/owner.ts";
 import { Account } from "../account.ts";
-import { Channels } from "../channels/index.ts";
-import { NoticeFeeds } from "../notices/index.ts";
+import { Channels } from "../channel/post.ts";
+import { NoticeFeeds } from "../notice/index.ts";
 import { Owner } from "../owner.ts";
-import { OwnPage } from "../own-page.ts";
-import { Blocked } from "../sessions/blocked.ts";
-import { OpenQuestions } from "../sessions/questions.ts";
-import { Stopped } from "../sessions/stopped.ts";
+import { OwnPage } from "../artifact/own-page.ts";
+import { Blocked } from "../permission/blocked.ts";
+import { OpenQuestions } from "../question/open.ts";
+import { Stopped } from "../conversation/turn/stopped.ts";
 import { Dismissal } from "../tasks/dismissal/run.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 export const AnswerBody = z.object({
   pick: z.string().min(1).optional(),

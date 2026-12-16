@@ -1,6 +1,6 @@
 import type { FastModelProvider, FastModelReply, FastModelRequest, FastTask } from "../../../shared/types/models";
 import { errorText } from "../../../lib/text.ts";
-import { Agent } from "./agent";
+import { Agent } from "../model/agent";
 
 const SYSTEM_INSTRUCTION =
   "You are a fast editor for a document. For an edit task, return the replacement text for the selection only, keeping the document's register and format, and nothing else. For a tune task, rewrite the whole paragraph following the instruction and focusing on the selection, keep its markdown and register, and return only the new paragraph with no blank line inside it. For answer and chat, reply in two or three short sentences.";

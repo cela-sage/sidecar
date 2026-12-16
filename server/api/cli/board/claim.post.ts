@@ -1,8 +1,8 @@
 import z from "zod";
-import { ChannelCli } from "~~/server/utils/channels/cli";
-import { TeamBoards } from "~~/server/utils/sessions/team-boards";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { BoardItem } from "~~/shared/types/turn";
+import { ChannelCli } from "~~/server/utils/channel/cli";
+import { TeamBoards } from "~~/server/utils/team/board";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { BoardItem } from "~~/shared/types/board";
 
 const Body = ChannelCli.Asked.extend({ id: z.string().regex(/^\d+$/).optional() });
 

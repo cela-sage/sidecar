@@ -1,9 +1,9 @@
 import z from "zod";
-import type { LaneFiled } from "~~/lib/sidecar/lane";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import type { LaneFiled } from "~~/shared/types/workstream/lane";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import { TicketCli } from "~~/server/utils/ticket/cli";
-import { Priority, TicketLabel } from "~~/shared/types/task";
+import { Priority, TicketLabel } from "~~/shared/types/workstream/state";
 
 const Body = LaneCli.OnTask.extend({
   label: z.enum(TicketLabel).optional(),

@@ -1,4 +1,4 @@
-import type { ArtifactTask, TaskAsk } from "./task.ts";
+import type { ArtifactTask, TaskAsk } from "./workstream/state.ts";
 import type { WebTrail } from "./web.ts";
 
 export type ArtifactFormat = "html" | "ipynb" | "md" | "media";

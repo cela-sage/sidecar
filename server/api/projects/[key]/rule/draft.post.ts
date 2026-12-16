@@ -1,6 +1,6 @@
 import z from "zod";
-import { ProjectRules } from "~~/server/utils/rules";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { ProjectRules } from "~~/server/utils/rule";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ isReplacing: z.boolean().optional() });
 

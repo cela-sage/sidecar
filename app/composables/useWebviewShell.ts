@@ -1,7 +1,7 @@
-import type { Maybe } from "~/composables/useSidecar";
+import type { Maybe } from "~/composables/conversation/list";
 import type { FindTarget } from "~/stores/find";
 import type { ViewRect } from "~/types/frame";
-import type { PopupOpen } from "~/utils/shell";
+import type { PopupOpen } from "~/utils/desktop";
 
 export interface WebviewImage {
   isEmpty(): boolean;

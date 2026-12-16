@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
-import type { FlowStep } from "~/stores/project-flow";
+import type { FlowStep } from "~/stores/project/flow";
 
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "folders", label: "Folders" },

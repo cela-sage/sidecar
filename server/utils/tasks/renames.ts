@@ -1,15 +1,15 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { RuleStore } from "../../../lib/sidecar/rules.ts";
-import type { Renamed, TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { RuleStore } from "../../../lib/rule/store.ts";
+import type { Renamed, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
-import { ChannelStore } from "../channels/store.ts";
-import { ChannelSync } from "../channels/sync.ts";
-import { NoticeHidden } from "../notices/hidden.ts";
-import { Seating } from "../sessions/seating.ts";
-import { Seats } from "../sessions/seats.ts";
-import { TaskFiles } from "./file.ts";
-import { TaskHistory } from "./history.ts";
+import { ChannelStore } from "../channel/store.ts";
+import { ChannelSync } from "../channel/sync.ts";
+import { NoticeHidden } from "../notice/hidden.ts";
+import { Seating } from "../team/seating.ts";
+import { Seats } from "../team/seats.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskHistory } from "../workstream/history.ts";
 import { HeldChanges } from "./held-changes.ts";
 
 interface Carrying {

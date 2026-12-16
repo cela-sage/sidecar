@@ -1,6 +1,6 @@
 import type { AskClaudeReply, AskClaudeRequest } from "~~/shared/types/ask-claude";
-import type { Delivery } from "~~/shared/types/session";
-import type { AskClaudeTurn, SideAnchor, SideSurface, SideThread } from "~/utils/ask-claude";
+import type { Delivery } from "~~/shared/types/conversation/status";
+import type { AskClaudeTurn, SideAnchor, SideSurface, SideThread } from "~/utils/side-question";
 
 export interface SideOpen {
   anchor: SideAnchor;

@@ -1,5 +1,5 @@
-import type { AgentAct, AgentFace, Presence, SessionStatus } from "./session.ts";
-import type { Role } from "./task.ts";
+import type { AgentAct, AgentFace, Presence, SessionStatus } from "./conversation/status.ts";
+import type { Role } from "./workstream/state.ts";
 
 export interface ChannelMember {
   key: string;

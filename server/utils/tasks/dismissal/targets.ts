@@ -1,16 +1,16 @@
-import { Refusal } from "../../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../../lib/refusal.ts";
 import type { DismissAsker, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
-import type { LiveSession } from "../../../../shared/types/session.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
-import { Workstreams } from "../../../../shared/utils/workstream.ts";
-import { Members } from "../../channels/members.ts";
-import { Reach } from "../../channels/reach.ts";
-import { Projects } from "../../projects.ts";
-import { Faces } from "../../sessions/faces.ts";
-import { liveSessions } from "../../sessions/index.ts";
-import { Seating } from "../../sessions/seating.ts";
-import { TaskCaller } from "../caller.ts";
-import { Domains } from "../domains.ts";
+import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { Members } from "../../channel/members.ts";
+import { Reach } from "../../channel/reach.ts";
+import { Projects } from "../../project/index.ts";
+import { Faces } from "../../conversation/list/avatar.ts";
+import { liveSessions } from "../../conversation/list/index.ts";
+import { Seating } from "../../team/seating.ts";
+import { TaskCaller } from "../../workstream/caller.ts";
+import { Domains } from "../../project/domain.ts";
 import { Teams } from "../teams.ts";
 import type { DismissSeat, Dismissable, DismissableOf } from "./reach.ts";
 

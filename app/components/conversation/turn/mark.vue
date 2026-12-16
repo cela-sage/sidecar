@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
-import type { BoardItem, BoardStatus } from "~~/shared/types/turn";
+import type { BoardItem, BoardStatus } from "~~/shared/types/board";
 
 export interface BoardLead {
   key: string;

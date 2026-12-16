@@ -1,9 +1,9 @@
-import { RuleStore } from "../../../lib/sidecar/rules.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import { RuleStore } from "../../../lib/rule/store.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskLane } from "../workstream/lane.ts";
 import { Tickets } from "./fields.ts";
 
 const ASSISTANT: Caller = { who: "YOU", by: "assistant" };

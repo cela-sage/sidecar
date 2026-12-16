@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { MenuItem, MenuList, MenuSeparator } from "@cela/design";
 import { useConversationActions, type ConversationAction } from "~/composables/conversation/actions";
-import type { ConversationTarget } from "~/stores/conversation-menu";
+import type { ConversationTarget } from "~/stores/conversation/menu";
 
 const conversationMenu = $conversationMenu();
 const { isOpen, point, openAt } = useMenuAt();

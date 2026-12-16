@@ -1,6 +1,6 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import { TicketComments } from "~~/server/utils/ticket/comments";
 import type { TicketComment } from "~~/shared/types/ticket";
 

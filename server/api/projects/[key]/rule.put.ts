@@ -1,6 +1,6 @@
 import z from "zod";
-import { ProjectRules, type RuleRead } from "~~/server/utils/rules";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { ProjectRules, type RuleRead } from "~~/server/utils/rule";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Query = z.object({ domain: z.string().min(1).optional(), team: z.string().min(1).optional() });
 const Body = z.union([z.object({ text: z.string() }), z.object({ useAll: z.literal(true) })]);

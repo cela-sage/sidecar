@@ -1,5 +1,5 @@
 import * as Events from "~~/server/db/events";
-import { TaskTrash } from "~~/server/utils/tasks/trash";
+import { TaskTrash } from "~~/server/utils/workstream/trash";
 
 export default defineEventHandler((event): { restored: true } => {
   const slug = getRouterParam(event, "slug") ?? "";

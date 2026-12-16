@@ -1,0 +1,70 @@
+import { statSync } from "node:fs";
+import type { Presence } from "../../../../shared/types/conversation/status.ts";
+import type { NotSent, StoppedResult, StoppedRow } from "../../../../shared/types/conversation/stopped.ts";
+import type { Busy } from "../../../../shared/utils/conversation/busy.ts";
+import { TurnBus } from "./bus.ts";
+import { conversationOf } from "./chat.ts";
+import { deliver, type DeliverOptions } from "../reach/inbox.ts";
+import { jobs, jobStateOf, type JobEntry } from "../list/jobs.ts";
+import { Presences } from "../list/presence.ts";
+import { transcriptIndex } from "../list/transcripts.ts";
+
+const TAIL_BYTES = 64 * 1024;
+const WORD = "continue";
+const TURN_MARKERS = new Set(["end", "stop", "drop"]);
+
+const lastFault = (key: string): StoppedRow | undefined => {
+  const ref = transcriptIndex().get(key);
+  if (!ref) return undefined;
+  const size = statSync(ref.path, { throwIfNoEntry: false })?.size ?? 0;
+  const { turns } = conversationOf({ key, path: ref.path, since: Math.max(0, size - TAIL_BYTES) });
+  const last = turns.findLast((turn) => !TURN_MARKERS.has(turn.kind ?? ""));
+  return last?.kind === "fault" && last.fault?.cause === "connection"
+    ? { key, at: last.at, words: last.fault.words }
+    : undefined;
+};
+
+interface Seen {
+  presenceOf: (key: string) => Presence;
+  turns: Record<string, Busy>;
+  jobsByKey: Map<string, JobEntry>;
+}
+
+const seen = (): Seen => ({
+  presenceOf: Presences.snapshot(),
+  turns: TurnBus.snapshot(),
+  jobsByKey: new Map(
+    jobs()
+      .toReversed()
+      .map((job) => [job.key, job]),
+  ),
+});
+
+const check = (key: string, { presenceOf, turns, jobsByKey }: Seen): StoppedRow | Exclude<NotSent, "failed"> => {
+  if (presenceOf(key) !== "online") return "offline";
+  if (turns[key]?.doing) return "working";
+  const job = jobsByKey.get(key);
+  return (job && jobStateOf(job.job)?.state === "blocked" ? lastFault(key) : undefined) ?? "moved";
+};
+
+const list = (): StoppedRow[] => {
+  const now = seen();
+  return jobs()
+    .map(({ key }) => check(key, now))
+    .filter((one): one is StoppedRow => typeof one !== "string")
+    .toSorted((one, other) => other.at - one.at);
+};
+
+const press = (keys: string[], sending: Pick<DeliverOptions, "fromPlugin" | "isMarked">): Promise<StoppedResult[]> => {
+  const now = seen();
+  return Promise.all(
+    keys.map(async (key): Promise<StoppedResult> => {
+      const found = check(key, now);
+      if (typeof found === "string") return { key, isSent: false, why: found };
+      const sent = await deliver({ key, text: WORD, canWake: false, ...sending });
+      return sent.delivered ? { key, isSent: true } : { key, isSent: false, why: "failed" };
+    }),
+  );
+};
+
+export const Stopped = { list, press };

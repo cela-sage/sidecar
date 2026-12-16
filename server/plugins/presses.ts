@@ -1,6 +1,6 @@
 import * as Events from "~~/server/db/events.ts";
 import { PressVersions } from "~~/server/utils/press";
-import { transcripts } from "~~/server/utils/sessions/transcripts";
+import { transcripts } from "~~/server/utils/conversation/list/transcripts";
 
 // A card can turn an older one with its id off, so a page that holds the conversation reads its versions again.
 export default defineNitroPlugin(() => {

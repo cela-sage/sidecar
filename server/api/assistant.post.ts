@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { ChiefOfStaff } from "~~/server/utils/sessions/chief-of-staff";
-import type { Started } from "~~/shared/types/assistant";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { ChiefOfStaff } from "~~/server/utils/door/chief";
+import type { Started } from "~~/shared/types/conversation/spawn";
 
 const Body = z.object({
   text: z.string().trim().min(1),

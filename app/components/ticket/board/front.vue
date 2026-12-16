@@ -3,7 +3,7 @@ import { Button, Chip, ErrorLine, Select, type SelectGroup, type SelectOption, u
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 interface PopoverHandle {
   close: () => void;

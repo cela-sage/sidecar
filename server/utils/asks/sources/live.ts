@@ -1,13 +1,13 @@
 import type { AskSeedOf } from "../../../../shared/types/asks.ts";
-import type { LiveSession } from "../../../../shared/types/session.ts";
-import { Notices } from "../../../../shared/utils/notices.ts";
+import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
+import { Notices } from "../../../../shared/utils/notice.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
-import { Blocked } from "../../sessions/blocked.ts";
-import { TurnBus } from "../../sessions/busy.ts";
-import { liveSessions } from "../../sessions/index.ts";
-import { OpenLogins } from "../../sessions/logins.ts";
-import { OpenQuestions } from "../../sessions/questions.ts";
-import { Stopped } from "../../sessions/stopped.ts";
+import { Blocked } from "../../permission/blocked.ts";
+import { TurnBus } from "../../conversation/turn/bus.ts";
+import { liveSessions } from "../../conversation/list/index.ts";
+import { OpenLogins } from "../../account.ts";
+import { OpenQuestions } from "../../question/open.ts";
+import { Stopped } from "../../conversation/turn/stopped.ts";
 import type { AskSource } from "./source.ts";
 
 const BLOCK_RAISED_MS = 60 * 60 * 1000;

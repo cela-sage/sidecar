@@ -1,8 +1,8 @@
 import z from "zod";
-import { Channels } from "~~/server/utils/channels";
-import { OwnPage } from "~~/server/utils/own-page";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Channels } from "~~/server/utils/channel/post";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Confirmed } from "~~/shared/types/channel";
 
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });

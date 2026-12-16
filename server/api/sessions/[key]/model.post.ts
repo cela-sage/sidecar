@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { deliver } from "~~/server/utils/sessions/inbox";
-import type { Delivery } from "~~/shared/types/session";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { deliver } from "~~/server/utils/conversation/reach/inbox";
+import type { Delivery } from "~~/shared/types/conversation/status";
 
 const Body = z.object({ model: z.string().regex(/^claude-[a-z0-9-]{2,60}$/) });
 

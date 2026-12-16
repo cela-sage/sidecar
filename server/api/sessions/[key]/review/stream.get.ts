@@ -2,8 +2,8 @@ import { mkdirSync, watch, type FSWatcher } from "node:fs";
 import { basename } from "node:path";
 import { reviewEdited } from "~~/server/utils/review/edited";
 import { ledgerDirOf, legacyReviewHome, reviewHome, snapshotOf } from "~~/server/utils/review/ledger";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { liveEntries } from "~~/server/utils/sessions/registry";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { liveEntries } from "~~/server/utils/conversation/list/registry";
 
 // The mod writes a blob and then review.json for one change, so a burst settles into one push.
 const SETTLE_MS = 120;

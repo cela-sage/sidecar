@@ -1,10 +1,10 @@
 import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
-import type { TaskFile, TaskState } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { TaskFiles } from "../tasks/file.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import type { TaskFile, TaskState } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 const TOPICS: Topic[] = ["task.changed"];
 const WAITING: TaskState[] = ["backlog", "todo"];

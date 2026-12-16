@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { type PageEvent, wirePageEvents } from "../../lib/browser/page-events.ts";
 import { openTab } from "../../lib/browser/tab.ts";
 import { ServerCall } from "../client.ts";

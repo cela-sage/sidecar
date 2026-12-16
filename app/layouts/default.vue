@@ -148,7 +148,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
       <div id="tool-window" class="low" :inert="isDown" />
       <DockPanel />
-      <ChromeAskDoor v-if="!isDown" />
+      <DoorAsk v-if="!isDown" />
     </div>
 
     <ChromeShellSides :inert="isDown" />

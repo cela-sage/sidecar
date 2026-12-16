@@ -222,7 +222,7 @@ onMounted(() => {
        content column, so the layout shell deliberately does not bound them. -->
   <OrgConversationMenu />
   <FileMenu />
-  <ChromeCommentMode />
+  <CommentMode />
   <ChromeVeil />
   <ChromeToaster />
   <PreviewOverlay />

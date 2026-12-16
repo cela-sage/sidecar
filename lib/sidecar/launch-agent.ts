@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe } from "../file.ts";
 import { until } from "../polling.ts";
 
 export interface LaunchJob {

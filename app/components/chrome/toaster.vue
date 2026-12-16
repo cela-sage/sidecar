@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Toast, Tooltip } from "@cela/design";
-import type { Toast as ToastRow } from "~/composables/useChrome";
+import type { Toast as ToastRow } from "~/composables/chrome/state";
 
 const DWELL_MS = 3000;
 const UNDO_DWELL_MS = 8000;

@@ -1,11 +1,11 @@
 import z from "zod";
 import { Desk } from "~~/server/utils/desk";
-import { Projects } from "~~/server/utils/projects";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Projects } from "~~/server/utils/project";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskChanged } from "~~/shared/types/desk";
-import { TaskState, Tester, type TaskFile } from "~~/shared/types/task";
-import { OwnPage } from "~~/server/utils/own-page";
+import { TaskState, Tester, type TaskFile } from "~~/shared/types/workstream/state";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 
 const Body = z.object({
   project: z.string().min(1).optional(),

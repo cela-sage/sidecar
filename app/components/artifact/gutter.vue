@@ -4,7 +4,7 @@ import { useElementSize } from "@vueuse/core";
 import type { ComponentPublicInstance } from "vue";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { FrameAnchor, FrameMark, NotesPlace } from "~/types/frame";
-import type { Pin } from "~/utils/anchors";
+import type { Pin } from "~/utils/comment";
 
 const {
   anchors = [],

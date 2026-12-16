@@ -1,5 +1,5 @@
-import type { DiffTarget, FileDiff } from "~~/shared/types/versions";
-import { Versions } from "~~/server/utils/sessions/versions";
+import type { DiffTarget, FileDiff } from "~~/shared/types/version";
+import { Versions } from "~~/server/utils/version/repo";
 
 const targetOf = (raw: unknown): DiffTarget => {
   if (raw === "head" || raw === "next") return raw;

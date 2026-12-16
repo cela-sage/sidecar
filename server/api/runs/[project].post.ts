@@ -1,8 +1,8 @@
 import z from "zod";
-import { DockTabs } from "~~/server/utils/dock/tabs";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Projects } from "~~/server/utils/projects";
-import { RunConfigs } from "~~/server/utils/runs/configs";
+import { DockTabs } from "~~/server/utils/dock";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Projects } from "~~/server/utils/project";
+import { RunConfigs } from "~~/server/utils/run/configs";
 import type { DockTab } from "~~/shared/types/dock";
 
 const Body = z.object({

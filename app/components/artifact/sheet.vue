@@ -79,7 +79,7 @@ const ACTIONS: Record<string, () => void> = {
         <ArtifactAddress v-if="slug && conversation && (isWeb || find.isOpen)" class="address" :slug="slug" />
         <span v-if="hasBar && !isGrown" class="actions">
           <WebElsewhere v-if="isWeb" />
-          <ChromeCommentToggle shape="inset" />
+          <CommentToggle shape="inset" />
           <Menu
             align="end"
             aria-label="Open, copy and fullscreen"
@@ -91,7 +91,7 @@ const ACTIONS: Record<string, () => void> = {
           <slot name="end" />
         </span>
         <span v-if="isGrown" class="actions grown">
-          <ChromeCommentToggle v-if="hasBar" shape="inset" />
+          <CommentToggle v-if="hasBar" shape="inset" />
           <ChromeThemeToggle shape="inset" />
           <Tooltip kbd="esc" label="Exit fullscreen">
             <IconButton

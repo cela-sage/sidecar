@@ -1,6 +1,6 @@
-import { OwnPage } from "~~/server/utils/own-page";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { removeSession, type Removal } from "~~/server/utils/sessions/removal";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { removeSession, type Removal } from "~~/server/utils/conversation/process/removal";
 
 export default defineEventHandler(async (event): Promise<Removal> => {
   OwnPage.demand(event);

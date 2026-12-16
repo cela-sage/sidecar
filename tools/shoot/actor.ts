@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { keyStrokeOf, type Step, type StepOf, type StepTarget } from "./step.ts";
 
 export type Send = (method: string, params?: Record<string, unknown>) => Promise<unknown>;

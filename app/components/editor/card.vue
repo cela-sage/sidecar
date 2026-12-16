@@ -28,7 +28,7 @@ const isOpen = computed(() => isShown.value || !text.value.trim());
     <div class="face" contenteditable="false" data-drawing @dblclick="edit">
       <!-- A node view mounts outside the page's Suspense, and the chat's renderer sets itself up asynchronously. -->
       <Suspense>
-        <Prose :value="text" />
+        <Markdown :value="text" />
       </Suspense>
     </div>
   </NodeViewWrapper>

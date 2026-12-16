@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
-import type { AskedQuestion } from "~/stores/questions";
+import type { AskedQuestion } from "~/stores/question";
 
 const { ask } = defineProps<{ ask: AskedQuestion }>();
 const questions = $questions();

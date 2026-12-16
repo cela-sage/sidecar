@@ -1,6 +1,6 @@
 import { updateRecord } from "~~/server/utils/web/records";
 import { parseTarget } from "~~/lib/web/target";
-import { Trail } from "~~/shared/utils/trail";
+import { Trail } from "~~/shared/utils/web";
 import { isObject } from "~~/lib/text";
 
 export default defineEventHandler(async (event): Promise<{ ok: true }> => {

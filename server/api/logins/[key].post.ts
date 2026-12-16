@@ -1,4 +1,4 @@
-import { OpenLogins } from "~~/server/utils/sessions/logins";
+import { OpenLogins } from "~~/server/utils/account";
 
 export default defineEventHandler((event): { waiting: boolean } => {
   const key = getRouterParam(event, "key") || "";

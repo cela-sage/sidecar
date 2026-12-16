@@ -3,9 +3,9 @@ import { AgentAvatar, Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela
 import { useResizeObserver } from "@vueuse/core";
 import { agentOf } from "~/components/channel/face.vue";
 import type { LoginMethod } from "~~/shared/types/account";
-import { isApproving } from "~~/shared/types/blocked";
-import type { ReactionItem } from "~/utils/channel-view";
-import type { Choice, DismissCard, StackCard } from "~/utils/notice-cards";
+import { isApproving } from "~~/shared/types/permission";
+import type { ReactionItem } from "~/utils/channel/view";
+import type { Choice, DismissCard, StackCard } from "~/utils/notice/cards";
 
 const NO_TIP = "Stops it, and the agent hears no";
 const APPROVE_TIP = "Retries it now, or when its turn ends, and auto mode checks it again";
@@ -276,7 +276,7 @@ watch(isReplying, (on) => {
         </div>
       </div>
       <div v-else-if="isKept" class="kept">
-        <ChannelReactions :reactions="own" @toggle="stack.unreact(card)" />
+        <ChannelPostReactions :reactions="own" @toggle="stack.unreact(card)" />
       </div>
       <div v-else-if="report" class="acts">
         <p v-if="offlineLine" class="goes">{{ offlineLine }}</p>

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { AgentAvatar, Badge, Chip, ErrorLine, IconButton, Tag, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { Tester } from "~~/shared/types/task";
-import type { TaskMeta } from "~/utils/tasks";
+import type { Tester } from "~~/shared/types/workstream/state";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const {
   meta,

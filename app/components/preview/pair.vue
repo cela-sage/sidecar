@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { PreviewScroll } from "~/utils/preview";
-import type { FileKind } from "~~/shared/utils/file-kind";
+import type { PreviewScroll } from "~/utils/preview/scroll";
+import type { FileKind } from "~~/shared/utils/file";
 
 export type PreviewSide = { src: string } | { empty: string };
 

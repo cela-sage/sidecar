@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { desc } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
 import z from "zod";
-import { readTextSafe } from "../../lib/files.ts";
+import { readTextSafe } from "../../lib/file.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { Json } from "../../lib/json.ts";
 import { documents, entries, events } from "./schema.ts";

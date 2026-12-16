@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { depth = 0, meta } = defineProps<{ depth?: number; meta: TaskMeta }>();
 

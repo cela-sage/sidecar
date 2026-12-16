@@ -1,9 +1,9 @@
 import z from "zod";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { RelayCli } from "~~/server/utils/sessions/relay-cli";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { RelayOutcome } from "~~/shared/types/relay";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { RelayCli } from "~~/server/utils/conversation/reach/relay";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { RelayOutcome } from "~~/shared/types/conversation/relay";
 
 const Body = LaneCli.Asked.extend({
   who: z.string(),

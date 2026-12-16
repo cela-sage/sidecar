@@ -1,0 +1,123 @@
+<script lang="ts" setup>
+import { Icon, ListRow } from "@cela/design";
+import type { PostItem } from "~/utils/channel/view";
+
+const { isPane, item } = defineProps<{ isPane: boolean; item: PostItem }>();
+const emit = defineEmits<{ add: [anchor: HTMLElement]; react: [emoji: string]; thread: [id: string] }>();
+
+const channel = $channel();
+const canReact = computed(() => !!channel.room && !channel.room.archived);
+const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.thread?.count ?? 0} replies`));
+</script>
+
+<template>
+  <div class="foot">
+    <ChannelPostReactions
+      :is-locked="!canReact"
+      :reactions="item.reactions"
+      @add="emit('add', $event)"
+      @toggle="emit('react', $event.emoji)"
+    />
+    <ChannelPostFinished v-if="item.isFinished" :item="item" />
+    <p v-if="item.isBroadcast && isPane" class="reach">
+      <Icon name="cornerDownRight" :size="12" />Also sent to the channel
+    </p>
+    <div v-for="one in item.outside" :key="one.key" class="token">
+      <span class="token-title">{{ one.name }} gets one read, and picks what to spend it on</span>
+      <div class="choices">
+        <span class="choice" :data-on="false">
+          <span class="choice-name">This message</span>
+          <span class="choice-meta">1 message</span>
+        </span>
+        <span class="choice" :data-on="!!one.read">
+          <span class="choice-name"><Icon v-if="one.read" name="check" :size="12" />The channel up to here</span>
+          <span class="choice-meta">{{
+            one.read
+              ? `${plural(one.lines, "message")} · ${one.name} read it at ${When.stamp(one.read)}`
+              : plural(one.lines, "message")
+          }}</span>
+        </span>
+      </div>
+    </div>
+    <ListRow v-if="item.thread && !isPane" class="thread" @click="emit('thread', item.id)">
+      <span class="faces">
+        <ChannelFace
+          v-for="(one, at) in item.thread.who"
+          :key="one.key"
+          :is-stacked="at > 0"
+          look="plain"
+          :size="20"
+          :speaker="one"
+        />
+      </span>
+      <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
+      <span class="last">Last reply {{ When.stamp(item.thread.last) }}</span>
+    </ListRow>
+  </div>
+</template>
+
+<style scoped>
+.foot {
+  display: contents;
+}
+
+.reach {
+  @apply m-0 flex items-center gap-1.5 ink-text-caption text-ink-tertiary;
+}
+
+.token {
+  @apply mt-1.5 flex max-w-130 flex-col gap-2 rounded-lg bg-surface px-3 pt-2.5 pb-3;
+}
+
+.token-title {
+  @apply ink-text-caption-strong text-ink;
+}
+
+.choices {
+  @apply grid grid-cols-2 gap-1.5;
+}
+
+.choice {
+  @apply flex flex-col gap-0.5 rounded-md bg-surface-raised px-2.5 py-2;
+}
+
+.choice[data-on="true"] {
+  @apply bg-line;
+}
+
+.choice-name {
+  @apply flex items-center gap-1.5 ink-text-caption-strong text-ink-secondary;
+}
+
+.choice[data-on="true"] .choice-name {
+  @apply text-ink;
+}
+
+.choice-meta {
+  @apply ink-text-meta text-ink-tertiary;
+}
+
+.thread {
+  @apply inline-flex items-center gap-2 self-start;
+}
+
+.faces {
+  @apply inline-flex items-center;
+}
+
+.faces > :not(:first-child) {
+  @apply -ml-1.5;
+}
+
+.count {
+  @apply ink-text-caption-strong text-ink;
+}
+
+.count[data-waiting="true"] {
+  @apply text-ink underline underline-offset-2;
+}
+
+.last {
+  @apply ink-text-caption text-ink-tertiary;
+}
+</style>

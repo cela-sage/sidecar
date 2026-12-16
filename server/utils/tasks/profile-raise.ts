@@ -1,12 +1,12 @@
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Channels } from "../channels/index.ts";
-import { Profile, type Dropping, type ProfileRead, type Proposal } from "../sessions/profile.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
-import { Domains } from "./domains.ts";
+import { Channels } from "../channel/post.ts";
+import { Profile, type Dropping, type ProfileRead, type Proposal } from "../person/profile.ts";
+import { TaskCaller, type Caller } from "../workstream/caller.ts";
+import { Domains } from "../project/domain.ts";
 import { HeldChanges } from "./held-changes.ts";
-import { TaskNotice } from "./notice.ts";
+import { TaskNotice } from "../workstream/notice.ts";
 
 export interface ProfileProposal extends Proposal {
   session: string;

@@ -1,5 +1,5 @@
 import z from "zod";
-import { summaryOf } from "~~/server/utils/sessions/summary";
+import { summaryOf } from "~~/server/utils/conversation/turn/compaction";
 
 const Query = z.object({ at: z.coerce.number().int().positive() });
 

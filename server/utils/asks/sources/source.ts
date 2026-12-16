@@ -1,5 +1,5 @@
 import type { AskSeed, AskSettled, AskType } from "../../../../shared/types/asks.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 
 export interface AskRead {
   open: AskSeed[];

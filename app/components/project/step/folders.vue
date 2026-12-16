@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon } from "@cela/design";
-import type { FolderScan } from "~~/shared/types/project-proposal";
+import type { FolderScan } from "~~/shared/types/project";
 
 const np = $newProject();
 const flow = $projectFlow();

@@ -1,5 +1,5 @@
 import z from "zod";
-import { DefaultModel } from "~~/server/utils/sessions/default-model";
+import { DefaultModel } from "~~/server/utils/model/default";
 
 const Body = z.object({
   effortLevel: z.string().optional(),

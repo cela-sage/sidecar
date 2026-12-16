@@ -1,6 +1,6 @@
-import { Media } from "~~/server/utils/media";
-import { ProjectEdit } from "~~/server/utils/project-edit";
-import { Projects } from "~~/server/utils/projects";
+import { Media } from "~~/server/utils/artifact/media";
+import { ProjectEdit } from "~~/server/utils/project/edit";
+import { Projects } from "~~/server/utils/project";
 
 export default defineEventHandler(async (event): Promise<unknown> => {
   const key = getRouterParam(event, "key") ?? "";

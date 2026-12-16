@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { RunStatus } from "~~/shared/types/runs";
+import type { RunStatus } from "~~/shared/types/run";
 
 const { status, dot = false } = defineProps<{ status?: RunStatus; dot?: boolean }>();
 </script>

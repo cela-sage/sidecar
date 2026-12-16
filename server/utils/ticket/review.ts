@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { ReviewVerdict } from "../../../shared/types/history.ts";
-import type { ArtifactTask, TaskFile, TaskState, Tester } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { ReviewVerdict } from "../../../shared/types/workstream/history.ts";
+import type { ArtifactTask, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketWorktrees } from "./worktree.ts";
 

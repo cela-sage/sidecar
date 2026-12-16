@@ -1,6 +1,6 @@
-import type { TaskEnding, TaskRow } from "~~/shared/types/background";
-import type { AgentFace } from "~~/shared/types/session";
-import type { Role } from "~~/shared/types/task";
+import type { TaskEnding, TaskRow } from "~~/shared/types/conversation/background";
+import type { AgentFace } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
 import type { AgentShellOf } from "~/stores/agent-shells";
 
 const FACES = 3;

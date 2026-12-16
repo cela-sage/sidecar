@@ -1,0 +1,58 @@
+import { Refusal } from "../../../lib/refusal.ts";
+import type { Killed, Resumed } from "../../../shared/types/channel.ts";
+import { Lifecycle } from "../conversation/process/lifecycle.ts";
+import { TaskLane } from "../workstream/lane.ts";
+import { ChannelStore } from "./store.ts";
+import { ChannelSync } from "./sync.ts";
+
+export interface KillInput {
+  given: string;
+  by: string;
+}
+
+export interface ResumeInput extends KillInput {
+  keys: string[];
+}
+
+// Only the workstream's own Individual Contributors, never its Domain Lead, its Solution Lead or a Chief of Staff.
+const kill = async ({ given, by }: KillInput): Promise<Killed> => {
+  const { file, sessions } = ChannelSync.sync(given);
+  const keys = TaskLane.leadsOf(sessions, file)
+    .filter((one) => one.presence === "online")
+    .map((one) => one.key);
+  if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is online`, 2);
+  const stopping = new Set<string>();
+  const stop = async (key: string): Promise<void> => {
+    if ((await Lifecycle.kill(key)).stopping) stopping.add(key);
+  };
+  const record = (ended: string[]): void => {
+    const killed = ended.filter((key) => !stopping.has(key));
+    if (killed.length) ChannelStore.append(file.slug, { kind: "offline", keys: killed, by });
+  };
+  const { done, refused } = await ChannelSync.settled({ keys, act: stop, record });
+  ChannelSync.changed(file.slug);
+  return { killed: done.filter((key) => !stopping.has(key)), stopping: [...stopping], refused };
+};
+
+const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
+  const { file, sessions } = ChannelSync.sync(given);
+  const crew = new Map(TaskLane.leadsOf(sessions, file).map((one) => [one.key, one]));
+  const asked = [...new Set(keys)];
+  if (!asked.length) throw new Refusal("resume needs the keys the kill took", 2);
+  const able = asked.filter((key) => crew.get(key)?.presence === "offline");
+  const unable = asked
+    .filter((key) => !able.includes(key))
+    .map((key) => ({
+      key,
+      reason: crew.has(key) ? "already online" : `not an Individual Contributor of ${file.slug}`,
+    }));
+  const { done, refused } = await ChannelSync.settled({
+    keys: able,
+    act: Lifecycle.resume,
+    record: (resumed) => ChannelStore.append(file.slug, { kind: "online", keys: resumed, by }),
+  });
+  ChannelSync.changed(file.slug);
+  return { resumed: done, refused: [...unable, ...refused] };
+};
+
+export const Crew = { kill, resume };

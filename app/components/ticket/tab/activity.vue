@@ -7,7 +7,7 @@ const rows = computed(() => Timeline.rows(ticket.entries));
 <template>
   <section class="activity" aria-label="Activity on this ticket">
     <p v-if="!rows.length" class="state">Nothing has happened on this ticket yet.</p>
-    <TaskHistoryRow v-for="row in rows" :key="row.key" :row="row" />
+    <WorkstreamHistoryRow v-for="row in rows" :key="row.key" :row="row" />
   </section>
 </template>
 

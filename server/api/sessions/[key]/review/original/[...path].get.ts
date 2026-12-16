@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
-import { isFile } from "~~/lib/files";
-import { Media } from "~~/server/utils/media";
+import { isFile } from "~~/lib/file";
+import { Media } from "~~/server/utils/artifact/media";
 import { originalOf } from "~~/server/utils/review/ledger";
-import { FileReach } from "~~/server/utils/sessions/reach";
+import { FileReach } from "~~/server/utils/file/reach";
 
 const noOriginal = () => createError({ statusCode: 404, statusMessage: "no original" });
 

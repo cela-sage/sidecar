@@ -1,6 +1,6 @@
 import type { ComputedRef } from "vue";
-import type { MaybeComputed } from "~/composables/useSidecar";
-import type { LiveSession, SessionState } from "~~/shared/types/session";
+import type { MaybeComputed } from "~/composables/conversation/list";
+import type { LiveSession, SessionState } from "~~/shared/types/conversation/status";
 
 export interface Screen {
   session: MaybeComputed<LiveSession>;

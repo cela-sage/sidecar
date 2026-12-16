@@ -1,5 +1,5 @@
 import { Etag } from "~~/server/utils/etag";
-import { liveSessions } from "~~/server/utils/sessions";
+import { liveSessions } from "~~/server/utils/conversation/list";
 
 export default defineEventHandler((event): string | undefined => {
   const query = getQuery(event);

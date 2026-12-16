@@ -1,12 +1,12 @@
 import z from "zod";
-import { RuleStore } from "../../../lib/sidecar/rules.ts";
+import { RuleStore } from "../../../lib/rule/store.ts";
 import { Documents } from "../../db/documents.ts";
-import { Profile } from "../sessions/profile.ts";
-import { Seats } from "../sessions/seats.ts";
-import type { Renamed } from "../../../shared/types/task.ts";
+import { Profile } from "../person/profile.ts";
+import { Seats } from "../team/seats.ts";
+import type { Renamed } from "../../../shared/types/workstream/state.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
-import type { Caller } from "./caller.ts";
-import { TaskLane } from "./lane.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 const Change = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("new"), name: z.string(), project: z.string(), domain: z.string(), scope: z.string() }),

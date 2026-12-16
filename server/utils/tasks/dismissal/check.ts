@@ -1,4 +1,4 @@
-import { Refusal } from "../../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../../lib/refusal.ts";
 import type { DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import { DismissReach, type DismissSeat, type Dismissable } from "./reach.ts";
 import { DismissTargets } from "./targets.ts";

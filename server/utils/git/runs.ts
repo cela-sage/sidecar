@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createError } from "h3";
 import type { GitLanding, GitStep } from "../../../shared/types/git.ts";
 import { Exec, type GitAnswer, type GitCall } from "./exec.ts";
-import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./plan.ts";
+import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./change/plan.ts";
 
 export interface GitStopOptions {
   facts: GitPlanned["facts"];

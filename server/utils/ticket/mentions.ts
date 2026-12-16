@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import type { MentionWhere } from "../../../shared/types/history.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { MentionWhere } from "../../../shared/types/workstream/history.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { TaskFiles } from "../tasks/file.ts";
-import { TaskHistory } from "../tasks/history.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskHistory } from "../workstream/history.ts";
 import { TaskRecord } from "../tasks/record.ts";
 
 export interface TicketMentionInput {

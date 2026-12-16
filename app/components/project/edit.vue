@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Tabs } from "@cela/design";
-import type { FolderScan } from "~~/shared/types/project-proposal";
-import type { Project } from "~~/shared/types/task";
-import type { EditTab } from "~/stores/project-flow";
+import type { FolderScan } from "~~/shared/types/project";
+import type { Project } from "~~/shared/types/workstream/state";
+import type { EditTab } from "~/stores/project/flow";
 
 const TABS: { id: EditTab; label: string }[] = [
   { id: "folders", label: "Folders" },
@@ -115,7 +115,7 @@ watch(() => project.value?.folders.join(), rescan);
       <Tabs label="Sections" :model-value="tab" :tabs="TABS" @update:model-value="pickTab" />
     </template>
 
-    <ProjectRulesBody v-if="tab === 'rules'" :address="{ project: key }" />
+    <ProjectRuleBody v-if="tab === 'rules'" :address="{ project: key }" />
     <div v-else class="scroll">
       <div class="column">
         <template v-if="tab === 'folders'">

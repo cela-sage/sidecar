@@ -8,7 +8,7 @@ import html from "comark/plugins/html";
 import taskList from "comark/plugins/task-list";
 import type { ComarkPlugin, ElementNode, ElementNodeAttributes, MarkdownDocument, Node } from "comark";
 import type { MarkdownExit, RuleInline, StateCore, StateInline, Token } from "markdown-exit";
-import type { Role } from "../../types/task.ts";
+import type { Role } from "../../types/workstream/state.ts";
 import type { InkShape } from "./entry.ts";
 import { InkRegistry } from "./registry.ts";
 

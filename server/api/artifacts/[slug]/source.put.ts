@@ -1,7 +1,7 @@
 import z from "zod";
-import { MarkdownSource } from "~~/server/utils/edits/source";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import type { FileSave } from "~~/shared/types/files";
+import { MarkdownSource } from "~~/server/utils/edit/source";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import type { FileSave } from "~~/shared/types/file";
 
 const Body = z.object({ base: z.string().min(1), text: z.string() });
 

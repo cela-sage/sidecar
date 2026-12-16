@@ -3,9 +3,9 @@ import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
-import { Lock } from "./lock.ts";
+import { Lock } from "../server/lock.ts";
 
 export interface SlotOptions<T> {
   who: string;

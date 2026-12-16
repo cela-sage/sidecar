@@ -2,8 +2,8 @@ import { statSync } from "node:fs";
 import { Json } from "../../../lib/json.ts";
 import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
 import { PressCards } from "../../../shared/utils/press/index.ts";
-import { readBack, transcriptIndex } from "../sessions/transcripts.ts";
-import { TaskCaller, type Caller } from "../tasks/caller.ts";
+import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { Replies } from "./source.ts";
 import { PressStore } from "./store.ts";
 

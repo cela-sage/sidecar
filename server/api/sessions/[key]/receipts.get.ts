@@ -1,5 +1,5 @@
-import type { ReceiptsSlice } from "~~/shared/types/receipts";
-import { receiptsOf } from "~~/server/utils/sessions/receipts";
+import type { ReceiptsSlice } from "~~/shared/types/conversation/receipts";
+import { receiptsOf } from "~~/server/utils/conversation/turn/receipts";
 
 const turnOf = (raw: unknown): number => {
   const value = Array.isArray(raw) ? raw[0] : raw;

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta?: TaskMeta }>();
 
@@ -79,7 +79,7 @@ watch(
         <ChannelComposer :placeholder="`Message # ${Tasks.saidOf(sc.catalogue.value, channel.room.slug)}`" />
       </div>
     </div>
-    <ChannelThread v-if="channel.thread" :root="channel.thread" />
+    <ChannelPostThread v-if="channel.thread" :root="channel.thread" />
     <ChannelMembers v-else-if="channel.isMembers" />
   </div>
 </template>

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { AgentAvatar, Button, Tooltip } from "@cela/design";
-import { isApproving } from "~~/shared/types/blocked";
+import { isApproving } from "~~/shared/types/permission";
 import { agentOf } from "~/components/channel/face.vue";
-import type { StackCard } from "~/utils/notice-cards";
+import type { StackCard } from "~/utils/notice/cards";
 
 const { card } = defineProps<{ card: StackCard }>();
 

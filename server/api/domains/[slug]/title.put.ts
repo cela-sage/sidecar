@@ -1,8 +1,8 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Domains } from "~~/server/utils/tasks/domains";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Domains } from "~~/server/utils/project/domain";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ title: z.string() });
 

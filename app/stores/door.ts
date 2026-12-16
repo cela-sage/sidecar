@@ -1,10 +1,10 @@
-import type { Started } from "~~/shared/types/assistant";
-import type { AttachedFile } from "~~/shared/types/files";
-import type { Delivery, LiveSession } from "~~/shared/types/session";
-import type { TaskState } from "~~/shared/types/task";
+import type { Started } from "~~/shared/types/conversation/spawn";
+import type { AttachedFile } from "~~/shared/types/file";
+import type { Delivery, LiveSession } from "~~/shared/types/conversation/status";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import type { Attachment } from "~/utils/attachments";
 import type { DoorContext, DoorExchange, DoorMode, DoorReceipt, DoorSend, DoorTarget, FirstStatus } from "~/types/door";
-import type { DoorFollower, DoorFollowOptions, DoorRunCommandOptions } from "~/utils/door-turns";
+import type { DoorFollower, DoorFollowOptions, DoorRunCommandOptions } from "~/utils/door";
 
 interface Following {
   stop: () => void;

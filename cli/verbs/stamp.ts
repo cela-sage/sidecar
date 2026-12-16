@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =

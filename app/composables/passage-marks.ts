@@ -1,5 +1,5 @@
 import { type MaybeComputedElementRef, unrefElement, useMutationObserver } from "@vueuse/core";
-import type { PromptRemark } from "~/stores/prompt";
+import type { PromptRemark } from "~/stores/composer/prompt";
 
 const HIGHLIGHT = "sidecar-passage";
 

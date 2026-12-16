@@ -1,4 +1,4 @@
-import { Models } from "../../utils/models";
+import { Models } from "../../utils/model";
 import type { ModelList } from "../../../shared/types/models";
 
 export default defineEventHandler((): Promise<ModelList> =>

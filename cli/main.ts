@@ -107,7 +107,7 @@ const COMMANDS = {
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
   terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
-  claude: async () => (await import("./claude/plugin.ts")).ClaudeCommand.run(args),
+  claude: async () => (await import("./verbs/claude/command.ts")).ClaudeCommand.run(args),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<string, () => Promise<number>>;
 

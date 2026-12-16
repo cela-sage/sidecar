@@ -1,4 +1,4 @@
-import type { AgentAct } from "../types/session.ts";
+import type { AgentAct } from "../types/conversation/status.ts";
 
 interface ActWords {
   ask: (name: string) => string;

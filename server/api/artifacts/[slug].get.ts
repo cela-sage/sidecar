@@ -1,4 +1,4 @@
-import { getArtifact } from "../../utils/artifacts";
+import { getArtifact } from "../../utils/artifact/page";
 import type { ArtifactDetail } from "../../../shared/types/artifact";
 
 export default defineEventHandler(async (event): Promise<ArtifactDetail> => {

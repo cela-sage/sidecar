@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { TaskFiles } from "../tasks/file.ts";
-import { Uploads } from "../uploads.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { Uploads } from "../attachment/upload.ts";
 import { TicketPlacement } from "./placement.ts";
 
 const system = (): string => {

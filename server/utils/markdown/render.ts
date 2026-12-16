@@ -1,12 +1,12 @@
-import type { ArtifactTask } from "../../../shared/types/task.ts";
+import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { Syntax } from "../../../shared/utils/highlight.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
-import { Uploads } from "../uploads.ts";
+import { Uploads } from "../attachment/upload.ts";
 import { Diagram } from "./diagram.ts";
 import { isElement, soleChild, type MdNode } from "./node.ts";
 import { Script } from "./script.ts";
 import { Proposals, type Proposal } from "../../../shared/utils/edit/index.ts";
-import { TaskPage } from "./task.ts";
+import { TaskPage } from "./workstream.ts";
 
 interface Context {
   css: Set<string>;

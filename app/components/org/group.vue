@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
-import type { NoticeAim } from "~/stores/notices";
-import type { OrgMoving } from "~/stores/org-order";
-import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { NoticeAim } from "~/stores/notice/bell";
+import type { OrgMoving } from "~/stores/org";
+import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { group, isBare = false } = defineProps<{ group: OrgProject; isBare?: boolean }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();

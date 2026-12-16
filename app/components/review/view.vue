@@ -6,6 +6,6 @@ review.listen();
 </script>
 
 <template>
-  <ReviewGitView v-if="git.tab === 'git'" />
+  <GitView v-if="git.tab === 'git'" />
   <ReviewLedger v-else />
 </template>

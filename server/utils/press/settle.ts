@@ -1,7 +1,7 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { PressRequest, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
-import type { Caller } from "../tasks/caller.ts";
+import type { Caller } from "../workstream/caller.ts";
 import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
 
 export interface PressContext<C> {

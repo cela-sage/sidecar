@@ -1,5 +1,5 @@
 import type { GitLogRow, GitMaker, GitPerson } from "../../../shared/types/git.ts";
-import type { ParsedTurn } from "../sessions/receipts.ts";
+import type { ParsedTurn } from "../conversation/turn/receipts.ts";
 
 export interface GitMakersOptions {
   rows: GitLogRow[];

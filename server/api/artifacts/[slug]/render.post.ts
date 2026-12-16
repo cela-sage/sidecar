@@ -1,6 +1,6 @@
 import z from "zod";
-import { describeDraft } from "~~/server/utils/artifacts";
-import { MarkdownSource } from "~~/server/utils/edits/source";
+import { describeDraft } from "~~/server/utils/artifact/page";
+import { MarkdownSource } from "~~/server/utils/edit/source";
 import { Markdown } from "~~/server/utils/markdown";
 
 const Body = z.object({ text: z.string() });

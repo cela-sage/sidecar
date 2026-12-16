@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 import type { BriefDecision, BriefWaiting } from "../../../shared/types/brief.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { ChannelFold } from "../channels/fold.ts";
-import { ChannelSync } from "../channels/sync.ts";
-import { Threads } from "../comments/threads.ts";
-import { Blocked } from "../sessions/blocked.ts";
-import { Faces } from "../sessions/faces.ts";
-import { TaskHistory } from "../tasks/history.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { ChannelFold } from "../channel/fold.ts";
+import { ChannelSync } from "../channel/sync.ts";
+import { Threads } from "../comment/thread.ts";
+import { Blocked } from "../permission/blocked.ts";
+import { Faces } from "../conversation/list/avatar.ts";
+import { TaskHistory } from "../workstream/history.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 const TEXT_CHARS = 280;
 const COMMENTS = /<!--[\s\S]*?-->/g;

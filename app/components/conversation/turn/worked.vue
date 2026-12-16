@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { WorkedTurn } from "~~/shared/types/turn";
+import type { WorkedTurn } from "~~/shared/types/board";
 
 const { text, worked } = defineProps<{ text?: string; worked: WorkedTurn }>();
 
@@ -12,7 +12,7 @@ const tip = computed(() => TurnFigures.workedTip(worked).split("\n").filter(Bool
     <Tooltip :label="tip">
       <span class="line" tabindex="0">{{ TurnFigures.workedLine(worked) }}</span>
     </Tooltip>
-    <ConversationCopy v-if="text" class="copy" :text="text" />
+    <ConversationBlockCopy v-if="text" class="copy" :text="text" />
   </div>
 </template>
 

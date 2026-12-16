@@ -1,7 +1,7 @@
 import z from "zod";
 import * as Events from "~~/server/db/events";
-import { Projects } from "~~/server/utils/projects";
-import { RunConfigs } from "~~/server/utils/runs/configs";
+import { Projects } from "~~/server/utils/project";
+import { RunConfigs } from "~~/server/utils/run/configs";
 
 const Body = z.object({ project: z.string().min(1), name: z.string().min(1) });
 

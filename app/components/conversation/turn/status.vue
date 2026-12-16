@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { BoardStatus } from "~~/shared/types/turn";
+import type { BoardStatus } from "~~/shared/types/board";
 
 const { status } = defineProps<{ status: BoardStatus }>();
 </script>

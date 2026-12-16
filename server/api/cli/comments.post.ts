@@ -1,6 +1,6 @@
 import z from "zod";
-import { Commands, type CommentsAsk } from "~~/server/utils/commands";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Commands, type CommentsAsk } from "~~/server/utils/comment/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({
   given: z.string().min(1),

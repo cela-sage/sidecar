@@ -1,5 +1,5 @@
-import { readArtifact } from "~~/server/utils/artifacts";
-import { Uploads } from "~~/server/utils/uploads";
+import { readArtifact } from "~~/server/utils/artifact/page";
+import { Uploads } from "~~/server/utils/attachment/upload";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
 
 const tooLarge = () => createError({ statusCode: 413, statusMessage: "The image is over 20 MB" });

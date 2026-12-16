@@ -1,7 +1,7 @@
 import z from "zod";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { Agent } from "../models/agent.ts";
-import { People } from "../sessions/people.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Agent } from "../model/agent.ts";
+import { People } from "../person/people.ts";
 import type { Mix } from "./traits.ts";
 
 const Drafted = z.object({

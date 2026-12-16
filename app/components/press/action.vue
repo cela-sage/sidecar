@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { AskCard, QuestionCard, TextField, type AskRow } from "@cela/design";
 import type { PressAction, PressStamp } from "~~/shared/utils/press/index.ts";
-import { Workstreams } from "~~/shared/utils/workstream";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 
 defineOptions({ inheritAttrs: false });
 
@@ -188,11 +188,10 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       </p>
       <p v-if="single.sentence" class="sentence">{{ single.sentence }}</p>
       <p v-if="single.act === 'create' && single.in" class="where">
-        Backlog of <ProseChannel :slug="single.in">{{ PressWorlds.spokenOf(world, single.in) }}</ProseChannel>
+        Backlog of <MarkdownChannel :slug="single.in">{{ PressWorlds.spokenOf(world, single.in) }}</MarkdownChannel>
       </p>
       <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
-        <ProseChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</ProseChannel
-        >,
+        <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>,
         {{ testedBy(single) }}
       </p>
       <TextField v-if="single.act === 'review'" v-model="note" label="Why it goes back, if it does" />

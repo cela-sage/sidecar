@@ -1,9 +1,9 @@
-import { ChannelCli } from "~~/server/utils/channels/cli";
-import { Faces } from "~~/server/utils/sessions/faces";
-import { TeamBoards } from "~~/server/utils/sessions/team-boards";
-import { TaskFiles } from "~~/server/utils/tasks/file";
-import type { DomainBoard, TeamBoard } from "~~/shared/types/turn";
-import { Workstreams } from "~~/shared/utils/workstream";
+import { ChannelCli } from "~~/server/utils/channel/cli";
+import { Faces } from "~~/server/utils/conversation/list/avatar";
+import { TeamBoards } from "~~/server/utils/team/board";
+import { TaskFiles } from "~~/server/utils/workstream/file";
+import type { DomainBoard, TeamBoard } from "~~/shared/types/board";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 
 interface BoardReply {
   board?: TeamBoard;

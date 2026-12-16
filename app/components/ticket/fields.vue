@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { MenuBack, MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
-import { Priority } from "~~/shared/types/task";
+import { Priority } from "~~/shared/types/workstream/state";
 import type { TicketSet } from "~/stores/ticket";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ close: [] }>();

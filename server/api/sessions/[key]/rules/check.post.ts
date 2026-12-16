@@ -1,7 +1,7 @@
 import z from "zod";
-import { Rules } from "~~/server/utils/sessions/rules";
-import { cwdOf } from "~~/server/utils/tree";
-import type { RuleCheck } from "~~/shared/types/rules";
+import { Rules } from "~~/server/utils/permission/rule";
+import { cwdOf } from "~~/server/utils/file/tree";
+import type { RuleCheck } from "~~/shared/types/permission";
 
 const Body = z.object({ command: z.string().trim().min(1) });
 

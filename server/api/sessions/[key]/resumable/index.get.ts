@@ -1,6 +1,6 @@
 import z from "zod";
-import { Resumable } from "~~/server/utils/sessions/resumable";
-import { RESUME_SCOPES, type ResumableList } from "~~/shared/types/resumable";
+import { Resumable } from "~~/server/utils/conversation/process/resumable";
+import { RESUME_SCOPES, type ResumableList } from "~~/shared/types/conversation/resumable";
 
 const Query = z.object({
   scope: z.enum(RESUME_SCOPES).default("project"),

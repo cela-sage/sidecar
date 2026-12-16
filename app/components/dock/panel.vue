@@ -4,7 +4,7 @@ import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
 import type { PillFace } from "~/utils/background-shell";
-import type { DockOffer } from "~/utils/dock-follow";
+import type { DockOffer } from "~/utils/dock";
 
 interface Kept {
   where: DockProject;

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar, Badge, Disclosure, ListRow } from "@cela/design";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const stack = $noticeStack();

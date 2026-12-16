@@ -1,4 +1,4 @@
-import { Config } from "~~/server/utils/sessions/config";
-import type { ConfigList } from "~~/shared/types/config";
+import { Config } from "~~/server/utils/conversation/config/option";
+import type { ConfigList } from "~~/shared/types/conversation/config";
 
 export default defineEventHandler((event): Promise<ConfigList> => Config.list(getRouterParam(event, "key") || ""));

@@ -1,6 +1,6 @@
 import type { ElementNode } from "comark";
 import z from "zod";
-import type { Role } from "../../types/task.ts";
+import type { Role } from "../../types/workstream/state.ts";
 
 const InkSurface = ["chat", "documents"] as const;
 export type InkSurface = (typeof InkSurface)[number];

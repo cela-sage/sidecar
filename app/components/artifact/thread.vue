@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { AgentAvatar, Button, IconButton, Tooltip } from "@cela/design";
 import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
-import type { Pin } from "~/utils/anchors";
+import type { Pin } from "~/utils/comment";
 
 const { adrift = false, pin, slug } = defineProps<{ adrift?: boolean; pin: Pin; slug: string }>();
 
@@ -95,7 +95,7 @@ const onKey = (event: KeyboardEvent): void => {
         v-bind="faceOf({ name: authorOf(message.by), role: undefined })"
       />
       <div class="said">
-        <Prose class="body" :value="message.body" />
+        <Markdown class="body" :value="message.body" />
         <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
       </div>
     </div>

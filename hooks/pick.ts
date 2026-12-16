@@ -1,6 +1,6 @@
 import type { EngineInterface, Register, Settings } from "claude-code";
 
-import { Commands } from "./commands";
+import { Commands } from "./command/list";
 import { tell } from "./tell";
 
 type On = Parameters<Register>[0];

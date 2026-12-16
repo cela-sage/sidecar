@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
-import type { PromptRemarking } from "~/stores/prompt";
+import type { PromptRemarking } from "~/stores/composer/prompt";
 
 const { remarking } = defineProps<{ remarking: PromptRemarking }>();
 

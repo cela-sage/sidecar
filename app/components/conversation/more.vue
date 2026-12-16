@@ -14,8 +14,8 @@ import {
 } from "@cela/design";
 import { useConversationActions, type ConversationAction } from "~/composables/conversation/actions";
 import { useContextFill } from "~/composables/conversation/context";
-import type { LiveSession } from "~~/shared/types/session";
-import type { RunningRow } from "~~/shared/types/turn";
+import type { LiveSession } from "~~/shared/types/conversation/status";
+import type { RunningRow } from "~~/shared/types/board";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
@@ -116,7 +116,7 @@ watchEffect(() => {
     </MenuList>
     <MenuList v-else-if="view === 'context'" class="menu" label="Context">
       <MenuBack @back="view = 'root'" />
-      <ConversationContextPanel :is-busy="isBusy" @done="close" />
+      <UsageContextPanel :is-busy="isBusy" @done="close" />
     </MenuList>
     <MenuList v-else class="menu" :label="LABEL">
       <div v-if="repo || turn.state.usd" class="facts">

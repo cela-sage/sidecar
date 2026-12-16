@@ -1,9 +1,9 @@
 import { homedir } from "node:os";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
-import type { Author } from "../channels/reach.ts";
+import type { Author } from "../channel/reach.ts";
 import { TicketMentions } from "./mentions.ts";
 
 export interface RaiseAsked {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MARK_LABEL } from "~/components/org/mark.vue";
+import { MARK_LABEL } from "~/components/org/mark/index.vue";
 
 const { conversation } = defineProps<{ conversation: string }>();
 

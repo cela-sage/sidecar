@@ -1,17 +1,17 @@
 import type { EngineInterface, Register } from "claude-code";
 
-import { openDoor, registerAsks } from "./asks";
-import { Commands } from "./commands";
-import { registerDelivery } from "./delivery";
-import { registerEffort } from "./effort";
+import { openDoor, registerAsks } from "./question/register";
+import { Commands } from "./command/list";
+import { registerDelivery } from "./conversation/delivery";
+import { registerEffort } from "./model/effort";
 import { configure, forward } from "./forward";
-import { registerLogin } from "./login";
+import { registerLogin } from "./account";
 import { registerPick } from "./pick";
-import { registerUsage, tellUsage } from "./report-usage";
-import { registerReview, startReview } from "./review/hooks";
-import { tellRunning } from "./running";
+import { registerUsage, tellUsage } from "./usage";
+import { registerReview, startReview } from "./review";
+import { tellRunning } from "./conversation/running";
 import { passSeatFile } from "./seat-file";
-import { registerSubagents } from "./subagents";
+import { registerSubagents } from "./conversation/subagents";
 import type { AgentTurn } from "../types";
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.

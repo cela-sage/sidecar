@@ -1,6 +1,6 @@
 <script lang="ts">
 import { roleOf } from "~/components/channel/face.vue";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 
 const known = new Map<string, Channel>();

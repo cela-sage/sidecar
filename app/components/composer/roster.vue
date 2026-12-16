@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, MenuItem, MenuLabel, MenuList } from "@cela/design";
-import type { ChannelPick } from "~/utils/channel-picker";
+import type { ChannelPick } from "~/utils/channel/picker";
 
 const { cursor, none, rows } = defineProps<{ cursor: number; none: string; rows: ChannelPick[] }>();
 const emit = defineEmits<{ pick: [row: ChannelPick]; point: [at: number] }>();
@@ -32,7 +32,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
           <ChannelFace v-if="row.speaker" is-bare :size="20" :speaker="row.speaker" />
           <span v-else class="everyone" aria-hidden="true"><Icon name="users" :size="12" /></span>
           <span class="name">{{ row.name }}</span>
-          <OrgRoleTag :role="row.speaker?.role" />
+          <OrgAgentRoleTag :role="row.speaker?.role" />
           <span class="work">{{ row.work }}</span>
         </span>
         <template #end>

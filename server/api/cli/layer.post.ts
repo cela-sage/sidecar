@@ -1,12 +1,12 @@
 import z from "zod";
-import { LayerLevel, Layers, type Layer } from "~~/lib/sidecar/layers";
+import { LayerLevel, Layers, type Layer } from "~~/lib/rule/layers";
 import { Personality } from "~~/server/utils/personality";
-import { PersonLayer } from "~~/server/utils/sessions/person-layer";
-import { Profile } from "~~/server/utils/sessions/profile";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { Roles } from "~~/server/utils/sessions/roles";
-import { Seating } from "~~/server/utils/sessions/seating";
-import type { Seat } from "~~/shared/types/session";
+import { PersonLayer } from "~~/server/utils/person/layer";
+import { Profile } from "~~/server/utils/person/profile";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { Roles } from "~~/server/utils/conversation/process/role";
+import { Seating } from "~~/server/utils/team/seating";
+import type { Seat } from "~~/shared/types/conversation/status";
 
 const Body = z.object({
   session: z.string().min(8),

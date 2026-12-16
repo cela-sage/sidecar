@@ -1,10 +1,10 @@
 import z from "zod";
-import { DockTabs } from "~~/server/utils/dock/tabs";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Presences } from "~~/server/utils/sessions/presence";
+import { DockTabs } from "~~/server/utils/dock";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Presences } from "~~/server/utils/conversation/list/presence";
 import { Terminal } from "~~/server/utils/terminal";
 import type { DockTab } from "~~/shared/types/dock";
-import { SlashCommand } from "~~/shared/utils/slash-command";
+import { SlashCommand } from "~~/shared/utils/command";
 
 const Body = z.object({
   project: z.string().min(1),

@@ -1,7 +1,7 @@
 import z from "zod";
 import { Brief } from "~~/server/utils/brief";
-import { TaskCaller } from "~~/server/utils/tasks/caller";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskCaller } from "~~/server/utils/workstream/caller";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Brief as BriefShape } from "~~/shared/types/brief";
 
 const Body = z.object({ session: z.string(), since: z.iso.date().optional() });

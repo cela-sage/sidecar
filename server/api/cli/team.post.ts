@@ -1,9 +1,9 @@
 import z from "zod";
-import { LaneCli } from "~~/server/utils/tasks/cli";
+import { LaneCli } from "~~/server/utils/workstream/cli";
 import { Dismissal, type Dismissed } from "~~/server/utils/tasks/dismissal/run";
-import { Seats } from "~~/server/utils/sessions/seats";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import { TeamRaise, type TeamAsk } from "~~/server/utils/tasks/team-raise";
+import { Seats } from "~~/server/utils/team/seats";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import { TeamRaise, type TeamAsk } from "~~/server/utils/team/raise";
 
 const Raised = z.intersection(
   z.discriminatedUnion("verb", [

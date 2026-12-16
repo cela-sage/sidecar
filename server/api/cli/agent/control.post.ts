@@ -1,5 +1,5 @@
-import { SessionControl, type Controlled } from "~~/server/utils/sessions/control";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { SessionControl, type Controlled } from "~~/server/utils/conversation/process/control";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 export default defineEventHandler(async (event): Promise<Controlled> => {
   const ask = await readValidatedBody(event, (raw) => SessionControl.Body.parse(raw ?? {}));

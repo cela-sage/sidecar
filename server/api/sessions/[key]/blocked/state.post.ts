@@ -1,5 +1,5 @@
 import z from "zod";
-import { Blocked } from "~~/server/utils/sessions/blocked";
+import { Blocked } from "~~/server/utils/permission/blocked";
 
 const Body = z.object({
   words: z.string().min(1),

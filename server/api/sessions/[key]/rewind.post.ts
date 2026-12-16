@@ -1,6 +1,6 @@
 import z from "zod";
-import { Rewind } from "~~/server/utils/sessions/rewind";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Rewind } from "~~/server/utils/conversation/process/rewind";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ id: z.string().min(1) });
 

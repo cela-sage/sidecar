@@ -1,4 +1,4 @@
-import { Blocked } from "~~/server/utils/sessions/blocked";
-import type { BlockedRow } from "~~/shared/types/blocked";
+import { Blocked } from "~~/server/utils/permission/blocked";
+import type { BlockedRow } from "~~/shared/types/permission";
 
 export default defineEventHandler((): BlockedRow[] => Blocked.list());

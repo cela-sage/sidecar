@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Composer, Switch } from "@cela/design";
-import type { CommandCall } from "~~/shared/utils/slash-command";
-import type { Aim } from "~/utils/channel-cast";
+import type { CommandCall } from "~~/shared/utils/command";
+import type { Aim } from "~/utils/channel/cast";
 import type { Typed } from "~/utils/mentions";
 import { TicketBoard } from "~/utils/ticket/board";
 

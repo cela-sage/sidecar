@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Badge, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
-import type { Project } from "~~/shared/types/task";
+import type { Project } from "~~/shared/types/workstream/state";
 
 const emit = defineEmits<{ close: [] }>();
 

@@ -1,3 +1,3 @@
-import { DefaultModel } from "~~/server/utils/sessions/default-model";
+import { DefaultModel } from "~~/server/utils/model/default";
 
 export default defineEventHandler(() => DefaultModel.held());

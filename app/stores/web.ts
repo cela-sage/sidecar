@@ -2,7 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import type { WebPage } from "~~/lib/web/page/protocol";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { WebArrival, WebOpenReply, WebTrail } from "~~/shared/types/web";
-import { Trail } from "~~/shared/utils/trail";
+import { Trail } from "~~/shared/utils/web";
 
 export type WebState = "down" | "live" | "starting";
 

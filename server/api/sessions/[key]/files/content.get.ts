@@ -1,5 +1,5 @@
-import type { FileContent } from "~~/shared/types/files";
-import { FileReach } from "~~/server/utils/sessions/reach";
+import type { FileContent } from "~~/shared/types/file";
+import { FileReach } from "~~/server/utils/file/reach";
 
 export default defineEventHandler((event): FileContent => {
   const key = getRouterParam(event, "key") || "";

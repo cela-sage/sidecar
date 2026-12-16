@@ -127,7 +127,7 @@ const track = (): void => {
       </template>
       <form v-if="isEditing" class="edit" data-region="web-address" @submit.prevent="commit">
         <WebFavicon v-if="isWeb" class="icon" :address="draft" :page="web.page" />
-        <ArtifactsKindIcon v-else-if="meta" :meta="meta" />
+        <ArtifactKindIcon v-else-if="meta" :meta="meta" />
         <span class="box">
           <input
             ref="field"
@@ -156,7 +156,7 @@ const track = (): void => {
       <Tooltip v-else class="named-tip" kbd="⌘L" :label="isWeb ? 'Show the URL' : 'Show the path'">
         <button class="named focusable" type="button" data-region="web-address" @click="edit">
           <WebFavicon v-if="isWeb" class="icon" :address="address" :page="web.page" />
-          <ArtifactsKindIcon v-else-if="meta" :meta="meta" />
+          <ArtifactKindIcon v-else-if="meta" :meta="meta" />
           <span class="title">{{ title }}</span>
           <span class="host">{{ host }}</span>
         </button>

@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/task.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/workstream/state.ts";
 import { TicketSource } from "../../../shared/utils/ticket.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketChat } from "./chat.ts";
 

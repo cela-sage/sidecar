@@ -1,5 +1,5 @@
 import * as Events from "~~/server/db/events.ts";
-import { EventListeners } from "~~/server/utils/listeners";
+import { EventListeners } from "~~/server/utils/event";
 
 // Each message is named after its topic with its offset as id, so a reconnect resumes it, and ready hands a consumer with no event yet its offset.
 export default defineEventHandler((event): Promise<void> => {

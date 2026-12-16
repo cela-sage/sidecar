@@ -1,12 +1,12 @@
 import type { AskSeedOf, AskSettled } from "../../../../shared/types/asks.ts";
-import type { NoticeRaise } from "../../../../shared/types/notices.ts";
-import type { TaskFile } from "../../../../shared/types/task.ts";
-import { Notices } from "../../../../shared/utils/notices.ts";
-import { Workstreams } from "../../../../shared/utils/workstream.ts";
-import { ChannelFold, type Folded } from "../../channels/fold.ts";
-import { ChannelSync } from "../../channels/sync.ts";
-import { Faces } from "../../sessions/faces.ts";
-import { Seating } from "../../sessions/seating.ts";
+import type { NoticeRaise } from "../../../../shared/types/notice.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { Notices } from "../../../../shared/utils/notice.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { ChannelFold, type Folded } from "../../channel/fold.ts";
+import { ChannelSync } from "../../channel/sync.ts";
+import { Faces } from "../../conversation/list/avatar.ts";
+import { Seating } from "../../team/seating.ts";
 import type { AskRead, AskSource } from "./source.ts";
 
 interface Room {

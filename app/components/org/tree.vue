@@ -2,8 +2,8 @@
 import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
-import type { OrgConversation } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { OrgConversation } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const READ_MS = 5000;
 
@@ -88,7 +88,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
       </Tooltip>
     </template>
   </nav>
-  <OrgTaskMenu ref="menu" />
+  <OrgWorkstreamMenu ref="menu" />
 </template>
 
 <style scoped>

@@ -1,5 +1,5 @@
-import { Uploads } from "~~/server/utils/uploads";
-import type { AttachedFile } from "~~/shared/types/files";
+import { Uploads } from "~~/server/utils/attachment/upload";
+import type { AttachedFile } from "~~/shared/types/file";
 
 const tooLarge = () => createError({ statusCode: 413, statusMessage: "The file is over 20 MB" });
 

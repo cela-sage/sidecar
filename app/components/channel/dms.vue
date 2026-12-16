@@ -64,10 +64,10 @@ watch(
                   <ChannelPeek :speaker="one.from">
                     <span class="said-name">{{ one.from.name }}</span>
                   </ChannelPeek>
-                  <OrgRoleTag :role="one.from.role" />
+                  <OrgAgentRoleTag :role="one.from.role" />
                   <time class="at" :datetime="one.at">{{ When.stamp(one.at) }}</time>
                 </div>
-                <Prose class="said-text" is-framed :value="one.text" />
+                <Markdown class="said-text" is-framed :value="one.text" />
               </div>
             </div>
           </div>

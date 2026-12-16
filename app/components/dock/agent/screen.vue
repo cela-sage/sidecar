@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useIntervalFn } from "@vueuse/core";
-import type { TaskOutput } from "~~/shared/types/background";
+import type { TaskOutput } from "~~/shared/types/conversation/background";
 import type { AgentShellOf } from "~/stores/agent-shells";
 
 const POLL_MS = 1000;

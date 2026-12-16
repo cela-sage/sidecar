@@ -1,9 +1,9 @@
-import type { AgentFace } from "../../shared/types/session.ts";
-import type { Project, Role } from "../../shared/types/task.ts";
+import type { AgentFace } from "../../shared/types/conversation/status.ts";
+import type { Project, Role } from "../../shared/types/workstream/state.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
-import type { Mark, OrgConversation } from "./org.ts";
-import { ShellBlock } from "./shell-block.ts";
-import type { TaskMeta } from "./tasks.ts";
+import type { Mark, OrgConversation } from "./org/seat.ts";
+import { ShellBlock } from "./shell/block.ts";
+import type { TaskMeta } from "./workstream/look.ts";
 import { TicketBoard } from "./ticket/board.ts";
 
 const SYMBOLS = ["@", "#", "!"] as const;

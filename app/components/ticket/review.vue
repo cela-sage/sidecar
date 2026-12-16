@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
@@ -59,7 +59,9 @@ const judge = async (verdict: "pass" | "back"): Promise<void> => {
         </span>
         <div class="body">
           <span class="ink-text-body-strong">{{ step.tip }}</span>
-          <span v-if="step.key === 'qa' && qaAgent" class="agent"><ProseConversation :conversation="qaAgent" /></span>
+          <span v-if="step.key === 'qa' && qaAgent" class="agent"
+            ><MarkdownConversation :conversation="qaAgent"
+          /></span>
           <p v-if="saidAt(step.key)" class="said ink-text-body">{{ saidAt(step.key) }}</p>
           <template v-if="step.state === 'now'">
             <textarea v-model="note" class="note" placeholder="A note, needed if you send it back" />

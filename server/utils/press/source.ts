@@ -1,12 +1,12 @@
 import { statSync } from "node:fs";
 import type { Node } from "comark";
 import { Json } from "../../../lib/json.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { PressGates } from "../../../shared/utils/press/index.ts";
-import { entryTurns } from "../sessions/conversation.ts";
-import { readBack, transcriptIndex } from "../sessions/transcripts.ts";
-import { TaskCaller, type Caller } from "../tasks/caller.ts";
+import { entryTurns } from "../conversation/turn/chat.ts";
+import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { PressPlaces } from "./places.ts";
 
 export interface Reply {

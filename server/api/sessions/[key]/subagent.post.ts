@@ -1,6 +1,6 @@
-import { liveSessions } from "~~/server/utils/sessions";
-import { FreeWork } from "~~/server/utils/sessions/free-work";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { liveSessions } from "~~/server/utils/conversation/list";
+import { FreeWork } from "~~/server/utils/board/free-work";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Teams } from "~~/server/utils/tasks/teams";
 
 export default defineEventHandler((event): { heard: boolean } => {

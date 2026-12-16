@@ -3,7 +3,7 @@ import { lstatSync } from "node:fs";
 import { promisify } from "node:util";
 import z from "zod";
 import type { ClaudeInstall } from "../../../shared/types/claude.ts";
-import { Host } from "../../../lib/host/index.ts";
+import { Host } from "../../../lib/claude.ts";
 
 const VERSION_MS = 10_000;
 const REGISTRY_MS = 10_000;

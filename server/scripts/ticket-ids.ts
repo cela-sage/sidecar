@@ -1,10 +1,10 @@
 #!/usr/bin/env -S node --experimental-strip-types
 import { readFileSync, statSync, writeFileSync } from "node:fs";
-import { Stamp } from "../../lib/sidecar/stamp.ts";
-import type { TaskFile } from "../../shared/types/task.ts";
-import { Workstreams } from "../../shared/utils/workstream.ts";
-import { TaskFiles } from "../utils/tasks/file.ts";
-import { TaskHistory } from "../utils/tasks/history.ts";
+import { Stamp } from "../../lib/artifact/stamp.ts";
+import type { TaskFile } from "../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../shared/utils/workstream/name.ts";
+import { TaskFiles } from "../utils/workstream/file.ts";
+import { TaskHistory } from "../utils/workstream/history.ts";
 import { TicketIds } from "../utils/tasks/ids.ts";
 
 const filedAt = ({ slug, path }: TaskFile): number => {

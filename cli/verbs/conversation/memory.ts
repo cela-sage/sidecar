@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { MemoryKind, type Recalled } from "../../../shared/types/session.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { MemoryKind, type Recalled } from "../../../shared/types/conversation/status.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE = `usage: sidecar remember ["<line>" --as fact|lesson|commitment --source "<where>"] | sidecar forget <n> --reason "<why>"

@@ -1,8 +1,8 @@
 import z from "zod";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskDescribed } from "~~/shared/types/desk";
-import { OwnPage } from "~~/server/utils/own-page";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 
 const Body = z.object({ description: z.string() });
 

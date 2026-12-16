@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Priority } from "~~/shared/types/task";
+import type { Priority } from "~~/shared/types/workstream/state";
 
 const { level } = defineProps<{ level: Priority }>();
 </script>

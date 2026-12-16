@@ -1,0 +1,203 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import z from "zod";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import type { SearchAnswer, SearchAsk, SearchState } from "../../../shared/types/search.ts";
+import { Documents } from "../../db/documents.ts";
+import * as Events from "../../db/events.ts";
+import { Embedder, type Embed, type Model } from "./embedder.ts";
+import { SearchQuery } from "./query.ts";
+import { SearchSource } from "./source.ts";
+import { SearchStore } from "./store.ts";
+import { Vectors } from "./vectors.ts";
+
+const BATCH = 16;
+const NEIGHBOURS = 100;
+const MIN_MEANING_CHARS = 3;
+const FLUSH_MS = 300;
+const AGENTS_MS = 5000;
+const KIND = "search-index";
+const STAMP = "model";
+const Stamp = z.object({ name: z.string(), dimensions: z.number() });
+const SHAPE_KEY = "shape";
+const SHAPE = 2;
+const FOLLOWED = [
+  "channel.changed",
+  "task.changed",
+  "session.spawned",
+  "session.moved",
+  "agent.changed",
+  "conversation.changed",
+] as const;
+
+const DEFAULT_MODEL: Model = {
+  name: "Xenova/bge-small-en-v1.5",
+  dimensions: 384,
+  floor: 0.445,
+  queryPrefix: "Represent this sentence for searching relevant passages: ",
+};
+
+let model: Model | undefined;
+const modelOf = (): Model => (model ??= SidecarConfig.read().searchModel ?? DEFAULT_MODEL);
+
+let state: SearchState = { phase: "model", loaded: 0, total: 0 };
+let embed: Embed | undefined;
+let filling: Promise<void> | undefined;
+let isAgain = false;
+let isStarted = false;
+
+const prepare = async (setting: Model): Promise<Embed> => {
+  await Vectors.load();
+  const kept = Documents.get({ kind: KIND, key: STAMP, schema: Stamp });
+  if (kept && (kept.name !== setting.name || kept.dimensions !== setting.dimensions)) Vectors.drop();
+  Vectors.create(setting.dimensions);
+  Documents.put({ kind: KIND, key: STAMP, value: { name: setting.name, dimensions: setting.dimensions } });
+  return Embedder.load(setting, (fetched) => {
+    state = { phase: "model", ...fetched };
+  });
+};
+
+const read = async (run: Embed): Promise<void> => {
+  for (let batch = SearchStore.unread(BATCH); batch.length; batch = SearchStore.unread(BATCH)) {
+    const vectors = await run(batch.map((one) => one.text));
+    Vectors.put(batch.flatMap((one, i) => (vectors[i] ? [{ row: one.row, vector: vectors[i] }] : [])));
+    if (state.phase !== "ready") state = { phase: "reading", done: Vectors.size(), total: SearchStore.size() };
+  }
+};
+
+const fill = async (): Promise<void> => {
+  embed ??= await prepare(modelOf());
+  if (state.phase === "model") state = { phase: "reading", done: Vectors.size(), total: SearchStore.size() };
+  do {
+    isAgain = false;
+    await read(embed);
+  } while (isAgain);
+  state = { phase: "ready" };
+};
+
+const pump = (): void => {
+  if (filling) {
+    isAgain = true;
+    return;
+  }
+  filling = fill()
+    .catch((error: unknown) => {
+      console.error("[search] the meaning index stopped", error);
+      state = { phase: "failed" };
+    })
+    .finally(() => {
+      filling = undefined;
+    });
+};
+
+const syncChannel = (slug: string): number => {
+  const { posts, dms } = existsSync(join(Sidecar.artifacts(), `${slug}.md`))
+    ? SearchSource.channel(slug)
+    : { posts: [], dms: [] };
+  return SearchStore.reconcile({ slug }, posts) + SearchStore.reconcileDms(slug, dms);
+};
+
+const syncAgents = (): number => SearchStore.reconcile({ kind: "agent" }, SearchSource.agents());
+
+const syncWorkstreams = (): number => SearchStore.reconcile({ kind: "channel" }, SearchSource.workstreams());
+
+const syncAll = (): void => {
+  for (const slug of SearchSource.channels()) syncChannel(slug);
+  syncAgents();
+  syncWorkstreams();
+};
+
+const follow = (): void => {
+  const slugs = new Set<string>();
+  let isStreams = false;
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  let agentsTimer: ReturnType<typeof setTimeout> | undefined;
+  let offset = Events.end();
+
+  const flush = (): void => {
+    flushTimer = undefined;
+    for (const slug of slugs) syncChannel(slug);
+    slugs.clear();
+    if (isStreams) syncWorkstreams();
+    isStreams = false;
+    pump();
+  };
+
+  const syncAgentsLater = (): void => {
+    agentsTimer ??= setTimeout(() => {
+      agentsTimer = undefined;
+      if (syncAgents()) pump();
+    }, AGENTS_MS);
+  };
+
+  Events.subscribe(() => {
+    const slice = Events.read(offset, FOLLOWED);
+    offset = slice.offset;
+    for (const one of slice.events) {
+      if (one.topic === "channel.changed") slugs.add(one.data.slug);
+      else if (one.topic === "task.changed") isStreams = true;
+      else syncAgentsLater();
+    }
+    if (slugs.size || isStreams) flushTimer ??= setTimeout(flush, FLUSH_MS);
+  });
+};
+
+const start = (): void => {
+  if (isStarted) return;
+  isStarted = true;
+  follow();
+  setImmediate(() => void boot());
+};
+
+const loadVectors = async (): Promise<boolean> => {
+  await Vectors.load();
+  return true;
+};
+
+const boot = async (): Promise<void> => {
+  const isLoaded = await loadVectors().catch((error: unknown) => {
+    console.error("[search] sqlite-vec did not load", error);
+    return false;
+  });
+  if (isLoaded && Documents.get({ kind: KIND, key: SHAPE_KEY, schema: z.number() }) !== SHAPE) {
+    SearchStore.clear();
+    Vectors.drop();
+    Documents.put({ kind: KIND, key: SHAPE_KEY, value: SHAPE });
+  }
+  syncAll();
+  pump();
+};
+
+const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => {
+  const began = performance.now();
+  const parsed = SearchQuery.parse(q);
+  const setting = modelOf();
+  const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && parsed.text.length >= MIN_MEANING_CHARS;
+  const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${parsed.text}`]) : [];
+  const among = vector ? SearchQuery.amongOf(parsed.narrowed) : undefined;
+  const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...(among ? { among } : {}) }) : [];
+  const worded = mode === "meaning" ? [] : SearchQuery.worded(parsed);
+  return { ...SearchQuery.merge({ worded, near, floor: setting.floor }), state, ms: performance.now() - began };
+};
+
+const rebuild = async (): Promise<void> => {
+  await filling;
+  SearchStore.clear();
+  if (embed) {
+    Vectors.drop();
+    Vectors.create(modelOf().dimensions);
+  }
+  state = { phase: "model", loaded: 0, total: 0 };
+  syncAll();
+  pump();
+  await filling;
+};
+
+const retry = (): void => {
+  embed = undefined;
+  state = { phase: "model", loaded: 0, total: 0 };
+  pump();
+};
+
+export const Search = { query, rebuild, retry, start };

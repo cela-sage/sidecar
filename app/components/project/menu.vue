@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
-import type { Project } from "~~/shared/types/task";
+import type { Project } from "~~/shared/types/workstream/state";
 
 export interface ProjectMenuTarget {
   project: Project;

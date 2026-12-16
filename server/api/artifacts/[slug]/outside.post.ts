@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readArtifact } from "~~/server/utils/artifacts";
+import { readArtifact } from "~~/server/utils/artifact/page";
 
 const run = promisify(execFile);
 

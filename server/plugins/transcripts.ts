@@ -1,9 +1,9 @@
 import { watch } from "node:fs";
 import { join, sep } from "node:path";
 import { Documents } from "~~/server/db/documents";
-import { isSessionId, keyOf, projectsHome } from "~~/server/utils/sessions/paths";
-import { keepTitles, Titled } from "~~/server/utils/sessions/title";
-import { Identified, keepIdentities, transcripts, watchIndex } from "~~/server/utils/sessions/transcripts";
+import { isSessionId, keyOf, projectsHome } from "~~/server/utils/conversation/list/paths";
+import { keepTitles, Titled } from "~~/server/utils/conversation/list/title";
+import { Identified, keepIdentities, transcripts, watchIndex } from "~~/server/utils/conversation/list/transcripts";
 
 export default defineNitroPlugin((nitro) => {
   keepIdentities(Documents.kept({ kind: "transcript-identity", schema: Identified }));

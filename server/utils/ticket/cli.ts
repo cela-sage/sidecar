@@ -1,7 +1,7 @@
-import type { LaneFiled } from "../../../lib/sidecar/lane.ts";
-import type { ReviewVerdict } from "../../../shared/types/history.ts";
-import type { Priority, TicketLabel } from "../../../shared/types/task.ts";
-import { LaneCli, type OnTask } from "../tasks/cli.ts";
+import type { LaneFiled } from "../../../shared/types/workstream/lane.ts";
+import type { ReviewVerdict } from "../../../shared/types/workstream/history.ts";
+import type { Priority, TicketLabel } from "../../../shared/types/workstream/state.ts";
+import { LaneCli, type OnTask } from "../workstream/cli.ts";
 import { Tickets } from "./fields.ts";
 import { Reviews } from "./review.ts";
 

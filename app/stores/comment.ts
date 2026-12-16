@@ -1,4 +1,4 @@
-import type { CommentHover } from "~/composables/useChrome";
+import type { CommentHover } from "~/composables/chrome/state";
 
 // Keyed by the frame that measured them, since a face kept mounted out of sight must not wipe a shown one's rings.
 export const $comment = defineStore(() => {

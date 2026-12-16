@@ -1,11 +1,11 @@
 import type { ComputedRef, Ref } from "vue";
-import type { AttachedFile } from "~~/shared/types/files";
+import type { AttachedFile } from "~~/shared/types/file";
 import type { ComposerRoster } from "~/components/composer/input.vue";
-import type { MaybeComputed } from "~/composables/useSidecar";
-import type { ChannelPick } from "~/utils/channel-picker";
+import type { MaybeComputed } from "~/composables/conversation/list";
+import type { ChannelPick } from "~/utils/channel/picker";
 import type { MentionRow, Picking, Typed } from "~/utils/mentions";
-import type { OrgConversation } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { OrgConversation } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 export interface MentionMenuOptions {
   typed: () => Typed;

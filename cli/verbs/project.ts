@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
-import type { OnboardReport, ProjectProposal } from "../../shared/types/project-proposal.ts";
+import { Refusal } from "../../lib/refusal.ts";
+import type { OnboardReport, ProjectProposal } from "../../shared/types/project.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]

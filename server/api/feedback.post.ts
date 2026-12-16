@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Feedback } from "~~/server/utils/sessions/feedback";
-import type { FeedbackDone } from "~~/shared/types/feedback";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Feedback } from "~~/server/utils/conversation/reach/feedback";
+import type { FeedbackDone } from "~~/shared/types/conversation/feedback";
 
 const Body = z.object({ text: z.string().trim().min(1) });
 

@@ -2,11 +2,11 @@
 import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
-import type { CommentOffer, CommentSpot } from "~/composables/useChrome";
+import type { CommentOffer, CommentSpot } from "~/composables/chrome/state";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
-import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/monaco/notes";
-import { EditorPicks, type PickMarks, type Picks } from "~/utils/monaco/picks";
-import type { FileSave } from "~~/shared/types/files";
+import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/editor/code/notes";
+import { EditorPicks, type PickMarks, type Picks } from "~/utils/editor/code/picks";
+import type { FileSave } from "~~/shared/types/file";
 import type { ReviewFile } from "~~/shared/types/review";
 
 interface Base {

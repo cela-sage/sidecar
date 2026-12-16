@@ -1,4 +1,4 @@
-import type { Moved } from "~~/shared/types/session";
+import type { Moved } from "~~/shared/types/conversation/status";
 
 // A conversation's clear, respawn and rewind, each handing its failure back as a sentence for the place that pressed it.
 export const $contextReset = defineStore(() => {

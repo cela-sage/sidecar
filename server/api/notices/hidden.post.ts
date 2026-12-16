@@ -1,5 +1,5 @@
 import z from "zod";
-import { NoticeFeeds } from "~~/server/utils/notices";
+import { NoticeFeeds } from "~~/server/utils/notice";
 
 const Body = z.object({ ids: z.array(z.string().min(1)).min(1), hidden: z.boolean() });
 

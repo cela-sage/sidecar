@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { BoardCard, type Agent } from "@cela/design";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { LiveSession } from "~~/shared/types/session";
+import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();

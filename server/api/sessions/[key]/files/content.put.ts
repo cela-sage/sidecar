@@ -1,6 +1,6 @@
 import z from "zod";
-import type { FileSave } from "~~/shared/types/files";
-import { FileReach } from "~~/server/utils/sessions/reach";
+import type { FileSave } from "~~/shared/types/file";
+import { FileReach } from "~~/server/utils/file/reach";
 
 const Body = z.object({ path: z.string().min(1), text: z.string(), base: z.string().min(1) });
 

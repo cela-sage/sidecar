@@ -1,9 +1,9 @@
 import z from "zod";
-import type { Seat } from "~~/shared/types/session";
-import { isKey, keyOf } from "~~/server/utils/sessions/paths";
-import { Seating } from "~~/server/utils/sessions/seating";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import type { Seat } from "~~/shared/types/conversation/status";
+import { isKey, keyOf } from "~~/server/utils/conversation/list/paths";
+import { Seating } from "~~/server/utils/team/seating";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import { SeatMove } from "~~/server/utils/tasks/seat-move";
 
 const Body = LaneCli.Asked.extend({

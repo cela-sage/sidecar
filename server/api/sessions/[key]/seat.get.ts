@@ -1,6 +1,6 @@
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Seats } from "~~/server/utils/sessions/seats";
-import type { Role } from "~~/shared/types/task";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Seats } from "~~/server/utils/team/seats";
+import type { Role } from "~~/shared/types/workstream/state";
 
 export default defineEventHandler((event): { seat?: Role } => {
   const key = getRouterParam(event, "key") || "";

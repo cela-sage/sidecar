@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { spawn, type IPty } from "node-pty";
 import z from "zod";
 import { Pty } from "../../lib/pty.ts";
-import { Host } from "../../lib/host/index.ts";
+import { Host } from "../../lib/claude.ts";
 import { Json } from "../../lib/json.ts";
 
 interface Held {

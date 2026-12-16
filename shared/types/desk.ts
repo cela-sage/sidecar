@@ -1,5 +1,5 @@
 import type { ArtifactMeta } from "./artifact.ts";
-import type { AskKind, TaskState } from "./task.ts";
+import type { AskKind, TaskState } from "./workstream/state.ts";
 
 export interface DeskAsk {
   slug: string;

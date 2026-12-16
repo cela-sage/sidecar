@@ -1,9 +1,9 @@
 import * as Events from "~~/server/db/events";
 import { Desk } from "~~/server/utils/desk";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskRemoved } from "~~/shared/types/desk";
-import { OwnPage } from "~~/server/utils/own-page";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 
 export default defineEventHandler(async (event): Promise<TaskRemoved> => {
   OwnPage.demand(event);

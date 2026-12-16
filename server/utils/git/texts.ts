@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isFileAsync } from "../../../lib/files.ts";
+import { isFileAsync } from "../../../lib/file.ts";
 import { Exec } from "./exec.ts";
 
 export interface GitContent {

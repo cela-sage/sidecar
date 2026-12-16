@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { StatusLine } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import type { SystemItem } from "~/utils/channel-view";
+import type { SystemItem } from "~/utils/channel/view";
 
 const { item } = defineProps<{ item: SystemItem }>();
 
@@ -11,8 +11,7 @@ const meta = computed(() => (item.meta ? `, ${item.meta.replace(/^·\s*/, "")}` 
 
 <template>
   <StatusLine class="line" :agent="agent" quiet :time="When.stamp(item.at)">
-    <span class="what">{{ item.text }}</span
-    >{{ meta }}
+    <span class="what">{{ item.text }}</span>{{ meta }}
   </StatusLine>
 </template>
 

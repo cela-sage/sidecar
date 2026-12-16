@@ -1,7 +1,7 @@
-import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import { deliver } from "../sessions/inbox.ts";
-import { Roles } from "../sessions/roles.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
+import { Roles } from "../conversation/process/role.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 export interface HandoffInput {
   file: TaskFile;

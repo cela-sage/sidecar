@@ -1,5 +1,5 @@
 import type { ClaudeState, ClaudeUpdated } from "~~/shared/types/claude";
-import type { PresenceChange } from "~~/shared/types/session";
+import type { PresenceChange } from "~~/shared/types/conversation/status";
 
 const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
 

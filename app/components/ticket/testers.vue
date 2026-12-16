@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Checkbox } from "@cela/design";
-import { Tester } from "~~/shared/types/task";
+import { Tester } from "~~/shared/types/workstream/state";
 
 const { needsPr = false } = defineProps<{ needsPr?: boolean }>();
 const emit = defineEmits<{ cancel: []; move: [testing: Tester[]] }>();

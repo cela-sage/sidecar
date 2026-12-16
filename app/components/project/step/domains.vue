@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
-import type { DraftDomain } from "~/utils/project-drafts";
+import type { DraftDomain } from "~/utils/project";
 
 const np = $newProject();
 const { isOpen, point, openAt } = useMenuAt();

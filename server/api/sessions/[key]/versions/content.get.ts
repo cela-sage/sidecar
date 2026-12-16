@@ -1,6 +1,6 @@
-import type { VersionContent } from "~~/shared/types/versions";
-import { stripReviewLayer } from "~~/server/utils/artifacts";
-import { Versions } from "~~/server/utils/sessions/versions";
+import type { VersionContent } from "~~/shared/types/version";
+import { stripReviewLayer } from "~~/server/utils/artifact/page";
+import { Versions } from "~~/server/utils/version/repo";
 
 // Drawn in Sidecar like the live page, whose gutter already holds the notes.
 export default defineEventHandler(async (event): Promise<VersionContent> => {

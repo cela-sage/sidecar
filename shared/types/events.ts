@@ -2,9 +2,9 @@ import type { AccountChange } from "./account.ts";
 import type { ClaudeState, ClaudeUpdated } from "./claude.ts";
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
-import type { Presence, Moved, SessionAgentChange } from "./session.ts";
-import type { AskKind, TaskState, Who } from "./task.ts";
-import type { Busy } from "../utils/busy.ts";
+import type { Presence, Moved, SessionAgentChange } from "./conversation/status.ts";
+import type { AskKind, TaskState, Who } from "./workstream/state.ts";
+import type { Busy } from "../utils/conversation/busy.ts";
 
 export interface Topics {
   "artifact.created": { slug: string; title: string; path: string };

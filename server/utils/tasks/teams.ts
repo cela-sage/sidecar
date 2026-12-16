@@ -1,10 +1,10 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import type { LiveSession, Seat } from "../../../shared/types/session.ts";
-import type { LeadRole, TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { Members } from "../channels/members.ts";
-import { TaskFiles } from "./file.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import type { LiveSession, Seat } from "../../../shared/types/conversation/status.ts";
+import type { LeadRole, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Members } from "../channel/members.ts";
+import { TaskFiles } from "../workstream/file.ts";
 
 export type CappedSeat = Extract<LeadRole, "IC" | "AL">;
 

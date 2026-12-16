@@ -1,6 +1,6 @@
 import z from "zod";
-import { TaskNotice } from "~~/server/utils/tasks/notice";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskNotice } from "~~/server/utils/workstream/notice";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ subtitle: z.string().max(80), text: z.string().min(1).max(400) });
 

@@ -1,7 +1,7 @@
 import { AskAnswers, AnswerBody } from "~~/server/utils/asks/answer";
 import { AskFollow } from "~~/server/utils/asks/follow";
-import { OwnPage } from "~~/server/utils/own-page";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 export default defineEventHandler(async (event): Promise<unknown> => {
   OwnPage.demand(event);

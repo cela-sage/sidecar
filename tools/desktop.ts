@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
-import { Desktop } from "../lib/sidecar/desktop.ts";
+import { Desktop } from "../lib/desktop.ts";
 import { Runtime } from "../lib/sidecar/runtime.ts";
-import { SidecarServer } from "../lib/sidecar/server.ts";
+import { SidecarServer } from "../lib/server/address.ts";
 import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
 

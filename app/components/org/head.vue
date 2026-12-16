@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip, type Agent } from "@cela/design";
-import type { NoticeAim } from "~/stores/notices";
-import type { Mark, OrgConversation } from "~/utils/org";
+import type { NoticeAim } from "~/stores/notice/bell";
+import type { Mark, OrgConversation } from "~/utils/org/seat";
 
 const {
   aim,

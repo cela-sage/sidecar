@@ -1,4 +1,4 @@
-import { OpenQuestions } from "~~/server/utils/sessions/questions";
+import { OpenQuestions } from "~~/server/utils/question/open";
 
 export default defineEventHandler((event): { closed: true } => {
   OpenQuestions.close(getRouterParam(event, "ref") || "");

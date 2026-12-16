@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { MenuItem, MenuLabel } from "@cela/design";
-import type { ChatDetail } from "~/composables/useChatDetail";
+import type { ChatDetail } from "~/composables/conversation/detail";
 
 interface DetailRow {
   hint: string;

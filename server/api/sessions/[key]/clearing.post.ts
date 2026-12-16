@@ -1,4 +1,4 @@
-import { Follows } from "~~/server/utils/sessions/follows";
+import { Follows } from "~~/server/utils/conversation/list/follow";
 
 // The mod calls this from its session end hook, so it answers at once and the move runs after the switch.
 export default defineEventHandler((event): { held: true } => {

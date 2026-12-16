@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isInside } from "../files.ts";
+import { isInside } from "../file.ts";
 
 export const configRoot = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 

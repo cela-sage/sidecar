@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
 import { EditorNodes, EditorSource } from "~/utils/editor";
-import type { FileContent } from "~~/shared/types/files";
+import type { FileContent } from "~~/shared/types/file";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -47,7 +47,7 @@ defineExpose({ finish });
       <div v-if="canBlock" class="bar">
         <Button size="sm" variant="ghost" @click="turn('blocks')">Blocks</Button>
       </div>
-      <TaskEditor ref="held" :slug="slug" />
+      <WorkstreamEditor ref="held" :slug="slug" />
     </template>
   </div>
 </template>

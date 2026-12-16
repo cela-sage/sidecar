@@ -1,5 +1,5 @@
-import { Channels } from "~~/server/utils/channels";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Channels } from "~~/server/utils/channel/post";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Channel } from "~~/shared/types/channel";
 
 export default defineEventHandler(async (event): Promise<Channel> => {

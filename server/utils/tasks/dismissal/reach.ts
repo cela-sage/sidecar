@@ -1,7 +1,7 @@
 import type { DismissKind } from "../../../../shared/types/asks.ts";
-import type { LiveSession, Seat } from "../../../../shared/types/session.ts";
+import type { LiveSession, Seat } from "../../../../shared/types/conversation/status.ts";
 import { Seated } from "../../../../shared/utils/seated.ts";
-import type { Role, TaskFile, Who } from "../../../../shared/types/task.ts";
+import type { Role, TaskFile, Who } from "../../../../shared/types/workstream/state.ts";
 import { Teams } from "../teams.ts";
 
 export interface DismissSeat {

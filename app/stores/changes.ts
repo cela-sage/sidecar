@@ -1,7 +1,7 @@
 import { TicketHeld, type Held } from "~/utils/ticket/held";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { TaskChanged } from "~~/shared/types/desk";
-import type { ArtifactTask } from "~~/shared/types/task";
+import type { ArtifactTask } from "~~/shared/types/workstream/state";
 
 const HELD_MS = 10_000;
 

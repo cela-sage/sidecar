@@ -1,7 +1,7 @@
-import { OwnPage } from "~~/server/utils/own-page";
-import { Lifecycle } from "~~/server/utils/sessions/lifecycle";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { Moved } from "~~/shared/types/session";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Lifecycle } from "~~/server/utils/conversation/process/lifecycle";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { Moved } from "~~/shared/types/conversation/status";
 
 export default defineEventHandler((event): Promise<Moved> => {
   OwnPage.demand(event);

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, QuestionOption } from "@cela/design";
-import type { Choice } from "~/utils/notice-cards";
+import type { Choice } from "~/utils/notice/cards";
 
 const {
   choices,

@@ -1,4 +1,4 @@
-import type { TeamTask } from "../types/turn.ts";
+import type { TeamTask } from "../types/board.ts";
 
 const STAMP = /^(?:#\d+\s+)?(?:\[[A-Z]+\]\s+)?/;
 

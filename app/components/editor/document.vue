@@ -5,7 +5,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { EditorContent } from "@tiptap/vue-3";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import { useEditorFile } from "~/composables/editor/file";
-import { spotOf, type CommentOffer, type CommentOwner } from "~/composables/useChrome";
+import { spotOf, type CommentOffer, type CommentOwner } from "~/composables/chrome/state";
 import type { FrameHit, FrameMark } from "~/types/frame";
 import { Proposal } from "~/utils/editor";
 import { kOf } from "~~/lib/web/page/keys";

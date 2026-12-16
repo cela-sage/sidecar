@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ErrorLine } from "@cela/design";
-import type { BoardItem } from "~~/shared/types/turn";
+import type { BoardItem } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
 const {

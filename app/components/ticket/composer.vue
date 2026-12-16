@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Composer } from "@cela/design";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {

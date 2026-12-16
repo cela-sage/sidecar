@@ -1,9 +1,9 @@
 import z from "zod";
 import { Owner } from "~~/server/utils/owner";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Config } from "~~/server/utils/sessions/config";
-import type { ConfigChange } from "~~/shared/types/config";
-import { OwnerAsks } from "~~/shared/utils/owner-asks";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Config } from "~~/server/utils/conversation/config/option";
+import type { ConfigChange } from "~~/shared/types/conversation/config";
+import { OwnerAsks } from "~~/shared/utils/owner";
 
 const Body = z.object({
   key: z.string().min(1),

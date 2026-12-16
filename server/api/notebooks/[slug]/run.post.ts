@@ -1,5 +1,5 @@
 import z from "zod";
-import { Notebooks } from "~~/server/utils/notebooks";
+import { Notebooks } from "~~/server/utils/notebook";
 
 const Body = z.object({ cells: z.array(z.string()).optional() });
 

@@ -1,6 +1,6 @@
 import z from "zod";
-import { Resolve } from "~~/server/utils/resolve";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Resolve } from "~~/server/utils/artifact/slug";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ given: z.string().min(1), session: z.string().optional() });
 

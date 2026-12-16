@@ -1,7 +1,7 @@
 import z from "zod";
-import { Projects } from "~~/server/utils/projects";
-import { RunConfigs } from "~~/server/utils/runs/configs";
-import type { RunGroup } from "~~/shared/types/runs";
+import { Projects } from "~~/server/utils/project";
+import { RunConfigs } from "~~/server/utils/run/configs";
+import type { RunGroup } from "~~/shared/types/run";
 
 const Body = z.object({ project: z.string().min(1) });
 

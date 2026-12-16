@@ -1,6 +1,6 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
-import { Tester } from "../../types/task.ts";
+import { Tester } from "../../types/workstream/state.ts";
 
 export const TICKET_ACTS = ["create", "start", "decide", "hire", "review", "close"] as const;
 type TicketAct = (typeof TICKET_ACTS)[number];

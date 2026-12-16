@@ -1,5 +1,5 @@
 import z from "zod";
-import { Commands } from "~~/server/utils/commands";
+import { Commands } from "~~/server/utils/comment/cli";
 
 const Body = z.object({ given: z.string().min(1), key: z.string().optional() });
 

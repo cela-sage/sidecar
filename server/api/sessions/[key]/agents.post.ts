@@ -1,5 +1,5 @@
-import { Agents } from "~~/server/utils/sessions/agents";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { Agents } from "~~/server/utils/conversation/turn/agents";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 
 export default defineEventHandler(async (event): Promise<{ heard: boolean }> => {
   const key = getRouterParam(event, "key") || "";
