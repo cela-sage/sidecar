@@ -1,6 +1,7 @@
 <script lang="ts">
 import { Icon, type IconName, Tag } from "@cela/design";
 import type { FileContent, FileStat } from "~~/shared/types/files";
+import { TicketSource } from "~~/shared/utils/ticket";
 
 const sizes = new Map<string, number | false>();
 </script>
@@ -58,7 +59,9 @@ const read = async (): Promise<void> => {
   if (!absolute.value || !isText.value || hasRead.value) return;
   hasRead.value = true;
   const got = await $fetch<FileContent>(routeOf("content"), { query: { path: absolute.value } }).catch(() => undefined);
-  excerpt.value = got && "text" in got ? got.text.split("\n").slice(0, EXCERPT_LINES).join("\n") : "";
+  const text = got && "text" in got ? got.text : "";
+  const words = kind.value === "markdown" ? TicketSource.split(text).body.trimStart() : text;
+  excerpt.value = words.split("\n").slice(0, EXCERPT_LINES).join("\n");
 };
 
 watch(isPeeking, (now) => {

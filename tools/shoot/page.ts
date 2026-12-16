@@ -64,6 +64,7 @@ new MutationObserver(() => (window.__shootChangedAt = performance.now())).observ
 });`;
 
 // Text matches whole first, then as a start, because a menu row's text runs on into its key hint.
+// The aim is the middle of the first line box, so a link that wraps is hovered on its words and not between its lines.
 const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() => {
   const words = (el) => (el.textContent ?? "").replace(/\\s+/g, " ").trim();
   const shown = [...document.querySelectorAll(${JSON.stringify(at)})].filter((el) => {
@@ -77,7 +78,7 @@ const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() =>
   if (!el) return undefined;
   el.scrollIntoView({ block: "nearest", inline: "nearest" });
   ${then}
-  const box = el.getBoundingClientRect();
+  const box = el.getClientRects()[0] ?? el.getBoundingClientRect();
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 })()`;
 

@@ -10,7 +10,8 @@ const rooms = new Map<string, Promise<Channel | undefined>>();
 </script>
 
 <script lang="ts" setup>
-const { by, cast, conversation, hints, words } = defineProps<{
+const { at, by, cast, conversation, hints, words } = defineProps<{
+  at?: number;
   by?: string;
   cast: Cast;
   conversation: string;
@@ -101,6 +102,7 @@ const open = (): void => {
       </template>
       <span>in</span>
       <ProseChannel :slug="note.slug">#{{ note.slug }}</ProseChannel>
+      <span v-if="at" class="time">{{ When.stamp(at) }}</span>
       <StateMark
         v-if="note.verdict"
         :label="note.verdict === 'yes' ? 'Yes' : 'No'"
@@ -114,13 +116,16 @@ const open = (): void => {
     </div>
   </article>
   <div v-else class="said">
-    <div v-if="author" class="head">
-      <ChannelFace v-if="author.speaker" look="plain" :size="16" :speaker="author.speaker" />
-      <AgentAvatar v-else-if="author.key" asleep :animated="false" mono :size="16" />
-      <Tooltip v-if="author.key" :label="author.key">
-        <span class="who" :class="{ key: author.isKey }">{{ author.name }}</span>
-      </Tooltip>
-      <span v-else class="who">{{ author.name }}</span>
+    <div v-if="author || at" class="head">
+      <template v-if="author">
+        <ChannelFace v-if="author.speaker" look="plain" :size="16" :speaker="author.speaker" />
+        <AgentAvatar v-else-if="author.key" asleep :animated="false" mono :size="16" />
+        <Tooltip v-if="author.key" :label="author.key">
+          <span class="who" :class="{ key: author.isKey }">{{ author.name }}</span>
+        </Tooltip>
+        <span v-else class="who">{{ author.name }}</span>
+      </template>
+      <span v-if="at" class="time">{{ When.stamp(at) }}</span>
     </div>
     <Prose :cast="cast" :conversation="conversation" :value="words" />
   </div>
@@ -141,6 +146,10 @@ const open = (): void => {
 
 .who {
   @apply font-medium text-ink;
+}
+
+.time {
+  @apply text-ink-tertiary tabular-nums;
 }
 
 .key {
