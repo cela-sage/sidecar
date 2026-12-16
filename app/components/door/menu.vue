@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { MenuItem, MenuList } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/session";
 import type { DoorTarget } from "~/types/door";
 import type { Mark } from "~/utils/org";
@@ -30,47 +30,22 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div class="menu" role="menu" aria-label="Who to ask" data-region="door-menu">
-    <Tooltip v-for="row in rows" :key="row.key" :label="row.title">
-      <button
-        class="item plain-button focusable"
-        role="menuitemradio"
-        type="button"
-        :aria-checked="row.isOn"
-        :data-on="row.isOn"
-        @click="emit('pick', { kind: 'assistant', key: row.key, project: door.project?.key })"
-      >
-        <OrgMark :mark="row.mark" />
-        <span class="name">{{ row.title }}</span>
-      </button>
-    </Tooltip>
-  </div>
+  <MenuList class="door-menu" data-region="door-menu" label="Who to ask">
+    <MenuItem
+      v-for="row in rows"
+      :key="row.key"
+      :checked="row.isOn"
+      radio
+      @click="emit('pick', { kind: 'assistant', key: row.key, project: door.project?.key })"
+    >
+      {{ row.title }}
+      <template #end><OrgMark :mark="row.mark" /></template>
+    </MenuItem>
+  </MenuList>
 </template>
 
 <style scoped>
-.menu {
-  @apply flex w-75 flex-col gap-0.5 rounded-xl bg-surface p-1 ring-1 shadow-float ring-line;
-}
-
-.item {
-  @apply flex h-8.5 items-center gap-2 rounded-lg border-0 bg-transparent px-2 text-left text-ink transition-colors duration-quick ease-out;
-}
-
-.item[data-on="true"] {
-  @apply bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .item:hover {
-    @apply bg-surface-raised;
-  }
-}
-
-.name {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium;
-}
-
-.item[data-on="true"] .name {
-  @apply font-medium;
+.door-menu {
+  @apply w-75;
 }
 </style>
