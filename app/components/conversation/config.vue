@@ -120,7 +120,11 @@ const saveTyped = async (row: ConfigRow): Promise<void> => {
 
 const openTerminal = (): void => {
   close();
-  dock.attach(key.value, "/config").catch(() => chrome.toast("/config did not open in the terminal", "destructive"));
+  dock
+    .attach(key.value, "/config")
+    .catch(() =>
+      chrome.toast("/config did not open in the terminal. Open the terminal and type /config there.", "destructive"),
+    );
 };
 
 onBeforeUnmount(() => clearTimeout(savedTimer));

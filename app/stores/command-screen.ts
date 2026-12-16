@@ -21,7 +21,13 @@ export const $commandScreen = defineStore(() => {
     try {
       await dock.attach(key);
     } catch (error) {
-      chrome.toast(failReason(error) ?? `/${name} opened a screen, and the terminal did not open`, "destructive");
+      chrome.toast(
+        withNextStep(
+          failLine(error, `/${name} opened a screen, and the terminal did not open`),
+          "Open the terminal from the dock to see the screen.",
+        ),
+        "destructive",
+      );
       return;
     }
     chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
