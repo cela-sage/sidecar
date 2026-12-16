@@ -9,9 +9,6 @@ const { project } = defineProps<{ project: DockProject }>();
 const runs = $runs();
 const door = $door();
 const filter = ref("");
-const field = useTemplateRef<{ $el: HTMLInputElement }>("field");
-
-watch(field, (now) => now?.$el.focus());
 
 const config = computed(() => runs.pickedOf(project.key));
 const tab = computed(() => (config.value ? runs.tabOf(project.key, config.value.id) : undefined));
@@ -141,8 +138,8 @@ useShortcuts({
             </Tooltip>
           </div>
           <TextField
-            ref="field"
             v-model="filter"
+            autofocus
             aria-label="Filter run configurations"
             autocomplete="off"
             class="filter"

@@ -152,7 +152,11 @@ void task.loadProjects();
       ref="host"
       class="columns"
       :data-carrying="!!carried"
-      :style="{ '--column': `${fit.width.value}px`, '--tail': `${fit.tail.value}px` }"
+      :style="{
+        '--column': `${fit.width.value}px`,
+        '--tail': `${fit.tail.value}px`,
+        width: fit.span.value ? `${fit.span.value}px` : undefined,
+      }"
     >
       <section
         v-for="column in columns"
