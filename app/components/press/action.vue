@@ -155,11 +155,11 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       other=""
       :options="options"
       :question="words?.title ?? ''"
+      :error="shownOf(outcome) === 'failed' ? outcome?.line : undefined"
       :state="isReplaced ? 'replaced' : 'asked'"
       :when="isReplaced ? whenOf(outcome) : undefined"
       @pick="decide"
     />
-    <p v-if="shownOf(outcome) === 'failed'" class="field-error">{{ outcome?.line }}</p>
   </div>
   <AskCard
     v-else-if="single && words"
