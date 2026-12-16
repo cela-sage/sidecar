@@ -5,6 +5,13 @@ export const titleBar: ShotState[] = [
   { id: "listening", screen: "Frame", state: "Listening, no conversation open", path: "/" },
   { id: "conversation", screen: "Frame", state: "A conversation open, at rest", path: Path.chat },
   {
+    id: "conversation-full-screen",
+    screen: "Frame",
+    state: "A conversation open in a full-screen window, with no traffic lights",
+    path: Path.chat,
+    fullScreen: true,
+  },
+  {
     id: "back-hover",
     screen: "Title bar",
     state: "Back hovered, its tooltip",

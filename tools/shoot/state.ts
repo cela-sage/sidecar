@@ -1,6 +1,8 @@
 import type { Step } from "./step.ts";
 
 export interface ShotState {
+  /** The window is full screen, so the app draws no room for the traffic lights. */
+  fullScreen?: boolean;
   id: string;
   screen: string;
   state: string;

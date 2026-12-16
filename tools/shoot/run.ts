@@ -121,6 +121,7 @@ const shoot = async (shooter: Shooter, { area, state }: { area: Area; state: Sho
           height,
           steps: state.steps,
           storage: storageOf(state),
+          fullScreen: state.fullScreen,
         })
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
