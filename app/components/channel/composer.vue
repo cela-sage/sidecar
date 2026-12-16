@@ -14,7 +14,10 @@ const tree = useOrgTree();
 const prompt = $prompt();
 const chrome = useChrome();
 const sidecar = useSidecarCommand();
-const { attach, clear, files, isPending, pieces, remove } = useAttached();
+const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+watch(failure, (now) => {
+  if (now) chrome.toast(now, "destructive");
+});
 const text = ref("");
 const isBroadcast = ref(false);
 const isRunning = ref(false);

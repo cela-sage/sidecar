@@ -5,6 +5,7 @@ import type { Attachment } from "~/utils/attachments";
 export interface AttachedDraft {
   attach: (list: File[]) => void;
   clear: () => void;
+  failure: Ref<string | undefined>;
   files: Ref<Attachment[]>;
   isPending: ComputedRef<boolean>;
   pieces: ComputedRef<ComposerPieceItem[]>;
@@ -13,7 +14,6 @@ export interface AttachedDraft {
 
 // An upload that resolves after its composer is gone must not keep a preview, since nothing would release it.
 export const useAttached = (): AttachedDraft => {
-  const chrome = useChrome();
   const files = ref<Attachment[]>([]);
   const pending = ref(0);
   let isGone = false;
@@ -28,10 +28,12 @@ export const useAttached = (): AttachedDraft => {
     })),
   );
 
+  const failure = ref<string>();
+  // A file that did not attach is handed back as its sentence, for the box it was dropped on to show.
   const upload = async (file: File): Promise<void> => {
     pending.value += 1;
     const got = await Attachments.upload(file).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
+      failure.value = failLine(error, `${file.name} did not attach`);
       return undefined;
     });
     pending.value -= 1;
@@ -41,6 +43,7 @@ export const useAttached = (): AttachedDraft => {
   };
 
   const attach = (list: File[]): void => {
+    failure.value = undefined;
     for (const file of list) void upload(file);
   };
 
@@ -59,5 +62,5 @@ export const useAttached = (): AttachedDraft => {
     clear();
   });
 
-  return { attach, clear, files, isPending: computed(() => pending.value > 0), pieces, remove };
+  return { attach, clear, failure, files, isPending: computed(() => pending.value > 0), pieces, remove };
 };
