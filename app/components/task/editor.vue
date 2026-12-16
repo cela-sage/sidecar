@@ -3,7 +3,6 @@
 import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/task/tune.vue";
-import { EditorTheme } from "~/utils/monaco/theme";
 import { SideZones } from "~/utils/monaco/side-zones";
 import type { ArtifactEditReply, ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
@@ -320,7 +319,6 @@ onMounted(async () => {
     minimap: { enabled: false },
     quickSuggestions: false,
     scrollBeyondLastLine: false,
-    theme: EditorTheme.name,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });
@@ -362,33 +360,31 @@ defineExpose({ finish });
 </script>
 
 <template>
-  <div class="editor" data-region="task-editor" :style="EditorTheme.cssVars">
+  <div class="editor" data-region="task-editor">
     <div class="code">
-      <div v-if="isStale" class="stale editor-tokens">
+      <div v-if="isStale" class="stale">
         <span class="mono-meta">changed on disk</span>
         <Button size="sm" variant="ghost" @click="discard">Discard</Button>
       </div>
       <div ref="host" class="host" data-region="task-markdown" />
-      <p v-if="unread" class="state unread editor-tokens">{{ unread }}</p>
+      <p v-if="unread" class="state unread">{{ unread }}</p>
     </div>
     <TaskPreview :slug="slug" :text="pending ?? draft" />
     <Teleport v-if="tune" :to="zone">
-      <div class="editor-tokens">
-        <TaskTune
-          ref="handle"
-          v-model="tune.instruction"
-          :phase="tune.phase"
-          :proposal="tune.proposal"
-          :scope="tune.scope"
-          :sections="tune.sections"
-          :words="words"
-          @cancel="tune.phase === 'proposed' ? settle('revert') : closeTune()"
-          @discard="settle('revert')"
-          @keep="settle('accept')"
-          @stop="stopTune"
-          @tune="runTune"
-        />
-      </div>
+      <TaskTune
+        ref="handle"
+        v-model="tune.instruction"
+        :phase="tune.phase"
+        :proposal="tune.proposal"
+        :scope="tune.scope"
+        :sections="tune.sections"
+        :words="words"
+        @cancel="tune.phase === 'proposed' ? settle('revert') : closeTune()"
+        @discard="settle('revert')"
+        @keep="settle('accept')"
+        @stop="stopTune"
+        @tune="runTune"
+      />
     </Teleport>
   </div>
 </template>
@@ -399,11 +395,11 @@ defineExpose({ finish });
 }
 
 .code {
-  @apply flex min-h-0 min-w-0 flex-col bg-ed-bg text-ed-ink;
+  @apply flex min-h-0 min-w-0 flex-col bg-surface-raised text-ink;
 }
 
 .stale {
-  @apply flex flex-none items-center justify-between gap-2 border-b border-b-ed-border bg-ed-bar px-3 py-1.5 text-ed-warn;
+  @apply flex flex-none items-center justify-between gap-2 border-b border-b-line bg-surface-raised px-3 py-1.5 text-caution;
 }
 
 .host {

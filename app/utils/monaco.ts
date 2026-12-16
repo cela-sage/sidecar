@@ -39,6 +39,7 @@ const BY_NAME: Record<string, string> = {
 };
 
 // Loaded on first use, so the editor's few megabytes never weigh on a face that does not show a file.
+// Monaco holds one theme for every editor, so it follows the app's and a switch recolours an open file in place.
 // The package maps `monaco-editor/<path>` onto `esm/vs/<path>.js`, so a deep import drops both.
 const load = (): Promise<typeof MonacoApi> => {
   loading ??= (async () => {
@@ -63,7 +64,10 @@ const load = (): Promise<typeof MonacoApi> => {
       defaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
     }
     monaco.json.jsonDefaults.setDiagnosticsOptions({ allowComments: true, trailingCommas: "ignore", validate: true });
-    monaco.editor.defineTheme(EditorTheme.name, EditorTheme.theme);
+    for (const theme of EditorTheme.THEMES)
+      monaco.editor.defineTheme(EditorTheme.nameOf(theme), EditorTheme.themeOf(theme));
+    const { theme } = useTheme();
+    watch(theme, (now) => monaco.editor.setTheme(EditorTheme.nameOf(now)), { immediate: true });
     monaco.editor.registerLinkOpener({ open: (uri) => opener(uri.toString(true)) });
     return monaco;
   })();

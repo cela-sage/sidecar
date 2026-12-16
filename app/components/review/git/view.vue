@@ -2,7 +2,6 @@
 import { Button, Chip, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { PickMarks } from "~/utils/monaco/picks";
 import type { GitChip } from "~/stores/git";
 
@@ -338,7 +337,7 @@ useShortcuts(
           </div>
         </header>
 
-        <div class="heads mono-meta" :style="EditorTheme.cssVars">
+        <div class="heads mono-meta">
           <span>{{ heads[0] }}</span>
           <span>{{ heads[1] }}</span>
         </div>
@@ -430,7 +429,7 @@ useShortcuts(
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-ed-border bg-ed-bar py-1.25 pr-0 pl-13.5 text-ed-muted normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
 }
 
 .diff {

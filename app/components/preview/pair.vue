@@ -57,14 +57,11 @@ const onScrolled = (side: Side, at: PreviewScroll): void => {
 <style scoped>
 /* The 1px gap shows the border colour behind, as the seam between the two sides. */
 .pair {
-  @apply grid h-full min-h-0 grid-cols-2 gap-px bg-ed-border;
+  @apply grid h-full min-h-0 grid-cols-2 gap-px bg-line;
 }
 
 .gap {
-  @apply bg-ed-bg p-4;
-  --ink: var(--ed-ink);
-  --muted: var(--ed-muted);
-  --subtle: var(--ed-muted);
+  @apply bg-surface-raised p-4;
 }
 
 .state {
