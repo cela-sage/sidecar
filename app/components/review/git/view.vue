@@ -14,6 +14,7 @@ const log = $gitLog();
 const branches = $gitBranches();
 const trees = $gitTrees();
 const logTable = useTemplateRef<{ focus: () => void }>("logTable");
+const split = useTemplateRef<{ showList: () => void }>("split");
 const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
 const repo = computed(() => git.repo);
@@ -182,7 +183,10 @@ useShortcuts(
     ArrowLeft: () => git.goLeft(),
     ArrowRight: () => git.goRight(),
     ArrowUp: { repeat: true, run: () => git.move(-1) },
-    B: () => branches.toggle(),
+    B: () => {
+      split.value?.showList();
+      branches.toggle();
+    },
     Digit1: () => (git.chip = "work"),
     Digit2: { run: () => (git.chip = "against"), when: () => !!repo.value?.against },
     Digit3: () => (git.chip = "log"),
@@ -207,6 +211,7 @@ useShortcuts(
 
 <template>
   <FaceSplit
+    ref="split"
     data-region="review"
     :count="git.workCount"
     icon="gitBranch"

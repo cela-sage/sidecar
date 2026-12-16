@@ -39,8 +39,17 @@ const place = computed<Place>(() => {
 
 watch(isFolded, () => (isOpen.value = false));
 
-onClickOutside(tool, () => (isOpen.value = false), { ignore: [`[data-fold="${region}"]`] });
+// A menu or popover opened from the open list sits in the body, so a press in it keeps the list open.
+onClickOutside(tool, () => (isOpen.value = false), {
+  ignore: [`[data-fold="${region}"]`, '[role="menu"]', ".ink-popover"],
+});
 useShortcuts({ Escape: () => (isOpen.value = false) }, { when: () => isOpen.value });
+
+const showList = (): void => {
+  if (place.value === "folded") isOpen.value = true;
+};
+
+defineExpose({ showList });
 
 provide(
   FACE_LIST,
