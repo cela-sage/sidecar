@@ -176,4 +176,17 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [{ do: "click", at: "button.ink-composer__hint" }],
   },
+  {
+    id: "rules-place",
+    screen: SCREEN,
+    state: "The rules panel from the plus menu's Mode, its save place opened",
+    path: Path.online,
+    steps: [
+      { do: "click", at: At.plus },
+      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
+      { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 2 },
+      { do: "wait", ms: 800 },
+      { do: "click", at: '[aria-label="Rules"] button[aria-haspopup="menu"]' },
+    ],
+  },
 ];
