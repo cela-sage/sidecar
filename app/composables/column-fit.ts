@@ -12,41 +12,32 @@ export interface ColumnFitOptions {
 export interface ColumnFit {
   width: Ref<number>;
   span: Ref<number>;
-  tail: Ref<number>;
 }
 
-// Folded heads take their text's width, so only the page knows the room, and the end padding keeps the last view whole.
+// Every column keeps one width whatever it holds, so the columns share the board's room in whole columns between Ink's card and the widest, and past that the board scrolls.
 export const useColumnFit = ({ host, columns }: ColumnFitOptions): ColumnFit => {
   const width = ref(NARROWEST_PX);
   const span = ref(0);
-  const tail = ref(0);
 
   const fit = (): void => {
     const el = host.value;
     const board = el?.parentElement;
     if (!el || !board) return;
-    const style = getComputedStyle(el);
-    const gap = Number.parseFloat(style.columnGap) || 0;
-    const all = [...el.children].filter((one): one is HTMLElement => one instanceof HTMLElement);
-    const folded = all.filter((one) => one.dataset.empty === "true");
-    const full = all.length - folded.length;
-    const whole = board.clientWidth - Number.parseFloat(style.marginLeft) - Number.parseFloat(style.marginRight);
-    let folds = 0;
-    for (const one of folded) folds += one.offsetWidth + gap;
-    if (!full) {
+    const count = el.children.length;
+    if (!count) {
       span.value = 0;
-      tail.value = 0;
       return;
     }
-    const room = whole - folds;
-    const shown = Math.max(1, Math.min(full, Math.floor((room + gap) / (NARROWEST_PX + gap))));
-    width.value = Math.min(WIDEST_PX, Math.max(NARROWEST_PX, (room - (shown - 1) * gap) / shown));
-    span.value = Math.min(whole, folds + shown * width.value + (shown - 1) * gap);
-    tail.value = shown < full ? folds : 0;
+    const style = getComputedStyle(el);
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    const whole = board.clientWidth - Number.parseFloat(style.marginLeft) - Number.parseFloat(style.marginRight);
+    const shown = Math.max(1, Math.min(count, Math.floor((whole + gap) / (NARROWEST_PX + gap))));
+    width.value = Math.min(WIDEST_PX, Math.max(NARROWEST_PX, (whole - (shown - 1) * gap) / shown));
+    span.value = Math.min(whole, shown * width.value + (shown - 1) * gap);
   };
 
   useResizeObserver(() => host.value?.parentElement, fit);
   watch(columns, fit, { flush: "post" });
 
-  return { span, tail, width };
+  return { span, width };
 };
