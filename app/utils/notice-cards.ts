@@ -129,9 +129,11 @@ export interface CardsInput {
   stopped?: { rows: StoppedRow[]; batch?: StoppedBatch };
   sessions: LiveSession[];
   projectOf: (home: Home) => Project | undefined;
+  /** A team's or domain's name said in plain words, from its slug. */
+  nameOf: (slug: string) => string;
 }
 
-type Context = Pick<CardsInput, "sessions" | "projectOf">;
+type Context = Pick<CardsInput, "sessions" | "projectOf" | "nameOf">;
 
 export interface NoticeCardsSpeakerOptions {
   sessions: LiveSession[];
@@ -172,10 +174,13 @@ export interface NoticeCardsSessionPlaceOptions {
 const sessionPlace = ({ session, context: { projectOf }, fallback = "" }: NoticeCardsSessionPlaceOptions): Place =>
   placed(session && projectOf({ session }), session ? Notices.whereOf(session) : fallback);
 
-const mentionOf = ({ id, what, detail: raise }: AskOf<"mention">, { sessions, projectOf }: Context): MentionCard => {
+const mentionOf = (
+  { id, what, detail: raise }: AskOf<"mention">,
+  { sessions, projectOf, nameOf }: Context,
+): MentionCard => {
   const removed = raise.speaker ? [{ key: raise.from, ...raise.speaker }] : [];
   const speaker = ChannelCast.speaker(ChannelCast.castOf({ members: [], removed }, sessions), raise.from);
-  const place = placed(projectOf({ slug: raise.slug }), `#${raise.slug}`);
+  const place = placed(projectOf({ slug: raise.slug }), `# ${nameOf(raise.slug)}`);
   return { id, kind: "mention", at: raise.at, name: speaker.name, ...place, text: what, speaker, raise };
 };
 
@@ -248,10 +253,10 @@ const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
 
 const decisionOf = (
   { id, detail: ask }: AskOf<"escalation" | "hire">,
-  { sessions, projectOf }: Context,
+  { sessions, projectOf, nameOf }: Context,
 ): EscalationCard => {
   const speaker = speakerByTitle({ sessions, from: ask.from });
-  const place = placed(projectOf({ slug: ask.slug }), `#${ask.slug}`);
+  const place = placed(projectOf({ slug: ask.slug }), `# ${nameOf(ask.slug)}`);
   const tag = ask.kind === "hire" ? "Hire" : "Escalation";
   const { slug, thread, options, question: text } = ask;
   return {
@@ -402,8 +407,9 @@ const cardsOf = ({
   stopped,
   sessions,
   projectOf,
+  nameOf,
 }: CardsInput): StackCard[] => {
-  const context = { sessions, projectOf };
+  const context = { sessions, projectOf, nameOf };
   const ids = new Set(asks.map((one) => one.id));
   const asking = new Set(asked.map((one) => one.key));
   const isExplained = ({ detail: { key }, at }: AskOf<"prompt">): boolean =>
