@@ -560,7 +560,10 @@ export const $prompt = defineStore(() => {
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
     const reply = await post({ key, path: "model", body: { model } });
     if (!reply.delivered) {
-      chrome.toast(FAILED[reply.reason], "destructive");
+      chrome.toast(
+        withNextStep(FAILED[reply.reason], "Pick the model again once the conversation is running."),
+        "destructive",
+      );
       return false;
     }
     commandScreen.expect(key, "model");
@@ -599,6 +602,7 @@ export const $prompt = defineStore(() => {
     edit,
     fail,
     failure,
+    retry,
     picks,
     commands,
     holding,

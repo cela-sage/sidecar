@@ -36,7 +36,7 @@ const pick = (choice: "other" | number): void => {
         other=""
         :options="options"
         :question="card.question"
-        :error="shownOf(outcome) === 'failed' ? outcome?.line : undefined"
+        :error="PressWorlds.failedOf(outcome)"
         :state="isReplaced ? 'replaced' : 'asked'"
         :when="isReplaced ? whenOf(outcome) : undefined"
         @pick="pick"

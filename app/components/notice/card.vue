@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import { useResizeObserver } from "@vueuse/core";
 import { agentOf } from "~/components/channel/face.vue";
 import type { LoginMethod } from "~~/shared/types/account";
@@ -18,11 +18,12 @@ const { card } = defineProps<{ card: StackCard }>();
 const stack = $noticeStack();
 const logins = $logins();
 const offline = $offline();
-const chrome = useChrome();
-const toastFailure = async (pending: Promise<string | undefined>): Promise<void> => {
-  const failure = await pending;
-  if (failure) chrome.toast(failure, "destructive");
+const offlineFailure = ref<string>();
+const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  offlineFailure.value = undefined;
+  offlineFailure.value = await pending;
 };
+const failure = computed(() => stack.failures[card.id] ?? offlineFailure.value);
 
 const text = useTemplateRef<HTMLElement>("text");
 const field = useTemplateRef<HTMLElement>("field");
@@ -225,14 +226,15 @@ watch(isReplying, (on) => {
     >
       {{ card.text }}
     </h3>
-    <button
+    <Button
       v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
-      class="read plain-button focusable"
-      type="button"
+      class="read"
+      size="sm"
+      variant="ghost"
       @click="stack.readAll(card)"
     >
       Read all
-    </button>
+    </Button>
 
     <NoticeTargets
       v-if="card.kind === 'dismiss'"
@@ -282,7 +284,7 @@ watch(isReplying, (on) => {
           v-else-if="canTakeOffline"
           label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
         >
-          <Button variant="secondary" @click="toastFailure(offline.press(report.slug, report.from))"
+          <Button variant="secondary" @click="placeFailure(offline.press(report.slug, report.from))"
             >Take offline</Button
           >
         </Tooltip>
@@ -314,10 +316,15 @@ watch(isReplying, (on) => {
       @pick="pick"
       @send="send"
     />
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </article>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .card {
   @apply max-w-none;
 }
@@ -352,7 +359,7 @@ watch(isReplying, (on) => {
 }
 
 .read {
-  @apply mx-2 mb-2 self-start border-0 bg-transparent p-0 ink-text-caption text-ink underline underline-offset-2;
+  @apply mb-1 self-start;
 }
 
 /* A command keeps one raised block, its lines cut until it is read, then whole and scrolling, with the cut inside the padding. */

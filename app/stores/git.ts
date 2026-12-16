@@ -60,7 +60,7 @@ export interface GitHost {
   closeArms: () => void;
   post: (tail: string, payload?: object) => Promise<void>;
   refresh: () => Promise<void>;
-  toastFailure: (error: unknown) => void;
+  tried: <T>(asked: Promise<T>) => Promise<T | undefined>;
 }
 
 export interface GitRevs {
@@ -87,7 +87,6 @@ export interface GitStepOptions {
 
 export const $git = defineStore(() => {
   const sc = useSidecar();
-  const chrome = useChrome();
   const log = $gitLog();
   const branches = $gitBranches();
   const trees = $gitTrees();
@@ -210,14 +209,21 @@ export const $git = defineStore(() => {
     if (key === sc.sessionKey.value) void refresh();
   };
 
-  const toastFailure = (error: unknown): void => {
-    chrome.toast(failReason(error) ?? "The sidecar could not reach its server.", "destructive");
+  const failure = ref<string>();
+  const tried = async <T>(asked: Promise<T>): Promise<T | undefined> => {
+    failure.value = undefined;
+    try {
+      return await asked;
+    } catch (error) {
+      failure.value = failLine(error, "The sidecar could not reach its server. Try again once the sidecar is back.");
+      return undefined;
+    }
   };
 
   const post = async (tail: string, payload?: object): Promise<void> => {
     const url = urlOf(tail);
     if (!url) return;
-    await $fetch(url, { body: payload, method: "POST" }).catch(toastFailure);
+    await tried($fetch<unknown>(url, { body: payload, method: "POST" }));
     await refresh();
   };
 
@@ -291,7 +297,7 @@ export const $git = defineStore(() => {
       return;
     }
     closeArms();
-    await $fetch<GitLanding>(url, { body: { head: here.sha }, method: "POST" }).catch(toastFailure);
+    await tried($fetch<GitLanding>(url, { body: { head: here.sha }, method: "POST" }));
     await refresh();
   };
 
@@ -299,7 +305,7 @@ export const $git = defineStore(() => {
     if (isArmed.value || pushArm.value || rollArm.value || held.value) return closeArms();
     const url = urlOf("/land");
     if (!url || isRunning.value) return;
-    await $fetch(url, { method: "DELETE" }).catch(toastFailure);
+    await tried($fetch<unknown>(url, { method: "DELETE" }));
     await refresh();
   };
 
@@ -307,7 +313,7 @@ export const $git = defineStore(() => {
     const url = urlOf("/fetch");
     if (!url || isFetching.value) return;
     isFetching.value = true;
-    await $fetch(url, { method: "POST" }).catch(toastFailure);
+    await tried($fetch<unknown>(url, { method: "POST" }));
     isFetching.value = false;
     await refresh();
   };
@@ -326,17 +332,19 @@ export const $git = defineStore(() => {
       return;
     }
     closeArms();
-    await $fetch<GitLanding>(url, {
-      body: {
-        body: body.value,
-        head: here.sha,
-        isAmend: isAmend.value,
-        isPush,
-        subject: subject.value,
-        tree: here.tree,
-      },
-      method: "POST",
-    }).catch(toastFailure);
+    await tried(
+      $fetch<GitLanding>(url, {
+        body: {
+          body: body.value,
+          head: here.sha,
+          isAmend: isAmend.value,
+          isPush,
+          subject: subject.value,
+          tree: here.tree,
+        },
+        method: "POST",
+      }),
+    );
     await refresh();
   };
 
@@ -363,14 +371,13 @@ export const $git = defineStore(() => {
     draftAbort = new AbortController();
     const touched = isByTurn.value ? turnGroups.value.filter((one) => one.box !== "off") : [];
     const [only] = touched;
-    const got = await $fetch<{ body: string; subject: string }>(url, {
+    const asked = $fetch<{ body: string; subject: string }>(url, {
       body: { turn: touched.length === 1 && only?.turn ? only.turn : undefined },
       method: "POST",
       signal: draftAbort.signal,
-    }).catch((error: unknown) => {
-      if (!draftAbort?.signal.aborted) toastFailure(error);
-      return undefined;
     });
+    const got = await tried(asked);
+    if (draftAbort.signal.aborted) failure.value = undefined;
     isDrafting.value = false;
     hasDraft.value = !!got;
     return got;
@@ -384,10 +391,12 @@ export const $git = defineStore(() => {
     const here = repo.value;
     const url = urlOf("/undo-commit");
     if (!here || !url) return;
-    const message = await $fetch<{ body: string; subject: string }>(url, {
-      body: { head: here.sha },
-      method: "POST",
-    }).catch(toastFailure);
+    const message = await tried(
+      $fetch<{ body: string; subject: string }>(url, {
+        body: { head: here.sha },
+        method: "POST",
+      }),
+    );
     if (message) {
       subject.value = message.subject;
       body.value = message.body;
@@ -769,7 +778,8 @@ export const $git = defineStore(() => {
     stopDraft,
     subject,
     tab,
-    toastFailure,
+    failure,
+    tried,
     enterDiff,
     moveHunk,
     moveRow,

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Chip, Tooltip } from "@cela/design";
 import { useElementSize } from "@vueuse/core";
 import type { ComponentPublicInstance } from "vue";
 import type { ReviewThread } from "~~/shared/types/artifact";
@@ -128,9 +128,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
       <Popover :placement="away" width="w-95">
         <template #trigger="{ open }">
           <Tooltip :label="`${plural(adrift.threads.length, 'note')} whose text is gone from this version`">
-            <button class="loose plain-button mono-meta focusable" type="button" :data-open="open ? '' : undefined">
-              {{ adrift.threads.length }} adrift
-            </button>
+            <Chip :aria-expanded="open" caret class="loose" label="Adrift" :value="String(adrift.threads.length)" />
           </Tooltip>
         </template>
 
@@ -199,10 +197,6 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 }
 
 .loose {
-  @apply rounded-full border border-dashed border-line-strong bg-surface px-2 py-1 whitespace-nowrap text-ink-secondary;
-}
-
-.loose[data-open] {
-  @apply border-line-strong text-ink;
+  @apply whitespace-nowrap;
 }
 </style>

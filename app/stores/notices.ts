@@ -59,7 +59,10 @@ export const $notices = defineStore(() => {
     const tried = await Promise.allSettled(ids.map((id) => answer(id, { pick })));
     const failed = tried.find((one) => one.status === "rejected");
     if (!failed) return;
-    chrome.toast(failReason(failed.reason) ?? `Could not mark it ${pick}`, "destructive");
+    chrome.toast(
+      withNextStep(failLine(failed.reason, `Could not mark it ${pick}`), "It is back in the list, so mark it again."),
+      "destructive",
+    );
     void load();
   };
 
@@ -74,7 +77,10 @@ export const $notices = defineStore(() => {
     feed.value = { ...feed.value, hidden: isHidden ? [...others, id] : others };
     await $fetch("/api/notices/hidden", { method: "POST", body: { ids: [id], hidden: isHidden } }).catch(
       (error: unknown) => {
-        chrome.toast(failReason(error) ?? "Could not keep the card away", "destructive");
+        chrome.toast(
+          withNextStep(failLine(error, "Could not keep the card away"), "It is back, so hide it again."),
+          "destructive",
+        );
         void load();
       },
     );

@@ -12,11 +12,7 @@ const isDraftLeft = computed(() => draft.value.ruleChoice === "left");
 const fiveHour = computed(() => usage.limits.find((one) => one.kind === "five_hour")?.percentUsed);
 const cost = computed(() => ProjectDrafts.costOf(draft.value));
 
-const channelsOf = computed(() =>
-  new Intl.ListFormat("en").format(
-    draft.value.domains.map((one) => `#${draft.value.name.toLowerCase()}-${one.name.toLowerCase()}`),
-  ),
-);
+const channelsOf = computed(() => new Intl.ListFormat("en").format(draft.value.domains.map((one) => one.name)));
 
 const rows = computed(() => [
   { key: "p", title: draft.value.name, right: plural(draft.value.folders.length, "folder") },

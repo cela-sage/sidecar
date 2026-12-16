@@ -104,7 +104,7 @@ events.on("rule.changed", ({ data }) => {
 <template>
   <div v-if="isHistory" class="history">
     <div class="back">
-      <button class="quiet plain-button focusable" type="button" @click="hideHistory">Back to Scope</button>
+      <Button class="quiet" size="sm" variant="ghost" @click="hideHistory">Back to Scope</Button>
     </div>
     <div class="sheet"><TaskFront /></div>
   </div>
@@ -118,7 +118,7 @@ events.on("rule.changed", ({ data }) => {
       :title="title"
     >
       <template #actions>
-        <button class="quiet plain-button focusable" type="button" @click="showHistory">History</button>
+        <Button class="quiet" size="sm" variant="ghost" @click="showHistory">History</Button>
       </template>
       <template #band>
         <div v-if="refusal" class="band">
@@ -156,7 +156,7 @@ events.on("rule.changed", ({ data }) => {
 }
 
 .quiet {
-  @apply flex-none border-0 bg-transparent px-1 ink-text-caption-strong whitespace-nowrap text-ink-secondary hover:text-ink;
+  @apply flex-none;
 }
 
 .band {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, ListRow } from "@cela/design";
 import type { PostItem } from "~/utils/channel-view";
 
 const { files, isPane, item } = defineProps<{ files?: string; isPane: boolean; item: PostItem }>();
@@ -10,15 +10,10 @@ const channel = $channel();
 
 <template>
   <div class="body">
-    <button
-      v-if="item.replyTo && !isPane"
-      class="reply-to plain-button focusable"
-      type="button"
-      @click="emit('thread', item.replyTo.id)"
-    >
+    <ListRow v-if="item.replyTo && !isPane" class="reply-to" @click="emit('thread', item.replyTo.id)">
       <Icon name="cornerDownRight" :size="12" /><span class="reply-to-lead">replied to a thread:</span
       ><span class="reply-to-text">{{ item.replyTo.text }}</span>
-    </button>
+    </ListRow>
     <Prose v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
     <ProseMediaSet
       v-if="item.pictures.length"
@@ -44,7 +39,7 @@ const channel = $channel();
 }
 
 .reply-to {
-  @apply flex min-w-0 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left ink-text-caption text-ink-secondary;
+  @apply flex min-w-0 items-center gap-1.5 self-start text-left ink-text-caption text-ink-secondary;
 }
 
 .reply-to-lead {

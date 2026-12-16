@@ -4,7 +4,6 @@ import { useEventListener } from "@vueuse/core";
 const flow = $projectFlow();
 const task = $task();
 const np = $newProject();
-const chrome = useChrome();
 const dropping = ref(0);
 const canPick = ShellPicks.canPick();
 
@@ -43,7 +42,8 @@ useEventListener(window, "drop", async (event: DragEvent) => {
   if (!acceptsFolders.value) return;
   event.preventDefault();
   dropping.value = 0;
-  if (!canPick) return chrome.toast(flow.staleTip("folders"), "destructive");
+  flow.isDropRefused = !canPick;
+  if (!canPick) return;
   const paths = foldersIn(event);
   if (!paths.length) return;
   await np.addFolders(paths);

@@ -53,7 +53,7 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
     kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
     title: "Start this ticket?",
     go: "Move to todo",
-    runs: `todo${ticket.value?.task.team ? ` for #${ticket.value.task.team}` : ""}, ${testedBy(one)}`,
+    runs: `todo${ticket.value?.task.team ? ` for ${PressWorlds.spokenOf(world.value, ticket.value.task.team)}` : ""}, ${testedBy(one)}`,
   }),
   decide: () => ({
     label: "Decide",
@@ -155,7 +155,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       other=""
       :options="options"
       :question="words?.title ?? ''"
-      :error="shownOf(outcome) === 'failed' ? outcome?.line : undefined"
+      :error="PressWorlds.failedOf(outcome)"
       :state="isReplaced ? 'replaced' : 'asked'"
       :when="isReplaced ? whenOf(outcome) : undefined"
       @pick="decide"
@@ -187,9 +187,13 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
         {{ ticket.title }}
       </p>
       <p v-if="single.sentence" class="sentence">{{ single.sentence }}</p>
-      <p v-if="single.act === 'create'" class="where">Backlog of #{{ single.in }}</p>
+      <p v-if="single.act === 'create' && single.in" class="where">
+        Backlog of <ProseChannel :slug="single.in">{{ PressWorlds.spokenOf(world, single.in) }}</ProseChannel>
+      </p>
       <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
-        #{{ ticket.task.team }}, {{ testedBy(single) }}
+        <ProseChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</ProseChannel
+        >,
+        {{ testedBy(single) }}
       </p>
       <TextField v-if="single.act === 'review'" v-model="note" label="Why it goes back, if it does" />
     </div>

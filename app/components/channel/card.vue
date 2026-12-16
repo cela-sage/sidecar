@@ -54,7 +54,7 @@ const where = computed(() => {
 </script>
 
 <template>
-  <span class="card" role="group" :aria-label="`#${meta.slug}`">
+  <span class="card" role="group" :aria-label="ChannelNames.said(sc.catalogue.value, meta.slug)">
     <span class="head">
       <span class="tile" aria-hidden="true">#</span>
       <span class="title">{{ meta.title || deslug(meta.slug) }}</span>

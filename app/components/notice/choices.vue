@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import type { Choice } from "~/utils/notice-cards";
 
 const {
@@ -28,10 +28,6 @@ const {
 const emit = defineEmits<{ pick: [label: string]; send: [text: string] }>();
 
 const { attach, clear, failure, files, isPending, remove } = useAttached();
-const chrome = useChrome();
-watch(failure, (now) => {
-  if (now) chrome.toast(now, "destructive");
-});
 const LETTERS = "ABCDEFGHIJ";
 
 const chosen = ref<string[]>([]);
@@ -126,10 +122,15 @@ const send = (): void => {
         </Button>
       </label>
     </div>
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </div>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .foot {
   @apply flex flex-col gap-1;
 }

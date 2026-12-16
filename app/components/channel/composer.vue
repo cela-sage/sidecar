@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Switch, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, Switch, Tooltip } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
@@ -15,9 +15,9 @@ const prompt = $prompt();
 const chrome = useChrome();
 const sidecar = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
-watch(failure, (now) => {
-  if (now) chrome.toast(now, "destructive");
-});
+const commandFailure = ref<string>();
+// The composer's one line names whatever failed last here: a file that did not attach, a command or the post.
+const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
 const text = ref("");
 const isBroadcast = ref(false);
 const isRunning = ref(false);
@@ -66,8 +66,9 @@ const readerAim = (typed: CommandCall): Aim | undefined => {
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
   if (ours) {
+    commandFailure.value = undefined;
     const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
-    if (sidecar.failure.value) chrome.toast(sidecar.failure.value, "destructive");
+    commandFailure.value = sidecar.failure.value;
     return isSent;
   }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
@@ -148,16 +149,21 @@ defineExpose({ focus: () => input.value?.focus() });
         <Icon name="arrowUp" />
       </button>
     </div>
+    <ErrorLine v-if="line" class="failed" :text="line" />
     <Switch
       v-if="thread"
       v-model="isBroadcast"
       class="broadcast"
-      :label="`Also show in # ${channel.room?.slug ?? ''}`"
+      :label="`Also show in # ${channel.room ? ChannelNames.said(sc.catalogue.value, channel.room.slug) : ''}`"
     />
   </div>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2 px-1;
+}
+
 .composer {
   @apply flex flex-col gap-2;
 }

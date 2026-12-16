@@ -1,15 +1,17 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 
 export type TunePhase = "typed" | "tuning" | "proposed" | "split";
 
 const {
+  error,
   phase,
   proposal = "",
   scope,
   sections = [],
   words,
 } = defineProps<{
+  error?: string;
   phase: TunePhase;
   proposal?: string;
   scope: string;
@@ -98,6 +100,7 @@ defineExpose({ focus });
             >
           </span>
         </template>
+        <ErrorLine v-if="error" :text="error" />
         <footer class="actions">
           <Tooltip
             v-if="phase === 'typed' || phase === 'split'"

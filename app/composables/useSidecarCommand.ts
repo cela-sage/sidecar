@@ -58,11 +58,11 @@ export const useSidecarCommand = (): SidecarCommand => {
     async ({ name, args }, where) => {
       const aim = ChannelCast.aimOf(args, castOf(where.slug));
       if (!aim) {
-        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        failure.value = `Name the agent: /${name} @name.`;
         return false;
       }
       if (aim.presence === "removed") {
-        chrome.toast(`${aim.name} was removed, so it can't go ${state}`, "warning");
+        failure.value = `${aim.name} was removed, so it can't go ${state}.`;
         return false;
       }
       const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
@@ -77,12 +77,12 @@ export const useSidecarCommand = (): SidecarCommand => {
     (verb: "invite" | "uninvite"): Runner =>
     async ({ name, args }, { slug }) => {
       if (!slug) {
-        chrome.toast(`/${name} works in a workstream's channel`, "warning");
+        failure.value = `/${name} works in a workstream's channel. Send it from that channel's composer.`;
         return false;
       }
       const aim = ChannelCast.aimOf(args, castOf(slug));
       if (!aim) {
-        chrome.toast(`Name the agent: /${name} @name`, "warning");
+        failure.value = `Name the agent: /${name} @name.`;
         return false;
       }
       const done = await $fetch<Guested>(`/api/tasks/${encodeURIComponent(slug)}/${verb}`, {
@@ -101,11 +101,11 @@ export const useSidecarCommand = (): SidecarCommand => {
     const aim = ChannelCast.aimOf(args, castOf(slug));
     const key = aim?.key ?? (slug ? undefined : sc.sessionKey.value);
     if (!key) {
-      chrome.toast(`Name the agent: /${name} @name`, "warning");
+      failure.value = `Name the agent: /${name} @name.`;
       return false;
     }
     if (aim?.presence === "removed") {
-      chrome.toast(`${aim.name} was removed, so it can't respawn`, "warning");
+      failure.value = `${aim.name} was removed, so it can't respawn.`;
       return false;
     }
     const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;

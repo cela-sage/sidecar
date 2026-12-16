@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Message, QuestionCard } from "@cela/design";
+import { Button, ErrorLine, Icon, Message, QuestionCard } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
@@ -20,6 +20,7 @@ const {
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const sc = useSidecar();
 const nav = $nav();
 const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
@@ -69,7 +70,7 @@ const answers = computed(() => [
   { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
 ]);
 const kicker = computed(() =>
-  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in #${channel.room?.slug ?? ""}`,
+  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? ChannelNames.said(sc.catalogue.value, channel.room.slug) : ""}`,
 );
 
 provide(
@@ -173,11 +174,16 @@ const pick = (key: MoreItem["key"]): void => {
     >
       <template #more><ChannelMoreMenu :items="items" @pick="pick" /></template>
     </ChannelPostBar>
+    <ErrorLine v-if="channel.reactFailures[item.id]" class="react-failed" :text="channel.reactFailures[item.id] ?? ''" />
     <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
   </article>
 </template>
 
 <style scoped>
+.react-failed {
+  @apply mt-1 pl-10;
+}
+
 .post {
   @apply relative rounded-lg px-2.5 py-1;
 }

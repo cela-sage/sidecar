@@ -52,7 +52,11 @@ const openBoard = (): void => {
 </script>
 
 <template>
-  <section class="front" :aria-label="`#${task.slug}`" data-region="channel-front">
+  <section
+    class="front"
+    :aria-label="task.slug ? ChannelNames.said(sc.catalogue.value, task.slug) : 'Channel'"
+    data-region="channel-front"
+  >
     <header class="top">
       <ChannelTitle />
       <div class="views">

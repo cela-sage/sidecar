@@ -8,7 +8,6 @@ export interface PressSpotOf {
 
 export const $press = defineStore(() => {
   const events = useEvents();
-  const chrome = useChrome();
   const books = shallowRef<Partial<Record<string, PressBook>>>({});
   const asked = new Set<string>();
 
@@ -29,15 +28,18 @@ export const $press = defineStore(() => {
 
   const versionOf = (spot: PressSpotOf): PressVersion => books.value[spot.conversation]?.versions[keyOf(spot)] ?? {};
 
-  const press = async (ask: PressRequest): Promise<void> => {
+  // A press that never reached the server hands its reason back, and the card that was pressed draws it as its own failure.
+  const press = async (ask: PressRequest): Promise<string | undefined> => {
+    let refused: string | undefined;
     const got = await $fetch<PressRecord>("/api/presses", { method: "POST", body: ask }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "The press did nothing", "destructive");
+      refused = failReason(error) ?? "the press did nothing";
       return undefined;
     });
-    if (!got) return;
+    if (!got) return refused;
     const held = books.value[ask.conversation] ?? { records: {}, versions: {} };
     const records = { ...held.records, [keyOf(ask)]: got };
     books.value = { ...books.value, [ask.conversation]: { ...held, records } };
+    return undefined;
   };
 
   events.on("press.changed", ({ data }: { data: { key: string } }) => {

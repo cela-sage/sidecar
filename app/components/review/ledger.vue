@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, Tooltip } from "@cela/design";
+import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
@@ -7,6 +7,7 @@ const sc = useSidecar();
 const chrome = useChrome();
 const shown = useFaceShown();
 const review = useReview();
+const actions = $review();
 
 const files =computed(() => review.snapshot.value?.files ?? []);
 const file = computed(() => review.file.value);
@@ -139,6 +140,7 @@ const rejectFile = (): void => {
           </Chip>
         </Tooltip>
       </header>
+      <ErrorLine v-if="actions.failure" class="failure" :text="actions.failure" />
 
       <div class="scroll" data-scroll="files">
         <p v-if="!files.length" :class="{ breathe: isReading }" class="state-list">{{
@@ -295,6 +297,10 @@ const rejectFile = (): void => {
 </template>
 
 <style scoped>
+.failure {
+  @apply flex-none border-b border-b-line px-3.5 py-2;
+}
+
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }

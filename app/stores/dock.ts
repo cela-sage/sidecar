@@ -23,7 +23,6 @@ export const $dock = defineStore(() => {
   const task = $task();
   const tree = useOrgTree();
   const router = useRouter();
-  const chrome = useChrome();
   const agents = $agentShells();
   const isReady = computed(() => sc.ready.value && task.projects.length > 0);
   void task.loadProjects();
@@ -147,24 +146,26 @@ export const $dock = defineStore(() => {
     order.value = { ...order.value, [tab.project]: ids };
   };
 
-  const closeServed = async (tab: DockTab): Promise<boolean> => {
+  // A store does not know where its caller stands, so a failure comes back as its sentence for the caller to place.
+  const closeServed = async (tab: DockTab): Promise<string | undefined> => {
     try {
       await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" });
-      return true;
+      return undefined;
     } catch (error) {
-      chrome.toast(failReason(error) ?? `${tab.title} didn't close`, "destructive");
-      return false;
+      return failLine(error, `${tab.title} didn't close.`);
     }
   };
 
-  const close = async (tab: DockTab): Promise<void> => {
+  const close = async (tab: DockTab): Promise<string | undefined> => {
     const mine = tabsOf(tab.project, toolOf(tab));
     const at = mine.findIndex((one) => one.id === tab.id);
     const next = mine[at + 1] ?? mine[at - 1];
     const wasShown = shownOf(tab.project, toolOf(tab))?.id === tab.id;
+    const failed = tab.task ? undefined : await closeServed(tab);
+    if (failed) return failed;
     if (tab.task) agents.close(tab);
-    else if (!(await closeServed(tab))) return;
     if (wasShown && next) pick(next);
+    return undefined;
   };
 
   const shellIn = (where: DockProject): Promise<DockTab> => {
@@ -209,10 +210,11 @@ export const $dock = defineStore(() => {
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };
 
-  const openAgentShell = async (key: string, id: string): Promise<void> => {
+  const openAgentShell = async (key: string, id: string): Promise<string | undefined> => {
     const tab = await agents.reveal(key, id);
-    if (tab) open("run", tab);
-    else chrome.toast("That shell has no output left", "destructive");
+    if (!tab) return "That shell has no output left.";
+    open("run", tab);
+    return undefined;
   };
 
   const holds = (key: string): boolean => tabs.value.some((one) => one.key === key);

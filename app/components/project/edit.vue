@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tabs } from "@cela/design";
+import { Button, ErrorLine, Icon, Tabs } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 import type { Project } from "~~/shared/types/task";
 import type { EditTab } from "~/stores/project-flow";
@@ -16,9 +16,10 @@ const { project: key, tab } = defineProps<{ project: string; tab: EditTab }>();
 const flow = $projectFlow();
 const task = $task();
 const sc = useSidecar();
-const chrome = useChrome();
 const scans = ref<FolderScan[]>([]);
 const isSaved = ref(false);
+const saveFailure = ref<string>();
+const addFailure = ref<string>();
 const isAdding = ref(false);
 const addedName = ref("");
 const canPick = ShellPicks.canPick();
@@ -46,11 +47,13 @@ const rescan = async (): Promise<void> => {
 };
 
 const apply = async (next: Project): Promise<void> => {
+  saveFailure.value = undefined;
   try {
     await flow.saveProject(next);
     isSaved.value = true;
   } catch (error: unknown) {
-    chrome.toast(failReason(error) ?? "The project was not saved", "destructive");
+    isSaved.value = false;
+    saveFailure.value = failLine(error, "The project was not saved.");
   }
 };
 
@@ -93,9 +96,10 @@ const addDomain = async (): Promise<void> => {
   addedName.value = "";
   isAdding.value = false;
   if (!name) return;
-  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) =>
-    chrome.toast(failReason(error) ?? "The domain was not opened", "destructive"),
-  );
+  addFailure.value = undefined;
+  await $fetch("/api/domains", { body: { name, project: key }, method: "POST" }).catch((error: unknown) => {
+    addFailure.value = failLine(error, `${name} was not opened.`);
+  });
   await task.readTasks();
 };
 
@@ -129,9 +133,11 @@ watch(() => project.value?.folders.join(), rescan);
               @open-project="(other) => flow.openEdit(other)"
             />
             <ProjectPickGate is-labelled>
-              <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="addFolders">
-                <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
-              </button>
+              <div class="add-row">
+                <Button :disabled="!canPick" size="sm" variant="ghost" @click="addFolders">
+                  <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+                </Button>
+              </div>
             </ProjectPickGate>
           </div>
         </template>
@@ -178,16 +184,20 @@ watch(() => project.value?.folders.join(), rescan);
               @keydown.enter="addDomain"
               @keydown.esc.stop="isAdding = false"
             />
-            <button v-else class="add plain-button focusable" type="button" @click="isAdding = true">
-              <Icon name="plus" :size="12" />Add a domain
-            </button>
+            <div v-else class="add-row">
+              <Button size="sm" variant="ghost" @click="isAdding = true"
+                ><Icon name="plus" :size="12" />Add a domain</Button
+              >
+            </div>
+            <ErrorLine v-if="addFailure" :text="addFailure" />
           </div>
         </template>
       </div>
     </div>
 
     <template #foot>
-      <span v-if="isSaved" class="saved">Saved</span>
+      <ErrorLine v-if="saveFailure" :text="saveFailure" />
+      <span v-else-if="isSaved" class="saved">Saved</span>
       <span class="grow" />
       <Button @click="flow.close()">Done</Button>
     </template>
@@ -219,8 +229,8 @@ watch(() => project.value?.folders.join(), rescan);
   @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
-.add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-5 text-left ink-text-caption font-medium text-ink-secondary first:border-t-0 enabled:hover:bg-surface-raised enabled:hover:text-ink;
+.add-row {
+  @apply flex h-11 items-center border-t border-line px-3 first:border-t-0;
 }
 
 .add-field {

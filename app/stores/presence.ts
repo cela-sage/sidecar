@@ -72,7 +72,10 @@ export const $presence = defineStore(() => {
     chrome.toast("Stopping every agent…");
     const done = await $fetch<StoppedAll>(STOP_ALL, { method: "POST" }).catch((error: unknown) => {
       chrome.toast(
-        failSentence("Could not stop the agents", failReason(error) ?? "The sidecar refused it."),
+        withNextStep(
+          failSentence("Could not stop the agents", failReason(error) ?? "The sidecar refused it."),
+          "Stop them again from the same menu.",
+        ),
         "destructive",
       );
       return undefined;
@@ -81,7 +84,13 @@ export const $presence = defineStore(() => {
     for (const key of done.stopped) heard({ key, presence: "offline" });
     const stopped = `Stopped ${plural(done.stopped.length, "agent")}`;
     if (done.still.length)
-      return chrome.toast(`${stopped}, and ${plural(done.still.length, "agent")} did not stop.`, "destructive");
+      return chrome.toast(
+        withNextStep(
+          `${stopped}, and ${plural(done.still.length, "agent")} did not stop.`,
+          "Take each one offline from its own menu.",
+        ),
+        "destructive",
+      );
     chrome.toast(`${stopped}. An @ or Resume brings one back.`, "success");
   };
 

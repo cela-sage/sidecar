@@ -114,7 +114,11 @@ const flip = async ({ name, state }: McpServer): Promise<void> => {
 
 const openTerminal = (): void => {
   emit("close");
-  dock.attach(conversation, "/mcp").catch(() => chrome.toast("/mcp did not open in the terminal", "destructive"));
+  dock
+    .attach(conversation, "/mcp")
+    .catch(() =>
+      chrome.toast("/mcp did not open in the terminal. Open the terminal and type /mcp there.", "destructive"),
+    );
 };
 
 const lookOf = ({ state }: McpServer): "failed" | "warned" | "asleep" | "good" => {

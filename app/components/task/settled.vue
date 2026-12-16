@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
 const { thread } = defineProps<{ thread: ReviewThread }>();
@@ -22,9 +22,9 @@ const at = computed(() => When.clock(decision.value?.at));
     <span class="who">{{ settledBy }}</span>
     <span class="when mono-meta">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
     <span class="said">{{ decision.text }}</span>
-    <button class="link plain-button focusable" type="button" @click="emit('history')">
+    <Button size="sm" variant="ghost" @click="emit('history')">
       {{ isHistoric ? "See it in the history" : "Read it" }}
-    </button>
+    </Button>
   </div>
 </template>
 
@@ -47,9 +47,5 @@ const at = computed(() => When.clock(decision.value?.at));
 
 .said {
   @apply min-w-0 flex-1 truncate ink-text-body text-ink-secondary;
-}
-
-.link {
-  @apply flex-none ink-text-caption font-medium text-ink underline underline-offset-3;
 }
 </style>

@@ -1,6 +1,13 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
-import type { Turn } from "~/utils/turns";
+import { FileList, ListRow, type ChangedFile } from "@cela/design";
+import type { Turn, TurnFileKind } from "~/utils/turns";
+
+const STATUS: Record<TurnFileKind, ChangedFile["status"]> = {
+  changed: "modified",
+  created: "added",
+  deleted: "deleted",
+  unchanged: undefined,
+};
 
 const {
   turn,
@@ -11,6 +18,14 @@ const {
 const emit = defineEmits<{ pick: []; file: [path: string] }>();
 
 const age = computed(() => When.age(turn.at, now));
+const files = computed((): ChangedFile[] =>
+  turn.files.map((one) => ({
+    path: one.path,
+    status: STATUS[one.kind],
+    additions: one.churn?.added,
+    deletions: one.churn?.removed,
+  })),
+);
 const ask = computed(() => (turn.isOpen ? `Agents kept working after turn ${turn.turn - 1}` : (turn.prompt ?? "")));
 
 const tell = computed(() => {
@@ -21,10 +36,9 @@ const tell = computed(() => {
 
 <template>
   <div class="row" :data-picked="isPicked" :data-open="turn.isOpen">
-    <button
-      class="turn plain-button focusable"
-      type="button"
-      :aria-current="isPicked"
+    <ListRow
+      class="turn focusable"
+      :current="isPicked"
       data-cmt="turn"
       :data-cmt-label="turn.isOpen ? 'Agents after the session' : `Turn ${turn.turn}`"
       :data-cmt-tell="tell"
@@ -37,26 +51,15 @@ const tell = computed(() => {
         <HistoryMeta :turn="turn" has-agents />
       </span>
       <span class="age mono-meta">{{ age }}</span>
-    </button>
+    </ListRow>
 
-    <div v-if="isPicked && turn.files.length" class="files">
-      <Tooltip v-for="file in turn.files" :key="file.path" :label="homePath(file.path)">
-        <button
-          class="file plain-button focusable"
-          type="button"
-          :data-kind="file.kind"
-          :data-in-view="file.path === inView"
-          @click="emit('file', file.path)"
-        >
-          <Icon class="icon" name="file" :size="12" />
-          <span class="name">{{ file.name }}</span>
-          <span v-if="file.churn" class="churn mono-meta">
-            <span data-tone="add">+{{ file.churn.added }}</span>
-            <span data-tone="remove">−{{ file.churn.removed }}</span>
-          </span>
-        </button>
-      </Tooltip>
-    </div>
+    <FileList
+      v-if="isPicked && turn.files.length"
+      class="files"
+      :current="inView"
+      :files="files"
+      @select="(path) => emit('file', path)"
+    />
   </div>
 </template>
 
@@ -70,17 +73,11 @@ const tell = computed(() => {
 }
 
 .turn {
-  @apply grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-2 rounded-lg py-2.5 pr-2 pl-1.5 text-left transition-colors duration-quick ease-out;
+  @apply grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-2 py-2.5 pr-2 pl-1.5;
 }
 
 .row[data-picked="true"] .turn {
   @apply pb-0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:not([data-picked="true"]) .turn:hover {
-    @apply bg-surface-raised;
-  }
 }
 
 .number {
@@ -112,52 +109,6 @@ const tell = computed(() => {
 }
 
 .files {
-  @apply my-0 mr-2 ml-9 flex flex-col gap-px;
-}
-
-.file {
-  @apply flex min-h-6.5 items-center gap-1.5 rounded-md py-0 pr-2 pl-1.5 text-left;
-}
-
-.file[data-in-view="true"] {
-  @apply bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .file:hover {
-    @apply bg-surface-raised;
-  }
-}
-
-.icon {
-  @apply flex-none text-ink-tertiary;
-}
-
-.name {
-  @apply min-w-0 flex-1 truncate ink-text-body font-mono text-ink-secondary;
-}
-
-.file[data-kind="created"] .name {
-  @apply text-success;
-}
-
-.file[data-kind="deleted"] .name {
-  @apply text-danger;
-}
-
-.file[data-kind="unchanged"] .name {
-  @apply text-ink-secondary;
-}
-
-.churn {
-  @apply inline-flex flex-none gap-1.25;
-}
-
-[data-tone="add"] {
-  @apply text-success;
-}
-
-[data-tone="remove"] {
-  @apply text-danger;
+  @apply my-0 mr-2 ml-9;
 }
 </style>

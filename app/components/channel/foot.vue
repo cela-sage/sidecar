@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, ListRow } from "@cela/design";
 import type { PostItem } from "~/utils/channel-view";
 
 const { isPane, item } = defineProps<{ isPane: boolean; item: PostItem }>();
@@ -39,12 +39,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         </span>
       </div>
     </div>
-    <button
-      v-if="item.thread && !isPane"
-      class="thread plain-button focusable"
-      type="button"
-      @click="emit('thread', item.id)"
-    >
+    <ListRow v-if="item.thread && !isPane" class="thread" @click="emit('thread', item.id)">
       <span class="faces">
         <ChannelFace
           v-for="(one, at) in item.thread.who"
@@ -57,7 +52,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
       </span>
       <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
       <span class="last">Last reply {{ When.stamp(item.thread.last) }}</span>
-    </button>
+    </ListRow>
   </div>
 </template>
 
@@ -103,7 +98,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
 }
 
 .thread {
-  @apply inline-flex h-7 items-center gap-2 self-start rounded-full border-0 bg-transparent px-2.5 transition-colors duration-quick ease-out hover:bg-surface;
+  @apply inline-flex items-center gap-2 self-start;
 }
 
 .faces {
