@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
@@ -84,7 +84,7 @@ const drop = (event: DragEvent, tab: DockTab): void => {
   dock.move(moved, others.findIndex((one) => one.id === tab.id) + (side === "after" ? 1 : 0));
 };
 
-const { accept, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
+const { accept, failure, isAttaching, isOpening, offer, openShell, session } = useDockFollow(front);
 
 const claudeLine = (): string => {
   const one = session.value;
@@ -202,6 +202,7 @@ useShortcuts({
             {{ OFFERS[offer].label }}
           </Button>
         </Tooltip>
+        <ErrorLine v-if="failure" :text="failure" />
         <span class="spacer" />
         <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
           <span class="kept">

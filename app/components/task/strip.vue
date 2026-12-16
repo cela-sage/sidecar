@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { TaskState } from "~~/shared/types/task";
 import type { TaskLook, TaskMeta, TaskStep } from "~/utils/tasks";
 import type { TaskStory } from "~/utils/timeline";
@@ -9,9 +9,9 @@ const { meta, status, story = {} } = defineProps<{ meta: TaskMeta; status: TaskS
 const LIVE = new Set<string>(["running", "waiting", "needs", "archived"]);
 
 const task = $task();
-const chrome = useChrome();
 const tree = useOrgTree();
 const moving = ref<TaskState>();
+const failure = ref<string>();
 
 const isShown = ({ state }: TaskStep): boolean =>
   !state || !Workstreams.closes(state) || !Workstreams.neverCloses(meta.task);
@@ -32,43 +32,51 @@ const tipOf = (step: TaskStep): string => {
 
 const move = async (state: TaskState, label: string): Promise<void> => {
   moving.value = state;
-  await task
-    .move(meta.slug, state)
-    .catch((error: unknown) => chrome.toast(failReason(error) ?? `Could not move it to ${label}`, "destructive"));
+  failure.value = undefined;
+  await task.move(meta.slug, state).catch((error: unknown) => {
+    failure.value = failLine(error, `Could not move it to ${label}.`);
+  });
   moving.value = undefined;
 };
 </script>
 
 <template>
-  <ol class="strip" aria-label="Where it is in its life" data-region="task-strip" :data-moving="!!moving">
-    <template v-for="step in steps" :key="step.label">
-      <li v-if="step.joint !== 'none'" class="joint" aria-hidden="true" :data-joint="step.joint" />
-      <li class="slot" :aria-current="isLive(step.kind) ? 'step' : undefined">
-        <Tooltip v-if="canMove(step)" :label="tipOf(step)">
-          <button
-            class="step plain-button focusable"
-            type="button"
-            :data-kind="step.kind"
-            :disabled="!!moving"
-            @click="move(step.state, step.label)"
-          >
-            <Icon v-if="step.kind === 'past'" class="check" name="check" :size="12" />
-            {{ step.label }}
-          </button>
-        </Tooltip>
-        <Tooltip v-else :label="tipOf(step)">
-          <span class="step" :data-kind="step.kind">
-            <Icon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" name="check" :size="12" />
-            <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
-            {{ step.label }}
-          </span>
-        </Tooltip>
-      </li>
-    </template>
-  </ol>
+  <div class="place">
+    <ol class="strip" aria-label="Where it is in its life" data-region="task-strip" :data-moving="!!moving">
+      <template v-for="step in steps" :key="step.label">
+        <li v-if="step.joint !== 'none'" class="joint" aria-hidden="true" :data-joint="step.joint" />
+        <li class="slot" :aria-current="isLive(step.kind) ? 'step' : undefined">
+          <Tooltip v-if="canMove(step)" :label="tipOf(step)">
+            <button
+              class="step plain-button focusable"
+              type="button"
+              :data-kind="step.kind"
+              :disabled="!!moving"
+              @click="move(step.state, step.label)"
+            >
+              <Icon v-if="step.kind === 'past'" class="check" name="check" :size="12" />
+              {{ step.label }}
+            </button>
+          </Tooltip>
+          <Tooltip v-else :label="tipOf(step)">
+            <span class="step" :data-kind="step.kind">
+              <Icon v-if="step.kind === 'past' || step.kind === 'decided'" class="check" name="check" :size="12" />
+              <TaskDot v-else-if="isLive(step.kind)" :look="step.kind" size="sm" />
+              {{ step.label }}
+            </span>
+          </Tooltip>
+        </li>
+      </template>
+    </ol>
+    <ErrorLine v-if="failure" :text="failure" />
+  </div>
 </template>
 
 <style scoped>
+.place {
+  @apply flex flex-col gap-2;
+}
+
 .strip {
   @apply m-0 flex list-none flex-wrap items-center gap-1.5 p-0;
 }

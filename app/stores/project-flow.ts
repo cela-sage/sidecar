@@ -21,9 +21,11 @@ export const $projectFlow = defineStore(() => {
   const isRead = ref(false);
   const renamingDomain = ref<string>();
   const isCheckout = ref(false);
+  const isDropRefused = ref(false);
 
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
-  const staleTip = (what: string): string => [ShellPicks.staleFor(what), updateHint.value].filter(Boolean).join(". ");
+  const staleTip = (what: string): string =>
+    [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
 
   const readInstall = async (): Promise<void> => {
     const install = await $fetch<{ isCheckout: boolean }>("/api/projects/install").catch(() => undefined);
@@ -66,6 +68,7 @@ export const $projectFlow = defineStore(() => {
   return {
     addFolders,
     close,
+    isDropRefused,
     isNarrow,
     isOpen,
     isRead,

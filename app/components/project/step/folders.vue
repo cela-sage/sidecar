@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { ErrorLine, Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const np = $newProject();
@@ -28,12 +28,17 @@ const locate = async (scan: FolderScan): Promise<void> => {
         >{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
       </button>
     </ProjectPickGate>
+    <ErrorLine v-if="flow.isDropRefused" class="refused" :text="flow.staleTip('folders')" />
   </div>
 </template>
 
 <style scoped>
 .list {
   @apply flex flex-col overflow-hidden rounded-lg border border-line;
+}
+
+.refused {
+  @apply border-t border-line px-3 py-2.5;
 }
 
 .add {
