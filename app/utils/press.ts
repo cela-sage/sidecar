@@ -16,6 +16,12 @@ type Found = { kind: "agent"; session: LiveSession } | { kind: "team" | "domain"
 
 const metasOf = ({ catalogue }: PressWorld): TaskMeta[] => Tasks.withDomains(catalogue);
 
+// A team or a domain as a sentence says it, with the domain after a team whose name another team of the project shares.
+const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
+  const { name, domain } = Tasks.nameOf(catalogue, slug);
+  return domain ? `${name} in ${domain}` : name;
+};
+
 const nameOf = (session: LiveSession): string => session.agent?.name ?? session.name ?? session.key;
 
 const faceOfSession = (session: LiveSession): AskTarget["agent"] =>
@@ -67,7 +73,7 @@ const domainTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {
 
 const teamTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {
   const lead = teamLeadOf(world, meta);
-  return { id: meta.slug, label: `#${meta.slug}`, note: lead ? nameOf(lead) : "no lead yet" };
+  return { id: meta.slug, label: spokenOf(world, meta.slug), note: lead ? nameOf(lead) : "no lead yet" };
 };
 
 const agentTarget = (session: LiveSession): AskTarget => {
@@ -149,13 +155,12 @@ const channelOf = (world: PressWorld, to?: string): string | undefined => {
 const runsOf = (world: PressWorld, to?: string): string | undefined => {
   const lead = leadNameOf(world, to);
   const channel = channelOf(world, to);
-  return lead ? `a handover to ${lead}${channel ? ` in #${channel}` : ""}` : undefined;
+  return lead ? `a handover to ${lead}${channel ? ` in ${spokenOf(world, channel)}` : ""}` : undefined;
 };
 
 const whereOf = (world: PressWorld, seat?: Seat): string | undefined => {
-  if (seat?.team) return `#${seat.team}`;
-  const slug = domainSlugOf(world, seat);
-  return slug ? metasOf(world).find((one) => one.slug === slug)?.title : undefined;
+  const slug = seat?.team ?? domainSlugOf(world, seat);
+  return slug ? spokenOf(world, slug) : undefined;
 };
 
 export interface PressKicker {
@@ -186,6 +191,7 @@ export const PressWorlds = {
   runsOf,
   seatsOf,
   sentOf,
+  spokenOf,
   targetOf,
   ticketOf,
 };
