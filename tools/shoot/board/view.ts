@@ -44,6 +44,16 @@ export const view: ShotState[] = [
     ],
   }),
   board({
+    id: "board-new-ticket-team",
+    state: "The New ticket popover, its team pick open",
+    steps: [
+      { do: "click", at: At.newTicket },
+      { do: "wait", ms: 600 },
+      { do: "click", at: ".ink-popover .ink-chip", text: "team" },
+      { do: "wait", ms: 400 },
+    ],
+  }),
+  board({
     id: "board-new-ticket-typed",
     state: "The New ticket popover with a title typed",
     steps: [
