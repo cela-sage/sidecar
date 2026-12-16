@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Badge, Button, Icon, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
@@ -69,7 +69,7 @@ const pick = (): void => search.pick(row);
 
 <template>
   <div v-if="row.type === 'head'" class="head">
-    {{ row.label }}<span class="count">{{ row.count }}</span>
+    {{ row.label }}<Badge>{{ row.count }}</Badge>
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
@@ -184,11 +184,7 @@ const pick = (): void => search.pick(row);
 
 <style scoped>
 .head {
-  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 ink-text-meta font-medium tracking-widest text-ink-tertiary uppercase;
-}
-
-.count {
-  @apply text-ink-secondary;
+  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 ink-label text-ink-tertiary;
 }
 
 .hint {
