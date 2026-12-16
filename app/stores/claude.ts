@@ -29,7 +29,13 @@ export const $claude = defineStore(() => {
 
   const check = async (): Promise<void> => {
     const next = await $fetch<ClaudeState>("/api/claude/check", { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not look for a newer Claude Code", "destructive");
+      chrome.toast(
+        withNextStep(
+          failLine(error, "Could not look for a newer Claude Code"),
+          "Check again from the same menu in a moment.",
+        ),
+        "destructive",
+      );
     });
     if (!next) return;
     heard(next);
@@ -38,12 +44,21 @@ export const $claude = defineStore(() => {
 
   const update = async (): Promise<void> => {
     const next = await $fetch<ClaudeState>("/api/claude/update", { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "Could not start the update", "destructive");
+      chrome.toast(
+        withNextStep(
+          failLine(error, "Could not start the update"),
+          "Start it again from the same menu, or run claude update in a terminal.",
+        ),
+        "destructive",
+      );
     });
     if (next) heard(next);
   };
 
-  const updated = ({ isOk, words }: ClaudeUpdated): void => chrome.toast(words, isOk ? "success" : "destructive");
+  const updated = ({ isOk, words }: ClaudeUpdated): void =>
+    isOk
+      ? chrome.toast(words, "success")
+      : chrome.toast(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
 
   // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {

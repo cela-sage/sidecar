@@ -88,7 +88,13 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
       return;
     }
     await $fetch(`/api/artifacts/${toValue(slug)}/outside`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The file could not be opened outside the sidecar", "destructive"),
+      chrome.toast(
+        withNextStep(
+          failLine(error, "The file could not be opened outside the sidecar"),
+          "Copy its path from the same menu and open it from Finder.",
+        ),
+        "destructive",
+      ),
     );
   };
 
