@@ -160,7 +160,6 @@ void task.loadProjects();
         :data-carrying="!!carried"
         :style="{
           '--column': `${fit.width.value}px`,
-          '--tail': `${fit.tail.value}px`,
           width: fit.span.value ? `${fit.span.value}px` : undefined,
         }"
       >
@@ -169,7 +168,6 @@ void task.loadProjects();
           :key="column.key"
           class="column"
           :aria-label="column.title"
-          :data-empty="!column.tickets.length"
           :data-hot="hot === column.key"
           :data-takes="takes(column.key)"
           @dragleave="leave($event, column.key)"
@@ -243,16 +241,11 @@ void task.loadProjects();
 
 .columns {
   @apply flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
-  padding-inline-end: var(--tail);
 }
 
 .column {
   @apply flex max-h-full min-h-0 flex-none snap-start flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
   width: var(--column);
-}
-
-.column[data-empty="true"] {
-  @apply w-max self-stretch;
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
