@@ -1,16 +1,6 @@
-<script lang="ts">
-import { MARK_LABEL } from "~/components/org/mark.vue";
-import type { HoverCardAt } from "~/composables/useHoverCard";
-
-const CARD_W = 300;
-
-export const peekBelow = (box: DOMRect): HoverCardAt => ({
-  left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)),
-  top: box.bottom + 4,
-});
-</script>
-
 <script lang="ts" setup>
+import { MARK_LABEL } from "~/components/org/mark.vue";
+
 const { conversation } = defineProps<{ conversation: string }>();
 
 const sc = useSidecar();
@@ -49,7 +39,7 @@ const meta = computed(() =>
 
 <style scoped>
 .peek {
-  @apply flex w-75 flex-col items-start gap-2 rounded-md border border-line bg-surface-raised px-3.5 py-3 text-left shadow-float;
+  @apply flex flex-col items-start gap-2 px-3.5 py-3 text-left;
 }
 
 .head,

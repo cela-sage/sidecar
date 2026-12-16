@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Tag, Tooltip } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import { peekBelow } from "~/components/conversation/peek.vue";
 
 const { word } = defineProps<{ word: string }>();
 
@@ -17,31 +16,31 @@ const conversation = computed(() => {
   return key && Org.placeOf(tree.value, key) ? key : undefined;
 });
 
+const isPeeking = ref(false);
+
 const open = (): void => {
+  isPeeking.value = false;
   const key = conversation.value;
   if (!key || sc.sessionKey.value === key) return;
   sc.sessionKey.value = key;
   void navigateTo(`/c/${key}`, { replace: true });
 };
-
-const { at, enter, hold, leave } = useHoverCard({ place: peekBelow, lights: () => conversation.value });
 </script>
 
 <template>
-  <Tooltip v-if="mark" :label="mark.tip ?? ''" :open="conversation || !mark.tip ? false : undefined">
-    <Tag
-      :agent="agent"
-      :gone="mark.tone === 'removed'"
-      kind="agent"
-      @click="open"
-      @mouseenter="conversation && enter($event)"
-      @mouseleave="conversation && leave()"
-    >
+  <MentionPeek v-if="mark && conversation" v-model:open="isPeeking" :lights="conversation">
+    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent" @click="open">
       <template v-if="mark.label">{{ mark.label }}</template>
       <slot v-else />
-      <OrgFloat v-if="conversation" :at="at" @hold="hold" @leave="leave">
-        <ConversationPeek :conversation="conversation" />
-      </OrgFloat>
+    </Tag>
+    <template #card>
+      <ConversationPeek :conversation="conversation" />
+    </template>
+  </MentionPeek>
+  <Tooltip v-else-if="mark" :label="mark.tip ?? ''" :open="mark.tip ? undefined : false">
+    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent">
+      <template v-if="mark.label">{{ mark.label }}</template>
+      <slot v-else />
     </Tag>
   </Tooltip>
   <template v-else><slot /></template>

@@ -88,7 +88,7 @@ const where = computed(() => {
 
 <style scoped>
 .card {
-  @apply flex w-75 flex-col items-start gap-2 rounded-lg border border-line bg-surface-raised px-3.5 py-3 text-left shadow-float;
+  @apply flex flex-col items-start gap-2 px-3.5 py-3 text-left;
 }
 
 .head,

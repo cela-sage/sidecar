@@ -8,8 +8,6 @@ const sizes = new Map<string, number | false>();
 <script lang="ts" setup>
 const { path } = defineProps<{ path: string }>();
 
-const DWELL_MS = 350;
-const CARD_W = 320;
 const EXCERPT_LINES = 10;
 const ICONS: Partial<Record<string, IconName>> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
@@ -21,8 +19,7 @@ const isFile = ref(false);
 const size = ref(0);
 const excerpt = ref("");
 const hasRead = ref(false);
-const at = ref<{ left: number; top: number }>();
-let dwell: ReturnType<typeof setTimeout> | undefined;
+const isPeeking = ref(false);
 
 const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation)?.cwd);
 const absolute = computed(() => FileRefs.absolute({ path, cwd: cwd.value }));
@@ -64,65 +61,43 @@ const read = async (): Promise<void> => {
   excerpt.value = got && "text" in got ? got.text.split("\n").slice(0, EXCERPT_LINES).join("\n") : "";
 };
 
-const peek = (chip: Element): void => {
-  const box = chip.getBoundingClientRect();
-  at.value = { left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)), top: box.top - 8 };
-  void read();
-};
-
-const enter = ({ currentTarget }: MouseEvent): void => {
-  if (!(currentTarget instanceof Element) || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  dwell = setTimeout(() => peek(currentTarget), DWELL_MS);
-};
-
-const leave = (): void => {
-  clearTimeout(dwell);
-  at.value = undefined;
-};
+watch(isPeeking, (now) => {
+  if (now) void read();
+});
 
 const open = (): void => {
-  leave();
+  isPeeking.value = false;
   if (absolute.value) void links.open(absolute.value);
 };
 
 const menuFor = (event: MouseEvent): void => {
-  leave();
+  isPeeking.value = false;
   if (absolute.value) fileMenu.openFor(event, absolute.value);
 };
-
-onScopeDispose(leave);
 </script>
 
 <template>
-  <Tag v-if="isFile" kind="file" @click="open" @contextmenu.prevent="menuFor" @mouseenter="enter" @mouseleave="leave">
-    {{ name }}
-    <Teleport to="body">
-      <Transition name="peek">
-        <span v-if="at" class="peek" role="tooltip" :style="{ left: `${at.left}px`, top: `${at.top}px` }">
-          <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
-          <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
-          <span class="head">
-            <Icon class="icon" :name="icon" :size="12" />
-            <span class="words">
-              <span class="title">{{ name }}</span>
-              <span class="where mono-meta">{{ folder }}</span>
-            </span>
-            <span class="meta mono-meta">{{ sizeLabel(size) }}</span>
-          </span>
+  <MentionPeek v-if="isFile" v-model:open="isPeeking" side="top" width="w-80">
+    <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
+    <template #card>
+      <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
+      <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
+      <span class="head">
+        <Icon class="icon" :name="icon" :size="12" />
+        <span class="words">
+          <span class="title">{{ name }}</span>
+          <span class="where mono-meta">{{ folder }}</span>
         </span>
-      </Transition>
-    </Teleport>
-  </Tag>
+        <span class="meta mono-meta">{{ sizeLabel(size) }}</span>
+      </span>
+    </template>
+  </MentionPeek>
   <span v-else><slot /></span>
 </template>
 
 <style scoped>
 .icon {
   @apply flex-none text-ink-secondary;
-}
-
-.peek {
-  @apply pointer-events-none fixed z-40 flex w-80 -translate-y-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left shadow-float;
 }
 
 .shot {
@@ -151,22 +126,5 @@ onScopeDispose(leave);
 
 .meta {
   @apply flex-none text-ink-secondary;
-}
-
-.peek-enter-active,
-.peek-leave-active {
-  @apply transition-opacity duration-quick ease-out;
-}
-
-.peek-enter-from,
-.peek-leave-to {
-  @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .peek-enter-active,
-  .peek-leave-active {
-    @apply transition-none;
-  }
 }
 </style>
