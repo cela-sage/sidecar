@@ -166,7 +166,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.menuRow, text: "Mode" },
+      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
     ],
   },
   {

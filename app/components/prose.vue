@@ -236,11 +236,12 @@ watch(
   @apply pointer-events-none mr-1.5 align-baseline accent-invert;
 }
 
-.prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
+/* A link skips Ink parts but not a Popover's trigger, which wraps a link that opens a hover card. */
+.prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"]:not(.ink-popover__trigger) *))) {
   @apply text-ink underline underline-offset-2;
 }
 
-.prose :deep(a:hover:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
+.prose :deep(a:hover:not(:where([class*="ink-"], .prose [class*="ink-"]:not(.ink-popover__trigger) *))) {
   @apply decoration-2;
 }
 
