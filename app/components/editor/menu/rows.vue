@@ -33,6 +33,11 @@ const sections = computed(() => {
   return [...grouped].map(([heading, held]) => ({ heading, rows: held }));
 });
 
+const raiseAt = (at: number): void => {
+  const row = sections.value.flatMap((section) => section.rows)[at];
+  if (row && row.id !== raised) emit("raise", row);
+};
+
 const rowOf = (id: string): HTMLElement | undefined =>
   list.value?.querySelector<HTMLElement>(`[data-row="${id}"]`) ?? undefined;
 
@@ -73,7 +78,7 @@ watch(
 </script>
 
 <template>
-  <MenuList ref="menu" :autofocus="false" class="list scrollbar-none" :label="label">
+  <MenuList ref="menu" :autofocus="false" class="list scrollbar-none" :label="label" @point="raiseAt">
     <template v-for="section in sections" :key="section.heading">
       <MenuLabel class="heading">{{ section.heading }}</MenuLabel>
       <MenuItem
@@ -88,7 +93,6 @@ watch(
         :radio="!!current"
         @click="emit('pick', row)"
         @mousedown.prevent
-        @mousemove="row.id !== raised && emit('raise', row)"
       >
         {{ row.label }}
       </MenuItem>

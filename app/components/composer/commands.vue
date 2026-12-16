@@ -7,14 +7,19 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 </script>
 
 <template>
-  <MenuList class="commands" :autofocus="false" data-region="composer-commands" label="Commands and skills">
+  <MenuList
+    class="commands"
+    :autofocus="false"
+    data-region="composer-commands"
+    label="Commands and skills"
+    @point="emit('point', $event)"
+  >
     <MenuItem
       v-for="(row, at) in rows"
       :key="row.name"
       :current="at === cursor"
       @click="emit('pick', row)"
       @mousedown.prevent
-      @mousemove="emit('point', at)"
     >
       <span class="line">
         <span class="name">/{{ row.name }}</span>

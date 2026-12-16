@@ -18,17 +18,17 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
 </script>
 
 <template>
-  <MenuList class="mentions" :autofocus="false" data-region="composer-mentions" :label="label">
+  <MenuList
+    class="mentions"
+    :autofocus="false"
+    data-region="composer-mentions"
+    :label="label"
+    @point="emit('point', $event)"
+  >
     <p v-if="!rows.length" class="none state-line">{{ none }}</p>
     <template v-for="(row, at) in rows" :key="row.id">
       <MenuLabel v-if="startsGroup(at)">{{ row.group }}</MenuLabel>
-      <MenuItem
-        :current="at === cursor"
-        :icon="iconOf(row)"
-        @click="emit('pick', row)"
-        @mousedown.prevent
-        @mousemove="emit('point', at)"
-      >
+      <MenuItem :current="at === cursor" :icon="iconOf(row)" @click="emit('pick', row)" @mousedown.prevent>
         <span class="line">
           <OrgAgentIcon v-if="row.agent" :icon="row.agent.icon" :name="row.agent.name" :role="row.role" :size="16" />
           <OrgRoleTag v-if="row.agent" :role="row.role" />
