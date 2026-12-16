@@ -12,8 +12,13 @@ export interface Shot extends Viewport {
   storage?: Record<string, string>;
 }
 
+export interface Taken {
+  png: Buffer;
+  refused: string[];
+}
+
 export interface Shooter {
-  shoot: (shot: Shot) => Promise<Buffer>;
+  shoot: (shot: Shot) => Promise<Taken>;
   stop: () => void;
 }
 
@@ -31,6 +36,10 @@ const Context = z.object({ browserContextId: z.string() });
 const Created = z.object({ targetId: z.string() });
 const Attached = z.object({ sessionId: z.string() });
 const Captured = z.object({ data: z.string() });
+const Paused = z.object({ requestId: z.string(), request: z.object({ method: z.string(), url: z.string() }) });
+type Paused = z.infer<typeof Paused>;
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const READ_POSTS = new Set(["/api/diagram", "/api/search"]);
 const Found = z.object({
   result: z.object({ value: z.object({ x: z.number(), y: z.number() }).optional() }),
 });
@@ -125,9 +134,16 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     throw error;
   });
   let onLoad = (): void => undefined;
+  let onPause = (_: Paused): void => undefined;
   cdp.on("Page.loadEventFired", () => onLoad());
+  cdp.on("Fetch.requestPaused", (params) => {
+    const paused = Paused.safeParse(params);
+    if (paused.success) onPause(paused.data);
+    else console.error("[shoot] Chrome paused a request that did not parse");
+  });
 
-  const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Buffer> => {
+  // A shot only reads, so a step that would write to the server's copy of the board is refused and named.
+  const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
     );
@@ -139,6 +155,17 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
         await cdp.send({ method: "Target.attachToTarget", params: { flatten: true, targetId } }),
       );
       const send: Send = (method, params = {}) => cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
+      const refused: string[] = [];
+      onPause = ({ requestId, request }) => {
+        const { pathname } = new URL(request.url);
+        const isRead = READ_METHODS.has(request.method) || READ_POSTS.has(pathname);
+        if (!isRead) refused.push(`${request.method} ${pathname}`);
+        const answer = isRead
+          ? send("Fetch.continueRequest", { requestId })
+          : send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        answer.catch((error: unknown) => console.error(`[shoot] ${request.method} ${pathname} hung: ${String(error)}`));
+      };
+      await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }] });
       await send("Page.enable");
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -154,7 +181,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
       }
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png" }));
-      return Buffer.from(data, "base64");
+      return { png: Buffer.from(data, "base64"), refused };
     } finally {
       await cdp
         .send({ method: "Target.disposeBrowserContext", params: { browserContextId } })
