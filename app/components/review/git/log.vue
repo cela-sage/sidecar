@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Icon, Tooltip } from "@cela/design";
+import { Chip, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -79,12 +79,20 @@ defineExpose({ focus: () => searchField.value?.focus() });
           </Tooltip>
         </template>
         <template #default="{ close }">
-          <div class="menu">
-            <MenuRow @click="((log.branch = undefined), close())">This branch and its base</MenuRow>
-            <MenuRow v-for="one in branches.list.local" :key="one.name" @click="((log.branch = one.name), close())">
+          <MenuList class="menu" label="Branch">
+            <MenuItem :checked="!log.branch" radio @click="((log.branch = undefined), close())">
+              This branch and its base
+            </MenuItem>
+            <MenuItem
+              v-for="one in branches.list.local"
+              :key="one.name"
+              :checked="log.branch === one.name"
+              radio
+              @click="((log.branch = one.name), close())"
+            >
               {{ one.name }}
-            </MenuRow>
-          </div>
+            </MenuItem>
+          </MenuList>
         </template>
       </Popover>
 
@@ -97,10 +105,18 @@ defineExpose({ focus: () => searchField.value?.focus() });
           </Tooltip>
         </template>
         <template #default="{ close }">
-          <div class="menu">
-            <MenuRow @click="((log.author = undefined), close())">Anyone</MenuRow>
-            <MenuRow v-for="one in authors" :key="one" @click="((log.author = one), close())">{{ one }}</MenuRow>
-          </div>
+          <MenuList class="menu" label="Author">
+            <MenuItem :checked="!log.author" radio @click="((log.author = undefined), close())">Anyone</MenuItem>
+            <MenuItem
+              v-for="one in authors"
+              :key="one"
+              :checked="log.author === one"
+              radio
+              @click="((log.author = one), close())"
+            >
+              {{ one }}
+            </MenuItem>
+          </MenuList>
         </template>
       </Popover>
 
@@ -217,7 +233,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
 }
 
 .menu {
-  @apply flex max-h-60 flex-col overflow-auto;
+  @apply max-h-60 overflow-auto;
 }
 
 .path-field {

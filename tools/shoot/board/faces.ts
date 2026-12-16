@@ -69,7 +69,7 @@ export const faces: ShotState[] = [
     path: Path.review,
     steps: [
       ...list("to review"),
-      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
       { do: "wait", ms: 1_500 },
     ],
   }),
@@ -80,7 +80,7 @@ export const faces: ShotState[] = [
     path: Path.review,
     steps: [
       ...list("to review"),
-      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
       { do: "wait", ms: 1_500 },
       { do: "press", key: "b" },
       { do: "wait", ms: 800 },

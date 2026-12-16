@@ -12,11 +12,6 @@ const dock = ({ id, state, steps = [] }: StateOf): ShotState => ({
 export const terminal: ShotState[] = [
   dock({ id: "dock", state: "The terminal dock open" }),
   dock({
-    id: "dock-tab-hover",
-    state: "A dock tab hovered",
-    steps: [{ do: "hover", at: '[data-region="dock"] [role="tab"]' }],
-  }),
-  dock({
     id: "dock-new-hover",
     state: "New shell hovered, its tooltip",
     steps: [{ do: "hover", at: '[data-region="dock"] button[aria-label="New terminal"]' }],

@@ -17,7 +17,33 @@ const inReview = ({ id, state, steps = [] }: StateOf): ShotState => ({
   steps: [...openBoard, { do: "click", at: At.card, text: "CELA-150" }, { do: "wait", ms: 1_500 }, ...steps],
 });
 
+const inParented = ({ id, state, steps = [] }: StateOf): ShotState => ({
+  id,
+  screen: "Ticket",
+  state,
+  path: Path.chat,
+  steps: [
+    ...openBoard,
+    { do: "click", at: At.card, text: "CELA-148" },
+    { do: "wait", ms: 1_500 },
+    { do: "click", at: 'button[aria-label="Ticket settings"]' },
+    { do: "wait", ms: 600 },
+    ...steps,
+  ],
+});
+
 export const ticket: ShotState[] = [
+  inParented({ id: "ticket-settings-parented", state: "The settings of a ticket that is part of another" }),
+  inParented({
+    id: "ticket-settings-priority",
+    state: "Its Priority picked, the pick inside the same menu",
+    steps: [{ do: "click", at: '[role^="menuitem"]', text: "Priority" }],
+  }),
+  inParented({
+    id: "ticket-settings-team",
+    state: "Its Team picked, the filter and the teams",
+    steps: [{ do: "click", at: '[role^="menuitem"]', text: "Team" }],
+  }),
   inTicket({ id: "ticket", state: "A ticket open beside the board, its description" }),
   inTicket({
     id: "ticket-comments",
