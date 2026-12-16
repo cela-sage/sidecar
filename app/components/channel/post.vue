@@ -20,6 +20,7 @@ const {
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const sc = useSidecar();
 const nav = $nav();
 const copy = useCopy();
 const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
@@ -69,7 +70,7 @@ const answers = computed(() => [
   { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
 ]);
 const kicker = computed(() =>
-  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in #${channel.room?.slug ?? ""}`,
+  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? ChannelNames.said(sc.catalogue.value, channel.room.slug) : ""}`,
 );
 
 provide(

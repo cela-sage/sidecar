@@ -7,6 +7,7 @@ const { meta } = defineProps<{ meta?: TaskMeta }>();
 
 const channel = $channel();
 const desk = $desk();
+const sc = useSidecar();
 const restoreFailure = ref<string>();
 
 const restore = async (meta: TaskMeta): Promise<void> => {
@@ -75,7 +76,7 @@ watch(
         <ErrorLine v-if="restoreFailure" class="restore-failed" :text="restoreFailure" />
       </div>
       <div v-else-if="channel.room" class="foot">
-        <ChannelComposer :placeholder="`Message # ${channel.room.slug}`" />
+        <ChannelComposer :placeholder="`Message # ${ChannelNames.said(sc.catalogue.value, channel.room.slug)}`" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />
