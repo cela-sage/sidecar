@@ -306,9 +306,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 :turn="block.turn.id"
                 :value="block.turn.text"
               />
-            </div>
-            <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
-              <ConversationCopy class="copy" :text="block.turn.text" />
+              <div v-if="blocks[place + 1]?.kind !== 'group'" class="foot">
+                <ConversationCopy class="copy" :text="block.turn.text" />
+              </div>
             </div>
           </div>
           <ConversationGroup
@@ -435,7 +435,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 }
 
 .answer .foot {
-  @apply absolute right-full bottom-0;
+  @apply mt-1 -ml-1.5;
 }
 
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
