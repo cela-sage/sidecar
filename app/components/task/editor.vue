@@ -72,8 +72,6 @@ const words = computed<[number, number] | undefined>(() =>
 const read = (): Promise<FileContent> =>
   $fetch<FileContent>(`${base.value}/source`).catch((): FileContent => ({ path: slug, reason: "missing" }));
 
-const clock = (): string => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
 const write = async (text: string): Promise<boolean> => {
   const opened = disk.value;
   if (!opened || text === opened.text) return true;
@@ -95,7 +93,7 @@ const write = async (text: string): Promise<boolean> => {
   }
   disk.value = { hash: reply.hash, text };
   isStale.value = false;
-  emit("saved", clock());
+  emit("saved", When.clock(Date.now()));
   return true;
 };
 

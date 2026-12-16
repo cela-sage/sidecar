@@ -78,7 +78,7 @@ const where = computed(() => {
     <span v-if="newest" class="post">
       <span class="who">
         <span class="author">{{ author }}</span>
-        <span class="when">{{ clockOf(newest.at) }}</span>
+        <span class="when">{{ When.stamp(newest.at) }}</span>
       </span>
       <span class="said">{{ Plain.of(newest.text) }}</span>
     </span>

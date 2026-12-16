@@ -1,9 +1,8 @@
 import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/turn";
-import { SheetTime } from "./sheet-time.ts";
+import { When } from "./when.ts";
 
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 const span = (ms: number): string => {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -31,10 +30,7 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 
 const withAgents = (count: number): string => (count ? ` with ${plural(count, "agent")}` : "");
 
-const sentAt = (at: number, now = Date.now()): string => {
-  const isToday = new Date(at).toDateString() === new Date(now).toDateString();
-  return isToday ? clock.format(at) : `${SheetTime.dayOf(at)} · ${clock.format(at)}`;
-};
+const sentAt = (at: number, now = Date.now()): string => When.stamp(at, now);
 
 const workedLine = ({ ms, isStopped, own, agents, agentTokens, until }: WorkedTurn): string => {
   const total = own + agentTokens;

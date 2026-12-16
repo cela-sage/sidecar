@@ -10,7 +10,7 @@ const meta = computed(() => (item.meta ? `, ${item.meta.replace(/^·\s*/, "")}` 
 </script>
 
 <template>
-  <StatusLine class="line" :agent="agent" quiet :time="clockOf(item.at)">
+  <StatusLine class="line" :agent="agent" quiet :time="When.stamp(item.at)">
     <span class="what">{{ item.text }}</span
     >{{ meta }}
   </StatusLine>

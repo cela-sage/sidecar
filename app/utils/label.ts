@@ -1,6 +1,4 @@
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+import { When } from "./when.ts";
 
 export const homePath = (cwd: string): string => {
   const home = cwd.match(/^\/Users\/[^/]+/)?.[0];
@@ -34,17 +32,7 @@ export const deslug = (slug: string): string => {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
 };
 
-export const relativeAge = (stamp?: string, now: number = Date.now()): string => {
-  if (!stamp) return "";
-  const at = Date.parse(stamp);
-  if (Number.isNaN(at)) return stamp;
-  const ago = Math.max(now - at, 0);
-  if (ago < MINUTE) return "just now";
-  if (ago < HOUR) return `${Math.floor(ago / MINUTE)} min`;
-  if (ago < DAY) return `${Math.floor(ago / HOUR)} hr`;
-  const days = Math.floor(ago / DAY);
-  return days === 1 ? "1 day" : `${days} days`;
-};
+export const relativeAge = (stamp?: string, now: number = Date.now()): string => When.age(stamp, now);
 
 /** "user" is the seed's own word for the person at the keyboard; the design shows the author as YOU. */
 export const authorOf = (by: string): string => {
@@ -53,25 +41,6 @@ export const authorOf = (by: string): string => {
 
 export const plural = (count: number, noun: string): string => {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
-};
-
-export const isToday = (at: Date | string | number, now: Date | number = new Date()): boolean =>
-  new Date(at).toDateString() === new Date(now).toDateString();
-
-const dateOf = (stamp: string | undefined): Date | undefined => {
-  const at = stamp ? new Date(stamp) : undefined;
-  return at && !Number.isNaN(at.getTime()) ? at : undefined;
-};
-
-export const hourOf = (stamp: string | undefined): string =>
-  dateOf(stamp)?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) ?? "";
-
-export const clockOf = (stamp: string | undefined, now: Date = new Date()): string => {
-  const at = dateOf(stamp);
-  if (!at) return "";
-  const time = hourOf(stamp);
-  if (isToday(at, now)) return time;
-  return `${at.toLocaleDateString([], { day: "numeric", month: "short" })} · ${time}`;
 };
 
 export const andList = (names: string[]): string =>

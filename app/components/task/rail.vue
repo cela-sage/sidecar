@@ -22,7 +22,7 @@ const rows = computed(() =>
     const name = nameOf(session);
     const asked = asking.find((thread) => thread.ask?.from === name);
     const state: AgentState = asked ? "needs input" : Tasks.agentStateOf(session);
-    const at = turnAt(asked ? Date.parse(asked.at) : session.lastActive);
+    const at = When.stamp(asked ? Date.parse(asked.at) : session.lastActive);
     const isHeld = terminal.holds(session.key);
     return {
       key: session.key,
@@ -52,14 +52,6 @@ const footTip = computed(() =>
 
 const pick = (row: { key: string; isLead: boolean }): void => {
   if (row.isLead) picked.value = row.key;
-};
-
-const turnAt = (ms?: number): string => {
-  if (!ms) return "";
-  const at = new Date(ms);
-  const today = at.toDateString() === new Date().toDateString();
-  const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return today ? time : `${at.toLocaleDateString([], { day: "numeric", month: "short" })} ${time}`;
 };
 </script>
 

@@ -194,7 +194,7 @@ watch(isReplying, (on) => {
       <AgentAvatar v-if="card.speaker" v-bind="agentOf(card.speaker)" :size="16" state="needs" />
       <Icon v-else :name="card.kind === 'stopped' ? 'cloudOff' : 'key'" :size="14" />
       <span class="who">{{ kicker }}</span>
-      <time class="at" :datetime="card.at">{{ clockOf(card.at) }}</time>
+      <time class="at" :datetime="card.at">{{ When.stamp(card.at) }}</time>
       <Tooltip :label="closeTip"><IconButton icon="x" label="Hide" size="sm" @click="stack.hide(card.id)" /></Tooltip>
     </div>
     <h3

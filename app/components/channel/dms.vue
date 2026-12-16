@@ -42,7 +42,7 @@ watch(
             <span class="pair-names">{{ dm.names }}</span>
             <span class="pair-last">{{ dm.last }}</span>
           </span>
-          <time class="at" :datetime="dm.at">{{ clockOf(dm.at) }}</time>
+          <time class="at" :datetime="dm.at">{{ When.stamp(dm.at) }}</time>
         </button>
       </nav>
       <section v-if="open" class="read" :aria-label="open.names">
@@ -72,7 +72,7 @@ watch(
                     <span class="said-name">{{ one.from.name }}</span>
                   </ChannelPeek>
                   <OrgRoleTag :role="one.from.role" />
-                  <time class="at" :datetime="one.at">{{ clockOf(one.at) }}</time>
+                  <time class="at" :datetime="one.at">{{ When.stamp(one.at) }}</time>
                 </div>
                 <Prose class="said-text" is-framed :value="one.text" />
               </div>

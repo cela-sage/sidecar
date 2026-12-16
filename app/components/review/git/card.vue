@@ -5,7 +5,7 @@ const { card } = defineProps<{ card: GitCommitCard }>();
 
 const facts = computed(() => [
   { k: "commit", v: card.short },
-  { k: "author", v: `${card.author} · ${relativeAge(new Date(card.at).toISOString())} ago` },
+  { k: "author", v: `${card.author} · ${When.age(card.at)}` },
   ...(card.branches.length ? [{ k: "in", v: card.branches.slice(0, 3).join(", ") }] : []),
   { k: "origin", v: card.isLocal ? "not on origin yet" : "on origin" },
 ]);
