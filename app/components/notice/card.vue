@@ -200,7 +200,6 @@ watch(isReplying, (on) => {
     <h3
       ref="text"
       class="title"
-      :data-clipped="isClipped && !isExpanded"
       :data-expandable="isExpandable || hasReadAll"
       :data-mono="isGated"
       :data-open="isExpanded"
@@ -321,12 +320,10 @@ watch(isReplying, (on) => {
 
 .title {
   @apply m-0 mt-1.5 mb-2 px-2 ink-text-subheading text-pretty wrap-anywhere;
-  max-height: calc(var(--lines) * 22px);
+  display: -webkit-box;
   overflow: hidden;
-}
-
-.title[data-clipped="true"] {
-  mask-image: linear-gradient(to bottom, black calc(100% - 22px), transparent);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
 }
 
 .title[data-expandable="true"] {

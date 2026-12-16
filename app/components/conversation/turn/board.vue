@@ -100,7 +100,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .items[data-whole="true"] {
   @apply max-h-66 overflow-y-auto;
-  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 
 .item {
