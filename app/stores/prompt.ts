@@ -231,6 +231,13 @@ export const $prompt = defineStore(() => {
   const held = computed(() => (sc.sessionKey.value ? drafts.value[sc.sessionKey.value] : undefined));
   const failures = ref<Record<string, string>>({});
   const failure = computed(() => (sc.sessionKey.value ? failures.value[sc.sessionKey.value] : undefined));
+  // What failed in a conversation's composer says so on its line, and the line goes once the next try starts.
+  const fail = (key: string, sentence: string): void => {
+    failures.value = { ...failures.value, [key]: sentence };
+  };
+  const retry = (key: string): void => {
+    failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
+  };
   const commandsOf = (key?: string): SessionCommand[] => listed.value[key ?? ""]?.list ?? [];
   const commands = computed(() => commandsOf(sc.sessionKey.value));
 
@@ -330,8 +337,10 @@ export const $prompt = defineStore(() => {
   // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
   const upload = (file: File): Promise<void> => {
     const draft = front();
+    const key = sc.sessionKey.value;
+    if (key) retry(key);
     const asked = Attachments.upload(file).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
+      if (key) fail(key, failReason(error) ?? `${file.name} did not attach`);
       return undefined;
     });
     const before = uploads;
@@ -352,13 +361,12 @@ export const $prompt = defineStore(() => {
     draft.files = draft.files.filter((one) => one.path !== id);
   };
 
-  // A send that failed says so under the composer, where its words come back, and the line goes once the next send is under way.
   const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
-    failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
+    retry(key);
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
     const reply = await post({ key, path, body });
     wakingKey.value = undefined;
-    if (!reply.delivered) failures.value = { ...failures.value, [key]: FAILED[reply.reason] };
+    if (!reply.delivered) fail(key, FAILED[reply.reason]);
     return reply.delivered;
   };
 
@@ -387,10 +395,11 @@ export const $prompt = defineStore(() => {
   };
 
   const dockIn = async (key: string, command: CommandCall): Promise<PromptRun> => {
+    retry(key);
     try {
       await dock.attach(key, SlashCommand.line(command));
     } catch (error) {
-      chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
+      fail(key, failReason(error) ?? `/${command.name} did not open in the terminal`);
       return "failed";
     }
     return "docked";
@@ -530,8 +539,9 @@ export const $prompt = defineStore(() => {
   const stop = async (): Promise<void> => {
     const key = sc.sessionKey.value;
     if (!key) return;
+    retry(key);
     const reply = await post({ key, path: "stop" });
-    if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
+    if (!reply.delivered) fail(key, FAILED[reply.reason]);
   };
 
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
@@ -574,6 +584,7 @@ export const $prompt = defineStore(() => {
     blocks,
     chosen,
     edit,
+    fail,
     failure,
     picks,
     commands,

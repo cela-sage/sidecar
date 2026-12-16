@@ -93,7 +93,7 @@ export const $commandForms = defineStore(() => {
       () => undefined,
     );
     if (sent) return "shown";
-    chrome.toast("/export did not reach the conversation", "destructive");
+    $prompt().fail(key, "/export did not reach the conversation");
     return "failed";
   };
 
