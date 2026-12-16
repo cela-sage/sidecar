@@ -19,6 +19,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
     :autofocus="false"
     data-region="channel-mentions"
     label="Mention"
+    :rows="9"
     @point="emit('point', $event)"
   >
     <p v-if="!rows.length" class="none state-line">{{ none }}</p>
@@ -44,7 +45,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <style scoped>
 .roster {
-  @apply max-h-80 max-w-115 overflow-y-auto;
+  @apply max-w-115;
 }
 
 .sub {
