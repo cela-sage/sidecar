@@ -121,7 +121,7 @@ events.on("rule.changed", ({ data }) => {
 <template>
   <div class="body">
     <aside v-if="!flow.isNarrow" class="layers">
-      <span class="eye mono-meta">What {{ stack?.seat }} loads</span>
+      <span class="eye mono-meta">Loads in this order</span>
       <div class="list" role="list">
         <button
           v-for="(row, at) in rows"
@@ -143,7 +143,6 @@ events.on("rule.changed", ({ data }) => {
           <span class="lines">{{ lineCount(row) }}</span>
         </button>
       </div>
-      <p class="foot">Loaded in this order. Only the rules the sidecar keeps can be edited here.</p>
     </aside>
     <select v-else class="picker" :value="openId" aria-label="Which layer" @change="pickRow">
       <option v-for="(row, at) in rows" :key="row.id" :value="row.id">{{ at + 1 }} of {{ rows.length }} · {{ row.name }}</option>
@@ -254,10 +253,6 @@ events.on("rule.changed", ({ data }) => {
 
 .lines {
   @apply flex-none ink-text-meta text-ink-tertiary;
-}
-
-.foot {
-  @apply m-0 mx-0.5 mt-1.5 ink-text-caption text-ink-secondary text-pretty;
 }
 
 .picker {

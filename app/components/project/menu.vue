@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/task";
 
 export interface ProjectMenuTarget {
@@ -9,13 +9,13 @@ export interface ProjectMenuTarget {
 
 const flow = $projectFlow();
 const chrome = useChrome();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const target = ref<ProjectMenuTarget>();
 const canPick = ShellPicks.canPick();
 
 const openFor = (event: MouseEvent, next: ProjectMenuTarget): void => {
   target.value = next;
-  menu.value?.openAt(event.clientX, event.clientY);
+  openAt(event.clientX, event.clientY);
 };
 
 const act = (close: () => void, run: (place: ProjectMenuTarget) => unknown): void => {
@@ -39,32 +39,28 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <ContextMenu ref="menu" :label="target?.domain ? 'Domain' : 'Project'" width="w-48">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-48">
     <template #default="{ close }">
-      <template v-if="target?.domain">
-        <MenuRow @click="act(close, openRules)">Rules</MenuRow>
-        <MenuRow @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))">Rename</MenuRow>
-        <MenuRow @click="act(close, ({ domain }) => (flow.pickingEmojiFor = domain?.slug))">Change emoji</MenuRow>
-      </template>
-      <template v-else>
-        <Tooltip label="The same flow, from its row">
-          <MenuRow @click="act(close, ({ project }) => flow.openEdit(project.key))">Edit project</MenuRow>
-        </Tooltip>
-        <ProjectPickGate>
-          <MenuRow :disabled="!canPick" @click="act(close, addFolder)">Add a folder</MenuRow>
-        </ProjectPickGate>
-        <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft">
-          <MenuRow @click="act(close, ({ project }) => flow.openOnboard(project.key))">Onboard again</MenuRow>
-        </Tooltip>
-        <span class="rule" aria-hidden="true" />
-        <MenuRow @click="act(close, openRules)">Rules</MenuRow>
-      </template>
+      <MenuList :label="target?.domain ? 'Domain' : 'Project'">
+        <template v-if="target?.domain">
+          <MenuItem @click="act(close, openRules)">Rules</MenuItem>
+          <MenuItem @click="act(close, ({ domain }) => (flow.renamingDomain = domain?.slug))">Rename</MenuItem>
+          <MenuItem @click="act(close, ({ domain }) => (flow.pickingEmojiFor = domain?.slug))">Change emoji</MenuItem>
+        </template>
+        <template v-else>
+          <Tooltip label="The same flow, from its row">
+            <MenuItem @click="act(close, ({ project }) => flow.openEdit(project.key))">Edit project</MenuItem>
+          </Tooltip>
+          <ProjectPickGate>
+            <MenuItem :disabled="!canPick" @click="act(close, addFolder)">Add a folder</MenuItem>
+          </ProjectPickGate>
+          <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft">
+            <MenuItem @click="act(close, ({ project }) => flow.openOnboard(project.key))">Onboard again</MenuItem>
+          </Tooltip>
+          <MenuSeparator />
+          <MenuItem @click="act(close, openRules)">Rules</MenuItem>
+        </template>
+      </MenuList>
     </template>
-  </ContextMenu>
+  </Popover>
 </template>
-
-<style scoped>
-.rule {
-  @apply mx-1.5 my-1 block h-px bg-line;
-}
-</style>

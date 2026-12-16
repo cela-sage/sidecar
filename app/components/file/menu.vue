@@ -1,8 +1,10 @@
 <script lang="ts" setup>
+import { MenuItem, MenuList } from "@cela/design";
+
 const copy = useCopy();
 const links = useLinks();
 const fileMenu = $fileMenu();
-const menu = useTemplateRef<{ openAt: (x: number, y: number) => void; close: () => void }>("menu");
+const { isOpen, point, openAt } = useMenuAt();
 const path = ref<string>();
 
 const act = (close: () => void, run: (at: string) => unknown): void => {
@@ -16,23 +18,25 @@ watch(
   (asked) => {
     if (!asked) return;
     path.value = asked.path;
-    menu.value?.openAt(asked.x, asked.y);
+    openAt(asked.x, asked.y);
   },
 );
 </script>
 
 <template>
-  <ContextMenu ref="menu" data-region="file-menu" label="File" width="w-68">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-68">
     <template #default="{ close }">
-      <div v-if="path" class="head">
-        <span class="title">{{ basename(path) }}</span>
-        <span class="where mono-meta">{{ homePath(path) }}</span>
-      </div>
-      <MenuRow @click="act(close, (at) => links.open(at))">Open</MenuRow>
-      <MenuRow @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</MenuRow>
-      <MenuRow @click="act(close, (at) => copy(basename(at), 'Copied the filename'))">Copy filename</MenuRow>
+      <MenuList data-region="file-menu" label="File">
+        <div v-if="path" class="head">
+          <span class="title">{{ basename(path) }}</span>
+          <span class="where mono-meta">{{ homePath(path) }}</span>
+        </div>
+        <MenuItem @click="act(close, (at) => links.open(at))">Open</MenuItem>
+        <MenuItem @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</MenuItem>
+        <MenuItem @click="act(close, (at) => copy(basename(at), 'Copied the filename'))">Copy filename</MenuItem>
+      </MenuList>
     </template>
-  </ContextMenu>
+  </Popover>
 </template>
 
 <style scoped>

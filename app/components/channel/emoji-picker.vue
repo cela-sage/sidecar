@@ -153,7 +153,7 @@ useEventListener(window, "resize", () => emit("close"));
               {{ cell.emoji }}
             </button>
           </div>
-          <p v-else class="none">No emoji match "{{ query.trim() }}"</p>
+          <p v-else class="none">No emoji matches {{ query.trim() }}</p>
         </section>
       </div>
       <div class="footer">

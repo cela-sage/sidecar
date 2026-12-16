@@ -79,7 +79,7 @@ const roleTip = computed(() => (card.role ? ROLE_NAME[card.role] : undefined));
 
 <style scoped>
 .card {
-  @apply flex w-72 flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 text-left shadow-float;
+  @apply flex flex-col gap-3 p-3.5 text-left;
 }
 
 .who {

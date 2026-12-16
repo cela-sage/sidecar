@@ -64,21 +64,23 @@ const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : 
       :open="(card ? undefined : (tip ?? name)) ? undefined : false"
     >
       <button class="open plain-button focusable" type="button" @click="emit('open')">
-        <OrgCardPeek class="who" :card="card" :icon="agent?.icon" is-home side="right" @open="emit('open')">
-          <span class="lead" aria-hidden="true">
-            <OrgAgentIcon
-              v-if="agent"
-              :icon="agent.icon"
-              :name="agent.name"
-              :presence="away"
-              :role="role"
-              :state="Org.faceStateOf(mark)"
-              :size="16"
-            />
-            <Icon v-else name="message" :size="12" />
+        <OrgCardPeek :card="card" :icon="agent?.icon" is-home is-row side="right" @open="emit('open')">
+          <span class="who">
+            <span class="lead" aria-hidden="true">
+              <OrgAgentIcon
+                v-if="agent"
+                :icon="agent.icon"
+                :name="agent.name"
+                :presence="away"
+                :role="role"
+                :state="Org.faceStateOf(mark)"
+                :size="16"
+              />
+              <Icon v-else name="message" :size="12" />
+            </span>
+            <span v-if="agent" class="tag"><OrgRoleTag :role="role" /></span>
+            <span class="name">{{ agent?.name ?? name }}</span>
           </span>
-          <span v-if="agent" class="tag"><OrgRoleTag :role="role" /></span>
-          <span class="name">{{ agent?.name ?? name }}</span>
         </OrgCardPeek>
         <slot />
         <span v-if="id" class="id">{{ id }}</span>
@@ -136,7 +138,7 @@ const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : 
 }
 
 .who {
-  @apply min-w-0 flex-1 gap-2;
+  @apply flex min-w-0 flex-1 items-center gap-2;
 }
 
 .lead {
