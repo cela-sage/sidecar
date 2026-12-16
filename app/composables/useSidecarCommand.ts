@@ -29,7 +29,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const sc = useSidecar();
   const chrome = useChrome();
   const channel = $channel();
-  const desk = $desk();
+  const reset = $conversationReset();
 
   const failure = ref<string>();
   const fail =
@@ -109,7 +109,9 @@ export const useSidecarCommand = (): SidecarCommand => {
       return false;
     }
     const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;
-    return desk.respawnConversation({ key, name: called });
+    const failed = await reset.respawnConversation({ key, name: called });
+    if (failed) failure.value = failed;
+    return !failed;
   };
 
   const RUN: Record<SidecarName, Runner> = {

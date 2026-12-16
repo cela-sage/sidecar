@@ -11,6 +11,7 @@ const nav = $nav();
 const order = $orgOrder();
 const carried = useCarriedRow();
 const isHot = ref(false);
+const failure = ref<string>();
 
 const asStream = computed((): OrgMoving => ({ kind: "stream", key: one.meta.slug, project: list }));
 
@@ -24,14 +25,15 @@ const over = (event: DragEvent): void => {
   isHot.value = true;
 };
 
-const drop = (event: DragEvent): void => {
+const drop = async (event: DragEvent): Promise<void> => {
   const row = carried.value;
   isHot.value = false;
   if (!row || Workstreams.isArchived(one.meta.task.state)) return;
   event.preventDefault();
   event.stopPropagation();
   desk.letGo();
-  void desk.lead(row, one.meta);
+  failure.value = undefined;
+  failure.value = await desk.lead(row, one.meta);
 };
 </script>
 
@@ -47,6 +49,7 @@ const drop = (event: DragEvent): void => {
   >
     <OrgTaskRow
       :depth="depth"
+      :failure="failure"
       :is-hot="!!carried && isHot"
       is-movable
       :one="one"

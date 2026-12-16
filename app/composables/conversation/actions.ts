@@ -21,6 +21,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const sc = useSidecar();
   const copy = useCopy();
   const desk = $desk();
+  const reset = $conversationReset();
   const prompt = $prompt();
   const presence = $presence();
   const chrome = useChrome();
@@ -36,20 +37,31 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     void navigateTo(`/c/${one.key}`, { replace: true });
   };
 
+  // The menu has closed by the time an action fails, so its failure is a toast that says where to try again.
+  const toasted = async (run: Promise<string | undefined>, next: string): Promise<void> => {
+    const failure = await run;
+    if (failure) chrome.toast(withNextStep(failure, next), "destructive");
+  };
+
   const groups = computed((): ConversationAction[][] => {
     const one = target();
     if (!one) return [];
     const isAway = isOffline(sc.sessions.value, one.key);
-    const isClearing = desk.clearing.includes(one.key);
+    const isClearing = reset.clearing.includes(one.key);
     const named = { key: one.key, name: calledOf(one) };
     const live: ConversationAction[] = [
       {
         id: "clear",
         label: isClearing ? "Clearing context" : "Clear context",
         disabled: isClearing,
-        run: () => desk.clearConversation(named),
+        run: () => toasted(reset.clearConversation(named), "Clear it again from its menu."),
       },
-      { id: "respawn", label: "Respawn", disabled: isClearing, run: () => desk.respawnConversation(named) },
+      {
+        id: "respawn",
+        label: "Respawn",
+        disabled: isClearing,
+        run: () => toasted(reset.respawnConversation(named), "Respawn it again from its menu."),
+      },
       {
         id: "offline",
         label: "Take offline",

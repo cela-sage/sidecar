@@ -13,11 +13,13 @@ const filter = ref("");
 const config = computed(() => runs.pickedOf(project.key));
 const tab = computed(() => (config.value ? runs.tabOf(project.key, config.value.id) : undefined));
 const isRunning = computed(() => tab.value?.status === "running");
-const isFailed = computed(() => tab.value?.status === "failed");
+const refused = ref<string>();
+const isFailed = computed(() => !!refused.value || tab.value?.status === "failed");
 
 const pickTip = computed(() => {
   if (!config.value) return `Run configurations of ${project.name}`;
   const { name, shown } = config.value;
+  if (refused.value) return `${refused.value} ${shown}`;
   return isFailed.value ? `${name} failed · ${shown}` : `${name} · ${shown} · Run configurations of ${project.name}`;
 });
 
@@ -49,17 +51,21 @@ const opening = (isOpen: boolean): void => {
   void runs.load(project.key);
 };
 
-const run = (one: RunConfig | undefined = config.value): void => {
-  if (one) void runs.start(project.key, one);
+const run = async (one: RunConfig | undefined = config.value): Promise<void> => {
+  if (!one) return;
+  refused.value = undefined;
+  refused.value = await runs.start(project.key, one);
 };
 
-const stop = (): void => {
-  if (tab.value) void runs.stop(tab.value);
+const stop = async (): Promise<void> => {
+  if (!tab.value) return;
+  refused.value = undefined;
+  refused.value = await runs.stop(tab.value);
 };
 
 const opened = (close: () => void, one: RunConfig): void => {
   close();
-  run(one);
+  void run(one);
 };
 
 const firstShown = (close: () => void): void => {
@@ -121,7 +127,7 @@ useShortcuts({
             :data-open="open"
             @click="opening(open)"
           >
-            <RunStatusMark dot :status="tab?.status" />
+            <RunStatusMark dot :status="refused ? 'failed' : tab?.status" />
             <span class="name">{{ config?.name ?? "Run" }}</span>
             <Icon class="chevron" name="chevronDown" :size="14" />
           </button>
