@@ -2,11 +2,7 @@
 import { Tooltip } from "@cela/design";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
-const {
-  canPreview = true,
-  diagram,
-  isLarge = false,
-} = defineProps<{ canPreview?: boolean; diagram: DrawnDiagram; isLarge?: boolean }>();
+const { diagram, fit = true } = defineProps<{ diagram: DrawnDiagram; fit?: boolean }>();
 
 const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--surface)}";
 const FIT = "svg{display:block;max-width:100%;height:auto}";
@@ -22,12 +18,12 @@ watchEffect(() => {
   const el = host.value;
   if (!el) return;
   const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${isLarge ? "" : FIT}</style>${diagram.html}`;
+  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${fit ? FIT : ""}</style>${diagram.html}`;
 });
 </script>
 
 <template>
-  <span v-if="isLarge || !canPreview" ref="host" class="diagram-host" />
+  <span v-if="!fit" ref="host" class="diagram-host" />
   <Tooltip v-else class="fill" label="Open the preview">
     <button class="open plain-button focusable" type="button" @click="preview">
       <span ref="host" class="diagram-host" />

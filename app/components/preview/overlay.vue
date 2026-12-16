@@ -96,7 +96,7 @@ watch(glance, async (now, was) => {
           />
           <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
             <div :style="{ zoom }">
-              <ProseDiagram is-large :diagram="glance.diagram" />
+              <ProseDiagram :diagram="glance.diagram" :fit="false" />
             </div>
           </div>
         </div>

@@ -323,12 +323,23 @@ export const $prompt = defineStore(() => {
     focus();
   };
 
-  const upload = async (file: File): Promise<void> => {
-    const got = await Attachments.upload(file).catch((error: unknown) => {
+  let uploads: Promise<void> = Promise.resolve();
+
+  // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
+  const upload = (file: File): Promise<void> => {
+    const draft = front();
+    const asked = Attachments.upload(file).catch((error: unknown) => {
       chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
       return undefined;
     });
-    if (got) front()?.files.push(got);
+    const before = uploads;
+    const land = async (): Promise<void> => {
+      await before;
+      const got = await asked;
+      if (got) draft?.files.push(got);
+    };
+    uploads = land();
+    return uploads;
   };
 
   const unattach = (id: string): void => {
