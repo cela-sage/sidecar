@@ -71,7 +71,7 @@ export const project: ShotState[] = [
     id: "rules-layers-folded",
     state: "The rules' layers opened from the head's button, where the window is narrow",
     steps: [
-      { do: "click", at: 'button[aria-label="Show the layers"]' },
+      { do: "click", at: 'button[aria-label="Layers"]' },
       { do: "wait", ms: 600 },
     ],
     widths: [1000],
