@@ -45,7 +45,7 @@ const resume = (key: string): void => {
             <span class="last-name">{{ nameOf(last) }}</span>
             <span class="last-place mono-meta">{{ lastPlace }}</span>
           </div>
-          <Button class="resume" @click="resume(last.key)">Resume</Button>
+          <Button class="resume" variant="primary" @click="resume(last.key)">Resume</Button>
         </div>
 
         <div class="ways">
