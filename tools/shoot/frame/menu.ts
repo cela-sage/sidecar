@@ -16,7 +16,7 @@ export const menu: ShotState[] = [
     path: Path.chat,
     steps: [
       { do: "click", at: At.more },
-      { do: "hover", at: At.menuRow, text: "Files" },
+      { do: "hover", at: At.menuRow, text: "Check for a Claude Code update" },
     ],
   },
   {
