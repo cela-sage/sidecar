@@ -85,7 +85,7 @@ const openRules = (tab: RulesTab): void => {
 <template>
   <span class="plus">
     <ComposerAttach ref="attach" hidden @files="emit('files', $event)" />
-    <ConversationRulesPanel ref="panel" :mode="mode" />
+    <ConversationPermissions ref="panel" :mode="mode" />
     <Popover ref="popover" v-model:open="isOpen" align="start" placement="top" width="w-74">
       <template #trigger>
         <Tooltip :label="PLUS">
