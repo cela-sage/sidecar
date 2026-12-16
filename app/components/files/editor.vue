@@ -206,7 +206,6 @@ onMounted(async () => {
   if (!host.value) return;
   editor = api.editor.create(host.value, {
     automaticLayout: true,
-    bracketPairColorization: { enabled: false },
     fixedOverflowWidgets: true,
     fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
     fontSize: 12,
