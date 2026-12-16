@@ -17,12 +17,12 @@ const hexOf = ({ name, theme, alpha = "" }: { name: string; theme: Theme; alpha?
 
 const ROLES: [token: string, color: string, fontStyle?: string][] = [
   ["", "ink"],
-  ["comment", "code-comment", "italic"],
+  ["comment", "code-comment"],
   ["keyword", "code-keyword"],
   ["keyword.json", "code-type"],
   ["keyword.md", "code-keyword"],
-  ["operator", "ink-secondary"],
-  ["delimiter", "ink-secondary"],
+  ["operator", "ink"],
+  ["delimiter", "ink"],
   ["string", "code-string"],
   ["string.escape", "code-number"],
   ["string.key.json", "code-function"],

@@ -18,56 +18,39 @@
      both and draws to the edges, with the islands floating over it. */
   --stage-top: calc(var(--gutter) * 2 + var(--island-row-h));
   --dot-size: 7px;
-
-  /* Session colours arrive as terminal colour names, and only agents carry colour in Ink, so they take its agent hues. */
-  --tint-violet: var(--agent-violet);
-  --tint-amber: var(--agent-amber);
-  --tint-blue: var(--agent-sky);
-  --tint-green: var(--agent-lime);
-  --tint-rose: var(--agent-pink);
-  --tint-cyan: var(--agent-teal);
-  --tint-orange: color-mix(in oklch, var(--agent-amber) 68%, var(--agent-pink));
-  --tint-slate: var(--ink-tertiary);
 }
 
 /* The sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
-  --color-tint-violet: var(--tint-violet);
-  --color-tint-amber: var(--tint-amber);
-  --color-tint-blue: var(--tint-blue);
-  --color-tint-green: var(--tint-green);
-  --color-tint-rose: var(--tint-rose);
-  --color-tint-cyan: var(--tint-cyan);
-  --color-tint-orange: var(--tint-orange);
-  --color-tint-slate: var(--tint-slate);
   /* Inline, so --side-w resolves on the workspace that sets it rather than once at the root. */
   --grid-template-columns-pane: min(var(--side-w), 50%) 0 minmax(0, 1fr);
 }
 
-[data-tint="violet"] {
-  --tint: var(--tint-violet);
-}
+/* A session or project tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
 [data-tint="amber"] {
-  --tint: var(--tint-amber);
+  --tint: var(--agent-amber);
 }
-[data-tint="blue"] {
-  --tint: var(--tint-blue);
+[data-tint="lime"] {
+  --tint: var(--agent-lime);
 }
-[data-tint="green"] {
-  --tint: var(--tint-green);
+[data-tint="teal"] {
+  --tint: var(--agent-teal);
 }
-[data-tint="rose"] {
-  --tint: var(--tint-rose);
+[data-tint="sky"] {
+  --tint: var(--agent-sky);
 }
-[data-tint="cyan"] {
-  --tint: var(--tint-cyan);
+[data-tint="iris"] {
+  --tint: var(--agent-iris);
 }
-[data-tint="orange"] {
-  --tint: var(--tint-orange);
+[data-tint="violet"] {
+  --tint: var(--agent-violet);
+}
+[data-tint="pink"] {
+  --tint: var(--agent-pink);
 }
 [data-tint="slate"] {
-  --tint: var(--tint-slate);
+  --tint: var(--ink-tertiary);
 }
 
 html,
@@ -204,12 +187,7 @@ body {
 }
 
 .shj-syn-cmnt {
-  @apply text-code-comment italic;
-}
-
-.shj-syn-oper,
-.shj-syn-var {
-  @apply text-ink-secondary;
+  @apply text-code-comment;
 }
 
 .shj-syn-err,
@@ -218,8 +196,9 @@ body {
 }
 
 /* Monaco draws its gutter outside any component's scope, so its marks are styled from here. */
-.monaco-pick-out {
-  @apply opacity-42;
+/* A line out of the commit reads grey, over Monaco's own token colours. */
+.monaco-editor .view-line .monaco-pick-out {
+  @apply text-ink-secondary;
 }
 
 .monaco-pick-box {
