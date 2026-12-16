@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, Icon, Switch, Tooltip } from "@cela/design";
+import { Composer, Switch } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/slash-command";
 import type { Aim } from "~/utils/channel-cast";
 import type { Typed } from "~/utils/mentions";
@@ -119,37 +119,33 @@ defineExpose({ focus: () => input.value?.focus() });
 
 <template>
   <div class="composer" :data-reply="!!thread">
-    <div class="ink-composer pill">
-      <ComposerPlus @files="attach" />
-      <ComposerInput
-        ref="input"
-        v-model="text"
-        class="input"
-        :candidates="candidates"
-        :commands="commands"
-        :label="placeholder"
-        :pieces="pieces"
-        :placeholder="placeholder"
-        :roster="channel.roster"
-        :tickets="tickets"
-        @files="attach"
-        @remove="remove"
-        @send="send"
-      />
-      <Tooltip v-if="!thread" label="No @ notifies no one, @name wakes that agent and @all wakes everyone online">
-        <span class="ink-composer__hint">{{ hint }}</span>
-      </Tooltip>
-      <button
-        class="ink-composer__send"
-        :aria-label="thread ? 'Reply' : 'Send'"
-        :disabled="isEmpty || isPending || channel.isSending || isRunning"
-        type="button"
-        @click="send"
-      >
-        <Icon name="arrowUp" />
-      </button>
-    </div>
-    <ErrorLine v-if="line" class="failed" :text="line" />
+    <Composer
+      :can-send="!(isEmpty || isPending || channel.isSending || isRunning)"
+      :error="line"
+      :hint="thread ? undefined : hint"
+      hint-tip="No @ notifies no one, @name wakes that agent and @all wakes everyone online"
+      :send-tip="thread ? 'Reply' : 'Send'"
+      @send="send"
+    >
+      <template #input>
+        <ComposerPlus @files="attach" />
+        <ComposerInput
+          ref="input"
+          v-model="text"
+          class="input"
+          :candidates="candidates"
+          :commands="commands"
+          :label="placeholder"
+          :pieces="pieces"
+          :placeholder="placeholder"
+          :roster="channel.roster"
+          :tickets="tickets"
+          @files="attach"
+          @remove="remove"
+          @send="send"
+        />
+      </template>
+    </Composer>
     <Switch
       v-if="thread"
       v-model="isBroadcast"
@@ -160,23 +156,19 @@ defineExpose({ focus: () => input.value?.focus() });
 </template>
 
 <style scoped>
-.failed {
-  @apply mt-2 px-1;
-}
-
 .composer {
   @apply flex flex-col gap-2;
 }
 
-.pill {
-  @apply min-h-12 items-center;
+.composer :deep(.ink-composer) {
+  @apply items-center;
 }
 
 .input {
   @apply min-w-0 flex-1;
 }
 
-.composer[data-reply="true"] .pill {
+.composer[data-reply="true"] :deep(.ink-composer) {
   @apply min-h-11;
 }
 

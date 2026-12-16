@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, Icon, Popover, Tooltip } from "@cela/design";
+import { Composer, Popover } from "@cela/design";
 import { useContextFill } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -62,8 +62,13 @@ const contextFull = computed(() => {
   if (percent >= 100) return "Context is full";
   return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
 });
-const warning = useTemplateRef<HTMLElement>("warning");
+const warning = shallowRef<HTMLElement>();
 const isContextOpen = ref(false);
+// The context-full hint opens the context panel over itself, so its press hands the hint as the panel's anchor.
+const openContext = (anchor: HTMLElement): void => {
+  warning.value = anchor;
+  isContextOpen.value = !isContextOpen.value;
+};
 
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
@@ -112,75 +117,58 @@ watch(
       />
     </Transition>
     <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
-    <div class="ink-composer">
-      <ConversationPlus
-        :effort="effort"
-        :has-history="hasHistory"
-        :is-held="isHeld"
-        :is-picked="isPicked"
-        :is-waiting="isWaiting"
-        :mode="mode"
-        :model="model"
-        @files="uploadAll"
-      />
-      <ComposerInput
-        ref="input"
-        v-model="prompt.text"
-        class="input"
-        :candidates="candidates"
-        :commands="prompt.commands"
-        is-tall
-        :label="`Message ${name}`"
-        :pieces="pieces"
-        :placeholder="`Message ${name}`"
-        :tickets="tickets"
-        @escape="onEscape"
-        @files="uploadAll"
-        @open="prompt.reopen"
-        @remove="prompt.unattach"
-        @send="send"
-      />
-      <button
-        v-if="hint && hint === contextFull"
-        ref="warning"
-        class="ink-composer__hint plain-button focusable"
-        type="button"
-        @click="isContextOpen = !isContextOpen"
-      >
-        {{ hint }}
-      </button>
-      <span v-else-if="hint" class="ink-composer__hint" role="status">{{ hint }}</span>
-      <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
-        <ConversationContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
-      </Popover>
-      <Tooltip v-if="canStop && prompt.isEmpty" kbd="esc" label="Stop">
-        <button class="ink-composer__send" aria-label="Stop" type="button" @click="prompt.stop()">
-          <Icon name="stop" />
-        </button>
-      </Tooltip>
-      <Tooltip v-else kbd="↵" :label="isBusy ? 'Send, after the turn in flight' : 'Send'">
-        <button
-          class="ink-composer__send"
-          aria-label="Send"
-          :disabled="prompt.isEmpty || prompt.isSending"
-          type="button"
-          @click="send"
-        >
-          <Icon name="arrowUp" />
-        </button>
-      </Tooltip>
-    </div>
-    <ErrorLine v-if="prompt.failure" class="failure" :text="prompt.failure" />
+    <Composer
+      :busy="canStop && prompt.isEmpty"
+      :can-send="!prompt.isEmpty && !prompt.isSending"
+      :error="prompt.failure"
+      :hint="hint"
+      :hint-opens="hint === contextFull"
+      :send-tip="isBusy ? 'Send, after the turn in flight' : 'Send'"
+      @hint="openContext"
+      @send="send"
+      @stop="prompt.stop()"
+    >
+      <template #input>
+        <ConversationPlus
+          :effort="effort"
+          :has-history="hasHistory"
+          :is-held="isHeld"
+          :is-picked="isPicked"
+          :is-waiting="isWaiting"
+          :mode="mode"
+          :model="model"
+          @files="uploadAll"
+        />
+        <ComposerInput
+          ref="input"
+          v-model="prompt.text"
+          class="input"
+          :candidates="candidates"
+          :commands="prompt.commands"
+          is-tall
+          :label="`Message ${name}`"
+          :pieces="pieces"
+          :placeholder="`Message ${name}`"
+          :tickets="tickets"
+          @escape="onEscape"
+          @files="uploadAll"
+          @open="prompt.reopen"
+          @remove="prompt.unattach"
+          @send="send"
+        />
+      </template>
+      <template #end>
+        <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
+          <ConversationContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
+        </Popover>
+      </template>
+    </Composer>
     <ConversationConfig />
     <ConversationSheet />
   </div>
 </template>
 
 <style scoped>
-.failure {
-  @apply mt-3;
-}
-
 .dock {
   @apply mx-auto box-border w-full max-w-180 flex-none px-6;
   padding-bottom: max(--spacing(4.5), calc(var(--dock-h, 0px) + var(--gutter)));
@@ -213,7 +201,7 @@ watch(
   }
 }
 
-.ink-composer {
+.dock :deep(.ink-composer) {
   @apply relative max-w-none;
 }
 

@@ -111,7 +111,7 @@ onMounted(() => input.value?.focus());
             <button
               v-for="cell in one.emoji"
               :key="cell.emoji"
-              class="cell focusable"
+              class="cell ink-iconbtn focusable"
               :aria-label="`:${cell.names[0]}:`"
               type="button"
               @blur="hovered = undefined"
@@ -172,18 +172,13 @@ onMounted(() => input.value?.focus());
   @apply gap-y-0.5;
 }
 
+/* An emoji keeps the grid's square and its own size, on Ink's icon button for its fill, press and ring. */
 .cell {
-  @apply flex h-8 w-full items-center justify-center rounded-lg border-0 bg-transparent p-0 text-xl leading-none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cell:hover {
-    @apply bg-line;
-  }
+  @apply h-8 w-full rounded-lg text-xl leading-none;
 }
 
 .cell:focus-visible {
-  @apply bg-line;
+  @apply bg-surface-raised;
 }
 
 .none {
