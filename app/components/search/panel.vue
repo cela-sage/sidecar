@@ -15,7 +15,7 @@ watch(inputEl, (el) => (search.inputEl = el ?? undefined), { immediate: true });
 // The panel opens over its field at the field's own left and width, and centred when the field is hidden.
 const place = computed(() => {
   const room = layout.width - MARGIN * 2;
-  const bar = artifact.isFull ? undefined : document.querySelector('.ink-titlebar__search');
+  const bar = artifact.isFull ? undefined : document.querySelector(".ink-titlebar__search");
   const box = bar?.getBoundingClientRect();
   if (box) return { left: `${box.left}px`, top: `${box.top}px`, width: `${Math.min(box.width, room)}px` };
   const width = Math.min(PANEL_W, room);
@@ -290,8 +290,9 @@ const onKey = (event: KeyboardEvent): void => {
   @apply underline;
 }
 
+/* The panel is as wide as its field, so the narrowing hint keeps its words together on a line of its own when the keys fill the row. */
 .foot {
-  @apply flex flex-none items-center gap-3.5 border-t border-t-line px-3.5 py-2;
+  @apply flex flex-none flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-t-line px-3.5 py-2;
 }
 
 .spacer {
@@ -303,6 +304,6 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .narrowers {
-  @apply ink-text-meta tracking-widest text-ink-tertiary;
+  @apply ink-text-meta tracking-widest whitespace-nowrap text-ink-tertiary;
 }
 </style>
