@@ -22,11 +22,10 @@ const live = useConversation(() => sc.sessionKey.value);
 const turnNow = $turn();
 const now = useNow({ interval: 1000 });
 const chrome = useChrome();
-const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 // The line goes to the agent, so its answer is "your" and the user's own message is "my".
 const saidAt = (said: "answer" | "message", at: number): string => {
   const whose = { answer: "your answer", message: "my message" } as const;
-  return `${whose[said]} at ${clock.format(at)}`;
+  return `${whose[said]} at ${When.stamp(at)}`;
 };
 
 const key = computed(() => sc.sessionKey.value ?? "");
@@ -273,7 +272,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             v-else-if="block.kind === 'summary'"
             :at="block.turn.at"
             :conversation="key"
-            :label="Usage.compacted({ compaction: block.turn, time: clock, measured: usage.front?.compactions })"
+            :label="Usage.compacted({ compaction: block.turn, measured: usage.front?.compactions })"
           />
           <ConversationStopped
             v-else-if="block.kind === 'fault'"
@@ -301,7 +300,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <div class="said-main">
               <div v-if="face && blocks[place - 1]?.kind !== 'said'" class="said-head">
                 <span class="said-name">{{ face.name }}</span>
-                <span class="said-time">{{ clock.format(block.turn.at) }}</span>
+                <span class="said-time">{{ When.stamp(block.turn.at) }}</span>
               </div>
               <Prose
                 can-run

@@ -11,6 +11,7 @@ const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void; isPicking: boolean }>("input");
+const body = useTemplateRef<HTMLElement>("body");
 
 const candidates = computed(() => Org.everyone(tree.value));
 const tickets = computed(() => task.projects.flatMap((one) => TicketBoard.ticketsOf(sc.catalogue.value, one.key)));
@@ -58,8 +59,10 @@ onMounted(() => input.value?.focus());
             v-model="quick.text"
             :candidates="candidates"
             class="input"
+            :has-commands="false"
+            :has-shell="false"
             label="Ask Chief of Staff"
-            opens="down"
+            :menu-to="body ?? undefined"
             placeholder="Ask Chief of Staff"
             :tickets="tickets"
             @escape="quick.close()"
@@ -67,7 +70,9 @@ onMounted(() => input.value?.focus());
           />
           <kbd class="esc ink-kbd">esc</kbd>
         </div>
-        <QuickPromptList :class="{ invisible: input?.isPicking }" :tags="tags" @type="type" />
+        <div ref="body" class="body">
+          <QuickPromptList v-if="!input?.isPicking" :tags="tags" @type="type" />
+        </div>
         <div class="bar">
           <template v-if="quick.failure">
             <StatePill state="error" />
@@ -105,6 +110,10 @@ onMounted(() => input.value?.focus());
 
 .input {
   @apply relative min-w-0 flex-1 pt-0.5;
+}
+
+.body {
+  @apply box-border flex min-h-38 flex-col gap-px border-t border-t-line p-2;
 }
 
 .esc {

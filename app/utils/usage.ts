@@ -96,16 +96,15 @@ const MEASURED_WITHIN_MS = MINUTE;
 
 export interface UsageCompactedOptions {
   compaction: { at: number; sizes?: { before: number; after: number }; text: string };
-  time: Intl.DateTimeFormat;
   measured?: MeasuredCompaction[];
 }
 
-const compacted = ({ compaction: { at, sizes, text }, time, measured = [] }: UsageCompactedOptions): string => {
+const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageCompactedOptions): string => {
   const [own] = measured
     .filter((one) => Math.abs(one.at - at) <= MEASURED_WITHIN_MS)
     .toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
   const shown = own ?? sizes;
-  return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${time.format(at)}` : text;
+  return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
 };
 
 export const Usage = { compacted, kilo, note, reset, rows, tip };
