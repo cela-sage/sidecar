@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, StateMark } from "@cela/design";
 import type { Cast } from "~/utils/channel-cast";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { Handles } from "~~/shared/utils/handles";
@@ -16,6 +16,7 @@ const OPENER =
   /^(`[0-9a-f]{8}`|[^\n`]+?) (?:in|mentioned you in|answered your @boss in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
 const THREAD = /--thread (\S+)/;
 const QUIET = new Set(["all", "boss"]);
+const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(?=(yes|no),)/u;
 
 const channel = $channel();
 
@@ -25,7 +26,10 @@ const note = computed(() => {
   const key = who.replaceAll("`", "");
   const speaker = cast.get(key) ?? { ...ChannelCast.you, key, name: key };
   const thread = hints.map((hint) => THREAD.exec(hint.command)?.[1]).find(Boolean);
-  return { body: words.slice(opener.length), slug, speaker, ...(thread ? { thread } : {}) };
+  const said = words.slice(opener.length);
+  const [stood, verdict] = VERDICT.exec(said) ?? [];
+  const body = stood ? said.slice(stood.length) : said;
+  return { body, slug, speaker, ...(thread ? { thread } : {}), ...(verdict ? { verdict } : {}) };
 });
 
 const self = computed(() => cast.get(conversation)?.name.toLowerCase());
@@ -56,6 +60,11 @@ const open = (): void => {
       <span class="who">{{ note.speaker.name }}</span>
       <span>in</span>
       <ProseChannel :slug="note.slug">#{{ note.slug }}</ProseChannel>
+      <StateMark
+        v-if="note.verdict"
+        :label="note.verdict === 'yes' ? 'Yes' : 'No'"
+        :state="note.verdict === 'yes' ? 'done' : 'error'"
+      />
     </div>
     <Prose class="body" :cast="cast" :conversation="conversation" :value="shown" />
     <div v-if="note.thread || others.length" class="foot">
@@ -71,7 +80,7 @@ const open = (): void => {
 
 <style scoped>
 .mention {
-  @apply box-border w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
+  @apply box-border w-[min(--spacing(130),85%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
 }
 
 .said {

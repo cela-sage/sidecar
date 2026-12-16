@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
+
 const { slug } = defineProps<{ slug: string }>();
 
 const sc = useSidecar();
@@ -11,12 +13,12 @@ const domain = computed(() => {
 
 <template>
   <span v-if="domain" class="emoji" aria-hidden="true">{{ Workstreams.emojiOf(domain) }}</span>
-  <span v-else class="mark" aria-hidden="true">#</span>
+  <Icon v-else class="mark" name="hash" :size="12" />
 </template>
 
 <style scoped>
 .mark {
-  @apply inline-flex w-3.5 flex-none justify-center font-mono;
+  @apply flex-none text-ink-tertiary;
 }
 
 .emoji {
