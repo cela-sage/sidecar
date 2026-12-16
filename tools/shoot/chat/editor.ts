@@ -82,6 +82,19 @@ export const editor: ShotState[] = [
     ],
   },
   {
+    id: "editor-slash-key-pointer",
+    screen: SCREEN,
+    state: "The block list walked with the arrow key while the pointer rests on another row",
+    path: Path.document,
+    steps: [
+      ...newLine,
+      { do: "type", text: "/" },
+      { do: "hover", at: At.menuRow, text: "Quote" },
+      { do: "press", key: "ArrowDown" },
+      { do: "press", key: "ArrowDown" },
+    ],
+  },
+  {
     id: "editor-toolbar",
     screen: SCREEN,
     state: "Words selected, the toolbar over them",
