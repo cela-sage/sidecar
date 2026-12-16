@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Icon, ListRow, Tooltip } from "@cela/design";
 import type { TreeSource } from "~/composables/useFileTree";
 import type { TreeEntry } from "~~/shared/types/tree";
 
@@ -91,10 +91,9 @@ watchEffect(() => {
         <span class="reading">Reading…</span>
       </span>
       <Tooltip v-else class="row-tip" :delay="700" :label="homePath(row.entry.path)">
-        <button
+        <ListRow
           v-if="row.entry.kind === 'dir'"
           class="row focusable"
-          type="button"
           :style="{ '--depth': row.depth }"
           :data-ignored="!!row.entry.ignored"
           @click="toggle(row.entry.path)"
@@ -104,11 +103,11 @@ watchEffect(() => {
           <Icon class="folder" :name="row.isOpen ? 'folderOpen' : 'folder'" :size="14" />
           <span class="name">{{ row.entry.name }}</span>
           <slot name="trailing" :entry="row.entry" />
-        </button>
-        <button
+        </ListRow>
+        <ListRow
           v-else
           class="row focusable"
-          type="button"
+          :current="row.entry.path === selected"
           :style="{ '--depth': row.depth }"
           :data-ignored="!!row.entry.ignored"
           :data-selected="row.entry.path === selected"
@@ -120,7 +119,7 @@ watchEffect(() => {
           <Icon class="icon" name="file" :size="14" />
           <span class="name">{{ row.entry.name }}</span>
           <slot name="trailing" :entry="row.entry" />
-        </button>
+        </ListRow>
       </Tooltip>
       <span v-if="$slots.actions && row.kind === 'entry'" class="actions" :data-pinned="row.entry.path === pinned">
         <slot name="actions" :entry="row.entry" />
@@ -144,7 +143,7 @@ watchEffect(() => {
 }
 
 .row {
-  @apply relative flex min-h-6.5 w-full cursor-pointer items-center gap-1.25 rounded-sm border-0 bg-transparent bg-none py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] text-left ink-text-small text-ink;
+  @apply relative min-h-6.5 gap-1.25 rounded-sm py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] ink-text-small text-ink;
 }
 
 .item {
@@ -161,11 +160,7 @@ watchEffect(() => {
 }
 
 /* On the item, so the row keeps its hover while the pointer sits on the actions laid over it. */
-.item:hover > .row:not([data-selected="true"]) {
-  @apply bg-surface-raised;
-}
-
-.row[data-selected="true"] {
+.item:hover > .row:not([aria-current="true"]) {
   @apply bg-surface-raised;
 }
 
