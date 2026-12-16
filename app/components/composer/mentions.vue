@@ -24,7 +24,6 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
       <MenuLabel v-if="startsGroup(at)">{{ row.group }}</MenuLabel>
       <MenuItem
         :current="at === cursor"
-        :detail="row.detail"
         :icon="iconOf(row)"
         @click="emit('pick', row)"
         @mousedown.prevent
@@ -35,6 +34,9 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
           <OrgRoleTag v-if="row.agent" :role="row.role" />
           <span class="name">{{ row.name }}</span>
         </span>
+        <template v-if="row.detail" #end>
+          <span class="title">{{ cutAtWord(row.detail) }}</span>
+        </template>
       </MenuItem>
     </template>
   </MenuList>
@@ -51,6 +53,10 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
 
 .name {
   @apply truncate;
+}
+
+.title {
+  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
 }
 
 .none {
