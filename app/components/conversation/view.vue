@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
-import { useElementVisibility, useNow, useResizeObserver, useTimeoutFn } from "@vueuse/core";
+import { useElementVisibility, useNow, useResizeObserver, useScroll, useTimeoutFn } from "@vueuse/core";
 import type { PromptSent } from "~/stores/prompt";
 import type { ConversationTurn } from "~/utils/conversation-turn";
 import { MASCOT_STATE } from "~/components/claude/mascot.vue";
@@ -117,6 +117,7 @@ provide(
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
 const top = useTemplateRef<HTMLElement>("top");
+const scrolled = useScroll(scroller);
 const NEAR_TOP_PX = 800;
 const isNearTop = useElementVisibility(top, { scrollTarget: scroller, rootMargin: `${NEAR_TOP_PX}px 0px 0px 0px` });
 let isFilling = false;
@@ -155,6 +156,7 @@ watch(
 
 useResizeObserver(column, ([entry]) => {
   if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
+  scrolled.measure();
 });
 
 const seen = new Set<string>();
@@ -202,7 +204,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
 </script>
 
 <template>
-  <section class="conversation" data-region="conversation">
+  <section class="conversation ink-scroll-edge" data-region="conversation" :data-edge="!scrolled.arrivedState.top">
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top">
