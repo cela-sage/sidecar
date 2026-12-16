@@ -14,7 +14,7 @@ export interface EditorRow {
 
 export interface EditorRowSpot {
   height: number;
-  top: number;
+  row?: HTMLElement;
 }
 
 interface Variant {

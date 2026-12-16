@@ -55,10 +55,9 @@ const reveal = (row: HTMLElement, box: HTMLElement): void => {
 
 const place = (): void => {
   const box = list.value;
-  const row = raised ? rowOf(raised) : undefined;
   if (!box) return;
   const height = box.scrollHeight + box.offsetHeight - box.clientHeight;
-  emit("place", { height, top: row ? row.offsetTop - box.scrollTop - 10 : 0 });
+  emit("place", { height, row: raised ? rowOf(raised) : undefined });
 };
 
 watch(
