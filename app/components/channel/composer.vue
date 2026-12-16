@@ -62,7 +62,11 @@ const readerAim = (typed: CommandCall): Aim | undefined => {
 
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
-  if (ours) return (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+  if (ours) {
+    const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+    if (sidecar.failure.value) chrome.toast(sidecar.failure.value, "destructive");
+    return isSent;
+  }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
     chrome.toast(`Name the agent: /${typed.name} @name`, "warning");

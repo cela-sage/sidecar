@@ -1,3 +1,4 @@
+import type { Ref } from "vue";
 import type { Guested } from "~~/shared/types/channel";
 import type { PresenceChange } from "~~/shared/types/session";
 import type { Spawned, SpawnWhere } from "~~/shared/types/spawn";
@@ -8,6 +9,8 @@ import type { PromptRun } from "~/stores/prompt";
 type Runner = (call: SidecarCall, where: SpawnWhere) => Promise<boolean>;
 
 export interface SidecarCommand {
+  /** The last run's failure, for the composer that ran it to show. */
+  failure: Ref<string | undefined>;
   run: (call: SidecarCall, where: SpawnWhere) => Promise<PromptRun>;
 }
 
@@ -28,10 +31,11 @@ export const useSidecarCommand = (): SidecarCommand => {
   const channel = $channel();
   const desk = $desk();
 
+  const failure = ref<string>();
   const fail =
     (fallback: string) =>
     (error: unknown): undefined => {
-      chrome.toast(failReason(error) ?? fallback, "destructive");
+      failure.value = failLine(error, fallback);
       return undefined;
     };
 
@@ -117,5 +121,10 @@ export const useSidecarCommand = (): SidecarCommand => {
     respawn,
   };
 
-  return { run: async (call, where) => ((await RUN[call.name](call, where)) ? "sent" : "failed") };
+  const run = async (call: SidecarCall, where: SpawnWhere): Promise<PromptRun> => {
+    failure.value = undefined;
+    return (await RUN[call.name](call, where)) ? "sent" : "failed";
+  };
+
+  return { failure, run };
 };
