@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentCard } from "@cela/design";
+import { AgentCard, Button } from "@cela/design";
 
 const { id } = defineProps<{ id: string }>();
 
@@ -10,6 +10,7 @@ const card = computed(() => {
   const key = Org.keyOf(tree.value, id);
   return key ? Org.cardOf(tree.value, key) : undefined;
 });
+const open = (key: string): void => nav.go({ kind: "conversation", key });
 const face = computed(() => (card.value ? faceOf({ name: card.value.name, role: card.value.role }) : undefined));
 const facts = computed(() =>
   [
@@ -21,26 +22,26 @@ const facts = computed(() =>
 </script>
 
 <template>
-  <button
+  <AgentCard
     v-if="card && face"
-    class="card focusable"
-    type="button"
-    @click="card.key && nav.go({ kind: 'conversation', key: card.key })"
+    class="card"
+    :activity="card.step"
+    :color="face.color"
+    :eyes="face.eyes"
+    :facts="facts"
+    :name="card.name"
+    :rank="face.rank"
+    :shape="face.shape"
+    :state="Org.faceStateOf(card.mark)"
+    :title="card.work"
   >
-    <AgentCard
-      :activity="card.step"
-      :facts="facts"
-      :name="card.name"
-      :rank="face.rank"
-      :state="Org.faceStateOf(card.mark)"
-      :title="card.work"
-    />
-  </button>
+    <Button v-if="card.key" size="sm" variant="secondary" @click="open(card.key)">Open conversation</Button>
+  </AgentCard>
   <p v-else>{{ id }}</p>
 </template>
 
 <style scoped>
 .card {
-  @apply mb-[1lh] block max-w-sm cursor-pointer border-0 bg-transparent p-0 text-left;
+  @apply mb-[1lh];
 }
 </style>
