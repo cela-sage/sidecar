@@ -120,6 +120,6 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .when {
-  @apply m-0 px-2 pt-1 pb-1 ink-text-caption leading-snug text-pretty text-ink-secondary;
+  @apply m-0 px-2 pt-1 pb-1 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

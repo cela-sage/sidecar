@@ -41,6 +41,6 @@ defineExpose({ focus });
 }
 
 .count {
-  @apply absolute top-1/2 right-2.5 -translate-y-1/2 ink-text-caption font-mono text-ink-tertiary;
+  @apply absolute top-1/2 right-2.5 -translate-y-1/2 ink-text-meta text-ink-tertiary;
 }
 </style>

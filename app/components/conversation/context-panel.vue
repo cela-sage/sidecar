@@ -111,7 +111,7 @@ watch(
 }
 
 .title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .total {
@@ -191,7 +191,7 @@ watch(
 }
 
 .note {
-  @apply min-w-0 flex-1 ink-text-caption leading-snug text-balance text-ink-secondary;
+  @apply min-w-0 flex-1 ink-text-caption text-balance text-ink-secondary;
 }
 
 .field {

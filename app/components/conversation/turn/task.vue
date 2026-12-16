@@ -34,11 +34,11 @@ const {
 }
 
 .subject {
-  @apply min-w-0 flex-1 truncate ink-text-caption leading-normal font-medium text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink-secondary;
 }
 
 .item[data-status="in_progress"] .subject {
-  @apply ink-text-caption font-medium text-ink;
+  @apply ink-text-caption-strong text-ink;
 }
 
 .item[data-status="completed"] .subject {

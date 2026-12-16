@@ -192,7 +192,7 @@ onMounted(async () => {
 }
 
 .path {
-  @apply flex w-full min-w-0 items-center gap-1.75 ink-text-meta font-mono font-medium text-ink no-underline;
+  @apply flex w-full min-w-0 items-center gap-1.75 ink-text-meta-strong text-ink no-underline;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -251,7 +251,7 @@ onMounted(async () => {
 }
 
 .time {
-  @apply flex-none ink-text-meta font-mono font-medium text-ink;
+  @apply flex-none ink-text-meta-strong text-ink;
 }
 
 .sound {

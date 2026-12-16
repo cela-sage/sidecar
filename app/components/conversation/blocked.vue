@@ -130,11 +130,11 @@ onMounted(() => void blocked.load());
 }
 
 .what {
-  @apply flex-1 ink-text-caption font-medium;
+  @apply flex-1 ink-text-caption-strong;
 }
 
 .when {
-  @apply flex-none ink-text-caption font-mono text-ink-secondary;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .command-tip {
@@ -142,7 +142,7 @@ onMounted(() => void blocked.load());
 }
 
 .command {
-  @apply block ink-text-caption font-mono leading-4.5;
+  @apply block ink-text-meta;
 }
 
 .foot {

@@ -83,7 +83,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
 }
 
 .subject {
-  @apply min-w-0 truncate ink-text-subheading tracking-tight;
+  @apply min-w-0 truncate ink-text-subheading;
 }
 
 .seat {

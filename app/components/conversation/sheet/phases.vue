@@ -54,7 +54,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
 }
 
 .title {
-  @apply flex-none ink-text-caption font-medium;
+  @apply flex-none ink-text-caption-strong;
 }
 
 .count {
@@ -62,7 +62,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
 }
 
 .when {
-  @apply flex-none ink-text-caption font-mono text-ink-secondary;
+  @apply flex-none ink-text-meta text-ink-secondary;
 }
 
 .agent {
@@ -82,6 +82,6 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
 }
 
 .label {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-mono text-ink-secondary;
+  @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 </style>

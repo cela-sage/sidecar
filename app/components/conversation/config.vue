@@ -262,7 +262,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .label {
-  @apply block min-w-0 truncate ink-text-small font-medium text-ink;
+  @apply block min-w-0 truncate ink-text-small-strong text-ink;
 }
 
 .label[data-locked="true"] {
@@ -286,7 +286,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
 }
 
 .refused-open {
-  @apply border-0 bg-transparent p-0 ink-text-caption font-medium text-ink;
+  @apply border-0 bg-transparent p-0 ink-text-caption-strong text-ink;
 }
 
 .refused-open:hover {
