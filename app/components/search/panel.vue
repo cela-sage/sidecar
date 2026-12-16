@@ -120,7 +120,7 @@ const onKey = (event: KeyboardEvent): void => {
 
 <template>
   <Teleport to="body">
-    <div aria-hidden="true" class="scrim" @click="search.close()" />
+    <div aria-hidden="true" class="layer scrim" @click="search.close()" />
     <div
       aria-label="Search"
       class="panel"
@@ -197,9 +197,8 @@ const onKey = (event: KeyboardEvent): void => {
 </template>
 
 <style scoped>
-.scrim {
-  @apply fixed inset-0 z-40;
-  background: color-mix(in oklch, var(--ink) 12%, transparent);
+.layer {
+  @apply z-40;
 }
 
 .panel {
