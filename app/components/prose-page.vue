@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
 const sc = useSidecar();
-const chrome = useChrome();
 const copy = useCopy();
 const links = useLinks();
 const look = useTheme();
@@ -41,10 +40,16 @@ const open = (): void => {
   if (file.value) void links.open(file.value);
 };
 
+const copyFailure = ref<string>();
+
 const copySource = async (): Promise<void> => {
   if (!sourceSrc.value) return;
+  copyFailure.value = undefined;
   const text = await $fetch<string>(sourceSrc.value, { responseType: "text" }).catch(() => undefined);
-  if (!text) return chrome.toast("The page's source did not load", "destructive");
+  if (!text) {
+    copyFailure.value = "The page's source did not load. Try again once the page has loaded.";
+    return;
+  }
   await copy(text);
 };
 
@@ -93,10 +98,15 @@ watch(look.theme, tell);
         <IconButton icon="external" label="Open in Files" size="sm" @click="open" />
       </Tooltip>
     </BlockTools>
+    <ErrorLine v-if="copyFailure" class="copy-failed" :text="copyFailure" @click.stop />
   </figure>
 </template>
 
 <style scoped>
+.copy-failed {
+  @apply mt-2;
+}
+
 .page-frame {
   @apply relative mx-0 mt-0 mb-[1lh] min-w-0 cursor-zoom-in;
 }
