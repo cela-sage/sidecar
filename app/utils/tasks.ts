@@ -158,7 +158,7 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   AGENT_ORDER.indexOf(agentStateOf(a)) - AGENT_ORDER.indexOf(agentStateOf(b)) ||
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
-// The seats in a team or on a ticket, as the sidecar seated them.
+// The seats in a team or on a ticket, as Sidecar seated them.
 const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
   sessions
     .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))

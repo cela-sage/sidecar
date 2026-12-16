@@ -36,8 +36,7 @@ const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promis
   const title = basename(name);
   if (FileKind.of(name) !== "notebook") return Markdown.page({ markdown: text, title });
   const notebook = NotebookFormat.parse(text);
-  if (!notebook)
-    throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook the sidecar can read` });
+  if (!notebook) throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook Sidecar can read` });
   return NotebookPage.page({ notebook, runnable: false, title });
 };
 

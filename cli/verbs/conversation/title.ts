@@ -26,7 +26,7 @@ const run = async (argv: string[], address: string): Promise<number> => {
     body: JSON.stringify({ title }),
   });
   if (!reply.ok) {
-    console.error(`the sidecar refused the name, HTTP ${reply.status}`);
+    console.error(`Sidecar refused the name, HTTP ${reply.status}`);
     return 1;
   }
   console.log(title);

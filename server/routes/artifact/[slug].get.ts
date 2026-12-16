@@ -20,7 +20,7 @@ const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promis
   ipynb: ({ ds, runnable, text, title }) => {
     const notebook = Notebooks.parse(text);
     if (!notebook)
-      throw createError({ statusCode: 422, statusMessage: `'${title}' is not a notebook the sidecar can read` });
+      throw createError({ statusCode: 422, statusMessage: `'${title}' is not a notebook Sidecar can read` });
     return Notebooks.render({ ds, notebook, runnable, title });
   },
 };

@@ -45,7 +45,7 @@ const empty = computed(() => {
   if (!review.snapshot.value) return "Reading the review…";
   return review.snapshot.value.turn
     ? "Every change is approved. The review is clean."
-    : "Nothing captured yet. The sidecar mod records each file as Claude first changes it.";
+    : "Nothing captured yet. Sidecar's mod records each file as Claude first changes it.";
 });
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 

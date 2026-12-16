@@ -50,7 +50,7 @@ export const $sideQuestion = defineStore(() => {
       });
       settle(reply.answered ? { answer: reply.answer } : { failure: reply.message });
     } catch {
-      if (!abort.signal.aborted) settle({ failure: "The sidecar could not reach its server." });
+      if (!abort.signal.aborted) settle({ failure: "Sidecar could not reach its server." });
     } finally {
       if (inFlight.get(thread.id) === abort) inFlight.delete(thread.id);
     }

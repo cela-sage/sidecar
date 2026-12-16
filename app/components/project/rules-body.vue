@@ -37,7 +37,7 @@ const lineCount = (row: RuleStackRow): number => (row.text.trim() ? row.text.tri
 const meta = computed(() => {
   if (!open.value) return "";
   if (open.value.path) return homePath(open.value.path);
-  return `the sidecar's store · ${plural(lineCount(open.value), "line")}`;
+  return `Sidecar's store · ${plural(lineCount(open.value), "line")}`;
 });
 
 const load = async (): Promise<void> => {
@@ -143,7 +143,7 @@ events.on("rule.changed", ({ data }) => {
           <span class="lines">{{ lineCount(row) }}</span>
         </button>
       </div>
-      <p class="foot">Loaded in this order. Only the rules the sidecar keeps can be edited here.</p>
+      <p class="foot">Loaded in this order. Only the rules Sidecar keeps can be edited here.</p>
     </aside>
     <select v-else class="picker" :value="openId" aria-label="Which layer" @change="pickRow">
       <option v-for="(row, at) in rows" :key="row.id" :value="row.id">{{ at + 1 }} of {{ rows.length }} · {{ row.name }}</option>
@@ -175,7 +175,7 @@ events.on("rule.changed", ({ data }) => {
       <template #band>
         <div v-if="refusal" class="band" role="alert"><p class="field-error" role="alert">{{ refusal }}</p></div>
         <div v-else-if="isRepo" class="band" role="status">
-          <span class="band-text">This file lives in the repo and the sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
+          <span class="band-text">This file lives in the repo and Sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
         <div v-else-if="isAsking" class="band" role="status">
           <span class="band-text">A new draft replaces the saved rule, and agents load no project rule until you accept it.</span>

@@ -24,7 +24,7 @@ const isOrigin = ({ host, origin }: { host: string; origin: string }): boolean =
   );
 };
 
-// The CLI and the agents send neither header. Any page on a *.localhost name is same-site with the sidecar, so same-site is refused too.
+// The CLI and the agents send neither header. Any page on a *.localhost name is same-site with Sidecar, so same-site is refused too.
 const allows = ({ host, origin, site }: OwnHostRequest): boolean =>
   origin ? isOrigin({ host, origin }) : !site || site === "same-origin" || site === "none";
 

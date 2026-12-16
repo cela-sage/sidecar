@@ -20,7 +20,7 @@ const mac = ({ title, subtitle, text }: Notice): void => {
   });
 };
 
-// An open sidecar raises its own notification, whose click opens the task, where osascript's opens Script Editor.
+// An open Sidecar raises its own notification, whose click opens the task, where osascript's opens Script Editor.
 const raise = (notice: Notice): Raised => {
   if (EventListeners.count()) return "page";
   mac(notice);

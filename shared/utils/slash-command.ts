@@ -120,7 +120,7 @@ const isOurs = (name: string): name is SidecarName => Object.hasOwn(SIDECAR, nam
 const isEngines = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): boolean =>
   source === "builtin" || !!plugin?.startsWith("cc-plugin-");
 
-// A name Claude Code lists stays Claude Code's, so a sidecar command never shadows one.
+// A name Claude Code lists stays Claude Code's, so a Sidecar command never shadows one.
 const sidecarOf = (claude: SessionCommand[], { name, args }: CommandCall): SidecarCall | undefined =>
   isOurs(name) && !isClaudes(claude, name) ? { name, args } : undefined;
 

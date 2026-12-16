@@ -12,7 +12,7 @@ const canPick = ShellPicks.canPick();
       <div class="said">
         <h1 class="headline">Folders in, an organisation out.</h1>
         <p class="sub">
-          Pick the folders of one project. The sidecar reads them and proposes how the work divides. You decide, and it
+          Pick the folders of one project. Sidecar reads them and proposes how the work divides. You decide, and it
           starts one lead for each part.
         </p>
       </div>

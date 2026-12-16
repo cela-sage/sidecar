@@ -80,8 +80,8 @@ defineExpose({
       >
         <span class="title">Change to {{ SessionModes.nameOf(asking) }} in your terminal</span>
         <span class="about">
-          Claude Code gives the sidecar no way to change the mode of a running conversation, so attach it and press ⇧⇥
-          until it shows {{ SessionModes.nameOf(asking).toLowerCase() }}.
+          Claude Code gives Sidecar no way to change the mode of a running conversation, so attach it and press ⇧⇥ until
+          it shows {{ SessionModes.nameOf(asking).toLowerCase() }}.
         </span>
         <span v-if="asking === 'bypassPermissions'" class="about">
           Bypass permissions skips every check, and Claude Code offers it only to a session started with it.

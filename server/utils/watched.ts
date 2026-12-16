@@ -7,7 +7,7 @@ import { type FSWatcher, watch } from "chokidar";
 
 export interface FileChange {
   hash: string;
-  /** The sidecar wrote it, so what is on screen already shows it. */
+  /** Sidecar wrote it, so what is on screen already shows it. */
   isOwn: boolean;
   path: string;
 }

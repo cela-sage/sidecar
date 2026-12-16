@@ -114,7 +114,7 @@ const decide = ({ permission_suggestions }: Request, answers: Answers): Permissi
   if (pick === ALWAYS_ALLOW && permission_suggestions?.length) {
     return { behavior: "allow", updatedPermissions: [...permission_suggestions] };
   }
-  return { behavior: "deny", message: "Denied from the sidecar" };
+  return { behavior: "deny", message: "Denied from Sidecar" };
 };
 
 interface Waiting {

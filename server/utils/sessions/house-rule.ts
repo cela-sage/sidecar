@@ -11,7 +11,9 @@ import { liveEntries } from "./registry.ts";
 import { readBack, transcriptIndex } from "./transcripts.ts";
 
 const KIND = "house-rule";
-const OPENING = "The sidecar is installed";
+// The rule opened on "The sidecar is installed" before 0.269.3, and a transcript from then still holds that copy.
+const OPENING = /^(?:The s|S)idecar is installed/;
+const MARK = "idecar is installed";
 const Held = z.object({ hash: z.string() });
 const Injected = z.object({ attachment: z.object({ hookEvent: z.literal("SessionStart"), content: z.string() }) });
 
@@ -20,7 +22,7 @@ const path = (): string => join(Sidecar.root(), "rules", "sidecar.md");
 const hashOf = (text: string): string => createHash("sha256").update(text.trim()).digest("hex");
 
 const framed = (body: string): string =>
-  `The sidecar passes you its house rule again, because it changed since this conversation took its copy. Work by this from here:\n\n${body}`;
+  `Sidecar passes you its house rule again, because it changed since this conversation took its copy. Work by this from here:\n\n${body}`;
 
 const stored = (key: string): string | undefined => Documents.get({ kind: KIND, key, schema: Held })?.hash;
 
@@ -33,10 +35,10 @@ const heldInTranscript = (key: string): string | undefined => {
     path: transcript,
     from: 0,
     to: size,
-    mark: Buffer.from(OPENING),
+    mark: Buffer.from(MARK),
     visit: (line) => {
       const content = Json.parse(Injected, line.toString("utf8"))?.attachment.content;
-      held = content?.startsWith(OPENING) ? hashOf(content) : undefined;
+      held = content && OPENING.test(content) ? hashOf(content) : undefined;
       return !!held;
     },
   });

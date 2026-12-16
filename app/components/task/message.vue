@@ -44,7 +44,7 @@ const send = async (): Promise<void> => {
     .finally(() => {
       isSending.value = false;
     });
-  if (!reply) return chrome.toast("The sidecar could not reach its server.", "destructive");
+  if (!reply) return chrome.toast("Sidecar could not reach its server.", "destructive");
   if (!reply.delivered) return chrome.toast(`${name} ${FAILED[reply.reason]}`, "warning");
   words.value = "";
   chrome.toast(`Sent to ${name}, and it's in the workstream's history`, "success");

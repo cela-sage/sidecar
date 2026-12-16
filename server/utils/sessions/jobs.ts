@@ -27,7 +27,7 @@ export interface JobEntry {
 }
 
 const LANES = ["review", "blocked", "working", "done"] as const;
-// Longer than the sidecar's 5s poll, so one CLI run serves several polls.
+// Longer than Sidecar's 5s poll, so one CLI run serves several polls.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
 
@@ -62,7 +62,7 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
   return [...byKey.values()];
 };
 
-// The status comes off the state file, and a job with none under this root is another sidecar's to stop.
+// The status comes off the state file, and a job with none under this root is another Sidecar's to stop.
 const fromCli = async (): Promise<JobEntry[] | undefined> => {
   let raw: string;
   try {

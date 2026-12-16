@@ -26,7 +26,7 @@ const keyOf = (event: KeyboardEvent): WebKey | undefined => {
   return undefined;
 };
 
-// With the sidecar focused, ⌘R, ⌘[, ⌘L and ⌘F would act on the sidecar itself rather than the artifact in it.
+// With Sidecar focused, ⌘R, ⌘[, ⌘L and ⌘F would act on Sidecar itself rather than the artifact in it.
 export const useBrowserKeys = (): BrowserKey => {
   const sc = useSidecar();
   const web = $web();

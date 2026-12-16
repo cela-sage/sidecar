@@ -29,7 +29,7 @@ const RULE_MS = 10 * 60_000;
 const LINE = 500_000;
 const RULE_TOOLS = ["Read", "Glob", "Grep"];
 const RULE_SYSTEM =
-  "You write the team rule of a QA team in the sidecar, a file its agents load before they test a ticket. You read the project's folders with your tools and never change a file.";
+  "You write the team rule of a QA team in Sidecar, a file its agents load before they test a ticket. You read the project's folders with your tools and never change a file.";
 
 const tried = new Map<string, number>();
 const making = new Set<string>();

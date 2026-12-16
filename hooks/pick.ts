@@ -32,7 +32,7 @@ export async function whilePicking<T>($: EngineInterface, api: string, run: () =
   }
 }
 
-// The sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
+// Sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
 export const registerPick = (on: On): void => {
   on("classic.PreModelSwitch", async ($, e, next) => {
     const answer = await next(e);

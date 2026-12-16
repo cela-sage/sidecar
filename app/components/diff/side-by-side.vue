@@ -201,7 +201,7 @@ const save = async (): Promise<void> => {
       chrome.toast("That file can't be saved from here.", "destructive");
     }
   } catch {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    chrome.toast("The save never reached Sidecar", "destructive");
   } finally {
     isSaving.value = false;
   }

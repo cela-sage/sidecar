@@ -132,13 +132,13 @@ const run = (address: string): Promise<number> => {
   };
 
   const listen = async (): Promise<void> => {
-    say(`Connecting to the sidecar at ${address}.`);
+    say(`Connecting to Sidecar at ${address}.`);
     for (;;) {
       const reply = await fetch(`${address}/api/attach/stream`, { headers: { accept: "text/event-stream" } }).catch(
         () => undefined,
       );
       if (reply?.ok && reply.body) await follow(reply.body).catch(() => undefined);
-      say(`Waiting for the sidecar at ${address}. Opening the Sidecar app starts it.`);
+      say(`Waiting for Sidecar at ${address}. Opening Sidecar starts it.`);
       await sleep(RETRY_MS);
     }
   };

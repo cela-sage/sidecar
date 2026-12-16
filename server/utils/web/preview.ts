@@ -5,7 +5,7 @@ import { reachOf } from "./reach.ts";
 
 export interface PreviewInput {
   url: URL;
-  /** The sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
+  /** Sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
   userAgent?: string;
 }
 
@@ -22,7 +22,7 @@ const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
 
 const kept = new Map<string, Kept>();
 
-// An image from a host closer to this machine than its page would let a remote page make the sidecar reach it.
+// An image from a host closer to this machine than its page would let a remote page make Sidecar reach it.
 const imageOf = async (raw: string | undefined, page: URL): Promise<string | undefined> => {
   if (!raw || !URL.canParse(raw, page)) return undefined;
   const image = new URL(raw, page);

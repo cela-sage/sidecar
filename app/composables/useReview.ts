@@ -85,7 +85,7 @@ export const useReview = (): ReviewFace => {
       if (reply.delivered) chrome.toast(done);
       else chrome.toast(FAILED[reply.reason], "warning");
     } catch {
-      chrome.toast("The sidecar could not reach its server.", "destructive");
+      chrome.toast("Sidecar could not reach its server.", "destructive");
     } finally {
       busy.value = false;
       confirming.value = undefined;

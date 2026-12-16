@@ -24,7 +24,7 @@ interface Reviewed {
 // The server keeps the review, so an edit waits on a server that is down only this long before it runs unreviewed.
 const REVIEW_WAIT_MS = 2000;
 
-// A plugin hooks each event once, so the main loop's turn id reaches the sidecar's Stop through here, held by the host so a reload keeps it.
+// A plugin hooks each event once, so the main loop's turn id reaches Sidecar's Stop through here, held by the host so a reload keeps it.
 const runningTurn = atom({ plugin: "sidecar", key: "running" } as const, {} as RunningTurn);
 
 let cwd = "";
@@ -129,7 +129,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
   }).catch(($, e, next) => next(e));
 };
 
-// The sidecar's Review buttons arrive as relayed messages; running them here keeps them out of the conversation.
+// Sidecar's Review buttons arrive as relayed messages; running them here keeps them out of the conversation.
 export async function receiveReview($: EngineInterface, text: string): Promise<boolean> {
   const body = text.trim();
   if (!body.startsWith("{")) return false;

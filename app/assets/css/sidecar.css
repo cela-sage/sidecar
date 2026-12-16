@@ -60,7 +60,7 @@
   --tint-slate: var(--ink-tertiary);
 }
 
-/* The sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-ink-secondary`. */
+/* Sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
   --color-tint-violet: var(--tint-violet);

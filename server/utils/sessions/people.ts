@@ -88,7 +88,7 @@ const write = ({ id, value, change }: Changing): void => {
   Documents.put({ kind: KIND, key: id, value });
 };
 
-// Minted when first needed, an agent's first face or a Chief of Staff's first memory, so a conversation the sidecar never seated has none.
+// Minted when first needed, an agent's first face or a Chief of Staff's first memory, so a conversation Sidecar never seated has none.
 const minted = (given: string): Held | undefined => {
   const key = Moves.latest(given);
   const had = living().get(key);
@@ -119,7 +119,7 @@ const mint = (given: string): void => {
 
 const own = (key: string): Held => {
   const held = minted(key);
-  if (!held) throw new Refusal("this conversation is no agent the sidecar seated, so it keeps no memory", 2);
+  if (!held) throw new Refusal("this conversation is no agent Sidecar seated, so it keeps no memory", 2);
   return held;
 };
 

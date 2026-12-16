@@ -15,7 +15,7 @@ const send = async (): Promise<void> => {
   isSending.value = true;
   failure.value = undefined;
   const done = await $fetch<FeedbackDone>("/api/feedback", { body: { text: draft.value }, method: "POST" }).catch(
-    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "The sidecar did not answer" }),
+    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "Sidecar did not answer" }),
   );
   isSending.value = false;
   sent.value = done.id;

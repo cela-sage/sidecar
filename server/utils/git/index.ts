@@ -75,8 +75,7 @@ const guardPaths = (root: string, paths: (string | undefined)[]): void => {
     const path = resolve(root, one);
     if (!path.startsWith(root + sep))
       throw createError({ statusCode: 400, statusMessage: "that path is outside the repository" });
-    if (Sidecar.isPrivate(path))
-      throw createError({ statusCode: 403, statusMessage: "that file is the sidecar's own" });
+    if (Sidecar.isPrivate(path)) throw createError({ statusCode: 403, statusMessage: "that file is Sidecar's own" });
   }
 };
 

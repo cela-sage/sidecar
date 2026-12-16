@@ -30,7 +30,7 @@ const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: RO
 const LOG = join(Sidecar.home(), "server.log");
 const BUILD_LOG = join(Sidecar.home(), "build.log");
 const HELD = join(Sidecar.home(), "server.held");
-const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand the sidecar to it: run pnpm server:start in ${ROOT} there once`;
+const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand Sidecar to it: run pnpm server:start in ${ROOT} there once`;
 
 interface ServerRuntime {
   program: string[];
@@ -118,7 +118,7 @@ const holderOf = (pid: number): string => {
 
 const runsOurServer = (pid: number): boolean => holderOf(pid).split(/\s+/).includes(SERVER);
 
-// A sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
+// Sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
 const isSidecar = async (pid: number): Promise<boolean> => (await isUp()) || runsOurServer(pid);
 
 // launchd names its job in the environment it starts the job with, which no other parent sets.
@@ -154,7 +154,7 @@ const status = async (): Promise<number> => {
     console.log(`up at ${ADDRESS} and slow to answer, pid ${pid}, ${whereOf(pid)}`);
     return 0;
   }
-  if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
+  if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not Sidecar: ${holderOf(pid)}`);
   else console.log(`down. pnpm server:start brings it up at ${ADDRESS}`);
   return 1;
 };
@@ -212,7 +212,7 @@ const start = async (): Promise<number> => {
   }
   const [pid] = listeners();
   if (pid) {
-    console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar: ${holderOf(pid)}`);
+    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar: ${holderOf(pid)}`);
     return 1;
   }
   if (!canBuild()) return 1;
@@ -235,7 +235,7 @@ const stop = async (): Promise<number> => {
   }
   if (!(await isSidecar(pid))) {
     release();
-    console.error(`port ${PORT} is held by pid ${pid}, which is not the sidecar, so it stays: ${holderOf(pid)}`);
+    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar, so it stays: ${holderOf(pid)}`);
     return 1;
   }
   const tree = serverTree(pid);
@@ -251,7 +251,7 @@ const restart = async (): Promise<number> => {
   if (!canBuild()) return 1;
   const failed = await build();
   if (failed) {
-    console.error(`${failed}, and the running sidecar stays as it was`);
+    console.error(`${failed}, and Sidecar stays as it was`);
     return 1;
   }
   if ((await stop()) !== 0) return 1;
