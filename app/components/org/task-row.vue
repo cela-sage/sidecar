@@ -113,7 +113,6 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
         :name="one.meta.title || deslug(one.meta.slug)"
         :tag="tag"
         :tag-tip="`${ics} Individual Contributors, the soft cap is ${SOFT_CAP}`"
-        :tip="Tasks.tipOf(one.meta)"
         @contextmenu.prevent="emit('menu', $event)"
         @dragend="emit('release')"
         @dragleave="emit('leave')"

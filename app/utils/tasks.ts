@@ -149,8 +149,6 @@ const agentStateOf = (session: LiveSession): AgentState => {
   return session.status === "waiting" ? "needs input" : "idle";
 };
 
-const tipOf = ({ title, description }: TaskMeta): string => (description ? `${title} · ${description}` : title);
-
 const order = (a: TaskMeta, b: TaskMeta): number =>
   PRESSING.indexOf(a.task.state) - PRESSING.indexOf(b.task.state) || a.title.localeCompare(b.title);
 
@@ -174,6 +172,5 @@ export const Tasks = {
   stateBeforeArchive,
   stepsOf,
   tintOf,
-  tipOf,
   withDomains,
 };
