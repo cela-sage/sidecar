@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { ListRow, Tooltip } from "@cela/design";
 import type { MentionWhere } from "~~/shared/types/history";
 import type { Speaker } from "~/utils/channel-cast";
 import type { TimelineRow } from "~/utils/timeline";
@@ -33,11 +33,10 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
 </script>
 
 <template>
-  <button
-    class="row plain-button focusable"
-    type="button"
+  <ListRow
+    class="row focusable"
+    :current="isPicked"
     data-region="task-history-row"
-    :aria-current="isPicked"
     :data-picked="isPicked"
     :data-you="row.who === 'YOU'"
     @click="emit('pick')"
@@ -66,22 +65,16 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
         >
       </span>
     </span>
-  </button>
+  </ListRow>
 </template>
 
 <style scoped>
 .row {
-  @apply box-border grid w-full grid-cols-[--spacing(9)_--spacing(6)_minmax(0,1fr)] items-start gap-x-2 rounded-lg border border-transparent px-2 py-2.25 text-left text-ink transition-colors duration-quick ease-out;
+  @apply grid grid-cols-[--spacing(9)_--spacing(6)_minmax(0,1fr)] items-start gap-x-2 rounded-lg border border-transparent px-2 py-2.25 text-ink;
 }
 
 .row[data-picked="true"] {
-  @apply border-line-strong bg-surface-raised;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:not([data-picked="true"]):hover {
-    @apply bg-surface-raised;
-  }
+  @apply border-line-strong;
 }
 
 .at {
