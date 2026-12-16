@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { openTab } from "../lib/browser/tab.ts";
+import { openTab } from "../../lib/browser/tab.ts";
 
 const USAGE =
-  "usage: node tools/shoot.ts <loopback url> [--size 1280x800] [--theme light|dark] [--out shot.png], saved in the shoot folder of the temp dir";
+  "usage: node tools/shoot/screen.ts <loopback url> [--size 1280x800] [--theme light|dark] [--out shot.png], saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const LOAD_MS = 20_000;
 const SETTLE_MS = 2_500;
