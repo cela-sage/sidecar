@@ -13,9 +13,11 @@ const parse = (id?: string): ParsedModel | undefined => {
 
 const labelOf = (family: string): string => family.charAt(0).toUpperCase() + family.slice(1);
 
+// A bare family such as sonnet is Claude Code's alias for that family's newest model, so it reads as the family's name.
 const nameOf = (id: string): string => {
   const one = parse(id);
-  return one ? `${labelOf(one.family)} ${one.major}${one.minor ? `.${one.minor}` : ""}` : id;
+  if (one) return `${labelOf(one.family)} ${one.major}${one.minor ? `.${one.minor}` : ""}`;
+  return /^[a-z]+$/.test(id) ? labelOf(id) : id;
 };
 
 export const ModelIds = { labelOf, nameOf, parse };

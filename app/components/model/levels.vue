@@ -18,7 +18,7 @@ defineEmits<{ pick: [level: string] }>();
         type="button"
         @click="$emit('pick', one.id)"
       >
-        {{ one.short }}
+        {{ one.name }}
       </button>
     </Tooltip>
   </div>
