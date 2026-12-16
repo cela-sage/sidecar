@@ -1,10 +1,16 @@
+import z from "zod";
 import type { Step } from "./step.ts";
+
+/** Which seed folder a state needs: the first holds every state but those of a second project's Chief of Staff. */
+export const SeedName = z.enum(["first", "two"]);
+export type SeedName = z.infer<typeof SeedName>;
 
 export interface ShotState {
   /** The window is full screen, so the app draws no room for the traffic lights. */
   fullScreen?: boolean;
   id: string;
   screen: string;
+  seed?: SeedName;
   state: string;
   path: string;
   steps?: Step[];
@@ -24,4 +30,10 @@ export const Seed = {
   conversation: "c71383a2",
   edits: "ef276508",
   project: "cela",
+} as const;
+
+// The second seed adds Madong's Chief of Staff, an older one offline, and Nana's planning lead, whom the Chief's reply mentions.
+export const SeedTwo = {
+  chief: "5eed0005",
+  peekTitle: "Planning the anniversary weekend",
 } as const;
