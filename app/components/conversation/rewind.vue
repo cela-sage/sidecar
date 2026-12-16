@@ -16,7 +16,7 @@ const { turn, text, images, ids } = defineProps<{
 }>();
 
 const sc = useSidecar();
-const reset = $conversationReset();
+const reset = $contextReset();
 const failure = ref<string>();
 const prompt = $prompt();
 const busy = $busy();
