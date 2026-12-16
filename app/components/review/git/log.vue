@@ -98,7 +98,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-56" :estimated-height="240">
+      <Popover placement="bottom" width="w-56">
         <template #trigger>
           <Tooltip label="Filter by author">
             <Chip :pressed="!!log.author">
@@ -122,7 +122,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
         </template>
       </Popover>
 
-      <Popover placement="bottom" width="w-72" :estimated-height="80">
+      <Popover placement="bottom" width="w-72">
         <template #trigger>
           <Tooltip label="Filter by path">
             <Chip :pressed="!!log.path">
