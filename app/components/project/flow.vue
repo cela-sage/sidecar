@@ -23,7 +23,7 @@ const steps = computed((): Tab[] =>
   STEPS.map((one, at) => ({ ...one, ...(at === stepAt.value ? {} : { state: at < stepAt.value ? "done" : "waiting" }) })),
 );
 const isCreating = computed(() => !!np.creation);
-const isRunning = computed(() => np.phase === "reading" || np.phase === "proposing");
+const isRunning = computed(() => !!np.proposal?.reads.length && (np.phase === "reading" || np.phase === "proposing"));
 const faceReady = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash);
 const ruleReady = computed(() => np.draft.ruleChoice !== "waiting");
 
@@ -81,7 +81,7 @@ const started = computed(() => np.creation?.leads.filter((one) => one.state === 
 
 const headings: Record<Exclude<FlowStep, "rules">, () => { h2: string; sub: string; meta?: string }> = {
   folders: () => ({
-    h2: "Which folders are this project?",
+    h2: "Which folders make up this project?",
     sub: "One or more. You can add or remove a folder at any step, and later from the project's row.",
     ...(np.scanned.length > 1 ? { meta: ProjectDrafts.summaryOf(np.scanned) } : {}),
   }),
