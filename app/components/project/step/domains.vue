@@ -199,7 +199,7 @@ onMounted(() => {
 
     <LazyChannelEmojiPicker v-if="picking" :anchor="picking.anchor" @close="picking = undefined" @pick="pickEmoji" />
 
-    <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-48">
+    <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-56">
       <template #default="{ close }">
         <MenuList label="Domain">
           <MenuItem @click="startRename(close)">Rename</MenuItem>

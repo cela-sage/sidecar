@@ -39,7 +39,7 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-48">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-56">
     <template #default="{ close }">
       <MenuList data-region="org-task-menu" label="Workstream">
         <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">

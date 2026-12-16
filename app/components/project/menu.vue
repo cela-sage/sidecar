@@ -74,7 +74,7 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="isPickingIcon ? 'w-60' : 'w-48'">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="isPickingIcon ? 'w-60' : 'w-56'">
     <template #default="{ close }">
       <MenuList v-if="isPickingIcon" label="Icon" :rows="9">
         <MenuBack @back="isPickingIcon = false">
