@@ -148,6 +148,12 @@ watch(() => project.value?.folders.join(), rescan);
           :icon="project.icon"
           :image="project.image"
           :name="project.name"
+          :tint="
+            Tasks.tintOf(
+              project.key,
+              task.projects.map((one) => one.key),
+            )
+          "
           :token="project.token"
           :token-clash="tokenClash"
           @face="editFace"
