@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import type { Project } from "~~/shared/types/task";
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -8,6 +9,7 @@ const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
 const bar = $frontProject();
+const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
 const keys = computed(() => task.projects.map((one) => one.key));
 
@@ -20,6 +22,12 @@ const choose = (key: string): void => {
 const openNew = (): void => {
   emit("close");
   flow.openNew();
+};
+
+const act = (run: (project: Project) => unknown): void => {
+  const open = bar.project;
+  emit("close");
+  if (open) void run(open);
 };
 </script>
 
@@ -43,6 +51,17 @@ const openNew = (): void => {
         <span class="name">{{ one.name }}</span>
       </span>
     </MenuItem>
+    <template v-if="bar.project">
+      <MenuSeparator />
+      <MenuLabel>{{ bar.project.name }}</MenuLabel>
+      <MenuItem @click="act((one) => flow.openEdit(one.key))">Edit project</MenuItem>
+      <ProjectPickGate>
+        <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
+      </ProjectPickGate>
+      <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft" side="bottom">
+        <MenuItem @click="act((one) => flow.openOnboard(one.key))">Onboard again</MenuItem>
+      </Tooltip>
+    </template>
     <MenuSeparator />
     <Tooltip label="Folders in, an organisation out" side="bottom">
       <MenuItem @click="openNew">New project</MenuItem>

@@ -38,8 +38,8 @@ const rows = computed(() =>
       radio
       @click="emit('pick', { kind: 'assistant', key: row.key, project: door.project?.key })"
     >
+      <template #lead><OrgMark :mark="row.mark" /></template>
       {{ row.title }}
-      <template #end><OrgMark :mark="row.mark" /></template>
     </MenuItem>
   </MenuList>
 </template>
