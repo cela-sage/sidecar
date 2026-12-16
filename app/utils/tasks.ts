@@ -4,6 +4,7 @@ import type { LiveSession } from "~~/shared/types/session";
 import type { ArtifactTask, TaskState } from "~~/shared/types/task";
 import { Seated, type NamedWork } from "../../shared/utils/seated.ts";
 import { Workstreams } from "../../shared/utils/workstream.ts";
+import { deslug } from "./label.ts";
 import type { TaskStory } from "./timeline";
 
 // Violet runs on its own, hollow while it waits on someone else, red waits on you, grey is archived.
@@ -84,6 +85,30 @@ const domainOf = (catalogue: ArtifactMeta[], { task }: TaskMeta): TaskMeta | und
         (one) => Workstreams.isDomain(one.task) && one.task.project === task.project && one.task.domain === task.domain,
       )
     : undefined;
+
+export interface PlaceName {
+  name: string;
+  /** The team's domain, given only when another team of its project shares the name. */
+  domain?: string;
+}
+
+// A slug is the CLI's word, so every screen names a team or a domain from here and never prints the slug.
+const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
+  const all = withDomains(catalogue);
+  const meta = all.find((one) => one.slug === slug);
+  if (!meta) return { name: deslug(slug) };
+  const name = meta.title || deslug(slug);
+  if (!Workstreams.isTeam(meta.task)) return { name };
+  const isShared = all.some(
+    (one) =>
+      one.slug !== slug &&
+      Workstreams.isTeam(one.task) &&
+      one.task.project === meta.task.project &&
+      (one.title || deslug(one.slug)) === name,
+  );
+  const domain = isShared ? domainOf(catalogue, meta)?.title : undefined;
+  return domain ? { name, domain } : { name };
+};
 
 const tintOf = (key: string | undefined, keys: string[]): string => {
   const at = key ? keys.indexOf(key) : -1;
@@ -191,6 +216,7 @@ export const Tasks = {
   agentOrder,
   agentStateOf,
   domainOf,
+  nameOf,
   of,
   order,
   railOf,

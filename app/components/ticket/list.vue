@@ -64,7 +64,7 @@ const column = computed(() => ticket.columns.find((one) => one.tickets.some((row
 }
 
 .row {
-  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-surface-raised;
+  @apply flex min-w-0 flex-none flex-col items-start gap-1.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-surface-raised hover:[--ink-fill:var(--surface)];
 }
 
 .row[data-needs="true"] {

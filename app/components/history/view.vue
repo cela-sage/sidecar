@@ -28,7 +28,17 @@ const face = computed(() =>
     role: session.value?.seat?.role,
   }),
 );
-const replyLine = computed(() => turn.value?.reply?.split("\n").find((line) => line.trim()) ?? "");
+// The turn reads as the conversation drew it: its work folded to one trace line, then the words it ended on.
+const reply = computed(() => {
+  const rows = turn.value?.reply ?? [];
+  const said = rows.findLast((row) => row.role === "assistant" && row.kind !== "acting" && row.text.trim());
+  const work = rows.filter((row) => row !== said && row.role === "assistant");
+  const results = new Map(rows.flatMap((row) => (row.role === "system" && row.ref ? [[row.ref, row] as const] : [])));
+  return rows.length ? { results, said, work } : undefined;
+});
+const replyLine = computed(
+  () => reply.value?.said?.text.split("\n").find((line) => line.trim()) ?? ToolGroup.summaryOf(reply.value?.work ?? []),
+);
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);
 
 const visible = computed(() =>
@@ -220,8 +230,17 @@ useShortcuts(
             {{ turn.prompt }}
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
-          <Trace v-if="turn.reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
-            {{ turn.reply }}
+          <Trace v-if="reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
+            <div class="reply">
+              <ConversationGroup
+                v-if="reply.work.length && sc.sessionKey.value"
+                :conversation="sc.sessionKey.value"
+                :is-live="false"
+                :results="reply.results"
+                :turns="reply.work"
+              />
+              <Prose v-if="reply.said" :conversation="sc.sessionKey.value" :value="reply.said.text" />
+            </div>
           </Trace>
           <div class="line">
             <HistoryMeta :turn="turn" />
@@ -387,4 +406,8 @@ p.ask {
   @apply relative min-h-0 flex-1 overflow-y-auto bg-surface-raised pb-(--float-clear);
 }
 
-/* Waiting on a person is not work in progress, so it holds still. */</style>
+/* Waiting on a person is not work in progress, so it holds still. */
+.reply {
+  @apply flex flex-col gap-2;
+}
+</style>
