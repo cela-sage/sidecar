@@ -78,6 +78,13 @@ export const composer: ShotState[] = [
     steps: typed("@Ju"),
   },
   {
+    id: "composer-mention-none",
+    screen: SCREEN,
+    state: "An at sign and letters no agent has, the no-match line",
+    path: Path.chat,
+    steps: typed("@Zq"),
+  },
+  {
     id: "composer-plus-hover",
     screen: SCREEN,
     state: "The plus hovered, its tooltip",
