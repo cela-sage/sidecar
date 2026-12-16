@@ -11,7 +11,7 @@ const recentAt = ref(0);
 const recent = computed(() => git.repo?.recent ?? []);
 const isLive = (): boolean => shown.value && git.tab === "git" && git.chip === "work";
 
-const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+const whenOf = (at: number): string => When.age(at);
 
 const fill = (field: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
   field.focus();

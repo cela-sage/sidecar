@@ -52,9 +52,7 @@ const isOldest = computed(() => at.value < 0 || at.value >= visible.value.length
 const eyebrow = computed(() => {
   const one = turn.value;
   if (!one) return "";
-  const age = relativeAge(new Date(one.at).toISOString(), now.value.getTime());
-  const when = age === "just now" ? age : `${age} ago`;
-  return `${one.isOpen ? `After turn ${one.turn - 1}` : `Turn ${one.turn}`} · ${when}`;
+  return `${one.isOpen ? `After turn ${one.turn - 1}` : `Turn ${one.turn}`} · ${When.age(one.at, now.value)}`;
 });
 
 const sides = computed(() => {

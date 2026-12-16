@@ -35,7 +35,7 @@ const emptyText = computed(() => {
   return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""} matches.`;
 });
 
-const whenOf = (at: number): string => relativeAge(new Date(at).toISOString());
+const whenOf = (at: number): string => When.age(at);
 
 const makerTip = (maker: GitMaker): string =>
   `${maker.name ?? "A conversation"} made this · opens that turn in History`;

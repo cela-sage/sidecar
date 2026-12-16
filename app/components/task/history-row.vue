@@ -15,12 +15,7 @@ const open = (where: MentionWhere): void => {
   );
 };
 
-const at = computed(() => {
-  const when = new Date(row.at);
-  return when.toDateString() === new Date().toDateString()
-    ? when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : when.toLocaleDateString([], { day: "numeric", month: "short" });
-});
+const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(row.at)));
 </script>
 
 <template>

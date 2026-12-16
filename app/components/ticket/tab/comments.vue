@@ -30,7 +30,7 @@ watch(
         A comment tells whoever builds this ticket how to do it, on top of its description.
       </p>
       <article v-for="one in ticket.comments" :key="one.at" class="comment">
-        <time class="at ink-text-meta" :datetime="one.at">{{ clockOf(one.at) }}</time>
+        <time class="at ink-text-meta" :datetime="one.at">{{ When.stamp(one.at) }}</time>
         <Prose :value="one.text" />
       </article>
     </div>

@@ -33,7 +33,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
           <span class="choice-name"><Icon v-if="one.read" name="check" :size="12" />The channel up to here</span>
           <span class="choice-meta">{{
             one.read
-              ? `${plural(one.lines, "message")} · ${one.name} read it at ${clockOf(one.read)}`
+              ? `${plural(one.lines, "message")} · ${one.name} read it at ${When.stamp(one.read)}`
               : plural(one.lines, "message")
           }}</span>
         </span>
@@ -56,7 +56,7 @@ const replies = computed(() => (item.thread?.count === 1 ? "1 reply" : `${item.t
         />
       </span>
       <span class="count" :data-waiting="item.thread.isWaiting">{{ replies }}</span>
-      <span class="last">Last reply {{ clockOf(item.thread.last) }}</span>
+      <span class="last">Last reply {{ When.stamp(item.thread.last) }}</span>
     </button>
   </div>
 </template>
