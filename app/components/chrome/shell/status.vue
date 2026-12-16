@@ -9,9 +9,12 @@ const weekly = computed(() => Usage.rows(usage.limits, now.value.getTime()).find
 </script>
 
 <template>
-  <StatusBar class="status" data-region="status-line" :usage="weekly?.percent" :usage-tip="weekly && Usage.tip(weekly)">
-    <ChromeMore />
-  </StatusBar>
+  <StatusBar
+    class="status"
+    data-region="status-line"
+    :usage="weekly?.percent"
+    :usage-tip="weekly && Usage.tip(weekly)"
+  />
 </template>
 
 <style scoped>

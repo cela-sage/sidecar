@@ -36,5 +36,9 @@ const select = (item: RailItem): void => {
 </script>
 
 <template>
-  <Rail side="left" :bottom="bottom" class="justify-self-center" :items="items" label="Views" @select="select" />
+  <Rail side="left" :bottom="bottom" class="justify-self-center" :items="items" label="Views" @select="select">
+    <template #foot>
+      <ChromeMore />
+    </template>
+  </Rail>
 </template>
