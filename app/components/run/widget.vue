@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, MenuItem, MenuLabel, MenuList, MenuSeparator, TextField, Tooltip } from "@cela/design";
+import { Icon, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 import type { DockProject } from "~/stores/dock";
@@ -167,7 +167,6 @@ useShortcuts({
               }}
             </p>
           </MenuList>
-          <MenuSeparator />
           <MenuList :autofocus="false" label="More">
             <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
               <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
