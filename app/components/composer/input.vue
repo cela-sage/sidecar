@@ -216,6 +216,7 @@ defineExpose({ edit, focus, focusEnd });
       class="menu"
       :cursor="cursor"
       :data-opens="opens"
+      :none="menu.none"
       :rows="picks"
       @pick="choose"
       @point="cursor = $event"
