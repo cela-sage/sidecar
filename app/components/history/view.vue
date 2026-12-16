@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
-import { AgentAvatar, Badge, Button, Chip, Tooltip } from "@cela/design";
+import { Badge, Button, Chip, Tooltip, Trace } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
 import { EditorTheme } from "~/utils/monaco/theme";
@@ -29,6 +29,7 @@ const face = computed(() =>
     role: session.value?.seat?.role,
   }),
 );
+const replyLine = computed(() => turn.value?.reply?.split("\n").find((line) => line.trim()) ?? "");
 const asked = computed(() => history.turns.value.filter((one) => !one.isOpen).length);
 
 const visible = computed(() =>
@@ -189,7 +190,7 @@ useShortcuts(
       <template v-if="turn">
         <header class="bar" data-layout="stacked">
           <div class="line">
-            <span class="eyebrow mono-meta">{{ eyebrow }}</span>
+            <span class="eyebrow">{{ eyebrow }}</span>
             <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
             <span class="spacer" />
             <ChromeAction
@@ -220,17 +221,9 @@ useShortcuts(
             {{ turn.prompt }}
           </button>
           <p v-else class="ask" data-open="true">Agents kept working after turn {{ turn.turn - 1 }}</p>
-          <div v-if="turn.reply" class="say">
-            <AgentAvatar aria-hidden="true" class="mark" :size="20" v-bind="face" />
-            <button
-              class="reply plain-button"
-              type="button"
-              :aria-expanded="isReplyOpen"
-              @click="isReplyOpen = !isReplyOpen"
-            >
-              {{ turn.reply }}
-            </button>
-          </div>
+          <Trace v-if="turn.reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
+            {{ turn.reply }}
+          </Trace>
           <div class="line">
             <HistoryMeta :turn="turn" />
             <span class="spacer" />
@@ -324,7 +317,7 @@ useShortcuts(
 }
 
 .eyebrow {
-  @apply text-ink-tertiary;
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .step:disabled {
@@ -332,35 +325,21 @@ useShortcuts(
 }
 
 /* Prompts run to 400 characters and replies have no bound, so both fold to three lines until asked. */
-.ask,
-.reply {
+.ask {
   @apply m-0 line-clamp-3 text-left text-pretty wrap-anywhere whitespace-pre-line;
 }
 
 .ask[aria-expanded="true"],
-.reply[aria-expanded="true"],
 .ask[data-open="true"] {
   @apply line-clamp-none;
 }
 
 .ask {
-  @apply ink-text-heading text-ink;
+  @apply ink-text-body text-ink;
 }
 
 p.ask {
   @apply text-ink-secondary;
-}
-
-.say {
-  @apply flex max-w-220 gap-2;
-}
-
-.mark {
-  @apply mt-px flex-none;
-}
-
-.reply {
-  @apply ink-text-body text-ink-secondary;
 }
 
 .scroll {
