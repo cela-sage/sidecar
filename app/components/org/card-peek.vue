@@ -15,6 +15,9 @@ const {
 } = defineProps<{ card?: AgentCardInfo; icon?: number; isHome?: boolean; isRow?: boolean; side?: Place }>();
 const emit = defineEmits<{ open: [] }>();
 
+// The caller's class goes on the peek's own span, since the Popover it sits in has more than one root.
+defineOptions({ inheritAttrs: false });
+
 const menu = $conversationMenu();
 const isOpen = ref(false);
 const shown = computed(() => (card && typeof icon === "number" ? { card, icon } : undefined));
@@ -35,11 +38,11 @@ const open = (): void => {
 <template>
   <Popover v-if="shown" v-model:open="isOpen" align="start" :block="isRow" hover :placement="SIDES[side]" width="w-72">
     <template #trigger>
-      <span class="card-peek" :data-row="isRow"><slot /></span>
+      <span v-bind="$attrs" class="card-peek" :data-row="isRow"><slot /></span>
     </template>
     <OrgAgentCard :card="shown.card" :icon="shown.icon" @open="open" />
   </Popover>
-  <span v-else class="card-peek" :data-row="isRow"><slot /></span>
+  <span v-else v-bind="$attrs" class="card-peek" :data-row="isRow"><slot /></span>
 </template>
 
 <style scoped>
