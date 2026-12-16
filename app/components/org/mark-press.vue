@@ -7,20 +7,28 @@ import type { Mark } from "~/utils/org";
 const { aim, color, label, mark } = defineProps<{ aim?: NoticeAim; color?: Agent.Color; label?: string; mark: Mark }>();
 
 const notices = $notices();
+
+// Every mark names its state on hover, so its colour has a key, and one that needs you says what a press shows.
+const isPress = computed(() => Org.isActNow(mark));
+const tip = computed(() => {
+  const name = label ?? MARK_LABEL[mark];
+  return isPress.value ? `${name}. Shows it in what needs you` : name;
+});
 </script>
 
 <template>
-  <Tooltip v-if="Org.isActNow(mark)" label="Opens the bell on this">
+  <Tooltip :label="tip">
     <button
+      v-if="isPress"
       class="press plain-button focusable"
       type="button"
-      :aria-label="`${label ?? MARK_LABEL[mark]}. Opens the bell on this`"
-      @click.stop="notices.showBell(aim)"
+      :aria-label="tip"
+      @click.stop="notices.showFor(aim)"
     >
       <OrgMark :color="color" :label="label" :mark="mark" />
     </button>
+    <span v-else class="press"><OrgMark :color="color" :label="label" :mark="mark" /></span>
   </Tooltip>
-  <OrgMark v-else :color="color" :label="label" :mark="mark" />
 </template>
 
 <style scoped>
