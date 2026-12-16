@@ -15,7 +15,7 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 
 <template>
   <MenuList class="roster" :autofocus="false" data-region="channel-mentions" label="Mention">
-    <p v-if="!rows.length" class="none">Nobody in the channel or the tree matches that.</p>
+    <p v-if="!rows.length" class="none state-line">Nobody in the channel or the tree matches that.</p>
     <template v-for="(row, at) in rows" :key="row.key">
       <MenuLabel v-if="startsSection(at)">
         {{ HEADS[row.section].title }} <span class="sub">{{ HEADS[row.section].sub }}</span>
@@ -70,6 +70,6 @@ const startsSection = (at: number): boolean => at === 0 || rows[at - 1]?.section
 }
 
 .none {
-  @apply m-0 p-2 ink-text-caption text-ink-secondary;
+  @apply p-2;
 }
 </style>

@@ -11,24 +11,30 @@ const { cursor, label, none, rows } = defineProps<{
 const emit = defineEmits<{ pick: [row: MentionRow]; point: [at: number] }>();
 
 const startsGroup = (at: number): boolean => at === 0 || rows[at - 1]?.group !== rows[at]?.group;
+const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
+  if (row.agent) return undefined;
+  return row.mark ? "message" : "ticket";
+};
 </script>
 
 <template>
   <MenuList class="mentions" :autofocus="false" data-region="composer-mentions" :label="label">
-    <p v-if="!rows.length" class="none">{{ none }}</p>
+    <p v-if="!rows.length" class="none state-line">{{ none }}</p>
     <template v-for="(row, at) in rows" :key="row.id">
       <MenuLabel v-if="startsGroup(at)">{{ row.group }}</MenuLabel>
       <MenuItem
         :current="at === cursor"
-        :icon="row.mark ? 'message' : 'ticket'"
+        :detail="row.detail"
+        :icon="iconOf(row)"
         @click="emit('pick', row)"
         @mousedown.prevent
         @mousemove="emit('point', at)"
       >
-        <span class="name">{{ row.name }}</span>
-        <template v-if="row.mark" #end>
-          <span class="key">{{ row.id }}</span>
-        </template>
+        <span class="line">
+          <OrgAgentIcon v-if="row.agent" :icon="row.agent.icon" :name="row.agent.name" :role="row.role" :size="16" />
+          <OrgRoleTag v-if="row.agent" :role="row.role" />
+          <span class="name">{{ row.name }}</span>
+        </span>
       </MenuItem>
     </template>
   </MenuList>
@@ -39,15 +45,15 @@ const startsGroup = (at: number): boolean => at === 0 || rows[at - 1]?.group !==
   @apply max-h-50 overflow-y-auto;
 }
 
+.line {
+  @apply flex min-w-0 items-center gap-2;
+}
+
 .name {
   @apply truncate;
 }
 
-.key {
-  @apply flex-none ink-text-meta font-mono text-ink-tertiary;
-}
-
 .none {
-  @apply m-0 p-2 ink-text-caption text-ink-secondary;
+  @apply p-2;
 }
 </style>
