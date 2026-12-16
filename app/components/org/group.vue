@@ -154,7 +154,7 @@ const drop = (event: DragEvent): void => {
           @name="task.show({ slug: domain.meta.slug })"
         >
           <template #lead>
-            <Icon class="domain-icon" :name="NameIcon.pick({ icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
+            <Icon class="domain-icon" :name="NameIcon.pick({ emoji: domain.meta.task.emoji, icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
           </template>
         </OrgHead>
         <template v-if="isDomainOpen(domain)">
