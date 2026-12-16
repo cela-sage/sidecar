@@ -43,7 +43,7 @@ export const $terminal = defineStore(() => {
     timer = setTimeout(() => {
       if (switching.value !== key) return;
       switching.value = undefined;
-      chrome.toast("sidecar terminal didn't attach it. Check the terminal it runs in", "destructive");
+      chrome.toast("sidecar terminal didn't attach it. Check the terminal it runs in.", "destructive");
     }, SWITCH_MS);
     try {
       await $fetch("/api/attach", { method: "POST", body: { key } });

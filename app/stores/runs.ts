@@ -4,7 +4,6 @@ import type { RunConfig, RunGroup } from "~~/shared/types/runs";
 
 export const $runs = defineStore(() => {
   const dock = $dock();
-  const chrome = useChrome();
   const groups = ref<Partial<Record<string, RunGroup[]>>>({});
   const picked = useLocalStorage<Record<string, string>>("sc:run-picked", {});
 
@@ -25,22 +24,28 @@ export const $runs = defineStore(() => {
   const tabOf = (project: string, config: string): DockTab | undefined =>
     dock.tabs.find((one) => one.kind === "run" && one.project === project && one.config === config);
 
-  const start = async (project: string, config: RunConfig): Promise<void> => {
+  // A refusal comes back as its sentence, which the Run pill that was pressed shows as its failed state.
+  const start = async (project: string, config: RunConfig): Promise<string | undefined> => {
     picked.value = { ...picked.value, [project]: config.id };
+    let refused: string | undefined;
     const tab = await $fetch<DockTab>(`/api/runs/${encodeURIComponent(project)}`, {
       method: "POST",
       body: { config: config.id, ...dock.size },
     }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `${config.name} didn't start`, "destructive");
+      refused = failLine(error, `${config.name} didn't start.`);
       return undefined;
     });
     if (tab) dock.added(tab);
+    return refused;
   };
 
-  const stop = async (tab: DockTab): Promise<void> => {
-    await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/stop`, { method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? `${tab.title} didn't stop`, "destructive"),
-    );
+  const stop = async (tab: DockTab): Promise<string | undefined> => {
+    try {
+      await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/stop`, { method: "POST" });
+      return undefined;
+    } catch (error) {
+      return failLine(error, `${tab.title} didn't stop.`);
+    }
   };
 
   return { groupsOf, load, pickedOf, start, stop, tabOf };

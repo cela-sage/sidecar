@@ -36,11 +36,12 @@ const statusOf = (task: TaskRow): string => {
   return isLive(task) ? "Running" : "Ended";
 };
 
-const open = ({ id }: TaskRow): Promise<void> => {
+const open = async ({ id }: TaskRow): Promise<void> => {
   tried(id);
-  return dock
+  const failed = await dock
     .openAgentShell(conversation, id)
-    .catch(() => tried(id, "Its output did not open in Run. Open it from the dock's Run panel."));
+    .catch(() => "Its output did not open in Run. Open it from the dock's Run panel.");
+  if (failed) tried(id, failed);
 };
 
 const stop = async ({ id }: TaskRow): Promise<void> => {

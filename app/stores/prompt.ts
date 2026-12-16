@@ -602,6 +602,7 @@ export const $prompt = defineStore(() => {
     edit,
     fail,
     failure,
+    retry,
     picks,
     commands,
     holding,

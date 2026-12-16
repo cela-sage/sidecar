@@ -32,6 +32,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const press = $press();
   const sc = useSidecar();
   const isBusy = ref(false);
+  const refused = ref<PressOutcome>();
   const spot = computed(() => {
     const at = reply?.value;
     const stamp = toValue(stamped);
@@ -48,7 +49,9 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     const stamp = toValue(stamped);
     if (!spot.value || !stamp || isBusy.value) return;
     isBusy.value = true;
-    await press.press({ ...spot.value, name: stamp.name, ...more });
+    refused.value = undefined;
+    const line = await press.press({ ...spot.value, name: stamp.name, ...more });
+    if (line) refused.value = { state: "failed", at: new Date().toISOString(), line };
     isBusy.value = false;
   };
   const shownOf = (outcome?: PressOutcome): PressShown => {
@@ -58,7 +61,10 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   };
   return {
     canAct: computed(() => !!spot.value),
-    record: computed(() => (spot.value ? press.of(spot.value) : { rows: {} })),
+    record: computed(() => {
+      const got = spot.value ? press.of(spot.value) : { rows: {} };
+      return refused.value ? { ...got, card: refused.value } : got;
+    }),
     face: computed(() => (author.value ? PressWorlds.faceOfSession(author.value) : undefined)),
     seat: computed(() => author.value?.seat),
     name: computed(() => (author.value ? PressWorlds.nameOf(author.value) : "An agent")),
