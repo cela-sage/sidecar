@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Icon, Tooltip } from "@cela/design";
+import { Chip, CutText, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitGroup } from "~/stores/git";
 
@@ -83,7 +83,7 @@ const treeGroups = computed(() => {
           <ul v-if="group.id === 'tree-commits'" class="commits">
             <li v-for="commit in trees.detail.commits" :key="commit.sha" class="commit">
               <span class="sha mono-meta">{{ commit.sha }}</span>
-              <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
+              <CutText class="subject" :text="commit.subject" />
               <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
             </li>
           </ul>
@@ -110,7 +110,7 @@ const treeGroups = computed(() => {
           <ul v-if="group.kind === 'commits'" class="commits">
             <li v-for="commit in group.commits" :key="commit.sha" class="commit">
               <span class="sha mono-meta">{{ commit.sha }}</span>
-              <span class="subject" :title="commit.subject">{{ commit.subject }}</span>
+              <CutText class="subject" :text="commit.subject" />
               <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
             </li>
           </ul>

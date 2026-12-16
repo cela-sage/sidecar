@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { CutText } from "@cela/design";
 import type { GitCommitCard } from "~~/shared/types/git";
 
 const { card } = defineProps<{ card: GitCommitCard }>();
@@ -17,7 +18,7 @@ const facts = computed(() => [
     <div v-if="card.body" class="body">{{ card.body }}</div>
     <div v-for="fact in facts" :key="fact.k" class="fact">
       <span class="k mono-meta">{{ fact.k }}</span>
-      <span class="v" :title="fact.v">{{ fact.v }}</span>
+      <CutText class="v" :text="fact.v" />
     </div>
   </div>
 </template>

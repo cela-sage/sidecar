@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { Chip, CutText, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import type { GitMaker } from "~~/shared/types/git";
 
@@ -179,7 +179,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
           />
         </svg>
         <span class="what">
-          <span class="subject" :title="row.subject">{{ row.subject }}</span>
+          <CutText class="subject" :text="row.subject" />
           <span v-for="ref_ in row.refs" :key="ref_.name" class="ref" :data-head="!!ref_.isHead">{{ ref_.name }}</span>
         </span>
         <Tooltip v-if="row.maker" :label="makerTip(row.maker)">

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Icon, Tooltip } from "@cela/design";
+import { Chip, CutText, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const git = $git();
@@ -81,14 +81,14 @@ useShortcuts(
         @click="pickRecent(one.subject)"
       >
         <span class="sha mono-meta">{{ one.sha }}</span>
-        <span class="text" :title="one.subject">{{ one.subject }}</span>
+        <CutText class="text" :text="one.subject" />
         <span class="when mono-meta">{{ whenOf(one.at) }}</span>
       </div>
     </div>
 
     <div class="cap">
       <span class="cap-k">{{ git.capLine.k }}</span>
-      <span class="cap-v" :title="git.capLine.v">{{ git.capLine.v }}</span>
+      <CutText class="cap-v" :text="git.capLine.v" />
     </div>
 
     <div class="field">

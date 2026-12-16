@@ -289,7 +289,9 @@ useShortcuts(
           :data-cmt-excerpt="homePath(file.path)"
         >
           <div class="line">
-            <span class="title path" :title="homePath(file.path)">{{ git.current.path }}</span>
+            <Tooltip :label="homePath(file.path)"
+              ><span class="title path">{{ git.current.path }}</span></Tooltip
+            >
             <span v-if="churn" class="churn mono-meta">
               <span data-mark="add">+{{ churn.added }}</span>
               <span data-mark="remove">−{{ churn.removed }}</span>
