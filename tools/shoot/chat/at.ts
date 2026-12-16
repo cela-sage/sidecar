@@ -22,6 +22,7 @@ export const At = {
   plus: '[data-region="conversation-prompt"] button[aria-label="Attach, model and mode"]',
   send: '[data-region="conversation-prompt"] button[aria-label="Send"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
+  beside: 'nav[aria-label="Beside"] button[aria-label="Artifacts"]',
   tab: '[data-region="artifacts"] [role="tab"]',
   sheetMenu: '[data-region="artifact-sheet"] button[aria-label="Open, copy and fullscreen"]',
   closeSheet: '[data-region="artifact-sheet"] button[aria-label="Close the artifact"]',

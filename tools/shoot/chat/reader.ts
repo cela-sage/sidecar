@@ -105,10 +105,11 @@ export const reader: ShotState[] = [
     id: "reader-fullscreen-island",
     screen: SCREEN,
     state: "A document in fullscreen with a message typed, the floating composer",
-    path: Path.document,
+    path: Path.chat,
     steps: [
       { do: "click", at: At.box },
       { do: "type", text: "Can you tighten the second section?" },
+      { do: "click", at: At.beside },
       ...sheetRow("Fullscreen"),
     ],
   },
