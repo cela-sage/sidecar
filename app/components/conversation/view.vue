@@ -239,13 +239,13 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
             <ConversationMention
+              :at="block.at"
               :by="block.by"
               :cast="cast"
               :conversation="key"
               :hints="block.hints"
               :words="block.words"
             />
-            <span class="typed">{{ TurnFigures.sentAt(block.at) }}</span>
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
             <ProseMediaSet
