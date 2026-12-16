@@ -23,7 +23,7 @@ const tip = computed(() => {
       class="press plain-button focusable"
       type="button"
       :aria-label="tip"
-      @click.stop="notices.showBell(aim)"
+      @click.stop="notices.showFor(aim)"
     >
       <OrgMark :color="color" :label="label" :mark="mark" />
     </button>
