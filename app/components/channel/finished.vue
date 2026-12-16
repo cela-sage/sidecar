@@ -78,7 +78,7 @@ watch(hasCheck, (on) => {
     <ul v-if="open.length" class="open" aria-label="What is still open">
       <li v-for="(one, at) in open" :key="at" class="one">
         <span class="what">{{ one.what }}</span>
-        <button class="go plain-button focusable" type="button" @click="openIt(one)">Open</button>
+        <Button class="go" size="sm" variant="ghost" @click="openIt(one)">Open</Button>
       </li>
     </ul>
     <ErrorLine v-if="failure" class="failed" :text="failure" />
@@ -119,6 +119,6 @@ watch(hasCheck, (on) => {
 }
 
 .go {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption-strong text-ink hover:underline;
+  @apply flex-none;
 }
 </style>
