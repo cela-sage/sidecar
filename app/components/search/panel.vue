@@ -182,9 +182,7 @@ const onKey = (event: KeyboardEvent): void => {
 
       <div v-if="emptyText" class="empty" role="status">
         <span class="empty-text">{{ emptyText }}</span>
-        <button v-if="hasWiden" class="widen plain-button" type="button" @click="search.widen()">
-          Search everywhere
-        </button>
+        <Button v-if="hasWiden" size="sm" variant="ghost" @click="search.widen()">Search everywhere</Button>
       </div>
 
       <div class="foot">
@@ -264,14 +262,6 @@ const onKey = (event: KeyboardEvent): void => {
 
 .empty-text {
   @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
-}
-
-.widen {
-  @apply bg-transparent ink-text-caption font-medium text-ink;
-}
-
-.widen:hover {
-  @apply underline;
 }
 
 .foot {
