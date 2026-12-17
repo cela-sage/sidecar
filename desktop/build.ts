@@ -90,7 +90,7 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   });
   await build({
     ...shared,
-    entryPoints: [join(repo, "server", "scripts", "versions.ts")],
+    entryPoints: [join(repo, "server", "scripts", "version-writer.ts")],
     outfile: join(plugin, "server", "scripts", "versions.ts"),
   });
   cpSync(join(plugin, "..", "output", "server", "node_modules", "node-pty"), join(plugin, "node_modules", "node-pty"), {
