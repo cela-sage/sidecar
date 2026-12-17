@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useEventListener } from "@vueuse/core";
-import type { CommentOffer } from "~/composables/useChrome";
+import type { CommentOffer } from "~/composables/chrome/state";
 import { selectionIn } from "~~/lib/web/page/blocks";
 
 const { path, state } = defineProps<{ path: string; state: DiffState }>();

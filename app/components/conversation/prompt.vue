@@ -159,12 +159,12 @@ watch(
       </template>
       <template #end>
         <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
-          <ConversationContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
+          <UsageContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
         </Popover>
       </template>
     </Composer>
     <ConversationConfig />
-    <ConversationSheet />
+    <CommandSheet />
   </div>
 </template>
 

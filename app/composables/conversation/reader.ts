@@ -1,8 +1,8 @@
 import { useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
-import type { MascotState } from "~/utils/doing";
-import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
-import type { ConversationTurn } from "~/utils/conversation-turn";
+import type { MascotState } from "~/utils/conversation/turn/phase";
+import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const ECHO_MS = 60_000;
 const LONG_MS = 10_000;

@@ -1,9 +1,9 @@
 import z from "zod";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
-import { SidecarConfig } from "./config.ts";
+import { SidecarConfig } from "../config.ts";
 import { expandHome } from "./paths.ts";
 
 export interface DesignAlias {

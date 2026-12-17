@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, IconButton, Tabs, Tooltip } from "@cela/design";
-import type { SearchKind } from "~/utils/search-rows";
+import type { SearchKind } from "~/utils/search";
 
 const search = $search();
 const artifact = $artifact();
@@ -160,8 +160,7 @@ const onKey = (event: KeyboardEvent): void => {
       <div v-if="band" class="band" role="status">
         <span v-if="!band.isRetry" aria-hidden="true" class="dot breathe" />
         <span class="band-text">
-          <span class="band-title">{{ band.title }}</span
-          >{{ band.meta }} {{ band.text }}
+          <span class="band-title">{{ band.title }}</span>{{ band.meta }} {{ band.text }}
         </span>
         <Button v-if="band.isRetry" size="sm" variant="secondary" @click="search.retry()">Retry</Button>
         <span

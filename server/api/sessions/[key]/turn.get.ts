@@ -1,6 +1,6 @@
-import { isKey } from "~~/server/utils/sessions/paths";
-import { TurnStates } from "~~/server/utils/sessions/turn-state";
-import type { TurnState } from "~~/shared/types/turn";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { TurnStates } from "~~/server/utils/conversation/turn/state";
+import type { TurnState } from "~~/shared/types/board";
 
 export default defineEventHandler((event): TurnState => {
   const key = getRouterParam(event, "key") || "";

@@ -1,10 +1,10 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { deliver } from "~~/server/utils/sessions/inbox";
-import { Seating } from "~~/server/utils/sessions/seating";
-import type { Delivery } from "~~/shared/types/session";
-import { TaskCaller } from "~~/server/utils/tasks/caller";
-import { TaskLane } from "~~/server/utils/tasks/lane";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { deliver } from "~~/server/utils/conversation/reach/inbox";
+import { Seating } from "~~/server/utils/team/seating";
+import type { Delivery } from "~~/shared/types/conversation/status";
+import { TaskCaller } from "~~/server/utils/workstream/caller";
+import { TaskLane } from "~~/server/utils/workstream/lane";
 import { TicketMentions } from "~~/server/utils/ticket/mentions";
 
 const Body = z.object({ text: z.string().min(1), slug: z.string().min(1).optional() });

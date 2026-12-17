@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Badge, IconButton, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 

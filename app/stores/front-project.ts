@@ -1,5 +1,5 @@
 import { useLocalStorage } from "@vueuse/core";
-import type { Project } from "~~/shared/types/task";
+import type { Project } from "~~/shared/types/workstream/state";
 
 // Only opening a place moves the bar, since leaving a board for Org shows a conversation nobody opened.
 export const $frontProject = defineStore(() => {

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
-import type { NotebookView } from "~/composables/useNotebook";
+import type { NotebookView } from "~/composables/notebook";
 import type { KernelState } from "~~/shared/types/notebook";
 
 const { view } = defineProps<{ view: NotebookView }>();

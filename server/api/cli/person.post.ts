@@ -1,8 +1,8 @@
 import z from "zod";
-import type { Person } from "~~/shared/types/session";
-import { isKey, keyOf } from "~~/server/utils/sessions/paths";
-import { People } from "~~/server/utils/sessions/people";
-import { LaneCli } from "~~/server/utils/tasks/cli";
+import type { Person } from "~~/shared/types/conversation/status";
+import { isKey, keyOf } from "~~/server/utils/conversation/list/paths";
+import { People } from "~~/server/utils/person/people";
+import { LaneCli } from "~~/server/utils/workstream/cli";
 
 const Body = LaneCli.Asked.extend({
   key: z.string().toLowerCase().refine(isKey, "a conversation's 8-hex key").optional(),

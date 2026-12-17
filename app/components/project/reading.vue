@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { FolderRead, FolderReadState, ProjectProposal, ProposalPhase } from "~~/shared/types/project-proposal";
+import type { FolderRead, FolderReadState, ProjectProposal, ProposalPhase } from "~~/shared/types/project";
 
 const { phase, proposal } = defineProps<{ phase: ProposalPhase; proposal?: ProjectProposal }>();
 

@@ -1,10 +1,10 @@
 import { useIntervalFn } from "@vueuse/core";
-import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/background";
+import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/conversation/background";
 import type { DockTab } from "~~/shared/types/dock";
-import type { AgentFace } from "~~/shared/types/session";
-import type { Role } from "~~/shared/types/task";
+import type { AgentFace } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
 import type { ShellPin } from "~/utils/background-shell";
-import type { OrgConversation } from "~/utils/org";
+import type { OrgConversation } from "~/utils/org/seat";
 
 const POLL_MS = 3000;
 const PAST_THE_END = Number.MAX_SAFE_INTEGER;

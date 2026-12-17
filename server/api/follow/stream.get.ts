@@ -1,4 +1,4 @@
-import { followTarget, onFollow } from "~~/server/utils/review/follow";
+import { followTarget, onFollow } from "~~/server/utils/follow";
 
 // Counted as a listener while open, which is how `sidecar open` knows a page is already showing.
 export default defineEventHandler((event): Promise<void> => {

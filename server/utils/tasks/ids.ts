@@ -1,10 +1,10 @@
 import z from "zod";
 import { db } from "../../db/index.ts";
 import { Documents } from "../../db/documents.ts";
-import { Projects } from "../../../lib/sidecar/projects.ts";
-import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
-import type { ArtifactTask } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Projects } from "../../../lib/project/store.ts";
+import { Stamp, type StampFields } from "../../../lib/artifact/stamp.ts";
+import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 
 const COUNTER = "ticket-counter";
 

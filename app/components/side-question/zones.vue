@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type * as MonacoApi from "monaco-editor";
-import type { SideSurface, SideThread } from "~/utils/ask-claude";
+import type { SideSurface, SideThread } from "~/utils/side-question";
 import { SideZones, type SideLight } from "~/utils/monaco/side-zones";
 
 const { api, editor, place, surface } = defineProps<{

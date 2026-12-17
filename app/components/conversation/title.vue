@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { AgentAvatar, Button, ErrorLine, Tooltip } from "@cela/design";
-import type { LiveSession } from "~~/shared/types/session";
-import type { AgentCardInfo } from "~/utils/agent-icons";
+import type { LiveSession } from "~~/shared/types/conversation/status";
+import type { AgentCardInfo } from "~/utils/org/agent-icons";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
@@ -40,7 +40,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
 
 <template>
   <div class="conversation-title">
-    <OrgCardPeek :card="card" :icon="agent?.icon">
+    <OrgPeekCard :card="card" :icon="agent?.icon">
       <span class="who">
         <span v-if="agent" class="face" :data-offline="isOffline">
           <AgentAvatar
@@ -55,7 +55,7 @@ const place = computed(() => card.value.team ?? card.value.domain);
           <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
         </span>
       </span>
-    </OrgCardPeek>
+    </OrgPeekCard>
     <span v-if="restartsOn" class="restarts">
       <ErrorLine v-if="restartFailure" :text="restartFailure" />
       <template v-else>Restarts on {{ restartsOn }}</template>

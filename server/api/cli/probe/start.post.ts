@@ -1,5 +1,5 @@
-import { Probes } from "~~/server/utils/sessions/probes";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Probes } from "~~/server/utils/conversation/process/probe";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 export default defineEventHandler((): { dir: string } => {
   try {

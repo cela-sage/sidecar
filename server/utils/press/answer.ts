@@ -1,9 +1,9 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
-import type { DeliveryRefusal } from "../../../shared/types/session.ts";
+import type { DeliveryRefusal } from "../../../shared/types/conversation/status.ts";
 import type { PressAskCard, PressQuestionCard } from "../../../shared/utils/press/index.ts";
-import { OwnPage } from "../own-page.ts";
-import { deliver } from "../sessions/inbox.ts";
+import { OwnPage } from "../artifact/own-page.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
 import { PressSettle, type PressContext } from "./settle.ts";
 
 const WHY: Record<DeliveryRefusal, string> = {

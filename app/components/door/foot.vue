@@ -3,7 +3,7 @@ import { Chip, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { DoorContext } from "~/types/door";
 import type { Typed } from "~/utils/mentions";
-import type { OrgConversation } from "~/utils/org";
+import type { OrgConversation } from "~/utils/org/seat";
 
 defineProps<{ candidates: OrgConversation[]; context?: DoorContext; sending?: DoorContext }>();
 const keepsContext = defineModel<boolean>("keepsContext", { default: false });

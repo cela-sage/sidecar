@@ -1,5 +1,5 @@
-import type { Presence, SessionStatus } from "./session.ts";
-import type { TaskState } from "./task.ts";
+import type { Presence, SessionStatus } from "./conversation/status.ts";
+import type { TaskState } from "./workstream/state.ts";
 
 export interface BriefPerson {
   key: string;

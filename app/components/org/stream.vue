@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { OrgMoving } from "~/stores/org-order";
-import type { OrgConversation, OrgTask } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { OrgMoving } from "~/stores/org";
+import type { OrgConversation, OrgTask } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { depth, list, one, shown } = defineProps<{ depth: number; list: string; one: OrgTask; shown: string[] }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
@@ -47,7 +47,7 @@ const drop = async (event: DragEvent): Promise<void> => {
     @dragover="order.aimAt($event, { target: asStream, shown })"
     @drop="order.land"
   >
-    <OrgTaskRow
+    <OrgWorkstreamRow
       :depth="depth"
       :failure="failure"
       :is-hot="!!carried && isHot"

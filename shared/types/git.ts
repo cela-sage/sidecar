@@ -1,5 +1,5 @@
 import type { ReviewFile } from "./review.ts";
-import type { Role } from "./task.ts";
+import type { Role } from "./workstream/state.ts";
 
 export type GitKind = "A" | "D" | "M" | "R" | "U";
 

@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 import z from "zod";
-import { DockTabs } from "~~/server/utils/dock/tabs";
+import { DockTabs } from "~~/server/utils/dock";
 import type { DockTab } from "~~/shared/types/dock";
 
 const Body = z.object({

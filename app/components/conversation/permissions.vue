@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { RulesTab } from "~/components/conversation/rules.vue";
+import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
 const { mode } = defineProps<{ mode?: string }>();
 
@@ -26,7 +26,7 @@ defineExpose({ open });
 <template>
   <Popover ref="panel" placement="top" width="w-115">
     <template #trigger><span class="anchor" aria-hidden="true" /></template>
-    <ConversationRules :mode="mode" :opens-on="opensOn" />
+    <ConversationConfigRules :mode="mode" :opens-on="opensOn" />
   </Popover>
 </template>
 

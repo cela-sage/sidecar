@@ -1,7 +1,7 @@
 import z from "zod";
 import { Git } from "~~/server/utils/git";
 import { gitConversationOf } from "~~/server/utils/git/route";
-import { turnsOf } from "~~/server/utils/sessions/receipts";
+import { turnsOf } from "~~/server/utils/conversation/turn/receipts";
 
 const Body = z.object({ turn: z.number().int().min(1).optional() });
 

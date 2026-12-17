@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-import type { LiveSession } from "~~/shared/types/session";
+import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const { session } = defineProps<{ session: LiveSession }>();
 

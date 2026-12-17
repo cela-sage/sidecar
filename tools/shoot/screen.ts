@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { findState, storageOf } from "./area.ts";
 import { launchShooter } from "./page.ts";
 import { Step } from "./step.ts";

@@ -1,10 +1,10 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import z from "zod";
-import { FileKind } from "../../shared/utils/file-kind.ts";
-import { ArtifactLists } from "../../lib/sidecar/lists.ts";
+import { FileKind } from "../../shared/utils/file.ts";
+import { ArtifactLists } from "../../lib/artifact/list.ts";
 import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
-import { documentSlug } from "../../lib/sidecar/comments.ts";
+import { documentSlug } from "../../lib/comment.ts";
 import { Documents } from "../db/documents.ts";
 
 const KIND = "tracked";

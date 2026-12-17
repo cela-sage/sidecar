@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { TaskLane } from "~~/server/utils/tasks/lane";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskChanged } from "~~/shared/types/desk";
 
 const Body = z.object({

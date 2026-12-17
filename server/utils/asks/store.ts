@@ -3,8 +3,8 @@ import * as Events from "../../db/events.ts";
 import { db } from "../../db/index.ts";
 import { asks } from "../../db/schema.ts";
 import type { Ask, AskOutcome, AskSeed, AskSettled, AskType } from "../../../shared/types/asks.ts";
-import type { Renamed } from "../../../shared/types/task.ts";
-import { Notices } from "../../../shared/utils/notices.ts";
+import type { Renamed } from "../../../shared/types/workstream/state.ts";
+import { Notices } from "../../../shared/utils/notice.ts";
 
 const EARLIER_MS = 7 * 86_400_000;
 

@@ -1,6 +1,6 @@
 import z from "zod";
-import { ChannelCli } from "~~/server/utils/channels/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { ChannelCli } from "~~/server/utils/channel/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { CliConfirmed } from "~~/shared/types/channel";
 
 const Body = ChannelCli.Asked.extend({ named: z.string() });

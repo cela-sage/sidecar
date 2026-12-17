@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { OrgConversation } from "~/utils/org";
+import type { OrgConversation } from "~/utils/org/seat";
 
 const { max = 4, rows } = defineProps<{ max?: number; rows: OrgConversation[] }>();
 
@@ -30,7 +30,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         :aria-label="`Open ${row.agent.name}'s conversation`"
         @click.stop="open(row)"
       >
-        <OrgCardPeek :card="Org.cardOf(tree, row.key)" :icon="row.agent.icon" side="right" @open="open(row)">
+        <OrgPeekCard :card="Org.cardOf(tree, row.key)" :icon="row.agent.icon" side="right" @open="open(row)">
           <OrgAgentIcon
             :icon="row.agent.icon"
             :name="row.agent.name"
@@ -39,7 +39,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
             :size="16"
             :state="Org.faceStateOf(row.mark)"
           />
-        </OrgCardPeek>
+        </OrgPeekCard>
       </button>
     </template>
     <Tooltip v-if="more" :label="moreTip">

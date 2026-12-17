@@ -1,9 +1,9 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import { Priority, type TaskState, type Tester, type TicketLabel } from "~~/shared/types/task";
-import type { TeamBoard, TeamTask } from "~~/shared/types/turn";
+import { Priority, type TaskState, type Tester, type TicketLabel } from "~~/shared/types/workstream/state";
+import type { TeamBoard, TeamTask } from "~~/shared/types/board";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import type { TaskMeta } from "../tasks";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import type { TaskMeta } from "../workstream/look";
 
 export type BoardColumnKey = "backlog" | "todo" | "running" | "blocked" | "review" | "finished";
 export type BoardTone = "neutral" | "primary" | "success";

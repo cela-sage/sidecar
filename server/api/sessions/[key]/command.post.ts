@@ -1,8 +1,8 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { deliver } from "~~/server/utils/sessions/inbox";
-import type { Delivery } from "~~/shared/types/session";
-import { SlashCommand } from "~~/shared/utils/slash-command";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { deliver } from "~~/server/utils/conversation/reach/inbox";
+import type { Delivery } from "~~/shared/types/conversation/status";
+import { SlashCommand } from "~~/shared/utils/command";
 
 const Body = z.object({ name: z.string().refine(SlashCommand.isName), args: z.string() });
 

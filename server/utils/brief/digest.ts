@@ -1,17 +1,17 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { BriefDigest, BriefDigestLine } from "../../../shared/types/brief.ts";
 import type { ChannelLine, ChannelPost } from "../../../shared/types/channel.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { ChannelSync } from "../channels/sync.ts";
-import { ChannelStore } from "../channels/store.ts";
-import type { Folded } from "../channels/fold.ts";
-import { Agent } from "../models/agent.ts";
-import { Faces } from "../sessions/faces.ts";
+import { ChannelSync } from "../channel/sync.ts";
+import { ChannelStore } from "../channel/store.ts";
+import type { Folded } from "../channel/fold.ts";
+import { Agent } from "../model/agent.ts";
+import { Faces } from "../conversation/list/avatar.ts";
 
 export interface ChannelWindow {
   slug: string;

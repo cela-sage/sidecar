@@ -1,6 +1,6 @@
 import z from "zod";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Seen } from "~~/server/utils/sessions/seen";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Seen } from "~~/server/utils/conversation/list/seen";
 
 const Body = z.object({ endedAt: z.number() });
 

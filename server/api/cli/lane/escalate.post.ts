@@ -1,8 +1,8 @@
 import z from "zod";
-import type { LaneAsked } from "~~/lib/sidecar/lane";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import { AskKind } from "~~/shared/types/task";
+import type { LaneAsked } from "~~/shared/types/workstream/lane";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import { AskKind } from "~~/shared/types/workstream/state";
 
 const Body = LaneCli.OnTask.extend({
   kind: z.enum(AskKind),

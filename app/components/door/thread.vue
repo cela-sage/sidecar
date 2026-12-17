@@ -33,7 +33,7 @@ const ask = computed(() => questions.openIn(door.key));
         <span class="busy-line breathe">Queued until it finishes what it is on</span>
       </p>
 
-      <Prose v-if="one.step === 'answered' && one.answer" class="says" :value="one.answer" />
+      <MarkdownMessage v-if="one.step === 'answered' && one.answer" class="says" :value="one.answer" />
       <p v-if="one.step === 'failed'" class="failure" role="alert">{{ one.failure }}</p>
 
       <p v-if="isLast(one) && one.step === 'answered' && door.assistant" class="foot mono-meta">

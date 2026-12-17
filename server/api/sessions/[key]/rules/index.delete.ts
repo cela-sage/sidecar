@@ -1,10 +1,10 @@
 import z from "zod";
 import { Owner } from "~~/server/utils/owner";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Rules } from "~~/server/utils/sessions/rules";
-import { cwdOf } from "~~/server/utils/tree";
-import type { PermissionRule } from "~~/shared/types/rules";
-import { OwnerAsks } from "~~/shared/utils/owner-asks";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Rules } from "~~/server/utils/permission/rule";
+import { cwdOf } from "~~/server/utils/file/tree";
+import type { PermissionRule } from "~~/shared/types/permission";
+import { OwnerAsks } from "~~/shared/utils/owner";
 
 const Body = z.object({
   list: z.enum(["allow", "ask", "deny"]),

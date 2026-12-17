@@ -1,8 +1,8 @@
 import z from "zod";
-import { Lifecycle } from "~~/server/utils/sessions/lifecycle";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { Moved } from "~~/shared/types/session";
+import { Lifecycle } from "~~/server/utils/conversation/process/lifecycle";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { Moved } from "~~/shared/types/conversation/status";
 
 const Body = z.object({ back: z.string().refine(isKey) });
 

@@ -2,8 +2,37 @@ import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import * as Events from "../db/events.ts";
 import type { AccountChange, LoginMethod } from "../../shared/types/account.ts";
-import { OpenLogins } from "./sessions/logins.ts";
-import { Host } from "../../lib/host/index.ts";
+import type { LoginChanged } from "../../shared/types/events.ts";
+import { Host } from "../../lib/claude.ts";
+
+const waiting = new Map<string, number>();
+
+const state = (): LoginChanged => {
+  const since = Math.min(...waiting.values());
+  return { keys: [...waiting.keys()], ...(waiting.size ? { since } : {}) };
+};
+
+const list = (): { key: string; since: number }[] => [...waiting].map(([key, since]) => ({ key, since }));
+
+const publish = (): void => Events.publish({ topic: "login.changed", data: state() });
+
+const need = (key: string): void => {
+  if (waiting.has(key)) return;
+  waiting.set(key, Date.now());
+  publish();
+};
+
+const settle = (key: string): void => {
+  if (waiting.delete(key)) publish();
+};
+
+const clear = (): void => {
+  if (!waiting.size) return;
+  waiting.clear();
+  publish();
+};
+
+export const OpenLogins = { clear, list, need, settle, state };
 
 const SIGN_IN_WAITS_MS = 10 * 60_000;
 const SIGN_OUT_WAITS_MS = 20_000;

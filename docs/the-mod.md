@@ -1,0 +1,153 @@
+# The mod
+
+Typing in a session's prompt points Sidecar there, at most once every two seconds, and never
+holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
+is how Sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
+answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
+only for an Individual Contributor's conversation, in its workstream's history. A subagent's or a teammate's turn
+start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `working`, then `idle`, or `offline` when the
+turn was aborted, since `$.agent.list()` has already dropped a finished subagent by its `turn.complete`. The review
+module's `turn.start` and `turn.complete` hooks hand them over, because a plugin hooks each event once.
+
+An AskUserQuestion call races its own dialog against the door. The mod's `tool.call` hook opens the question
+with `POST /api/questions/<tool id>` and the session's key, which the server publishes as `question.changed`
+and lists at `GET /api/questions`, runs the dialog, and at the same time long-polls
+`GET /api/questions/<tool id>/answer`, which the server holds for 20 seconds before answering empty. An answer
+the door posts within those seconds, or in the two after one ends, comes back to the hook, which returns it as
+the tool's result and so closes the dialog. However the call settles, a pick in either place or Esc
+interrupting the turn, the hook closes the question with `DELETE /api/questions/<tool id>`, which also ends its
+poll. With Sidecar down it tries again every five seconds, and the dialog answers as it always did. A Sidecar
+that restarted under an open question has forgotten it and answers the poll with a 404, which makes the hook announce
+the question again, so it is back in the list within five seconds of the server being up and takes a pick at once. The
+server answers a body it cannot read with a 400, and the hook's rest between retries is a `sleep` process, because a
+hook's ten second budget counts a clock wait and no other call.
+
+A tool use that needs your permission runs the same race. The mod's `classic.PermissionRequest` hook, which the engine
+runs beside the terminal's dialog, opens a question headed with the tool and asking what it runs, a command, a path or
+a URL, under a `permission-<uuid>` ref, with Allow once, Allow always and No. Allow always shows only when the engine
+suggests rules, and says where they land, as `Allows Bash(git push:*) in your local settings`. A pick comes back as
+the hook's `decision`: Allow once allows the call, Allow always allows it with the suggested rules as
+`updatedPermissions`, and No, or any answer it does not know, denies it. The chat draws the question under the newest
+row, and the door draws it for the Chief of Staff. The engine leaves the hook running when the terminal's dialog is answered Yes, so the hook ends its wait
+when the tool's `PostToolUse` or `PostToolUseFailure` arrives with the same tool and input, or at the turn's `Stop`,
+and a No or Esc in the terminal aborts it. AskUserQuestion and ExitPlanMode keep their own flows, because the engine
+ignores an allow for a tool that needs the person.
+
+Neither ask needs a terminal. In a `claude --bg` conversation with nothing attached the dialog sits on Claude Code's
+own background screen and the registry says `waiting`, the same two hooks run, and a pick from the chat or the door
+settles the call and the turn goes on, however long the ask has waited.
+
+A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
+`POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up, and with Sidecar down
+the chat falls back to the transcript. Claude Code drops a message that repeats the last one its sender sent that
+session, and its notice of the drop is throttled, so most drops leave one trace only: Claude Code writes a
+`queue-operation` enqueue record to the transcript for every message it keeps, and none for one it drops. The delivery
+waits for the landed answer, up to `SIDECAR_VERDICT_MS` (three seconds by default), and then for the enqueue record,
+up to five seconds, since under load the record can come seconds late. A kept message returns as soon as its record
+is written, so only a real drop waits the full five. A message that landed with no record after it comes back as
+`{ delivered: false, reason: "dropped-as-repeat" }`: the prompt, the door and a workstream's message box
+keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
+Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
+
+Review's list has two tabs, To review for the ledger described below and Git for the repo as git sees it.
+`server/utils/git` is the one place the server runs git, and the client never does. Git lists the working tree
+against HEAD, staged and unstaged apart, the branch with its upstream, and in a worktree the commits and files since
+the merge base with the base checkout's default branch, with the base read from `git worktree list`. The button pushes
+the worktree's branch to the default branch on origin as a fast-forward, then fast-forwards the base from origin, and
+runs `pnpm install --frozen-lockfile` there when the commits change `pnpm-lock.yaml`, so a refusal from a hook or from
+a moved main leaves the base untouched. A base with no remote lands alone. It never forces, resets or skips a hook,
+and each step shows the command it ran and what git answered.
+
+Under the Working tree chip the Git tab is one tree with a box on every row, a hunk's box in the viewer's seam and a
+box per line when a hunk mixes two things, and what is checked is what is staged. `Commit` runs the repo's hooks from
+a message field that can draft from the staged diff with the fast model, `Commit and push` runs part of the same
+landing under one confirm and, when a check of that landing already fails, says so on the button and offers `Commit
+alone` with nothing committed, Amend only offers a commit that is on no remote, and a roll back keeps the discarded text
+in `~/.claude/sidecar/rollbacks` so Undo restores the file and its stage. A press carries the head and a hash of the
+index, and the server answers 409 when either moved, because an agent can be writing in the same tree. By turn groups the changes by the turn of the conversation that made
+each line, read from the transcript, so one box stages what one turn did across every file it touched. A commit that has not left this repo can be undone,
+which is `git reset --soft HEAD~1`, so its stage and its message come back as they were.
+
+The Log chip puts the graph in the main panel with the commit's files in the list and its diff below, a hollow dot being
+what is only here, so what a push would send reads at a glance, and it filters by branch, author, path and text or hash.
+Blame runs in the viewer at the shown revision. The branch name opens Branches: switch, a new branch, rename, compare any
+two and Update, which is a fetch and a fast-forward, and a diverged branch is shown and left alone. A switch runs only on
+a clean tree, because git would otherwise carry changes onto the other branch under an agent. Another branch in the base
+pushes to its upstream, or publishes when it has none. The Worktrees chip lists every worktree with its conversation and
+whether it landed, and one with no changes and nobody online can be removed, with the branch and its commits kept. A confirm that
+moves the base names who stands on it. None of this forces anything, and a refusal shows the check that made it. A
+commit made by a conversation shows that conversation in the log, matched from the commands in its transcript, and one
+press opens that turn in History.
+
+The server keeps the review Sidecar's Review face shows, and the mod only forwards to it through
+`sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
+shell command, the server stores what the file held, and each turn it records which files moved, in
+`~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by hash. Every
+forward names the live session id, because a `/clear` carries on under a new id with no `session.start`, so
+the review moves to the live id and reloads what is on disk. An edit waits at most two seconds on a server
+that does not answer, then runs unreviewed. Review's approve and reject, for lines, hunks, files or a whole
+folder, arrive as relayed messages whose whole body is the action's JSON, which the mod takes out of the
+conversation and forwards, so the server stays the only writer, and the notes it answers with, such as which
+files a reject changed, land in the conversation. Every decision keeps both sides of what it touched, so Review's ⌘Z undoes the last one
+and ⌘⇧Z redoes it, up to 50 back, unless Claude edited that file since. A decision over several files is
+labelled by how many and the folder they share, as in `approving 8 files in .claude/hooks/`, so the undo
+tooltip stays one line.
+
+A message that fails with "Not logged in · Please run /login" runs again by itself once a login lands, in
+`hooks/login.ts`. Claude Code reads a new login on the next message, a spare process from before the login
+included, but it never runs the failed one again. So when a main-loop turn ends in an error while
+`$.session.authorize()` holds no login, the mod keeps that message and asks every 3 seconds, and the first answer
+with a login submits it again as your words. A later message that gets an answer drops it, so nothing runs twice.
+Only the text runs again, not an attached image. A login from your terminal, the dock or another conversation all
+count, because the mod asks the session and not the file.
+
+Sidecar's URL is the `url` option in `/config`, `http://sidecar.localhost:4747` by default: its own name
+and port, so it never shares an origin or a port with another app on `localhost:3000`. The name needs no
+setup, because Chrome, curl and Node resolve any `*.localhost` to this machine and the dev server accepts
+those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point goes to `localhost` on the
+same port, and the CLI gets the option as `SIDECAR_URL`.
+
+```
+POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
+```
+
+Sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
+and a page that connects later gets it first, so `sidecar open` lands in an app it has just launched. Sidecar
+no longer reads Terminal: a new osascript every second left WindowServer about one Mach port each, and after
+about 100 awake hours WindowServer ran out of ports and macOS logged the user out.
+
+A move by typing or by Terminal's tab no longer switches Sidecar: the page follows only what Claude points it at,
+`source: "claude"`, so an explicit `sidecar open` always lands, and so does Listening, which has no
+conversation of its own to stay on. The switching mode, with Follow terminal at the top of the tree and its Your
+terminal moved card, is gone, and `sc:follow-mode` in the browser is no longer read.
+
+What Sidecar sends a session, notes and Review's buttons alike, opens on a `[[sidecar]]` line
+(`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.
+The line carries `slug=<slug>` when the message is about a workstream and `from=<key>` when another conversation sent it.
+The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes its own conversation, read from
+`CLAUDE_CODE_SESSION_ID` at its edge, the server passes an agent's key for an agent's post, and what you send from the
+page carries none.
+Claude Code frames a peer message, with the "Another Claude session sent a message:" line above it and the
+"This came from another Claude session" paragraph below, only when it stores the row, after
+`session.receive` has run. So the mod's `session.receive` drops the marker and its `session.append` takes
+the frame off the row, and the conversation shows only what you wrote. A Review action, the chat's Stop, its
+model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note
+that only quotes one is left alone. Stop aborts the main loop's running turn, whose id the mod holds from
+`turn.start`, and a model runs `/model` with it once the session is idle. A command runs `$.command.run` with
+its name and arguments, so the session writes the rows the terminal would, and one the session refuses is written
+as a command row with the engine's reason under it. `commands` has the mod post the session's `$.command.list()`
+to `POST /api/sessions/:key/commands`, with the plugin each command comes from, and the server adds the screen each
+builtin draws and the aliases the engine lists under one name, and the mod posts it unasked when a session with a person at its prompt starts. That turn id and the delivered bodies waiting for their rows live in the session state,
+so a reload of the mod keeps them:
+
+```
+[[sidecar]]
+{"do":"approve"|"reject","paths":[...]}
+{"do":"accept-lines"|"reject-lines","path":"...","old":[1-based],"new":[1-based]}
+{"do":"undo"|"redo"}
+{"do":"stop"}
+{"do":"model","model":"claude-sonnet-5-5"}
+{"do":"command","name":"compact","args":"keep the plan"}
+{"do":"commands"}
+{"do":"breakdown"}
+```

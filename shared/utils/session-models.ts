@@ -1,4 +1,4 @@
-import { ModelIds } from "./model-ids.ts";
+import { ModelIds } from "./model.ts";
 
 export interface SessionEffort {
   id: string;

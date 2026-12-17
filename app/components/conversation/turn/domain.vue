@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { DomainBoard } from "~~/shared/types/turn";
+import type { DomainBoard } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
 const { board } = defineProps<{ board: DomainBoard }>();

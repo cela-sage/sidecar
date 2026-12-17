@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
-import { isFile } from "~~/lib/files";
-import { FramedPage } from "~~/server/utils/framed-page";
-import { Media } from "~~/server/utils/media";
-import { FileReach } from "~~/server/utils/sessions/reach";
-import { SentImages } from "~~/server/utils/sessions/sent-images";
+import { isFile } from "~~/lib/file";
+import { FramedPage } from "~~/server/utils/frame";
+import { Media } from "~~/server/utils/artifact/media";
+import { FileReach } from "~~/server/utils/file/reach";
+import { SentImages } from "~~/server/utils/conversation/turn/sent-image";
 
 const notHere = () => createError({ statusCode: 404, statusMessage: "not here" });
 

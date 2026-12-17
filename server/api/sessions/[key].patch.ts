@@ -1,7 +1,7 @@
 import z from "zod";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { retitle } from "~~/server/utils/sessions/title";
-import type { Retitled } from "~~/shared/types/session";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { retitle } from "~~/server/utils/conversation/list/title";
+import type { Retitled } from "~~/shared/types/conversation/status";
 
 const Body = z.object({
   title: z

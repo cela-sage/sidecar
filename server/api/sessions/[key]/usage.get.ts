@@ -1,7 +1,7 @@
 import z from "zod";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Seats } from "~~/server/utils/sessions/seats";
-import { UsageStore } from "~~/server/utils/sessions/usage";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Seats } from "~~/server/utils/team/seats";
+import { UsageStore } from "~~/server/utils/usage/store";
 import type { SessionUsage } from "~~/shared/types/usage";
 
 const Query = z.object({ breakdown: z.literal("1").optional() });

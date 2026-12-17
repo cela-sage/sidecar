@@ -1,11 +1,11 @@
 import type { ChannelSummary } from "~~/shared/types/events";
-import type { LiveSession } from "~~/shared/types/session";
-import type { Project, TaskState } from "~~/shared/types/task";
-import type { TeamBoard } from "~~/shared/types/turn";
-import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import type { LiveSession } from "~~/shared/types/conversation/status";
+import type { Project, TaskState } from "~~/shared/types/workstream/state";
+import type { TeamBoard } from "~~/shared/types/board";
+import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Order } from "../order.ts";
-import { Tasks, type TaskMeta } from "../tasks.ts";
+import { Tasks, type TaskMeta } from "../workstream/look.ts";
 import { Rows, type Heard, type Placed } from "./conversation.ts";
 import type { Mark, OrgConversation, OrgDomain, OrgInput, OrgOrder, OrgProject, OrgTask, OrgTree } from "./types.ts";
 

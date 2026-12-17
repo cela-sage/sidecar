@@ -1,8 +1,8 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { PresenceChange } from "../../../shared/types/session.ts";
-import { isIdle } from "../sessions/idle.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { Lifecycle } from "../sessions/lifecycle.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { PresenceChange } from "../../../shared/types/conversation/status.ts";
+import { isIdle } from "../conversation/turn/idle.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { ClaudeUpdate } from "./update.ts";
 
 const tried = new Map<string, string>();

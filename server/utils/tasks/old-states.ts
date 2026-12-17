@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { listDir } from "../../../lib/files.ts";
+import { listDir } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { Stamp, type StampFields } from "../../../lib/sidecar/stamp.ts";
+import { Stamp, type StampFields } from "../../../lib/artifact/stamp.ts";
 
 const MOVED: Record<string, StampFields> = {
   assigned: { state: "backlog" },

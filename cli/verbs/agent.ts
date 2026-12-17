@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
-import { AgentAct } from "../../shared/types/session.ts";
+import { Refusal } from "../../lib/refusal.ts";
+import { AgentAct } from "../../shared/types/conversation/status.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]

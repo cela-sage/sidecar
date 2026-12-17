@@ -1,8 +1,8 @@
-import type { TaskFile } from "../../../shared/types/task.ts";
-import type { Said } from "../../../shared/types/history.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import type { Said } from "../../../shared/types/workstream/history.ts";
 import * as Events from "../../db/events.ts";
-import { Domains } from "./domains.ts";
-import { TaskHistory } from "./history.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskHistory } from "../workstream/history.ts";
 
 export interface Hired {
   file: TaskFile;

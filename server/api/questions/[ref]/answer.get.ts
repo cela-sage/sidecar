@@ -1,4 +1,4 @@
-import { OpenQuestions, type QuestionAnswers } from "~~/server/utils/sessions/questions";
+import { OpenQuestions, type QuestionAnswers } from "~~/server/utils/question/open";
 
 export default defineEventHandler(async (event): Promise<QuestionAnswers | ""> => {
   const ref = getRouterParam(event, "ref") || "";

@@ -1,10 +1,10 @@
 import type { ArtifactFormat } from "../../../shared/types/artifact";
-import type { ArtifactTask } from "../../../shared/types/task";
-import { readArtifact, stripReviewLayer } from "../../utils/artifacts";
-import { FramedPage } from "../../utils/framed-page";
+import type { ArtifactTask } from "../../../shared/types/workstream/state";
+import { readArtifact, stripReviewLayer } from "../../utils/artifact/page";
+import { FramedPage } from "../../utils/frame";
 import { Markdown } from "../../utils/markdown";
-import { Notebooks } from "../../utils/notebooks";
-import { Versions } from "../../utils/sessions/versions";
+import { Notebooks } from "../../utils/notebook";
+import { Versions } from "../../utils/version/repo";
 
 interface Render {
   ds?: string;

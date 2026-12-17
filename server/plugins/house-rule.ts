@@ -1,6 +1,6 @@
 import { isLiveRoot } from "~~/lib/sidecar/paths.ts";
-import { HouseRule } from "~~/server/utils/sessions/house-rule";
-import { Watched } from "~~/server/utils/watched";
+import { HouseRule } from "~~/server/utils/rule/house";
+import { Watched } from "~~/server/utils/file/watch";
 
 // A copied registry still lists live pids and their inbox sockets, so only the live root's server passes the rule.
 export default defineNitroPlugin((nitro) => {

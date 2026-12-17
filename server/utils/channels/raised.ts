@@ -1,11 +1,11 @@
 import * as Events from "../../db/events.ts";
 import type { ChannelSummary } from "../../../shared/types/events.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
-import { TaskFiles } from "../tasks/file.ts";
-import { ChannelFold } from "./fold.ts";
-import { ChannelStore } from "./store.ts";
-import { ChannelSync } from "./sync.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { ChannelFold } from "../channel/fold.ts";
+import { ChannelStore } from "../channel/store.ts";
+import { ChannelSync } from "../channel/sync.ts";
 
 interface Raised {
   archived: Set<string>;

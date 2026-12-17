@@ -1,8 +1,8 @@
 import z from "zod";
-import { Profile, type ProfileRead } from "~~/server/utils/sessions/profile";
-import { LaneCli } from "~~/server/utils/tasks/cli";
+import { Profile, type ProfileRead } from "~~/server/utils/person/profile";
+import { LaneCli } from "~~/server/utils/workstream/cli";
 import { ProfileRaise } from "~~/server/utils/tasks/profile-raise";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Words = z
   .string()

@@ -1,7 +1,7 @@
 import z from "zod";
-import { readArtifact, writeArtifact } from "~~/server/utils/artifacts";
-import { Edits } from "~~/server/utils/edits";
-import { TaskLane } from "~~/server/utils/tasks/lane";
+import { readArtifact, writeArtifact } from "~~/server/utils/artifact/page";
+import { Edits } from "~~/server/utils/edit";
+import { TaskLane } from "~~/server/utils/workstream/lane";
 import type { ArtifactEditReply } from "~~/shared/types/artifact";
 
 const Body = z.object({

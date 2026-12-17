@@ -33,11 +33,16 @@ export default defineNuxtConfig({
     "@comark/nuxt",
     "@nuxt/eslint",
     "@pinia/nuxt",
-    "./app/utils/define-store/module",
+    "./modules/store/module",
     "./tools/icons/module",
     "./tools/framed-agent/module",
   ],
+  imports: {
+    dirs: ["composables/*/index.ts", "utils/*/index.ts", "~~/shared/utils/*/index.ts", "~~/shared/types/*/index.ts"],
+  },
+  pinia: { storesDirs: ["./stores/**"] },
   nitro: {
+    imports: { dirs: ["./shared/utils/*/index.ts", "./shared/types/*/index.ts"] },
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
     // and the transcript index is watched before any of them looks a transcript up.
@@ -46,7 +51,9 @@ export default defineNuxtConfig({
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.
       "types:extend": ({ routes }) => {
-        for (const route of Object.keys(routes)) if (route.startsWith("/api/cli/")) delete routes[route];
+        for (const route of Object.keys(routes)) {
+          if (route.startsWith("/api/cli/")) Reflect.deleteProperty(routes, route);
+        }
       },
       // The prompt names the program asking, so the helper is built under the app's own name, and a missing compiler fails the build.
       compiled: ({ options }) => {

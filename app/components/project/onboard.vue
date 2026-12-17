@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine } from "@cela/design";
 import { useThrottleFn } from "@vueuse/core";
-import type { OnboardReport, ProjectProposal } from "~~/shared/types/project-proposal";
+import type { OnboardReport, ProjectProposal } from "~~/shared/types/project";
 
 const LISTEN_MS = 150;
 
@@ -119,27 +119,25 @@ onMounted(start);
           </div>
           <div class="list" role="list">
             <div v-for="one in report.domainsOpened" :key="one.slug" class="row" role="listitem">
-              <span class="title">{{ one.title }}</span
-              ><span class="right"
-                >opened <ProseChannel :slug="one.slug">{{ one.title }}</ProseChannel></span
+              <span class="title">{{ one.title }}</span><span class="right"
+                >opened <MarkdownChannel :slug="one.slug">{{ one.title }}</MarkdownChannel></span
               >
             </div>
             <div v-for="one in report.teamsMoved" :key="one.slug" class="row" role="listitem">
               <span class="title"
-                ><ProseChannel :slug="one.slug">{{ deslug(one.slug) }}</ProseChannel></span
+                ><MarkdownChannel :slug="one.slug">{{ deslug(one.slug) }}</MarkdownChannel></span
               ><span class="right">moved to {{ one.domain }}</span>
             </div>
             <div v-for="one in report.written" :key="`${one.level}${one.name}`" class="row" role="listitem">
-              <span class="title">{{ one.name }}</span
-              ><span class="right">{{ one.level }} draft written</span>
+              <span class="title">{{ one.name }}</span><span class="right">{{ one.level }} draft written</span>
             </div>
             <div v-for="one in report.kept" :key="`kept${one.level}${one.name}`" class="row" role="listitem">
-              <span class="title">{{ one.name }}</span
-              ><span class="right">its saved {{ one.level }} rule kept</span>
+              <span class="title">{{ one.name }}</span><span class="right">its saved {{ one.level }} rule kept</span>
             </div>
             <div v-for="title in iconMisses" :key="`icon${title}`" class="row" role="listitem">
-              <span class="title">{{ title }}</span
-              ><span class="right">kept the icon its name picks, and Change icon in its menu sets another</span>
+              <span class="title">{{ title }}</span><span class="right"
+                >kept the icon its name picks, and Change icon in its menu sets another</span
+              >
             </div>
           </div>
           <p v-if="used !== undefined" class="sub">{{ plural(used, "draft") }} in use now.</p>

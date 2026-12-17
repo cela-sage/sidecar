@@ -1,5 +1,5 @@
 import { Agent } from "@cela/design";
-import type { Role } from "~~/shared/types/task";
+import type { Role } from "~~/shared/types/workstream/state";
 
 export interface FaceOf {
   name: string;

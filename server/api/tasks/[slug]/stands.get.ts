@@ -1,6 +1,6 @@
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import { TaskStanding } from "~~/server/utils/tasks/stands";
-import type { TaskStands } from "~~/shared/types/history";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import { TaskStanding } from "~~/server/utils/workstream/standing";
+import type { TaskStands } from "~~/shared/types/workstream/history";
 
 export default defineEventHandler(async (event): Promise<{ stands?: TaskStands }> => {
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");

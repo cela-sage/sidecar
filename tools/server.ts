@@ -4,13 +4,13 @@ import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:f
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
-import { Desktop } from "../lib/sidecar/desktop.ts";
+import { Desktop } from "../lib/desktop.ts";
 import { HeadBuild } from "../lib/sidecar/head-build.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
-import { Lock } from "../lib/sidecar/lock.ts";
+import { Lock } from "../lib/server/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
-import { Projects } from "../lib/sidecar/projects.ts";
-import { SidecarServer } from "../lib/sidecar/server.ts";
+import { Projects } from "../lib/project/store.ts";
+import { SidecarServer } from "../lib/server/address.ts";
 
 interface Proc {
   pid: number;

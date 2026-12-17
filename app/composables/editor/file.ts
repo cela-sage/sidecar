@@ -14,7 +14,7 @@ import EditorFence from "~/components/editor/fence.vue";
 import { Callout, EditorComponents, EditorNodes, EditorSource, Proposal, Toggle } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
 import type { ArtifactUpload } from "~~/shared/types/artifact";
-import type { FileContent, FileSave } from "~~/shared/types/files";
+import type { FileContent, FileSave } from "~~/shared/types/file";
 
 export interface EditorFileOptions {
   editorProps?: EditorOptions["editorProps"];

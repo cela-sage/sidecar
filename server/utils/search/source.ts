@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { ChannelStore } from "../channels/store.ts";
-import { ChannelSync } from "../channels/sync.ts";
-import { Faces } from "../sessions/faces.ts";
-import { Projects } from "../projects.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { ChannelStore } from "../channel/store.ts";
+import { ChannelSync } from "../channel/sync.ts";
+import { Faces } from "../conversation/list/avatar.ts";
+import { Projects } from "../project/index.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import type { SearchDoc } from "./store.ts";
 
 export interface ChannelDocs {

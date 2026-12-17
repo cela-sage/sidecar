@@ -1,5 +1,5 @@
 import type { NotebookEvent } from "~~/shared/types/notebook";
-import { Notebooks } from "~~/server/utils/notebooks";
+import { Notebooks } from "~~/server/utils/notebook";
 
 export default defineEventHandler(async (event): Promise<void> => {
   const path = await Notebooks.pathOf(event);

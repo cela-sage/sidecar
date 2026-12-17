@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { type Tab, Tabs } from "@cela/design";
-import type { ReviewTab } from "~/stores/git";
+import type { ReviewTab } from "~/stores/git/tab";
 
 const review = useReview();
 const git = $git();

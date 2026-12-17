@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { RuleAddress } from "~~/lib/sidecar/rules";
-import type { ChannelTab } from "~/utils/channel-view";
+import type { RuleAddress } from "~~/lib/rule/store";
+import type { ChannelTab } from "~/utils/channel/view";
 import { Chip, Tabs } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -74,9 +74,9 @@ const openBoard = (): void => {
     <div class="body">
       <ChannelMessages v-if="channel.tab === 'messages'" :meta="meta" />
       <ChannelDms v-else-if="channel.tab === 'dms'" />
-      <ChannelArtifacts v-else-if="channel.tab === 'arts'" />
+      <ChannelArtifact v-else-if="channel.tab === 'arts'" />
       <ChannelScope v-else-if="scope" :address="scope" :title="`Scope of ${record?.title}`" />
-      <TaskFront v-else />
+      <WorkstreamFront v-else />
     </div>
   </section>
 </template>

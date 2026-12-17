@@ -1,6 +1,6 @@
 import { useIntervalFn, watchDebounced } from "@vueuse/core";
 import type { AgentResult, SearchAnswer } from "~~/shared/types/search";
-import type { Chip, SearchKind, SearchRow } from "~/utils/search-rows";
+import type { Chip, SearchKind, SearchRow } from "~/utils/search";
 
 const DEBOUNCE_MS = 60;
 const POLL_MS = 1500;

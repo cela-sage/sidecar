@@ -2,9 +2,9 @@ import { useLocalStorage } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { Topics } from "~~/shared/types/events";
 import type { ComposerRoster } from "~/components/composer/input.vue";
-import type { Cast, Speaker } from "~/utils/channel-cast";
-import type { MemberChip, RoomKind } from "~/utils/channel-members";
-import type { ChannelTab } from "~/utils/channel-view";
+import type { Cast, Speaker } from "~/utils/channel/cast";
+import type { MemberChip, RoomKind } from "~/utils/channel/members";
+import type { ChannelTab } from "~/utils/channel/view";
 
 export interface Landing {
   slug: string;

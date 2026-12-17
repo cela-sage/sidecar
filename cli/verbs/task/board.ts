@@ -1,6 +1,6 @@
 import z from "zod";
-import type { BoardItem, DomainBoard, TeamBoard, TeamTask } from "../../../shared/types/turn.ts";
-import { Boards } from "../../../shared/utils/boards.ts";
+import type { BoardItem, DomainBoard, TeamBoard, TeamTask } from "../../../shared/types/board.ts";
+import { Boards } from "../../../shared/utils/board.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
 

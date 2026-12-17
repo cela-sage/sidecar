@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon } from "@cela/design";
-import type { LeadStart } from "~/stores/new-project";
+import type { LeadStart } from "~/stores/project/new";
 
 const np = $newProject();
 const usage = $usage();

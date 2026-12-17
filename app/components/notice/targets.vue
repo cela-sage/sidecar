@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { TargetLine } from "~/utils/notice-cards";
+import type { TargetLine } from "~/utils/notice/cards";
 
 const SHOWN = 4;
 

@@ -1,5 +1,5 @@
-import { OwnPage } from "~~/server/utils/own-page";
-import { OpenQuestions } from "~~/server/utils/sessions/questions";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { OpenQuestions } from "~~/server/utils/question/open";
 
 export default defineEventHandler((event): { dismissed: true } => {
   OwnPage.demand(event);

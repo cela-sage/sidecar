@@ -1,5 +1,5 @@
-import { readArtifact } from "~~/server/utils/artifacts";
-import { Media } from "~~/server/utils/media";
+import { readArtifact } from "~~/server/utils/artifact/page";
+import { Media } from "~~/server/utils/artifact/media";
 
 export default defineEventHandler(async (event): Promise<unknown> => {
   const slug = getRouterParam(event, "slug") ?? "";

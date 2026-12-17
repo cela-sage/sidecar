@@ -53,8 +53,8 @@ watch(
     />
     <pre v-show="isOpen" class="source" spellcheck="false"><NodeViewContent as="code" /></pre>
     <div v-if="diagram || visual || diffFile" class="drawn" contenteditable="false" data-drawing @click="edit">
-      <ProseDiagram v-if="diagram" :diagram="diagram" :fit="false" />
-      <ProseVisual v-else-if="visual" :kind="visual" :text="text" />
+      <MarkdownDiagram v-if="diagram" :diagram="diagram" :fit="false" />
+      <MarkdownVisual v-else-if="visual" :kind="visual" :text="text" />
       <MarkdownCardDiff v-else-if="diffFile" :file="diffFile" :text="text" />
     </div>
   </NodeViewWrapper>

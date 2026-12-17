@@ -3,10 +3,10 @@ import { statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
 import z from "zod";
-import { Host } from "../../../lib/host/index.ts";
+import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
 import type { ModelList, SessionModel } from "../../../shared/types/models.ts";
-import { ModelIds } from "../../../shared/utils/model-ids.ts";
+import { ModelIds } from "../../../shared/utils/model.ts";
 
 const REQUEST_ID = "sidecar-models";
 const NO_ANSWER = "Claude Code did not answer";

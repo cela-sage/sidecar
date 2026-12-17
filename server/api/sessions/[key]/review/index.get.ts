@@ -1,7 +1,7 @@
 import type { ReviewSnapshot } from "~~/shared/types/review";
 import { snapshotOf } from "~~/server/utils/review/ledger";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { liveEntries } from "~~/server/utils/sessions/registry";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { liveEntries } from "~~/server/utils/conversation/list/registry";
 
 export default defineEventHandler((event): ReviewSnapshot => {
   const key = getRouterParam(event, "key") || "";

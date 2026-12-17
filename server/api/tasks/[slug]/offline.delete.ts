@@ -1,7 +1,7 @@
 import z from "zod";
-import { ChannelOffline } from "~~/server/utils/channels/offline";
-import { OwnPage } from "~~/server/utils/own-page";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { ChannelOffline } from "~~/server/utils/channel/offline";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
 

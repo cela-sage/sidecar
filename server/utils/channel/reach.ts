@@ -1,0 +1,186 @@
+import { Refusal } from "../../../lib/refusal.ts";
+import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
+import type { Who } from "../../../shared/types/workstream/state.ts";
+import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
+import { Moves } from "../conversation/list/move.ts";
+import { isKey } from "../conversation/list/paths.ts";
+import type { PostMentions } from "./store.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+
+export interface Author {
+  by: string;
+  who: Who;
+}
+
+export interface Named {
+  key: string;
+  name?: string;
+  project?: string;
+}
+
+export interface Roster {
+  members: Named[];
+  left: Named[];
+  everyone: Named[];
+  removed: Named[];
+}
+
+export interface AimInput {
+  slug: string;
+  author: Author;
+  text: string;
+  members: ChannelMember[];
+  left: Named[];
+  everyone: Named[];
+  removed: Named[];
+  thread: ChannelPost[];
+  archived: boolean;
+  isConversation: (key: string) => boolean;
+  seatOf: (key: string) => string | undefined;
+}
+
+export interface Speaker {
+  by: string;
+  name?: string;
+}
+
+export interface Ambiguous {
+  word: string;
+  named: Named[];
+}
+
+export interface Mentioned {
+  keys: string[];
+  all: boolean;
+  boss: boolean;
+  ambiguous: Ambiguous[];
+  unknown: string[];
+}
+
+export type NoteKind = "member" | "outside" | "answer";
+
+export interface NoteInput {
+  kind: NoteKind;
+  slug: string;
+  speaker: string;
+  handle?: string;
+  text: string;
+  post: string;
+  thread: string;
+}
+
+// A removed agent gives its name back, so a live namesake outranks the channel's removed one, which an @ reaches only when nobody alive holds the name.
+const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
+  const lower = word.toLowerCase();
+  if (isKey(lower)) return [{ key: Moves.latest(lower) }];
+  const named = (list: Named[]): Named[] => [
+    ...new Map(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => [one.key, one])).values(),
+  ];
+  return [members, everyone, left, removed].map(named).find((found) => found.length) ?? [];
+};
+
+const mentioned = (text: string, roster: Roster): Mentioned => {
+  const words = Handles.of(text).map((one) => one.word.toLowerCase());
+  const resolved = words
+    .filter((word) => word !== "all" && word !== "boss")
+    .map((word) => ({ word, named: resolve(word, roster) }));
+  return {
+    keys: [...new Set(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : [])))],
+    all: words.includes("all"),
+    boss: words.includes("boss"),
+    ambiguous: resolved.filter(({ named }) => named.length > 1),
+    unknown: [...new Set(resolved.filter(({ named }) => !named.length).map(({ word }) => word))],
+  };
+};
+
+const listed = (keys: string[]): string => keys.map((key) => `\`${key}\``).join(", ");
+
+const either = ({ word, named }: Ambiguous): string => {
+  const who = named
+    .toSorted((a, b) => (a.project ?? "").localeCompare(b.project ?? "") || a.key.localeCompare(b.key))
+    .map(({ key, name, project }) => `${name ?? word} \`${key}\`${project ? ` in ${project}` : ""}`);
+  return `@${word} names ${new Intl.ListFormat("en").format(who)}`;
+};
+
+const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
+
+interface AsideInput {
+  slug: string;
+  outside: string[];
+  seatOf: (key: string) => string | undefined;
+}
+
+const aside = ({ slug, outside, seatOf }: AsideInput): string => {
+  const relays = [...new Set(outside.flatMap((key) => seatOf(key) ?? []))].map(
+    (domain) => `sidecar relay --domain ${domain} "<text>"`,
+  );
+  const relay = relays.length ? `, so ask a lead of another domain with ${relays.join(" or ")}` : "";
+  return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
+};
+
+// An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
+const aim = (input: AimInput): PostMentions => {
+  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation, seatOf } = input;
+  if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
+  if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
+  const inside = new Set(members.map((one) => one.key));
+  const isAsked = thread.some((one) => one.reach.outside.some((read) => read.key === author.by));
+  if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
+    throw new Refusal(`you are not in #${slug}, so you cannot post there`, 2);
+  const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), left, everyone, removed };
+  const { keys, all, boss, ambiguous, unknown } = mentioned(text, roster);
+  const gone = removed.filter((one) => keys.includes(one.key));
+  if (gone.length) {
+    const names = gone.map((one) => `@${one.name ?? one.key}`).join(", ");
+    throw new Refusal(`${names} ${gone.length === 1 ? "was" : "were"} removed, so an @ cannot reach it anymore`, 2);
+  }
+  if (unknown.length) {
+    const crew = members.map(({ key, agent }) => agent?.name ?? key).join(", ");
+    throw new Refusal(
+      `@${unknown.join(", @")} matches no one in #${slug} (${crew}), and a mention you mean as a word goes in backticks`,
+      2,
+    );
+  }
+  if (ambiguous.length)
+    throw new Refusal(`${ambiguous.map(either).join("; ")}, outside #${slug}, so @ the key of the one you mean`, 2);
+  const others = keys.filter((key) => key !== author.by);
+  const outside = others.filter((key) => !inside.has(key));
+  if (outside.length && !isPrivileged(author)) throw new Refusal(aside({ slug, outside, seatOf }), 2);
+  const strangers = outside.filter((key) => !isConversation(key));
+  if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
+  const online = all
+    ? members.filter((one) => one.presence === "online" && one.key !== author.by).map((one) => one.key)
+    : [];
+  return {
+    keys: [...new Set([...others.filter((key) => inside.has(key)), ...online])],
+    outside,
+    ...(all ? { all: true as const } : {}),
+    ...(boss && author.who !== "YOU" ? { boss: true as const } : {}),
+  };
+};
+
+const speakerOf = ({ by }: Speaker): string => (by === "YOU" ? SidecarConfig.user() : `\`${by}\``);
+
+const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
+  member: ({ speaker, slug }) => `${speaker} in #${slug}:`,
+  outside: ({ speaker, slug }) => `${speaker} mentioned you in #${slug}, a channel you are not in:`,
+  answer: ({ slug }) => `${SidecarConfig.userAtStart()} answered your @boss in #${slug}:`,
+};
+
+// A reply with no @ notifies no one, so the hint names the agent that asked.
+const note = (input: NoteInput): string => {
+  const { kind, slug, handle, text, post, thread } = input;
+  const said = handle ? `@${handle} <reply>` : "<reply>";
+  const reply = { label: "Answer in its thread", command: `sidecar task ${slug} post "${said}" --thread ${thread}` };
+  const read =
+    kind === "outside"
+      ? {
+          label: "You get one read of the channel up to this message",
+          command: `sidecar task ${slug} channel --upto ${post}`,
+        }
+      : { label: "Read what is new in the channel", command: `sidecar task ${slug} channel --new` };
+  return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
+};
+
+export const Reach = { aim, isPrivileged, mentioned, note, resolve, speakerOf };

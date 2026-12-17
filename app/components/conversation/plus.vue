@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { MenuBack, MenuItem, MenuList, Tooltip } from "@cela/design";
-import type { RulesTab } from "~/components/conversation/rules.vue";
+import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
 const {
   effort,
@@ -115,11 +115,11 @@ const openRules = (tab: RulesTab): void => {
             <MenuBack @back="view = 'root'" />
           </template>
         </ModelMenu>
-        <ConversationMode v-else :current="mode" @done="close" @rules="openRules">
+        <ConversationConfigMode v-else :current="mode" @done="close" @rules="openRules">
           <template #lead>
             <MenuBack @back="view = 'root'" />
           </template>
-        </ConversationMode>
+        </ConversationConfigMode>
       </template>
     </ComposerPlus>
   </span>

@@ -1,11 +1,11 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import type { Seat } from "../../../shared/types/session.ts";
-import type { Who } from "../../../shared/types/task.ts";
-import { Door, type Moving } from "../sessions/door.ts";
-import { Moves } from "../sessions/moves.ts";
-import { Seating } from "../sessions/seating.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import type { Seat } from "../../../shared/types/conversation/status.ts";
+import type { Who } from "../../../shared/types/workstream/state.ts";
+import { Door, type Moving } from "../door/place.ts";
+import { Moves } from "../conversation/list/move.ts";
+import { Seating } from "../team/seating.ts";
+import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { Teams } from "./teams.ts";
 
 const domainOf = (seat: Seat): string | undefined => seat.domain ?? Teams.inside(seat)?.task.domain;

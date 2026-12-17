@@ -140,11 +140,11 @@ const resolve = async (): Promise<void> => {
   <div class="card" data-region="comment-card" :data-busy="busy" :data-live="live">
     <p v-if="label" class="where mono-meta">{{ label }}</p>
     <blockquote v-if="quote" class="quote">{{ quote }}</blockquote>
-    <Prose class="body" :value="body" />
+    <MarkdownMessage class="body" :value="body" />
 
     <div v-for="row in replies" :key="row.id" class="reply" data-region="comment-reply" :data-by="row.by">
       <span class="who mono-meta">{{ row.by }}</span>
-      <Prose class="body" :value="row.text" />
+      <MarkdownMessage class="body" :value="row.text" />
     </div>
 
     <p v-if="notice" class="notice" role="status"><Icon name="check" :size="12" />{{ notice }}</p>

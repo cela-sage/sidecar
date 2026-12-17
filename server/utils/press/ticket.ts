@@ -1,12 +1,12 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
 import type { PressAction, PressActionCard } from "../../../shared/utils/press/index.ts";
 import { Desk } from "../desk/index.ts";
-import { OwnPage } from "../own-page.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { Domains } from "../tasks/domains.ts";
-import { TaskFiles } from "../tasks/file.ts";
-import { TaskLane } from "../tasks/lane.ts";
+import { OwnPage } from "../artifact/own-page.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { Domains } from "../project/domain.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskLane } from "../workstream/lane.ts";
 import { Reviews } from "../ticket/review.ts";
 import { PressSettle, type PressContext, type PressMade } from "./settle.ts";
 import { PressStore } from "./store.ts";

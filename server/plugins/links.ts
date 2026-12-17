@@ -1,5 +1,5 @@
-import { Links } from "~~/server/utils/sessions/links";
-import { transcriptIndex, transcripts } from "~~/server/utils/sessions/transcripts";
+import { Links } from "~~/server/utils/link/scan";
+import { transcriptIndex, transcripts } from "~~/server/utils/conversation/list/transcripts";
 
 export default defineNitroPlugin(() => {
   const before = new Map<string, number>();

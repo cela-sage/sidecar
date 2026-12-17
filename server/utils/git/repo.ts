@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { mtimeOf } from "../../../lib/files.ts";
+import { mtimeOf } from "../../../lib/file.ts";
 import type { GitAgainst, GitCommitPush, GitFact, GitLast, GitRepo, GitWorkChange } from "../../../shared/types/git.ts";
-import { Against } from "./against.ts";
+import { Against } from "./change/against.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitStatus } from "./parse.ts";
 import {
@@ -14,9 +14,9 @@ import {
   type GitPlanFacts,
   type GitPlanned,
   type GitWorktreeFacts,
-} from "./plan.ts";
-import { Rolled } from "./rolled.ts";
-import { Status } from "./status.ts";
+} from "./change/plan.ts";
+import { Rolled } from "./change/rolled.ts";
+import { Status } from "./change/status.ts";
 
 export type GitRead =
   { kind: "none" } | { kind: "gone"; path: string } | { kind: "repo"; repo: GitRepo; planned?: GitPlanned };

@@ -1,9 +1,9 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import { Tickets } from "~~/server/utils/ticket/fields";
 import type { TaskChanged } from "~~/shared/types/desk";
-import { Priority, TicketLabel } from "~~/shared/types/task";
+import { Priority, TicketLabel } from "~~/shared/types/workstream/state";
 
 const Body = z.object({
   label: z.enum(TicketLabel).optional(),

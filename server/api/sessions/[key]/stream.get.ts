@@ -1,5 +1,5 @@
-import { conversationOf, type ConversationGrowth, type ConversationTurn } from "~~/server/utils/sessions/conversation";
-import { transcripts } from "~~/server/utils/sessions/transcripts";
+import { conversationOf, type ConversationGrowth, type ConversationTurn } from "~~/server/utils/conversation/turn/chat";
+import { transcripts } from "~~/server/utils/conversation/list/transcripts";
 
 // Resuming from the client's offset closes the gap between its backfill and this connection, and the client drops a turn it already holds.
 export default defineEventHandler((event): Promise<void> => {

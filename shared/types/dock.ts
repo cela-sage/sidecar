@@ -1,4 +1,4 @@
-import type { RunStatus } from "./runs.ts";
+import type { RunStatus } from "./run.ts";
 
 export const DockKind = ["shell", "session", "run"] as const;
 export type DockKind = (typeof DockKind)[number];

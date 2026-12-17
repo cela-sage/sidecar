@@ -1,4 +1,4 @@
-import type { ConversationTarget } from "~/stores/conversation-menu";
+import type { ConversationTarget } from "~/stores/conversation/menu";
 
 export type ConversationActionId =
   "clear" | "copy" | "mention" | "offline" | "open" | "remove" | "rename" | "respawn" | "resume" | "reveal";

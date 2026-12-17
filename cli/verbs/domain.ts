@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import z from "zod";
-import type { DomainsListed, TeamSeats } from "../../lib/sidecar/lane.ts";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import type { DomainsListed, TeamSeats } from "../../shared/types/workstream/lane.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]

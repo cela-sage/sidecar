@@ -1,6 +1,6 @@
 import z from "zod";
-import { Plugins } from "~~/server/utils/sessions/plugins";
-import { PLUGIN_ID, type PluginAdds } from "~~/shared/types/plugins";
+import { Plugins } from "~~/server/utils/conversation/config/plugin";
+import { PLUGIN_ID, type PluginAdds } from "~~/shared/types/conversation/plugin";
 
 const Query = z.object({ id: z.string().regex(PLUGIN_ID) });
 

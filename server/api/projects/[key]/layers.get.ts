@@ -1,9 +1,9 @@
 import z from "zod";
-import { Refusal } from "~~/lib/sidecar/refusal";
-import { Projects } from "~~/server/utils/projects";
-import { RuleStacks } from "~~/server/utils/rules/stack";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { RuleStack } from "~~/shared/types/project-proposal";
+import { Refusal } from "~~/lib/refusal";
+import { Projects } from "~~/server/utils/project";
+import { RuleStacks } from "~~/server/utils/rule/stack";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { RuleStack } from "~~/shared/types/project";
 
 const Query = z.object({ domain: z.string().min(1).optional(), team: z.string().min(1).optional() });
 

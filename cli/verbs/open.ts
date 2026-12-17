@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Host } from "../../lib/host/index.ts";
-import { Desktop } from "../../lib/sidecar/desktop.ts";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Host } from "../../lib/claude.ts";
+import { Desktop } from "../../lib/desktop.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
 
 interface Point {

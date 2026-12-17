@@ -1,8 +1,8 @@
 import type { Ref } from "vue";
 import type { TicketMove } from "~/stores/ticket";
 import { TicketBoard, type BoardColumnKey } from "~/utils/ticket/board";
-import type { TaskMeta } from "~/utils/tasks";
-import type { Tester } from "~~/shared/types/task";
+import type { TaskMeta } from "~/utils/workstream/look";
+import type { Tester } from "~~/shared/types/workstream/state";
 
 export interface TicketDropOptions {
   /** Opens the testers' pick a drop on todo waits for. */

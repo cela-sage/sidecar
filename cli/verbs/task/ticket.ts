@@ -1,8 +1,8 @@
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { Priority, TicketLabel, type TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { Priority, TicketLabel, type TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { Run } from "./index.ts";
-import { LaneVerbs } from "./lane.ts";
+import { LaneVerbs } from "./workstream.ts";
 
 interface Pick<T extends string> {
   name: string;

@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Domains } from "~~/server/utils/tasks/domains";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Domains } from "~~/server/utils/project/domain";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({ emoji: z.string() });
 

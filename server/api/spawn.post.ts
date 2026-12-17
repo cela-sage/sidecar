@@ -1,7 +1,7 @@
 import z from "zod";
-import { Spawn } from "~~/server/utils/sessions/spawn";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { Spawned, SpawnRequest } from "~~/shared/types/spawn";
+import { Spawn } from "~~/server/utils/conversation/process/spawn";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { Spawned, SpawnRequest } from "~~/shared/types/conversation/spawn";
 
 const Body = z.object({
   text: z.string(),

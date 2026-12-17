@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
-import type { RelayRow, RelayOutcome } from "../../shared/types/relay.ts";
+import { Refusal } from "../../lib/refusal.ts";
+import type { RelayRow, RelayOutcome } from "../../shared/types/conversation/relay.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =

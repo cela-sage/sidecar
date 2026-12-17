@@ -1,11 +1,11 @@
 import z from "zod";
 import { Owner } from "~~/server/utils/owner";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Rules } from "~~/server/utils/sessions/rules";
-import { cwdOf } from "~~/server/utils/tree";
-import type { PermissionRule } from "~~/shared/types/rules";
-import { OwnerAsks } from "~~/shared/utils/owner-asks";
-import { RuleSyntax } from "~~/shared/utils/rule-syntax";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Rules } from "~~/server/utils/permission/rule";
+import { cwdOf } from "~~/server/utils/file/tree";
+import type { PermissionRule } from "~~/shared/types/permission";
+import { OwnerAsks } from "~~/shared/utils/owner";
+import { RuleSyntax } from "~~/shared/utils/permission";
 
 const Body = z.object({
   at: z.number().int().nonnegative().optional(),

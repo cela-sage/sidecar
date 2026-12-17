@@ -1,15 +1,15 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
-import { readTextSafe } from "../../../lib/files.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { RuleStore } from "../../../lib/sidecar/rules.ts";
-import type { Project, TaskFile } from "../../../shared/types/task.ts";
-import { ProjectFolders } from "../../../shared/utils/project-folders.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { Agent } from "../models/agent.ts";
-import { Projects } from "../projects.ts";
-import { Domains } from "../tasks/domains.ts";
+import { readTextSafe } from "../../../lib/file.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { RuleStore } from "../../../lib/rule/store.ts";
+import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Agent } from "../model/agent.ts";
+import { Projects } from "../project/index.ts";
+import { Domains } from "../project/domain.ts";
 
 const INSTRUCTION =
   "Each task below waits for a home. Pick the one domain it belongs to from the domains listed under each project, or the project itself when it lists no domain, or none when the task says too little to tell.";

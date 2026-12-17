@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
-import type { StoppedLine } from "~/utils/notice-cards";
+import type { StoppedLine } from "~/utils/notice/cards";
 
 const SHOWN = 4;
 

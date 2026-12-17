@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, IconButton, TextField, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
-import type { Speaker } from "~/utils/channel-cast";
+import type { Speaker } from "~/utils/channel/cast";
 
 const nav = $nav();
 const channel = $channel();

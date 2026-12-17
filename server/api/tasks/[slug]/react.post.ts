@@ -1,7 +1,7 @@
 import z from "zod";
-import { Channels } from "~~/server/utils/channels";
-import { OwnPage } from "~~/server/utils/own-page";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Channels } from "~~/server/utils/channel/post";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { ChannelPost } from "~~/shared/types/channel";
 
 const Body = z.object({

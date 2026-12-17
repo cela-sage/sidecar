@@ -32,7 +32,7 @@ const iconOf = (row: MentionRow): "message" | "ticket" | undefined => {
       <MenuItem :current="at === cursor" :icon="iconOf(row)" @click="emit('pick', row)" @mousedown.prevent>
         <span class="line">
           <OrgAgentIcon v-if="row.agent" :icon="row.agent.icon" :name="row.agent.name" :role="row.role" :size="16" />
-          <OrgRoleTag v-if="row.agent" :role="row.role" />
+          <OrgAgentRoleTag v-if="row.agent" :role="row.role" />
           <span class="name">{{ row.name }}</span>
         </span>
         <template v-if="row.detail" #end>

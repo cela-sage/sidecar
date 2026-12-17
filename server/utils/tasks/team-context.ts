@@ -1,15 +1,15 @@
-import type { BoardStatus, TeamBoard } from "../../../shared/types/turn.ts";
+import type { BoardStatus, TeamBoard } from "../../../shared/types/board.ts";
 import * as Events from "../../db/events.ts";
-import { ChannelStore } from "../channels/store.ts";
-import { ChannelSync } from "../channels/sync.ts";
-import { Compaction, type After } from "../sessions/compaction.ts";
-import { Faces } from "../sessions/faces.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { Lifecycle } from "../sessions/lifecycle.ts";
-import { Seats } from "../sessions/seats.ts";
-import { TeamBoards } from "../sessions/team-boards.ts";
-import { TaskHistory } from "./history.ts";
-import { TaskLane } from "./lane.ts";
+import { ChannelStore } from "../channel/store.ts";
+import { ChannelSync } from "../channel/sync.ts";
+import { Compaction, type After } from "../conversation/turn/compaction.ts";
+import { Faces } from "../conversation/list/avatar.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { Lifecycle } from "../conversation/process/lifecycle.ts";
+import { Seats } from "../team/seats.ts";
+import { TeamBoards } from "../team/board.ts";
+import { TaskHistory } from "../workstream/history.ts";
+import { TaskLane } from "../workstream/lane.ts";
 
 interface Seen {
   status: BoardStatus;

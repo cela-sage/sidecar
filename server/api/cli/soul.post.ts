@@ -1,12 +1,12 @@
 import z from "zod";
 import type { AskOf } from "~~/shared/types/asks";
-import { Refusal } from "~~/lib/sidecar/refusal";
+import { Refusal } from "~~/lib/refusal";
 import { SoulNotice } from "~~/server/utils/notices/soul";
-import { Faces } from "~~/server/utils/sessions/faces";
-import { isKey, keyOf } from "~~/server/utils/sessions/paths";
-import { People } from "~~/server/utils/sessions/people";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Faces } from "~~/server/utils/conversation/list/avatar";
+import { isKey, keyOf } from "~~/server/utils/conversation/list/paths";
+import { People } from "~~/server/utils/person/people";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = LaneCli.Asked.extend({
   key: z.string().toLowerCase().refine(isKey, "a conversation's 8-hex key").optional(),

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
-import type { RunConfig, RunGroup } from "~~/shared/types/runs";
+import type { RunConfig, RunGroup } from "~~/shared/types/run";
 import type { DockProject } from "~/stores/dock";
 
 const { project } = defineProps<{ project: DockProject }>();

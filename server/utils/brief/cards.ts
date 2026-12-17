@@ -1,8 +1,8 @@
 import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
-import type { LiveSession } from "../../../shared/types/session.ts";
-import type { Project, Role, TaskFile } from "../../../shared/types/task.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { Members } from "../channels/members.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
+import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Members } from "../channel/members.ts";
 
 const ACCOUNTABLE = new Set<Role>(["DL", "AL"]);
 

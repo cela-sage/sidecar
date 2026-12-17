@@ -1,8 +1,8 @@
 import { createError, getRouterParam, type H3Event } from "h3";
 import z from "zod";
 import type { GitCrew } from "../../../shared/types/git.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { cwdOf } from "../tree/index.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { cwdOf } from "../file/tree.ts";
 
 export const GitRefName = z.string().regex(/^(?!-)[^\s~^:?*[\\]+$/);
 export const GitSha = z.string().regex(/^[0-9a-f]{7,64}$/);

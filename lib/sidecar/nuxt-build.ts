@@ -2,11 +2,11 @@ import z from "zod";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readTextSafe } from "../files.ts";
+import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 import { until } from "../polling.ts";
 import { BuildQueue } from "./build-queue.ts";
-import { Lock } from "./lock.ts";
+import { Lock } from "../server/lock.ts";
 import { Runtime } from "./runtime.ts";
 
 export interface NuxtBuildOptions {

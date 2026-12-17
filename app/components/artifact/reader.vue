@@ -5,8 +5,8 @@ import type { FramedPage } from "~/composables/frame";
 import type { FindTarget } from "~/stores/find";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
-import type { DiffGap } from "~~/shared/types/versions";
-import { FileKind } from "~~/shared/utils/file-kind";
+import type { DiffGap } from "~~/shared/types/version";
+import { FileKind } from "~~/shared/utils/file";
 
 type Stage = "live" | "reading" | "unreadable" | "version";
 

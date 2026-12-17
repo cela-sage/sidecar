@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Workstreams } from "~~/shared/utils/workstream";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 
 const { slug } = defineProps<{ slug: string }>();
 

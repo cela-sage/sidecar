@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { Badge, Button, Icon, ListRow, Tag, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
-import type { AgentPresence, LiveSession } from "~~/shared/types/session";
-import type { Speaker } from "~/utils/channel-cast";
-import type { PlaceName } from "~/utils/tasks";
-import type { SearchRow } from "~/utils/search-rows";
+import type { AgentPresence, LiveSession } from "~~/shared/types/conversation/status";
+import type { Speaker } from "~/utils/channel/cast";
+import type { PlaceName } from "~/utils/workstream/look";
+import type { SearchRow } from "~/utils/search";
 
 const { row } = defineProps<{ row: SearchRow }>();
 

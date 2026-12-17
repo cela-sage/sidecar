@@ -1,10 +1,10 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/own-page";
-import { Board } from "~~/server/utils/sessions/board";
-import { BoardMarks } from "~~/server/utils/sessions/board-marks";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Worked } from "~~/server/utils/sessions/worked";
-import type { BoardItem } from "~~/shared/types/turn";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Board } from "~~/server/utils/board/file";
+import { BoardMarks } from "~~/server/utils/board/marks";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Worked } from "~~/server/utils/conversation/turn/work";
+import type { BoardItem } from "~~/shared/types/board";
 
 const Body = z.object({ status: z.enum(["pending", "in_progress", "completed"]) });
 

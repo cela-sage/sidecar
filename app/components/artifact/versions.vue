@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Badge, Button, Chip, Tooltip } from "@cela/design";
-import type { BaselineOrigin, FileVersion } from "~~/shared/types/versions";
+import type { BaselineOrigin, FileVersion } from "~~/shared/types/version";
 
 const {
   baseline,

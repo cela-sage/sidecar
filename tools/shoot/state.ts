@@ -1,8 +1,8 @@
 import z from "zod";
 import type { Step } from "./step.ts";
 
-/** Which seed folder a state needs: the first holds every state but those of a second project's Chief of Staff, and the write seed's an edit to review. */
-export const SeedName = z.enum(["first", "two", "write"]);
+/** Which seed folder a state needs: the first holds every state but those of a second project's Chief of Staff, the write seed's an edit to review, and readme/seed.sh's the README's invented project. */
+export const SeedName = z.enum(["first", "two", "write", "readme"]);
 export type SeedName = z.infer<typeof SeedName>;
 
 export interface ShotState {

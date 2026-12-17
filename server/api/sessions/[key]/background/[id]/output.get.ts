@@ -1,6 +1,6 @@
 import z from "zod";
-import { AgentShells } from "~~/server/utils/sessions/agent-shells";
-import type { TaskOutput } from "~~/shared/types/background";
+import { AgentShells } from "~~/server/utils/conversation/process/agent-shell";
+import type { TaskOutput } from "~~/shared/types/conversation/background";
 
 const From = z.coerce.number().int().nonnegative().default(0);
 

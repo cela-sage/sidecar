@@ -1,5 +1,5 @@
 import type * as MonacoApi from "monaco-editor";
-import type { LineSpan } from "./notes";
+import type { LineSpan } from "../editor/code/notes";
 
 export interface SideZonesOptions {
   api: typeof MonacoApi;

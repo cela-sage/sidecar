@@ -2,7 +2,7 @@ import type { ChannelPost } from "../../../shared/types/channel.ts";
 import { Emoji, type Verdict } from "../../../shared/utils/emoji.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { TaskHistory } from "../tasks/history.ts";
+import { TaskHistory } from "../workstream/history.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketMentions } from "./mentions.ts";
 

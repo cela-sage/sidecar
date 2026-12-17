@@ -1,5 +1,5 @@
 import z from "zod";
-import { Models } from "../../utils/models";
+import { Models } from "../../utils/model";
 import type { FastModelReply } from "../../../shared/types/models";
 
 const Message = z.object({ role: z.enum(["user", "assistant"]), text: z.string() });

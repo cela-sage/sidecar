@@ -1,8 +1,8 @@
 import * as Events from "../../db/events.ts";
 import type { Ask } from "../../../shared/types/asks.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { Topic } from "../../../shared/types/events.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
 import { FinishedSource } from "./sources/finished.ts";
 import { BlockSource, LoginSource, PromptSource, QuestionSource, StoppedSource, UpdateSource } from "./sources/live.ts";

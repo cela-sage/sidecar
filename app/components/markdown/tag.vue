@@ -23,14 +23,14 @@ const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? tic
   <MentionTicket v-if="ticket" :slug="ticket"
     ><slot>{{ ticket }}</slot></MentionTicket
   >
-  <ProseConversation v-else-if="key" :conversation="key"
-    ><slot>{{ agent }}</slot></ProseConversation
+  <MarkdownConversation v-else-if="key" :conversation="key"
+    ><slot>{{ agent }}</slot></MarkdownConversation
   >
-  <ProseChannel v-else-if="channel" :slug="channel"
-    ><slot>#{{ channel }}</slot></ProseChannel
+  <MarkdownChannel v-else-if="channel" :slug="channel"
+    ><slot>#{{ channel }}</slot></MarkdownChannel
   >
-  <ProseFile v-else-if="file" :path="file"
-    ><slot>{{ file }}</slot></ProseFile
+  <MarkdownFile v-else-if="file" :path="file"
+    ><slot>{{ file }}</slot></MarkdownFile
   >
   <Tooltip v-else-if="pageMeta" :label="pageMeta.path">
     <Tag kind="page" @click="links.open(pageMeta.path)">{{ cutAtWord(pageMeta.title) }}</Tag>

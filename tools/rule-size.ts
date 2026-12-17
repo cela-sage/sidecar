@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { RuleStore } from "../lib/sidecar/rules.ts";
+import { RuleStore } from "../lib/rule/store.ts";
 
 const { length } = readFileSync(new URL("../rules/sidecar.md", import.meta.url), "utf8");
 

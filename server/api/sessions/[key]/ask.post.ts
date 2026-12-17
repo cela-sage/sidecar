@@ -1,5 +1,5 @@
 import z from "zod";
-import { askBlank } from "~~/server/utils/sessions/ask-claude/blank";
+import { askBlank } from "~~/server/utils/side-question";
 import type { AskClaudeReply } from "~~/shared/types/ask-claude";
 
 // The newest twenty, the same window /btw replays, so a follow-up can lean on what was asked before.

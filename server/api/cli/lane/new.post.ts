@@ -1,9 +1,9 @@
 import z from "zod";
-import type { LaneCreated } from "~~/lib/sidecar/lane";
-import { LaneCli } from "~~/server/utils/tasks/cli";
+import type { LaneCreated } from "~~/shared/types/workstream/lane";
+import { LaneCli } from "~~/server/utils/workstream/cli";
 import { TaskFiling } from "~~/server/utils/tasks/filing";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import { WorkstreamKind } from "~~/shared/types/task";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import { WorkstreamKind } from "~~/shared/types/workstream/state";
 
 const Body = LaneCli.Asked.extend({
   title: z.string(),

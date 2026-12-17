@@ -3,19 +3,19 @@ import { dirname } from "node:path";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { GitLanding } from "../../../shared/types/git.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Exec } from "../git/exec.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { Moves } from "../sessions/moves.ts";
-import { TeamBoards } from "../sessions/team-boards.ts";
-import { transcriptIndex } from "../sessions/transcripts.ts";
-import type { Caller } from "../tasks/caller.ts";
-import { TaskHistory } from "../tasks/history.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { Moves } from "../conversation/list/move.ts";
+import { TeamBoards } from "../team/board.ts";
+import { transcriptIndex } from "../conversation/list/transcripts.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { TaskHistory } from "../workstream/history.ts";
 
 export interface WorktreeLanding {
   slug: string;

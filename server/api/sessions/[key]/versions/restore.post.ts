@@ -1,5 +1,5 @@
-import type { RestoreResult } from "~~/shared/types/versions";
-import { Versions } from "~~/server/utils/sessions/versions";
+import type { RestoreResult } from "~~/shared/types/version";
+import { Versions } from "~~/server/utils/version/repo";
 import { isObject } from "~~/lib/text";
 
 const payloadOf = (raw: unknown): { path: string; turn: number; force: boolean } | undefined => {

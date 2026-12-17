@@ -1,14 +1,14 @@
-import type { LaneRaised } from "../../../lib/sidecar/lane.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { LaneRaised } from "../../../shared/types/workstream/lane.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import * as Events from "../../db/events.ts";
-import { deliver } from "../sessions/inbox.ts";
-import { Seats } from "../sessions/seats.ts";
-import { Allocations } from "./allocations.ts";
-import type { Caller } from "./caller.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
+import { Seats } from "../team/seats.ts";
+import { Allocations } from "../team/allocations.ts";
+import type { Caller } from "../workstream/caller.ts";
 import { DismissTargets } from "./dismissal/targets.ts";
-import { TaskFiles } from "./file.ts";
-import { TaskHistory } from "./history.ts";
+import { TaskFiles } from "../workstream/file.ts";
+import { TaskHistory } from "../workstream/history.ts";
 
 export interface RaiseRecord {
   file: TaskFile;

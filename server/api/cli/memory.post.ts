@@ -1,9 +1,9 @@
 import z from "zod";
-import { MemoryKind, type Recalled } from "~~/shared/types/session";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { People } from "~~/server/utils/sessions/people";
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { MemoryKind, type Recalled } from "~~/shared/types/conversation/status";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { People } from "~~/server/utils/person/people";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Words = z
   .string()

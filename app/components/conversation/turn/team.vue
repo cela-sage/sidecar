@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-import type { BoardItem, TeamBoard } from "~~/shared/types/turn";
+import type { BoardItem, TeamBoard } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
-import type { OrgConversation } from "~/utils/org";
+import type { OrgConversation } from "~/utils/org/seat";
 
 const {
   board,

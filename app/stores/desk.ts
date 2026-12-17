@@ -1,10 +1,10 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
 import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned } from "~~/shared/types/desk";
-import type { HistoryEntry } from "~~/shared/types/history";
-import type { Retitled } from "~~/shared/types/session";
-import type { TaskState } from "~~/shared/types/task";
-import type { OrgConversation } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { HistoryEntry } from "~~/shared/types/workstream/history";
+import type { Retitled } from "~~/shared/types/conversation/status";
+import type { TaskState } from "~~/shared/types/workstream/state";
+import type { OrgConversation } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 export interface DeskShelveOptions {
   meta: TaskMeta;

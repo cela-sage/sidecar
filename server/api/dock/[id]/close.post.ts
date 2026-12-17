@@ -1,4 +1,4 @@
-import { DockTabs } from "~~/server/utils/dock/tabs";
+import { DockTabs } from "~~/server/utils/dock";
 
 export default defineEventHandler(async (event): Promise<{ closed: true }> => {
   if (!(await DockTabs.close(getRouterParam(event, "id") ?? "")))

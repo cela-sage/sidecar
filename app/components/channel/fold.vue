@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Trace } from "@cela/design";
-import type { FoldItem } from "~/utils/channel-view";
+import type { FoldItem } from "~/utils/channel/view";
 
 const { item } = defineProps<{ item: FoldItem }>();
 

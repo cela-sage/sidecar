@@ -1,6 +1,6 @@
 import z from "zod";
 import { Desk } from "~~/server/utils/desk";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 
 const Query = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
 

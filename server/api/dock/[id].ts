@@ -1,6 +1,6 @@
 import z from "zod";
 import { Json } from "~~/lib/json";
-import { DockTabs, type DockViewer } from "~~/server/utils/dock/tabs";
+import { DockTabs, type DockViewer } from "~~/server/utils/dock";
 import { OwnHost } from "~~/shared/utils/own-host";
 
 const Size = z.object({ cols: z.number().int().min(2).max(500), rows: z.number().int().min(2).max(300) });

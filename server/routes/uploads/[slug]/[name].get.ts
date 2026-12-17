@@ -1,6 +1,6 @@
-import { isFileAsync } from "~~/lib/files";
-import { Media } from "~~/server/utils/media";
-import { Uploads } from "~~/server/utils/uploads";
+import { isFileAsync } from "~~/lib/file";
+import { Media } from "~~/server/utils/artifact/media";
+import { Uploads } from "~~/server/utils/attachment/upload";
 
 export default defineEventHandler(async (event): Promise<unknown> => {
   const slug = getRouterParam(event, "slug") ?? "";

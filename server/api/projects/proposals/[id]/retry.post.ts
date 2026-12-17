@@ -1,6 +1,6 @@
-import { ProjectProposals } from "~~/server/utils/project-proposals";
-import { TaskRoute } from "~~/server/utils/tasks/route";
-import type { ProjectProposal } from "~~/shared/types/project-proposal";
+import { ProjectProposals } from "~~/server/utils/project/proposal";
+import { TaskRoute } from "~~/server/utils/workstream/route";
+import type { ProjectProposal } from "~~/shared/types/project";
 
 export default defineEventHandler(async (event): Promise<ProjectProposal> => {
   const id = getRouterParam(event, "id") ?? "";

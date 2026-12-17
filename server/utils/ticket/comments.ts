@@ -1,15 +1,15 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
-import { SidecarConfig } from "../../../lib/sidecar/config.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { failureText } from "../../../lib/text.ts";
-import type { TaskFile } from "../../../shared/types/task.ts";
+import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { TicketComment } from "../../../shared/types/ticket.ts";
-import { Workstreams } from "../../../shared/utils/workstream.ts";
-import { deliver } from "../sessions/inbox.ts";
-import { liveSessions } from "../sessions/index.ts";
-import { TeamBoards } from "../sessions/team-boards.ts";
-import { TaskFiles } from "../tasks/file.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { TeamBoards } from "../team/board.ts";
+import { TaskFiles } from "../workstream/file.ts";
 
 const Stored = z.object({ at: z.string(), text: z.string() });
 

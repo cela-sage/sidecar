@@ -1,20 +1,24 @@
 import z from "zod";
-import * as Events from "~~/server/db/events";
-import { Projects } from "~~/server/utils/projects";
-import { RunConfigs } from "~~/server/utils/runs/configs";
+import { Projects } from "~~/server/utils/project";
+import { RunRaise } from "~~/server/utils/run/raise";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 
-const Body = z.object({
+const Body = LaneCli.Asked.extend({
   project: z.string().min(1),
   name: z.string().min(1),
   command: z.string().min(1),
   folder: z.string().min(1).optional(),
+  in: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<{ added: true }> => {
-  const { project, ...entry } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  if (!Projects.find(project))
-    throw createError({ statusCode: 409, statusMessage: "refused", message: `sidecar run: no project '${project}'` });
-  RunConfigs.write(project, entry);
-  Events.publish({ topic: "runs.changed", key: "", data: { project } });
-  return { added: true };
+export default defineEventHandler(async (event): Promise<{ said: string }> => {
+  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
+  if (!Projects.find(asked.project))
+    throw createError({
+      statusCode: 409,
+      statusMessage: "refused",
+      message: `sidecar run: no project '${asked.project}'`,
+    });
+  return { said: await RunRaise.add(asked).catch(TaskRoute.refused) };
 });

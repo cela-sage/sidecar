@@ -1,12 +1,5 @@
 import type { ReviewFile } from "~~/shared/types/review";
-import type {
-  BaselineOrigin,
-  DiffGap,
-  DiffTarget,
-  FileDiff,
-  FileVersions,
-  VersionPair,
-} from "~~/shared/types/versions";
+import type { BaselineOrigin, DiffGap, DiffTarget, FileDiff, FileVersions, VersionPair } from "~~/shared/types/version";
 
 export type DiffState =
   | { kind: "changed"; rows: DiffRow[]; added: number; removed: number }

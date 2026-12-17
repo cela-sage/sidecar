@@ -1,7 +1,7 @@
-import type { LiveSession, Presence, Seat, SessionAgent } from "~~/shared/types/session";
-import type { Role } from "~~/shared/types/task";
-import type { Busy } from "../../../shared/utils/busy.ts";
-import { Tasks, type AgentState } from "../tasks.ts";
+import type { LiveSession, Presence, Seat, SessionAgent } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
+import type { Busy } from "../../../shared/utils/conversation/busy.ts";
+import { Tasks, type AgentState } from "../workstream/look.ts";
 import type { Mark, OrgConversation, OrgProject, OrgTask } from "./types.ts";
 
 export interface Placed {

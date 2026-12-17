@@ -1,5 +1,5 @@
-import { OwnPage } from "~~/server/utils/own-page";
-import { Blocked } from "~~/server/utils/sessions/blocked";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Blocked } from "~~/server/utils/permission/blocked";
 
 export default defineEventHandler((event): void => {
   OwnPage.demand(event);

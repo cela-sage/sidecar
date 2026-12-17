@@ -1,14 +1,14 @@
 <script lang="ts" setup>
 import { Icon, type IconName } from "@cela/design";
 import type { SessionCommand } from "~~/shared/types/command";
-import type { AttachedFile } from "~~/shared/types/files";
+import type { AttachedFile } from "~~/shared/types/file";
 import type { ElementPick } from "~~/shared/types/pick";
 import { Handles, type RefKind } from "~~/shared/utils/handles";
-import type { Tone, ToneRange } from "~/utils/channel-cast";
-import type { ChannelPick } from "~/utils/channel-picker";
+import type { Tone, ToneRange } from "~/utils/channel/cast";
+import type { ChannelPick } from "~/utils/channel/picker";
 import type { Typed } from "~/utils/mentions";
-import type { OrgConversation } from "~/utils/org";
-import type { TaskMeta } from "~/utils/tasks";
+import type { OrgConversation } from "~/utils/org/seat";
+import type { TaskMeta } from "~/utils/workstream/look";
 import type { ViewBox } from "~/types/frame";
 
 export interface ComposerPieceItem {

@@ -13,7 +13,7 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, type BuildOptions } from "esbuild";
-import { Desktop } from "../lib/sidecar/desktop.ts";
+import { Desktop } from "../lib/desktop.ts";
 import { generate } from "./generate.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -205,8 +205,8 @@ const main = async (): Promise<void> => {
     bundle: true,
     entryPoints: {
       main: join(root, "src", "main.ts"),
-      "preload-ui": join(root, "src", "preload-ui.ts"),
-      "preload-webview": join(root, "src", "preload-webview.ts"),
+      "preload-ui": join(root, "src", "preload", "ui.ts"),
+      "preload-webview": join(root, "src", "preload", "webview.ts"),
     },
     external: ["electron"],
     format: "cjs",

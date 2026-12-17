@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Icon, ListRow, Tooltip } from "@cela/design";
-import type { TreeSource } from "~/composables/useFileTree";
-import type { TreeEntry } from "~~/shared/types/tree";
+import type { TreeSource } from "~/composables/file/tree";
+import type { TreeEntry } from "~~/shared/types/file";
 
 type Row =
   { kind: "entry"; entry: TreeEntry; depth: number; isOpen: boolean } | { kind: "loading"; key: string; depth: number };

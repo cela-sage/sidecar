@@ -1,12 +1,12 @@
 import z from "zod";
-import { isStoredArtifact, readArtifact, writeArtifact } from "~~/server/utils/artifacts";
+import { isStoredArtifact, readArtifact, writeArtifact } from "~~/server/utils/artifact/page";
 import {
   applyReviewChange,
   applyStoredReview,
   applyWebReview,
   toAnchor,
   type ArtifactReviewFail,
-} from "~~/server/utils/threads";
+} from "~~/server/utils/comment/seed";
 import type { ArtifactReviewReply } from "~~/shared/types/artifact";
 
 const REFUSAL_STATUS: Record<ArtifactReviewFail, number> = { invalid: 400, "no-seed": 404, "not-found": 409 };

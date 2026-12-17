@@ -1,5 +1,5 @@
-import { TurnBus } from "~~/server/utils/sessions/busy";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { TurnBus } from "~~/server/utils/conversation/turn/bus";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 
 export default defineEventHandler(async (event): Promise<{ heard: boolean }> => {
   const key = getRouterParam(event, "key") || "";

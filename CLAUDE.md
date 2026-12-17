@@ -28,7 +28,7 @@ Nothing in the tree names a client, a ticket, a person or a private path, becaus
 
 ## Tests · fires: on every change, before writing a test
 
-Sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
+Sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. `tools/mod/allow.ts` is the other check of that kind, a table of shell lines the mod's allow must pass or refuse, which `pnpm check:mod` runs. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
 
 ## Lint · fires: before every push, and on every domain pass
 
@@ -40,4 +40,4 @@ Work happens on `main` in this checkout, and every agent's `sidecar` CLI runs fr
 
 ## The mod · fires: when touching `hooks/`, `types/` or `rules/sidecar.md`
 
-`hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session. A function the engine hands `$` to is a `function` declaration, because past an import the engine follows `$` only into one, and `pnpm check:mod` runs its `claude plugin validate .`, which refuses anything else.
+`hooks/` is the Claude Code mod, one hooks module in `hooks/register.tsx`, and the repo root is the plugin, so `$.plugin.root` is the checkout and `bin/sidecar` is found from it. A change there is live in the next session. A function the engine hands `$` to is a `function` declaration, because past an import the engine follows `$` only into one, and `pnpm check:mod` runs its `claude plugin validate .`, which refuses anything else. `hooks/permission/allow.ts` allows a seated conversation's `sidecar` command at `tool.check`, where every part of the line is the CLI or a `cd`, `cat`, `printf`, `head` or `tail` around it, so a verb that changes something outside the sidecar keeps a gate in the CLI, or stays with the classifier in that file's `HELD`.

@@ -1,15 +1,15 @@
 import z from "zod";
 import { Desk } from "~~/server/utils/desk";
-import { Projects } from "~~/server/utils/projects";
-import { liveSessions } from "~~/server/utils/sessions";
-import { Door } from "~~/server/utils/sessions/door";
-import { isKey } from "~~/server/utils/sessions/paths";
-import { Roles } from "~~/server/utils/sessions/roles";
-import { Domains } from "~~/server/utils/tasks/domains";
-import { TaskRoute } from "~~/server/utils/tasks/route";
+import { Projects } from "~~/server/utils/project";
+import { liveSessions } from "~~/server/utils/conversation/list";
+import { Door } from "~~/server/utils/door/place";
+import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Roles } from "~~/server/utils/conversation/process/role";
+import { Domains } from "~~/server/utils/project/domain";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { LeadJoined } from "~~/shared/types/desk";
-import type { Seat } from "~~/shared/types/session";
-import { Workstreams } from "~~/shared/utils/workstream";
+import type { Seat } from "~~/shared/types/conversation/status";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
 

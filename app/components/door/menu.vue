@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { CutText, MenuItem, MenuList } from "@cela/design";
-import type { LiveSession } from "~~/shared/types/session";
+import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { DoorTarget } from "~/types/door";
-import type { Mark } from "~/utils/org";
+import type { Mark } from "~/utils/org/seat";
 
 const emit = defineEmits<{ pick: [target: DoorTarget] }>();
 

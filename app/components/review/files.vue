@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 import type { ReviewRowRejected } from "~/utils/review";
-import type { TreeEntry } from "~~/shared/types/tree";
+import type { TreeEntry } from "~~/shared/types/file";
 
 const review = useReview();
 const emit = defineEmits<{ rejected: [at: ReviewRowRejected] }>();

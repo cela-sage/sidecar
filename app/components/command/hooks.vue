@@ -1,0 +1,87 @@
+<script lang="ts" setup>
+import { Tag, Button } from "@cela/design";
+import type { HookList, HookPlace, SettingsHook } from "~~/shared/types/conversation/hooks";
+
+const { conversation } = defineProps<{ conversation: string }>();
+const emit = defineEmits<{ close: [] }>();
+
+const LONG_CHARS = 70;
+const PLACE: Record<HookPlace, string> = { user: "All projects", project: "Project", local: "Only you" };
+
+const links = useLinks();
+
+const list = ref<HookList>();
+const query = ref("");
+const opened = ref<string>();
+
+const needle = computed(() => query.value.trim().toLowerCase());
+const hooks = computed(() =>
+  (list.value?.hooks ?? []).filter((one) =>
+    `${one.event} ${one.matcher} ${one.command}`.toLowerCase().includes(needle.value),
+  ),
+);
+const groups = computed(() => [...Map.groupBy(hooks.value, (one) => one.event)]);
+const isNone = computed(() => !!list.value && !list.value.hooks.length);
+
+onMounted(async () => {
+  list.value = await $fetch<HookList>(`/api/sessions/${encodeURIComponent(conversation)}/hooks`).catch(
+    (): HookList => ({ file: "", hooks: [] }),
+  );
+});
+
+const openFile = (): void => {
+  if (!list.value?.file) return;
+  void links.open(list.value.file);
+  emit("close");
+};
+
+const isLong = ({ command }: SettingsHook): boolean => command.length > LONG_CHARS;
+</script>
+
+<template>
+  <CommandSheetFrame meta="read only" title="Hooks" @close="emit('close')">
+    <template #head>
+      <span class="line">
+        These live in your settings, and this list only reads them.
+        <Tag aria-label="Open settings.json" kind="file" @click="openFile">settings.json</Tag>
+        takes you to the file.
+      </span>
+      <CommandSheetSearch v-if="!isNone" v-model="query" placeholder="Search hooks" />
+    </template>
+
+    <CommandSheetNote v-if="!list">Reading your hooks</CommandSheetNote>
+    <CommandSheetNote v-else-if="isNone">No hooks in your settings.</CommandSheetNote>
+    <CommandSheetNote v-else-if="!hooks.length">No hook matches {{ query.trim() }}</CommandSheetNote>
+    <CommandSheetBody v-else>
+      <template v-for="[event, rows] in groups" :key="event">
+        <CommandSheetGroup :count="rows.length" :title="event" />
+        <CommandSheetRow
+          v-for="hook in rows"
+          :key="hook.id"
+          class="hook"
+          is-mono
+          is-sub-mono
+          :name="hook.matcher"
+          :sub="opened === hook.id ? undefined : hook.command"
+          :tag="PLACE[hook.place]"
+          :tone="opened === hook.id ? 'open' : undefined"
+        >
+          <template #end>
+            <Button v-if="opened !== hook.id && isLong(hook)" size="sm" @click="opened = hook.id">Read all</Button>
+          </template>
+          <div v-if="opened === hook.id" class="block" tabindex="0">{{ hook.command }}</div>
+        </CommandSheetRow>
+      </template>
+    </CommandSheetBody>
+  </CommandSheetFrame>
+</template>
+
+<style scoped>
+.line {
+  @apply ink-text-caption text-pretty text-ink-secondary;
+}
+
+.block {
+  @apply mx-2 mb-2 max-h-52 overflow-auto rounded-md bg-canvas px-2.5 py-2 ink-text-meta wrap-anywhere whitespace-pre-wrap;
+}
+</style>

@@ -1,5 +1,5 @@
-import { contentSignature, readArtifact } from "~~/server/utils/artifacts";
-import { Watched } from "~~/server/utils/watched";
+import { contentSignature, readArtifact } from "~~/server/utils/artifact/page";
+import { Watched } from "~~/server/utils/file/watch";
 
 // `ready` carries what the file is now, so a reader that reconnects after a change it missed still reloads.
 export default defineEventHandler(async (event): Promise<void> => {

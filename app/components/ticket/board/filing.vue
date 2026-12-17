@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Chip, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
-import type { TeamGroup } from "~/utils/tasks";
+import type { TeamGroup } from "~/utils/workstream/look";
 
 const { groups } = defineProps<{ groups: TeamGroup[] }>();
 

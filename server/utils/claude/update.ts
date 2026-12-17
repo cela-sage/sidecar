@@ -3,12 +3,12 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import * as Events from "../../db/events.ts";
 import type { ClaudePending, ClaudeState } from "../../../shared/types/claude.ts";
-import { ClaudeVersion } from "../../../shared/utils/claude-version.ts";
-import { Host } from "../../../lib/host/index.ts";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
-import { SessionCommands } from "../sessions/commands.ts";
-import { keyOf } from "../sessions/paths.ts";
-import { liveEntries } from "../sessions/registry.ts";
+import { ClaudeVersion } from "../../../shared/utils/claude.ts";
+import { Host } from "../../../lib/claude.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import { SessionCommands } from "../command.ts";
+import { keyOf } from "../conversation/list/paths.ts";
+import { liveEntries } from "../conversation/list/registry.ts";
 import { ClaudeInstalls } from "./install.ts";
 import { ClaudeProven } from "./proven.ts";
 

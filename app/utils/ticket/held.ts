@@ -1,5 +1,5 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { ArtifactTask } from "~~/shared/types/task";
+import type { ArtifactTask } from "~~/shared/types/workstream/state";
 
 export interface Flight {
   id: number;

@@ -1,7 +1,7 @@
-import { LaneCli } from "~~/server/utils/tasks/cli";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { RelayCli } from "~~/server/utils/sessions/relay-cli";
-import type { RelayRow } from "~~/shared/types/relay";
+import { LaneCli } from "~~/server/utils/workstream/cli";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { RelayCli } from "~~/server/utils/conversation/reach/relay";
+import type { RelayRow } from "~~/shared/types/conversation/relay";
 
 export default defineEventHandler(async (event): Promise<{ rows: RelayRow[] }> => {
   const { session } = await readValidatedBody(event, (raw) => LaneCli.Asked.parse(raw));

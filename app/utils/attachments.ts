@@ -1,5 +1,5 @@
-import type { AttachedFile } from "~~/shared/types/files";
-import { AttachedFiles } from "../../shared/utils/attached-files.ts";
+import type { AttachedFile } from "~~/shared/types/file";
+import { AttachedFiles } from "../../shared/utils/attachment/attached.ts";
 import type { Typed } from "./mentions.ts";
 
 export interface Attachment extends AttachedFile {

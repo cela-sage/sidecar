@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
 import { ServerCall } from "../client.ts";

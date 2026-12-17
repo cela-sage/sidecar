@@ -1,5 +1,5 @@
 import z from "zod";
-import { Refusal } from "../../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { ServerCall } from "../../client.ts";
 import type { Values } from "./index.ts";
 

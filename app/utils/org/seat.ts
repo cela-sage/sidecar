@@ -1,0 +1,146 @@
+import type { Agent } from "@cela/design";
+import type { AgentPresence } from "~~/shared/types/conversation/status";
+import type { Role, TaskState } from "~~/shared/types/workstream/state";
+import type { AgentCardInfo } from "./agent-icons.ts";
+import { Rows } from "./conversation.ts";
+import { treeOf } from "./tree.ts";
+import type { Mark, OrgConversation, OrgPlace, OrgProject, OrgTask, OrgTree } from "./types.ts";
+
+export type {
+  Mark,
+  OrgConversation,
+  OrgDomain,
+  OrgInput,
+  OrgOrder,
+  OrgPlace,
+  OrgProject,
+  OrgTask,
+  OrgTree,
+} from "./types.ts";
+
+export interface CardSeat {
+  key: string;
+  name: string;
+  work: string;
+  presence?: AgentPresence;
+  role?: Role;
+  project?: string;
+}
+
+const { isActNow, isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+
+// A face acts out its mark only where it needs you or failed, so everything else stays a calm face.
+const faceStateOf = (mark: Mark): Agent.State => {
+  if (isForYou(mark)) return "needs";
+  return mark === "failed" ? "error" : "idle";
+};
+
+const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
+  const is = (row: OrgConversation): boolean => row.key === key;
+  for (const group of tree.projects) {
+    const row = rowsOf(group).find(is);
+    if (row) return { row, group };
+  }
+  const row = tree.assistants.find(is);
+  return row ? { row } : undefined;
+};
+
+const reachableIn = (group: OrgProject): OrgConversation[] => [
+  ...group.domains.flatMap((one) => one.leads),
+  ...tasksOf(group).flatMap((one) => onlineOf(one.leads)),
+];
+
+const everyone = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(reachableIn)];
+
+const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
+  const group = placeOf(tree, key)?.group;
+  const rows = group ? [...reachableIn(group), ...group.conversations] : everyone(tree);
+  return rows.filter((row) => row.key !== key);
+};
+
+const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
+  tree.projects.flatMap(tasksOf).find((one) => one.meta.slug === slug);
+
+const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
+
+const seatsOf = (tree: OrgTree, slug: string): OrgConversation[] =>
+  tree.projects.flatMap((one) => one.domains).find((one) => one.meta.slug === slug)?.leads ??
+  taskIn(tree, slug)?.leads ??
+  [];
+
+const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
+  const is = (row: OrgConversation): boolean => row.key === key;
+  const held = domains.filter((one) => one.leads.some(is) || one.teams.some((team) => team.leads.some(is)));
+  if (held.length > 1 && held.length === domains.length) return "Every domain";
+  return held.map((one) => one.meta.title).join(", ") || undefined;
+};
+
+const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
+  const place = placeOf(tree, key);
+  if (!place) return undefined;
+  const { row, group } = place;
+  const team = row.slug ? taskIn(tree, row.slug)?.meta.title : undefined;
+  const domain = group ? domainOf(group, key) : undefined;
+  return {
+    key,
+    name: row.agent?.name ?? row.name,
+    work: row.work ?? row.name,
+    mark: row.mark,
+    presence: row.presence,
+    ...(row.role ? { role: row.role } : {}),
+    ...(group ? { project: group.project.name } : {}),
+    ...(domain ? { domain } : {}),
+    ...(team ? { team } : {}),
+    ...(row.doing ? { step: row.doing } : {}),
+  };
+};
+
+const cardFor = (tree: OrgTree, { presence, ...seat }: CardSeat): AgentCardInfo =>
+  cardOf(tree, seat.key) ?? { ...seat, mark: presence === "offline" ? "offline" : "idle" };
+
+const domainsOf = (tree: OrgTree, key: string): string[] =>
+  tree.projects
+    .flatMap((one) => one.domains)
+    .filter((one) => one.leads.some((row) => row.key === key))
+    .map((one) => one.meta.slug);
+
+const conversationsOf = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(rowsOf)];
+
+// An agent is written by its key or its name, and a name two conversations share names neither.
+const keyOf = (tree: OrgTree, written: string): string | undefined => {
+  if (placeOf(tree, written)) return written;
+  const named = written.toLowerCase();
+  const rows = conversationsOf(tree).filter((row) => (row.agent?.name ?? row.name).toLowerCase() === named);
+  return rows.length === 1 ? rows[0]?.key : undefined;
+};
+
+const titles = (tree: OrgTree): Map<string, string> => {
+  const keys = new Map<string, string | undefined>();
+  for (const { key, title } of conversationsOf(tree)) {
+    if (!keys.has(title)) keys.set(title, key);
+    else if (keys.get(title) !== key) keys.set(title, undefined);
+  }
+  return new Map([...keys].flatMap(([title, key]) => (title && key ? [[title, key] as const] : [])));
+};
+
+export const Org = {
+  cardFor,
+  cardOf,
+  domainsOf,
+  everyone,
+  faceStateOf,
+  isActNow,
+  isForYou,
+  keyOf,
+  mentionable,
+  onlineOf,
+  placeOf,
+  presenceOf,
+  rowsOf,
+  seatsOf,
+  statusOf,
+  taskIn,
+  tasksOf,
+  titles,
+  treeOf,
+};

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
-import { revealLines } from "~/components/prose-line.vue";
-import type { SideThread } from "~/utils/ask-claude";
-import type { LineSpan } from "~/utils/monaco/notes";
+import { revealLines } from "~/components/markdown/line.vue";
+import type { SideThread } from "~/utils/side-question";
+import type { LineSpan } from "~/utils/editor/code/notes";
 
 const { reveal, source, thread } = defineProps<{
   reveal?: (lines: LineSpan) => void;
@@ -165,7 +165,7 @@ onMounted(() => {
             <span class="mono-meta">You asked</span>
             <span class="asked-text">{{ turn.question }}</span>
           </div>
-          <Prose v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
+          <MarkdownMessage v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
           <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
           <template v-else>
             <p class="thinking">Reading the file…</p>

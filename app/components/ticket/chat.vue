@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta, isCompact = false } = defineProps<{ meta: TaskMeta; isCompact?: boolean }>();
 
@@ -53,9 +53,9 @@ watch(
     </header>
     <div v-if="!isCompact || turns.length || boardAssistant.isLive" ref="scroller" class="turns scrollbar-none">
       <div v-for="turn in turns" :key="turn.at" class="turn" :data-failed="!!turn.failed" :data-who="turn.who">
-        <Prose v-if="turn.text" :value="turn.text" />
+        <MarkdownMessage v-if="turn.text" :value="turn.text" />
         <div v-if="turn.proposal" class="proposal">
-          <Prose :value="turn.proposal" />
+          <MarkdownMessage :value="turn.proposal" />
           <span v-if="turn.wrote" class="wrote">Written to the description</span>
           <Button
             v-else

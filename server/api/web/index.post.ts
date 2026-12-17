@@ -1,8 +1,8 @@
 import z from "zod";
-import { ArtifactLists } from "~~/lib/sidecar/lists";
+import { ArtifactLists } from "~~/lib/artifact/list";
 import { openRecord } from "~~/server/utils/web/records";
 import { addressOf } from "~~/lib/web/target";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 import type { WebOpenReply } from "~~/shared/types/web";
 
 const Trimmed = z.string().trim().catch("");

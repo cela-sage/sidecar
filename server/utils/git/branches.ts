@@ -7,12 +7,12 @@ import type {
   GitPerson,
   GitRepo,
 } from "../../../shared/types/git.ts";
-import { Against } from "./against.ts";
+import { Against } from "./change/against.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
-import { commitsWord, printed, tilde } from "./plan.ts";
+import { commitsWord, printed, tilde } from "./change/plan.ts";
 import { Runs } from "./runs.ts";
-import { Status } from "./status.ts";
+import { Status } from "./change/status.ts";
 
 export interface GitBranchVerb {
   repo: GitRepo;

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
@@ -34,7 +34,7 @@ watch(
       </p>
       <article v-for="one in ticket.comments" :key="one.at" class="comment">
         <time class="at ink-text-meta" :datetime="one.at">{{ When.stamp(one.at) }}</time>
-        <Prose :value="one.text" />
+        <MarkdownMessage :value="one.text" />
       </article>
     </div>
     <TicketComposer

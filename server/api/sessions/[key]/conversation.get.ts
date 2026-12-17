@@ -1,6 +1,6 @@
 import z from "zod";
-import { conversationOf, type ConversationSlice } from "~~/server/utils/sessions/conversation";
-import { pageOf, type ConversationPage } from "~~/server/utils/sessions/page";
+import { conversationOf, type ConversationSlice } from "~~/server/utils/conversation/turn/chat";
+import { pageOf, type ConversationPage } from "~~/server/utils/conversation/turn/page";
 
 const Cursor = z.coerce.number().int().positive().optional().catch(undefined);
 

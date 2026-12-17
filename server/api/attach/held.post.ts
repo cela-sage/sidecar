@@ -1,5 +1,5 @@
 import z from "zod";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Terminal } from "~~/server/utils/terminal";
 import type { TerminalState } from "~~/shared/types/events";
 

@@ -1,10 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { errorText } from "../../../lib/text.ts";
-import type { Seat } from "../../../shared/types/session.ts";
-import { Moves } from "../sessions/moves.ts";
-import { People } from "../sessions/people.ts";
-import { SeatFiles } from "../sessions/seat-file.ts";
-import { Seating } from "../sessions/seating.ts";
+import type { Seat } from "../../../shared/types/conversation/status.ts";
+import { Moves } from "../conversation/list/move.ts";
+import { People } from "../person/people.ts";
+import { SeatFiles } from "../team/seat-file.ts";
+import { Seating } from "../team/seating.ts";
 import { Drafter, type Drafted } from "./drafter.ts";
 import { Traits, type Mix } from "./traits.ts";
 

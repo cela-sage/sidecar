@@ -71,7 +71,7 @@ onMounted(async () => {
     <ProjectEmpty v-if="isEmpty" :dropping="dropping" @choose="choose" />
     <ProjectFlow v-else-if="placeNew" :step="placeNew.step" />
     <ProjectEdit v-else-if="placeEdit" :project="placeEdit.project" :tab="placeEdit.tab" />
-    <ProjectRules v-else-if="placeRules" :address="placeRules.address" />
+    <ProjectRule v-else-if="placeRules" :address="placeRules.address" />
     <ProjectOnboard v-else-if="placeOnboard" :project="placeOnboard.project" />
   </div>
 </template>

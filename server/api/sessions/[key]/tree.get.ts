@@ -1,5 +1,5 @@
-import type { TreeListing } from "~~/shared/types/tree";
-import { cwdOf, listingOf } from "~~/server/utils/tree";
+import type { TreeListing } from "~~/shared/types/file";
+import { cwdOf, listingOf } from "~~/server/utils/file/tree";
 
 // Rooted at the conversation's working directory, so a listing can never wander outside it.
 export default defineEventHandler(async (event): Promise<TreeListing | undefined> => {

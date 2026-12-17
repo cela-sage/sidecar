@@ -1,11 +1,11 @@
 import z from "zod";
-import { readTextSafe } from "~~/lib/files.ts";
-import { OwnPage } from "~~/server/utils/own-page";
-import { artifactsOf, keysWithArtifacts } from "~~/server/utils/sessions/artifact-lists";
-import { sendToInbox } from "~~/server/utils/sessions/inbox";
-import { keyOf } from "~~/server/utils/sessions/paths";
-import { keyFileOf, liveEntries } from "~~/server/utils/sessions/registry";
-import type { DeliveryRefusal } from "~~/shared/types/session";
+import { readTextSafe } from "~~/lib/file.ts";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { artifactsOf, keysWithArtifacts } from "~~/server/utils/artifact/list";
+import { sendToInbox } from "~~/server/utils/conversation/reach/inbox";
+import { keyOf } from "~~/server/utils/conversation/list/paths";
+import { keyFileOf, liveEntries } from "~~/server/utils/conversation/list/registry";
+import type { DeliveryRefusal } from "~~/shared/types/conversation/status";
 
 const Body = z.object({
   slug: z.string().trim().min(1),

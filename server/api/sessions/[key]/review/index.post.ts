@@ -1,6 +1,6 @@
 import z from "zod";
 import type { ReviewAction, ReviewActionReply } from "~~/shared/types/review";
-import { deliver } from "~~/server/utils/sessions/inbox";
+import { deliver } from "~~/server/utils/conversation/reach/inbox";
 
 const Path = z.string().startsWith("/");
 const Lines = z.array(z.number().int().positive());

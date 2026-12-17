@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, IconButton, Tooltip } from "@cela/design";
-import type { FolderScan } from "~~/shared/types/project-proposal";
+import type { FolderScan } from "~~/shared/types/project";
 
 const { scan } = defineProps<{ scan: FolderScan }>();
 const emit = defineEmits<{ leave: []; locate: []; openProject: [key: string] }>();

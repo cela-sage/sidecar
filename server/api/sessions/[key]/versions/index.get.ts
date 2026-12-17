@@ -1,5 +1,5 @@
-import type { ConversationVersions } from "~~/shared/types/versions";
-import { Versions } from "~~/server/utils/sessions/versions";
+import type { ConversationVersions } from "~~/shared/types/version";
+import { Versions } from "~~/server/utils/version/repo";
 
 export default defineEventHandler((event): Promise<ConversationVersions> => {
   const key = getRouterParam(event, "key") || "";

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import z from "zod";
-import { Refusal } from "../../lib/sidecar/refusal.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { errorText } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
 

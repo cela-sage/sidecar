@@ -1,6 +1,6 @@
 import z from "zod";
-import { DockTabs } from "~~/server/utils/dock/tabs";
-import { isKey } from "~~/server/utils/sessions/paths";
+import { DockTabs } from "~~/server/utils/dock";
+import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Terminal } from "~~/server/utils/terminal";
 
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });

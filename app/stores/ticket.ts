@@ -1,12 +1,12 @@
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
 import type { TaskChanged } from "~~/shared/types/desk";
-import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/history";
-import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/task";
+import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/workstream/history";
+import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/workstream/state";
 import type { TicketComment } from "~~/shared/types/ticket";
-import { Workstreams } from "~~/shared/utils/workstream";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
-import type { TaskMeta } from "~/utils/tasks";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 export type TicketTab = "description" | "comments" | "subtasks" | "handoff" | "activity";
 

@@ -1,7 +1,7 @@
 import type { EventStream } from "h3";
 import * as Events from "../db/events.ts";
 import type { TerminalState } from "../../shared/types/events.ts";
-import { TaskCaller } from "./tasks/caller.ts";
+import { TaskCaller } from "./workstream/caller.ts";
 
 const followers: EventStream[] = [];
 let state: TerminalState = { following: false };

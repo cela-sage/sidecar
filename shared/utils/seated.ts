@@ -1,5 +1,5 @@
-import type { Seat } from "../types/session.ts";
-import type { Role } from "../types/task.ts";
+import type { Seat } from "../types/conversation/status.ts";
+import type { Role } from "../types/workstream/state.ts";
 import { QaSeat } from "./qa.ts";
 
 export interface NamedWork {

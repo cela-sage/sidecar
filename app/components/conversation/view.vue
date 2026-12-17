@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { AgentAvatar, Icon, Message, StatusLine, Tooltip, type Agent } from "@cela/design";
 import { useElementVisibility, useNow, useResizeObserver, useScroll, useTimeoutFn } from "@vueuse/core";
-import type { PromptSent } from "~/stores/prompt";
-import type { ConversationTurn } from "~/utils/conversation-turn";
-import { MASCOT_STATE } from "~/utils/doing";
+import type { PromptSent } from "~/stores/composer/prompt";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 
 const SHELL_PANE_INSET = 30;
 const NOT_SWITCHED_MS = 6000;
@@ -219,8 +219,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         <p v-if="!blocks.length && !pending.length" class="empty">Nothing has been said in this conversation yet.</p>
         <template v-for="(block, place) in blocks" :key="block.key">
           <div v-if="block.kind === 'you'" class="you">
-            <ConversationPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
-            <ConversationSent
+            <ConversationBlockPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
+            <ConversationBlockSent
               data-cmt="message"
               data-cmt-blocks
               :data-cmt-label="saidAt('message', block.turn.at)"
@@ -229,8 +229,8 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               :text="block.text"
             />
             <div class="foot">
-              <ConversationRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
-              <ConversationCopy class="copy" :text="block.text" />
+              <ConversationBlockRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
+              <ConversationBlockCopy class="copy" :text="block.text" />
               <span v-if="block.turn.via === 'terminal'" class="typed">
                 <Icon name="terminal" :size="12" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
               </span>
@@ -238,7 +238,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
-            <ConversationMention
+            <ConversationBlockMention
               :at="block.at"
               :by="block.by"
               :cast="cast"
@@ -248,33 +248,33 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             />
           </div>
           <div v-else-if="block.kind === 'pictures'" class="you">
-            <ProseMediaSet
+            <MarkdownMediaSet
               v-if="block.paths.length"
               class="pictures"
               :conversation="key"
               :paths="block.paths.join('\n')"
             />
-            <ProsePage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
+            <MarkdownPage v-for="path in block.pages" :key="path" class="pictures" :conversation="key" :path="path" />
           </div>
           <div v-else-if="block.kind === 'ran'" class="ran">
             <p v-if="block.line" class="line">
               <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ block.line }}</span>
             </p>
-            <ConversationPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
+            <ConversationBlockPrinted v-for="(text, at) in block.printed" :key="at" :conversation="key" :text="text" />
           </div>
-          <ConversationReport
+          <ConversationBlockReport
             v-else-if="block.kind === 'note' && block.turn.out"
             :label="block.turn.text"
             :report="block.turn.out"
           />
           <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
-          <ConversationSummary
+          <ConversationBlockSummary
             v-else-if="block.kind === 'summary'"
             :at="block.turn.at"
             :conversation="key"
             :label="Usage.compacted({ compaction: block.turn, measured: usage.front?.compactions })"
           />
-          <ConversationStopped
+          <ConversationBlockStopped
             v-else-if="block.kind === 'fault'"
             :conversation="key"
             :is-last="block === blocks.at(-1)"
@@ -302,7 +302,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 <span class="said-name">{{ face.name }}</span>
                 <span class="said-time">{{ When.stamp(block.turn.at) }}</span>
               </div>
-              <Prose
+              <MarkdownMessage
                 can-run
                 class="said"
                 :conversation="key"
@@ -312,7 +312,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
               />
             </div>
           </div>
-          <ConversationGroup
+          <ConversationBlockGroup
             v-else-if="block.kind === 'group'"
             :conversation="key"
             :is-live="isBusy && block === blocks.at(-1)"
@@ -324,9 +324,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             :text="saidBefore(place)"
             :worked="block.worked"
           />
-          <ConversationShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
+          <ConversationBlockShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
           <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
-          <ConversationTools
+          <ConversationBlockTools
             v-else-if="block.kind === 'tools'"
             :is-busy="isBusy"
             :results="live.results.value"
@@ -341,7 +341,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <span class="queued">{{ isBusy ? "queued behind the turn in flight" : "sending" }}</span>
           </div>
           <div v-else class="you" :data-queued="one.isQueued">
-            <ConversationSent class="sent" :text="one.text" />
+            <ConversationBlockSent class="sent" :text="one.text" />
             <span class="typed">{{
               one.isQueued ? "queued behind the turn in flight" : TurnFigures.sentAt(one.at)
             }}</span>

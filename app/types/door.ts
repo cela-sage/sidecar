@@ -1,7 +1,7 @@
-import type { AttachedFile } from "~~/shared/types/files";
-import type { SpawnWhere } from "~~/shared/types/spawn";
-import type { TaskState } from "~~/shared/types/task";
-import type { DoorStep } from "~/utils/door-turns";
+import type { AttachedFile } from "~~/shared/types/file";
+import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
+import type { TaskState } from "~~/shared/types/workstream/state";
+import type { DoorStep } from "~/utils/door";
 
 export interface DoorTarget {
   kind: "assistant";

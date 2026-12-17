@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { Host } from "../../../lib/host/index.ts";
+import { Host } from "../../../lib/claude.ts";
 
 const USAGE =
   'sidecar title "<name>" names this conversation, and the name is yours, because where it sits is its seat, which sidecar seat prints';

@@ -1,23 +1,24 @@
 import type { EngineInterface, Register } from "claude-code";
 
-import { openDoor, registerAsks } from "./asks";
-import { Commands } from "./commands";
-import { registerDelivery } from "./delivery";
-import { registerEffort } from "./effort";
+import { openDoor, registerAsks } from "./question/register";
+import { Commands } from "./command/list";
+import { registerDelivery } from "./conversation/delivery";
+import { registerEffort } from "./model/effort";
 import { configure, forward } from "./forward";
-import { registerLogin } from "./login";
+import { registerLogin } from "./account";
+import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
-import { registerUsage, tellUsage } from "./report-usage";
-import { registerReview, startReview } from "./review/hooks";
-import { tellRunning } from "./running";
+import { registerUsage, tellUsage } from "./usage";
+import { registerReview, startReview } from "./review";
+import { tellRunning } from "./conversation/running";
 import { passSeatFile } from "./seat-file";
-import { registerSubagents } from "./subagents";
+import { registerSubagents } from "./conversation/subagents";
 import type { AgentTurn } from "../types";
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
 interface Sidecar {
   point: (id: string) => Promise<void>;
-  hear: (kind: "turn" | "message", text: string, id: string) => Promise<unknown>;
+  hear: (heard: { kind: "turn" | "message"; text: string; sessionId: string }) => Promise<unknown>;
   turned: (turn: AgentTurn, id: string) => Promise<void>;
 }
 
@@ -54,7 +55,7 @@ export const register: Register = (on, options) => {
   const api = loopbackOf(url);
   registerReview(on, {
     api,
-    answered: async (id, answer) => sidecar?.hear("turn", answer, id),
+    answered: async (id, answer) => sidecar?.hear({ kind: "turn", text: answer, sessionId: id }),
     turned: async (id, turn) => sidecar?.turned(turn, id),
   });
   registerLogin(on, api);
@@ -71,7 +72,7 @@ export const register: Register = (on, options) => {
           })
           .catch(() => undefined);
       },
-      hear: (kind, text, sessionId) =>
+      hear: ({ kind, text, sessionId }) =>
         forward($, { event: "heard", args: [kind], stdin: text, sessionId, waitMs: HEARD_WAIT_MS }),
       turned: async (turn, id) => {
         await $.http
@@ -86,9 +87,9 @@ export const register: Register = (on, options) => {
     openDoor($, api);
     startReview(e.cwd);
     if (e.isInteractive) {
-      void tellRunning($, api, { turn: false, compact: false }).catch(() => undefined);
+      void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
       void reportUntilHeard($, api).catch(() => undefined);
-      void tellUsage($, api).catch(() => undefined);
+      void tellUsage($, { api }).catch(() => undefined);
       void passSeatFile($, api).catch(() => undefined);
     }
     return next(e);
@@ -111,12 +112,13 @@ export const register: Register = (on, options) => {
     const own = e.origin.kind === "composer" || e.origin.kind === "bridge";
     if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {
       const { hear } = sidecar;
-      void $.session.id().then((id) => hear("message", e.text, id));
+      void hear({ kind: "message", text: e.text, sessionId: await $.session.id() });
     }
     return next(e);
   });
 
   registerAsks(on, api);
+  registerAllow(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
 
@@ -125,7 +127,7 @@ export const register: Register = (on, options) => {
     if (sidecar && now - pointed >= POINT_EVERY_MS) {
       pointed = now;
       const { point } = sidecar;
-      void $.session.id().then(point);
+      void point(await $.session.id());
     }
     return next(e);
   });
