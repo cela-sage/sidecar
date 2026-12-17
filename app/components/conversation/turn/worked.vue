@@ -2,7 +2,7 @@
 import { Tooltip } from "@cela/design";
 import type { WorkedTurn } from "~~/shared/types/turn";
 
-const { worked } = defineProps<{ worked: WorkedTurn }>();
+const { text, worked } = defineProps<{ text?: string; worked: WorkedTurn }>();
 
 const tip = computed(() => TurnFigures.workedTip(worked).split("\n").filter(Boolean).join(" · "));
 </script>
@@ -12,15 +12,25 @@ const tip = computed(() => TurnFigures.workedTip(worked).split("\n").filter(Bool
     <Tooltip :label="tip">
       <span class="line" tabindex="0">{{ TurnFigures.workedLine(worked) }}</span>
     </Tooltip>
+    <ConversationCopy v-if="text" class="copy" :text="text" />
   </div>
 </template>
 
 <style scoped>
 .worked {
-  @apply w-max max-w-full;
+  @apply flex w-max max-w-full items-center gap-1;
 }
 
 .line {
   @apply cursor-default ink-text-meta text-ink-secondary tabular-nums;
+}
+
+.copy {
+  @apply -my-1.5 opacity-0 transition-opacity duration-quick ease-out;
+}
+
+.worked:hover .copy,
+.worked:focus-within .copy {
+  @apply opacity-100;
 }
 </style>

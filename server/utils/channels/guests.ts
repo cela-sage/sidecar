@@ -42,7 +42,7 @@ const invite = async ({ given, key: asked, author }: GuestInput): Promise<Gueste
   const face = Faces.draw({ key, project: Projects.find(seat?.project)?.token ?? "" });
   if (folded.archived) throw new Refusal(`#${file.slug} is archived, so it takes no guest`, 2);
   if (folded.joined.has(key)) throw new Refusal(`${face.name} is already in #${file.slug}`, 2);
-  if (!seat?.role) throw new Refusal(`${face.name} holds no seat the sidecar gave it, so it cannot join a channel`, 2);
+  if (!seat?.role) throw new Refusal(`${face.name} holds no seat Sidecar gave it, so it cannot join a channel`, 2);
   ChannelStore.append(file.slug, {
     kind: "invite",
     key,

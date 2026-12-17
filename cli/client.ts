@@ -38,16 +38,16 @@ const Cause = z.object({ code: z.string().optional() }).catch({});
 const Failure = z.object({ message: z.string().optional(), data: z.object({ code: z.number() }).optional() }).catch({});
 
 const WAITS: Record<Waiting, (address: string, seconds: number) => string> = {
-  down: (address, seconds) => `the sidecar is not answering at ${address}, so this waits up to ${seconds} s`,
+  down: (address, seconds) => `Sidecar is not answering at ${address}, so this waits up to ${seconds} s`,
   old: (address, seconds) =>
-    `the sidecar at ${address} runs an older build than this CLI, so this waits up to ${seconds} s for its restart`,
+    `Sidecar at ${address} runs an older build than this CLI, so this waits up to ${seconds} s for its restart`,
 };
 
 const GAVE_UP: Record<Waiting, (address: string, seconds: number) => string> = {
   down: (address, seconds) =>
-    `the sidecar did not answer at ${address} for ${seconds} s, so nothing happened. Opening the Sidecar app starts it`,
+    `Sidecar did not answer at ${address} for ${seconds} s, so nothing happened. Opening Sidecar starts it`,
   old: (address) =>
-    `the sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell ${SidecarConfig.user()} if it lasts`,
+    `Sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell ${SidecarConfig.user()} if it lasts`,
 };
 
 const neverSent = (error: unknown): boolean =>
@@ -58,11 +58,11 @@ const answered = async <T>({ path, reply: schema }: ServerAsk<T>, reply: Respons
   if (reply.ok) {
     const read = schema.safeParse(said);
     if (read.success) return read.data;
-    throw new Refusal(`the sidecar answered ${path} in a shape this CLI cannot read`);
+    throw new Refusal(`Sidecar answered ${path} in a shape this CLI cannot read`);
   }
   const { message, data } = Failure.parse(said);
   if (reply.status === 409 && message) throw new Refusal(message, data?.code);
-  throw new Refusal(`the sidecar answered ${reply.status} on ${path}: ${message ?? "no reason given"}`);
+  throw new Refusal(`Sidecar answered ${reply.status} on ${path}: ${message ?? "no reason given"}`);
 };
 
 // An older build answers a path it does not know with its page and a 200, so only JSON counts as an answer.
@@ -76,7 +76,7 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   }).catch((error: unknown) => {
     if (isOnce && !neverSent(error))
       throw new Refusal(
-        `the sidecar at ${address} dropped this while it handled it, so it may have landed: look before you run it again`,
+        `Sidecar at ${address} dropped this while it handled it, so it may have landed: look before you run it again`,
       );
     return undefined;
   });

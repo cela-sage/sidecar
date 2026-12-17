@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
+import type { FramedPage } from "~/composables/frame";
+import type { FindTarget } from "~/stores/find";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { DiffGap } from "~~/shared/types/versions";
@@ -10,8 +12,9 @@ type Stage = "live" | "reading" | "unreadable" | "version";
 
 interface FrameHandle {
   clearPick: () => void;
-  docs: () => Document[];
   element: () => HTMLIFrameElement | undefined;
+  find: FindTarget;
+  page: FramedPage;
 }
 
 interface DocumentHandle {
@@ -44,6 +47,7 @@ const marks = ref<FrameMark[]>([]);
 const measured = ref(false);
 const panel = ref<FrameSelection>();
 const pendingEdits = ref<FramePending[]>([]);
+const settleFailed = ref<Partial<Record<string, string>>>({});
 const edition = ref(0);
 const awaiting = ref(false);
 const closedIds = new Set<string>();
@@ -68,9 +72,8 @@ const isNotebook = computed(() => format.value === "ipynb");
 const media = computed(() => (format.value === "media" && path.value ? FileKind.of(path.value) : undefined));
 const versions = useReadVersions({ path, sessionKey: sc.sessionKey, diffable: markdown });
 const live = computed(() => !versions.at.value);
-// A stored .md or notebook version is raw text, so the render route draws it rather than srcdoc.
 const versionSrc = computed(() =>
-  (markdown.value || isNotebook.value) && versions.at.value
+  versions.at.value
     ? `/artifact/${slug}?session=${encodeURIComponent(conversation)}&turn=${versions.at.value}`
     : undefined,
 );
@@ -89,26 +92,19 @@ const stage = computed<Stage>(() => {
   return got.found ? "version" : "unreadable";
 });
 
-const html = computed(() => {
-  const got = versions.content.value;
-  return isPage.value && got?.found ? got.content : undefined;
-});
-
 const gap = computed(() => {
   const got = versions.content.value;
   return got && !got.found ? GAP[got.reason] : "";
 });
 
-const docs = (): Document[] => frame.value?.docs() ?? [];
-const roots = (): (Document | Element)[] => {
-  if (!isWriting.value) return docs();
-  const written = page.value?.element();
-  return written ? [written] : [];
-};
 const anchor = useScrollAnchor({ frame: () => frame.value?.element(), marks: () => marks.value });
 const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
+const writtenFind = usePageFind(() => {
+  const written = page.value?.element();
+  return written ? [written] : [];
+});
 useBrowserKeys();
-useFrameFind(roots);
+useFrameFind(() => (isWriting.value ? writtenFind : frame.value?.find));
 
 const onMarks = (next: FrameMark[]): void => {
   marks.value = next;
@@ -154,7 +150,7 @@ const onReady = (): void => {
   frameReady.value = true;
   anchor.restore();
   awaiting.value = pendingEdits.value.length > 0;
-  if (isNotebook.value && live.value) notebook.attach(docs());
+  if (isNotebook.value && live.value) notebook.attach(frame.value?.page);
 };
 
 // The change lands on the page and not in a message, so the pick's piece leaves the prompt.
@@ -174,6 +170,7 @@ const onApplied = (): void => {
 const settle = async (action: "accept" | "revert", edit: FramePending): Promise<void> => {
   const at = sc.slug.value;
   if (!at) return;
+  settleFailed.value = { ...settleFailed.value, [edit.id]: undefined };
   anchor.hold();
   frameReady.value = false;
   try {
@@ -188,7 +185,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
   } catch (error) {
     anchor.drop();
     frameReady.value = true;
-    chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
+    settleFailed.value = { ...settleFailed.value, [edit.id]: failLine(error, "That change could not be settled") };
   }
 };
 
@@ -316,6 +313,7 @@ onScopeDispose(() => {
       >
         <EditorDocument
           v-if="isWriting"
+          :key="slug"
           ref="page"
           :can-ask="canAsk"
           :file="path"
@@ -339,7 +337,6 @@ onScopeDispose(() => {
           :can-edit="isPage"
           :edition="edition"
           :file="path"
-          :html="html"
           :inset="inset"
           :slug="slug"
           :src="versionSrc"
@@ -381,6 +378,7 @@ onScopeDispose(() => {
           <Tooltip label="Restore the old text">
             <Button size="sm" variant="ghost" @click="settle('revert', edit)">Revert</Button>
           </Tooltip>
+          <ErrorLine v-if="settleFailed[edit.id]" class="settle-failed" :text="settleFailed[edit.id] ?? ''" />
         </div>
       </CommentLayer>
     </template>
@@ -418,5 +416,10 @@ onScopeDispose(() => {
 
 .settle {
   @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-1 rounded-full bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
+}
+
+/* The pill holds only its two presses, so a failed one hangs under it on the same raised surface. */
+.settle-failed {
+  @apply absolute top-full left-0 mt-1 w-72 rounded-md bg-surface-raised px-2.5 py-1.5 shadow-float;
 }
 </style>

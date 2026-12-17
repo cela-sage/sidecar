@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -7,6 +7,13 @@ const { meta } = defineProps<{ meta?: TaskMeta }>();
 
 const channel = $channel();
 const desk = $desk();
+const sc = useSidecar();
+const restoreFailure = ref<string>();
+
+const restore = async (meta: TaskMeta): Promise<void> => {
+  restoreFailure.value = undefined;
+  restoreFailure.value = await desk.restore(meta);
+};
 const now = useNow({ interval: 60_000 });
 
 // A string, so the stream rebuilds when the day turns and not every minute, which would redraw every post.
@@ -64,11 +71,12 @@ watch(
         <Icon class="closed-icon" name="archive" />
         <span class="closed-text">{{ closed }}</span>
         <Tooltip v-if="meta" label="Brings the workstream and its channel back, and its agents stay offline">
-          <Button size="sm" variant="secondary" @click="desk.restore(meta)">Restore</Button>
+          <Button size="sm" variant="secondary" @click="restore(meta)">Restore</Button>
         </Tooltip>
+        <ErrorLine v-if="restoreFailure" class="restore-failed" :text="restoreFailure" />
       </div>
       <div v-else-if="channel.room" class="foot">
-        <ChannelComposer :placeholder="`Message # ${channel.room.slug}`" />
+        <ChannelComposer :placeholder="`Message # ${Tasks.saidOf(sc.catalogue.value, channel.room.slug)}`" />
       </div>
     </div>
     <ChannelThread v-if="channel.thread" :root="channel.thread" />
@@ -78,7 +86,7 @@ watch(
 
 <style scoped>
 .messages {
-  @apply flex min-h-0 min-w-0 flex-1;
+  @apply @container relative flex min-h-0 min-w-0 flex-1;
 }
 
 .column {
@@ -106,7 +114,11 @@ watch(
 }
 
 .closed {
-  @apply mx-auto mb-(--float-clear) box-border flex w-full max-w-180 flex-none items-center gap-3 rounded-xl bg-surface-raised py-3 pr-3 pl-4;
+  @apply mx-auto mb-(--float-clear) box-border flex w-full max-w-180 flex-none flex-wrap items-center gap-3 rounded-xl bg-surface-raised py-3 pr-3 pl-4;
+}
+
+.restore-failed {
+  @apply basis-full;
 }
 
 .closed-icon {

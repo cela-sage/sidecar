@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine, MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { PluginOffer, PluginScope } from "~~/shared/types/plugins";
 
 const { offers, refused, working, workingWord } = defineProps<{
@@ -34,32 +34,29 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
   >
     <template #end>
       <span v-if="working === offer.id" class="working" role="status">{{ workingWord }}</span>
-      <Popover v-else :estimated-height="170" placement="bottom" width="w-74">
+      <Popover v-else align="end" placement="bottom" width="w-74">
         <template #trigger="{ open: isPicking }">
           <Button :aria-expanded="isPicking" aria-haspopup="menu" size="sm">Install</Button>
         </template>
         <template #default="{ close: done }">
-          <div class="where" role="menu" aria-label="Where it installs">
-            <span class="where-title">Install it for</span>
-            <button
+          <MenuList label="Where it installs">
+            <MenuLabel>Install it for</MenuLabel>
+            <MenuItem
               v-for="place in WHERE"
               :key="place.scope"
-              class="place plain-button focusable"
-              role="menuitem"
-              type="button"
+              :detail="`--scope ${place.scope}`"
               @click="
                 done();
                 emit('install', offer, place.scope);
               "
             >
-              <span class="place-name">{{ place.name }}</span>
-              <span class="place-flag">--scope {{ place.scope }}</span>
-            </button>
-          </div>
+              {{ place.name }}
+            </MenuItem>
+          </MenuList>
         </template>
       </Popover>
     </template>
-    <span v-if="refused[offer.id]" class="refused" role="status">{{ refused[offer.id] }}</span>
+    <ErrorLine v-if="refused[offer.id]" class="refused" :text="refused[offer.id] ?? ''" />
   </ConversationSheetRow>
   <div v-if="offers.length > shown.length" class="cut" role="status">
     The first {{ SHOWN_MAX }} of {{ offers.length }}, so search for the rest
@@ -72,31 +69,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
 }
 
 .refused {
-  @apply px-2 pb-2 ink-text-caption text-pretty text-danger;
-}
-
-.where {
-  @apply flex flex-col gap-0.5 p-1;
-}
-
-.where-title {
-  @apply px-2 pt-1.5 pb-1 ink-text-caption font-medium;
-}
-
-.place {
-  @apply flex flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.75 text-left;
-}
-
-.place:hover {
-  @apply bg-line;
-}
-
-.place-name {
-  @apply ink-text-small font-medium text-ink;
-}
-
-.place-flag {
-  @apply ink-text-caption font-mono text-ink-secondary;
+  @apply px-2 pb-2;
 }
 
 .cut {

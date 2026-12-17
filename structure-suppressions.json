@@ -1,5 +1,5 @@
 {
-  "prettier-ignored": 20,
+  "prettier-ignored": 19,
   "misses": {
     "shared-first-word": [
       "app/components/channel/post-bar.vue",
@@ -8,10 +8,7 @@
       "app/components/channel/scope.vue",
       "app/components/chrome/comment-chip.vue",
       "app/components/chrome/comment-mode.vue",
-      "app/components/chrome/comment-popover.vue",
       "app/components/chrome/comment-toggle.vue",
-      "app/components/conversation/context-panel.vue",
-      "app/components/conversation/context.vue",
       "app/components/conversation/sheet/plugin-offers.vue",
       "app/components/conversation/sheet/plugin-row.vue",
       "app/components/conversation/sheet/plugin.vue",
@@ -75,8 +72,6 @@
       "app/utils/git.ts",
       "app/utils/notice-cards.ts",
       "app/utils/notice-geometry.ts",
-      "app/utils/page-find.ts",
-      "app/utils/page-frame.ts",
       "app/utils/prose-keys.ts",
       "app/utils/prose-tree.ts",
       "app/utils/session-config.ts",
@@ -98,10 +93,8 @@
       "server/utils/sessions/board.ts",
       "server/utils/sessions/relay-cli.ts",
       "server/utils/sessions/relay.ts",
-      "server/utils/tasks/held-changes.ts",
       "server/utils/tasks/team-context.ts",
-      "server/utils/tasks/team-raise.ts",
-      "shared/utils/session-models.ts"
+      "server/utils/tasks/team-raise.ts"
     ],
     "file-beside-folder": [
       "app/utils/monaco.ts",
@@ -109,7 +102,6 @@
     ],
     "crowded-folder": [
       "app/components/channel",
-      "app/components/chrome",
       "app/components/conversation",
       "app/components/conversation/sheet",
       "app/components/org",

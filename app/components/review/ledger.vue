@@ -1,13 +1,13 @@
 <script lang="ts" setup>
-import { Chip } from "@cela/design";
+import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
-import { EditorTheme } from "~/utils/monaco/theme";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
 const sc = useSidecar();
 const chrome = useChrome();
 const shown = useFaceShown();
 const review = useReview();
+const actions = $review();
 
 const files =computed(() => review.snapshot.value?.files ?? []);
 const file = computed(() => review.file.value);
@@ -41,11 +41,11 @@ watch(
 );
 
 const empty = computed(() => {
-  if (!sc.sessionKey.value) return "No conversation is selected.";
+  if (!sc.sessionKey.value) return "No conversation is selected";
   if (!review.snapshot.value) return "Reading the review…";
   return review.snapshot.value.turn
-    ? "Every change is approved. The review is clean."
-    : "Nothing captured yet. The sidecar mod records each file as Claude first changes it.";
+    ? "Every change is approved"
+    : "No changes to review yet";
 });
 const isReading = computed(() => !!sc.sessionKey.value && !review.snapshot.value);
 
@@ -118,25 +118,32 @@ const rejectFile = (): void => {
 </script>
 
 <template>
-  <FaceSplit data-region="review" :count="files.length" icon="fileDiff" label="To review" region="review-files">
+  <FaceSplit
+    data-region="review"
+    :count="files.length"
+    icon="fileDiff"
+    label="To review"
+    :picked="!!file"
+    region="review-files"
+  >
     <template #list>
       <header class="bar">
         <ReviewTabs />
         <span class="spacer" />
-        <Chip
-          :pressed="review.isJobsShown.value"
-         
-          :title="
-            review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude writes under .claude/jobs'
+        <Tooltip
+          :label="
+            review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude Code writes under .claude/jobs'
           "
-          @click="review.isJobsShown.value = !review.isJobsShown.value"
         >
-          jobs
-        </Chip>
+          <Chip :pressed="review.isJobsShown.value" @click="review.isJobsShown.value = !review.isJobsShown.value">
+            Jobs
+          </Chip>
+        </Tooltip>
       </header>
+      <ErrorLine v-if="actions.failure" class="failure" :text="actions.failure" />
 
       <div class="scroll" data-scroll="files">
-        <p v-if="!files.length" :class="{ breathe: isReading }" class="state-line empty">{{
+        <p v-if="!files.length" :class="{ breathe: isReading }" class="state-list">{{
           empty
         }}</p>
         <ReviewFiles v-else @rejected="rejectedRow" />
@@ -147,7 +154,7 @@ const rejectFile = (): void => {
           v-if="review.snapshot.value?.undo"
           data-region="review-undo"
           icon="undo"
-          shape="pill"
+          shape="inset"
           :tip="`Undo ${review.snapshot.value.undo} · {cmd Z}`"
           @click="review.travel('undo')"
         />
@@ -155,33 +162,29 @@ const rejectFile = (): void => {
           v-if="review.snapshot.value?.redo"
           data-region="review-redo"
           icon="redo"
-          shape="pill"
+          shape="inset"
           :tip="`Redo ${review.snapshot.value.redo} · {cmd shift Z}`"
           @click="review.travel('redo')"
         />
         <span class="spacer" />
-        <button
+        <Button
           v-if="files.length"
-         
-          class="action focusable"
-          type="button"
-          data-tone="danger"
           :disabled="!isLive || review.busy.value"
+          size="sm"
+          variant="danger"
           @click="review.decideAll(false)"
         >
           {{ review.confirming.value === "*" ? "Reject all? Press again" : "Reject all" }}
-        </button>
-        <button
+        </Button>
+        <Button
           v-if="files.length"
-         
-          class="action focusable"
-          type="button"
-          data-tone="primary"
           :disabled="!isLive || review.busy.value"
+          size="sm"
+          variant="secondary"
           @click="review.decideAll(true)"
         >
           Approve all
-        </button>
+        </Button>
       </footer>
     </template>
 
@@ -196,14 +199,17 @@ const rejectFile = (): void => {
           :data-cmt-excerpt="homePath(file.path)"
         >
           <div class="line">
-            <span class="title path" :title="homePath(file.path)">
-              <span class="folder">{{ folderOf(file.path) }}</span>
-              <span class="name">{{ basename(file.path) }}</span>
-            </span>
+            <Tooltip :label="homePath(file.path)">
+              <span class="title path">
+                <span class="folder">{{ folderOf(file.path) }}</span>
+                <span class="name">{{ basename(file.path) }}</span>
+              </span>
+            </Tooltip>
             <span v-if="churn" class="churn mono-meta">
               <span data-mark="add">+{{ churn.added }}</span>
               <span data-mark="remove">−{{ churn.removed }}</span>
             </span>
+            <FaceListButton />
           </div>
           <div class="line" data-split>
             <span class="group">
@@ -212,8 +218,7 @@ const rejectFile = (): void => {
                 data-region="review-preview"
                 icon="eye"
                 :is-on="preview.inReview"
-                label="Preview"
-                shape="pill"
+                shape="inset"
                 tip="Draw both sides rendered · off shows the diff"
                 @click="preview.inReview = !preview.inReview"
               />
@@ -221,7 +226,7 @@ const rejectFile = (): void => {
                 v-if="isPreviewing && kind && Preview.isZoomable(kind)"
                 icon="link"
                 :is-on="preview.isSynced"
-                shape="pill"
+                shape="inset"
                 tip="Scroll both sides together · pinch zooms both"
                 @click="preview.isSynced = !preview.isSynced"
               />
@@ -229,41 +234,27 @@ const rejectFile = (): void => {
                 <ChromeAction
                   icon="foldVertical"
                   :is-on="review.isCompact.value"
-                  shape="pill"
+                  shape="inset"
                   tip="Hide unchanged lines"
                   @click="review.isCompact.value = !review.isCompact.value"
                 />
                 <ChromeAction
                   icon="textWrap"
                   :is-on="review.isWrapped.value"
-                  shape="pill"
+                  shape="inset"
                   tip="Wrap long lines"
                   @click="review.isWrapped.value = !review.isWrapped.value"
                 />
               </template>
             </span>
             <span class="group">
-              <button class="action focusable" type="button" @click="comment({})">Comment</button>
-              <button
-               
-                class="action focusable"
-                type="button"
-                data-tone="danger"
-                :disabled="!isLive || review.busy.value"
-                @click="rejectFile"
-              >
+              <Button size="sm" variant="secondary" @click="comment({})">Comment</Button>
+              <Button size="sm" variant="danger" :disabled="!isLive || review.busy.value" @click="rejectFile">
                 {{ review.confirming.value === file.path ? "Reject? Press again" : "Reject file" }}
-              </button>
-              <button
-               
-                class="action focusable"
-                type="button"
-                data-tone="primary"
-                :disabled="!isLive || review.busy.value"
-                @click="review.decideFile(true)"
-              >
+              </Button>
+              <Button size="sm" variant="primary" :disabled="!isLive || review.busy.value" @click="review.decideFile(true)">
                 Approve file
-              </button>
+              </Button>
             </span>
           </div>
         </header>
@@ -272,7 +263,7 @@ const rejectFile = (): void => {
           This conversation isn't running, so nothing here can be applied. Resume it to act on the review.
         </p>
 
-        <div class="heads mono-meta" :data-preview="isPreviewing" :style="EditorTheme.cssVars">
+        <div class="heads mono-meta" :data-preview="isPreviewing">
           <span>{{ file.isNew ? "Did not exist" : "Original, as last approved" }}</span>
           <span>{{ file.isDeleted ? "Deleted on disk" : "Now on disk" }}</span>
         </div>
@@ -300,12 +291,16 @@ const rejectFile = (): void => {
         </div>
       </template>
 
-      <p v-else class="clean state-line" :class="{ breathe: isReading }">{{ empty }}</p>
+      <p v-else class="state-pane" :class="{ breathe: isReading }">{{ empty }}</p>
     </div>
   </FaceSplit>
 </template>
 
 <style scoped>
+.failure {
+  @apply flex-none border-b border-b-line px-3.5 py-2;
+}
+
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
 }
@@ -315,7 +310,7 @@ const rejectFile = (): void => {
 }
 
 .title {
-  @apply ink-text-body-strong font-medium;
+  @apply ink-text-body-strong;
 }
 
 /* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */
@@ -378,7 +373,7 @@ const rejectFile = (): void => {
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-ed-border bg-ed-bar py-1.25 pr-0 pl-13.5 text-ed-muted normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
 }
 
 /* The rendered sides have no line-number gutter, so each label starts at its own half. */
@@ -394,35 +389,12 @@ const rejectFile = (): void => {
   @apply flex flex-none items-center justify-end gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
-.action {
-  @apply flex-none cursor-pointer rounded-full border border-line-strong bg-surface px-2.75 py-1 ink-text-caption font-medium text-ink;
-}
 
-.action:hover:not(:disabled) {
-  @apply border-ink;
-}
 
-.action[data-tone="danger"] {
-  @apply text-danger;
-}
 
-.action[data-tone="primary"] {
-  @apply border-invert bg-invert text-on-invert;
-}
 
-.action:disabled {
-  @apply cursor-not-allowed opacity-50;
-}
 
 .notice {
   @apply m-0 flex-none bg-surface-raised px-3.5 py-2.25 ink-text-body text-ink-secondary;
-}
-
-.empty {
-  @apply p-2;
-}
-
-.clean {
-  @apply grid flex-1 place-content-center px-6 text-center text-balance;
 }
 </style>

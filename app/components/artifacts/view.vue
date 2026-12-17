@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
+import { ErrorLine, IconButton, ListRow, Tabs, Tooltip, type Tab } from "@cela/design";
 import { isLocalPath } from "~~/lib/web/target";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 
@@ -83,11 +83,15 @@ const removeTip = ({ threadCount = 0 }: ArtifactMeta): string => {
   return threadCount === 1 ? "Remove it and its thread" : `Remove it and its ${threadCount} threads`;
 };
 
+// The strip holds the pages opened last in the order this conversation made them, so a pick never moves a tab from under the pointer or the focus.
 const tabs = computed((): Tab[] => {
+  const made = session.value?.artifacts ?? [];
   const shown = entries.value.slice(0, TAB_LIMIT);
   const open = entries.value.find((meta) => meta.slug === selected.value);
   if (open && !shown.includes(open)) shown.splice(TAB_LIMIT - 1, 1, open);
-  return shown.map((meta) => ({ id: meta.slug, label: nameOf(meta) }));
+  return shown
+    .sort((a, b) => made.indexOf(a.slug) - made.indexOf(b.slug))
+    .map((meta) => ({ id: meta.slug, label: nameOf(meta) }));
 });
 
 // The entry open in the sheet was removed, wherever that happened, so the sheet moves to the next one.
@@ -106,7 +110,7 @@ const openUrl = async (): Promise<void> => {
     else selected.value = (await web.open(url)).slug;
     address.value = "";
   } catch {
-    refused.value = "The sidecar could not open that. Try again in a moment.";
+    refused.value = "Sidecar could not open that. Try again in a moment.";
   } finally {
     isOpening.value = false;
   }
@@ -137,36 +141,30 @@ const openUrl = async (): Promise<void> => {
             <IconButton icon="x" label="Hide the list" size="sm" @click="artifact.isListed = false" />
           </Tooltip>
         </div>
-        <Tooltip
-          class="open-tip"
-          kbd="↵"
-          label="An address, a search or a path like ~/notes.md opens as a tab of its own"
+        <form
+          class="open"
+          data-region="open-url"
+          :data-focused="isFocused"
+          :data-refused="!!refused"
+          @submit.prevent="openUrl"
         >
-          <form
-            class="open"
-            data-region="open-url"
-            :data-focused="isFocused"
-            :data-refused="!!refused"
-            @submit.prevent="openUrl"
-          >
-            <WebFavicon class="globe" :address="address" />
-            <input
-              v-model="address"
-              aria-label="Open a URL or a file"
-              autocomplete="off"
-              class="field"
-              inputmode="url"
-              placeholder="Open a URL or a file"
-              spellcheck="false"
-              type="text"
-              :aria-invalid="!!refused"
-              :disabled="isOpening || !sc.sessionKey.value"
-              @blur="isFocused = false"
-              @focus="isFocused = true"
-              @input="refused = undefined"
-            />
-          </form>
-        </Tooltip>
+          <WebFavicon class="globe" :address="address" />
+          <input
+            v-model="address"
+            aria-label="Open a URL or a file"
+            autocomplete="off"
+            class="field"
+            inputmode="url"
+            placeholder="Open a URL or a file"
+            spellcheck="false"
+            type="text"
+            :aria-invalid="!!refused"
+            :disabled="isOpening || !sc.sessionKey.value"
+            @blur="isFocused = false"
+            @focus="isFocused = true"
+            @input="refused = undefined"
+          />
+        </form>
         <p v-if="refused" class="hint" data-tone="error" role="alert">{{ refused }}</p>
       </header>
       <div class="scroll">
@@ -181,9 +179,9 @@ const openUrl = async (): Promise<void> => {
           :data-kind="meta.kind"
           :data-slug="meta.slug"
         >
-          <button
-            class="entry plain-button focusable"
-            type="button"
+          <ListRow
+            class="entry"
+            :current="meta.slug === selected"
             :data-selected="meta.slug === selected"
             data-cmt="artifact"
             :data-cmt-label="nameOf(meta)"
@@ -196,7 +194,7 @@ const openUrl = async (): Promise<void> => {
               <span v-else-if="meta.updated" class="age">{{ relativeAge(meta.updated) }}</span>
             </span>
             <span class="name">{{ nameOf(meta) }}</span>
-          </button>
+          </ListRow>
           <Tooltip v-if="meta.kind === 'web' || meta.kind === 'file'" class="actions" kbd="⌘⌫" :label="removeTip(meta)">
             <IconButton
               data-region="remove-entry"
@@ -206,6 +204,11 @@ const openUrl = async (): Promise<void> => {
               @click="web.remove(meta)"
             />
           </Tooltip>
+          <ErrorLine
+            v-if="web.removeFailures[meta.slug]"
+            class="remove-failed"
+            :text="web.removeFailures[meta.slug] ?? ''"
+          />
         </div>
       </div>
     </aside>
@@ -239,10 +242,6 @@ const openUrl = async (): Promise<void> => {
 
 .spacer {
   @apply flex-1;
-}
-
-.open-tip {
-  @apply w-full;
 }
 
 .open {
@@ -289,6 +288,10 @@ const openUrl = async (): Promise<void> => {
   @apply flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5;
 }
 
+.remove-failed {
+  @apply px-3 pb-2;
+}
+
 .item {
   @apply relative flex-none settle;
   --row-bg: var(--surface-raised);
@@ -310,12 +313,7 @@ const openUrl = async (): Promise<void> => {
 }
 
 .entry {
-  @apply flex w-full flex-col gap-1.5 rounded-md border-0 bg-transparent px-3 py-2.5 text-left transition-colors duration-quick ease-out;
-}
-
-.item:hover .entry,
-.entry[data-selected="true"] {
-  @apply bg-line;
+  @apply flex w-full flex-col items-stretch gap-1.5 py-2 text-left;
 }
 
 .head {

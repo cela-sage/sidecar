@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Chip, IconButton, Tooltip } from "@cela/design";
 
 const { count, isBusy } = defineProps<{ count: number; isBusy: boolean }>();
 const picking = defineModel<boolean>("picking", { default: false });
@@ -18,19 +18,17 @@ const state = computed(() => {
   <header class="head">
     <AgentAvatar :size="24" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })" />
     <Tooltip :label="door.project ? `Keeps ${door.project.name}'s history only` : 'Chief of Staff'">
-      <button
-        class="pick plain-button focusable"
-        data-region="door-pick"
-        type="button"
+      <Chip
         aria-haspopup="menu"
         :aria-expanded="picking"
+        caret
+        data-region="door-pick"
+        :label="door.project ? 'Chief of Staff' : undefined"
+        :value="door.project?.name ?? 'Chief of Staff'"
         @click="picking = !picking"
-      >
-        <span class="name">Chief of Staff</span>
-        <span v-if="door.project" class="project">{{ door.project.name }}</span>
-        <span v-if="count" class="count">{{ count }} {{ count === 1 ? "needs" : "need" }} you</span>
-      </button>
+      />
     </Tooltip>
+    <span v-if="count" class="count">{{ count }} {{ count === 1 ? "needs" : "need" }} you</span>
     <span class="spacer" />
     <Tooltip v-if="!isEmpty" label="Clear this thread">
       <IconButton icon="trash" label="Clear this thread" size="sm" @click="door.clear()" />
@@ -47,22 +45,6 @@ const state = computed(() => {
 <style scoped>
 .head {
   @apply flex h-14 flex-none items-center gap-2.5 pr-3 pl-5;
-}
-
-.pick {
-  @apply -ml-1 inline-flex h-8 min-w-0 items-baseline gap-2 rounded-full border-0 bg-transparent px-2 text-ink transition-colors duration-quick ease-out hover:bg-surface-raised;
-}
-
-.pick[aria-expanded="true"] {
-  @apply bg-surface-raised;
-}
-
-.name {
-  @apply flex-none ink-text-subheading;
-}
-
-.project {
-  @apply min-w-0 truncate ink-text-subheading text-ink-secondary;
 }
 
 .count {

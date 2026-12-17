@@ -3,12 +3,11 @@
 import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/task/tune.vue";
-import { EditorTheme } from "~/utils/monaco/theme";
 import { SideZones } from "~/utils/monaco/side-zones";
 import type { ArtifactEditReply, ArtifactUpload } from "~~/shared/types/artifact";
 import type { FileContent, FileSave } from "~~/shared/types/files";
 import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 
 const { slug } = defineProps<{ slug: string }>();
 
@@ -30,6 +29,7 @@ interface Tune {
   instruction: string;
   proposal?: string;
   id?: string;
+  failure?: string;
 }
 
 interface TuneHandle {
@@ -53,6 +53,7 @@ const draft = ref("");
 const pending = ref<string>();
 const unread = ref<string>();
 const isStale = ref(false);
+const failure = ref<string>();
 const tune = ref<Tune>();
 
 let editor: MonacoApi.editor.IStandaloneCodeEditor | undefined;
@@ -72,30 +73,28 @@ const words = computed<[number, number] | undefined>(() =>
 const read = (): Promise<FileContent> =>
   $fetch<FileContent>(`${base.value}/source`).catch((): FileContent => ({ path: slug, reason: "missing" }));
 
-const clock = (): string => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
 const write = async (text: string): Promise<boolean> => {
   const opened = disk.value;
   if (!opened || text === opened.text) return true;
+  failure.value = undefined;
   const reply = await $fetch<FileSave>(`${base.value}/source`, {
     body: { base: opened.hash, text },
     method: "PUT",
   }).catch(() => undefined);
   if (!reply) {
-    chrome.toast("The save never reached the sidecar", "destructive");
+    failure.value = "The save never reached Sidecar. Save again once Sidecar is back.";
     return false;
   }
   if (!reply.saved) {
     isStale.value = reply.reason === "changed-on-disk";
-    chrome.toast(
-      isStale.value ? "The file changed on disk since you opened it. Discard to load it again." : "The save failed",
-      "destructive",
-    );
+    failure.value = isStale.value
+      ? "The file changed on disk since you opened it. Discard to load it again."
+      : "The save failed.";
     return false;
   }
   disk.value = { hash: reply.hash, text };
   isStale.value = false;
-  emit("saved", clock());
+  emit("saved", When.clock(Date.now()));
   return true;
 };
 
@@ -123,6 +122,7 @@ const discard = async (): Promise<void> => {
   disk.value = { hash: got.hash, text: got.text };
   editor?.getModel()?.setValue(got.text);
   isStale.value = false;
+  failure.value = undefined;
 };
 
 const rangeOf = (first: number, last: number): MonacoApi.Range | undefined => {
@@ -184,9 +184,10 @@ const runTune = async (): Promise<void> => {
   const held = tune.value;
   if (!held || held.phase !== "typed" || !held.instruction.trim()) return;
   held.phase = "tuning";
+  held.failure = undefined;
   mark("monaco-tune-dim");
   const back = (reason?: string): void => {
-    if (reason) chrome.toast(reason, "destructive");
+    if (reason) held.failure = reason;
     if (tune.value !== held) return;
     held.phase = "typed";
     mark();
@@ -205,16 +206,16 @@ const runTune = async (): Promise<void> => {
     method: "POST",
     signal: controller.signal,
   }).catch((error: unknown) => {
-    if (!controller.signal.aborted) back(failReason(error) ?? "The assistant could not tune that");
+    if (!controller.signal.aborted) back(failLine(error, "The assistant could not tune that."));
     return undefined;
   });
   if (tune.value !== held || held.phase !== "tuning" || !reply) return;
-  if (reply.kind !== "edit") return back("The assistant answered instead of tuning");
+  if (reply.kind !== "edit") return back("The assistant answered instead of tuning.");
   const proposal = reply.replacement.trim().replace(/\n\s*\n+/g, "\n");
   const applied = await $fetch<ArtifactEditReply>(`${base.value}/edit`, {
     body: { action: "apply", replacement: proposal, selection: held.paragraph },
     method: "POST",
-  }).catch((error: unknown) => back(failReason(error) ?? "The tuned paragraph could not be placed"));
+  }).catch((error: unknown) => back(failLine(error, "The tuned paragraph could not be placed.")));
   if (!applied?.id) return;
   if (tune.value !== held || held.phase !== "tuning") {
     void $fetch(`${base.value}/edit`, { body: { action: "revert", id: applied.id }, method: "POST" });
@@ -240,10 +241,11 @@ const stopTune = (): void => {
 const settle = async (action: "accept" | "revert"): Promise<void> => {
   const held = tune.value;
   if (!held?.id) return closeTune();
+  held.failure = undefined;
   try {
     await $fetch(`${base.value}/edit`, { body: { action, id: held.id }, method: "POST" });
   } catch (error: unknown) {
-    chrome.toast(failReason(error) ?? "That change could not be settled", "destructive");
+    held.failure = failLine(error, "That change could not be settled.");
     return;
   }
   const got = await read();
@@ -281,13 +283,14 @@ const paste = async (event: ClipboardEvent): Promise<void> => {
   if (!images.length || tune.value?.phase === "proposed") return;
   event.preventDefault();
   event.stopPropagation();
+  failure.value = undefined;
   for (const image of images) {
     const got = await $fetch<ArtifactUpload>(`${base.value}/uploads`, {
       body: image,
       headers: { "content-type": image.type },
       method: "POST",
     }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? "The image did not upload", "destructive");
+      failure.value = failLine(error, "The image did not upload.");
       return undefined;
     });
     if (got) insertImage(got.link);
@@ -322,7 +325,6 @@ onMounted(async () => {
     minimap: { enabled: false },
     quickSuggestions: false,
     scrollBeyondLastLine: false,
-    theme: EditorTheme.name,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });
@@ -364,33 +366,32 @@ defineExpose({ finish });
 </script>
 
 <template>
-  <div class="editor" data-region="task-editor" :style="EditorTheme.cssVars">
+  <div class="editor" data-region="task-editor">
     <div class="code">
-      <div v-if="isStale" class="stale editor-tokens">
-        <span class="mono-meta">changed on disk</span>
-        <Button size="sm" variant="ghost" @click="discard">Discard</Button>
+      <div v-if="failure" class="failure">
+        <ErrorLine :text="failure" />
+        <Button v-if="isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
       </div>
       <div ref="host" class="host" data-region="task-markdown" />
-      <p v-if="unread" class="state unread editor-tokens">{{ unread }}</p>
+      <p v-if="unread" class="state unread">{{ unread }}</p>
     </div>
     <TaskPreview :slug="slug" :text="pending ?? draft" />
     <Teleport v-if="tune" :to="zone">
-      <div class="editor-tokens">
-        <TaskTune
-          ref="handle"
-          v-model="tune.instruction"
-          :phase="tune.phase"
-          :proposal="tune.proposal"
-          :scope="tune.scope"
-          :sections="tune.sections"
-          :words="words"
-          @cancel="tune.phase === 'proposed' ? settle('revert') : closeTune()"
-          @discard="settle('revert')"
-          @keep="settle('accept')"
-          @stop="stopTune"
-          @tune="runTune"
-        />
-      </div>
+      <TaskTune
+        ref="handle"
+        v-model="tune.instruction"
+        :phase="tune.phase"
+        :proposal="tune.proposal"
+        :scope="tune.scope"
+        :error="tune.failure"
+        :sections="tune.sections"
+        :words="words"
+        @cancel="tune.phase === 'proposed' ? settle('revert') : closeTune()"
+        @discard="settle('revert')"
+        @keep="settle('accept')"
+        @stop="stopTune"
+        @tune="runTune"
+      />
     </Teleport>
   </div>
 </template>
@@ -401,11 +402,11 @@ defineExpose({ finish });
 }
 
 .code {
-  @apply flex min-h-0 min-w-0 flex-col bg-ed-bg text-ed-ink;
+  @apply flex min-h-0 min-w-0 flex-col bg-surface-raised text-ink;
 }
 
-.stale {
-  @apply flex flex-none items-center justify-between gap-2 border-b border-b-ed-border bg-ed-bar px-3 py-1.5 text-ed-warn;
+.failure {
+  @apply flex flex-none items-center justify-between gap-2 border-b border-b-line bg-surface-raised px-3 py-1.5;
 }
 
 .host {

@@ -251,10 +251,7 @@ const report = (key: string): Promise<Moved> => {
     inFlight.watch.stirred = Date.now();
   }
   const entry = entryOf(key);
-  const note = noteOf(
-    key,
-    fresh(`${SidecarConfig.userAtStart()} cleared this conversation's context from the sidecar`),
-  );
+  const note = noteOf(key, fresh(`${SidecarConfig.userAtStart()} cleared this conversation's context from Sidecar`));
   if (entry && note) notes.set(entry.pid, note);
   return follow({ key, cause: "clear" });
 };

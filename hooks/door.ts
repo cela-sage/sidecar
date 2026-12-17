@@ -27,7 +27,7 @@ export interface Door {
   open: (ask: DoorAsk) => Promise<Opened>;
 }
 
-// A restarted sidecar has forgotten the ask, so a 404 on the poll announces it again, and a delete waits for that.
+// A restarted Sidecar has forgotten the ask, so a 404 on the poll announces it again, and a delete waits for that.
 const create = (api: string, host: DoorHost): Door => ({
   open: async ({ ref, questions, signal }) => {
     const asked = `${api}/api/questions/${encodeURIComponent(ref)}`;

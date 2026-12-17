@@ -1,10 +1,17 @@
-<script lang="ts" setup>
-import { Button } from "@cela/design";
-import type { Cast } from "~/utils/channel-cast";
+<script lang="ts">
+import { AgentAvatar, Button, StateMark, Tooltip } from "@cela/design";
+import type { Cast, Speaker } from "~/utils/channel-cast";
+import type { Channel } from "~~/shared/types/channel";
 import type { NoteHint } from "~~/shared/utils/channel-note";
 import { Handles } from "~~/shared/utils/handles";
 
-const { by, cast, conversation, hints, words } = defineProps<{
+// An agent removed from a channel lives on only in that channel's removed list, so each channel is read once for all its cards.
+const rooms = new Map<string, Promise<Channel | undefined>>();
+</script>
+
+<script lang="ts" setup>
+const { at, by, cast, conversation, hints, words } = defineProps<{
+  at?: number;
   by?: string;
   cast: Cast;
   conversation: string;
@@ -15,20 +22,51 @@ const { by, cast, conversation, hints, words } = defineProps<{
 const OPENER =
   /^(`[0-9a-f]{8}`|[^\n`]+?) (?:in|mentioned you in|answered your @boss in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
 const THREAD = /--thread (\S+)/;
+const SIGNED = /^(?:(.+) )?([0-9a-f]{8})$/;
 const QUIET = new Set(["all", "boss"]);
+const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(?=(yes|no),)/u;
 
+const sc = useSidecar();
 const channel = $channel();
+const room = shallowRef<Channel>();
 
 const note = computed(() => {
   const [opener, who = "", slug] = OPENER.exec(words) ?? [];
   if (!opener || !slug) return undefined;
+  const isKey = who.startsWith("`");
   const key = who.replaceAll("`", "");
-  const speaker = cast.get(key) ?? { ...ChannelCast.you, key, name: key };
+  const gone = room.value && ChannelCast.castOf(room.value, sc.sessions.value).get(key);
+  const speaker: Speaker | undefined = isKey ? (cast.get(key) ?? gone) : { ...ChannelCast.you, key, name: key };
   const thread = hints.map((hint) => THREAD.exec(hint.command)?.[1]).find(Boolean);
-  return { body: words.slice(opener.length), slug, speaker, ...(thread ? { thread } : {}) };
+  const said = words.slice(opener.length);
+  const [stood, verdict] = VERDICT.exec(said) ?? [];
+  const body = stood ? said.slice(stood.length) : said;
+  return { body, key, slug, speaker, ...(thread ? { thread } : {}), ...(verdict ? { verdict } : {}) };
 });
 
 const self = computed(() => cast.get(conversation)?.name.toLowerCase());
+
+const author = computed(() => {
+  if (!by) return undefined;
+  const [, name, key] = SIGNED.exec(by) ?? [];
+  if (!key) return { name: by };
+  const speaker = cast.get(key);
+  return { key, name: speaker?.name ?? name ?? key, speaker, isKey: !speaker && !name };
+});
+
+const readRoom = async (slug: string): Promise<void> => {
+  if (!rooms.has(slug))
+    rooms.set(
+      slug,
+      channel.read(slug).catch(() => undefined),
+    );
+  room.value = await rooms.get(slug);
+};
+
+watchEffect(() => {
+  const { key, slug, speaker } = note.value ?? {};
+  if (key && slug && !speaker && !room.value) void readRoom(slug);
+});
 
 // The card opens on the sentence that names this agent, since a post that reaches several agents says to each its own part.
 const shown = computed(() => {
@@ -50,12 +88,30 @@ const open = (): void => {
 </script>
 
 <template>
-  <article v-if="note" class="mention" :aria-label="`${note.speaker.name} in ${note.slug}`">
+  <article
+    v-if="note"
+    class="mention"
+    :aria-label="`${note.speaker?.name ?? note.key} in ${Tasks.nameOf(sc.catalogue.value, note.slug).name}`"
+  >
     <div class="head">
-      <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
-      <span class="who">{{ note.speaker.name }}</span>
+      <template v-if="note.speaker">
+        <ChannelFace look="plain" :size="16" :speaker="note.speaker" />
+        <Tooltip :label="note.key" :open="note.speaker.kind === 'you' ? false : undefined">
+          <span class="who">{{ note.speaker.name }}</span>
+        </Tooltip>
+      </template>
+      <template v-else>
+        <AgentAvatar asleep :animated="false" mono :size="16" />
+        <span class="who key">{{ note.key }}</span>
+      </template>
       <span>in</span>
       <ProseChannel :slug="note.slug">#{{ note.slug }}</ProseChannel>
+      <span v-if="at" class="time">{{ When.stamp(at) }}</span>
+      <StateMark
+        v-if="note.verdict"
+        :label="note.verdict === 'yes' ? 'Yes' : 'No'"
+        :state="note.verdict === 'yes' ? 'done' : 'error'"
+      />
     </div>
     <Prose class="body" :cast="cast" :conversation="conversation" :value="shown" />
     <div v-if="note.thread || others.length" class="foot">
@@ -64,30 +120,44 @@ const open = (): void => {
     </div>
   </article>
   <div v-else class="said">
-    <span v-if="by" class="by">{{ by }}</span>
+    <div v-if="author || at" class="head">
+      <template v-if="author">
+        <ChannelFace v-if="author.speaker" look="plain" :size="16" :speaker="author.speaker" />
+        <AgentAvatar v-else-if="author.key" asleep :animated="false" mono :size="16" />
+        <Tooltip v-if="author.key" :label="author.key">
+          <span class="who" :class="{ key: author.isKey }">{{ author.name }}</span>
+        </Tooltip>
+        <span v-else class="who">{{ author.name }}</span>
+      </template>
+      <span v-if="at" class="time">{{ When.stamp(at) }}</span>
+    </div>
     <Prose :cast="cast" :conversation="conversation" :value="words" />
   </div>
 </template>
 
 <style scoped>
 .mention {
-  @apply box-border w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
+  @apply box-border w-[min(--spacing(130),85%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
 }
 
 .said {
-  @apply max-w-[min(--spacing(130),100%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
+  @apply flex max-w-[min(--spacing(130),100%)] min-w-0 flex-col gap-1.5 rounded-xl bg-surface-raised px-3.5 py-2.25 text-pretty;
 }
 
 .head {
   @apply flex min-w-0 items-center gap-1.5 ink-text-caption text-ink-secondary;
 }
 
-.by {
-  @apply ink-text-caption text-ink-secondary;
-}
-
 .who {
   @apply font-medium text-ink;
+}
+
+.time {
+  @apply text-ink-tertiary tabular-nums;
+}
+
+.key {
+  @apply font-mono font-normal;
 }
 
 .body {

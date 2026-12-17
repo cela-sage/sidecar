@@ -15,7 +15,7 @@ const send = async (): Promise<void> => {
   isSending.value = true;
   failure.value = undefined;
   const done = await $fetch<FeedbackDone>("/api/feedback", { body: { text: draft.value }, method: "POST" }).catch(
-    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "The sidecar did not answer" }),
+    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "Sidecar did not answer" }),
   );
   isSending.value = false;
   sent.value = done.id;
@@ -80,10 +80,10 @@ const send = async (): Promise<void> => {
 }
 
 .sent-title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .sent-id {
-  @apply ink-text-caption font-mono text-ink-secondary;
+  @apply ink-text-meta text-ink-secondary;
 }
 </style>

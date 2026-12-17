@@ -4,7 +4,6 @@ import {
   type Indexed,
   indexBlocks,
   indexedOf,
-  isTyping,
   measure,
   originIn,
   pathOf,
@@ -15,7 +14,7 @@ import {
 import { elementAt, findIn, nameOf, readElement } from "./element.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
-import { findOf, isAddressKey, isSearchKey, kOf, stepOf } from "./keys.ts";
+import { pressOf } from "./keys.ts";
 import {
   type AgentMessage,
   CHANNEL,
@@ -24,7 +23,6 @@ import {
   type OutlineAsk,
   type SidecarMessage,
   type WebHit,
-  type WebKey,
   type WebOutline,
   type WebSelection,
 } from "./protocol.ts";
@@ -47,7 +45,7 @@ let frame = 0;
 let shown = "";
 const bound = new WeakSet<Document>();
 
-// The page talks to its own window, where the webview preload is listening to carry it to the sidecar.
+// The page talks to its own window, where the webview preload is listening to carry it to Sidecar.
 const post = (message: AgentMessage): void => {
   const envelope = { ...message, channel: CHANNEL } satisfies Envelope<AgentMessage>;
   window.postMessage({ data: envelope, sidecar: "up" }, "*");
@@ -137,7 +135,7 @@ const schedule = (reindex = false): void => {
   if (!frame && isGreeted) frame = requestAnimationFrame(layout);
 };
 
-// A new tab or the window above would take the page out of the sidecar, so those links open in place.
+// A new tab or the window above would take the page out of Sidecar, so those links open in place.
 const leave = (event: MouseEvent): void => {
   const link = hasClosest(event.target) ? event.target.closest("a[href]") : undefined;
   if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
@@ -169,53 +167,17 @@ const widen = (on: boolean): void => {
   schedule();
 };
 
-// Read once the site has had the press, so a site's own search, as Docs has, keeps ⌘F and its own dialog keeps Escape.
-const postUnlessTaken = (event: KeyboardEvent, key: WebKey): void => {
-  setTimeout(() => event.defaultPrevented || post({ type: "key", key }));
-};
-
 const onKeyDown = (event: KeyboardEvent): void => {
-  const meta = event.metaKey || event.ctrlKey;
-  const by = isTyping(event.target) ? undefined : stepOf(event);
-  const find = findOf(event);
-  if (event.key === "Alt") {
-    widen(true);
-    post({ type: "key", key: "wide" });
-  } else if (by) {
-    event.preventDefault();
-    post({ type: "key", key: by < 0 ? "back" : "forward" });
-  } else if (isAddressKey(event)) {
-    event.preventDefault();
-    post({ type: "key", key: "address" });
-  } else if (isSearchKey(event)) {
-    event.preventDefault();
-    post({ type: "key", key: "search" });
-  } else if (find) {
-    postUnlessTaken(event, find);
-  } else if (kOf(event) === "comment") {
-    event.preventDefault();
-    post({ type: "key", key: "comment" });
-  } else if (kOf(event) === "prompt") {
-    event.preventDefault();
-    post({ type: "key", key: "prompt" });
-  } else if (meta && event.key.toLowerCase() === "r") {
-    event.preventDefault();
-    post({ type: "key", key: "reload" });
-  } else if (meta && !isTyping(event.target) && event.key === "Backspace") {
-    post({ type: "key", key: "remove" });
-  } else if (meta && !event.shiftKey && !isTyping(event.target) && event.key.toLowerCase() === "z") {
-    post({ type: "key", key: "undo" });
-  } else if (event.key === "Escape" && armed) {
-    event.preventDefault();
-    post({ type: "key", key: "escape" });
-  } else if (event.key === "Escape") {
-    postUnlessTaken(event, "escape");
-  } else if (!meta && !event.altKey && !isTyping(event.target) && event.key.toLowerCase() === "c" && !event.repeat) {
-    holdCode = event.code;
-    post({ type: "key", key: "hold" });
-  } else if (!meta && !event.altKey && !isTyping(event.target) && event.key.toLowerCase() === "f" && !event.repeat) {
-    post({ type: "key", key: "full" });
+  const press = pressOf(event, { armed });
+  if (!press) return;
+  if (press.key === "wide") widen(true);
+  if (press.key === "hold") holdCode = event.code;
+  if (press.take === "after") {
+    setTimeout(() => event.defaultPrevented || post({ type: "key", key: press.key }));
+    return;
   }
+  if (press.take === "prevent") event.preventDefault();
+  post({ type: "key", key: press.key });
 };
 
 // The selection settles after the release, so it is read on the next frame.
@@ -365,5 +327,5 @@ window.addEventListener("message", (event: MessageEvent) => {
   else applySidecar(message);
 });
 
-// Said once the document is parsed, so the sidecar shows the page without waiting on every subresource and nested frame.
+// Said once the document is parsed, so Sidecar shows the page without waiting on every subresource and nested frame.
 post({ type: "ready" });

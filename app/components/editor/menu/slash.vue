@@ -21,7 +21,7 @@ const GAP = 4;
 
 const slash = shallowRef<EditorSlashState>();
 const raised = ref<string>();
-const spot = ref<EditorRowSpot>({ height: 0, top: 0 });
+const spot = ref<EditorRowSpot>({ height: 0 });
 const room = ref<MenuRoom>({ room: 360, side: "below" });
 const caretHeight = ref(0);
 
@@ -135,7 +135,13 @@ onBeforeUnmount(() => {
         @place="spot = $event"
         @raise="raised = $event.id"
       />
-      <EditorMenuPreview v-if="row" :line="row.line" :top="spot.top" :value="row.preview" variant="catalog" />
+      <EditorMenuPreview
+        v-if="row && spot.row"
+        :anchor="spot.row"
+        :line="row.line"
+        :value="row.preview"
+        variant="catalog"
+      />
     </div>
   </BubbleMenu>
 </template>

@@ -185,7 +185,7 @@ export const applyReviewChange = (input: {
   return { ...change, text };
 };
 
-/** A document outside the artifacts folder keeps its threads in the sidecar's store, and its text changes only to lose an old block. */
+/** A document outside the artifacts folder keeps its threads in Sidecar's store, and its text changes only to lose an old block. */
 export const applyStoredReview = (
   input: Omit<ThreadChangeInput, "threads"> & { path: string; text: string },
 ): ArtifactReviewOutcome => {

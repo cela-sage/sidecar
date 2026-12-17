@@ -63,7 +63,7 @@ async function memory($: EngineInterface): Promise<string> {
 async function keybindings($: EngineInterface): Promise<string> {
   const path = `${await configFolder($)}/keybindings.json`;
   if (!(await $.fs.exists(path))) await $.fs.write(path, `${JSON.stringify(KEYBINDINGS, undefined, 2)}\n`);
-  return `Keyboard shortcuts: ${path}\nThey drive the terminal, so they do not change the sidecar's own keys.`;
+  return `Keyboard shortcuts: ${path}\nThey drive the terminal, so they do not change Sidecar's own keys.`;
 }
 
 async function skills($: EngineInterface): Promise<string> {

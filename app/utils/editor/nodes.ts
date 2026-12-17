@@ -19,10 +19,11 @@ import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { Callout } from "./callout.ts";
 import { Literal } from "./literal.ts";
+import { PathBreaks } from "./path-breaks.ts";
 import { SourceBlock } from "./source-block.ts";
 import { Toggle } from "./toggle.ts";
 
-export const BlockTone = ["error", "warning", "success", "info", "accent"] as const;
+export const BlockTone = ["error", "success"] as const;
 export type BlockTone = (typeof BlockTone)[number];
 
 const TONED = /^\[([^\]\n]+)\]\{\.tone-(error|warning|success|info|accent)\}/;
@@ -147,6 +148,7 @@ const Columns = Node.create({
 
 const OWN: AnyExtension[] = [
   Image,
+  PathBreaks,
   ToneMark,
   Literal,
   Column,
@@ -176,7 +178,11 @@ interface Views {
 
 // linkify takes any word ending on a top-level domain for a link, CLAUDE.md included, so a typed word links only where Markdown reads one.
 const extensions = (views: Views = {}): AnyExtension[] => [
-  StarterKit.configure({ codeBlock: false, link: { shouldAutoLink: (url) => MARKDOWN_LINK.test(url) } }),
+  StarterKit.configure({
+    code: { HTMLAttributes: { spellcheck: "false" } },
+    codeBlock: false,
+    link: { shouldAutoLink: (url) => MARKDOWN_LINK.test(url) },
+  }),
   views.fence ?? CodeBlock,
   views.proposal ?? Proposal,
   views.table ?? Table,

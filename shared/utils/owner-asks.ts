@@ -72,7 +72,7 @@ const CONFIG: Partial<Record<string, (value: unknown) => string | undefined>> = 
       : `make ${String(value)} your default permission mode for new sessions`,
   useAutoModeDuringPlan: (value) => (value === true ? "turn on Use auto mode during plan" : undefined),
   workflows: (value) => (value === true ? "turn on Dynamic workflows" : undefined),
-  "sidecar.url": (value) => `change the Sidecar URL to ${String(value)}`,
+  "sidecar.url": (value) => `change Sidecar's URL to ${String(value)}`,
 };
 
 const config = ({ key, value }: ConfigChoice): string | undefined => CONFIG[key]?.(value);

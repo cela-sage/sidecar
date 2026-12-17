@@ -1,16 +1,6 @@
-<script lang="ts">
-import { MARK_LABEL } from "~/components/org/mark.vue";
-import type { HoverCardAt } from "~/composables/useHoverCard";
-
-const CARD_W = 300;
-
-export const peekBelow = (box: DOMRect): HoverCardAt => ({
-  left: Math.max(8, Math.min(box.left - 6, window.innerWidth - CARD_W - 8)),
-  top: box.bottom + 4,
-});
-</script>
-
 <script lang="ts" setup>
+import { MARK_LABEL } from "~/components/org/mark.vue";
+
 const { conversation } = defineProps<{ conversation: string }>();
 
 const sc = useSidecar();
@@ -27,7 +17,11 @@ const step = computed(() => {
   return session.value?.detail || (mark ? MARK_LABEL[mark] : "");
 });
 const meta = computed(() =>
-  [conversation, place.value?.group?.project.name, task.value && (task.value.title || deslug(task.value.slug))]
+  [
+    conversation,
+    place.value?.group?.project.name,
+    task.value && (task.value.title || Tasks.nameOf(sc.catalogue.value, task.value.slug).name),
+  ]
     .filter(Boolean)
     .join(" · "),
 );
@@ -36,7 +30,14 @@ const meta = computed(() =>
 <template>
   <span v-if="place" class="peek" role="group" :aria-label="place.row.title">
     <span class="head">
-      <OrgAvatar v-if="place.group" :project="place.group.project" :tint="place.group.tint" />
+      <ProjectFace
+        v-if="place.group"
+        :icon="place.group.project.icon"
+        :image="place.group.project.image"
+        :name="place.group.project.name"
+        :project="place.group.project.key"
+        :tint="place.group.tint"
+      />
       <span class="title">{{ place.row.title }}</span>
     </span>
     <span class="step">
@@ -49,7 +50,7 @@ const meta = computed(() =>
 
 <style scoped>
 .peek {
-  @apply flex w-75 flex-col items-start gap-2 rounded-md border border-line bg-surface-raised px-3.5 py-3 text-left shadow-float;
+  @apply flex flex-col items-start gap-2 px-3.5 py-3 text-left;
 }
 
 .head,
@@ -58,11 +59,11 @@ const meta = computed(() =>
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .line {
-  @apply min-w-0 flex-1 ink-text-caption leading-snug font-medium text-ink;
+  @apply min-w-0 flex-1 ink-text-caption-strong text-ink;
 }
 
 .meta {

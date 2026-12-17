@@ -4,6 +4,7 @@ import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { Uploads } from "../uploads.ts";
 import { Diagram } from "./diagram.ts";
 import { isElement, soleChild, type MdNode } from "./node.ts";
+import { Script } from "./script.ts";
 import { Proposals, type Proposal } from "../../../shared/utils/edit/index.ts";
 import { TaskPage } from "./task.ts";
 
@@ -26,7 +27,7 @@ const attrsOf = (props: Record<string, unknown>): string => {
   for (const [key, value] of Object.entries(props)) {
     const bound = key.startsWith(":");
     const name = bound ? key.slice(1) : key;
-    if (key === "$" || value === false || (bound && value === "false")) continue;
+    if (key === "$" || value === false || (bound && value === "false") || Script.runs(name, value)) continue;
     if (value === true || (bound && value === "true")) out += ` ${name}`;
     else if (typeof value === "string" || typeof value === "number") out += ` ${name}="${escapeHtml(String(value))}"`;
     else if (Array.isArray(value)) out += ` ${name}="${escapeHtml(value.join(" "))}"`;
@@ -82,7 +83,7 @@ const htmlOf = async (node: MdNode, ctx: Context): Promise<string> => {
   if (fence)
     return `<pre${attrsOf(fence.pre)}><code${attrsOf(fence.code)}>${await Syntax.code(fence.text, fence.lang)}</code></pre>`;
   const [tag, props, ...children] = node;
-  if (!tag) return "";
+  if (!tag || Script.isTag(tag)) return "";
   const open = `<${tag}${attrsOf(props)}>`;
   if (VOID.has(tag)) return open;
   return `${open}${(await Promise.all(children.map((child) => htmlOf(child, ctx)))).join("")}</${tag}>`;

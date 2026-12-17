@@ -8,7 +8,7 @@ export interface FollowOptions {
 
 export type FollowPlace = Pick<FollowTarget, "face" | "key" | "slug">;
 
-// A page that never reports finishing still lifts the veil, rather than leaving the sidecar covered.
+// A page that never reports finishing still lifts the veil, rather than leaving Sidecar covered.
 const SWITCH_CAP_MS = 2000;
 
 const wait = (ms: number): Promise<void> => {
@@ -25,6 +25,7 @@ export const $follow = defineStore(() => {
   let switches = 0;
   let landing: string | undefined = window.location.pathname;
 
+  // A place shown before the stream's first read, such as a link's, claims the landing, so that read cannot move it.
   const claimLanding = (path: string): boolean => {
     const isLanding = path === landing;
     landing = undefined;
@@ -33,6 +34,7 @@ export const $follow = defineStore(() => {
 
   // The route, not sessionKey, because Listening keeps the last conversation's key while showing none.
   const show = (place: FollowPlace): void => {
+    landing = undefined;
     const face = FACES.find((one) => one === (place.slug ? "artifacts" : place.face));
     if (face) chrome.view.set(face);
     opening.value = place.slug;

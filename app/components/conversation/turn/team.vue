@@ -12,7 +12,10 @@ const {
 
 const sc = useSidecar();
 const turn = $turn();
-const boards = $boards();
+const domainBoard = useDomainBoard();
+const openDomain = (): void => {
+  if (board.runBy) domainBoard.open({ domain: board.runBy, team: board.slug });
+};
 const tree = useOrgTree();
 const showsVerified = ref(false);
 const channelFold = useBoardFold(() => board.slug);
@@ -73,8 +76,8 @@ const fold = (): void => {
     @fold="fold"
   >
     <template #action>
-      <Tooltip v-if="board.runBy" label="Opens the board the Domain Lead runs it from">
-        <Button size="sm" @click="boards.show(board.runBy)">Domain board</Button>
+      <Tooltip v-if="domainBoard.leadOf(board.runBy)" label="Opens the board the Domain Lead runs it from">
+        <Button size="sm" @click="openDomain">Domain board</Button>
       </Tooltip>
     </template>
     <template v-for="row in view.rows" :key="row.task.id">
@@ -102,7 +105,7 @@ const fold = (): void => {
 }
 
 .owner {
-  @apply flex-none ink-text-caption font-medium text-ink;
+  @apply flex-none ink-text-caption-strong text-ink;
 }
 
 .item[data-status="completed"] .owner {

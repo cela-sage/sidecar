@@ -19,6 +19,11 @@ export interface DomainEmoji {
   emoji: string;
 }
 
+export interface DomainIcon {
+  slug: string;
+  icon: string;
+}
+
 // The domains that are open in a project, and the domain each of its teams sits in.
 export interface DomainPlaces {
   words: Set<string>;
@@ -103,6 +108,14 @@ const setEmoji = ({ slug, emoji }: DomainEmoji): TaskFile => {
   return TaskFiles.reemoji(bySlug(slug), chosen);
 };
 
+// The server cannot read Ink's set, so it takes any icon name's shape and the app draws the default for a name Ink lacks.
+const setIcon = ({ slug, icon }: DomainIcon): TaskFile => {
+  const chosen = icon.trim();
+  if (chosen && !/^[a-z][a-zA-Z0-9]*$/.test(chosen))
+    throw new Refusal(`'${icon}' is not an Ink icon's name, such as code or spark, so the domain keeps what it had`, 2);
+  return TaskFiles.reicon(bySlug(slug), chosen);
+};
+
 const placesOf = (project: string, files: TaskFile[] = TaskFiles.all()): DomainPlaces => {
   const theirs = files.filter(({ task }) => task.project === project);
   const wordOf = ({ task }: TaskFile): string => (task.domain ?? "").toLowerCase();
@@ -176,5 +189,6 @@ export const Domains = {
   roomOf,
   seatOf,
   setEmoji,
+  setIcon,
   teamsOf,
 };

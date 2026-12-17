@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Tag, IconButton, Tooltip } from "@cela/design";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const drawn = new Map<string, Promise<DrawnDiagram | undefined>>();
@@ -87,11 +87,9 @@ watch(
   <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
       <Tooltip v-if="caption" class="fill" label="Open in Files">
-        <button class="file plain-button focusable" type="button" @click="open">
-          <Icon class="file-icon" name="fileText" />
-          <span class="file-path">{{ caption.path }}</span>
-          <span class="file-range">{{ caption.range }}</span>
-        </button>
+        <Tag kind="file" :title="caption.path" @click="open">
+          {{ caption.path }}<span class="file-range"> {{ caption.range }}</span>
+        </Tag>
       </Tooltip>
       <span v-else class="language">{{ language }}</span>
       <Tooltip v-if="diagram || visual" :label="picture.label">
@@ -101,9 +99,9 @@ watch(
         <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
       </Tooltip>
     </figcaption>
-    <pre class="body"><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
+    <pre class="body"><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
   </figure>
-  <pre v-else><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></pre>
+  <pre v-else><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
 </template>
 
 <style scoped>
@@ -123,26 +121,8 @@ watch(
   @apply flex h-8.5 min-w-0 items-center gap-2 border-b border-b-line pr-1.5 pl-3.5;
 }
 
-.file {
-  @apply flex min-w-0 flex-1 items-center gap-1.75 border-0 bg-transparent p-0 text-left font-mono ink-text-meta font-medium text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .file:hover .file-path {
-    @apply underline underline-offset-3;
-  }
-}
-
-.file-icon {
-  @apply flex-none text-ink-secondary;
-}
-
-.file-path {
-  @apply min-w-0 truncate;
-}
-
 .file-range {
-  @apply flex-none text-ink-tertiary;
+  @apply text-ink-tertiary;
 }
 
 .language {

@@ -70,7 +70,7 @@ export interface TravelOptions {
   shown: Shown;
 }
 
-// Line indices are 0-based here; the sidecar's 1-based numbers are converted at the edge.
+// Line indices are 0-based here; Sidecar's 1-based numbers are converted at the edge.
 interface Pair {
   original: Text;
   current: Text;
@@ -269,7 +269,7 @@ const reject = async (port: Port, { paths, shown }: RejectOptions): Promise<void
   await mutate(port, (current) => ({ ...current, files: without(current.files, paths) }));
   if (undone.length > 0)
     port.tell(
-      `The user rejected your changes in the sidecar review, so these files are back to how they were before you touched them: ${undone.join(", ")}. Re-read a file before editing it again.`,
+      `The user rejected your changes in Sidecar's review, so these files are back to how they were before you touched them: ${undone.join(", ")}. Re-read a file before editing it again.`,
     );
 };
 
@@ -295,11 +295,11 @@ const lines = async (port: Port, { path, old, new: picked, isAccept, shown }: Li
   if (isAccept) return;
   const which = picked.length > 0 ? spanOf(picked) : `the removed original ${spanOf(old)}`;
   port.tell(
-    `The user rejected ${which} of ${shown} in the sidecar review, and the file has the original there again. Re-read it before editing it again.`,
+    `The user rejected ${which} of ${shown} in Sidecar's review, and the file has the original there again. Re-read it before editing it again.`,
   );
 };
 
-// Both sides of what a decision touched are kept, so the sidecar can put either one back.
+// Both sides of what a decision touched are kept, so Sidecar can put either one back.
 const record = async ({ port, label, paths, decide }: RecordOptions): Promise<void> => {
   const before = await snapshotOf(port, paths);
   await decide();
@@ -320,7 +320,7 @@ const travel = async (port: Port, { way, shown }: TravelOptions): Promise<void> 
   const [from, to] = way === "undo" ? (["after", "before"] as const) : (["before", "after"] as const);
   for (const sides of step.disk) {
     if (!isSame(await contentOf(port, sides.path), await blobText(port, sides[from]))) {
-      port.toast(`${shown(sides.path)} changed after ${step.label}, so the sidecar cannot ${way} it`);
+      port.toast(`${shown(sides.path)} changed after ${step.label}, so Sidecar cannot ${way} it`);
       return;
     }
   }
@@ -337,7 +337,7 @@ const travel = async (port: Port, { way, shown }: TravelOptions): Promise<void> 
   }));
   if (!step.disk.length) return;
   port.tell(
-    `The user ${way === "undo" ? "undid" : "redid"} ${step.label} in the sidecar review, which rewrote ${step.disk.map((sides) => shown(sides.path)).join(", ")} on disk. Re-read a file before editing it again.`,
+    `The user ${way === "undo" ? "undid" : "redid"} ${step.label} in Sidecar's review, which rewrote ${step.disk.map((sides) => shown(sides.path)).join(", ")} on disk. Re-read a file before editing it again.`,
   );
 };
 

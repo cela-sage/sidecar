@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Badge, Chip, ErrorLine, IconButton, Tag, Tooltip } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { Tester } from "~~/shared/types/task";
 import type { TaskMeta } from "~/utils/tasks";
@@ -17,6 +17,7 @@ interface PopoverHandle {
 }
 
 const ticket = $ticket();
+const channel = $channel();
 const task = $task();
 const todo = useTemplateRef<PopoverHandle>("todo");
 const sc = useSidecar();
@@ -27,27 +28,37 @@ const path = computed(() => TicketBoard.pathOf(meta, isRefining));
 const review = computed(() => TicketBoard.reviewOf(meta));
 const column = computed(() => TicketBoard.columnOf(meta.task.state)?.title ?? meta.task.state);
 const needsPr = computed(() => !!task.projects.find((one) => one.key === meta.task.project)?.needsPr);
+// The team is a named thing in the head's line, so it is Ink's channel tag that opens its channel.
+const team = computed(() => (meta.task.team ? Tasks.nameOf(sc.catalogue.value, meta.task.team) : undefined));
 const where = computed(() => {
-  if (meta.task.team) return `# ${meta.task.team}`;
   const home = meta.task.domain ? deslug(meta.task.domain) : "No team yet";
   return `${home}, in ${column.value}`;
 });
+const openTeam = (): void => {
+  if (meta.task.team) channel.land({ slug: meta.task.team });
+};
 const lead = computed(() => {
   const { team } = meta.task;
   const seat = team ? Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL") : undefined;
   return seat ? faceOf({ name: seat.agent?.name ?? nameOf(seat), role: "AL" }) : undefined;
 });
 
-const pick = (key: string): void => {
+// A label or a move picked in the head fails under the head, until the next pick starts.
+const failure = ref<string>();
+
+const pick = async (key: string): Promise<void> => {
   if (key === "todo") return todo.value?.open();
   const label = TicketBoard.LABELS.find((one) => one === key);
-  if (label) void ticket.set(meta.slug, { label });
+  if (!label) return;
+  failure.value = undefined;
+  failure.value = await ticket.set(meta.slug, { label });
 };
 
 const move = async (testing: Tester[]): Promise<void> => {
   todo.value?.close();
-  await ticket.move({ slug: meta.slug, state: "todo", testing });
-  ticket.toBoard();
+  failure.value = undefined;
+  failure.value = await ticket.move({ slug: meta.slug, state: "todo", testing });
+  if (!failure.value) ticket.toBoard();
 };
 </script>
 
@@ -64,24 +75,15 @@ const move = async (testing: Tester[]): Promise<void> => {
       <TicketSteps v-else-if="meta.task.state === 'review'" :steps="review" />
       <Badge v-else>{{ column }}</Badge>
       <span class="grow" />
-      <Popover placement="bottom" width="w-80">
+      <Popover placement="bottom" width="w-72">
         <template #trigger>
-          <Tooltip label="Bug, priority, team, testers, parent and archive">
+          <Tooltip :label="meta.task.parent ? 'Bug, priority, team and parent' : 'Bug, priority and team'">
             <IconButton icon="more" label="Ticket settings" size="sm" />
           </Tooltip>
         </template>
-        <div class="settings">
-          <button
-            class="bug plain-button focusable"
-            :aria-pressed="!!meta.task.bug"
-            :disabled="!isBacklog"
-            type="button"
-            @click="ticket.set(meta.slug, { bug: !meta.task.bug })"
-          >
-            <TicketKind :bug="!!meta.task.bug" size="sm" />{{ meta.task.bug ? "Bug" : "Not a bug" }}
-          </button>
-          <TicketFields :meta="meta" />
-        </div>
+        <template #default="{ close }">
+          <TicketFields :meta="meta" @close="close" />
+        </template>
       </Popover>
       <Tooltip :label="isFull ? 'Back to the panel' : 'Open as a full page'">
         <IconButton
@@ -98,17 +100,20 @@ const move = async (testing: Tester[]): Promise<void> => {
     <div class="named">
       <div class="heading">
         <Tooltip v-if="meta.task.id" label="Copy the id">
-          <button class="id plain-button focusable" type="button" @click="copy(meta.task.id, `Copied ${meta.task.id}`)">
-            {{ meta.task.id }}
-          </button>
+          <Chip mono :value="meta.task.id" @click="copy(meta.task.id, `Copied ${meta.task.id}`)" />
         </Tooltip>
         <h2 class="title">{{ meta.title }}</h2>
       </div>
       <p class="meta">
         <AgentAvatar v-if="lead" :animated="!isRefining" :size="18" v-bind="lead" />
         <span v-if="lead" class="lead">{{ lead.name }}</span>
-        <span>{{ where }}</span>
+        <template v-if="team">
+          <Tag kind="channel" @click="openTeam">{{ team.name }}</Tag>
+          <span v-if="team.domain">{{ team.domain }}</span>
+        </template>
+        <span v-else>{{ where }}</span>
       </p>
+      <ErrorLine v-if="failure" :text="failure" />
     </div>
   </header>
 </template>
@@ -130,14 +135,6 @@ const move = async (testing: Tester[]): Promise<void> => {
   @apply block size-0;
 }
 
-.settings {
-  @apply flex flex-col gap-2 p-3;
-}
-
-.bug {
-  @apply inline-flex h-7 items-center gap-1.5 self-start rounded-full border-0 bg-surface px-2.5 ink-text-small text-ink-secondary hover:text-ink disabled:cursor-default;
-}
-
 .named {
   @apply flex flex-col gap-2 pr-3 pb-3;
 }
@@ -146,12 +143,8 @@ const move = async (testing: Tester[]): Promise<void> => {
   @apply flex items-baseline gap-2;
 }
 
-.id {
-  @apply inline-flex h-6 flex-none items-center rounded-full border-0 bg-surface-raised px-2 ink-label text-ink-secondary hover:text-ink;
-}
-
 .title {
-  @apply m-0 min-w-0 ink-text-heading tracking-tight text-pretty;
+  @apply m-0 min-w-0 ink-text-heading text-pretty;
 }
 
 .meta {

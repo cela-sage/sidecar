@@ -88,11 +88,19 @@ const typing = (text: string): { query: string } | undefined => {
 
 const MATCHES_MAX = 30;
 
+// The best match leads: the exact name, then names that start with what is typed, then names that hold it, each by name.
 const matching = (list: SessionCommand[], query: string): SessionCommand[] => {
   const needle = query.toLowerCase();
-  const names = list.filter((one) => one.name.toLowerCase().includes(needle));
-  const starts = names.filter((one) => one.name.toLowerCase().startsWith(needle));
-  return [...starts, ...names.filter((one) => !starts.includes(one))].slice(0, MATCHES_MAX);
+  if (!needle) return list.slice(0, MATCHES_MAX);
+  const rank = ({ name }: SessionCommand): number => {
+    const lower = name.toLowerCase();
+    if (lower === needle) return 0;
+    return lower.startsWith(needle) ? 1 : 2;
+  };
+  return list
+    .filter((one) => one.name.toLowerCase().includes(needle))
+    .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+    .slice(0, MATCHES_MAX);
 };
 
 const SIDECAR = {
@@ -120,7 +128,7 @@ const isOurs = (name: string): name is SidecarName => Object.hasOwn(SIDECAR, nam
 const isEngines = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): boolean =>
   source === "builtin" || !!plugin?.startsWith("cc-plugin-");
 
-// A name Claude Code lists stays Claude Code's, so a sidecar command never shadows one.
+// A name Claude Code lists stays Claude Code's, so a Sidecar command never shadows one.
 const sidecarOf = (claude: SessionCommand[], { name, args }: CommandCall): SidecarCall | undefined =>
   isOurs(name) && !isClaudes(claude, name) ? { name, args } : undefined;
 

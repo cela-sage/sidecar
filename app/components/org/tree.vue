@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { OrgConversation } from "~/utils/org";
@@ -17,6 +17,7 @@ const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
 const tree = useOrgTree();
+const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const door = $door();
 const stack = $noticeStack();
@@ -55,35 +56,37 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 </script>
 
 <template>
-  <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where">
-    <OrgHead
-      v-if="bar.project"
-      :has-chevron="false"
-      :is-front="!!room && front(room)"
-      kind="domain"
-      :mark="room && Org.isForYou(room.mark) ? room.mark : undefined"
-      name="Your room"
-      :tag="stack.here.needs ? String(stack.here.needs) : undefined"
-      :tip="`You and ${door.chief}`"
-      @name="openRoom"
-    >
-      <template #lead><Icon name="lock" :size="12" /></template>
-    </OrgHead>
+  <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where" :aria-busy="!isLoaded">
+    <template v-if="isLoaded">
+      <OrgHead
+        v-if="bar.project"
+        :has-chevron="false"
+        :is-front="!!room && front(room)"
+        kind="domain"
+        :mark="room && Org.isForYou(room.mark) ? room.mark : undefined"
+        name="Your room"
+        :tag="stack.here.needs ? String(stack.here.needs) : undefined"
+        :tip="`You and ${door.chief}`"
+        @name="openRoom"
+      >
+        <template #lead><Icon name="lock" :size="12" /></template>
+      </OrgHead>
 
-    <OrgGroup
-      v-for="group in shown"
-      :key="group.project.key"
-      :group="group"
-      :is-bare="isScoped"
-      @menu="(event, meta) => menu?.openFor(event, meta)"
-    />
+      <OrgGroup
+        v-for="group in shown"
+        :key="group.project.key"
+        :group="group"
+        :is-bare="isScoped"
+        @menu="(event, meta) => menu?.openFor(event, meta)"
+      />
 
-    <ProjectTreeDraft v-if="newProject.hasDraft" />
-    <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
-      <button class="door plain-button focusable" type="button" @click="flow.openNew()">
-        <span class="door-lead" aria-hidden="true"><Icon name="plus" :size="12" /></span>New project
-      </button>
-    </Tooltip>
+      <ProjectTreeDraft v-if="newProject.hasDraft" />
+      <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
+        <Button class="door" size="sm" variant="ghost" @click="flow.openNew()">
+          <Icon name="plus" :size="14" />New project
+        </Button>
+      </Tooltip>
+    </template>
   </nav>
   <OrgTaskMenu ref="menu" />
 </template>
@@ -98,10 +101,6 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 }
 
 .door {
-  @apply mt-1 flex h-7 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left ink-text-body text-ink-secondary transition-colors duration-instant ease-out hover:bg-surface-raised hover:text-ink;
-}
-
-.door-lead {
-  @apply grid size-4 flex-none place-items-center;
+  @apply mt-1 self-start;
 }
 </style>

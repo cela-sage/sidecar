@@ -118,11 +118,12 @@ const leftAfter = (now: Draft, went: Draft): Draft => ({
 type Unanswered = "no-answer";
 
 const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
-  "no-answer": "The sidecar did not answer, so your message did not go. Try again in a moment",
-  "no-live-session": "This conversation isn't running and didn't wake, so it never got the message",
-  "refused-by-inbox": "The conversation refused the message, try again in a moment",
-  "dropped-as-repeat": "Claude Code dropped it as a repeat of your last message, so change the words and send it again",
-  "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment",
+  "no-answer": "Sidecar did not answer, so your message did not go. Try again in a moment.",
+  "no-live-session": "This conversation isn't running and didn't wake, so it never got the message.",
+  "refused-by-inbox": "The conversation refused the message, try again in a moment.",
+  "dropped-as-repeat":
+    "Claude Code dropped it as a repeat of your last message, so change the words and send it again.",
+  "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment.",
 };
 
 export interface PromptPostOptions {
@@ -229,6 +230,15 @@ export const $prompt = defineStore(() => {
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
   const front = (): Draft | undefined => (sc.sessionKey.value ? draftOf(sc.sessionKey.value) : undefined);
   const held = computed(() => (sc.sessionKey.value ? drafts.value[sc.sessionKey.value] : undefined));
+  const failures = ref<Record<string, string>>({});
+  const failure = computed(() => (sc.sessionKey.value ? failures.value[sc.sessionKey.value] : undefined));
+  // What failed in a conversation's composer says so on its line, and the line goes once the next try starts.
+  const fail = (key: string, sentence: string): void => {
+    failures.value = { ...failures.value, [key]: sentence };
+  };
+  const retry = (key: string): void => {
+    failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
+  };
   const commandsOf = (key?: string): SessionCommand[] => listed.value[key ?? ""]?.list ?? [];
   const commands = computed(() => commandsOf(sc.sessionKey.value));
 
@@ -323,12 +333,25 @@ export const $prompt = defineStore(() => {
     focus();
   };
 
-  const upload = async (file: File): Promise<void> => {
-    const got = await Attachments.upload(file).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `${file.name} did not attach`, "destructive");
+  let uploads: Promise<void> = Promise.resolve();
+
+  // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
+  const upload = (file: File): Promise<void> => {
+    const draft = front();
+    const key = sc.sessionKey.value;
+    if (key) retry(key);
+    const asked = Attachments.upload(file).catch((error: unknown) => {
+      if (key) fail(key, failLine(error, `${file.name} did not attach`));
       return undefined;
     });
-    if (got) front()?.files.push(got);
+    const before = uploads;
+    const land = async (): Promise<void> => {
+      await before;
+      const got = await asked;
+      if (got) draft?.files.push(got);
+    };
+    uploads = land();
+    return uploads;
   };
 
   const unattach = (id: string): void => {
@@ -340,10 +363,11 @@ export const $prompt = defineStore(() => {
   };
 
   const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
+    retry(key);
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
     const reply = await post({ key, path, body });
     wakingKey.value = undefined;
-    if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
+    if (!reply.delivered) fail(key, FAILED[reply.reason]);
     return reply.delivered;
   };
 
@@ -372,10 +396,17 @@ export const $prompt = defineStore(() => {
   };
 
   const dockIn = async (key: string, command: CommandCall): Promise<PromptRun> => {
+    retry(key);
     try {
       await dock.attach(key, SlashCommand.line(command));
     } catch (error) {
-      chrome.toast(failReason(error) ?? `/${command.name} did not open in the terminal`, "destructive");
+      fail(
+        key,
+        withNextStep(
+          failReason(error) ?? `/${command.name} did not open in the terminal`,
+          "Open the terminal and type it there.",
+        ),
+      );
       return "failed";
     }
     return "docked";
@@ -384,7 +415,11 @@ export const $prompt = defineStore(() => {
   const run = async ({ key, command, where = {} }: PromptRunOptions): Promise<PromptRun> => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
-    if (ours) return sidecar.run(ours, where);
+    if (ours) {
+      const ran = await sidecar.run(ours, where);
+      if (key && sidecar.failure.value) fail(key, sidecar.failure.value);
+      return ran;
+    }
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     const form = commandForms.of(command);
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
@@ -474,9 +509,11 @@ export const $prompt = defineStore(() => {
     };
     if (bang) {
       isSending.value = true;
-      const isStarted = await shell.run({ key, command: bang });
+      retry(key);
+      const failure = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (isStarted) clear();
+      if (failure) fail(key, withNextStep(failure, "Send it again once the conversation is online."));
+      else clear();
       return;
     }
     const command = SlashCommand.parse(said);
@@ -515,14 +552,18 @@ export const $prompt = defineStore(() => {
   const stop = async (): Promise<void> => {
     const key = sc.sessionKey.value;
     if (!key) return;
+    retry(key);
     const reply = await post({ key, path: "stop" });
-    if (!reply.delivered) chrome.toast(FAILED[reply.reason], "destructive");
+    if (!reply.delivered) fail(key, FAILED[reply.reason]);
   };
 
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
     const reply = await post({ key, path: "model", body: { model } });
     if (!reply.delivered) {
-      chrome.toast(FAILED[reply.reason], "destructive");
+      chrome.toast(
+        withNextStep(FAILED[reply.reason], "Pick the model again once the conversation is running."),
+        "destructive",
+      );
       return false;
     }
     commandScreen.expect(key, "model");
@@ -559,6 +600,9 @@ export const $prompt = defineStore(() => {
     blocks,
     chosen,
     edit,
+    fail,
+    failure,
+    retry,
     picks,
     commands,
     holding,

@@ -1,3 +1,4 @@
+import type { ConversationTurn } from "~/utils/conversation-turn";
 import { useIntervalFn, useLocalStorage } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/useSidecar";
@@ -36,7 +37,7 @@ export interface History {
 
 interface Snapshot {
   offset: number;
-  turns: { at: number; role: string; text: string }[];
+  turns: ConversationTurn[];
 }
 
 const SEEN_KEY = "sc:history-seen";
@@ -44,24 +45,20 @@ const REFRESH_MS = 5000;
 // Each pair is a node process under the store's lock, so a 40-file turn must not wait on all of them at once.
 const PAIR_LANES = 4;
 
-/** The assistant text that landed between this turn and the next, which is that turn's reply. */
+/** What landed between this turn and the next, the work and the words, which is that turn's reply. */
 export interface ReplyOptions {
   from: number;
   snapshot: Snapshot["turns"];
   to: number;
 }
 
-const replyBetween = ({ from, snapshot, to }: ReplyOptions): string | undefined => {
-  const said = snapshot.filter((row) => row.role === "assistant" && row.at >= from && row.at < to);
-  const text = said
-    .map((row) => row.text.trim())
-    .filter(Boolean)
-    .join("\n\n");
-  return text || undefined;
+const replyBetween = ({ from, snapshot, to }: ReplyOptions): ConversationTurn[] | undefined => {
+  const rows = snapshot.filter((row) => row.role !== "user" && row.at >= from && row.at < to);
+  return rows.some((row) => row.role === "assistant") ? rows : undefined;
 };
 
-const repliesOf = (receipts: TurnReceipt[], snapshot: Snapshot): Map<number, string> => {
-  const replies = new Map<number, string>();
+const repliesOf = (receipts: TurnReceipt[], snapshot: Snapshot): Map<number, ConversationTurn[]> => {
+  const replies = new Map<number, ConversationTurn[]>();
   for (const [index, receipt] of receipts.entries()) {
     const to = receipts[index + 1]?.at ?? Number.MAX_SAFE_INTEGER;
     const reply = replyBetween({ from: receipt.at, snapshot: snapshot.turns, to });
@@ -89,7 +86,7 @@ export const useHistory = (): History => {
   const loading = ref(false);
   const notices = ref<Partial<Record<string, RestoreNotice>>>({});
   const receipts = ref<TurnReceipt[]>([]);
-  const replies = ref(new Map<number, string>());
+  const replies = ref(new Map<number, ConversationTurn[]>());
   const restoring = ref<string>();
   const seen = ref(0);
   const versions = ref<ConversationVersions>();

@@ -10,24 +10,19 @@ const { href, title } = defineProps<{ href?: string; title?: string }>();
 
 const FILE = /\.(md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|txt|css|lock)$/i;
 const WEB = /^https?:\/\//i;
-const DWELL_MS = 350;
-const LEAVE_MS = 160;
-const CARD_W = 340;
 
 const links = useLinks();
 const anchor = useTemplateRef<HTMLElement>("anchor");
 const card = ref<LinkPreview>();
-const at = ref({ left: 0, top: 0 });
 const hasShot = ref(false);
-let dwell: ReturnType<typeof setTimeout> | undefined;
-let leave: ReturnType<typeof setTimeout> | undefined;
+const isAsked = ref(false);
 
 const host = computed(() => (href && WEB.test(href) && URL.canParse(href) ? new URL(href).hostname : undefined));
 const isLocal = computed(() => !!host.value && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(host.value));
 
 // Linkify reads a bare name such as README.md as a host, so a link that is only its own text and ends like a file is a path.
-const bareFileOf = (event: MouseEvent): string | undefined => {
-  const text = event.currentTarget instanceof HTMLElement ? (event.currentTarget.textContent?.trim() ?? "") : "";
+const bareFile = (): string | undefined => {
+  const text = anchor.value?.textContent?.trim() ?? "";
   return href && FILE.test(text) && href.replace(/^https?:\/\//i, "").replace(/\/$/, "") === text ? text : undefined;
 };
 
@@ -35,8 +30,8 @@ const bareFileOf = (event: MouseEvent): string | undefined => {
 const onClick = (event: MouseEvent): void => {
   if (!href || !links.owns(href)) return;
   event.preventDefault();
-  card.value = undefined;
-  void links.open(bareFileOf(event) ?? href);
+  isAsked.value = false;
+  void links.open(bareFile() ?? href);
 };
 
 const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
@@ -48,94 +43,64 @@ const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
   return got;
 };
 
+// The Popover asks to open on hover, and the card shows only once its preview is back, so a link with none shows nothing.
+const isShown = computed(() => isAsked.value && !!card.value);
+
 const show = async (): Promise<void> => {
   const link = href;
-  if (!link || !host.value) return;
+  if (!link || !host.value || bareFile()) return;
   const got = await lookUp(link);
-  if (link !== href) return;
-  const box = anchor.value?.getBoundingClientRect();
-  if (!box) return;
-  at.value = { left: Math.max(8, Math.min(box.left - 8, window.innerWidth - CARD_W - 8)), top: box.top - 8 };
+  if (link !== href || !isAsked.value) return;
   hasShot.value = false;
   card.value = got ?? (isLocal.value ? { site: host.value, url: link } : undefined);
 };
 
-const enter = (event: MouseEvent): void => {
-  clearTimeout(leave);
-  if (!host.value || card.value || bareFileOf(event)) return;
-  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  dwell = setTimeout(() => void show(), DWELL_MS);
+const ask = (now: boolean): void => {
+  isAsked.value = now;
+  if (now) void show();
 };
 
-const away = (): void => {
-  clearTimeout(dwell);
-  leave = setTimeout(() => (card.value = undefined), LEAVE_MS);
-};
-
-const stay = (): void => clearTimeout(leave);
+watch(
+  () => href,
+  () => (card.value = undefined),
+);
 
 const openHere = (): void => {
-  card.value = undefined;
+  isAsked.value = false;
   if (href) void links.open(href);
 };
-
-onScopeDispose(() => {
-  clearTimeout(dwell);
-  clearTimeout(leave);
-});
 </script>
 
 <template>
-  <a
-    ref="anchor"
-    :href="href"
-    rel="noopener noreferrer"
-    target="_blank"
-    :title="title"
-    @click="onClick"
-    @mouseenter="enter"
-    @mouseleave="away"
-    ><slot
-  /></a>
-  <Teleport to="body">
-    <Transition name="card">
-      <div
-        v-if="card"
-        class="card"
-        role="tooltip"
-        :style="{ left: `${at.left}px`, top: `${at.top}px` }"
-        @mouseenter="stay"
-        @mouseleave="away"
-      >
-        <img
-          v-if="card.image"
-          v-show="hasShot"
-          alt=""
-          class="shot"
-          referrerpolicy="no-referrer"
-          :src="card.image"
-          @load="hasShot = true"
-        />
-        <div class="row">
-          <WebFavicon class="icon" :address="card.url" />
-          <span class="words">
-            <span class="title">{{ card.title || card.site }}</span>
-            <span class="host">{{ card.url.replace(/^https?:\/\//, "") }}</span>
-          </span>
-          <Tooltip v-if="isLocal" label="Opens it as a Web entry in Artifacts">
-            <Button size="sm" @click="openHere">Open in Artifacts</Button>
-          </Tooltip>
-        </div>
+  <Popover align="start" hover inline :open="isShown" placement="top" width="w-85" @update:open="ask">
+    <template #trigger>
+      <a ref="anchor" :href="href" rel="noopener noreferrer" target="_blank" @click="onClick"><slot /></a>
+    </template>
+    <template v-if="card">
+      <img
+        v-if="card.image"
+        v-show="hasShot"
+        alt=""
+        class="shot"
+        referrerpolicy="no-referrer"
+        :src="card.image"
+        @load="hasShot = true"
+      />
+      <div class="row">
+        <WebFavicon class="icon" :address="card.url" />
+        <span class="words">
+          <span class="title">{{ card.title || title || card.site }}</span>
+          <span class="host">{{ card.url.replace(/^https?:\/\//, "") }}</span>
+        </span>
+        <Tooltip v-if="isLocal" label="Opens it as a Web entry in Artifacts">
+          <Button size="sm" @click="openHere">Open in Artifacts</Button>
+        </Tooltip>
       </div>
-    </Transition>
-  </Teleport>
+    </template>
+  </Popover>
 </template>
 
 <style scoped>
-.card {
-  @apply fixed z-40 flex w-85 -translate-y-full flex-col overflow-hidden rounded-md border border-line bg-surface-raised text-left shadow-float;
-}
-
 .shot {
   @apply aspect-[1.91] w-full border-b border-b-line bg-surface-raised object-cover;
 }
@@ -158,25 +123,5 @@ onScopeDispose(() => {
 
 .host {
   @apply truncate ink-text-meta font-mono text-ink-secondary;
-}
-
-.card-enter-active {
-  @apply transition-opacity duration-quick ease-out;
-}
-
-.card-leave-active {
-  @apply transition-opacity duration-quick ease-out;
-}
-
-.card-enter-from,
-.card-leave-to {
-  @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card-enter-active,
-  .card-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

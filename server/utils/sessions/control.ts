@@ -77,13 +77,11 @@ const REFUSED: { [K in OwnerRefusal["kind"]]: (user: string) => string } = {
   held: (user) => `${user} said no to this same ask a few minutes ago, so no prompt was raised and nothing changed`,
   unanswered: (user) => `${user} did not answer Touch ID in time, so nothing changed`,
   busy: () => "Touch ID is already asking about another change, so nothing changed",
-  unable: (user) => `the sidecar could not ask ${user} for a fingerprint, so nothing changed`,
+  unable: (user) => `Sidecar could not ask ${user} for a fingerprint, so nothing changed`,
 };
 
 const seated = ({ caller }: Aimed): string | undefined =>
-  caller.who === "YOU"
-    ? "from your own terminal only respawn runs, so press this one on the sidecar's page"
-    : undefined;
+  caller.who === "YOU" ? "from your own terminal only respawn runs, so press this one on Sidecar's page" : undefined;
 
 const named = ({ model, effort }: Tier): string | undefined => {
   if (!model && !effort) return "say what it runs on with --model, --effort or both";
@@ -175,7 +173,7 @@ const seatOf = (seat?: Seat): string | undefined => {
 const run = async ({ session, act, target, project, reason, model, effort }: ControlAsk): Promise<Controlled> => {
   const asker = DismissTargets.askerOf(session);
   if (asker.who === "UNSEATED")
-    throw createError({ statusCode: 403, statusMessage: "Only the sidecar's own page or a seated agent can do this" });
+    throw createError({ statusCode: 403, statusMessage: "Only Sidecar's own page or a seated agent can do this" });
   const seated = DismissTargets.seatOf(asker);
   const within = TaskCaller.projectOf({
     caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
@@ -195,7 +193,7 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   const key = Moves.latest(aimed.target.session.key);
   if (!asker.key) {
     await perform({ key, by: "YOU", tier });
-    return { said: `the sidecar ${AgentActs[act].done(label)}` };
+    return { said: `Sidecar ${AgentActs[act].done(label)}` };
   }
   const before = blocked(key, label);
   if (before) throw new Refusal(`${before}, so nothing was asked`, 2);
@@ -227,7 +225,7 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   if (failed) throw new Refusal(`${user} approved it on Touch ID, but ${failed.reason}`, 2);
   const done = AgentActs[act].done(label);
   console.info(`[control] ${actor} ${done} on ${user}'s Touch ID`);
-  return { said: `${user} approved it on Touch ID, and the sidecar ${done}` };
+  return { said: `${user} approved it on Touch ID, and Sidecar ${done}` };
 };
 
 export const SessionControl = { Body, run };

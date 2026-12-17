@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Button, ErrorLine, Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project-proposal";
 
 const np = $newProject();
@@ -23,11 +23,13 @@ const locate = async (scan: FolderScan): Promise<void> => {
       @open-project="(key) => flow.openEdit(key)"
     />
     <ProjectPickGate is-labelled tip="Opens your system's folder picker">
-      <button class="add plain-button focusable" type="button" :disabled="!canPick" @click="np.pick()">
-        <span class="plus" aria-hidden="true"><Icon name="plus" :size="12" /></span
-        >{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
-      </button>
+      <div class="add-row">
+        <Button :disabled="!canPick" size="sm" variant="ghost" @click="np.pick()">
+          <Icon name="plus" :size="12" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+        </Button>
+      </div>
     </ProjectPickGate>
+    <ErrorLine v-if="flow.isDropRefused" class="refused" :text="flow.staleTip('folders')" />
   </div>
 </template>
 
@@ -36,11 +38,11 @@ const locate = async (scan: FolderScan): Promise<void> => {
   @apply flex flex-col overflow-hidden rounded-lg border border-line;
 }
 
-.add {
-  @apply flex h-11 w-full items-center gap-2.5 border-0 border-t border-line bg-transparent px-3 text-left ink-text-caption font-medium text-ink-secondary enabled:hover:bg-surface-raised enabled:hover:text-ink;
+.refused {
+  @apply border-t border-line px-3 py-2.5;
 }
 
-.plus {
-  @apply inline-flex size-7 items-center justify-center;
+.add-row {
+  @apply flex h-11 items-center border-t border-line px-1.5;
 }
 </style>

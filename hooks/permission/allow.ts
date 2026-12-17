@@ -19,7 +19,7 @@ const REDIRECTS = new Set([">", ">>", ">&", "&>", "&>>"]);
 const PIPES = new Set(["|", "|&"]);
 const UNSAFE = new Set(["$", "`", "(", ")", "<", "&", "{", "}"]);
 const ESCAPED_IN_DOUBLE = new Set(['"', "\\", "$", "`"]);
-const REASON = "the sidecar's own CLI, which gates its risky verbs itself";
+const REASON = "Sidecar's own CLI, which gates its risky verbs itself";
 
 const doubleQuoted = (line: string, from: number): { text: string; end: number } | undefined => {
   let text = "";

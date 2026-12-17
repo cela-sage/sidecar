@@ -1,9 +1,12 @@
 import type { AskSeedOf, AskSettled } from "../../../../shared/types/asks.ts";
+import type { NoticeRaise } from "../../../../shared/types/notices.ts";
 import type { TaskFile } from "../../../../shared/types/task.ts";
 import { Notices } from "../../../../shared/utils/notices.ts";
 import { Workstreams } from "../../../../shared/utils/workstream.ts";
 import { ChannelFold, type Folded } from "../../channels/fold.ts";
 import { ChannelSync } from "../../channels/sync.ts";
+import { Faces } from "../../sessions/faces.ts";
+import { Seating } from "../../sessions/seating.ts";
 import type { AskRead, AskSource } from "./source.ts";
 
 interface Room {
@@ -11,9 +14,22 @@ interface Room {
   folded: Folded;
 }
 
-const seedOf = ({ file: { slug, title }, folded }: Room, post: string): AskSeedOf<"mention"> | undefined => {
+const speakerOf = ({ folded }: Room, key: string): NoticeRaise["speaker"] => {
+  const joined = folded.joined.get(key);
+  const agent = Faces.all().get(key);
+  const role = joined?.role ?? Seating.all().get(key)?.role;
+  if (!joined && !agent) return undefined;
+  return { title: joined?.title ?? "", ...(role ? { role } : {}), ...(agent ? { agent } : {}) };
+};
+
+const seedOf = (room: Room, post: string): AskSeedOf<"mention"> | undefined => {
+  const {
+    file: { slug, title },
+    folded,
+  } = room;
   const one = folded.posts.get(post);
   if (!one) return undefined;
+  const speaker = speakerOf(room, one.by);
   return {
     id: Notices.raiseId(post),
     kind: "mention",
@@ -29,6 +45,7 @@ const seedOf = ({ file: { slug, title }, folded }: Room, post: string): AskSeedO
       text: one.text,
       at: one.at,
       ...(one.finished ? { finished: true } : {}),
+      ...(speaker ? { speaker } : {}),
     },
     at: one.at,
   };

@@ -93,17 +93,14 @@ const childrenOf = (catalogue: ArtifactMeta[], slug: string): TaskMeta[] =>
     .filter((one) => one.task.parent === slug)
     .sort(byPriority);
 
-const teamsOf = (tickets: TaskMeta[]): string[] =>
-  [...new Set(tickets.flatMap((one) => one.task.team ?? []))].sort((a, b) => a.localeCompare(b));
-
 const domainsOf = (tickets: TaskMeta[]): string[] =>
   [...new Set(tickets.flatMap((one) => one.task.domain ?? []))].sort((a, b) => a.localeCompare(b));
 
 const waitsOnYou = ({ task }: TaskMeta): boolean => task.state === "blocked" || task.review === "you";
 
 const todoRefusal = ({ task }: TaskMeta): string | undefined => {
-  if (!Workstreams.isReady(task)) return "Only a refined ticket or a bug moves to todo";
-  return task.team ? undefined : "A ticket needs a team before it moves to todo";
+  if (!Workstreams.isReady(task)) return "Only a refined ticket or a bug moves to todo.";
+  return task.team ? undefined : "A ticket needs a team before it moves to todo.";
 };
 
 const dropOf = (meta: TaskMeta, to: BoardColumnKey): BoardDrop | undefined => {
@@ -178,7 +175,6 @@ export const TicketBoard = {
   labelOf,
   pathOf,
   reviewOf,
-  teamsOf,
   ticketsOf,
   waitsOnYou,
 };

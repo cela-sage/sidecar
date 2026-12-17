@@ -28,7 +28,7 @@ const note = computed(() => {
   if (usage.isCompacting) return "Summarizing the conversation";
   if (isBusy) return "Claude is working. Compact once it stops.";
   if (focus.value.trim()) return "Compact keeps what you name here";
-  if (line.value) return `The sidecar compacts it when a turn ends past ${Usage.kilo(line.value)}`;
+  if (line.value) return `Sidecar compacts it when a turn ends past ${Usage.kilo(line.value)}`;
   const at = breakdown.value?.autoCompactPercent;
   return at ? `Compacts by itself at ${at}%` : "";
 });
@@ -111,7 +111,7 @@ watch(
 }
 
 .title {
-  @apply ink-text-small font-medium;
+  @apply ink-text-small-strong;
 }
 
 .total {
@@ -123,7 +123,7 @@ watch(
 }
 
 .bar {
-  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-raised;
+  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--ink-fill,var(--surface-raised));
 }
 
 .line-mark {
@@ -155,7 +155,7 @@ watch(
 }
 
 .line[data-free="true"] .swatch {
-  @apply box-border border border-line-strong bg-surface-raised;
+  @apply bg-(--ink-fill,var(--surface-raised));
 }
 
 .line[data-free="true"] .name {
@@ -191,7 +191,7 @@ watch(
 }
 
 .note {
-  @apply min-w-0 flex-1 ink-text-caption leading-snug text-balance text-ink-secondary;
+  @apply min-w-0 flex-1 ink-text-caption text-balance text-ink-secondary;
 }
 
 .field {

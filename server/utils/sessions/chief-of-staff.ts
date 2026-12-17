@@ -29,7 +29,7 @@ const settings = (): z.infer<typeof Settings> => {
 
 const home = (): Project | undefined => Projects.find(settings().project) ?? Projects.list()[0];
 
-// Each project has its own Chief of Staff, and one with no project exists only while the sidecar has none.
+// Each project has its own Chief of Staff, and one with no project exists only while Sidecar has none.
 const lasting = (project?: string, sessions = liveSessions()): LiveSession | undefined =>
   sessions
     .filter(({ seat }) => seat?.role === "EA" && seat.project === project)

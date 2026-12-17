@@ -80,7 +80,7 @@ const setState = ({ book, state, note }: RunsSetStateOptions): void => {
 
 const read = async (path: string): Promise<Notebook> => {
   const notebook = NotebookFormat.parse(await readFile(path, "utf8"));
-  if (!notebook) throw new Error(`${path} is not a notebook the sidecar can read`);
+  if (!notebook) throw new Error(`${path} is not a notebook Sidecar can read`);
   return notebook;
 };
 

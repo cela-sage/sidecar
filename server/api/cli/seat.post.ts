@@ -1,10 +1,10 @@
 import z from "zod";
 import type { Seat } from "~~/shared/types/session";
-import { Door } from "~~/server/utils/sessions/door";
 import { isKey, keyOf } from "~~/server/utils/sessions/paths";
 import { Seating } from "~~/server/utils/sessions/seating";
 import { LaneCli } from "~~/server/utils/tasks/cli";
 import { TaskRoute } from "~~/server/utils/tasks/route";
+import { SeatMove } from "~~/server/utils/tasks/seat-move";
 
 const Body = LaneCli.Asked.extend({
   key: z.string().toLowerCase().refine(isKey, "a conversation's 8-hex key").optional(),
@@ -22,6 +22,9 @@ export default defineEventHandler(async (event): Promise<{ key: string; seat?: S
     const seat = Seating.of(key);
     return seat ? { key, seat } : { key };
   }
-  const moved = async (): Promise<{ key: string; seat: Seat }> => ({ key, seat: Door.move({ key, ...asked }) });
+  const moved = async (): Promise<{ key: string; seat: Seat }> => ({
+    key,
+    seat: SeatMove.run({ session, key, ...asked }),
+  });
   return await moved().catch(TaskRoute.refused);
 });

@@ -1,4 +1,5 @@
-import type { Project } from "../../shared/types/task.ts";
+import type { AgentFace } from "../../shared/types/session.ts";
+import type { Project, Role } from "../../shared/types/task.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
 import type { Mark, OrgConversation } from "./org.ts";
 import { ShellBlock } from "./shell-block.ts";
@@ -30,6 +31,9 @@ export interface MentionRow {
   group: string;
   text: string;
   mark?: Mark;
+  agent?: AgentFace;
+  role?: Role;
+  detail?: string;
 }
 
 export interface MentionSources {
@@ -46,10 +50,10 @@ const TYPING = /(?:^|\s)([@#!])([^\s@#!]*)$/;
 const TRIGGER = /[@#!][^\s@#!]*$/;
 const WORD = /^[\p{L}\p{N}_-]+$/u;
 
-const MENUS: Record<MentionSymbol, { label: string; none: string }> = {
-  "@": { label: "Pick who to message", none: "Nobody here matches that." },
-  "#": { label: "Pick a conversation", none: "No conversation matches that." },
-  "!": { label: "Pick a ticket", none: "No ticket matches that." },
+const MENUS: Record<MentionSymbol, { label: string; thing: string }> = {
+  "@": { label: "Pick who to message", thing: "agent" },
+  "#": { label: "Pick a conversation", thing: "conversation" },
+  "!": { label: "Pick a ticket", thing: "ticket" },
 };
 
 const isSymbol = (given?: string): given is MentionSymbol => SYMBOLS.some((one) => one === given);
@@ -85,10 +89,11 @@ interface Rowing {
 
 const rowOf = ({ row, text, group }: Rowing): MentionRow => ({
   id: row.key,
-  name: row.title,
+  name: row.agent?.name ?? row.title,
   group,
   text,
   mark: row.mark,
+  ...(row.agent ? { agent: row.agent, role: row.role, detail: row.title } : {}),
 });
 
 const ticketRowOf = ({ slug, title, task }: TaskMeta): MentionRow => ({

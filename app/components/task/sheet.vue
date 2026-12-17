@@ -21,7 +21,7 @@ interface EditorHandle {
 const task = $task();
 const artifact = $artifact();
 const shown = useFaceShown();
-const { decide, isSending } = useTaskDecide();
+const { decide, failures, isSending } = useTaskDecide();
 const editor = useTemplateRef<EditorHandle>("editor");
 const savedAt = ref<string>();
 const isFolded = ref(true);
@@ -49,9 +49,7 @@ const faces = computed(() => [
 ]);
 
 const title = computed(() => meta.title || deslug(meta.slug));
-const updated = computed(() =>
-  meta.updated ? new Date(meta.updated).toLocaleDateString([], { day: "numeric", month: "short" }) : "",
-);
+const updated = computed(() => When.day(meta.updated));
 const eyebrow = computed(() =>
   ["Workstream", project ? `on ${project.name}` : "in the backlog", updated.value && `updated ${updated.value}`]
     .filter(Boolean)
@@ -165,6 +163,7 @@ onBeforeUnmount(() => (task.isEditing = false));
             <TaskEscalation
               v-for="thread in asking"
               :key="thread.id"
+              :error="failures[thread.id]"
               :is-sending="isSending"
               :thread="thread"
               @decide="decide(thread, $event)"

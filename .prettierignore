@@ -9,12 +9,12 @@ pnpm-lock.yaml
 /desktop/dist/
 /desktop/out/
 /desktop/src/generated/
+/docs/
 eslint-suppressions.json
 structure-suppressions.json
 
 # Failed prettier on 12 Nov. A domain pass deletes its folder's lines, then runs prettier --write on that folder.
 /CHANGELOG.md
-/README.md
 /agents/accountable-lead.md
 /agents/domain-lead.md
 /agents/executive-assistant.md

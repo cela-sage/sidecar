@@ -9,7 +9,7 @@ export interface Envelope {
 }
 
 const PEER_NOTE = "This came from another Claude session";
-// cc-sidecar and mode-relay v1 are what the sidecar sent before, and older transcripts still hold them.
+// cc-sidecar and mode-relay v1 are what Sidecar sent before, and older transcripts still hold them.
 const MARKER = /\[\[(?:sidecar|cc-sidecar|mode-relay v1)(?: slug=[A-Za-z0-9._-]+)?(?: from=[0-9a-f]{8})?\]\]\n?/;
 // The separator after the colon is a space in some builds and a newline in others.
 const WRAP = /^Another Claude session sent a message:\s*/;
@@ -19,7 +19,7 @@ export const marked = ({ text, slug, from }: Envelope): string => {
   return `[[${["sidecar", ...fields].join(" ")}]]\n${text}`;
 };
 
-// The mod reads a marker at the head as the sidecar's own, so a caller who is not the page can't be let through with one.
+// The mod reads a marker at the head as Sidecar's own, so a caller who is not the page can't be let through with one.
 export const claimsMarker = (text: string): boolean => text.trimStart().search(MARKER) === 0;
 
 // No sender is the user at their terminal, so their words stay as they are.

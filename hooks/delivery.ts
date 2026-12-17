@@ -44,7 +44,7 @@ const tellConfig = async ($: EngineInterface, api: string, name: string, args: s
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
   tell($, api, "commands", Commands.describe(await $.command.list()));
 
-// A delivery from the sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
+// A delivery from Sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
 export const registerDelivery = (on: On, api: string): void => {
   on("session.receive", async ($, e, next) => {
     const body = Relay.unwrap(e.text);
@@ -56,7 +56,7 @@ export const registerDelivery = (on: On, api: string): void => {
     }
     if (control?.do === "model") {
       void whilePicking($, api, () => $.command.run({ command: "model", args: control.model })).catch(() =>
-        $.ui.toast(`The sidecar could not switch to ${control.model}`),
+        $.ui.toast(`Sidecar could not switch to ${control.model}`),
       );
       return { consumed: "sidecar model" };
     }
@@ -98,7 +98,7 @@ export const registerDelivery = (on: On, api: string): void => {
       };
       void (Commands.isPick(name, args) ? whilePicking($, api, run) : run())
         .catch((error: unknown) => print(Commands.notRun(name, args, error)))
-        .catch(() => $.ui.toast(`The sidecar could not run /${name}`));
+        .catch(() => $.ui.toast(`Sidecar could not run /${name}`));
       return { consumed: "sidecar command" };
     }
     if (control?.do === "tell") {

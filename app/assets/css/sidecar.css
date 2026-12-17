@@ -1,9 +1,7 @@
 :root {
-  --gutter-w: 44px;
   --notes-w: 300px;
   --notes-gap: 12px;
   --page-w: 880px;
-  --step: 8px;
 
   /* The island geometry, in one place: the layout anchors its zones off these and
      the stage derives the room it must leave, so moving a row moves the content. */
@@ -13,8 +11,6 @@
   /* Half a 1080p panel: 60vh reaches 540px on the ~900px viewport such a screen leaves. Only
      the expanded (full-history) transcript gets this much room. */
   --transcript-max-h: clamp(160px, 50vh, 480px);
-  /* Preview shows one turn, not a history: it must not dominate the panel by default. */
-  --transcript-preview-max-h: clamp(100px, 26vh, 220px);
 
   /* What a panelled face leaves clear to sit under the island row. The bottom is not a
      token: the layout measures the dock and publishes --dock-h, with --dock-rest-h the
@@ -22,140 +18,39 @@
      both and draws to the edges, with the islands floating over it. */
   --stage-top: calc(var(--gutter) * 2 + var(--island-row-h));
   --dot-size: 7px;
-
-  /* Session colours arrive as terminal colour names, and only agents carry colour in Ink, so they take its agent hues. */
-  --tint-violet: var(--agent-violet);
-  --tint-amber: var(--agent-amber);
-  --tint-blue: var(--agent-sky);
-  --tint-green: var(--agent-lime);
-  --tint-rose: var(--agent-pink);
-  --tint-cyan: var(--agent-teal);
-  --tint-orange: color-mix(in oklch, var(--agent-amber) 68%, var(--agent-pink));
-
-  /* The one literal colour here: the Claude Code mark is a brand mark, and recolouring it through
-     a token would be wrong in both themes. Same carve-out cela makes for ui/provider-icon.vue. */
-  --mascot: #d97757;
-  --mascot-eye: #ffffff;
-  /* VS Code's file icon colours, which make the marks recognisable at a glance; same carve-out as the mark. */
-  --file-html: #e37933;
-  --file-ipynb: #f37726;
-  --file-md: #519aba;
-
-  /* The props are objects, not the brand, so they carry object colours and only the body is coral. */
-  --prop-dark: color-mix(in oklch, var(--ink) 82%, var(--canvas));
-  --prop-screen: color-mix(in oklch, var(--agent-sky) 26%, var(--ink));
-  --prop-code: var(--agent-sky);
-  --prop-deck: var(--line-strong);
-  --prop-key: var(--canvas);
-  --prop-glass: var(--agent-sky);
-  --prop-cloud: var(--ink-secondary);
-  --prop-alert: var(--agent-amber);
-  --prop-tweed: color-mix(in oklch, var(--agent-amber) 34%, var(--ink));
-  /* A portal is an object with its own fixed colour, like the mark; no token can stand in. */
-  --portal-1: #5b1f96;
-  --portal-2: #7429b8;
-  --portal-3: #8f3fd4;
-  --portal-4: #ab5ce8;
-  --portal-spark: #d98cff;
-  --tint-slate: var(--ink-tertiary);
 }
 
-/* The sidecar's own palette as Tailwind colours, so `text-tint` and `bg-ed-bar` resolve like `text-ink-secondary`. */
+/* Sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
-  --color-tint-violet: var(--tint-violet);
-  --color-tint-amber: var(--tint-amber);
-  --color-tint-blue: var(--tint-blue);
-  --color-tint-green: var(--tint-green);
-  --color-tint-rose: var(--tint-rose);
-  --color-tint-cyan: var(--tint-cyan);
-  --color-tint-orange: var(--tint-orange);
-  --color-tint-slate: var(--tint-slate);
-  --color-agent-ink: var(--agent-ink);
-  --color-mascot: var(--mascot);
-  --color-mascot-eye: var(--mascot-eye);
-  --color-file-html: var(--file-html);
-  --color-file-ipynb: var(--file-ipynb);
-  --color-file-md: var(--file-md);
-  --color-prop-dark: var(--prop-dark);
-  --color-prop-screen: var(--prop-screen);
-  --color-prop-code: var(--prop-code);
-  --color-prop-deck: var(--prop-deck);
-  --color-prop-key: var(--prop-key);
-  --color-prop-glass: var(--prop-glass);
-  --color-prop-cloud: var(--prop-cloud);
-  --color-prop-alert: var(--prop-alert);
-  --color-prop-tweed: var(--prop-tweed);
-  --color-portal-1: var(--portal-1);
-  --color-portal-2: var(--portal-2);
-  --color-portal-3: var(--portal-3);
-  --color-portal-4: var(--portal-4);
-  --color-portal-spark: var(--portal-spark);
-  --color-ed-accent: var(--ed-accent);
-  --color-ed-add: var(--ed-add);
-  --color-ed-add-ink: var(--ed-add-ink);
-  --color-ed-bar: var(--ed-bar);
-  --color-ed-bg: var(--ed-bg);
-  --color-ed-border: var(--ed-border);
-  --color-ed-button: var(--ed-button);
-  --color-ed-ink: var(--ed-ink);
-  --color-ed-muted: var(--ed-muted);
-  --color-ed-remove: var(--ed-remove);
-  --color-ed-remove-ink: var(--ed-remove-ink);
-  --color-ed-warn: var(--ed-warn);
   /* Inline, so --side-w resolves on the workspace that sets it rather than once at the root. */
   --grid-template-columns-pane: min(var(--side-w), 50%) 0 minmax(0, 1fr);
 }
 
-[data-tint="violet"] {
-  --tint: var(--tint-violet);
-}
+/* A session or project tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
 [data-tint="amber"] {
-  --tint: var(--tint-amber);
+  --tint: var(--agent-amber);
 }
-[data-tint="blue"] {
-  --tint: var(--tint-blue);
+[data-tint="lime"] {
+  --tint: var(--agent-lime);
 }
-[data-tint="green"] {
-  --tint: var(--tint-green);
+[data-tint="teal"] {
+  --tint: var(--agent-teal);
 }
-[data-tint="rose"] {
-  --tint: var(--tint-rose);
+[data-tint="sky"] {
+  --tint: var(--agent-sky);
 }
-[data-tint="cyan"] {
-  --tint: var(--tint-cyan);
+[data-tint="iris"] {
+  --tint: var(--agent-iris);
 }
-[data-tint="orange"] {
-  --tint: var(--tint-orange);
+[data-tint="violet"] {
+  --tint: var(--agent-violet);
+}
+[data-tint="pink"] {
+  --tint: var(--agent-pink);
 }
 [data-tint="slate"] {
-  --tint: var(--tint-slate);
-}
-
-/* The design fixes the agent pack's eight inks, muted so none reads as a status colour. */
-[data-ink="0"] {
-  --agent-ink: #2f8f86;
-}
-[data-ink="1"] {
-  --agent-ink: #4a72c4;
-}
-[data-ink="2"] {
-  --agent-ink: #4f8a4b;
-}
-[data-ink="3"] {
-  --agent-ink: #8a7f2e;
-}
-[data-ink="4"] {
-  --agent-ink: #9a4f8e;
-}
-[data-ink="5"] {
-  --agent-ink: #5c6b8a;
-}
-[data-ink="6"] {
-  --agent-ink: #3a86a8;
-}
-[data-ink="7"] {
-  --agent-ink: #6b8f3a;
+  --tint: var(--ink-tertiary);
 }
 
 html,
@@ -203,23 +98,6 @@ body {
   @apply fixed inset-0 bg-scrim;
 }
 
-/* The editor bars are dark in either theme, so the palette is remapped and the builtins on them follow. */
-@utility editor-tokens {
-  --ink: var(--ed-ink);
-  --ink-secondary: var(--ed-muted);
-  --ink-tertiary: var(--ed-muted);
-  --canvas: var(--ed-bg);
-  --surface: var(--ed-bar);
-  --surface-raised: var(--ed-button);
-  --line: var(--ed-button);
-  --line-strong: var(--ed-muted);
-  --invert: var(--ed-ink);
-  --on-invert: var(--ed-bg);
-  --focus-ring: var(--ed-accent);
-  --danger: var(--ed-remove-ink);
-  --success: var(--ed-add-ink);
-}
-
 @utility focusable {
   &:focus-visible {
     @apply outline-2 outline-offset-2 outline-focus-ring;
@@ -248,9 +126,14 @@ body {
   @apply m-0 ink-text-body text-ink-secondary;
 }
 
-/* What went wrong with a field, under it, where 0.1 drew a FieldMessage. */
-@utility field-error {
-  @apply m-0 ink-text-caption text-danger;
+/* An empty list says so in one line at its top, where its first row would be. */
+@utility state-list {
+  @apply state-line p-2;
+}
+
+/* An empty pane says so in one line at its centre. */
+@utility state-pane {
+  @apply state-line grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
 /* Ink's breath for something still running: a fade out and back every 2s, on the keyframes ink.css ships. */
@@ -275,46 +158,42 @@ body {
 /* Global, not scoped: speed-highlight's spans arrive via v-html, which scoped CSS never reaches. */
 .shj-syn-kwd,
 .shj-syn-section {
-  @apply text-tint-violet;
+  @apply text-code-keyword;
 }
 
 .shj-syn-str,
 .shj-syn-insert {
-  @apply text-tint-green;
+  @apply text-code-string;
 }
 
 .shj-syn-num,
 .shj-syn-esc {
-  @apply text-tint-orange;
+  @apply text-code-number;
 }
 
 .shj-syn-func {
-  @apply text-tint-blue;
+  @apply text-code-function;
 }
 
 .shj-syn-class,
 .shj-syn-type,
 .shj-syn-bool {
-  @apply text-tint-cyan;
+  @apply text-code-type;
 }
 
 .shj-syn-cmnt {
-  @apply text-ink-secondary italic;
-}
-
-.shj-syn-oper,
-.shj-syn-var {
-  @apply text-ink-tertiary;
+  @apply text-code-comment;
 }
 
 .shj-syn-err,
 .shj-syn-deleted {
-  @apply text-tint-rose;
+  @apply text-code-error;
 }
 
-/* Monaco draws its gutter outside any component's scope; the --ed-* palette comes from EditorTheme.cssVars. */
-.monaco-pick-out {
-  @apply opacity-42;
+/* Monaco draws its gutter outside any component's scope, so its marks are styled from here. */
+/* A line out of the commit reads grey, over Monaco's own token colours. */
+.monaco-editor .view-line .monaco-pick-out {
+  @apply text-ink-secondary;
 }
 
 .monaco-pick-box {
@@ -322,11 +201,11 @@ body {
 }
 
 .monaco-pick-box::before {
-  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ed-muted content-[''];
+  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ink-tertiary content-[''];
 }
 
 .monaco-pick-on::before {
-  @apply border-ed-ink bg-ed-ink;
+  @apply border-invert bg-invert;
 }
 
 .monaco-note-add,
@@ -336,7 +215,7 @@ body {
 
 /* Ink's messagePlus, the icon the Note pill wears, so the gutter and the pill read as one action. */
 .monaco-note-add::before {
-  @apply mt-0.5 ml-0.75 block size-4 bg-ed-accent content-[''];
+  @apply mt-0.5 ml-0.75 block size-4 bg-ink content-[''];
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3.5h7a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM8 5.5v3M6.5 7h3'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
@@ -347,16 +226,16 @@ body {
 }
 
 .monaco-noted {
-  @apply bg-ed-accent/12;
+  @apply bg-ink/12;
 }
 
 .monaco-asked {
-  @apply bg-ed-accent/16 inset-shadow-[3px_0_0_var(--ed-accent)];
+  @apply bg-ink/16 inset-shadow-[3px_0_0_var(--ink)];
 }
 
 /* Stacked over .monaco-asked, so a line the answer names reads a step brighter than the selection. */
 .monaco-pointed {
-  @apply bg-ed-accent/22;
+  @apply bg-ink/22;
 }
 
 /* An overlay widget Monaco places, so no component's scoped style reaches it. */
@@ -373,9 +252,9 @@ body {
 }
 
 .monaco-tune-old {
-  @apply text-ed-muted line-through;
+  @apply text-ink-tertiary line-through;
 }
 
 .monaco-noted-glyph::before {
-  @apply mt-1.5 ml-1.5 block size-1.75 rounded-full bg-ed-accent content-[''];
+  @apply mt-1.5 ml-1.5 block size-1.75 rounded-full bg-ink content-[''];
 }

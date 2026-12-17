@@ -18,7 +18,7 @@ const THEMES = new Set(["dark", "light"]);
 
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
 
-// Claude Code draws these only in a terminal, and the sidecar has its own form of each.
+// Claude Code draws these only in a terminal, and Sidecar has its own form of each.
 export const $commandForms = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
@@ -93,7 +93,7 @@ export const $commandForms = defineStore(() => {
       () => undefined,
     );
     if (sent) return "shown";
-    chrome.toast("/export did not reach the conversation", "destructive");
+    $prompt().fail(key, "/export did not reach the conversation. Send it again once the conversation is running.");
     return "failed";
   };
 
@@ -114,13 +114,13 @@ export const $commandForms = defineStore(() => {
     async (key) => {
       const back = Number(args || 1);
       if (!key || !Number.isInteger(back) || back < 1) {
-        chrome.toast("Copy the last answer with /copy, or an older one with /copy 2", "warning");
+        if (key) $prompt().fail(key, "Copy the last answer with /copy, or an older one with /copy 2.");
         return "failed";
       }
       const { turns } = await $fetch<ConversationSlice>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
       const answer = turns.filter((one) => one.role === "assistant" && one.kind === "answer").at(-back);
       if (!answer) {
-        chrome.toast("There is no answer to copy there", "warning");
+        $prompt().fail(key, "There is no answer to copy there.");
         return "shown";
       }
       await copyText(answer.text, "Copied the answer");
@@ -129,9 +129,10 @@ export const $commandForms = defineStore(() => {
 
   const setTheme =
     (args: string): Form =>
-    async () => {
+    async (key) => {
       if (args && !THEMES.has(args)) {
-        chrome.toast("Pick one with /theme dark or /theme light", "warning");
+        if (key) $prompt().fail(key, "Pick one with /theme dark or /theme light.");
+        else chrome.toast("Pick one with /theme dark or /theme light.", "warning");
         return "failed";
       }
       if (args === "dark" || args === "light") look.theme.value = args;
@@ -150,8 +151,8 @@ export const $commandForms = defineStore(() => {
     if (name === "tasks" || name === "bashes") return openingSheet("tasks");
     if (name === "feedback" || name === "bug") return openingSheet("feedback", args);
     if (name === "resume" || name === "continue") return resumeNamed(args);
-    if (name === "login") return () => account.login(args);
-    if (name === "logout") return () => account.logout();
+    if (name === "login") return (key) => account.login(args, key);
+    if (name === "logout") return (key) => account.logout(key);
     if (name === "artifacts") return showFace("artifacts");
     if (name === "diff") return showFace("review");
     if (name === "help") return showHelp;

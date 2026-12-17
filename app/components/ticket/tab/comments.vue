@@ -6,13 +6,16 @@ const { meta } = defineProps<{ meta: TaskMeta }>();
 const ticket = $ticket();
 const draft = ref("");
 const isSending = ref(false);
+const failure = ref<string>();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
 const send = async (): Promise<void> => {
   const text = draft.value.trim();
   if (!text || isSending.value) return;
   isSending.value = true;
-  if (await ticket.comment(text)) draft.value = "";
+  failure.value = undefined;
+  failure.value = await ticket.comment(text);
+  if (!failure.value) draft.value = "";
   isSending.value = false;
 };
 
@@ -30,13 +33,14 @@ watch(
         A comment tells whoever builds this ticket how to do it, on top of its description.
       </p>
       <article v-for="one in ticket.comments" :key="one.at" class="comment">
-        <time class="at ink-text-meta" :datetime="one.at">{{ clockOf(one.at) }}</time>
+        <time class="at ink-text-meta" :datetime="one.at">{{ When.stamp(one.at) }}</time>
         <Prose :value="one.text" />
       </article>
     </div>
     <TicketComposer
       v-model="draft"
       class="composer"
+      :error="failure"
       :is-busy="isSending"
       label="Comment on this ticket"
       :meta="meta"

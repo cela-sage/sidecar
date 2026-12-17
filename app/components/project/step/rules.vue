@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Disclosure } from "@cela/design";
 
 const np = $newProject();
 const flow = $projectFlow();
@@ -57,17 +57,12 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
           <ProjectRuleReceipts v-if="isShowingReceipts" :receipts="receipts" :text="text" @edit="isEditing = true" />
         </template>
       </ProjectRuleEditor>
-      <button
+      <Disclosure
         v-if="flow.isNarrow"
-        class="fold plain-button focusable"
-        type="button"
-        :aria-expanded="isDomainsOpen"
-        @click="isDomainsOpen = !isDomainsOpen"
-      >
-        <span class="fold-label">Domain rules</span>
-        <span class="count">{{ np.draft.domains.length }}</span>
-        <Icon name="chevronDown" :size="12" />
-      </button>
+        v-model:open="isDomainsOpen"
+        :count="np.draft.domains.length"
+        label="Domain rules"
+      />
       <div v-if="showDomains" class="side">
         <span class="eye mono-meta">Domain rules</span>
         <div class="list" role="list">
@@ -136,18 +131,6 @@ const showDomains = computed(() => !flow.isNarrow || isDomainsOpen.value);
 
 .note {
   @apply m-0 mx-0.5 mt-1 ink-text-caption text-pretty text-ink-secondary;
-}
-
-.fold {
-  @apply flex h-9.5 flex-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left ink-text-caption font-medium text-ink;
-}
-
-.fold-label {
-  @apply min-w-0 flex-1;
-}
-
-.count {
-  @apply ink-text-meta font-medium text-ink-secondary;
 }
 
 @media (max-width: 1099px) {

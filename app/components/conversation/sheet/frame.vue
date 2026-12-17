@@ -37,7 +37,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 <template>
   <Teleport to="body">
     <Transition appear name="sheet" :css="!isByKey" @after-leave="left">
-      <div v-if="isShown" class="scrim" @click.self="isShown = false">
+      <div v-if="isShown" class="layer scrim" @click.self="isShown = false">
         <section class="screen" :aria-label="title" aria-modal="true" :data-short="isShort" role="dialog">
           <header class="top">
             <div class="head">
@@ -58,8 +58,8 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 </template>
 
 <style scoped>
-.scrim {
-  @apply fixed inset-0 z-40 flex items-center justify-center bg-scrim;
+.layer {
+  @apply z-40 flex items-center justify-center;
 }
 
 .screen {
@@ -79,7 +79,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .title {
-  @apply ink-text-body-lg font-medium tracking-tight;
+  @apply ink-text-heading;
 }
 
 .spacer {

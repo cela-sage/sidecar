@@ -55,7 +55,7 @@ interface Handover {
 
 const handover = ({ role, file, room, project, prompt }: Handover): string =>
   [
-    `I spawned you from the sidecar with /spawn, as ${SEATS[role]} on the workstream ${file.slug} of ${project.name}.`,
+    `I spawned you from Sidecar with /spawn, as ${SEATS[role]} on the workstream ${file.slug} of ${project.name}.`,
     `Its document is ${file.path}, and its channel is #${room}: read it with \`sidecar task ${room} channel\` and speak in it with \`sidecar task ${room} post "<text>"\`.`,
     "My ask is below, and it is already posted there as your handover:",
     prompt,
@@ -81,7 +81,7 @@ interface Note {
 const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Promise<void> => {
   const lead = Roles.leadOf(project, domain);
   if (!lead) return;
-  const text = `I just spawned ${what} (${key}) with /spawn from the sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
+  const text = `I just spawned ${what} (${key}) with /spawn from Sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
   const sent = await deliver({ key: lead.key, text, ...(slug ? { slug } : {}), canWake: false });
   if (!sent.delivered) console.error(`[spawn] ${lead.name} did not take the note on ${key}: ${sent.reason}`);
 };

@@ -109,20 +109,19 @@ const {
 .name,
 .tag,
 .sub {
-  @apply overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(to right, black calc(100% - --spacing(5)), transparent);
+  @apply truncate;
 }
 
 .name {
-  @apply min-w-0 flex-initial ink-text-small font-medium text-ink;
+  @apply min-w-0 flex-initial ink-text-small-strong text-ink;
 }
 
 .name[data-mono="true"] {
-  @apply ink-text-caption font-mono;
+  @apply ink-text-meta;
 }
 
 .tag {
-  @apply min-w-0 flex-1 ink-text-caption font-mono text-ink-secondary;
+  @apply min-w-0 flex-1 ink-text-meta text-ink-secondary;
 }
 
 .sub {
@@ -134,7 +133,7 @@ const {
 }
 
 .status {
-  @apply flex-none ink-text-caption font-medium text-ink-secondary;
+  @apply flex-none ink-text-caption-strong text-ink-secondary;
 }
 
 .status[data-look="failed"] {

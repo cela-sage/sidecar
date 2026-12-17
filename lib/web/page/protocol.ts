@@ -1,3 +1,4 @@
+import type { CellRun } from "../../../shared/types/notebook.ts";
 import type { PageElement } from "../../../shared/types/pick.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
@@ -7,15 +8,20 @@ export const CHANNEL = "sidecar-web";
 
 export const FRAMED_CHANNEL = "sidecar-framed";
 
-export interface FramedState {
-  channel: typeof FRAMED_CHANNEL;
-  theme: string;
-  zoom: number;
-}
+export type FramedTold =
+  | { type: "arm"; armed: boolean }
+  | { type: "cell"; count?: number; html?: string; key: string; run: CellRun }
+  | { type: "find"; forward: boolean; fresh: boolean; query: string }
+  | { type: "find-stop"; clear: boolean }
+  | { type: "held"; hit?: { path: string; text: string } }
+  | { type: "hello"; fit: boolean }
+  | { type: "inset"; px: number }
+  | { type: "scroll"; x: number; y: number }
+  | { type: "theme"; theme: string }
+  | { type: "wide"; wide: boolean }
+  | { type: "zoom"; zoom: number };
 
-export type FramedSaid = { escape: true } | { link: string } | { wheel: number };
-
-/** A block in the page's own viewport, which the sidecar offsets by where its frame sits. */
+/** A block in the page's own viewport, which Sidecar offsets by where its frame sits. */
 export interface WebHit {
   height: number;
   key: string;
@@ -57,23 +63,28 @@ export interface WebPage {
 
 export type FindKey = "find" | "find-next" | "find-previous";
 
-export type WebKey =
-  | FindKey
-  | "address"
-  | "back"
-  | "comment"
-  | "escape"
-  | "forward"
-  | "full"
-  | "hold"
-  | "narrow"
-  | "prompt"
-  | "reload"
-  | "release"
-  | "remove"
-  | "search"
-  | "undo"
-  | "wide";
+export const WEB_KEYS = [
+  "address",
+  "back",
+  "comment",
+  "escape",
+  "find",
+  "find-next",
+  "find-previous",
+  "forward",
+  "full",
+  "hold",
+  "narrow",
+  "prompt",
+  "reload",
+  "release",
+  "remove",
+  "search",
+  "undo",
+  "wide",
+] as const;
+
+export type WebKey = (typeof WEB_KEYS)[number];
 
 export type AgentMessage =
   | { type: "busy"; busy: boolean }

@@ -6,6 +6,7 @@ import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel-cast";
 import { TicketRefs } from "~/utils/ticket/refs";
+import MarkdownCheck from "./markdown/check.vue";
 import ProseCode from "./prose-code.vue";
 import ProseCommand from "./prose-command.vue";
 import ProseLine from "./prose-line.vue";
@@ -69,6 +70,7 @@ const COMPONENTS = {
   a: ProseLink,
   [MarkdownTree.WRITTEN]: MarkdownWritten,
   "command-ref": ProseCommand,
+  input: MarkdownCheck,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
   "media-set": ProseMediaSet,
@@ -233,14 +235,15 @@ watch(
 }
 
 .prose :deep(.task-list-item-checkbox) {
-  @apply pointer-events-none mr-1.5 align-baseline accent-invert;
+  @apply pointer-events-none mr-1.5 align-[-3px];
 }
 
-.prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
+/* A link skips Ink parts but not a Popover's trigger, which wraps a link that opens a hover card. */
+.prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"]:not(.ink-popover__trigger) *))) {
   @apply text-ink underline underline-offset-2;
 }
 
-.prose :deep(a:hover:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
+.prose :deep(a:hover:not(:where([class*="ink-"], .prose [class*="ink-"]:not(.ink-popover__trigger) *))) {
   @apply decoration-2;
 }
 
@@ -248,9 +251,9 @@ watch(
   @apply ink-text-caption font-mono text-ink;
 }
 
-/* The bubble is width-capped, so a long line has to scroll here or it drags the layout wider. */
+/* The bubble is width-capped, so a long line scrolls inside the block's padding, in MarkdownScroll, or it drags the layout wider. */
 .prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
-  @apply max-w-full overflow-x-auto rounded-lg border border-line bg-surface px-2.5 py-2;
+  @apply max-w-full rounded-lg border border-line bg-surface px-2.5 py-2;
 }
 
 .prose :deep(pre code:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {

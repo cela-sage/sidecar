@@ -54,7 +54,7 @@ const where = computed(() => {
 </script>
 
 <template>
-  <span class="card" role="group" :aria-label="`#${meta.slug}`">
+  <span class="card" role="group" :aria-label="Tasks.saidOf(sc.catalogue.value, meta.slug)">
     <span class="head">
       <span class="tile" aria-hidden="true">#</span>
       <span class="title">{{ meta.title || deslug(meta.slug) }}</span>
@@ -78,7 +78,7 @@ const where = computed(() => {
     <span v-if="newest" class="post">
       <span class="who">
         <span class="author">{{ author }}</span>
-        <span class="when">{{ clockOf(newest.at) }}</span>
+        <span class="when">{{ When.stamp(newest.at) }}</span>
       </span>
       <span class="said">{{ Plain.of(newest.text) }}</span>
     </span>
@@ -88,7 +88,7 @@ const where = computed(() => {
 
 <style scoped>
 .card {
-  @apply flex w-75 flex-col items-start gap-2 rounded-lg border border-line bg-surface-raised px-3.5 py-3 text-left shadow-float;
+  @apply flex flex-col items-start gap-2 px-3.5 py-3 text-left;
 }
 
 .head,
@@ -97,15 +97,15 @@ const where = computed(() => {
 }
 
 .tile {
-  @apply inline-flex size-5 flex-none items-center justify-center rounded-xs bg-surface ink-text-meta font-medium text-ink-secondary;
+  @apply inline-flex size-5 flex-none items-center justify-center rounded-xs bg-surface ink-text-meta-strong text-ink-secondary;
 }
 
 .title {
-  @apply min-w-0 flex-1 truncate ink-text-caption font-medium text-ink;
+  @apply min-w-0 flex-1 truncate ink-text-caption-strong text-ink;
 }
 
 .about {
-  @apply line-clamp-2 ink-text-caption leading-snug text-ink;
+  @apply line-clamp-2 ink-text-caption text-ink;
 }
 
 .faces {
@@ -121,7 +121,7 @@ const where = computed(() => {
 }
 
 .post {
-  @apply flex w-full flex-col gap-px rounded-md bg-surface px-2.25 py-1.75 ink-text-caption leading-snug;
+  @apply flex w-full flex-col gap-px rounded-md bg-surface px-2.25 py-1.75 ink-text-caption;
 }
 
 .who {

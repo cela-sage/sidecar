@@ -13,14 +13,16 @@ const KEPT_MS = 3000;
 const SETTLE_MS = 400;
 
 export const $stopped = defineStore(() => {
-  const chrome = useChrome();
   const rows = ref<StoppedRow[]>([]);
+  const isLoaded = ref(false);
   const batch = ref<StoppedBatch>();
   const answered = ref<Record<string, { at: number; result: StoppedResult }>>({});
+  const failures = ref<Partial<Record<string, string>>>({});
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const load = async (): Promise<void> => {
     const got = await $fetch<StoppedRow[]>("/api/stopped").catch(() => undefined);
+    isLoaded.value = true;
     if (!got) return;
     rows.value = got;
     const kept = batch.value;
@@ -32,11 +34,15 @@ export const $stopped = defineStore(() => {
 
   const hear = useDebounceFn(load, SETTLE_MS);
 
+  // A Continue that failed keeps its sentence by conversation, for the stopped row to show under it.
   const sent = ({ key, at }: StoppedRow): Promise<StoppedResult> =>
     $notices()
       .answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
       .catch((error: unknown): StoppedResult => {
-        chrome.toast(failReason(error) ?? "Could not send continue", "destructive");
+        failures.value = {
+          ...failures.value,
+          [key]: withNextStep(failReason(error) ?? "Could not send continue", "Press Continue again in a moment."),
+        };
         return { key, isSent: false, why: "failed" };
       });
 
@@ -62,5 +68,5 @@ export const $stopped = defineStore(() => {
     batch.value = undefined;
   };
 
-  return { answered, batch, clear, hear, load, press, rows };
+  return { answered, batch, clear, failures, hear, isLoaded, load, press, rows };
 });

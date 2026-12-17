@@ -1,16 +1,13 @@
 import type { FindTarget } from "~/stores/find";
-import type { FindRoot } from "~/utils/page-find";
+import { type FindRoot, PageFind } from "~~/lib/web/page/find";
 
-// Electron has no find bar, so the island finds in the page itself.
-export const useFrameFind = (roots: () => FindRoot[]): void => {
+export const usePageFind = (roots: () => FindRoot[]): FindTarget => {
   const find = $find();
-  const shown = useFaceShown();
-
   let hits: Range[] = [];
   let at = 0;
   let asked = "";
 
-  const target: FindTarget = {
+  return {
     clear: () => {
       hits = [];
       PageFind.paint({ ranges: [], roots: roots() });
@@ -32,13 +29,26 @@ export const useFrameFind = (roots: () => FindRoot[]): void => {
     },
     stop: () => PageFind.paint({ ranges: [], roots: roots() }),
   };
+};
+
+// Electron has no find bar, so the island finds in the page itself.
+export const useFrameFind = (target: () => FindTarget | undefined): void => {
+  const find = $find();
+  const shown = useFaceShown();
+
+  const held: FindTarget = {
+    clear: () => target()?.clear(),
+    focus: () => target()?.focus(),
+    search: (query, how) => target()?.search(query, how),
+    stop: () => target()?.stop(),
+  };
 
   let detach: (() => void) | undefined;
   watch(
     shown,
     (on) => {
       detach?.();
-      detach = on ? find.attach(target) : undefined;
+      detach = on ? find.attach(held) : undefined;
     },
     { immediate: true },
   );

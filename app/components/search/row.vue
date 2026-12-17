@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Badge, Button, Icon, ListRow, Tag, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
 import type { AgentPresence, LiveSession } from "~~/shared/types/session";
 import type { Speaker } from "~/utils/channel-cast";
+import type { PlaceName } from "~/utils/tasks";
 import type { SearchRow } from "~/utils/search-rows";
 
 const { row } = defineProps<{ row: SearchRow }>();
@@ -36,8 +37,11 @@ const placeWhere = computed(() => (row.type === "place" && row.place.kind === "c
 
 const whereOf = (slug: string): string => {
   if (slug === task.slug) return "open now";
-  return Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project ?? "";
+  const key = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project;
+  return task.projects.find((one) => one.key === key)?.name ?? key ?? "";
 };
+
+const placeOf = (slug: string): PlaceName => Tasks.nameOf(sc.catalogue.value, slug);
 
 const isArchived = (slug: string): boolean =>
   Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.state === "archived";
@@ -69,7 +73,7 @@ const pick = (): void => search.pick(row);
 
 <template>
   <div v-if="row.type === 'head'" class="head">
-    {{ row.label }}<span class="count">{{ row.count }}</span>
+    {{ row.label }}<Badge>{{ row.count }}</Badge>
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
@@ -78,7 +82,7 @@ const pick = (): void => search.pick(row);
     <span class="note">{{ row.note }}</span>
   </div>
 
-  <button v-else-if="row.type === 'more'" class="more plain-button" type="button" @click="pick">{{ row.label }}</button>
+  <ListRow v-else-if="row.type === 'more'" class="more" @click="pick">{{ row.label }}</ListRow>
 
   <div
     v-else-if="row.type === 'agent' && agentParts"
@@ -116,9 +120,12 @@ const pick = (): void => search.pick(row);
     @click="pick"
   >
     <ChannelHash class="hash" :slug="row.result.slug" />
-    <span class="slug">{{ row.result.slug }}</span>
+    <span class="slug"
+      >{{ placeOf(row.result.slug).name
+      }}<span v-if="placeOf(row.result.slug).domain" class="domain"> {{ placeOf(row.result.slug).domain }}</span></span
+    >
     <span v-if="isArchived(row.result.slug)" class="chip">Archived</span>
-    <span class="line">{{ row.result.title }}</span>
+    <span class="line">{{ row.result.title === placeOf(row.result.slug).name ? "" : row.result.title }}</span>
     <span class="where">{{ whereOf(row.result.slug) }}</span>
   </div>
 
@@ -138,8 +145,13 @@ const pick = (): void => search.pick(row);
         }}</span>
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
         <span class="to">in</span>
-        <span class="in-slug">#{{ SearchRows.slugOf(row.result, search.here) }}</span>
-        <time class="at">{{ clockOf(row.result.at) }}</time>
+        <Tag class="in-slug" kind="channel"
+          >{{ placeOf(SearchRows.slugOf(row.result, search.here)).name
+          }}<span v-if="placeOf(SearchRows.slugOf(row.result, search.here)).domain" class="domain">
+            {{ placeOf(SearchRows.slugOf(row.result, search.here)).domain }}</span
+          ></Tag
+        >
+        <time class="at">{{ When.stamp(row.result.at) }}</time>
         <span class="spacer" />
         <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">
           <span class="meta">{{ metaOf(row.result)?.label }}</span>
@@ -184,11 +196,7 @@ const pick = (): void => search.pick(row);
 
 <style scoped>
 .head {
-  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 ink-text-meta font-medium tracking-widest text-ink-tertiary uppercase;
-}
-
-.count {
-  @apply text-ink-secondary;
+  @apply flex items-center gap-2 px-2.5 pt-3 pb-1 ink-label text-ink-tertiary;
 }
 
 .hint {
@@ -208,11 +216,7 @@ const pick = (): void => search.pick(row);
 }
 
 .more {
-  @apply self-start bg-transparent px-2.5 pt-1.5 pb-0.5 pl-11 ink-text-caption font-medium text-ink-secondary;
-}
-
-.more:hover {
-  @apply text-ink;
+  @apply pl-11 ink-text-caption font-medium text-ink-secondary;
 }
 
 .row {
@@ -293,7 +297,11 @@ const pick = (): void => search.pick(row);
 
 .to,
 .in-slug {
-  @apply flex-none ink-text-caption text-ink-secondary;
+  @apply flex-none;
+}
+
+.domain {
+  @apply font-normal text-ink-secondary;
 }
 
 .in-slug {

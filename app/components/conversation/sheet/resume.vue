@@ -107,21 +107,21 @@ const cutShort = (cut: DeepCut): void => {
 const stop = (): void => cutShort("stopped");
 
 const nothingFound = computed(() => {
-  if (deep.value?.cut === "stopped") return "You stopped it before it found any.";
-  if (deep.value?.cut === "died") return "It stopped early, before it found any.";
-  return `Nothing in ${where.value} holds it.`;
+  if (deep.value?.cut === "stopped") return "You stopped it before it found any";
+  if (deep.value?.cut === "died") return "It stopped early, before it found any";
+  return `No conversation in ${where.value} matches ${typed.value}`;
 });
 
 const deepNote = computed(() => {
   if (isReading.value) return `Reading every word · ${elapsed.value} s`;
   if (deep.value && !deep.value.found) return undefined;
-  if (deep.value?.cut === "stopped") return `Stopped, with ${deep.value.found} so far.`;
-  if (deep.value?.cut === "died") return `It stopped early, with ${deep.value.found} so far.`;
-  if (deep.value) return `${deep.value.found} of ${scopeCount.value} conversations hold it.`;
+  if (deep.value?.cut === "stopped") return `Stopped, with ${deep.value.found} so far`;
+  if (deep.value?.cut === "died") return `It stopped early, with ${deep.value.found} so far`;
+  if (deep.value) return `${deep.value.found} of ${scopeCount.value} conversations hold it`;
   if (!typed.value || !list.value) return undefined;
   return rows.value.length
-    ? "Titles, branches, folders and prompts so far."
-    : `Every word of ${scopeCount.value} conversations takes a few seconds.`;
+    ? "Titles, branches, folders and prompts so far"
+    : `Every word of ${scopeCount.value} conversations takes a few seconds`;
 });
 
 useIntervalFn(() => {
@@ -160,12 +160,12 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
       <ConversationSheetTabs v-model="scope" label="Which ones" :tabs="tabs" />
     </template>
 
-    <ConversationSheetNote v-if="!list">Reading your conversations.</ConversationSheetNote>
+    <ConversationSheetNote v-if="!list">Reading your conversations</ConversationSheetNote>
     <ConversationSheetNote v-else-if="!rows.length && !typed"
-      >No conversations found in {{ where }}.</ConversationSheetNote
+      >No conversations found in {{ where }}</ConversationSheetNote
     >
     <ConversationSheetNote v-else-if="!rows.length && !deep">
-      Nothing in the titles, branches, folders or prompts of {{ where }}.
+      No conversation matches {{ typed }}
     </ConversationSheetNote>
     <ConversationSheetNote v-else-if="!rows.length && deep?.isDone">{{ nothingFound }}</ConversationSheetNote>
     <ConversationSheetBody v-else @scroll.passive="onScroll">

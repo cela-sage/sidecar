@@ -1,35 +1,37 @@
 <script lang="ts" setup>
-import { Chip } from "@cela/design";
+import { Button, Chip, ErrorLine, Select, type SelectGroup, type SelectOption, useScrollEdge } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { BoardColumn, BoardColumnKey, BoardFilter } from "~/utils/ticket/board";
+import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
-import type { Tester } from "~~/shared/types/task";
 
 interface PopoverHandle {
   close: () => void;
   open: () => void;
 }
 
+const sc = useSidecar();
 const ticket = $ticket();
 const task = $task();
 const nav = $nav();
-const chrome = useChrome();
 
-const carried = ref<TaskMeta>();
-const hot = ref<BoardColumnKey>();
-const asking = ref<TaskMeta>();
 const todo = useTemplateRef<PopoverHandle[]>("todo");
+const { carried, failure, hot, land, leave, lift, release, settle, takes, aim, toTodo } = useTicketDrop({
+  ask: () => todo.value?.[0]?.open(),
+  close: () => todo.value?.[0]?.close(),
+});
 const filing = useTemplateRef<{ open: () => void }>("filing");
 const isNeedsOnly = ref(false);
+const isDoneOpen = ref(false);
+const host = useTemplateRef<HTMLElement>("host");
 
 const project = computed(() => task.projects.find((one) => one.key === ticket.project));
-const teams = computed(() => TicketBoard.teamsOf(ticket.tickets));
+const teamGroups = computed(() => Tasks.teamGroupsOf(sc.catalogue.value, { project: ticket.project }));
 const domains = computed(() => TicketBoard.domainsOf(ticket.tickets));
 const waiting = computed(() => ticket.tickets.filter(TicketBoard.waitsOnYou).length);
 const subtitle = computed(() => {
   const { team, domain } = ticket.filter;
-  if (team) return `# ${team}`;
+  if (team) return Tasks.saidOf(sc.catalogue.value, team);
   return domain ? deslug(domain) : `All of ${project.value?.name ?? ticket.project}`;
 });
 
@@ -44,63 +46,33 @@ const columns = computed((): BoardColumn[] => {
     }));
 });
 
+const fit = useColumnFit({ host, columns });
+const edge = useScrollEdge(host, "x");
+
+const DONE_SHOWN = 3;
+const cardsOf = ({ key, tickets }: BoardColumn): TaskMeta[] =>
+  key === "finished" && !isDoneOpen.value ? tickets.slice(0, DONE_SHOWN) : tickets;
+
 useShortcuts({ N: { run: () => filing.value?.open(), when: () => !ticket.slug } });
 
-const filter = (next: BoardFilter, close: () => void): void => {
+const refilter = (next: BoardFilter): void => {
   const { team, domain } = { ...ticket.filter, ...next };
   ticket.filter = { ...(team ? { team } : {}), ...(domain ? { domain } : {}) };
-  close();
 };
 
-const lift = (event: DragEvent, meta: TaskMeta): void => {
-  carried.value = meta;
-  if (!event.dataTransfer) return;
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", meta.slug);
-};
-
-const release = (): void => {
-  carried.value = undefined;
-  hot.value = undefined;
-};
-
-const takes = (to: BoardColumnKey): boolean => !!carried.value && !!TicketBoard.dropOf(carried.value, to);
-
-const aim = (event: DragEvent, to: BoardColumnKey): void => {
-  if (!takes(to)) return;
-  event.preventDefault();
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-  hot.value = to;
-};
-
-const leave = ({ currentTarget, relatedTarget }: DragEvent, to: BoardColumnKey): void => {
-  const isInside =
-    currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
-  if (!isInside && hot.value === to) hot.value = undefined;
-};
-
-const settle = (): void => {
-  todo.value?.[0]?.close();
-  asking.value = undefined;
-};
-
-const toTodo = (testing: Tester[]): void => {
-  const meta = asking.value;
-  settle();
-  if (meta) void ticket.move({ slug: meta.slug, state: "todo", testing });
-};
-
-const land = (event: DragEvent, to: BoardColumnKey): void => {
-  const meta = carried.value;
-  const drop = meta ? TicketBoard.dropOf(meta, to) : undefined;
-  release();
-  if (!meta || !drop) return;
-  event.preventDefault();
-  if (drop.refusal) return void chrome.toast(drop.refusal, "destructive");
-  if (drop.state !== "todo") return void ticket.move({ slug: meta.slug, state: drop.state });
-  asking.value = meta;
-  todo.value?.[0]?.open();
-};
+const team = computed({ get: () => ticket.filter.team ?? "", set: (one: string) => refilter({ team: one }) });
+const domain = computed({ get: () => ticket.filter.domain ?? "", set: (one: string) => refilter({ domain: one }) });
+const teamOptions = computed((): (SelectGroup | SelectOption)[] => [
+  { label: "All teams", value: "" },
+  ...teamGroups.value.map(({ domain, teams }) => ({
+    label: domain,
+    options: teams.map(({ slug }) => ({ label: Tasks.nameOf(sc.catalogue.value, slug).name, value: slug })),
+  })),
+]);
+const domainOptions = computed((): SelectOption[] => [
+  { label: "All domains", value: "" },
+  ...domains.value.map((one) => ({ label: deslug(one), value: one })),
+]);
 
 void task.loadProjects();
 </script>
@@ -112,42 +84,15 @@ void task.loadProjects();
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>
       </div>
-      <Popover placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Team" :value="ticket.filter.team ? `# ${ticket.filter.team}` : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.team" @click="filter({ team: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in teams"
-              :key="one"
-              :aria-pressed="ticket.filter.team === one"
-              @click="filter({ team: one }, close)"
-            >
-              # {{ one }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
-      <Popover v-if="domains.length > 1" placement="bottom" width="w-56">
-        <template #trigger>
-          <Chip caret label="Domain" :value="ticket.filter.domain ? deslug(ticket.filter.domain) : 'All'" />
-        </template>
-        <template #default="{ close }">
-          <div class="menu">
-            <MenuRow :aria-pressed="!ticket.filter.domain" @click="filter({ domain: '' }, close)">All</MenuRow>
-            <MenuRow
-              v-for="one in domains"
-              :key="one"
-              :aria-pressed="ticket.filter.domain === one"
-              @click="filter({ domain: one }, close)"
-            >
-              {{ deslug(one) }}
-            </MenuRow>
-          </div>
-        </template>
-      </Popover>
+      <Select v-model="team" aria-label="Team" class="filter" :options="teamOptions" size="sm" />
+      <Select
+        v-if="domains.length > 1"
+        v-model="domain"
+        aria-label="Domain"
+        class="filter"
+        :options="domainOptions"
+        size="sm"
+      />
       <Chip
         v-if="waiting || isNeedsOnly"
         label="Needs you"
@@ -155,41 +100,60 @@ void task.loadProjects();
         :value="waiting"
         @click="isNeedsOnly = !isNeedsOnly"
       />
-      <TicketBoardFiling ref="filing" :teams="teams" />
+      <TicketBoardFiling ref="filing" :groups="teamGroups" />
     </header>
-    <div class="columns" :data-carrying="!!carried">
-      <section
-        v-for="column in columns"
-        :key="column.key"
-        class="column"
-        :aria-label="column.title"
-        :data-hot="hot === column.key"
-        :data-takes="takes(column.key)"
-        @dragleave="leave($event, column.key)"
-        @dragover="aim($event, column.key)"
-        @drop="land($event, column.key)"
+    <div class="ink-scroll-edge-x edge" :data-edge-end="edge.end.value" :data-edge-start="edge.start.value">
+      <div
+        ref="host"
+        class="columns"
+        :data-carrying="!!carried"
+        :style="{
+          '--column': `${fit.width.value}px`,
+          width: fit.span.value ? `${fit.span.value}px` : undefined,
+        }"
       >
-        <h2 class="column-head">
-          {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
-        </h2>
-        <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
-          <template #trigger><span class="anchor" /></template>
-          <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
-        </Popover>
-        <TicketBoardDone v-if="column.key === 'finished'" :tickets="column.tickets" />
-        <div v-else class="cards scrollbar-none">
-          <TicketBoardCard
-            v-for="meta in column.tickets"
-            :key="meta.slug"
-            :data-ghost="carried?.slug === meta.slug"
-            draggable="true"
-            :meta="meta"
-            @dragend="release"
-            @dragstart="lift($event, meta)"
-            @open="nav.go({ kind: 'ticket', slug: meta.slug })"
-          />
-        </div>
-      </section>
+        <section
+          v-for="column in columns"
+          :key="column.key"
+          class="column"
+          :aria-label="column.title"
+          :data-hot="hot === column.key"
+          :data-takes="takes(column.key)"
+          @dragleave="leave($event, column.key)"
+          @dragover="aim($event, column.key)"
+          @drop="land($event, column.key)"
+        >
+          <h2 class="column-head">
+            {{ column.title }}<span class="column-count">{{ column.tickets.length }}</span>
+            <Popover v-if="column.key === 'todo'" ref="todo" placement="bottom" width="w-80">
+              <template #trigger><span class="anchor" /></template>
+              <TicketTesters :needs-pr="!!project?.needsPr" @cancel="settle" @move="toTodo" />
+            </Popover>
+          </h2>
+          <ErrorLine v-if="failure?.column === column.key" :text="failure.text" />
+          <div class="cards scrollbar-none">
+            <TicketBoardCard
+              v-for="meta in cardsOf(column)"
+              :key="meta.slug"
+              :data-ghost="carried?.slug === meta.slug"
+              draggable="true"
+              :meta="meta"
+              @dragend="release"
+              @dragstart="lift($event, meta)"
+              @open="nav.go({ kind: 'ticket', slug: meta.slug })"
+            />
+            <Button
+              v-if="column.key === 'finished' && column.tickets.length > DONE_SHOWN"
+              class="more"
+              size="sm"
+              variant="ghost"
+              @click="isDoneOpen = !isDoneOpen"
+            >
+              {{ isDoneOpen ? "Show fewer" : `${column.tickets.length - DONE_SHOWN} more` }}
+            </Button>
+          </div>
+        </section>
+      </div>
     </div>
     <TicketFront v-if="ticket.slug" class="open" />
   </section>
@@ -197,7 +161,7 @@ void task.loadProjects();
 
 <style scoped>
 .board {
-  @apply absolute inset-0 flex flex-col rounded-xl bg-surface;
+  @apply absolute inset-0 flex flex-col;
 }
 
 .bar {
@@ -209,23 +173,29 @@ void task.loadProjects();
 }
 
 .name {
-  @apply m-0 ink-text-subheading tracking-tight;
+  @apply m-0 ink-text-subheading;
 }
 
 .sub {
   @apply m-0 ink-text-caption text-ink-secondary;
 }
 
-.menu {
-  @apply flex flex-col p-1;
+.filter {
+  @apply w-auto flex-none;
+}
+
+/* The hairline on the side with more says columns are past the edge, which the board alone does not show. */
+.edge {
+  @apply mx-5 flex min-h-0 flex-1 flex-col;
 }
 
 .columns {
-  @apply flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overflow-y-hidden px-5 pt-3 pb-6;
+  @apply flex min-h-0 flex-1 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pt-3 pb-6;
 }
 
 .column {
-  @apply flex max-h-full min-h-0 min-w-55 flex-1 basis-0 flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  @apply flex max-h-full min-h-0 flex-none snap-start flex-col gap-2 rounded-lg outline-1 -outline-offset-1 outline-transparent transition-[background-color,outline-color,opacity] duration-instant ease-out;
+  width: var(--column);
 }
 
 .columns[data-carrying="true"] .column[data-takes="false"] {
@@ -256,8 +226,8 @@ void task.loadProjects();
   @apply flex min-h-0 flex-col gap-2 overflow-y-auto;
 }
 
-.grow {
-  @apply flex-1;
+.more {
+  @apply flex-none self-start;
 }
 
 .open {

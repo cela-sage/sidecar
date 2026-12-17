@@ -1,7 +1,7 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
-import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned, TaskRemoved } from "~~/shared/types/desk";
+import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/history";
-import type { Moved, Retitled } from "~~/shared/types/session";
+import type { Retitled } from "~~/shared/types/session";
 import type { TaskState } from "~~/shared/types/task";
 import type { OrgConversation } from "~/utils/org";
 import type { TaskMeta } from "~/utils/tasks";
@@ -20,7 +20,6 @@ export const $desk = defineStore(() => {
   const asks = ref<DeskAsk[]>([]);
   const carrying = ref<string>();
   const renaming = ref<string>();
-  const clearing = ref<string[]>([]);
   let last: { undo: () => Promise<unknown>; until: number } | undefined;
 
   const load = async (): Promise<void> => {
@@ -67,7 +66,7 @@ export const $desk = defineStore(() => {
     name: string;
   }): Promise<void> => {
     if (await rename(key, title)) return chrome.toast(`Renamed ${name} to ${title}`);
-    chrome.toast(`Could not rename ${name}`, "destructive");
+    chrome.toast(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
   };
 
   const removeConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
@@ -76,19 +75,22 @@ export const $desk = defineStore(() => {
       sc.sessions.value = sc.sessions.value.filter((session) => session.key !== key);
       chrome.toast(`Removed ${name}. Its transcript stays on disk.`, "success");
     } catch (error) {
-      chrome.toast(`Could not remove ${name}. ${failReason(error) ?? "The sidecar refused it."}`, "destructive");
+      const said = failSentence(`Could not remove ${name}`, failReason(error) ?? "Sidecar refused it.");
+      chrome.toast(withNextStep(said, "Remove it again from its menu."), "destructive");
     }
   };
 
-  const lead = async (row: OrgConversation, meta: TaskMeta): Promise<void> => {
+  // Each action the tree or a page presses hands its failure back as a sentence, for the place that pressed it to show.
+  const lead = async (row: OrgConversation, meta: TaskMeta): Promise<string | undefined> => {
     const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/lead`;
     const joined = await $fetch<LeadJoined>(at, { method: "POST", body: { key: row.key } }).catch(() => undefined);
-    if (!joined) return chrome.toast(`Could not put ${row.name} on ${titleOf(meta)}`, "destructive");
+    if (!joined) return `Could not put ${row.name} on ${titleOf(meta)}.`;
     named(row.key, joined.title);
     offer(`${row.name} joined ${titleOf(meta)} as an Individual Contributor, and reads it next.`, async () => {
       await $fetch(at, { method: "DELETE", query: { key: row.key } }).catch(() => undefined);
-      if (was && !(await rename(row.key, was))) chrome.toast(`Could not rename ${row.name} back`, "destructive");
+      if (was && !(await rename(row.key, was)))
+        chrome.toast(withNextStep(`Could not rename ${row.name} back`, "Rename it from its menu."), "destructive");
     });
   };
 
@@ -102,86 +104,26 @@ export const $desk = defineStore(() => {
     carrying.value = undefined;
   };
 
-  const failing =
-    (what: string) =>
-    (error: unknown): undefined => {
-      chrome.toast(failReason(error) ?? what, "destructive");
-    };
-
-  const at = (one: string, verb: "clear" | "respawn" | "rewind" | "unclear"): string =>
-    `/api/sessions/${encodeURIComponent(one)}/${verb}`;
-
-  const respawnConversation = async ({ key, name }: { key: string; name: string }): Promise<boolean> => {
-    if (clearing.value.includes(key)) return false;
-    clearing.value = [...clearing.value, key];
-    const pending = chrome.notify({ text: `Respawning ${name}.`, stays: true });
-    const moved = await $fetch<Moved>(at(key, "respawn"), { method: "POST" }).catch(
-      failing(`Could not respawn ${name}`),
-    );
-    chrome.retract(pending);
-    clearing.value = clearing.value.filter((one) => one !== key);
-    if (moved) chrome.toast(`Respawned ${name}. It keeps its name, its row and its channels.`, "success");
-    return !!moved;
-  };
-
-  const rewindConversation = async ({ key, id }: { key: string; id: string }): Promise<boolean> => {
-    if (clearing.value.includes(key)) return false;
-    clearing.value = [...clearing.value, key];
-    const pending = chrome.notify({ text: "Rewinding the conversation.", stays: true });
-    const done = await $fetch(at(key, "rewind"), { method: "POST", body: { id } }).catch(
-      failing("Could not rewind the conversation"),
-    );
-    chrome.retract(pending);
-    clearing.value = clearing.value.filter((one) => one !== key);
-    return !!done;
-  };
-
-  const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
-    if (clearing.value.includes(key)) return;
-    clearing.value = [...clearing.value, key];
-    const pending = chrome.notify({ text: `Clearing ${name}'s context once it is free.`, stays: true });
-    const moved = await $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch(
-      failing(`Could not clear ${name}'s context`),
-    );
-    chrome.retract(pending);
-    clearing.value = clearing.value.filter((one) => one !== key);
-    if (!moved) return;
-    offer(`Cleared ${name}'s context. It keeps its name, its row and its channels.`, () =>
-      $fetch<Moved>(at(moved.to, "unclear"), { method: "POST", body: { back: moved.from } }).catch(
-        failing(`Could not bring ${name}'s context back`),
-      ),
-    );
-  };
-
-  const attempt = async (run: Promise<unknown>, what: string): Promise<boolean> => {
+  const shelve = async ({ meta, state, what }: DeskShelveOptions): Promise<string | undefined> => {
     try {
-      await run;
-      return true;
+      await task.move(meta.slug, state);
+      return undefined;
     } catch (error) {
-      failing(what)(error);
-      return false;
+      return failLine(error, what);
     }
   };
 
-  const shelve = ({ meta, state, what }: DeskShelveOptions): Promise<boolean> =>
-    attempt(task.move(meta.slug, state), what);
-
-  const archive = async (meta: TaskMeta): Promise<void> => {
-    const was = meta.task.state;
-    if (!(await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)}` }))) return;
-    offer(`${titleOf(meta)} is archived. Restore it from Archived.`, () =>
-      shelve({ meta, state: was, what: `Could not bring ${titleOf(meta)} back` }),
-    );
-  };
-
-  const restore = async (meta: TaskMeta): Promise<void> => {
+  const restore = async (meta: TaskMeta): Promise<string | undefined> => {
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}/history`;
     const { entries } = await $fetch<{ entries: HistoryEntry[] }>(at).catch(() => ({ entries: [] }));
     const back = Tasks.stateBeforeArchive(entries);
-    if (!(await shelve({ meta, state: back, what: `Could not restore ${titleOf(meta)}` }))) return;
-    offer(`${titleOf(meta)} is back, with its channel. Its agents stay offline.`, () =>
-      shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)} again` }),
-    );
+    const failure = await shelve({ meta, state: back, what: `Could not restore ${titleOf(meta)}` });
+    if (failure) return failure;
+    offer(`${titleOf(meta)} is back, with its channel. Its agents stay offline.`, async () => {
+      const again = await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)} again` });
+      if (again) chrome.toast(again, "destructive");
+    });
+    return undefined;
   };
 
   const killWorkstream = (slug: string): Promise<Killed> =>
@@ -199,54 +141,51 @@ export const $desk = defineStore(() => {
     );
 
   const takeOffline = async (meta: TaskMeta): Promise<void> => {
-    const done = await killWorkstream(meta.slug).catch(failing(`Could not take ${titleOf(meta)}'s agents offline`));
+    const again = "Take them offline again from the team's menu.";
+    const done = await killWorkstream(meta.slug).catch((error: unknown) => {
+      chrome.toast(
+        withNextStep(failLine(error, `Could not take ${titleOf(meta)}'s agents offline`), again),
+        "destructive",
+      );
+      return undefined;
+    });
     if (!done) return;
-    if (done.refused.length) chrome.toast(`Could not stop ${refusedLine(done.refused)}`, "destructive");
+    if (done.refused.length)
+      chrome.toast(withNextStep(`Could not stop ${refusedLine(done.refused)}`, again), "destructive");
     if (done.stopping.length)
       chrome.toast(
-        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends`,
+        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends.`,
         "warning",
       );
     if (!done.killed.length) return;
     offer(
       `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay.`,
       async () => {
-        const back = await unkillWorkstream(meta.slug, done.killed).catch(
-          failing(`Could not bring ${titleOf(meta)}'s agents back`),
-        );
-        if (back?.refused.length) chrome.toast(`Could not resume ${refusedLine(back.refused)}`, "destructive");
+        const each = "Resume each one from its row.";
+        const back = await unkillWorkstream(meta.slug, done.killed).catch((error: unknown) => {
+          chrome.toast(
+            withNextStep(failLine(error, `Could not bring ${titleOf(meta)}'s agents back`), each),
+            "destructive",
+          );
+          return undefined;
+        });
+        if (back?.refused.length)
+          chrome.toast(withNextStep(`Could not resume ${refusedLine(back.refused)}`, each), "destructive");
       },
     );
   };
 
-  const remove = async (meta: TaskMeta): Promise<void> => {
-    const at = `/api/tasks/${encodeURIComponent(meta.slug)}`;
-    const gone = await $fetch<TaskRemoved>(at, { method: "DELETE" }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `Could not remove ${titleOf(meta)}`, "destructive");
-      return undefined;
-    });
-    if (!gone) return;
-    if (task.slug === meta.slug) task.close();
-    await task.readTasks();
-    const stopped = gone.stopped.length
-      ? ` ${plural(gone.stopped.length, "Individual Contributor")} stopped and stay stopped if you undo.`
-      : "";
-    offer(`${titleOf(meta)} is removed.${stopped}`, async () => {
-      const back = await $fetch(`${at}/restore`, { method: "POST" }).catch(() => undefined);
-      await task.readTasks();
-      if (!back) chrome.toast(`Could not bring ${titleOf(meta)} back`, "destructive");
-    });
-  };
-
-  const renameTask = async (meta: TaskMeta, title: string): Promise<void> => {
+  const renameTask = async (meta: TaskMeta, title: string): Promise<string | undefined> => {
     renaming.value = undefined;
-    if (title === titleOf(meta)) return;
+    if (title === titleOf(meta)) return undefined;
     const at = `/api/tasks/${encodeURIComponent(meta.slug)}`;
+    let failure: string | undefined;
     const done = await $fetch(at, { method: "PATCH", body: { title } }).catch((error: unknown) => {
-      chrome.toast(failReason(error) ?? `Could not rename ${titleOf(meta)}`, "destructive");
+      failure = failLine(error, `Could not rename ${titleOf(meta)}`);
       return undefined;
     });
     if (done) await Promise.all([task.readTasks(), task.slug === meta.slug ? task.refresh() : undefined]);
+    return failure;
   };
 
   const undoLast = (): boolean => {
@@ -257,17 +196,11 @@ export const $desk = defineStore(() => {
 
   return {
     asks,
-    archive,
     carry,
     carrying,
-    clearConversation,
-    clearing,
     lead,
     letGo,
     load,
-    respawnConversation,
-    rewindConversation,
-    remove,
     removeConversation,
     renameConversation,
     renameTask,

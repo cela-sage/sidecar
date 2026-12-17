@@ -79,7 +79,7 @@ const cardOf = (project: Project): Layer => {
   return { level: "project", of: project.name, text };
 };
 
-// A conversation the sidecar seated loads the rules of its project, domain and team. Any other loads its folder's project rule.
+// A conversation Sidecar seated loads the rules of its project, domain and team. Any other loads its folder's project rule.
 const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
   const projects = Projects.list();
   const project = seat?.project
@@ -121,7 +121,7 @@ const heldAts = ({ transcript, level }: Pick<HookAsk, "transcript"> & Pick<Layer
     .map((line) => Number(at.exec(line)?.[1] ?? 0));
 };
 
-// A resume replays the copy its transcript holds, as the sidecar's own rule does, and gets the layer again only when it was written since.
+// A resume replays the copy its transcript holds, as Sidecar's own rule does, and gets the layer again only when it was written since.
 const hookText = ({ layer, transcript, source }: HookAsk): string | undefined => {
   if (!layer) return undefined;
   const held = source === "resume" ? heldAts({ transcript, level: layer.level }) : [];

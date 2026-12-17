@@ -35,7 +35,7 @@ const rows = computed(() =>
 
 <style scoped>
 .hunks {
-  @apply overflow-x-auto bg-[var(--ink-fill,var(--surface-raised))] py-2 ink-text-meta font-mono leading-relaxed;
+  @apply overflow-x-auto bg-[var(--ink-fill,var(--surface-raised))] py-2 ink-text-code;
 }
 
 .line {

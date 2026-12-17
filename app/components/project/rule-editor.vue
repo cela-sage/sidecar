@@ -27,6 +27,7 @@ const {
 <template>
   <section class="editor" :aria-label="title">
     <header class="head">
+      <slot name="lead" />
       <span class="title">{{ title }}</span>
       <Tooltip v-if="isDraft" :label="draftTip">
         <span class="draft">Draft</span>

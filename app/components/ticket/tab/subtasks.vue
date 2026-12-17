@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, ListRow } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/tasks";
 
@@ -32,11 +32,10 @@ const statusOf = ({ task }: TaskMeta): string => {
           : "The Domain Lead splits it into one ticket per team."
       }}
     </p>
-    <button
+    <ListRow
       v-for="child in children"
       :key="child.slug"
-      class="row child plain-button focusable"
-      type="button"
+      class="row"
       :data-status="statusOf(child)"
       @click="nav.go({ kind: 'ticket', slug: child.slug })"
     >
@@ -45,9 +44,11 @@ const statusOf = ({ task }: TaskMeta): string => {
         <span v-else-if="statusOf(child) === 'in_progress'" class="dot breathe" />
       </span>
       <span class="subject ink-text-body">{{ child.title }}</span>
-      <span class="owner mono-meta">{{ child.task.team ? `#${child.task.team}` : "no team" }}</span>
+      <span class="owner ink-text-caption">{{
+        child.task.team ? Tasks.saidOf(sc.catalogue.value, child.task.team) : "no team"
+      }}</span>
       <span class="owner ink-text-caption">{{ TicketBoard.stateNameOf(child.task.state) }}</span>
-    </button>
+    </ListRow>
     <div v-for="task in tasks" :key="task.id" class="row" :data-status="task.status">
       <span class="node" aria-hidden="true">
         <Icon v-if="task.status === 'completed'" name="check" :size="12" />
@@ -66,10 +67,6 @@ const statusOf = ({ task }: TaskMeta): string => {
 
 .row {
   @apply flex min-w-0 items-center gap-3 rounded-lg px-3 py-2;
-}
-
-.child {
-  @apply border-0 bg-transparent text-left hover:bg-surface-raised;
 }
 
 .node {

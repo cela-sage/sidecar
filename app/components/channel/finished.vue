@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { OpenWork } from "~~/shared/types/channel";
 import type { PostItem } from "~/utils/channel-view";
 
@@ -10,6 +10,11 @@ const { item } = defineProps<{ item: PostItem }>();
 const channel = $channel();
 const nav = $nav();
 const offline = $offline();
+const failure = ref<string>();
+const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
+  failure.value = undefined;
+  failure.value = await pending;
+};
 
 const key = computed(() => item.speaker.key);
 const slug = computed(() => channel.room?.slug ?? "");
@@ -64,22 +69,27 @@ watch(hasCheck, (on) => {
         v-if="canPress"
         label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
       >
-        <Button size="sm" variant="secondary" @click="offline.press(slug, key)">Take offline</Button>
+        <Button size="sm" variant="secondary" @click="placeFailure(offline.press(slug, key))">Take offline</Button>
       </Tooltip>
       <Tooltip v-if="isHeld" label="Leaves it online, and its terminal stays as it is">
-        <Button size="sm" variant="secondary" @click="offline.keepOnline(slug, key)">Keep online</Button>
+        <Button size="sm" variant="secondary" @click="placeFailure(offline.keepOnline(slug, key))">Keep online</Button>
       </Tooltip>
     </p>
     <ul v-if="open.length" class="open" aria-label="What is still open">
       <li v-for="(one, at) in open" :key="at" class="one">
         <span class="what">{{ one.what }}</span>
-        <button class="go plain-button focusable" type="button" @click="openIt(one)">Open</button>
+        <Button class="go" size="sm" variant="ghost" @click="openIt(one)">Open</Button>
       </li>
     </ul>
+    <ErrorLine v-if="failure" class="failed" :text="failure" />
   </div>
 </template>
 
 <style scoped>
+.failed {
+  @apply mt-2;
+}
+
 .finished {
   @apply flex flex-col gap-1 pt-1;
 }
@@ -109,6 +119,6 @@ watch(hasCheck, (on) => {
 }
 
 .go {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption font-medium text-ink hover:underline;
+  @apply flex-none;
 }
 </style>

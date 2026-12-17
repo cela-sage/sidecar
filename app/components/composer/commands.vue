@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge } from "@cela/design";
+import { Badge, MenuItem, MenuList } from "@cela/design";
 import type { SessionCommand } from "~~/shared/types/command";
 
 const { cursor, rows } = defineProps<{ cursor: number; rows: SessionCommand[] }>();
@@ -7,37 +7,36 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 </script>
 
 <template>
-  <div class="commands" role="listbox" aria-label="Commands and skills" data-region="composer-commands">
-    <button
+  <MenuList
+    class="commands"
+    :autofocus="false"
+    data-region="composer-commands"
+    label="Commands and skills"
+    :rows="7"
+    @point="emit('point', $event)"
+  >
+    <MenuItem
       v-for="(row, at) in rows"
       :key="row.name"
-      class="row plain-button focusable"
-      :aria-selected="at === cursor"
-      role="option"
-      type="button"
-      @mousedown.prevent
-      @mousemove="emit('point', at)"
+      :current="at === cursor"
       @click="emit('pick', row)"
+      @mousedown.prevent
     >
-      <span class="name">/{{ row.name }}</span>
-      <span class="about">{{ row.description }}</span>
-      <Badge v-if="SlashCommand.tagOf(row)" class="tag">{{ SlashCommand.tagOf(row) }}</Badge>
-      <Badge v-if="row.screen === 'always'" class="tag">terminal</Badge>
-    </button>
-  </div>
+      <span class="line">
+        <span class="name">/{{ row.name }}</span>
+        <span class="about">{{ row.description }}</span>
+      </span>
+      <template #end>
+        <Badge v-if="SlashCommand.tagOf(row)">{{ SlashCommand.tagOf(row) }}</Badge>
+        <Badge v-if="row.screen === 'always'">terminal</Badge>
+      </template>
+    </MenuItem>
+  </MenuList>
 </template>
 
 <style scoped>
-.commands {
-  @apply flex max-h-60 flex-col gap-px overflow-y-auto rounded-md border border-line bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
-}
-
-.row {
-  @apply flex h-8 flex-none items-center gap-2.5 rounded-sm border-0 bg-transparent px-2 text-left;
-}
-
-.row[aria-selected="true"] {
-  @apply bg-line;
+.line {
+  @apply flex min-w-0 items-center gap-2.5;
 }
 
 .name {
@@ -46,9 +45,5 @@ const emit = defineEmits<{ pick: [row: SessionCommand]; point: [at: number] }>()
 
 .about {
   @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
-}
-
-.tag {
-  @apply flex-none;
 }
 </style>

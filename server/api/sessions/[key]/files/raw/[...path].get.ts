@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { isFile } from "~~/lib/files";
+import { FramedPage } from "~~/server/utils/framed-page";
 import { Media } from "~~/server/utils/media";
 import { FileReach } from "~~/server/utils/sessions/reach";
 import { SentImages } from "~~/server/utils/sessions/sent-images";
@@ -17,6 +18,8 @@ export default defineEventHandler((event): Promise<unknown> | Buffer => {
     return Media.send(event, { asPage: getQuery(event).as === "page", file: path, name: path });
   }
   if (!pasted?.bytes) throw notHere();
-  setResponseHeaders(event, { "cache-control": "no-store", "content-type": pasted.type ?? "application/octet-stream" });
+  const type = pasted.type ?? "application/octet-stream";
+  FramedPage.guardRaw(event, type);
+  setResponseHeaders(event, { "cache-control": "no-store", "content-type": type });
   return pasted.bytes;
 });

@@ -56,7 +56,7 @@ export const $web = defineStore(() => {
     if (!trail.value.urls.length && held) trail.value = held;
   };
 
-  // A frame the sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
+  // A frame Sidecar just (re)made lands where it was sent, so a redirect there replaces that page rather than adding one.
   const arrive = ({ how, url }: { how: WebArrival; url: string }): void => {
     trail.value = Trail.arrive(trail.value, { aim, how: isLanding ? "replace" : how, url });
     aim = undefined;
@@ -107,7 +107,7 @@ export const $web = defineStore(() => {
       await held.put();
       await reread();
     } catch {
-      chrome.toast("The entry could not be put back", "destructive");
+      chrome.toast("The entry could not be put back. Open its link or path again to add it back.", "destructive");
     }
   };
 
@@ -121,8 +121,11 @@ export const $web = defineStore(() => {
     return async () => void (await $fetch(`/api/web/${meta.slug}`, { body: record, method: "PUT" }));
   };
 
+  const removeFailures = ref<Partial<Record<string, string>>>({});
   // Only the entry goes: a web artifact's cookies and storage, or a file on disk, stay for when it is put back.
-  const remove = async (meta: ArtifactMeta): Promise<void> => {
+  // A removal that failed comes back as its sentence, and stays by slug for the row, whether a click or ⌘⌫ pressed it.
+  const remove = async (meta: ArtifactMeta): Promise<string | undefined> => {
+    removeFailures.value = { ...removeFailures.value, [meta.slug]: undefined };
     const name = meta.title || meta.slug;
     try {
       const put = await forget(meta);
@@ -134,8 +137,11 @@ export const $web = defineStore(() => {
         tip: "Put it back with its threads · {cmd Z}",
       });
       undo = { put, toast };
+      return undefined;
     } catch {
-      chrome.toast(`${name} could not be removed`, "destructive");
+      const failure = `${name} could not be removed. Remove it again in a moment.`;
+      removeFailures.value = { ...removeFailures.value, [meta.slug]: failure };
+      return failure;
     }
   };
 
@@ -177,6 +183,7 @@ export const $web = defineStore(() => {
     reload,
     remove,
     removeAimed,
+    removeFailures,
     reset,
     seed,
     state,

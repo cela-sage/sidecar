@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Composer } from "@cela/design";
 import type { RuleAddress } from "~~/lib/sidecar/rules";
 import type { RuleAnswer } from "~~/shared/types/project-proposal";
 
@@ -12,19 +12,21 @@ const refusal = ref<string>();
 
 const seatChip = computed(() => seat.replace(/^(an?|the) /, ""));
 
-const ask = async (): Promise<void> => {
-  if (!question.value.trim() || isAsking.value) return;
+// Ink's Composer empties itself on send, so a refused question comes back into it.
+const ask = async (text: string): Promise<void> => {
+  if (!text.trim() || isAsking.value) return;
   isAsking.value = true;
   refusal.value = undefined;
   const key = encodeURIComponent(address.project);
   const body = {
-    question: question.value,
+    question: text,
     ...(address.domain ? { domain: address.domain } : {}),
     ...(address.team ? { team: address.team } : {}),
   };
   answer.value = await $fetch<RuleAnswer>(`/api/projects/${key}/ask`, { body, method: "POST" }).catch(
     (error: unknown) => {
-      refusal.value = failReason(error) ?? "The seat did not answer.";
+      refusal.value = failLine(error, "The seat did not answer.");
+      question.value = text;
       return undefined;
     },
   );
@@ -45,18 +47,15 @@ const ask = async (): Promise<void> => {
         <span v-for="one in answer.from" :key="one.n" class="chip">{{ one.n }} {{ one.name }}</span>
       </span>
     </div>
-    <p v-if="refusal" class="field-error" role="alert">{{ refusal }}</p>
-    <form class="field" @submit.prevent="ask">
-      <input
-        v-model="question"
-        class="input"
-        :aria-label="`Ask ${seatChip}`"
-        :class="{ breathe: isAsking }"
-        :disabled="isAsking"
-        placeholder="Ask this seat, against exactly the layers on screen"
-      />
-      <Button :disabled="!question.trim() || isAsking" size="sm" type="submit">Ask</Button>
-    </form>
+    <Composer
+      v-model="question"
+      :class="{ breathe: isAsking }"
+      class="compose"
+      :error="refusal"
+      :label="`Ask ${seatChip}`"
+      placeholder="Ask this seat, against exactly the layers on screen"
+      @send="ask"
+    />
   </div>
 </template>
 
@@ -93,11 +92,8 @@ const ask = async (): Promise<void> => {
   @apply tracking-wider text-ink-tertiary;
 }
 
-.field {
-  @apply flex items-center gap-2;
-}
-
-.input {
-  @apply h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 ink-text-caption text-ink outline-none placeholder:text-ink-tertiary;
+/* The strip is the editor's foot, so the composer spans it rather than a column's width. */
+.compose {
+  @apply min-h-12 max-w-none items-center;
 }
 </style>

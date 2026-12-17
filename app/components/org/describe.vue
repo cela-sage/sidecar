@@ -10,7 +10,8 @@ const save = (description: string): void => {
   task.describing = undefined;
   if (description === (meta.description ?? "")) return;
   void task.describe(meta.slug, description).catch((error: unknown) => {
-    chrome.toast(failReason(error) ?? `Could not describe ${meta.title}`, "destructive");
+    const said = failLine(error, `Could not describe ${meta.title}`);
+    chrome.toast(withNextStep(said, "Describe it again from the team's menu."), "destructive");
   });
 };
 </script>

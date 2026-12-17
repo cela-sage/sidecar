@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Button, Icon, IconButton, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { Zoom } from "~~/shared/utils/zoom";
 
 const overlay = $previewOverlay();
 const links = useLinks();
-const closeButton = useTemplateRef<HTMLButtonElement>("closeButton");
+const closeButton = useTemplateRef<{ $el: HTMLElement }>("closeButton");
 const zoom = ref(1);
 const isInstant = ref(false);
 
@@ -52,7 +52,7 @@ watch(glance, async (now, was) => {
     isInstant.value = false;
     returnTo = document.activeElement ?? undefined;
     await nextTick();
-    closeButton.value?.focus();
+    closeButton.value?.$el.focus();
     return;
   }
   if (now) return;
@@ -96,7 +96,7 @@ watch(glance, async (now, was) => {
           />
           <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
             <div :style="{ zoom }">
-              <ProseDiagram is-large :diagram="glance.diagram" />
+              <ProseDiagram :diagram="glance.diagram" :fit="false" />
             </div>
           </div>
         </div>
@@ -109,55 +109,46 @@ watch(glance, async (now, was) => {
           <span class="spacer" />
           <span class="control zoom-group" data-region="preview-zoom" role="group" aria-label="Zoom">
             <Tooltip label="Zoom out, pinch zooms too">
-              <button
-                class="step plain-button focusable"
-                aria-label="Zoom out"
+              <IconButton
                 :disabled="Zoom.step(zoom, -1) === zoom"
-                type="button"
+                icon="minus"
+                label="Zoom out"
+                size="sm"
                 @click="zoom = Zoom.step(zoom, -1)"
-              >
-                <Icon name="minus" :size="12" />
-              </button>
+              />
             </Tooltip>
             <Tooltip label="Back to fit">
-              <button class="level plain-button focusable" type="button" @click="zoom = 1">
-                {{ Math.round(zoom * 100) }}%
-              </button>
+              <Button class="level" size="sm" variant="ghost" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
             </Tooltip>
             <Tooltip label="Zoom in, pinch zooms too">
-              <button
-                class="step plain-button focusable"
-                aria-label="Zoom in"
+              <IconButton
                 :disabled="Zoom.step(zoom, 1) === zoom"
-                type="button"
+                icon="plus"
+                label="Zoom in"
+                size="sm"
                 @click="zoom = Zoom.step(zoom, 1)"
-              >
-                <Icon name="plus" :size="12" />
-              </button>
+              />
             </Tooltip>
           </span>
-          <Tooltip v-if="path" label="Open in Files">
-            <button
-              class="control action plain-button focusable"
-              data-region="preview-open"
-              type="button"
-              @click="openInPane"
-            >
-              <Icon name="external" :size="12" />Open
-            </button>
-          </Tooltip>
-          <Tooltip label="Close" kbd="esc">
-            <button
-              ref="closeButton"
-              class="control icon plain-button focusable"
-              aria-label="Close"
-              data-region="preview-close"
-              type="button"
-              @click="close"
-            >
-              <Icon name="x" :size="12" />
-            </button>
-          </Tooltip>
+          <span v-if="path" class="control">
+            <Tooltip label="Open in Files">
+              <Button data-region="preview-open" size="sm" variant="ghost" @click="openInPane">
+                <Icon name="external" :size="12" />Open
+              </Button>
+            </Tooltip>
+          </span>
+          <span class="control">
+            <Tooltip label="Close" kbd="esc">
+              <IconButton
+                ref="closeButton"
+                data-region="preview-close"
+                icon="x"
+                label="Close"
+                size="sm"
+                @click="close"
+              />
+            </Tooltip>
+          </span>
         </header>
       </div>
     </Transition>
@@ -166,7 +157,7 @@ watch(glance, async (now, was) => {
 
 <style scoped>
 .overlay {
-  @apply fixed inset-0 z-70 overscroll-contain bg-scrim outline-none;
+  @apply scrim z-70 overscroll-contain outline-none;
 }
 
 .stage {
@@ -202,36 +193,13 @@ watch(glance, async (now, was) => {
   @apply flex-none ink-text-caption text-ink-secondary;
 }
 
+/* The bar floats over the picture, so each of Ink's buttons sits on a surface of its own. */
 .control {
-  @apply inline-flex h-9 flex-none items-center gap-1.5 rounded-lg border-0 bg-surface px-3 ink-text-caption font-medium text-ink shadow-float;
-}
-
-.icon {
-  @apply w-9 justify-center px-0;
-}
-
-.zoom-group {
-  @apply gap-0.5 px-1;
-}
-
-.step {
-  @apply inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink disabled:opacity-40;
+  @apply inline-flex h-9 flex-none items-center gap-0.5 rounded-lg bg-surface px-1 shadow-float;
 }
 
 .level {
-  @apply h-7 min-w-12 rounded-md border-0 bg-transparent px-1 ink-text-caption font-mono text-ink tabular-nums;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .action:hover,
-  .icon:hover {
-    @apply bg-surface-raised;
-  }
-
-  .step:not(:disabled):hover,
-  .level:hover {
-    @apply bg-surface-raised;
-  }
+  @apply min-w-12 font-mono tabular-nums;
 }
 
 .preview-enter-active {

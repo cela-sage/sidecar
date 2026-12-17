@@ -5,6 +5,8 @@ export interface LinkOpenOptions {
   /** The folder a relative link is read against: the page's own, else the conversation's. */
   base?: string;
   lines?: [number, number];
+  /** The caller shows a failure on what it pressed, so open() hands the sentence back instead of a toast. */
+  quiet?: boolean;
 }
 
 export interface FileLines {
@@ -16,7 +18,7 @@ export const useFileLines = (): Ref<FileLines | undefined> => useState<FileLines
 
 export interface Links {
   describe: (href: string, options?: LinkOpenOptions) => string | undefined;
-  open: (href: string, options?: LinkOpenOptions) => Promise<void>;
+  open: (href: string, options?: LinkOpenOptions) => Promise<string | undefined>;
   /** True for what open() takes over: a web address or a file, never an in-page anchor or a mail link. */
   owns: (href: string) => boolean;
 }
@@ -29,7 +31,7 @@ const pathOf = (href: string): string => {
   return decodeURIComponent(href.split(/[?#]/)[0] ?? "");
 };
 
-// Every link in the sidecar lands in Artifacts, since following one in place would leave the conversation behind.
+// Every link in Sidecar lands in Artifacts, since following one in place would leave the conversation behind.
 export const useLinks = (): Links => {
   const sc = useSidecar();
   const chrome = useChrome();
@@ -55,7 +57,10 @@ export const useLinks = (): Links => {
     return homePath(decodeURIComponent(new URL(path, `file://${base ?? cwd() ?? ""}/`).pathname));
   };
 
-  const open = async (href: string, { base, lines }: LinkOpenOptions = {}): Promise<void> => {
+  const open = async (
+    href: string,
+    { base, lines, quiet = false }: LinkOpenOptions = {},
+  ): Promise<string | undefined> => {
     const raw = href.trim();
     const key = sc.sessionKey.value;
     if (!owns(raw) || !key) return;
@@ -87,8 +92,14 @@ export const useLinks = (): Links => {
       );
       follow.show({ key, slug: got.slug });
     } catch (error) {
-      chrome.toast(failReason(error) ?? "That link could not be opened here", "destructive");
+      const failure = withNextStep(
+        failLine(error, "That link could not be opened here"),
+        "Copy the path and open it from Finder.",
+      );
+      if (quiet) return failure;
+      chrome.toast(failure, "destructive");
     }
+    return undefined;
   };
 
   return { describe, open, owns };

@@ -80,11 +80,11 @@ onBeforeUnmount(withdraw);
 }
 
 .mark {
-  @apply text-center ink-text-caption font-mono leading-relaxed font-medium;
+  @apply text-center ink-text-meta-strong;
 }
 
 .code {
-  @apply min-w-0 ink-text-caption font-mono leading-relaxed break-normal wrap-anywhere whitespace-pre-wrap;
+  @apply min-w-0 ink-text-meta break-normal wrap-anywhere whitespace-pre-wrap;
 }
 
 .row[data-kind="add"] {
@@ -124,10 +124,10 @@ onBeforeUnmount(withdraw);
 }
 
 .loud {
-  @apply m-2 rounded-md bg-surface-raised px-3 py-2 ink-text-small font-medium text-ink;
+  @apply m-2 rounded-md bg-surface-raised px-3 py-2 ink-text-small-strong text-ink;
 }
 
 .note {
-  @apply m-0 px-3 py-2.5 ink-text-meta leading-normal text-ink-secondary;
+  @apply m-0 px-3 py-2.5 ink-text-meta text-ink-secondary;
 }
 </style>

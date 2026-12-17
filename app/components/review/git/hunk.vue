@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Button, IconButton, Tooltip } from "@cela/design";
 import type { GitBox } from "~~/shared/types/git";
 
 const { change } = defineProps<{ change: number }>();
@@ -29,33 +29,31 @@ const toggleLines = (): void => {
 </script>
 
 <template>
-  <span class="pill editor-tokens" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
+  <span class="pill" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
     <ReviewGitBox :state="state" :tip="tip" tone="editor" @toggle="git.toggleHunk(change)" />
     <Tooltip label="Pick single lines · L">
-      <button
-        class="more plain-button focusable"
-        type="button"
-        aria-label="Pick single lines"
-        :data-on="isLines"
+      <IconButton
+        class="more"
+        icon="listChecks"
+        label="Pick single lines"
+        :pressed="isLines"
+        size="sm"
         @click.stop="toggleLines"
-      >
-        <Icon name="listChecks" :size="12" />
-      </button>
+      />
     </Tooltip>
     <Tooltip label="Roll back this hunk · ⌥⌘Z">
-      <button
-        class="more plain-button focusable"
-        type="button"
-        aria-label="Roll back this hunk"
+      <IconButton
+        class="more"
+        icon="undo"
+        label="Roll back this hunk"
+        size="sm"
         @click.stop="git.pressRollHunk(change)"
-      >
-        <Icon name="undo" :size="12" />
-      </button>
+      />
     </Tooltip>
     <Tooltip v-if="isArmed" label="Press again to roll back · esc cancels">
-      <button class="confirm plain-button focusable" type="button" @click.stop="git.pressRollHunk(change)">
+      <Button class="confirm" size="sm" variant="danger" @click.stop="git.pressRollHunk(change)">
         Roll back? Press again
-      </button>
+      </Button>
     </Tooltip>
   </span>
 </template>
@@ -66,7 +64,7 @@ const toggleLines = (): void => {
 }
 
 .more {
-  @apply hidden size-4.5 cursor-pointer place-items-center rounded-full text-ed-muted;
+  @apply hidden size-4.5;
 }
 
 .pill:hover .more,
@@ -75,11 +73,7 @@ const toggleLines = (): void => {
   @apply grid;
 }
 
-.more[data-on="true"] {
-  @apply bg-ed-button text-ed-ink;
-}
-
 .confirm {
-  @apply ml-0.5 cursor-pointer rounded-full bg-ed-ink px-2 ink-text-caption font-medium whitespace-nowrap text-ed-bar;
+  @apply ml-0.5 h-5;
 }
 </style>

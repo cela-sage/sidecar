@@ -53,7 +53,7 @@ export type DeliveryRefusal = "no-live-session" | "refused-by-inbox" | "dropped-
 
 export type Delivery = { delivered: true; session: string } | { delivered: false; reason: DeliveryRefusal };
 
-// What the sidecar shows of a conversation: the registry's status, or gone once no process holds it.
+// What Sidecar shows of a conversation: the registry's status, or gone once no process holds it.
 export type SessionState = SessionStatus | "gone";
 
 export interface SessionLane {
@@ -70,7 +70,7 @@ export interface Seat {
   domain?: string;
   team?: string;
   ticket?: string;
-  // The folder of the sidecar probe that started this conversation, which owns it wherever it sits.
+  // The folder of Sidecar's probe that started this conversation, which owns it wherever it sits.
   probe?: string;
 }
 
@@ -131,7 +131,7 @@ export interface LiveSession {
   lastActive?: number;
   lane?: SessionLane;
   detail?: string;
-  // No background job owns this key: history the sidecar kept, not a conversation `claude agents` lists.
+  // No background job owns this key: history Sidecar kept, not a conversation `claude agents` lists.
   archived?: boolean;
   startedAt?: number;
   // Set only when `claude agents` answered, so its absence means the agent view is unknown, not empty.

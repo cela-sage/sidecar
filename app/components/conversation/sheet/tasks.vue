@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
 import type { StopDone, TaskRow } from "~~/shared/types/background";
 
@@ -8,12 +8,17 @@ const emit = defineEmits<{ close: [] }>();
 
 const POLL_MS = 2000;
 
-const chrome = useChrome();
 const dock = $dock();
 const presence = $presence();
 
 const tasks = ref<TaskRow[]>();
 const stopping = ref<string>();
+const failed = ref<Partial<Record<string, string>>>({});
+
+// A row's own failure stays under it, and goes once that row is tried again.
+const tried = (id: string, failure?: string): void => {
+  failed.value = { ...failed.value, [id]: failure };
+};
 
 const base = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/background`);
 
@@ -31,16 +36,22 @@ const statusOf = (task: TaskRow): string => {
   return isLive(task) ? "Running" : "Ended";
 };
 
-const open = ({ id }: TaskRow): Promise<void> =>
-  dock.openAgentShell(conversation, id).catch(() => chrome.toast("Its output did not open in Run", "destructive"));
+const open = async ({ id }: TaskRow): Promise<void> => {
+  tried(id);
+  const failed = await dock
+    .openAgentShell(conversation, id)
+    .catch(() => "Its output did not open in Run. Open it from the dock's Run panel.");
+  if (failed) tried(id, failed);
+};
 
 const stop = async ({ id }: TaskRow): Promise<void> => {
+  tried(id);
   stopping.value = id;
   const { deny } = await $fetch<StopDone>(`${base.value}/${encodeURIComponent(id)}/stop`, { method: "POST" }).catch(
     (error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }),
   );
   stopping.value = undefined;
-  if (deny) chrome.toast(deny, "destructive");
+  if (deny) tried(id, withNextStep(deny, "Press Stop again in a moment."));
   await load();
 };
 </script>
@@ -75,7 +86,8 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
         <template #end>
           <Button v-if="isLive(task)" :disabled="stopping === task.id" size="sm" @click.stop="stop(task)">Stop</Button>
         </template>
-        <span v-if="isLive(task) && !task.description" class="said" role="status">
+        <ErrorLine v-if="failed[task.id]" class="failed" :text="failed[task.id] ?? ''" />
+        <span v-else-if="isLive(task) && !task.description" class="said" role="status">
           Its description comes when this turn ends.
         </span>
       </ConversationSheetRow>
@@ -84,6 +96,10 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
 </template>
 
 <style scoped>
+.failed {
+  @apply px-2 pb-2;
+}
+
 .task {
   @apply cursor-pointer;
 }

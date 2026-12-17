@@ -12,14 +12,6 @@ export const nameOf = (session: LiveSession): string => {
   return session.name || basename(session.cwd) || session.key;
 };
 
-export const ageOf = (session: LiveSession): string => {
-  return relativeAge(session.lastActive ? new Date(session.lastActive).toISOString() : undefined);
-};
-
-export const placeOf = (session: LiveSession): string => {
-  return [homePath(session.cwd), session.gitBranch].filter(Boolean).join(" · ");
-};
-
 // A live process that has not reported a status yet is treated as idle rather than guessed busy.
 export const useScreen = (): Screen => {
   const sc = useSidecar();

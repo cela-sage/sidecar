@@ -30,10 +30,12 @@ export interface ChromeHandle {
 export interface ChromeLaunchOptions {
   width: number;
   height: number;
+  scale?: number;
   timeoutMs: number;
 }
 
-export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
+// SwiftShader composites on the CPU, which starves a framed page in its own process of frames, so it shoots blank.
+export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaunchOptions): Promise<ChromeHandle> => {
   const binary = findChrome();
   if (!binary) {
     return Promise.reject(
@@ -49,8 +51,10 @@ export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions):
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       `--window-size=${width},${height}`,
+      `--force-device-scale-factor=${scale}`,
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
+      "--disable-gpu-compositing",
       "--hide-scrollbars",
       "--mute-audio",
       "--no-first-run",
@@ -58,17 +62,19 @@ export const launchChrome = ({ width, height, timeoutMs }: ChromeLaunchOptions):
       "--disable-extensions",
       "--disable-background-networking",
       "--disable-sync",
-      "--disable-features=LocalNetworkAccessChecks",
       "about:blank",
     ],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
 
   let isStopped = false;
+  // Chrome's helpers outlive the killed browser and hold its output pipes, which would keep node running.
   const stop = (): void => {
     if (isStopped) return;
     isStopped = true;
     child.kill("SIGKILL");
+    child.stdout?.destroy();
+    child.stderr?.destroy();
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     process.off("exit", stop);
   };

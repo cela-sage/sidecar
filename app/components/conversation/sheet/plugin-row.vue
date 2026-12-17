@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { InstalledPlugin, PluginAdds } from "~~/shared/types/plugins";
 
 export interface PluginTold {
@@ -90,12 +90,12 @@ const uninstall = (): void => {
           :is-locked="plugin.isLocked"
           :is-on="plugin.isEnabled"
           :label="plugin.name"
-          :tip="plugin.isLocked ? 'The sidecar runs on this one, so it stays' : undefined"
+          :tip="plugin.isLocked ? 'Sidecar runs on this one, so it stays' : undefined"
           @flip="emit('flip')"
         />
       </template>
     </template>
-    <span v-if="refused" class="told" data-failed="true" role="status">{{ refused }}</span>
+    <ErrorLine v-if="refused" class="refused" :text="refused" />
     <span v-else-if="isAsking" class="told" role="status">
       Its skills and hooks stop in new sessions, and a reload stops them in this one.
     </span>
@@ -156,8 +156,8 @@ const uninstall = (): void => {
   @apply px-2 pb-2 ink-text-caption text-pretty text-ink-secondary;
 }
 
-.told[data-failed="true"] {
-  @apply text-danger;
+.refused {
+  @apply px-2 pb-2;
 }
 
 .adds {
@@ -173,6 +173,6 @@ const uninstall = (): void => {
 }
 
 .add-items {
-  @apply min-w-0 flex-1 ink-text-caption font-mono text-ink;
+  @apply min-w-0 flex-1 ink-text-meta text-ink;
 }
 </style>

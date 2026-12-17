@@ -22,11 +22,13 @@ export interface Bundle {
   port: string;
 }
 
-const SHIM_MARK = "# written by the Sidecar app";
+const SHIM_MARK = "# written by Sidecar";
+// What a shim carried before 0.269.3, so one an older build wrote is still Sidecar's own to rewrite.
+const SHIM_MARK_BEFORE = "# written by the Sidecar app";
 
 const isInApp = (path: string): boolean => /\.app\/Contents\/Resources\//.test(path);
 
-// A link into a checkout is someone working on the sidecar, so only a missing link or one into an app moves.
+// A link into a checkout is someone working on Sidecar, so only a missing link or one into an app moves.
 const linkPlugin = ({ plugin }: Bundle): void => {
   const link = join(configRoot(), "skills", "sidecar");
   const held = lstatSync(link, { throwIfNoEntry: false });
@@ -41,7 +43,7 @@ const linkCli = (): void => {
   const shim = join(homedir(), ".local", "bin", "sidecar");
   const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(configRoot(), "skills", "sidecar", "bin", "sidecar")}" "$@"\n`;
   const had = existsSync(shim) ? readFileSync(shim, "utf8") : undefined;
-  if (had === wanted || (had && !had.includes(SHIM_MARK))) return;
+  if (had === wanted || (had && !had.includes(SHIM_MARK) && !had.includes(SHIM_MARK_BEFORE))) return;
   mkdirSync(dirname(shim), { recursive: true });
   writeFileSync(shim, wanted, { mode: 0o755 });
 };

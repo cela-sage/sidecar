@@ -1,12 +1,13 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
 import z from "zod";
+import type { FramedPage } from "~/composables/frame";
 import type { Maybe } from "~/composables/useSidecar";
 import { Json } from "~~/lib/json";
-import { hasClosest } from "~~/lib/web/page/blocks";
 import type { CellRun, KernelState } from "~~/shared/types/notebook";
 
 export interface NotebookView {
-  attach: (docs: Document[]) => void;
+  attach: (page: FramedPage | undefined) => void;
+  failure: Ref<string | undefined>;
   interrupt: () => Promise<void>;
   isRunning: ComputedRef<boolean>;
   kernel: Ref<KernelState>;
@@ -37,34 +38,29 @@ const CELL = z.object({
 const isLive = (run: CellRun): boolean => run === "queued" || run === "running";
 
 export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): NotebookView => {
-  const chrome = useChrome();
   const kernel = ref<KernelState>("off");
   const note = ref<string>();
   const cells = shallowRef(new Map<string, CellState>());
-  let docs: Document[] = [];
+  let page: FramedPage | undefined;
   let source: EventSource | undefined;
-  let unbind: (() => void)[] = [];
+  let unbind: (() => void) | undefined;
 
   const isRunning = computed(() => [...cells.value.values()].some((one) => isLive(one.run)));
 
   const paint = (key: string, state: CellState): void => {
-    for (const doc of docs) {
-      const cell = doc.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key)}"]`);
-      if (!cell) continue;
-      cell.dataset.state = state.run;
-      const count = cell.querySelector(".nb-count");
-      if (count && isLive(state.run)) count.textContent = "[*]";
-      else if (count && state.count) count.textContent = `[${state.count}]`;
-      const outputs = cell.querySelector(".nb-outputs");
-      if (outputs && typeof state.html === "string") outputs.innerHTML = state.html;
-    }
+    page?.tell({ type: "cell", count: state.count, html: state.html, key, run: state.run });
   };
 
+  const failure = ref<string>();
+  // A press the notebook did not answer says so in its bar, and the next press clears it.
   const post = async (path: string, body?: Record<string, unknown>): Promise<void> => {
     const at = toValue(slug);
     if (!at) return;
-    await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch((error: unknown) =>
-      chrome.toast(failReason(error) ?? "The notebook did not answer", "destructive"),
+    failure.value = undefined;
+    await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch(
+      (error: unknown) => {
+        failure.value = withNextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
+      },
     );
   };
 
@@ -85,25 +81,18 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
     paint(cell.cell, state);
   };
 
-  // A reload is the file's own word, so only what is still running or queued is drawn back over it.
-  const attach = (next: Document[]): void => {
-    for (const off of unbind) off();
-    unbind = [];
-    docs = next;
+  // A reload is the file's own word, so only live cells are drawn back, and a run needs a press the user made.
+  const attach = (next: FramedPage | undefined): void => {
+    unbind?.();
+    page = next;
     const kept = new Map([...cells.value].filter(([, state]) => isLive(state.run)));
     cells.value = kept;
     for (const [key, state] of kept) paint(key, state);
-    for (const doc of docs) {
-      const onClick = (event: MouseEvent): void => {
-        if (!hasClosest(event.target)) return;
-        const key = event.target.closest("[data-run-cell]")?.getAttribute("data-run-cell");
-        if (!key) return;
-        event.preventDefault();
-        void run(key);
-      };
-      doc.addEventListener("click", onClick, true);
-      unbind.push(() => doc.removeEventListener("click", onClick, true));
-    }
+    unbind = page?.on({
+      run: ({ cell }) => {
+        if (navigator.userActivation.isActive) void run(cell);
+      },
+    });
   };
 
   watch(
@@ -124,11 +113,12 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
 
   onScopeDispose(() => {
     source?.close();
-    for (const off of unbind) off();
+    unbind?.();
   });
 
   return {
     attach,
+    failure,
     interrupt: () => post("interrupt"),
     isRunning,
     kernel,

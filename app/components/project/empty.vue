@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, ErrorLine } from "@cela/design";
 const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
 
+const flow = $projectFlow();
 const canPick = ShellPicks.canPick();
 </script>
 
@@ -12,7 +13,7 @@ const canPick = ShellPicks.canPick();
       <div class="said">
         <h1 class="headline">Folders in, an organisation out.</h1>
         <p class="sub">
-          Pick the folders of one project. The sidecar reads them and proposes how the work divides. You decide, and it
+          Pick the folders of one project. Sidecar reads them and proposes how the work divides. You decide, and it
           starts one lead for each part.
         </p>
       </div>
@@ -27,6 +28,7 @@ const canPick = ShellPicks.canPick();
             }}</Button>
           </ProjectPickGate>
           <span v-if="canPick" class="or">or drop them anywhere in this window</span>
+          <ErrorLine v-if="flow.isDropRefused" :text="flow.staleTip('folders')" />
         </template>
       </div>
       <span class="foot">It only reads your folders. Nothing starts until you press Create.</span>

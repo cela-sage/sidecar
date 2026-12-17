@@ -62,7 +62,7 @@ const left = computed(() => lines.length - SHOWN);
 }
 
 .cause {
-  mask-image: linear-gradient(to right, transparent, black 12px);
+  @apply block text-right;
 }
 
 .row[data-state="sent"] .end {

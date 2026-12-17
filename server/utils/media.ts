@@ -36,8 +36,7 @@ const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promis
   const title = basename(name);
   if (FileKind.of(name) !== "notebook") return Markdown.page({ markdown: text, title });
   const notebook = NotebookFormat.parse(text);
-  if (!notebook)
-    throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook the sidecar can read` });
+  if (!notebook) throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook Sidecar can read` });
   return NotebookPage.page({ notebook, runnable: false, title });
 };
 
@@ -46,15 +45,17 @@ const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise
   setResponseHeader(event, "cache-control", "no-store");
   if (asPage) {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
-    return FramedPage.of(event, await pageOf({ file, name }));
+    return FramedPage.page(event, await pageOf({ file, name }));
   }
   if (FramedPage.isAsked(event) && FileKind.of(name) === "page") {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
-    return FramedPage.stamp(readTextSafe(file) ?? "");
+    return FramedPage.page(event, readTextSafe(file) ?? "");
   }
+  const type = typeOf(name);
+  FramedPage.guardRaw(event, type);
   const { size } = statSync(file);
   const span = spanOf(getRequestHeader(event, "range"), size);
-  setResponseHeaders(event, { "accept-ranges": "bytes", "content-type": typeOf(name) });
+  setResponseHeaders(event, { "accept-ranges": "bytes", "content-type": type });
   if (!span) {
     setResponseHeader(event, "content-length", size);
     return sendStream(event, createReadStream(file));
