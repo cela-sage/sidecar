@@ -6,12 +6,15 @@ import { ServerCall } from "../client.ts";
 
 const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
   (no verb)                          list the project's run configurations, by repo and source
-  add "<name>" "<command>" [--folder <dir>]
+  add "<name>" "<command>" [--folder <dir>] [--in <slug>]
                                      add one to the project's own, run in --folder, relative to the
-                                     project's folder, or in the project's folder itself
+                                     project's folder, or in the project's folder itself; an agent's
+                                     add asks the user yes or no in its channel, or --in that one, and
+                                     lands on their ✅, and the user's own terminal adds at once
   remove "<name>"                    remove one of the project's own`;
 
 const Groups = z.object({ groups: z.custom<RunGroup[]>() });
+const Said = z.object({ said: z.string() });
 
 export interface RunAskOptions<T> {
   verb: string;
@@ -32,17 +35,28 @@ const list = async (project: string): Promise<number> => {
 };
 
 const configs = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { folder: { type: "string" } } });
+  const { positionals, values } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { folder: { type: "string" }, in: { type: "string" } },
+  });
   const [project, verb, name, command] = positionals;
   if (!project) return (console.log(RUN_USAGE), 0);
   if (!verb) return list(project);
   if (verb === "add" && name && command) {
-    await ask({
+    const { said } = await ask({
       verb: "add",
-      body: { project, name, command, ...(values.folder ? { folder: values.folder } : {}) },
-      reply: z.unknown(),
+      body: {
+        session: ServerCall.sessionOf(),
+        project,
+        name,
+        command,
+        ...(values.folder ? { folder: values.folder } : {}),
+        ...(values.in ? { in: values.in } : {}),
+      },
+      reply: Said,
     });
-    console.log(`added ${name} to ${project}`);
+    console.log(said);
     return 0;
   }
   if (verb === "remove" && name) {

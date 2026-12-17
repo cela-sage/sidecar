@@ -53,9 +53,10 @@ const USAGE = `usage: sidecar [command]
               write the stamp a workstream's lane reads, at the top of its .md
   title "<name>"
               name this conversation; where it sits is its seat, never its name
-  run <project> [add "<name>" "<command>" [--folder <dir>] | remove "<name>"]
+  run <project> [add "<name>" "<command>" [--folder <dir>] [--in <slug>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
-              plus its own, which add and remove change and every open Sidecar picks up
+              plus its own, which add and remove change and every open Sidecar picks up; an agent's
+              add asks you yes or no in its channel and lands on your ✅
   rule <project> [--domain d | --team t] [--from <file|-> | --draft]
               read or write a project's, domain's or team's rule in Sidecar's store, which agents load
               on their path, or draft the project's from its folders' CLAUDE.md files

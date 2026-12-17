@@ -1,6 +1,4 @@
-import { join } from "node:path";
 import { Refusal } from "../../../lib/refusal.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
 import { ChannelNote } from "../../../shared/utils/channel.ts";
@@ -164,8 +162,6 @@ const aim = (input: AimInput): PostMentions => {
 
 const speakerOf = ({ by }: Speaker): string => (by === "YOU" ? SidecarConfig.user() : `\`${by}\``);
 
-const cli = (): string => join(Sidecar.root(), "bin", "sidecar");
-
 const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
   member: ({ speaker, slug }) => `${speaker} in #${slug}:`,
   outside: ({ speaker, slug }) => `${speaker} mentioned you in #${slug}, a channel you are not in:`,
@@ -176,14 +172,14 @@ const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
 const note = (input: NoteInput): string => {
   const { kind, slug, handle, text, post, thread } = input;
   const said = handle ? `@${handle} <reply>` : "<reply>";
-  const reply = { label: "Answer in its thread", command: `${cli()} task ${slug} post "${said}" --thread ${thread}` };
+  const reply = { label: "Answer in its thread", command: `sidecar task ${slug} post "${said}" --thread ${thread}` };
   const read =
     kind === "outside"
       ? {
           label: "You get one read of the channel up to this message",
-          command: `${cli()} task ${slug} channel --upto ${post}`,
+          command: `sidecar task ${slug} channel --upto ${post}`,
         }
-      : { label: "Read what is new in the channel", command: `${cli()} task ${slug} channel --new` };
+      : { label: "Read what is new in the channel", command: `sidecar task ${slug} channel --new` };
   return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
 };
 

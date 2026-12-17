@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.271.0
+
+### Changed
+
+- **A seated conversation's own `sidecar` commands no longer wait on the auto mode classifier.** The mod answers `tool.check` for the Bash tool in `hooks/permission/allow.ts`, and allows a line when every part is Sidecar's CLI, bare or by the plugin's `bin/sidecar`, or a `cd`, `cat`, `printf`, `head` or `tail` around it, with no expansion, no command substitution and no write to a file other than `/dev/null`, and the conversation holds a seat with a role. Every other line keeps the verdict beneath, a deny included, and so do `sidecar probe`, `sidecar check`, a `sidecar seat` that moves a conversation and a `sidecar relay --new` with `--cwd`, `--model` or `--effort`. `pnpm check:mod` runs `tools/mod/allow.ts`, a table of lines the allow must pass or refuse.
+- **An agent's `sidecar run add` asks the user yes or no** in its channel, or the one `--in` names, showing the name, the folder and the command, and lands on their ✅, because the Run panel starts what it stores. The user's own terminal adds at once.
+- The commands a channel note and a move hand an agent say bare `sidecar`, never the CLI's absolute path.
+
+### Fixed
+
+- `sidecar stamp` refuses a slug that names a file outside the artifacts folder, so `../` can no longer rewrite the top of any `.md` on disk.
+
 ## 0.270.0
 
 ### Changed

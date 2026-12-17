@@ -1,6 +1,8 @@
 import z from "zod";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import { Documents } from "../../db/documents.ts";
+import * as Events from "../../db/events.ts";
+import { RunConfigs } from "../run/configs.ts";
 import { Profile } from "../person/profile.ts";
 import { Seats } from "../team/seats.ts";
 import type { Renamed } from "../../../shared/types/workstream/state.ts";
@@ -19,6 +21,13 @@ const Change = z.discriminatedUnion("kind", [
     terms: z.object({ model: z.string().optional(), effort: z.string().optional(), line: z.number().optional() }),
   }),
   z.object({ kind: z.literal("profile"), text: z.string(), source: z.string() }),
+  z.object({
+    kind: z.literal("run"),
+    project: z.string(),
+    name: z.string(),
+    command: z.string(),
+    folder: z.string().optional(),
+  }),
 ]);
 
 export type HeldChange = z.infer<typeof Change>;
@@ -55,6 +64,11 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
     return said ? `${slug}'s ${seat} seat starts ${said} now` : `${slug}'s ${seat} seat is back on its role's terms`;
   },
   profile: ({ text, source }) => Profile.add({ text, source }),
+  run: ({ project, ...entry }) => {
+    RunConfigs.write(project, entry);
+    Events.publish({ topic: "runs.changed", key: "", data: { project } });
+    return `added ${entry.name} to ${project}`;
+  },
 };
 
 const landed = <K extends Kind>(kind: K, change: Of<K>): string => LAND[kind](change);

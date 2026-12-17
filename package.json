@@ -12,7 +12,7 @@
     "typecheck:plugin": "tsc -p tsconfig.plugin.json && tsc -p lib/web/page/tsconfig.json",
     "typecheck:desktop": "pnpm --dir desktop typecheck",
     "typecheck:mod": "node tools/mod/types.ts && tsc -p tsconfig.mod.json",
-    "check:mod": "node tools/mod/validate.ts",
+    "check:mod": "node tools/mod/allow.ts && node tools/mod/validate.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint --pass-on-unpruned-suppressions .",

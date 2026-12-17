@@ -8,6 +8,7 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { runningEntries } from "../conversation/list/registry.ts";
+import { Domains } from "../project/domain.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 
 export interface Caller {
@@ -74,6 +75,14 @@ const projectNamed = (given: string): string => {
 
 const seatedOf = ({ seat }: Pick<Caller, "seat">): string | undefined => seat?.project;
 
+const channelOf = ({ seat }: Pick<Caller, "seat">, given?: string): string => {
+  if (given) return given;
+  if (seat?.team) return seat.team;
+  const home = seat?.project && seat.domain ? Domains.named(seat.project, seat.domain) : undefined;
+  if (home) return home.slug;
+  throw new Refusal("your seat has no channel of its own, so name the one to ask in with --in <slug>", 2);
+};
+
 export interface CallerProjectOptions {
   caller: Pick<Caller, "who" | "seat">;
   asked?: string;
@@ -98,4 +107,14 @@ const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined 
   return seated;
 };
 
-export const TaskCaller = { anyKeyByTitle, author, keyByTitle, of, projectOf, seatedOf, seatless, titleByKey };
+export const TaskCaller = {
+  anyKeyByTitle,
+  author,
+  channelOf,
+  keyByTitle,
+  of,
+  projectOf,
+  seatedOf,
+  seatless,
+  titleByKey,
+};

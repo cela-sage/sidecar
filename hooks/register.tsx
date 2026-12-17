@@ -6,6 +6,7 @@ import { registerDelivery } from "./conversation/delivery";
 import { registerEffort } from "./model/effort";
 import { configure, forward } from "./forward";
 import { registerLogin } from "./account";
+import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
@@ -117,6 +118,7 @@ export const register: Register = (on, options) => {
   });
 
   registerAsks(on, api);
+  registerAllow(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
 
