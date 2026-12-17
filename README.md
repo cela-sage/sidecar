@@ -23,8 +23,7 @@
 
 <p align="center">For macOS. Works with Claude Code.</p>
 
-<!-- Marco: replace the next line with the film's github.com/user-attachments URL alone on its line, so GitHub plays it inline. -->
-<p align="center"><a href="https://sidecar.madong.me/media/film.mp4"><img src="docs/media/poster.jpg" alt="Watch the 40 second film of Sidecar" width="100%" /></a></p>
+https://github.com/user-attachments/assets/ad1cd762-e83d-4029-9f3e-3a7ad417cb14
 
 ## Quick start
 
