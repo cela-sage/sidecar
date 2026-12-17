@@ -7,7 +7,7 @@ export interface SessionCommand {
   plugin?: string;
 }
 
-const printed = (name: string, args: string, text: string): string[] => [
+const printed = ({ name, args, text }: { name: string; args: string; text: string }): string[] => [
   `<command-name>/${name}</command-name>\n<command-message>${name}</command-message>\n<command-args>${args}</command-args>`,
   `<local-command-stdout>${text}</local-command-stdout>`,
 ];
@@ -34,10 +34,10 @@ export const Commands = {
 
   isPick: (name: string, args: string): boolean => name === "model" && !!args,
 
-  notRun: (name: string, args: string, error: unknown): string[] => {
+  notRun: ({ name, args, error }: { name: string; args: string; error: unknown }): string[] => {
     const said = error instanceof Error ? (error.message.split(": ").at(-1) ?? "") : "";
     const reason = said ? `${said.charAt(0).toUpperCase()}${said.slice(1)}` : `/${name} did not run`;
-    return printed(name, args, reason);
+    return printed({ name, args, text: reason });
   },
 
   printed,

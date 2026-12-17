@@ -7,6 +7,6 @@ interface Running {
   compact?: boolean;
 }
 
-export async function tellRunning($: EngineInterface, api: string, change: Running): Promise<void> {
-  await tell($, api, "running", { ...change, at: await $.clock.now() });
+export async function tellRunning($: EngineInterface, { api, ...change }: { api: string } & Running): Promise<void> {
+  await tell($, { api, path: "running", body: { ...change, at: await $.clock.now() } });
 }

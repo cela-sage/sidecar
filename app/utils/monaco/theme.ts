@@ -1,6 +1,6 @@
 import tokens from "@cela/design/tokens.json";
 import type * as MonacoApi from "monaco-editor";
-import type { Theme } from "~/composables/useTheme";
+import type { Theme } from "~/composables/chrome/theme";
 
 const VALUES = new Map(tokens.color.tokens.map((token) => [token.name, token.value]));
 

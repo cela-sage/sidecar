@@ -41,7 +41,12 @@ export async function answerEffort($: EngineInterface, args: string): Promise<st
 export const registerEffort = (on: On, api: string): void => {
   on("turn.step", async function* ($, e, next) {
     const level = e.effort && !e.agentId ? await heldLevel($) : undefined;
-    yield* countedStep($, api, e, next(level ? { ...e, effort: level } : e));
+    yield* countedStep($, {
+      api,
+      turnId: e.turnId,
+      agentId: e.agentId,
+      chunks: next(level ? { ...e, effort: level } : e),
+    });
   });
 
   on("command.run", { command: "effort" }, async ($, e, next) => {

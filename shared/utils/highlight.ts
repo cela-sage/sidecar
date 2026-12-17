@@ -48,7 +48,7 @@ const ALIASES: Record<string, ShjLanguage> = {
 // speed-highlight never throws on an id it doesn't know, and still escapes the text.
 const resolve = (lang?: string): ShjLanguage => {
   const key = (lang || "plain").toLowerCase();
-  return ALIASES[key] ?? (key as ShjLanguage);
+  return ALIASES[key] ?? "plain";
 };
 
 const code = async (text: string, lang?: string): Promise<string> => {

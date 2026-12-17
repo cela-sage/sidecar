@@ -42,7 +42,7 @@ const namedOf = (input: unknown): string | undefined => {
 };
 
 // The card reads the input whole, where the question line keeps its cut.
-const inputOf = (input: unknown): string => namedOf(input) ?? JSON.stringify(input, null, 2) ?? "";
+const inputOf = (input: unknown): string => namedOf(input) ?? JSON.stringify(input, undefined, 2) ?? "";
 
 const briefOf = (input: unknown): string => (namedOf(input) ?? JSON.stringify(input) ?? "").slice(0, BRIEF_MAX);
 

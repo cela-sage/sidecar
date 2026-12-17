@@ -50,29 +50,31 @@ export const registerAsks = (on: On, api: string): void => {
   });
 
   on("classic.PermissionDenied", async ($, e, next) => {
-    void tellBlocked($, api, { kind: "denied", tool: e.tool_name, input: e.tool_input, reason: e.reason }).catch(
-      () => undefined,
-    );
+    void tellBlocked($, {
+      api,
+      news: { kind: "denied", tool: e.tool_name, input: e.tool_input, reason: e.reason },
+    }).catch(() => undefined);
     return next(e);
   });
 
   on("classic.PostToolUse", async ($, e, next) => {
     Permission.ran(e);
-    void tellBlocked($, api, { kind: "ran", tool: e.tool_name, input: e.tool_input }).catch(() => undefined);
+    void tellBlocked($, { api, news: { kind: "ran", tool: e.tool_name, input: e.tool_input } }).catch(() => undefined);
     return next(e);
   });
 
   on("classic.PostToolUseFailure", async ($, e, next) => {
     Permission.ran(e);
-    void tellBlocked($, api, { kind: "ran", tool: e.tool_name, input: e.tool_input, error: e.error }).catch(
-      () => undefined,
-    );
+    void tellBlocked($, {
+      api,
+      news: { kind: "ran", tool: e.tool_name, input: e.tool_input, error: e.error },
+    }).catch(() => undefined);
     return next(e);
   });
 
   on("classic.Stop", async ($, e, next) => {
     Permission.turnEnded();
-    void tell($, api, "background", { tasks: e.background_tasks ?? [] }).catch(() => undefined);
+    void tell($, { api, path: "background", body: { tasks: e.background_tasks ?? [] } }).catch(() => undefined);
     return next(e);
   });
 };

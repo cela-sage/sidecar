@@ -22,9 +22,20 @@ let retry = 0;
 const isTopic = <T extends Topic>(event: SidecarEvent, topic: T): event is SidecarEvent & SidecarEvent<T> =>
   event.topic === topic;
 
+const isEvent = (value: unknown): value is SidecarEvent =>
+  !!value &&
+  typeof value === "object" &&
+  "topic" in value &&
+  typeof value.topic === "string" &&
+  "at" in value &&
+  typeof value.at === "string" &&
+  "offset" in value &&
+  typeof value.offset === "number";
+
 const deliver = (message: MessageEvent<string>): void => {
   since = message.lastEventId || since;
-  const event = JSON.parse(message.data) as SidecarEvent;
+  const event: unknown = JSON.parse(message.data);
+  if (!isEvent(event)) return;
   for (const handler of handlers.get(event.topic) ?? []) handler(event);
 };
 

@@ -1,7 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
-import type { AgentTurn, RunningTurn } from "../types";
+import type { AgentTurn } from "../types";
 import { settleBlocked } from "./permission/blocked";
 import { forward } from "./forward";
 import { tellRunning } from "./conversation/running";
@@ -25,7 +25,7 @@ interface Reviewed {
 const REVIEW_WAIT_MS = 2000;
 
 // A plugin hooks each event once, so the main loop's turn id reaches Sidecar's Stop through here, held by the host so a reload keeps it.
-const runningTurn = atom({ plugin: "sidecar", key: "running" } as const, {} as RunningTurn);
+const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
 
 let cwd = "";
 
@@ -62,7 +62,7 @@ async function review($: EngineInterface, step: Record<string, unknown>): Promis
   return reply;
 }
 
-async function around<T>($: EngineInterface, path: string, run: () => Promise<T>): Promise<T> {
+async function around<T>($: EngineInterface, { path, run }: { path: string; run: () => Promise<T> }): Promise<T> {
   await quietly(review($, { event: "baseline", path }));
   const ran = await run();
   await quietly(review($, { event: "touched", path }));
@@ -80,9 +80,9 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const sessionId = $.session.id();
     if (!agentId) {
       await update($, runningTurn, () => ({ turnId: e.turnId }));
-      void quietly(tellRunning($, api, { turn: true }));
-    } else void quietly(sessionId.then((id) => turned(id, { id: agentId, state: "working" })));
-    if (!agentId) await quietly(openTurn($, api, e.turnId));
+      void quietly(tellRunning($, { api, turn: true }));
+    } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
+    if (!agentId) await quietly(openTurn($, { api, turnId: e.turnId }));
     await quietly(review($, { event: "turn" }));
     await quietly(markSeen($));
     return next(e);
@@ -93,30 +93,30 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const sessionId = $.session.id();
     const state = e.reason === "aborted" ? "offline" : "idle";
     if (!agentId) {
-      void quietly(tellRunning($, api, { turn: false }));
+      void quietly(tellRunning($, { api, turn: false }));
       await update($, runningTurn, () => ({}));
-    } else void quietly(sessionId.then((id) => turned(id, { id: agentId, state })));
+    } else void quietly((async () => turned(await sessionId, { id: agentId, state }))());
     await quietly(review($, { event: "recheck" }));
     if (!e.agentId && e.reason === "answer" && e.answer.trim())
-      void quietly(sessionId.then((id) => answered(id, e.answer)));
+      void quietly((async () => answered(await sessionId, e.answer))());
     const done = await next(e);
-    void quietly(closeTurn($, api, e));
+    void quietly(closeTurn($, { api, turnId: e.turnId, agentId: e.agentId }));
     if (!agentId) void quietly(flushShells($, api));
     if (!agentId) void quietly(settleBlocked($, api));
     return done;
   });
 
-  on("tool.call", { tool: "Edit" }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) =>
-    next(e),
-  );
-
-  on("tool.call", { tool: "Write" }, ($, e, next) => around($, e.file_path, () => next(e))).catch(($, e, next) =>
-    next(e),
-  );
-
-  on("tool.call", { tool: "NotebookEdit" }, ($, e, next) => around($, e.notebook_path, () => next(e))).catch(
+  on("tool.call", { tool: "Edit" }, ($, e, next) => around($, { path: e.file_path, run: () => next(e) })).catch(
     ($, e, next) => next(e),
   );
+
+  on("tool.call", { tool: "Write" }, ($, e, next) => around($, { path: e.file_path, run: () => next(e) })).catch(
+    ($, e, next) => next(e),
+  );
+
+  on("tool.call", { tool: "NotebookEdit" }, ($, e, next) =>
+    around($, { path: e.notebook_path, run: () => next(e) }),
+  ).catch(($, e, next) => next(e));
 
   on("tool.call", { tool: "Bash" }, async ($, e, next) => {
     const ran = await next(e);

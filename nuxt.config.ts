@@ -51,7 +51,9 @@ export default defineNuxtConfig({
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.
       "types:extend": ({ routes }) => {
-        for (const route of Object.keys(routes)) if (route.startsWith("/api/cli/")) delete routes[route];
+        for (const route of Object.keys(routes)) {
+          if (route.startsWith("/api/cli/")) Reflect.deleteProperty(routes, route);
+        }
       },
       // The prompt names the program asking, so the helper is built under the app's own name, and a missing compiler fails the build.
       compiled: ({ options }) => {

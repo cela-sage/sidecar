@@ -32,10 +32,11 @@ const hear = async ({ poll, rest, isGone }: QuestionPort): Promise<Answers | und
 // The terminal stays a place to answer: whichever of the dialog and the door answers first settles the call.
 const race = <T>(dialog: Promise<T>, port: QuestionPort): Promise<Raced<T>> => {
   let isSettled = false;
-  const fromDialog = dialog.then((result): Raced<T> => {
+  const fromDialog = (async (): Promise<Raced<T>> => {
+    const result = await dialog;
     isSettled = true;
     return { from: "dialog", result };
-  });
+  })();
   const fromDoor = async (): Promise<Raced<T>> => {
     const answers = await hear({ ...port, isGone: () => isSettled || port.isGone() });
     if (answers) return { from: "door", answers };

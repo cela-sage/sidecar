@@ -45,7 +45,10 @@ const create = (api: string, host: DoorHost): Door => ({
     let isDismissed = false;
     const close = () => {
       isClosed = true;
-      void announced.then(() => host.fetch(asked, { method: "DELETE" })).catch(() => undefined);
+      void (async () => {
+        await announced;
+        await host.fetch(asked, { method: "DELETE" }).catch(() => undefined);
+      })();
     };
     signal.addEventListener("abort", close, { once: true });
     return {

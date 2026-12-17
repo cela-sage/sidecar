@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { WebviewTag } from "~/composables/useWebviewShell";
+import type { WebviewTag } from "~/composables/web/webview";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import { type AgentMessage, isEnvelope } from "~~/lib/web/page/protocol";
 import type { PickBox } from "~~/shared/types/pick";

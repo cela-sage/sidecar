@@ -28,8 +28,11 @@ const tokensOf = ({ exact, chars }: Count): number => exact + Math.ceil(chars / 
 const spent = (): Record<string, number> =>
   Object.fromEntries([...running].map(([id, count]) => [id, tokensOf(count)]));
 
-const agentTokens = ({ agents, agentsDone }: Ledger): number =>
-  [...agents].reduce((sum, id) => sum + tokensOf(running.get(id) ?? { exact: 0, chars: 0 }), agentsDone);
+const agentTokens = ({ agents, agentsDone }: Ledger): number => {
+  let sum = agentsDone;
+  for (const id of agents) sum += tokensOf(running.get(id) ?? { exact: 0, chars: 0 });
+  return sum;
+};
 
 const report = (): Record<string, unknown> => ({
   spent: spent(),
@@ -63,7 +66,7 @@ const addChunk = (count: Count, chunk: TurnStepChunk): void => {
   }
 };
 
-export async function openTurn($: EngineInterface, api: string, turnId: string): Promise<void> {
+export async function openTurn($: EngineInterface, { api, turnId }: { api: string; turnId: string }): Promise<void> {
   const startedAt = await $.clock.now();
   ledger = {
     turnId,
@@ -73,15 +76,18 @@ export async function openTurn($: EngineInterface, api: string, turnId: string):
     agentsDone: 0,
   };
   told = startedAt;
-  void tell($, api, "turn", report());
+  void tell($, { api, path: "turn", body: report() });
 }
 
 // Claude Code makes one more request after a turn with its own id, which no one asked for and the transcript does not hold.
 export async function* countedStep(
   $: EngineInterface,
-  api: string,
-  { turnId, agentId }: { turnId: string; agentId?: string },
-  chunks: AsyncIterable<TurnStepChunk>,
+  {
+    api,
+    turnId,
+    agentId,
+    chunks,
+  }: { api: string; turnId: string; agentId?: string; chunks: AsyncIterable<TurnStepChunk> },
 ): AsyncGenerator<TurnStepChunk, void> {
   let count: Count | undefined;
   if (agentId) count = agentCount(agentId);
@@ -92,7 +98,7 @@ export async function* countedStep(
       const now = await $.clock.now();
       if (now - told >= TELL_EVERY_MS) {
         told = now;
-        void tell($, api, "turn", report());
+        void tell($, { api, path: "turn", body: report() });
       }
     }
     yield chunk;
@@ -101,8 +107,7 @@ export async function* countedStep(
 
 export async function closeTurn(
   $: EngineInterface,
-  api: string,
-  { turnId, agentId }: { turnId: string; agentId?: string },
+  { api, turnId, agentId }: { api: string; turnId: string; agentId?: string },
 ): Promise<void> {
   if (agentId) {
     const count = running.get(agentId);
@@ -112,5 +117,5 @@ export async function closeTurn(
   }
   if (turnId !== ledger?.turnId) return;
   ledger = undefined;
-  await tell($, api, "turn", { ...report(), ended: true });
+  await tell($, { api, path: "turn", body: { ...report(), ended: true } });
 }

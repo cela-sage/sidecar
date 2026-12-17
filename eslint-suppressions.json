@@ -99,47 +99,9 @@
       "count": 1
     }
   },
-  "app/composables/artifact/address.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/artifact/changes.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/attachment.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/board.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/chrome/pane-width.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
   "app/composables/chrome/state.ts": {
     "no-restricted-syntax": {
       "count": 4
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/command/sidecar.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/command/slash-menu.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
     }
   },
   "app/composables/comment/mode.ts": {
@@ -147,168 +109,23 @@
       "count": 7
     }
   },
-  "app/composables/comment/pick.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/composer.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/conversation/detail.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
   "app/composables/conversation/list.ts": {
     "no-restricted-syntax": {
       "count": 5
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/conversation/scroll-anchor.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/conversation/view.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/diff.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/dock.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/face.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/file/list.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/file/tree.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/frame/keys.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
     }
   },
   "app/composables/link.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/notebook.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/org/folds.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/org/tree.ts": {
-    "sidecar/kebab-case-file": {
       "count": 1
     }
   },
   "app/composables/review.ts": {
     "no-restricted-syntax": {
       "count": 8
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/shell.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useBrowserFrame.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useEvents.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useFrameFind.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useScreen.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useSheetFullscreen.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useTheme.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/useWebviewShell.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/version/read.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
     }
   },
   "app/composables/version/restore.ts": {
     "max-lines": {
-      "count": 1
-    },
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/web/agent.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/workstream/decide.ts": {
-    "sidecar/kebab-case-file": {
-      "count": 1
-    }
-  },
-  "app/composables/workstream/notices.ts": {
-    "sidecar/kebab-case-file": {
       "count": 1
     }
   },
@@ -347,122 +164,6 @@
       "count": 1
     }
   },
-  "hooks/account.ts": {
-    "no-restricted-syntax": {
-      "count": 3
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/command/list.ts": {
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "hooks/command/sheet.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "hooks/conversation/delivery.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "sidecar/max-params": {
-      "count": 2
-    }
-  },
-  "hooks/conversation/running.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/conversation/turn.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "hooks/permission/blocked.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "hooks/permission/dialog.ts": {
-    "sidecar/no-null": {
-      "count": 1
-    }
-  },
-  "hooks/pick.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/question/long-poll.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "hooks/question/race.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "hooks/register.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/review.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/shell.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
-    "sidecar/max-params": {
-      "count": 3
-    }
-  },
-  "hooks/tell.ts": {
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
-  "hooks/usage.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "sidecar/max-params": {
-      "count": 1
-    }
-  },
   "lib/web/page/agent.ts": {
     "max-lines": {
       "count": 1
@@ -470,11 +171,6 @@
   },
   "lib/web/page/blocks.ts": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "nuxt.config.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
       "count": 1
     }
   },
@@ -550,11 +246,6 @@
   },
   "shared/types/git.ts": {
     "max-lines": {
-      "count": 1
-    }
-  },
-  "shared/utils/highlight.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   }

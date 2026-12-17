@@ -1,4 +1,5 @@
-import type { FramedPage } from "~/composables/frame";
+import type { FramedPage } from "./page.ts";
+import { BROWSER_KEY } from "./keys.ts";
 
 export interface BrowserFrameOptions {
   base: () => string | undefined;

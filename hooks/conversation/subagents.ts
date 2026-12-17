@@ -18,7 +18,7 @@ export const registerSubagents = (on: On, api: string): void => {
   on("tool.call", { tool: "Agent" }, async ($, e, next) => {
     if (!(await hasSeat($, api).catch(() => false))) return next(e);
     if (e.model !== "haiku" || e.effort !== "medium" || e.subagent_type === "fork") return { deny: REFUSED };
-    void tell($, api, "subagent", {}).catch(() => undefined);
+    void tell($, { api, path: "subagent", body: {} }).catch(() => undefined);
     return next(e);
   });
 };
