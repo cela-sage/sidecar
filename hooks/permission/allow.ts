@@ -147,15 +147,15 @@ const isLoneCd = (pipeline: Command[]): boolean => pipeline.length === 1 && pipe
 
 export interface SidecarLine {
   command: string;
-  root: string;
+  roots: string[];
 }
 
-const isSidecar = ({ command, root }: SidecarLine): boolean => {
+const isSidecar = ({ command, roots }: SidecarLine): boolean => {
   const tokens = scan(command);
   const pipelines = tokens && parse(tokens);
   if (!pipelines?.length || pipelines.flat().some((one) => !one.redirects.every(isQuiet))) return false;
-  const cli = `${root.replace(/\/+$/, "")}/bin/sidecar`;
-  const isCli = (one: Command): boolean => one.words[0] === "sidecar" || one.words[0] === cli;
+  const clis = new Set(["sidecar", ...roots.map((root) => `${root.replace(/\/+$/, "")}/bin/sidecar`)]);
+  const isCli = (one: Command): boolean => clis.has(one.words[0] ?? "");
   const fits = (pipeline: Command[]): boolean => {
     const at = pipeline.findIndex(isCli);
     const stage = pipeline[at];
@@ -174,6 +174,13 @@ const commandOf = (input: unknown): string | undefined => {
 };
 
 // A conversation with no seat meets the classifier as before, since the CLI's own gates read the seat.
+// The plugin is installed by a path that can be a symlink to the checkout, and a note names the CLI by either.
+async function rootsOf($: EngineInterface): Promise<string[]> {
+  const root = $.plugin.root;
+  const stat = await $.fs.stat(root, { resolve: true }).catch(() => undefined);
+  return stat?.realPath ? [root, stat.realPath] : [root];
+}
+
 async function isSeated($: EngineInterface, api: string): Promise<boolean> {
   const id = await $.session.id();
   const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/seat`);
@@ -185,7 +192,7 @@ export const registerAllow = (on: On, api: string): void => {
   on("tool.check", { tool: "Bash" }, async ($, e, next): Promise<ToolCheckResult> => {
     const verdict = await next(e);
     const command = commandOf(e.input);
-    if (verdict.decision !== "ask" || !command || !isSidecar({ command, root: $.plugin.root })) return verdict;
+    if (verdict.decision !== "ask" || !command || !isSidecar({ command, roots: await rootsOf($) })) return verdict;
     const isAllowed = await isSeated($, api).catch(() => false);
     return isAllowed ? { decision: "allow", reason: REASON } : verdict;
   });

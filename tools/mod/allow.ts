@@ -1,6 +1,6 @@
 import { Allow } from "../../hooks/permission/allow.ts";
 
-const root = "/plugins/sidecar";
+const roots = ["/plugins/sidecar", "/repos/sidecar"];
 
 const CASES: [command: string, isAllowed: boolean][] = [
   ['sidecar task new "x"', true],
@@ -8,6 +8,8 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ['sidecar relay b2a9e355 "hello"', true],
   ['/plugins/sidecar/bin/sidecar task new "x"', true],
   ['/plugins/sidecar/bin/sidecar relay b2a9e355 "hello"', true],
+  ['/repos/sidecar/bin/sidecar task new "x"', true],
+  ["cd /tmp && /repos/sidecar/bin/sidecar relay | tail -3", true],
   ['cd /tmp && sidecar task new "x"', true],
   ["cd ~/Notes/projects/Cela && /plugins/sidecar/bin/sidecar task cli post 'hi'", true],
   ["sidecar task cli channel --new 2>&1 | tail -3", true],
@@ -80,12 +82,13 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ["sidecar open --artifact brief.md --artifact example.com", false],
   ["./sidecar task new x", false],
   ["/tmp/bin/sidecar task new x", false],
+  ["/repos/sidecar/bin/sidecar probe -- rm -rf ~", false],
   ["cd /tmp", false],
   ["cat /etc/passwd", false],
   ["", false],
 ];
 
-const misses = CASES.filter(([command, isAllowed]) => Allow.isSidecar({ command, root }) !== isAllowed);
+const misses = CASES.filter(([command, isAllowed]) => Allow.isSidecar({ command, roots }) !== isAllowed);
 for (const [command, isAllowed] of misses)
   console.error(`${isAllowed ? "refused" : "allowed"}, should be ${isAllowed ? "allowed" : "refused"}: ${command}`);
 console.log(`allow: ${CASES.length - misses.length} of ${CASES.length} cases hold`);
