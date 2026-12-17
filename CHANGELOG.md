@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.271.4
+
+### Fixed
+
+- **The file versions store starts its script again.** The names pass renamed `server/scripts/versions.ts` to `version-writer.ts`, but `server/utils/version/repo.ts` still ran the old name, so no conversation could build, list or restore a file version. `node desktop/build.ts --package` bundles the new name too, so the app packages again.
+
 ## 0.271.3
 
 ### Fixed
