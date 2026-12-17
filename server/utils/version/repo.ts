@@ -82,7 +82,7 @@ const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.o
   try {
     const { stdout } = await run(
       process.execPath,
-      ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "versions.ts"), ...args],
+      ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "version-writer.ts"), ...args],
       {
         encoding: "utf8",
         env: Runtime.asNode(),
