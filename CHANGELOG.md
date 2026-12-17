@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.271.3
+
+### Fixed
+
+- **A seated conversation's `sidecar` by the checkout's own `bin/sidecar` gets the auto mode allow too**, where only the path the plugin was installed by did, because the plugin can be installed by a symlink to the checkout.
+
 ## 0.271.2
 
 ### Fixed
