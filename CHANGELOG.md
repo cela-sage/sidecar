@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.271.2
+
+### Fixed
+
+- **A press on an agent in the tree opens it from a conversation again.** Ink's `Popover` stopped every click inside a hover card's trigger, and the tree's rows wrap their button around an agent's card, so from a conversation the press never reached the row, while a channel's seats put the press inside the card and still worked. A hover card's trigger now lets the press through, and a press popover keeps it.
+
 ## 0.271.1
 
 ### Fixed
