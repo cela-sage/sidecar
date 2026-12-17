@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.272.0
+
+### Changed
+
+- **Every Sidecar icon is the Chief of Staff, the face the landing page wears.** The Dock and Finder icon, the launcher, the browser tab, the web manifest's icons, the plugin's listing icon and the README logo all come from one master that `tools/icons/face.ts` draws from Ink's avatar spec, at rank chief in its idle pose, so the icon and the live avatar are one face. `tools/icons/module.ts` writes the SVGs, the PNGs and `.claude-plugin/icon.png` on every dev start and build, and `tools/icons/icns.ts` makes the app's icns with `iconutil` when `desktop/build.ts` packages, so `desktop/icon.icns` is no longer tracked and cannot drift. The README's logo takes `sidecar-light.svg`, the same face with ink and canvas swapped, on a light page, where the white tile would vanish.
+
 ## 0.271.4
 
 ### Fixed
