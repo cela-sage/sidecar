@@ -239,7 +239,7 @@ useShortcuts(
                 :results="reply.results"
                 :turns="reply.work"
               />
-              <Markdown v-if="reply.said" :conversation="sc.sessionKey.value" :value="reply.said.text" />
+              <MarkdownMessage v-if="reply.said" :conversation="sc.sessionKey.value" :value="reply.said.text" />
             </div>
           </Trace>
           <div class="line">

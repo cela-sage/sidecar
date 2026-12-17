@@ -113,7 +113,7 @@ const open = (): void => {
         :state="note.verdict === 'yes' ? 'done' : 'error'"
       />
     </div>
-    <Markdown class="body" :cast="cast" :conversation="conversation" :value="shown" />
+    <MarkdownMessage class="body" :cast="cast" :conversation="conversation" :value="shown" />
     <div v-if="note.thread || others.length" class="foot">
       <Button v-if="note.thread" size="sm" @click="open">Open thread</Button>
       <span v-if="others.length" class="also">also mentions {{ others.join(", ") }}</span>
@@ -131,7 +131,7 @@ const open = (): void => {
       </template>
       <span v-if="at" class="time">{{ When.stamp(at) }}</span>
     </div>
-    <Markdown :cast="cast" :conversation="conversation" :value="words" />
+    <MarkdownMessage :cast="cast" :conversation="conversation" :value="words" />
   </div>
 </template>
 

@@ -95,7 +95,7 @@ const onKey = (event: KeyboardEvent): void => {
         v-bind="faceOf({ name: authorOf(message.by), role: undefined })"
       />
       <div class="said">
-        <Markdown class="body" :value="message.body" />
+        <MarkdownMessage class="body" :value="message.body" />
         <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
       </div>
     </div>

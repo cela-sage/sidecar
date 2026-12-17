@@ -20,7 +20,7 @@ const items = computed(() => ToolGroup.itemsOf(turns));
     <div v-if="isOpen" class="items">
       <template v-for="item in items" :key="item.key">
         <ConversationBlockTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
-        <Markdown
+        <MarkdownMessage
           v-else-if="item.kind === 'said'"
           can-run
           class="said"

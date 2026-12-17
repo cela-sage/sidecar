@@ -43,7 +43,7 @@ watch(
         />
         <AgentCard v-else activity="What it is doing" :name="sample.id" state="working" title="Its seat" />
       </div>
-      <div v-else-if="value" class="drawn"><Markdown :value="value" /></div>
+      <div v-else-if="value" class="drawn"><MarkdownMessage :value="value" /></div>
       <p class="line">{{ line }}</p>
     </div>
   </Popover>

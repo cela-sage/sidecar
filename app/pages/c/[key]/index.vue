@@ -16,7 +16,7 @@ const ticket = $ticket();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
-  "../../../components/{artifacts/view,files/view,history/view,review/view}.vue",
+  "../../../components/{artifact/catalogue,file/view,version/view,review/view}.vue",
   { import: "default" },
 );
 
@@ -26,9 +26,9 @@ const part = (path: string): Component | undefined => {
 };
 
 const built: Record<Face, Component | undefined> = {
-  artifacts: part("artifacts/view"),
-  files: part("files/view"),
-  history: part("history/view"),
+  artifacts: part("artifact/catalogue"),
+  files: part("file/view"),
+  history: part("version/view"),
   review: part("review/view"),
 };
 

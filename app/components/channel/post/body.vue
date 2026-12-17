@@ -14,7 +14,14 @@ const channel = $channel();
       <Icon name="cornerDownRight" :size="12" /><span class="reply-to-lead">replied to a thread:</span
       ><span class="reply-to-text">{{ item.replyTo.text }}</span>
     </ListRow>
-    <Markdown v-if="item.text" class="text" :cast="channel.cast" :files-of="files" is-framed :value="item.text" />
+    <MarkdownMessage
+      v-if="item.text"
+      class="text"
+      :cast="channel.cast"
+      :files-of="files"
+      is-framed
+      :value="item.text"
+    />
     <MarkdownMediaSet
       v-if="item.pictures.length"
       class="pictures"

@@ -67,7 +67,7 @@ watch(
                   <OrgAgentRoleTag :role="one.from.role" />
                   <time class="at" :datetime="one.at">{{ When.stamp(one.at) }}</time>
                 </div>
-                <Markdown class="said-text" is-framed :value="one.text" />
+                <MarkdownMessage class="said-text" is-framed :value="one.text" />
               </div>
             </div>
           </div>

@@ -165,7 +165,7 @@ onMounted(() => {
             <span class="mono-meta">You asked</span>
             <span class="asked-text">{{ turn.question }}</span>
           </div>
-          <Markdown v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
+          <MarkdownMessage v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
           <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
           <template v-else>
             <p class="thinking">Reading the file…</p>

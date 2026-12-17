@@ -9,7 +9,7 @@ const lead = computed(() => report.split("\n")[0]?.trim() ?? "");
 
 <template>
   <Trace v-model:open="isOpen" :lead="label" :summary="lead">
-    <Markdown v-if="isOpen" class="body" :value="report" />
+    <MarkdownMessage v-if="isOpen" class="body" :value="report" />
   </Trace>
 </template>
 

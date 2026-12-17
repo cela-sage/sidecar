@@ -24,7 +24,7 @@ watch(isOpen, async (now) => {
 
 <template>
   <Disclosure v-model:open="isOpen" class="summary" :label="label">
-    <Markdown v-if="text" class="body" :conversation="conversation" :value="text" />
+    <MarkdownMessage v-if="text" class="body" :conversation="conversation" :value="text" />
     <p v-else-if="isMissing" class="quiet">The summary is no longer in the transcript</p>
     <p v-else class="quiet">Reading the summary</p>
   </Disclosure>

@@ -175,7 +175,7 @@ const pick = (key: MoreItem["key"]): void => {
       <template #more><ChannelPostMoreMenu :items="items" @pick="pick" /></template>
     </ChannelPostBar>
     <ErrorLine v-if="channel.reactFailures[item.id]" class="react-failed" :text="channel.reactFailures[item.id] ?? ''" />
-    <LazyChannelEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
+    <LazyChannelPostEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
   </article>
 </template>
 

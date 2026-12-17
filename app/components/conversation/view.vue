@@ -302,7 +302,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
                 <span class="said-name">{{ face.name }}</span>
                 <span class="said-time">{{ When.stamp(block.turn.at) }}</span>
               </div>
-              <Markdown
+              <MarkdownMessage
                 can-run
                 class="said"
                 :conversation="key"

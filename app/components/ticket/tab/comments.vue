@@ -34,7 +34,7 @@ watch(
       </p>
       <article v-for="one in ticket.comments" :key="one.at" class="comment">
         <time class="at ink-text-meta" :datetime="one.at">{{ When.stamp(one.at) }}</time>
-        <Markdown :value="one.text" />
+        <MarkdownMessage :value="one.text" />
       </article>
     </div>
     <TicketComposer
