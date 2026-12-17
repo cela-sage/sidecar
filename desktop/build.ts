@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, type BuildOptions } from "esbuild";
 import { Desktop } from "../lib/desktop.ts";
+import { writeIcns } from "../tools/icons/icns.ts";
 import { generate } from "./generate.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -166,6 +167,7 @@ const packageApp = async (): Promise<string> => {
   rmSync(outDir, { force: true, recursive: true });
   mkdirSync(outDir, { recursive: true });
   cpSync(source, app, { recursive: true, verbatimSymlinks: true });
+  await writeIcns(join(root, "icon.icns"));
 
   const macos = join(app, "Contents", "MacOS");
   renameSync(join(macos, "Electron"), join(macos, NAME));

@@ -2,3 +2,4 @@ node_modules/
 dist/
 out/
 src/generated/
+icon.icns
