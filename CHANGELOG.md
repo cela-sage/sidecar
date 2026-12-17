@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.271.1
+
+### Fixed
+
+- **`sidecar open --artifact` with a web address waits on the auto mode classifier again**, because it records a Web artifact for any host and points the live app at it. A slug, a path or a `.html`, `.md` or `.ipynb` name of a local artifact stays allowed.
+- `sidecar open --artifact <name>.ipynb` opens the local notebook, where it used to record a Web artifact for `https://<name>.ipynb`.
+
 ## 0.271.0
 
 ### Changed
