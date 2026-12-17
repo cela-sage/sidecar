@@ -1,7 +1,8 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/icons/sidecar.svg" />
-    <img src="public/icons/sidecar.svg" alt="Sidecar" width="96" height="96" />
+    <source media="(prefers-color-scheme: light)" srcset="public/icons/sidecar-light.svg" />
+    <img src="public/icons/sidecar-light.svg" alt="Sidecar" width="96" height="96" />
   </picture>
 </p>
 
