@@ -21,6 +21,9 @@ export default defineNuxtModule({
           (await generateTransparentAsset("png", app, size, options)).toFile(join(folder, `sidecar-${size}.png`)),
         ),
         (await generateMaskableAsset("png", maskable, 512, options)).toFile(join(folder, "sidecar-maskable-512.png")),
+        (await generateTransparentAsset("png", app, 1024, options)).toFile(
+          join(nuxt.options.rootDir, ".claude-plugin", "icon.png"),
+        ),
       ]);
     });
   },
