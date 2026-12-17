@@ -1,5 +1,5 @@
 {
-  "prettier-ignored": 20,
+  "prettier-ignored": 19,
   "misses": {
     "shared-first-word": [],
     "file-beside-folder": [],

@@ -1,0 +1,23 @@
+# Install
+
+You need an Apple silicon Mac and Claude Code signed in with a Pro, Max or Ultra login. Download the newest disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download), open it and drag Sidecar to Applications. The app is signed with an Apple Development certificate rather than a Developer ID, so the first open is refused, and Open Anyway in System Settings, Privacy & Security, lets it through once.
+
+The first launch is the install. The app links `~/.claude/skills/sidecar` to the plugin inside its bundle, which makes it a Claude Code plugin, writes the command `~/.local/bin/sidecar`, which runs whichever plugin that link points at, and installs the LaunchAgent that keeps its server on localhost from every login, and its first screen is the New project flow. Every later launch checks the same three and repairs what moved, so dragging a newer app over the old one is the update, and a link that points at a checkout is left alone. Your data stays in `~/.claude/sidecar`, in `sidecar.db` and the document folders beside it. Run `claude` in your first project once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
+
+`disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login the mod's own hooks are skipped too, so a permission prompt shows no card and has to be answered by attaching.
+
+`pnpm app:dmg` builds that image into `desktop/out/Sidecar.dmg`: the app with the server's build, the plugin's files, and the CLI and the versions script bundled in place, since the bundle carries no `node_modules`.
+
+## From a checkout
+
+You need Node 24 or newer. Claude Code loads any directory under `~/.claude/skills/` as a plugin, so point that name at a clone and set it up:
+
+```bash
+git clone git@github.com:cela-sage/sidecar.git ~/src/sidecar
+ln -s ~/src/sidecar ~/.claude/skills/sidecar
+cd ~/src/sidecar
+pnpm install
+pnpm app:install
+```
+
+`pnpm app:install` builds the desktop app, installs it at `~/Applications/Sidecar.app`, starts the server and opens the app. From then on the CLI and the server run on the app's own binary as Node, so a Claude Code started outside an nvm shell still reaches them.

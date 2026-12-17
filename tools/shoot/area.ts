@@ -1,12 +1,14 @@
 import { board } from "./board/index.ts";
 import { chat } from "./chat/index.ts";
 import { frame } from "./frame/index.ts";
+import { readme } from "./readme/shots.ts";
 import { Seed, type ShotState } from "./state.ts";
 
-export const Areas: Record<"frame" | "board" | "chat", ShotState[]> = {
+export const Areas: Record<"frame" | "board" | "chat" | "readme", ShotState[]> = {
   frame: frame.flat(),
   board: board.flat(),
   chat: chat.flat(),
+  readme,
 };
 export type Area = keyof typeof Areas;
 

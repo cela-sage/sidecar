@@ -9,7 +9,7 @@ import { SeedName, type ShotState } from "./state.ts";
 import { describeStep } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two|write]";
+  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat,readme] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two|write|readme]";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const CHECKOUT = resolve(import.meta.dirname, "../..");
 
@@ -25,11 +25,9 @@ const Args = z.object({
       (folder) => relative(CHECKOUT, folder).startsWith(".."),
       "a folder outside the checkout, so no shot reaches git",
     ),
-  area: list(z.custom<Area>((name) => typeof name === "string" && isArea(name), "frame, board or chat")).default([
-    "frame",
-    "board",
-    "chat",
-  ]),
+  area: list(
+    z.custom<Area>((name) => typeof name === "string" && isArea(name), "frame, board, chat or readme"),
+  ).default(["frame", "board", "chat"]),
   only: list(z.string()).optional(),
   width: list(z.coerce.number().int().positive()).default([1000, 1512]),
   height: z.coerce.number().int().positive().default(949),

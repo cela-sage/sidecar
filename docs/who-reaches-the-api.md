@@ -1,0 +1,89 @@
+# Who reaches the API
+
+Every `/api/` route answers Sidecar's own hosts and nothing else, which `server/middleware/cors.ts` decides through
+`shared/utils/own-host.ts`. An allowed `Origin` is `sidecar.localhost`, `localhost` or a `stream-*` host under either, over
+http on the port the request came in on, and `Access-Control-Allow-Origin` echoes it. Any other `Origin` gets 403 on a read
+and on a write. That includes `Origin: null`, because a sandboxed frame on any site sends it, so a page opened from
+`file://` can't post here either.
+
+A few writes answer the page alone, through `server/utils/own-page.ts`: a card's answer, the rules and `/config` writes,
+the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
+`/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`, and
+`POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
+`POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
+with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,
+and they refuse one whose text opens on the marker. The page's own message and your decision on a card also carry
+`from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries
+`sidecar-channel-user`, which still draws as a note, and the mod reads either at `session.receive`. A delivery reaching a running
+turn comes through door `delivery`, whose origin says only `peer`, so what the mod read decides: your words are rewritten to what
+Claude Code gives the model when you type at your terminal during a turn, under the id Claude Code gave that reminder, and a relay,
+an agent's channel note or a message with no page Origin keeps the frame with its warning. The server's own notes in your voice,
+the Desk's handoff and the note to a lead about a `/spawn`, are not words you typed, so they keep it too.
+This is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
+deliberate act the classifier can read. `sidecar relay` and the channels write to the session's socket with the marker as before,
+and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
+`agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
+and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.
+
+A change that loosens what can run without asking takes your hand as well: adding an Allow, removing a Deny or an Ask,
+`/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
+workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
+so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
+with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
+refuses rather than asking blind. A dismissal takes it too, because it removes conversations: Approve on a dismissal's card
+asks once for the whole list after every target is checked again, and only your own terminal, a call with no session, lands
+at once. A card's Allow always and a dismissal's Approve are options of an ask, so `POST /api/asks/:id/answer` asks for them,
+and your own changes on the settings page ask directly. An agent's `sidecar agent offline`, `stop`, `resume`, `restart`,
+`respawn` or `tier` asks directly too, through `POST /api/cli/agent/control`, which knows the caller from its session. The prompt
+names the agent, its seat, the act, the conversation, a respawn's or a tier's model and effort and the agent's reason, and on your
+touch the server runs what that button of the page runs and writes a line in each channel the conversation sits in, saying
+who asked and that you approved. A respawn is only a Domain Lead's, on an Individual Contributor seated in its own domain,
+needs a reason and is refused while that member works on a turn, which the server checks before the prompt and again after
+your touch, as it checks the presence the other acts need. A tier is only a Chief of Staff's, on any online conversation of its
+project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. Only a seated agent asks, so a call from a conversation with no
+role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
+refused the other acts. The routes
+that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay
+the page's with no prompt. After a no, the same act on the same conversation from the same agent is refused for 5 minutes
+with no prompt, whatever reason it gives, a span `SIDECAR_OWNER_HELD_MS` sets. These go through `server/utils/owner.ts`, after the
+page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
+so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
+doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
+the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. What asks
+and the prompt's words live in `shared/utils/owner-asks.ts`, and the refusals in `server/utils/owner.ts`. One prompt opens at
+a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait. `Sidecar --check` says whether it could ask, with no
+prompt, and the server runs it once at boot and writes the answer to `server.log`, `GET /api/owner` and `sidecar status`,
+because a server in a Background session would refuse every touch. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
+replace the helper, which is an act the classifier can read.
+
+A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
+`<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
+because any page on a `*.localhost` name is same-site with Sidecar. `server/middleware/host.ts` refuses a `Host` outside
+those names, `127.0.0.1` and `[::1]` on every route, because a page on a name rebound to this machine asks same-origin and
+sends no `Origin`. The terminal's websocket passes neither middleware, so it checks its own `Origin` and refuses a call
+with none.
+
+Every page Sidecar frames runs with no origin of its own, so the API refuses whatever its script calls. The chat, a
+post, the reader, the four ticket views and Files frame it with `sandbox="allow-scripts allow-forms"` and no
+`allow-same-origin`, and every page, SVG or XML document `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
+`frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so one opened straight in a window has no origin either. A PDF
+keeps no such header, because the sandbox would stop the browser's PDF viewer, and a `fetch` of the raw file ignores it.
+`server/utils/framed-page.ts` puts the framed page's agent first in the document, `lib/web/page/framed.ts` bundled at
+build by `tools/framed-agent/module.ts`, on every `/artifact/` page and on `files/raw` or `/uploads` when
+`?framed=<theme>` asks, so a raw page's source stays as written. The agent gives back what the sandbox took: the app's
+theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that zooms the frame, an Esc
+that closes the preview, and links.
+
+The reader talks to the page by messages only. `useFramedPage` in `app/composables/frame.ts` reads a message only from
+the frame it holds and parses it with `lib/web/page/said.ts`, and it carries the comment pick with its rings and
+selections, the page's height, marks, anchors and pending edits, keys, find in page, notebook cells, a fragment link
+scrolled into the reader's pane, and Files' zoom and paired scroll. The page's own script can post as its agent, so every
+message only moves the reader's own UI, and the two that reach past it, a link and a notebook run, act only on a real
+press. A web link opens through the app, and in the preview a local file or Sidecar's own host stays behind Open. A
+page still can't reach a relative path through `fetch`, a module script or a font, and it can't show a dialog, open a
+popup or download.
+
+Every route answers `frame-ancestors 'self'`, from `routeRules` in `nuxt.config.ts`, because a page that another site frames
+would still run in Sidecar's origin, with the API. The desktop app's webview session strips CSP from other sites and
+keeps it on Sidecar's own pages. A foreign page can still send a whole tab to `/artifact/<slug>`, where the page's own
+header sandboxes it.
