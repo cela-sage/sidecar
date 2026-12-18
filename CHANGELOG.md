@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.1
+
+### Fixed
+
+- **A retry no longer lands any words as the user's.** The mod's Retry control submitted whatever words it carried as the user's own, and any local process could send it, so an agent could make its words count as yours with auto mode. It now submits only the grant wording for a command whose refusal by auto mode its own conversation holds, so a retry with other words does nothing, and Approve on a blocked row works as before.
+
 ## 0.273.0
 
 ### Added
