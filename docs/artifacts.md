@@ -1,6 +1,6 @@
 # Artifacts and their comments
 
-Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md` or a `.ipynb` notebook, and
+Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md`, a `.ipynb` notebook or a `.canvas`, and
 each conversation shows the pages it wrote, read off `~/.claude/artifacts/session-<key>`, the list a
 conversation's writes are recorded in. A `.md` that list records under `~/.claude/jobs` is a job's scratch and
 never lists. A page that list records for the first time while Sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in Sidecar,
@@ -26,3 +26,23 @@ the bottom left corner, the path as `~/…` for a file, cut in the middle when i
 file name both stay in view. Resting on a web link for a moment grows that address into a card with the
 page's title, description, image and site, read off its head by `/api/web/preview`, which a remote page's
 link to this machine never reaches. The open-outside action sends a site to your browser and a file to its own app.
+
+## Canvases
+
+A `.canvas` is a design of several screens laid out on one surface you pan and zoom, the way a design tool
+shows its artboards. The file is a JSON index: a `title`, `boards` keyed by file name with each frame's `x`,
+`y`, `w` and `h` and an optional `title`, an `order` from back to front, and `notes`, stickies keyed by id with
+`x`, `y`, `text` and an optional `w`, where a `kind` of `title1` draws one as a heading. Each board is a
+self-contained `.html` page in the folder of the same name beside the index, so `spring-menu.canvas` keeps its
+boards in `spring-menu/`, and a board's relative links reach the other files there.
+
+A pinch or Ctrl and the wheel zooms around the pointer, a swipe or a drag on the empty surface pans, and the
+toolbar zooms, fits every board on screen and adds a note. Dragging a board's name or its body moves it, its
+corner resizes it, a double click on its name fits it to the screen, and a double click on its body lets you
+use the page itself until a click outside it or Escape. A note moves by dragging, edits on a double click, and
+goes when it is left empty or deleted. A move, a resize and a note are written back into the index, merged with
+what is on disk at that moment, so a board Claude adds meanwhile stays. Boards out of view are not loaded.
+
+The canvas follows its files live: a write to the index redraws the layout, and a write to a board reloads
+that board alone. Where only one page fits, as in a chat reply or a channel's thumbnail, a canvas shows its
+first board.

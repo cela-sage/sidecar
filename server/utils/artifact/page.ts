@@ -15,6 +15,8 @@ import { NotebookFormat } from "../notebook/format.ts";
 import { Documents } from "./list.ts";
 import { MD_SEED_START, parseThreads, RV_SEED, threadsOf } from "../comment/seed.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
+import { Json } from "../../../lib/json.ts";
+import { CanvasIndex } from "../../../shared/types/canvas.ts";
 
 const TITLE_TAG = /<title>([\s\S]*?)<\/title>/i;
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -28,7 +30,7 @@ const SAFE_SLUG = /^[a-zA-Z0-9._-]+$/;
 // A pre-build source, never an artifact. One constant, so listing and direct access cannot diverge.
 const SRC_SUFFIX = ".src.html";
 // Precedence on a slug clash: a page beside a same-named .md is the artifact, and the .md its brief.
-const FORMATS: ArtifactFormat[] = ["html", "ipynb", "md"];
+const FORMATS: ArtifactFormat[] = ["html", "canvas", "ipynb", "md"];
 const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", notebook: "ipynb", page: "html" };
 // A notebook carries its plots inline, so past this its title is not worth reading the whole file for.
 const NOTEBOOK_BYTES = 4 * 1024 * 1024;
@@ -101,6 +103,10 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
     const notebook = NotebookFormat.parse(text);
     const title = (notebook && NotebookFormat.titleOf(notebook)) || basename(path, extname(path));
     return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, target: "s", title };
+  },
+  canvas: ({ file, path, text }) => {
+    const title = Json.parse(CanvasIndex, text)?.title || file.slug;
+    return { format: "canvas", kind: kindOf(path), path, slug: file.slug, target: "s", title };
   },
   media: ({ file, path }) => ({
     format: "media",
@@ -253,6 +259,7 @@ const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<Artifact
     const text = stats.size <= NOTEBOOK_BYTES ? await readFile(path, "utf8") : "";
     return { ...DESCRIBE.ipynb({ file, path, text }), threadCount: storedCount(path) };
   },
+  canvas: async ({ file, path }) => DESCRIBE.canvas({ file, path, text: await readFile(path, "utf8") }),
   media: async ({ file, path }) => ({ ...DESCRIBE.media({ file, path, text: "" }), threadCount: storedCount(path) }),
 };
 
@@ -348,7 +355,7 @@ export const readArtifact = async (slug: string): Promise<ArtifactSource | undef
   if (!file) return undefined;
   const text = file.format === "media" ? "" : ((await readWhole(file.path)) ?? "");
   if (!text && file.format !== "media") return undefined;
-  const head = file.format === "ipynb" ? text : text.slice(0, HEAD_BYTES);
+  const head = file.format === "ipynb" || file.format === "canvas" ? text : text.slice(0, HEAD_BYTES);
   const meta = DESCRIBE[file.format]({ file: { ...file, slug }, path: file.path, text: head });
   return { ...meta, kind: Tracked.paths().has(slug) ? "file" : meta.kind, text };
 };

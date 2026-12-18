@@ -244,6 +244,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `attachment`    | a file pasted, attached or uploaded with a message                                                              |
 | `board`         | a conversation's task board and its marks, where `task` is one item on it                                       |
 | `brief`         | a card per project, its own only for a Chief of Staff                                                           |
+| `canvas`        | a `.canvas` artifact: its index, its boards and the surface that draws them                                     |
 | `channel`       | a workstream's channel: posts, reactions, members, guests and who a mention reaches                             |
 | `chrome`        | the window frame: title bar, nav, toasts, theme                                                                 |
 | `claude`        | the installed Claude Code: its binary, version, update and restart                                              |

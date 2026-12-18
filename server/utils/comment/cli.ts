@@ -23,7 +23,7 @@ export interface CommentsAsk {
 const stem = (file: string): string => basename(file, extname(file));
 
 const urlGiven = (given: string): URL | undefined => {
-  if (/\.(html|ipynb|md)$/.test(given) || /^[/~.]/.test(given)) return undefined;
+  if (/\.(canvas|html|ipynb|md)$/.test(given) || /^[/~.]/.test(given)) return undefined;
   const isUrl =
     /^[a-z][a-z0-9+.-]*:\/\//i.test(given) || /^[^\s/:]+(\.[^\s/.:]+)+(:\d+)?(\/|$)|^[^\s/:]+:\d+(\/|$)/.test(given);
   return isUrl ? parseTarget(given) : undefined;

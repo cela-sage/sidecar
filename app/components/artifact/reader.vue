@@ -69,6 +69,7 @@ const format = computed(() => shell.value?.format);
 const isPage = computed(() => format.value === "html");
 const markdown = computed(() => format.value === "md");
 const isNotebook = computed(() => format.value === "ipynb");
+const isCanvas = computed(() => format.value === "canvas");
 const media = computed(() => (format.value === "media" && path.value ? FileKind.of(path.value) : undefined));
 const versions = useReadVersions({ path, sessionKey: sc.sessionKey, diffable: markdown });
 const live = computed(() => !versions.at.value);
@@ -277,8 +278,10 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div class="page" data-region="artifact-view" :data-media="!!media">
+  <div class="page" data-region="artifact-view" :data-fill="!!media || isCanvas">
     <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
+
+    <CanvasSurface v-else-if="shell && isCanvas" :slug="slug" />
 
     <div v-else-if="sc.missing.value === slug && !held" class="blank">
       <p class="state">
@@ -392,7 +395,7 @@ onScopeDispose(() => {
   @apply flex min-h-full w-full flex-col;
 }
 
-.page[data-media="true"] {
+.page[data-fill="true"] {
   @apply h-full min-h-0;
 }
 
