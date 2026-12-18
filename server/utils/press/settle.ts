@@ -15,11 +15,13 @@ export interface PressContext<C> {
 
 export type PressMade = Omit<PressOutcome, "state" | "at">;
 
+export type PressFailed = Pick<PressOutcome, "state" | "line">;
+
 export interface SettleOptions {
   slot: PressSlot;
   run: () => PressMade | Promise<PressMade>;
   isDeclined?: boolean;
-  failed?: (reason: string) => Promise<string>;
+  failed?: (reason: string) => Promise<PressFailed>;
 }
 
 const isSettled = (outcome?: PressOutcome): boolean => !!outcome && outcome.state !== "failed";
@@ -39,7 +41,7 @@ const outcomeOf = async (
     if (!(error instanceof Refusal)) console.error(`[press] ${spot.conversation} card ${spot.card} failed`, error);
     const at = new Date().toISOString();
     const reason = errorText(error);
-    return { state: "failed", at, line: failed ? await failed(reason) : reason };
+    return { ...(failed ? await failed(reason) : { state: "failed", line: reason }), at };
   }
 };
 

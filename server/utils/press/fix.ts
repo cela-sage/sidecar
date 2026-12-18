@@ -5,7 +5,7 @@ import type { PressAction, PressActionCard } from "../../../shared/utils/press/i
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Domains } from "../project/domain.ts";
-import type { PressContext } from "./settle.ts";
+import type { PressContext, PressFailed } from "./settle.ts";
 import { PressTell } from "./tell.ts";
 
 type Context = PressContext<PressActionCard>;
@@ -45,15 +45,16 @@ const textOf = ({ context: { id, author }, action, row, reason }: Telling): stri
   ].join(" ");
 };
 
-// The card keeps one short line, because the refusal is the agent's to fix and reaches it as Sidecar's message.
+// The refusal is the agent's to fix, so only one that missed the agent stays failed and keeps the user's press.
 const of =
   (context: Context, failed: FailedAct) =>
-  async (reason: string): Promise<string> => {
+  async (reason: string): Promise<PressFailed> => {
     const text = textOf({ context, ...failed, reason });
     const missed = await PressTell.tell(context, { text, what: "the reason" }).catch((error: unknown) =>
       errorText(error),
     );
-    return missed ? `Not done, and ${missed}` : `Not done, and ${context.name} is fixing it`;
+    if (missed) return { state: "failed", line: `Not done, and ${missed}` };
+    return { state: "returned", line: `Not done, and ${context.name} is fixing it` };
   };
 
 export const PressFixes = { of };

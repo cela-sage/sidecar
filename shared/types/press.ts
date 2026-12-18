@@ -1,7 +1,7 @@
 export const PressAct = ["go", "no"] as const;
 export type PressAct = (typeof PressAct)[number];
 
-export const PressState = ["done", "declined", "failed"] as const;
+export const PressState = ["done", "declined", "failed", "returned"] as const;
 export type PressState = (typeof PressState)[number];
 
 export interface PressRequest {
