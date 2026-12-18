@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.2
+
+### Fixed
+
+- **The mod's typecheck no longer depends on which MCP servers the last session had.** Claude Code 2.1.352 writes the built-in tools beside the API when it loads a mod, with a listing of that session's MCP tools, and `pnpm check` took the listing too, so `actOnMcp`'s call by any server's name failed once a session had loaded the checkout with `--plugin-dir`. `tools/mod/types.ts` now lays the API with its built-in tools from one copy, whether they come split or in the skill's single file, and the typecheck reads only those.
+
 ## 0.273.1
 
 ### Fixed
