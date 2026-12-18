@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.5
+
+### Fixed
+
+- **Your own message shows only its time, wherever you typed it.** A message typed in your terminal drew "typed in your terminal" with a terminal icon under its bubble, while one typed in Sidecar showed its time only. Both now show the time only, so a mark under a message means someone else wrote it, as the channel block shows.
+
 ## 0.273.4
 
 ### Fixed
