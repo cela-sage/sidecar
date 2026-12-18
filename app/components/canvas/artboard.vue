@@ -27,7 +27,7 @@ const emit = defineEmits<{
 }>();
 
 const title = computed(() => frame.title || file.replace(/\.html?$/, ""));
-const src = computed(() => `/api/artifacts/${encodeURIComponent(slug)}/canvas/${encodeURIComponent(file)}`);
+const src = computed(() => `/canvas/${encodeURIComponent(slug)}/${encodeURIComponent(file)}`);
 const box = computed(() => ({
   height: `${frame.h}px`,
   left: `${frame.x}px`,
