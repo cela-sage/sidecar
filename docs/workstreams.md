@@ -778,7 +778,8 @@ starts the turn that retries the command. When the conversation is working the m
 row reads `Approved` meanwhile, then `Retrying` once the turn starts. An offline conversation resumes first. Approve adds no rule,
 and auto mode checks again, so a row leaves only when the command runs, on its X, or after 30 days. A retry auto mode refuses again
 keeps the row and says so, and one the model ended without retrying puts the row back with Approve and a line saying the model
-didn't retry it. A removed conversation's row keeps only its X, and Approve takes only Sidecar's own page. A conversation on an
+didn't retry it. A removed conversation's row keeps only its X, and Approve takes only Sidecar's own page. The mod retries only
+a command whose refusal by auto mode its own conversation holds, so a retry with any other words does nothing. A conversation on an
 older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts.
 
 A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
