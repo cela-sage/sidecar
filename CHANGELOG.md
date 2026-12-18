@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.3
+
+### Fixed
+
+- **A ticket card whose failure went to its agent shows no press.** It draws one quiet line with the failure mark, "Not done, and" the agent's name "is fixing it", and its time, so a press can no longer send the agent the same message twice. A row whose failure went to its agent draws that line where its button was and leaves the card's press count, a card of rows with nothing left to press collapses to the line with its sent and returned rows under it, and a decision card does the same. The server keeps such a press as returned and refuses a second one. Try again stays only on a failure the agent never heard, such as its conversation not running, and on a press the server did not answer.
+
 ## 0.273.2
 
 ### Fixed
