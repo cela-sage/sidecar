@@ -1,22 +1,11 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
-import type { DeliveryRefusal } from "../../../shared/types/conversation/status.ts";
 import type { PressAskCard, PressQuestionCard } from "../../../shared/utils/press/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
 import { PressSettle, type PressContext } from "./settle.ts";
+import { PressTell } from "./tell.ts";
 
-const WHY: Record<DeliveryRefusal, string> = {
-  "no-live-session": "its conversation isn't running and didn't wake",
-  "refused-by-inbox": "its conversation refused the message, so try again in a moment",
-  "mod-not-ready": "its conversation hasn't finished starting, so try again in a moment",
-  "dropped-as-repeat": "Claude Code dropped it as a repeat of the last message",
-};
-
-const tell = async ({ author, spot }: PressContext<unknown>, text: string): Promise<void> => {
-  const sent = await deliver({ key: author.key ?? spot.conversation, text, fromPlugin: OwnPage.ORIGIN });
-  if (!sent.delivered) throw new Refusal(`the answer did not reach the agent, because ${WHY[sent.reason]}`, 2);
-};
+const SENDER = { fromPlugin: OwnPage.ORIGIN };
 
 const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
   const { card, ask: asked, spot } = context;
@@ -25,7 +14,11 @@ const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
     slot: "card",
     isDeclined: asked.act === "no",
     run: async () => {
-      await tell(context, `On your card "${card.title}": ${said}`);
+      await PressTell.tell(context, {
+        text: `On your card "${card.title}": ${said}`,
+        what: "the answer",
+        sender: SENDER,
+      });
       return { line: said };
     },
   });
@@ -38,7 +31,11 @@ const question = (context: PressContext<PressQuestionCard>): Promise<PressRecord
   return PressSettle.settle(spot, {
     slot: "card",
     run: async () => {
-      await tell(context, `On your question "${card.question}": ${said}`);
+      await PressTell.tell(context, {
+        text: `On your question "${card.question}": ${said}`,
+        what: "the answer",
+        sender: SENDER,
+      });
       return { line: said };
     },
   });

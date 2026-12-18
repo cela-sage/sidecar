@@ -9,13 +9,27 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import { Roles } from "../conversation/process/role.ts";
 import { Domains } from "../project/domain.ts";
+import { Tickets } from "../ticket/fields.ts";
+import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { TaskLane } from "../workstream/lane.ts";
 import { Teams } from "../tasks/teams.ts";
 
 export interface Recipient {
   key: string;
   name: string;
   channel: string;
+}
+
+export interface TicketHome {
+  domain: TaskFile;
+  team?: TaskFile;
+}
+
+export interface TicketFiling {
+  given: string;
+  caller: Caller;
+  home: TicketHome;
 }
 
 type Found =
@@ -80,4 +94,21 @@ const recipientOf = (to: string): Recipient => {
   return found.kind === "team" ? team(found.file) : domain(found.file);
 };
 
-export const PressPlaces = { placeOf, recipientOf, teams };
+// A ticket lands in a domain's backlog, so one given to a team lands in its team's domain.
+const homeOf = (to: string): TicketHome => {
+  const found = find(to);
+  if (!found || found.kind === "agent")
+    throw new Refusal(`a ticket goes to a domain or a team, and ${to} is neither`, 2);
+  if (found.kind === "domain") return { domain: found.file };
+  const domain = Domains.named(found.file.task.project ?? "", found.file.task.domain ?? "");
+  if (!domain) throw new Refusal(`#${found.file.slug} sits in no domain, so the ticket has no backlog to land in`, 2);
+  return { domain, team: found.file };
+};
+
+// A ticket takes a team only once it sits on a project, so it lands in the domain first.
+const fileIn = ({ given, caller, home }: TicketFiling): TaskFile => {
+  const assigned = TaskLane.assign({ given, caller, project: home.domain.slug });
+  return home.team ? Tickets.set({ given, caller, set: { team: home.team.slug } }) : assigned;
+};
+
+export const PressPlaces = { fileIn, homeOf, placeOf, recipientOf, teams };
