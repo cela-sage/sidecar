@@ -345,8 +345,8 @@ start. A page always starts on a prompt, the server picks every cursor and reads
 page reaches, and a call with neither answers the whole conversation. The chat has
 two inputs: the prompt at its foot and your terminal. A message typed in the prompt goes through
 `/api/sessions/:key/message`, the inbox the door uses, shows at once and gives way to its own copy when the
-transcript holds it, and one typed in the terminal says so under it with the time, told apart by the origin
-Claude Code stores on the row. A message that joins a turn already running, yours or a relay from another session,
+transcript holds it, and one typed in the terminal shows the same way, with only its time under it, since both are
+yours. A message that joins a turn already running, yours or a relay from another session,
 gets no user row, only a `queued_command` attachment stamped with when it arrived, which the server reads as a user
 turn marked `joined` that leaves the running turn open, so it stays in the chat after a reload. Claude Code writes
 it only when the turn next reads its inbox, so the mod also tells Sidecar the moment it takes the message

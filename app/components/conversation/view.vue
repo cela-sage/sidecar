@@ -231,10 +231,7 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <div class="foot">
               <ConversationBlockRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationBlockCopy class="copy" :text="block.text" />
-              <span v-if="block.turn.via === 'terminal'" class="typed">
-                <Icon name="terminal" :size="12" />typed in your terminal · {{ TurnFigures.sentAt(block.turn.at) }}
-              </span>
-              <span v-else class="typed">{{ TurnFigures.sentAt(block.turn.at) }}</span>
+              <span class="typed">{{ TurnFigures.sentAt(block.turn.at) }}</span>
             </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">
