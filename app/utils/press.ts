@@ -192,13 +192,16 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
   return where ? `${said}, in ${where}` : said;
 };
 
-const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined =>
-  outcome?.state === "failed"
+// A returned card says its line quietly like a sent one, where a failure reads as a sentence above its press.
+const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined => {
+  if (outcome?.state === "returned") return outcome.line;
+  return outcome?.state === "failed"
     ? asSentence([lead, `${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}`].filter(Boolean).join(" "))
     : undefined;
+};
 
 const sentOf = (outcome?: PressOutcome): string | undefined =>
-  outcome && outcome.state !== "failed" ? outcome.line : undefined;
+  outcome?.state === "done" || outcome?.state === "declined" ? outcome.line : undefined;
 
 export const PressWorlds = {
   backlogOf,

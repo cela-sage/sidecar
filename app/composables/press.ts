@@ -1,13 +1,13 @@
 import type { Agent } from "@cela/design";
 import type { ComputedRef, MaybeRefOrGetter } from "vue";
-import type { PressRequest, PressOutcome, PressRecord } from "~~/shared/types/press";
+import type { PressRequest, PressOutcome, PressRecord, PressState } from "~~/shared/types/press";
 import type { Seat } from "~~/shared/types/conversation/status";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
 import type { PressWorld } from "~/utils/press";
 
 export type PressSend = Omit<PressRequest, "conversation" | "turn" | "card" | "name">;
 
-export type PressShown = "asked" | "failed" | "sent" | "replaced";
+export type PressShown = "asked" | "failed" | "returned" | "sent" | "replaced";
 
 export interface PressCardState {
   canAct: ComputedRef<boolean>;
@@ -55,9 +55,14 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     isBusy.value = false;
   };
   const shownOf = (outcome?: PressOutcome): PressShown => {
-    if (outcome && outcome.state !== "failed") return "sent";
-    if (isReplaced.value) return "replaced";
-    return outcome ? "failed" : "asked";
+    const shownBy: Record<PressState, PressShown> = {
+      done: "sent",
+      declined: "sent",
+      failed: "failed",
+      returned: "returned",
+    };
+    const shown = outcome ? shownBy[outcome.state] : "asked";
+    return shown !== "sent" && isReplaced.value ? "replaced" : shown;
   };
   return {
     canAct: computed(() => !!spot.value),

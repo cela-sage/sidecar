@@ -2,6 +2,7 @@
 import { AskCard, QuestionCard, TextField, type AskRow } from "@cela/design";
 import type { PressAction, PressStamp } from "~~/shared/utils/press/index.ts";
 import { Workstreams } from "~~/shared/utils/workstream/name";
+import type { PressShown } from "~/composables/press";
 
 defineOptions({ inheritAttrs: false });
 
@@ -17,7 +18,7 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
+const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
@@ -110,10 +111,29 @@ const rowOf = (action: PressAction, at: number): AskRow => {
     title: (action.act === "create" ? action.title : meta?.title) ?? action.ticket ?? "",
     detail: done?.state === "failed" ? done.line : detail,
     ...(sent ? { sent: `${sent}, ${whenOf(done)}` } : {}),
+    ...(done?.state === "returned" ? { returned: `${done.line}, ${whenOf(done)}` } : {}),
   };
 };
 
 const rows = computed(() => card.value?.actions.map(rowOf) ?? []);
+const returnedRow = computed(() =>
+  Object.values(record.value.rows)
+    .filter((one) => one.state === "returned")
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .at(-1),
+);
+
+// A card of rows waits on its agent once no row is left to press and one of them is the agent's to fix.
+const rowsShown = computed((): PressShown => {
+  const shown = shownOf(outcome.value);
+  const isLeft = rows.value.some((row) => !row.sent && !row.returned);
+  return shown === "asked" && returnedRow.value && !isLeft ? "returned" : shown;
+});
+const rowsOutcome = computed(() => (rowsShown.value === "returned" ? returnedRow.value : outcome.value));
+const questionShown = computed((): "asked" | "replaced" | "returned" => {
+  const shown = shownOf(outcome.value);
+  return shown === "replaced" || shown === "returned" ? shown : "asked";
+});
 const options = computed(() => asked.value?.options.map((label) => ({ label })) ?? []);
 
 const go = (): void => {
@@ -146,10 +166,11 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} proposes` })"
     :rows="rows"
     runs="each action as its row says"
+    :error="PressWorlds.failedOf(rowsOutcome)"
     :sent="outcome?.line"
-    :state="shownOf(outcome)"
+    :state="rowsShown"
     :title="`Take these ${rows.length} actions?`"
-    :when="whenOf(outcome)"
+    :when="whenOf(rowsOutcome)"
     @action="send({ act: 'go', isAll: true })"
     @dismiss="send({ act: 'no' })"
     @row="send({ act: 'go', row: Number($event) })"
@@ -163,8 +184,8 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       :options="options"
       :question="words?.title ?? ''"
       :error="PressWorlds.failedOf(outcome)"
-      :state="isReplaced ? 'replaced' : 'asked'"
-      :when="isReplaced ? whenOf(outcome) : undefined"
+      :state="questionShown"
+      :when="questionShown === 'asked' ? undefined : whenOf(outcome)"
       @pick="decide"
     />
   </div>
