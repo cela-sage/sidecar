@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.0
+
+### Added
+
+- **A `.canvas` artifact lays several screens out on one surface.** The file is a JSON index of `boards`, each placed by `x`, `y`, `w` and `h`, with an `order` and sticky `notes`, and each board is a self-contained page in the folder of the same name beside it. A pinch or Ctrl and the wheel zooms around the pointer, a swipe or a drag on the empty surface pans, and the toolbar zooms, fits every board on screen and adds a note. A board moves by its name or its body and resizes by its corner, a double click on its name fits it to the screen, and a double click on its body lets you use the page until a click outside it. A move, a resize or a note is merged into the index as it stands on disk, so a board Claude adds meanwhile stays. A write to the index redraws the layout and a write to a board reloads that board alone, and boards out of view are not loaded. A board is served at `/canvas/<slug>/<file>` in the same sandbox as a page, so the pictures and stylesheets beside it load, and where only one page fits, in a chat reply or a channel's thumbnail, a canvas shows its first board. The rule tells an agent the format.
+
 ## 0.273.5
 
 ### Fixed
