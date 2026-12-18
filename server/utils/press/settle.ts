@@ -6,6 +6,7 @@ import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
 
 export interface PressContext<C> {
   card: C;
+  id?: string;
   ask: PressRequest;
   author: Caller;
   name: string;
@@ -18,6 +19,7 @@ export interface SettleOptions {
   slot: PressSlot;
   run: () => PressMade | Promise<PressMade>;
   isDeclined?: boolean;
+  failed?: (reason: string) => Promise<string>;
 }
 
 const isSettled = (outcome?: PressOutcome): boolean => !!outcome && outcome.state !== "failed";
@@ -26,13 +28,18 @@ const isOpen = (record: PressRecord, slot: PressSlot): boolean =>
   !isSettled(record.card) && !isSettled(PressStore.outcomeOf(record, slot));
 
 // A failed press keeps the card open with what went wrong, so the error lands on the card instead of the request.
-const outcomeOf = async (spot: PressSpot, { run, isDeclined = false }: SettleOptions): Promise<PressOutcome> => {
+const outcomeOf = async (
+  spot: PressSpot,
+  { run, isDeclined = false, failed }: SettleOptions,
+): Promise<PressOutcome> => {
   try {
     const made = await run();
     return { state: isDeclined ? "declined" : "done", at: new Date().toISOString(), ...made };
   } catch (error) {
     if (!(error instanceof Refusal)) console.error(`[press] ${spot.conversation} card ${spot.card} failed`, error);
-    return { state: "failed", at: new Date().toISOString(), line: errorText(error) };
+    const at = new Date().toISOString();
+    const reason = errorText(error);
+    return { state: "failed", at, line: failed ? await failed(reason) : reason };
   }
 };
 

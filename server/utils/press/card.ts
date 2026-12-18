@@ -50,7 +50,8 @@ const act = async (ask: PressRequest): Promise<PressRecord> => {
   const teams = PressPlaces.teams();
   if (!PressGates.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
     throw new Refusal(`${name}'s seat may not write this card, so it does nothing`, 2);
-  return handle({ card, ask, author, name, spot: { conversation, turn, card: at } });
+  const id = PressCards.idOf(node);
+  return handle({ card, ask, author, name, spot: { conversation, turn, card: at }, ...(id ? { id } : {}) });
 };
 
 // Route all and a row's own press can land together, and only one may act on a card at a time.
