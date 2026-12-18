@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.4
+
+### Fixed
+
+- **An agent reads a quote in the user's message the way the composer writes it.** `rules/sidecar.md` now says that `About your answer at <time>:` then `>` lines quotes the agent's own answer from that time, `About my message at <time>:` quotes the user's earlier message, the text under a quote is the user's note on that part, the text after a `---` line is the rest of the message, and a label line then a fenced block is a piece of a page or file the user attached. The format stays as it was, so Claude's app still draws the `>` lines as quotes. The room came from tighter wording with every meaning kept, and from the Domain Lead's sentence on filing, labels and `judge`, which only that seat acts on and which `agents/domain-lead.md` already carries. "`sidecar task` alone lists every verb" stays for every seat.
+
 ## 0.273.3
 
 ### Fixed
