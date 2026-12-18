@@ -7,6 +7,18 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.273.0
+
+### Added
+
+- **A create card's `in` takes a team as well as a domain.** A team files the ticket in its domain's backlog and gives it to the team in the same press, as `task new` then `team` does, so `::ticket-action{create in="cli"}` files into Engineering for CLI. The card reads "Create this ticket for CLI in Engineering's backlog?", its line under the title links both channels, and the sent line gives the new ticket's id "for CLI in Engineering's backlog". A route ask's row resolves its place the same way, through one resolver. The rule's component list says `in` is a team or a domain.
+- **A ticket card's act that fails reaches the agent that proposed it.** The card shows one short line, "Not done, and" the agent's name "is fixing it", and never the raw refusal, while Sidecar sends the proposing conversation a message signed by Sidecar, with the refusal, the domains of the conversation's own project with their teams, QA teams left out, and the card's id to repeat so the corrected card replaces it. When that message cannot reach the agent, the card says why instead. This covers every act of the card and each row of a card of rows.
+
+### Changed
+
+- **A press missing your own input is refused before the act runs.** A decision with no pick or words, or a send back with no note, comes back on the card as before but is not stored as a failed act and does not reach the agent.
+- **An ask or a question whose answer cannot reach its agent names the agent**, as "The answer did not reach" the agent by name, "because its conversation isn't running and didn't wake".
+
 ## 0.272.0
 
 ### Changed
