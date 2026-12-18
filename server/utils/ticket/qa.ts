@@ -43,8 +43,7 @@ const isDue = (id: string): boolean => Date.now() - (tried.get(id) ?? 0) >= RETR
 const isAtQa = ({ task }: TaskFile): boolean =>
   Workstreams.isTicket(task) && task.state === "review" && task.review === "qa";
 
-const isQaTeam = ({ title, task }: TaskFile): boolean =>
-  title === QaSeat.TEAM && Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
+const isQaTeam = (file: TaskFile): boolean => QaSeat.isTeam(file) && !Workstreams.isArchived(file.task.state);
 
 const handoffOf = ({ path, slug }: TaskFile): string => join(dirname(path), `${Workstreams.handoffOf(slug)}.md`);
 

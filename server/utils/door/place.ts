@@ -32,8 +32,6 @@ const workstreamOf = ({ team, domain, ticket }: Where): TaskFile => {
   return file;
 };
 
-const isQaTeam = ({ title, task }: TaskFile): boolean => title === QaSeat.TEAM && Workstreams.isTeam(task);
-
 const isTicketOf = ({ task }: TaskFile, field: "domain" | "team"): boolean =>
   Workstreams.isTicket(task) && !!task[field];
 
@@ -60,7 +58,7 @@ const seatOf = ({ where, agent }: Placing): Seat => {
   const bare = agent ? Roles.bareOf(agent) : undefined;
   const isQa = bare === QaSeat.AGENT;
   const role = isQa ? "IC" : Roles.seatOf(bare ?? "");
-  if (isQa && !isQaTeam(where))
+  if (isQa && !QaSeat.isTeam(where))
     throw new Refusal(`a QA agent tests in its domain's QA team, and ${where.slug} is not one`, 2);
   if (role && !FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
   const place = Seating.placeOf(where, role);
