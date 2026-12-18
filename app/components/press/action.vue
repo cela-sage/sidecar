@@ -32,8 +32,15 @@ const asked = computed(() =>
   ),
 );
 
-const homeOf = (action: PressAction): string =>
-  PressWorlds.targetOf(world.value, action.in)?.label ?? action.in ?? "its domain";
+const backlogOf = (action: PressAction): string =>
+  PressWorlds.backlogOf(PressWorlds.homeOf(world.value, action.in), action.in);
+const home = computed(() => PressWorlds.homeOf(world.value, single.value?.in));
+
+const whereOf = (action: PressAction): string => {
+  const { domain, team } = PressWorlds.homeOf(world.value, action.in);
+  const backlog = `Backlog of ${domain?.title ?? action.in ?? ""}`;
+  return team ? `${backlog}, for ${team.title}` : backlog;
+};
 
 const testedBy = (action: PressAction): string =>
   action.testing?.length
@@ -44,9 +51,9 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   create: (one) => ({
     label: "Create",
     kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
-    title: `Create this ticket in ${homeOf(one)}'s backlog?`,
+    title: `Create this ticket ${backlogOf(one)}?`,
     go: "Create ticket",
-    runs: `a new ticket in ${homeOf(one)}'s backlog`,
+    runs: `a new ticket ${backlogOf(one)}`,
   }),
   start: (one) => ({
     label: "Start",
@@ -95,7 +102,7 @@ const rowOf = (action: PressAction, at: number): AskRow => {
   const done = record.value.rows[id];
   const sent = PressWorlds.sentOf(done);
   const label = WORDS[action.act](action).label;
-  const detail = action.act === "create" ? `Backlog of #${action.in ?? ""}` : (meta?.task.id ?? action.ticket);
+  const detail = action.act === "create" ? whereOf(action) : (meta?.task.id ?? action.ticket);
   return {
     id,
     action: label,
@@ -187,8 +194,11 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
         {{ ticket.title }}
       </p>
       <p v-if="single.sentence" class="sentence">{{ single.sentence }}</p>
-      <p v-if="single.act === 'create' && single.in" class="where">
-        Backlog of <MarkdownChannel :slug="single.in">{{ PressWorlds.spokenOf(world, single.in) }}</MarkdownChannel>
+      <p v-if="single.act === 'create' && home.domain" class="where">
+        Backlog of <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel><template
+          v-if="home.team"
+          >, for <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel></template
+        >
       </p>
       <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
         <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>,

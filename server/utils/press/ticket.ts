@@ -4,10 +4,10 @@ import type { PressAction, PressActionCard } from "../../../shared/utils/press/i
 import { Desk } from "../desk/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import type { Caller } from "../workstream/caller.ts";
-import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { Reviews } from "../ticket/review.ts";
+import { PressPlaces, type TicketHome } from "./places.ts";
 import { PressSettle, type PressContext, type PressMade } from "./settle.ts";
 import { PressStore } from "./store.ts";
 
@@ -27,16 +27,19 @@ interface ActWay {
 
 const ticketOf = ({ ticket }: PressAction): string => TaskFiles.open(ticket ?? "").slug;
 
+const backlogOf = ({ domain, team }: TicketHome): string =>
+  team ? `for ${team.title} in ${domain.title}'s backlog` : `in ${domain.title}'s backlog`;
+
 const create = async ({ action, caller }: ActInput): Promise<PressMade> => {
-  const home = Domains.bySlug(action.in ?? "");
+  const home = PressPlaces.homeOf(action.in ?? "");
   const filed = TaskLane.create({
     title: action.title ?? "",
     kind: "temporary",
     caller,
     ...(action.sentence ? { description: action.sentence } : {}),
   });
-  const placed = TaskLane.assign({ given: filed.slug, caller, project: home.slug });
-  return { line: `${placed.task.id ?? placed.slug}, in ${home.title}'s backlog`, ticket: placed.slug };
+  const placed = PressPlaces.fileIn({ given: filed.slug, caller, home });
+  return { line: `${placed.task.id ?? placed.slug}, ${backlogOf(home)}`, ticket: placed.slug };
 };
 
 const moved = async ({ action, caller }: ActInput, state: "todo" | "archived"): Promise<PressMade> => {

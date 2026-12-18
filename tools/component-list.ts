@@ -15,12 +15,14 @@ const propsOf = ({ acts, flags = {}, props }: InkShape): string => {
 };
 
 const signatureOf = (name: string, entry: InkShape): string => {
+  const notes: Partial<Record<string, string>> = { "ticket-action": "whose `in` is a team or a domain" };
   if (entry.ink === "DiffBlock") return "a `diff` fence with `file=`";
   const mark = entry.form === "inline" ? ":" : "::";
   const text = entry.form === "inline" && entry.content === "text" ? "[]" : "";
   const row = InkRegistry.names.find((one) => InkRegistry.entries[one].parent === name);
   const inside = entry.lines ?? (row ? `:::${row}` : undefined);
-  return `\`${mark}${name}${propsOf(entry)}${text}\`${inside ? ` of \`${inside}\`` : ""}`;
+  const note = notes[name];
+  return `\`${mark}${name}${propsOf(entry)}${text}\`${inside ? ` of \`${inside}\`` : ""}${note ? `, ${note}` : ""}`;
 };
 
 const listed = InkRegistry.names.flatMap((name) => {
@@ -31,8 +33,7 @@ const listed = InkRegistry.names.flatMap((name) => {
 
 const drawn = listed.flatMap((one) => (one.acts ? [] : [one.signature]));
 const asks = listed.flatMap((one) => (one.acts ? [one.signature] : []));
-const ids =
-  "each taking a new random `id` of 4 to 8 lowercase letters and digits, repeated on the card that corrects it";
+const ids = "each with a new random `id` of 4 to 8 lowercase letters and digits, repeated on the card correcting it";
 const sentence = `${OPENS}, props as \`key="value"\` or a bare flag, a block closing on \`::\`: ${drawn.join(", ")}, the asks ${asks.join(", ")}, ${ids}, and ${CLOSES}`;
 
 const rule = readFileSync(RULE, "utf8");

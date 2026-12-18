@@ -124,6 +124,24 @@ const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions)
   return groups.filter((group) => group.targets.length);
 };
 
+export interface PressHome {
+  domain?: TaskMeta;
+  team?: TaskMeta;
+}
+
+const homeOf = (world: PressWorld, to?: string): PressHome => {
+  const found = to ? find(world, to) : undefined;
+  if (found?.kind === "domain") return { domain: found.meta };
+  if (found?.kind !== "team") return {};
+  const domain = Tasks.domainOf(world.catalogue, found.meta);
+  return { team: found.meta, ...(domain ? { domain } : {}) };
+};
+
+const backlogOf = ({ domain, team }: PressHome, to?: string): string => {
+  const backlog = `${domain?.title ?? (team ? "its domain" : to) ?? "its domain"}'s backlog`;
+  return team ? `for ${team.title} in ${backlog}` : `in ${backlog}`;
+};
+
 const ticketOf = (world: PressWorld, given: string): TaskMeta | undefined => {
   const named = given.toLowerCase();
   return metasOf(world).find((one) =>
@@ -183,10 +201,12 @@ const sentOf = (outcome?: PressOutcome): string | undefined =>
   outcome && outcome.state !== "failed" ? outcome.line : undefined;
 
 export const PressWorlds = {
+  backlogOf,
   failedOf,
   faceOfSession,
   kickerOf,
   groupsOf,
+  homeOf,
   nameOf,
   runsOf,
   seatsOf,
