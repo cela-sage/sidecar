@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.1
+
+### Changed
+
+- **A canvas shows only in dev mode.** Sidecar lists and serves `.canvas` artifacts only with `"dev": true` in `~/.claude/sidecar/config.json`, and only then does a new conversation learn the format, from `rules/dev.md` through a hook of its own, `sidecar claude plugin dev`. The house rule's format sentence is back to the three formats.
+
 ## 0.274.0
 
 ### Added
