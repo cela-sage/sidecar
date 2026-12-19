@@ -69,6 +69,8 @@ const USAGE = `usage: sidecar [command]
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a scope for every level with none. An agent needs --told
+  project rename|tag|icon|image|folder|remove <key> ...
+              change a project, or ask to remove it; a Chief of Staff changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   terminal    follow Sidecar in this terminal: it opens on agent view, Attach on a conversation opens

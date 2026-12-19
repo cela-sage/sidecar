@@ -1,19 +1,27 @@
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { OnboardReport, ProjectProposal } from "../../shared/types/project.ts";
+import type { Project } from "../../shared/types/workstream/state.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
        sidecar project remove <key> --reason "<why>"
+       sidecar project rename <key> "<name>" | tag <key> <tag> | icon <key> <emoji> | image <key> <path>
+       sidecar project folder <key> --add <path> | --remove <path>
 Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a scope for every level that has none. An agent runs it only with --told. This is how the user onboards a project again: they ask the Chief of Staff.
-Remove asks the user to remove a project, as one ask with one Touch ID, and returns at once: every conversation of the project stops, its teams and domains are archived, and its folders stay. Only a Chief of Staff asks it. You hear the answer as a message. The user's own terminal removes it at once, with no reason.`;
+Remove asks the user to remove a project, as one ask with one Touch ID, and returns at once: every conversation of the project stops, its teams and domains are archived, and its folders stay. Only a Chief of Staff asks it. You hear the answer as a message. The user's own terminal removes it at once, with no reason.
+Rename, tag, icon, image and folder change the project at once: a Chief of Staff changes only its own project, when the user asks.`;
 
 const POLL_MS = 3000;
 
 const Reply = z.custom<{ proposal?: ProjectProposal; report?: OnboardReport }>();
 const Said = z.object({ said: z.string() });
+const Changed = z.custom<Project>();
+
+const FIELDS: Record<string, string> = { rename: "name", tag: "token", icon: "icon", image: "image" };
 
 const listed = (title: string, rows: string[]): string[] =>
   rows.length ? [`${title}:`, ...rows.map((row) => `  ${row}`)] : [];
@@ -64,6 +72,35 @@ const remove = async (project: string, reason?: string): Promise<number> => {
   return 0;
 };
 
+interface FolderChange {
+  add?: string;
+  remove?: string;
+}
+
+const change = async (project: string, fields: object): Promise<number> => {
+  const { name, token, folders } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/project/change",
+    body: { session: ServerCall.sessionOf(), project, ...fields },
+    reply: Changed,
+    isOnce: true,
+  });
+  console.log(`${name} (${token}): ${folders.join(", ")}`);
+  return 0;
+};
+
+const folderOf = ({ add, remove }: FolderChange): object => {
+  if (!add && !remove) throw new Refusal(USAGE, 2);
+  return { ...(add ? { added: resolve(add) } : {}), ...(remove ? { removed: resolve(remove) } : {}) };
+};
+
+const fieldOf = (verb: string, value?: string): object | undefined => {
+  const field = FIELDS[verb];
+  if (!field) return undefined;
+  if (!value) throw new Refusal(USAGE, 2);
+  return { [field]: verb === "image" ? resolve(value) : value };
+};
+
 const onboard = async (project: string, told?: string): Promise<number> => {
   const call = (more: object, isOnce = false): Promise<{ proposal?: ProjectProposal; report?: OnboardReport }> =>
     ServerCall.post({
@@ -95,11 +132,19 @@ const verbOf = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { told: { type: "string" }, reason: { type: "string" } },
+    options: {
+      told: { type: "string" },
+      reason: { type: "string" },
+      add: { type: "string" },
+      remove: { type: "string" },
+    },
   });
-  const [verb, key] = positionals;
+  const [verb = "", key, value] = positionals;
   if (!key) throw new Refusal(USAGE, 2);
   if (verb === "remove") return remove(key, values.reason);
+  if (verb === "folder") return change(key, folderOf(values));
+  const field = fieldOf(verb, value);
+  if (field) return change(key, field);
   if (verb !== "onboard") throw new Refusal(USAGE, 2);
   return onboard(key, values.told);
 };
