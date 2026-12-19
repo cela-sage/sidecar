@@ -188,9 +188,16 @@ const closeFuses = async (app: string): Promise<void> => {
   });
 };
 
+// Electron 42 and later fetch their binary on the first require, with no postinstall, and this build copies it off disk.
+const electronApp = (): string => {
+  const electron = join(root, "node_modules", "electron");
+  execFileSync(process.execPath, [join(electron, "install.js")], { stdio: "inherit" });
+  return join(electron, "dist", "Electron.app");
+};
+
 // Packaged by hand rather than @electron/packager, whose dependency walker cannot resolve its own modules under pnpm.
 const packageApp = async (who: Signer): Promise<string> => {
-  const source = join(root, "node_modules", "electron", "dist", "Electron.app");
+  const source = electronApp();
   const outDir = join(root, "out", `${NAME}-darwin-${process.arch}`);
   const app = join(outDir, `${NAME}.app`);
   rmSync(outDir, { force: true, recursive: true });
