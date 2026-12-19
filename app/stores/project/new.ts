@@ -114,7 +114,10 @@ export const $newProject = defineStore(() => {
     held.seatChars = made.seatChars;
     if (made.summary) held.summary = made.summary;
     if (!held.isMine)
-      held.domains = made.domains.map((domain, at) => ProjectDrafts.domainOf({ domain, at, teams: made.teams }));
+      held.domains = ProjectDrafts.keptFrom({
+        before: held.domains,
+        after: made.domains.map((domain, at) => ProjectDrafts.domainOf({ domain, at, teams: made.teams })),
+      });
     if (held.ruleChoice !== "waiting" || made.rule.state === "drafting") return;
     held.rule = made.rule.state === "drafted" ? made.rule.text : ProjectDrafts.starterOf(held.name);
     held.ruleChoice = "proposed";

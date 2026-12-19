@@ -91,6 +91,30 @@ const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
   teams: [...into.teams, ...from.teams],
 });
 
+export interface KeptFromOptions {
+  before: DraftDomain[];
+  after: DraftDomain[];
+}
+
+const sameFolders = (one: DraftDomain, other: DraftDomain): boolean =>
+  one.folders.length > 0 &&
+  one.folders.length === other.folders.length &&
+  one.folders.every((path) => other.folders.includes(path));
+
+// A new proposal names its domains afresh, so a domain is matched by its name, then by its folders when the ask renamed it.
+const keptFrom = ({ before, after }: KeptFromOptions): DraftDomain[] =>
+  after.map((one) => {
+    const was =
+      before.find((old) => old.name.toLowerCase() === one.name.toLowerCase()) ??
+      before.find((old) => sameFolders(old, one));
+    if (!was) return one;
+    return {
+      ...one,
+      ...(was.icon ? { icon: was.icon } : {}),
+      ...(was.isRuleTyped ? { rule: was.rule, isRuleTyped: true } : {}),
+    };
+  });
+
 const issueOf = ({ exists, heldBy }: FolderScan): "gone" | "taken" | undefined => {
   if (!exists) return "gone";
   return heldBy ? "taken" : undefined;
@@ -132,6 +156,7 @@ export const ProjectDrafts = {
   foundOf,
   issueNoteOf,
   issueOf,
+  keptFrom,
   merged,
   nameFrom,
   quietNoteOf,
