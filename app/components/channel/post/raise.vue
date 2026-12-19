@@ -5,13 +5,19 @@ import { useResizeObserver } from "@vueuse/core";
 const LINES = 4;
 const LETTERS = "ABC";
 
-const { agent, kicker, name, text } = defineProps<{ agent: Agent; kicker: string; name: string; text: string }>();
+const { agent, kicker, name, post, text } = defineProps<{
+  agent: Agent;
+  kicker: string;
+  name: string;
+  post: string;
+  text: string;
+}>();
 const emit = defineEmits<{ pick: [choice: RaiseAnswer["emoji"] | "other"] }>();
 
 const body = useTemplateRef<HTMLElement>("body");
 const isClipped = ref(false);
 const isOpen = ref(false);
-const answers = computed(() => ChannelRaise.answers({ text, name }));
+const answers = computed(() => ChannelRaise.answers({ text: post, name }));
 
 const measure = (): void => {
   if (body.value && !isOpen.value) isClipped.value = body.value.scrollHeight > body.value.clientHeight + 1;

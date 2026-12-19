@@ -21,7 +21,7 @@ const offlineLine = computed(() => {
   return kept[from];
 });
 const canTakeOffline = computed(() => !!report.value && card.speaker?.presence === "online" && !offlineLine.value);
-const raiseAnswers = computed(() => ChannelRaise.answers({ text: card.text, name: card.name }));
+const raiseAnswers = computed(() => ChannelRaise.answers({ text: card.raise.text, name: card.name }));
 const answers = computed<Choice[]>(() => raiseAnswers.value.map(({ label, reason }) => ({ label, tip: reason })));
 const own = computed<ReactionItem[]>(() =>
   card.emoji ? [{ emoji: card.emoji, count: 1, own: true, names: "You", gone: false }] : [],

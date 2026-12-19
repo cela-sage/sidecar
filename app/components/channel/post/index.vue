@@ -121,7 +121,7 @@ const pick = (key: MoreItem["key"]): void => {
     :data-raise="item.raise"
   >
     <div v-if="isAsking" class="ask">
-      <ChannelPostRaise :agent="agent" :kicker="kicker" :name="item.speaker.name" :text="said" @pick="answer" />
+      <ChannelPostRaise :agent="agent" :kicker="kicker" :name="item.speaker.name" :post="item.text" :text="said" @pick="answer" />
       <Button v-if="!isPane" size="sm" variant="ghost" @click="emit('thread', item.id)">Open thread</Button>
     </div>
 
