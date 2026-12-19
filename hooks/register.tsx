@@ -11,7 +11,6 @@ import { registerPick } from "./pick";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
 import { tellRunning } from "./conversation/running";
-import { passSeatFile } from "./seat-file";
 import { registerSubagents } from "./conversation/subagents";
 import type { AgentTurn } from "../types";
 
@@ -90,7 +89,6 @@ export const register: Register = (on, options) => {
       void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
       void reportUntilHeard($, api).catch(() => undefined);
       void tellUsage($, { api }).catch(() => undefined);
-      void passSeatFile($, api).catch(() => undefined);
     }
     return next(e);
   });

@@ -6,7 +6,7 @@ import { Json } from "../../../lib/json.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
-  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload";
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload | sidecar claude plugin note < a UserPromptSubmit payload";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
@@ -15,6 +15,8 @@ const Reviewed = z.object({ consumed: z.boolean(), tells: z.array(z.string()), t
 
 const Started = z.object({ session_id: z.string(), transcript_path: z.string(), cwd: z.string(), source: z.string() });
 const Layered = z.object({ text: z.string().optional() });
+const Prompted = z.object({ session_id: z.string().min(8) });
+const Noted = z.object({ text: z.string().optional(), seen: z.array(z.looseObject({})).optional() });
 const Level = z.enum(LayerLevel);
 
 const FORWARD = ["heard", "review"];
@@ -72,9 +74,26 @@ const layer = async (given: string): Promise<number> => {
   return 0;
 };
 
+// A prompt never waits on Sidecar, so a note that fails is dropped here and asked for again on the next prompt.
+const note = async (): Promise<number> => {
+  const prompted = Prompted.safeParse(Json.of(readFileSync(0, "utf8")));
+  if (!prompted.success) return 0;
+  const path = `/api/sessions/${prompted.data.session_id.slice(0, 8)}/seat-file`;
+  const ask = { address: ServerCall.loopback, path, reply: Noted };
+  const { text, seen } = await ServerCall.post({ ...ask, body: {} }).catch(() => ({
+    text: undefined,
+    seen: undefined,
+  }));
+  if (!text) return 0;
+  await new Promise<void>((done) => process.stdout.write(`${text}\n`, () => done()));
+  await ServerCall.post({ ...ask, body: { seen } }).catch(() => undefined);
+  return 0;
+};
+
 const EVENTS: Record<string, (args: string[]) => number | Promise<number>> = {
   config,
   layer: ([level = ""]) => layer(level),
+  note,
   heard: ([kind = ""]) => heard(kind),
   review,
 };
