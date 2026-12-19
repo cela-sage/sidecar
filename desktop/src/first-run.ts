@@ -52,10 +52,9 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
   const root = LaunchAgent.root();
   if (root && !isInApp(root)) return;
   await LaunchAgent.install({
-    program: [Desktop.launcher.program(bundle), Desktop.binary(bundle), server],
+    program: Desktop.serverProgram(bundle, server),
     root: plugin,
     env: {
-      ELECTRON_RUN_AS_NODE: "1",
       NITRO_HOST: "localhost",
       NITRO_PORT: port,
       SIDECAR_OWNER_CHECK: join(dirname(server), "..", "native", "Sidecar"),

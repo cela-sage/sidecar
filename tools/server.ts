@@ -32,25 +32,18 @@ const BUILD_LOG = join(Sidecar.home(), "build.log");
 const HELD = join(Sidecar.home(), "server.held");
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand Sidecar to it: run pnpm server:start in ${ROOT} there once`;
 
-interface ServerRuntime {
-  program: string[];
-  env: Record<string, string>;
-}
-
-// The login shell gives the server the user's PATH, and the app's own binary runs it as Node.
-const runtimeOf = (): ServerRuntime => {
+// The login shell gives the server the user's PATH, and the app's own Node runs it.
+const programOf = (): string[] => {
   const app = Desktop.app();
-  const launcher = Desktop.launcher.program(app);
-  if (existsSync(launcher)) return { program: [launcher, Desktop.binary(app), SERVER], env: { ELECTRON_RUN_AS_NODE: "1" } };
+  if (existsSync(Desktop.launcher.node(app))) return Desktop.serverProgram(app, SERVER);
   const shell = process.env.SHELL || "/bin/zsh";
-  return { program: [shell, "-ilc", 'exec "$@"', "sidecar", "node", SERVER], env: {} };
+  return [shell, "-ilc", 'exec "$@"', "sidecar", "node", "--disable-sigusr1", SERVER];
 };
 
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  const runtime = runtimeOf();
-  return { program: runtime.program, root: ROOT, env: { ...env, ...runtime.env, ...SERVER_ENV }, log: LOG, held: HELD };
+  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
 };
 
 const hold = (): void => {

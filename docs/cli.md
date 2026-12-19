@@ -1,6 +1,6 @@
 # The CLI
 
-`bin/sidecar` runs the CLI in `cli/` on the app's own binary as Node. Agents reach Sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on Sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
+`bin/sidecar` runs the CLI in `cli/` on the Node the app ships for its server. Agents reach Sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on Sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
 sidecar             # same as open
@@ -85,8 +85,8 @@ missing, or when the LaunchAgent on disk is out of date. The desktop app asks la
 the LaunchAgent is installed, and runs its own copy only when it is not.
 
 With the desktop app installed, launchd starts the server through `Sidecar Server`, a small helper inside
-`Sidecar.app/Contents/Helpers`, which runs the app's own binary as Node through your interactive login shell
-as its own child. macOS takes code inside an app for that app, so the server, its terminals and the agents
+`Sidecar.app/Contents/Helpers`, which runs the Node it carries, with `--disable-sigusr1`, through your interactive
+login shell as its own child. macOS takes code inside an app for that app, so the server, its terminals and the agents
 under the daemon it starts all ask for privacy access as Sidecar, with one entry in System Settings, and the
 shell gives the server your PATH. A grant survives a restart and an app update when the build
 finds an Apple Development identity in your keychain and signs with it, because the designated requirement

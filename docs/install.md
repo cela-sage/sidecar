@@ -20,4 +20,4 @@ pnpm install
 pnpm app:install
 ```
 
-`pnpm app:install` builds the desktop app, installs it at `~/Applications/Sidecar.app`, starts the server and opens the app. From then on the CLI and the server run on the app's own binary as Node, so a Claude Code started outside an nvm shell still reaches them.
+`pnpm app:install` builds the desktop app, installs it at `~/Applications/Sidecar.app`, starts the server and opens the app. From then on the CLI and the server run on the Node the app ships for them, so a Claude Code started outside an nvm shell still reaches them.

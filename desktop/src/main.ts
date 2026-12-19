@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
+import { Desktop } from "../../lib/desktop.ts";
 import { Json } from "../../lib/json.ts";
 import { until } from "../../lib/polling.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
@@ -21,6 +22,7 @@ const SERVER_ENTRY = app.isPackaged
   ? join(process.resourcesPath, "output", "server", "index.mjs")
   : join(REPO, ".output", "server", "index.mjs");
 const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
+const BUNDLE = app.isPackaged ? join(process.resourcesPath, "..", "..") : Desktop.app();
 const STOP_ALL_URL = `${SIDECAR_URL}/api/sessions/stop-all`;
 const STOP_ALL_MS = 40_000;
 
@@ -46,10 +48,10 @@ const answers = async (): Promise<boolean> => {
 
 const spawnServer = (): ChildProcess => {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`no Sidecar server build at ${SERVER_ENTRY}`);
-  return spawn(process.execPath, [SERVER_ENTRY], {
+  const [program, ...args] = Desktop.serverProgram(BUNDLE, SERVER_ENTRY);
+  return spawn(program, args, {
     env: {
       ...process.env,
-      ELECTRON_RUN_AS_NODE: "1",
       NITRO_HOST: "localhost",
       NITRO_PORT: new URL(SIDECAR_URL).port || "80",
       SIDECAR_OWNER_CHECK: join(dirname(SERVER_ENTRY), "..", "native", "Sidecar"),
@@ -387,7 +389,7 @@ const launch = async (): Promise<void> => {
   Menu.setApplicationMenu(menu());
 
   await FirstRun.install({
-    app: join(dirname(app.getPath("exe")), "..", ".."),
+    app: BUNDLE,
     plugin: SIDECAR_ROOT,
     server: SERVER_ENTRY,
     port: new URL(SIDECAR_URL).port || "80",
