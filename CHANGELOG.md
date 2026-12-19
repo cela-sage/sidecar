@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.275.0
+
+### Fixed
+
+- **Only words Sidecar itself sent count as yours.** Any process running as you could write to a conversation's inbox with the `[[sidecar]]` marker and `from_plugin: "sidecar-page"`, and the mod took the frame off, read the words as yours during a turn and ran any control in them, such as a `tell`, a config change, a slash command or Retry. The server now notes every delivery it writes, and the mod asks `POST /api/sessions/:key/sent` before it trusts one, which answers once per send. A body with no note keeps Claude Code's "Another Claude session" frame, and a control in it runs nothing.
+- **A relay with no sender is no longer your words.** `sidecar relay` and `relay --new` with no conversation, which any agent gets by blanking `CLAUDE_CODE_SESSION_ID`, now open on `Sidecar:`, because the CLI can't tell your terminal from an agent.
+
 ## 0.274.3
 
 ### Fixed
