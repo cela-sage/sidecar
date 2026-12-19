@@ -129,8 +129,12 @@ The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes 
 page carries none.
 Claude Code frames a peer message, with the "Another Claude session sent a message:" line above it and the
 "This came from another Claude session" paragraph below, only when it stores the row, after
-`session.receive` has run. So the mod's `session.receive` drops the marker and its `session.append` takes
-the frame off the row, and the conversation shows only what you wrote. A Review action, the chat's Stop, its
+`session.receive` has run. The marker and `from_plugin` are whatever a process running as you wrote on the socket, so
+before the mod trusts a body under the marker it posts it to `POST /api/sessions/:key/sent`. The server answers from
+its own record of what it wrote to that conversation in the last two minutes, once per send, and says whether a route
+that passed the page check sent it. A body with no record keeps Claude Code's frame and a control in it runs nothing.
+For a recorded body the mod's `session.receive` drops the marker and its `session.append` takes the frame off the row,
+and the conversation shows only what you wrote. A Review action, the chat's Stop, its
 model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note
 that only quotes one is left alone. Stop aborts the main loop's running turn, whose id the mod holds from
 `turn.start`, and a model runs `/model` with it once the session is idle. A command runs `$.command.run` with

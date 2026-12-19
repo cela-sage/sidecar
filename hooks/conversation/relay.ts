@@ -7,16 +7,7 @@ const FRAME_HEAD = /^Another Claude session sent a message:\s*/;
 const FRAME_NOTE = "\n\nThis came from another Claude session";
 const MID_TURN_HEAD = /^<system-reminder( [^>]*)?>\s*Another Claude session sent a message while you were working:\s*/;
 
-// The from_plugins only the server sets, and only for a request with the page's own Origin.
-const PAGE = "sidecar-page";
-const CHANNEL = "sidecar-channel-user";
-
 export const Relay = {
-  PAGE,
-  CHANNEL,
-
-  isHis: (plugin?: string): boolean => plugin === PAGE || plugin === CHANNEL,
-
   // Claude Code escapes a closing reminder tag in a peer's words when it puts them in a reminder, so what the mod kept compares escaped the same way.
   asFramed: (words: string): string =>
     words

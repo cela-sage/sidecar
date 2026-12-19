@@ -12,6 +12,7 @@ import { Holds } from "./hold.ts";
 import { keyOf, projectsHome } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
 import { bySidecar, claimsMarker, marked, recorded, signed } from "./marker.ts";
+import { Sent } from "./sent.ts";
 import { wake } from "./wake.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
@@ -128,6 +129,7 @@ export const sendToInbox = async (options: SendOptions): Promise<SendResult> => 
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;
   const transcript = to && !isControl(said) ? markOf(to.id) : undefined;
+  if (to && options.isMarked !== false) Sent.record({ key: keyOf(to.id), text: said, fromPlugin: options.fromPlugin });
   const written = await write({ ...options, text: said });
   if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
   if (!written.ok || !to || !transcript) return written;

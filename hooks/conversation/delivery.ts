@@ -2,12 +2,15 @@ import { atom, read, update } from "claude-code";
 
 import type { EngineInterface, Register } from "claude-code";
 
+import type { SentAnswer } from "../../shared/types/conversation/sent";
+
 import { answerOf } from "../command/answer";
 import { retryBlocked } from "../permission/blocked";
 import { Commands } from "../command/list";
 import { Control } from "./control";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
+import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
 import { receiveReview, stopTurn } from "../review";
 import { actOnMcp, stopTask, tellMcpTools } from "../command/sheet";
@@ -61,7 +64,10 @@ export const registerDelivery = (on: On, api: string): void => {
   on("session.receive", async ($, e, next) => {
     const body = Relay.unwrap(e.text);
     if (!body) return next(e);
+    const sent = await sentOf($, { api, text: body }).catch((): SentAnswer => ({ isSent: false }));
     const control = Control.parse(body);
+    if (!sent.isSent)
+      return control ? { consumed: "sidecar control Sidecar did not send" } : next({ ...e, text: body });
     if (control?.do === "stop") {
       await stopTurn($);
       return { consumed: "sidecar stop" };
@@ -129,8 +135,8 @@ export const registerDelivery = (on: On, api: string): void => {
     }
     if (await receiveReview($, body)) return { consumed: "sidecar review action" };
     await update($, relayed, (list) => [...list, body]);
+    if (sent.isHis) await update($, typed, (list) => [...list, body]);
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
-    if (Relay.isHis(plugin)) await update($, typed, (list) => [...list, body]);
     void tell($, { api, path: "landed", body: { text: body, ...(plugin ? { plugin } : {}) } }).catch(() => undefined);
     return next({ ...e, text: body });
   });
