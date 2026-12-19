@@ -7,7 +7,6 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "../project/index.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { isKey } from "../conversation/list/paths.ts";
-import { Roles } from "../conversation/process/role.ts";
 import { Domains } from "../project/domain.ts";
 import { Tickets } from "../ticket/fields.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -73,18 +72,30 @@ const agent = (session: LiveSession): Recipient => {
   return { key: session.key, name: nameOf(session), channel };
 };
 
+// The handover's @ wakes an offline lead, so a lead is any seated one, and a removed conversation leaves no session.
+const leadOf = (sessions: LiveSession[]): LiveSession | undefined =>
+  sessions
+    .filter((one) => one.presence === "online" || !one.archived)
+    .toSorted(
+      (a, b) =>
+        Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
+    )[0];
+
 const team = (file: TaskFile): Recipient => {
-  const lead = Teams.seatedIn(file, liveSessions()).find((one) => one.seat?.role === "AL");
-  if (!lead) throw new Refusal(`#${file.slug} has no Accountable Lead running, so nobody would own the handover`, 2);
+  const lead = leadOf(Teams.seatedIn(file, liveSessions({ scope: "seated" })).filter((one) => one.seat?.role === "AL"));
+  if (!lead) throw new Refusal(`no Accountable Lead sits in #${file.slug}, so nobody would own the handover`, 2);
   return { key: lead.key, name: nameOf(lead), channel: file.slug };
 };
 
 const domain = (file: TaskFile): Recipient => {
-  const project = Projects.find(file.task.project);
-  const lead = project && Roles.leadOf(project, file.task.domain);
-  if (!lead) throw new Refusal(`no Domain Lead of #${file.slug} is running, so nobody would own the handover`, 2);
-  const named = liveSessions({ key: lead.key }).find((one) => one.key === lead.key);
-  return { key: lead.key, name: named ? nameOf(named) : lead.name, channel: file.slug };
+  const project = Projects.find(file.task.project)?.key;
+  const lead = leadOf(
+    liveSessions({ scope: "seated" }).filter(
+      ({ seat }) => seat?.role === "DL" && !!project && seat.project === project && seat.domain === file.task.domain,
+    ),
+  );
+  if (!lead) throw new Refusal(`no Domain Lead sits on #${file.slug}, so nobody would own the handover`, 2);
+  return { key: lead.key, name: nameOf(lead), channel: file.slug };
 };
 
 const recipientOf = (to: string): Recipient => {
