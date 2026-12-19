@@ -56,6 +56,7 @@
     "beautiful-mermaid": "^1.1.3",
     "chokidar": "^5.0.0",
     "comark": "^0.6.2",
+    "crossws": "0.3.5",
     "drizzle-orm": "1.0.0-rc.5",
     "gemoji": "8.1.0",
     "h3": "1.15.11",

@@ -60,6 +60,9 @@ prompt, and the server runs it once at boot and writes the answer to `server.log
 because a server in a Background session would refuse every touch. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
 replace the helper, which is an act the classifier can read.
 
+The server holds its port on both `127.0.0.1` and `[::1]`, so no other process can listen on one of them and answer a
+client that resolves `localhost` to it.
+
 A call with no `Origin` is allowed, because the CLI, the hooks and the agents have none. A browser leaves it out on an
 `<img>` or a `<script>` from another site, so `Sec-Fetch-Site: cross-site` or `same-site` gets 403, and same-site counts
 because any page on a `*.localhost` name is same-site with Sidecar. `server/middleware/host.ts` refuses a `Host` outside

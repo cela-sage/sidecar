@@ -3,8 +3,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
-import { Json } from "../../lib/json.ts";
 import { until } from "../../lib/polling.ts";
+import { SidecarServer } from "../../lib/server/address.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
@@ -12,7 +12,6 @@ import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 
-const SIDECAR_URL = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
 const NAME = "Sidecar";
 const PARTITION = "persist:sidecar";
 const WEBVIEW_PRELOAD = join(__dirname, "preload-webview.cjs");
@@ -23,7 +22,7 @@ const SERVER_ENTRY = app.isPackaged
   : join(REPO, ".output", "server", "index.mjs");
 const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
 const BUNDLE = app.isPackaged ? join(process.resourcesPath, "..", "..") : Desktop.app();
-const STOP_ALL_URL = `${SIDECAR_URL}/api/sessions/stop-all`;
+const STOP_ALL_URL = `${SidecarServer.loopback}/api/sessions/stop-all`;
 const STOP_ALL_MS = 40_000;
 
 interface Rect {
@@ -38,14 +37,6 @@ let mainWindow: BrowserWindow | undefined;
 // Each OAuth popup is a real child window, not a DOM node, because only a true auxiliary window keeps window.opener alive.
 const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
 
-const answers = async (): Promise<boolean> => {
-  const reply = await fetch(`${SIDECAR_URL}/manifest.webmanifest`, { signal: AbortSignal.timeout(2000) }).catch(
-    () => undefined,
-  );
-  const body: unknown = reply?.ok ? await reply.json().catch(() => ({})) : undefined;
-  return Json.record(body)?.name === NAME;
-};
-
 const spawnServer = (): ChildProcess => {
   if (!existsSync(SERVER_ENTRY)) throw new Error(`no Sidecar server build at ${SERVER_ENTRY}`);
   const [program, ...args] = Desktop.serverProgram(BUNDLE, SERVER_ENTRY);
@@ -53,7 +44,7 @@ const spawnServer = (): ChildProcess => {
     env: {
       ...process.env,
       NITRO_HOST: "localhost",
-      NITRO_PORT: new URL(SIDECAR_URL).port || "80",
+      NITRO_PORT: SidecarServer.port,
       SIDECAR_OWNER_CHECK: join(dirname(SERVER_ENTRY), "..", "native", "Sidecar"),
       SIDECAR_ROOT,
     },
@@ -63,9 +54,10 @@ const spawnServer = (): ChildProcess => {
 
 // A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
 const startServer = async (): Promise<void> => {
-  if (await answers()) return;
+  if (await SidecarServer.isUp()) return;
   if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
-  if (!(await until(answers, { every: 500, within: 90_000 }))) throw new Error("Sidecar's server did not come up");
+  if (!(await until(SidecarServer.isUp, { every: 500, within: 90_000 })))
+    throw new Error("Sidecar's server did not come up");
 };
 
 const chromeUserAgent = (): string => {
@@ -75,7 +67,7 @@ const chromeUserAgent = (): string => {
 // Stripped for webviews alone, so an inline script runs in the real page's world, but a Sidecar page keeps its own, or a site could frame it.
 const stripPagePolicy = (ses: Electron.Session): void => {
   ses.webRequest.onHeadersReceived((details, done) => {
-    const isOwn = OwnHost.isOrigin({ host: new URL(SIDECAR_URL).host, origin: new URL(details.url).origin });
+    const isOwn = OwnHost.isOrigin({ host: new URL(SidecarServer.url).host, origin: new URL(details.url).origin });
     const kept = Object.entries(details.responseHeaders ?? {}).filter(
       ([name]) => isOwn || !/^content-security-policy/i.test(name),
     );
@@ -240,7 +232,7 @@ const createWindow = (): void => {
   allowPinchZoom(win.webContents);
   keepActualSize(win.webContents);
   mainWindow = win;
-  void win.loadURL(`${SIDECAR_URL}/`);
+  void win.loadURL(`${SidecarServer.url}/`);
 };
 
 let quitPhase: QuitPhase = "open";
@@ -392,7 +384,7 @@ const launch = async (): Promise<void> => {
     app: BUNDLE,
     plugin: SIDECAR_ROOT,
     server: SERVER_ENTRY,
-    port: new URL(SIDECAR_URL).port || "80",
+    port: SidecarServer.port,
   });
   await startServer().catch((error) => console.error(String(error)));
   await importIfNeeded();
