@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.3
+
+### Fixed
+
+- **An `@boss` raise shows its whole post, and Yes and No say what the agent said they mean.** The card in the channel, the thread and the bell drew only the post's first sentence, so the question, the evidence and what each answer does were cut. It now draws the whole post, folded after four lines with Read all, and when the post says what ✅ and ❌ mean, in words like "✅ means a new repo" or "A no means we keep it", Yes and No carry those words. A post that names no meaning keeps the line it had. `ChannelRaise` in `app/utils/channel/raise.ts` reads the meanings for both cards.
+
 ## 0.274.2
 
 ### Changed
