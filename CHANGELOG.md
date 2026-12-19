@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.276.0
+
+### Fixed
+
+- **No process running as you can run code inside Sidecar's server or pass as the signed app.** The app ships Node 24.24.0 in `Contents/Helpers/Sidecar Server.app`, signed as `local.sidecar.server` with the hardened runtime, and the LaunchAgent, `pnpm server:start` and the CLI run on it, the server with `--disable-sigusr1`. Before, `kill -USR1` on the server opened a Node inspector on port 9229, past every Touch ID gate. `desktop/build.ts` turns off the app's RunAsNode, NodeOptions and NodeCliInspect fuses, so `ELECTRON_RUN_AS_NODE=1 Sidecar -e '<script>'` starts the app instead of a script that passes the app's code signature. The app grows by about 117 MB. A checkout whose LaunchAgent runs its own server takes `pnpm server:restart` once after the new app is installed, because the old job still names the app's binary.
+- **Every piece of the app is signed with the hardened runtime, Developer ID first.** `desktop/signing.ts` signs file by file with `@electron/osx-sign` and a real timestamp, with a Developer ID Application identity when the keychain holds one, else Apple Development, else ad hoc. With Developer ID and the notarytool profile `sidecar-notary`, or the one `SIDECAR_NOTARY_PROFILE` names, `pnpm app:dmg` signs, notarizes and staples the disk image.
+- **The app quits at launch when it gets `--remote-debugging-port` or `--remote-debugging-pipe`,** because no fuse covers them and either would let any process drive the window as you.
+- **The server listens on both `127.0.0.1` and `[::1]`,** so no other process can take the loopback it left free on Sidecar's port. `server/plugins/loopbacks.ts` opens the one Nitro does not, with the same handler and websocket upgrade, and the app's own calls take `localhost` as the CLI does.
 ## 0.275.2
 
 ### Fixed
