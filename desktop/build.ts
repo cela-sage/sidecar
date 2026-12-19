@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -20,6 +20,7 @@ import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
 import { generate } from "./generate.ts";
+import { Signing, type Signer } from "./signing.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
@@ -28,12 +29,6 @@ const BUNDLE_ID = Desktop.bundleId;
 const VERSION = z
   .object({ version: z.string() })
   .parse(JSON.parse(readFileSync(join(root, "..", ".claude-plugin", "plugin.json"), "utf8"))).version;
-
-// An Apple Development signature keeps one designated requirement across builds, so a privacy grant survives an update, where ad hoc ties it to one build.
-const signingIdentity = (): string => {
-  const { stdout } = spawnSync("security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" });
-  return /\b([0-9A-F]{40}) "Apple Development: /.exec(stdout)?.[1] ?? "-";
-};
 
 // Pinned by hash, so a build never ships a Node it did not ask for, and kept in out/ so the next build reads it offline.
 const nodeTarball = async (): Promise<{ file: string; name: string }> => {
@@ -193,15 +188,8 @@ const closeFuses = async (app: string): Promise<void> => {
   });
 };
 
-// Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
-const resign = (app: string): void => {
-  execFileSync("codesign", ["--force", "--deep", "--timestamp=none", "--sign", signingIdentity(), app], {
-    stdio: "inherit",
-  });
-};
-
 // Packaged by hand rather than @electron/packager, whose dependency walker cannot resolve its own modules under pnpm.
-const packageApp = async (): Promise<string> => {
+const packageApp = async (who: Signer): Promise<string> => {
   const source = join(root, "node_modules", "electron", "dist", "Electron.app");
   const outDir = join(root, "out", `${NAME}-darwin-${process.arch}`);
   const app = join(outDir, `${NAME}.app`);
@@ -239,7 +227,7 @@ const packageApp = async (): Promise<string> => {
   await bundleServer(app);
   await bundleLauncher(app);
   await closeFuses(app);
-  resign(app);
+  await Signing.sign(app, who);
   console.info(`packaged ${app}`);
   return app;
 };
@@ -263,8 +251,12 @@ const main = async (): Promise<void> => {
   });
   console.info(`built ${dist}`);
   if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
-  const app = await packageApp();
-  if (process.argv.includes("--dmg")) console.info(`packed ${packDmg(app)}`);
+  const who = Signing.identity();
+  const app = await packageApp(who);
+  if (!process.argv.includes("--dmg")) return;
+  const image = packDmg(app);
+  Signing.notarize(image, who);
+  console.info(`packed ${image}`);
 };
 
 await main();

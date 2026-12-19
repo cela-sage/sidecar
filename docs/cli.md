@@ -89,8 +89,12 @@ With the desktop app installed, launchd starts the server through `Sidecar Serve
 login shell as its own child. macOS takes code inside an app for that app, so the server, its terminals and the agents
 under the daemon it starts all ask for privacy access as Sidecar, with one entry in System Settings, and the
 shell gives the server your PATH. A grant survives a restart and an app update when the build
-finds an Apple Development identity in your keychain and signs with it, because the designated requirement
-then names the certificate. Without one the app is signed ad hoc, and macOS asks again after each build.
+finds a Developer ID Application or an Apple Development identity in your keychain and signs with it, Developer
+ID first, because the designated requirement then names the certificate. Without one the app is signed ad hoc,
+and macOS asks again after each build. Every piece is signed with the hardened runtime, and the server's Node
+skips library validation so it can load a checkout's native modules. With Developer ID, `pnpm app:dmg`
+notarizes the disk image with the notarytool profile `sidecar-notary`, or the one `SIDECAR_NOTARY_PROFILE`
+names, and staples the ticket to it.
 Without the desktop app, launchd runs the login shell directly and the prompts name `node`.
 
 | It resolves            | In this order                                                           |
