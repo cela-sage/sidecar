@@ -18,7 +18,9 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
+const { earlier, face, name, pickedOf, pressed, pressing, record, seat, send, shownOf, whenOf, world } = usePressCard(
+  () => press,
+);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
@@ -110,6 +112,7 @@ const rowOf = (action: PressAction, at: number): AskRow => {
     badge: label,
     title: (action.act === "create" ? action.title : meta?.title) ?? action.ticket ?? "",
     detail: done?.state === "failed" ? done.line : detail,
+    ...(pressing.value?.row === at ? { pressing: true } : {}),
     ...(sent ? { sent: `${sent}, ${whenOf(done)}` } : {}),
     ...(done?.state === "returned" ? { returned: `${done.line}, ${whenOf(done)}` } : {}),
   };
@@ -130,9 +133,9 @@ const rowsShown = computed((): PressShown => {
   return shown === "asked" && returnedRow.value && !isLeft ? "returned" : shown;
 });
 const rowsOutcome = computed(() => (rowsShown.value === "returned" ? returnedRow.value : outcome.value));
-const questionShown = computed((): "asked" | "replaced" | "returned" => {
+const questionShown = computed((): "asked" | "pressing" | "replaced" | "returned" => {
   const shown = shownOf(outcome.value);
-  return shown === "replaced" || shown === "returned" ? shown : "asked";
+  return shown === "pressing" || shown === "replaced" || shown === "returned" ? shown : "asked";
 });
 const options = computed(() => asked.value?.options.map((label) => ({ label })) ?? []);
 
@@ -164,6 +167,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     class="press"
     :earlier="earlier"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} proposes` })"
+    :pressed="pressed"
     :rows="rows"
     runs="each action as its row says"
     :error="PressWorlds.failedOf(rowsOutcome)"
@@ -182,6 +186,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       :kicker="words?.kicker"
       other=""
       :options="options"
+      :pressed="pickedOf(asked?.options ?? [])"
       :question="words?.title ?? ''"
       :error="PressWorlds.failedOf(outcome)"
       :state="questionShown"
@@ -199,6 +204,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     :error="PressWorlds.failedOf(outcome)"
     :kicker="words.kicker"
     :open="outcome?.ticket ? 'Open' : undefined"
+    :pressed="pressed"
     :runs="words.runs"
     :sent="outcome?.line"
     :state="shownOf(outcome)"

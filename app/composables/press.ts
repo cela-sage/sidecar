@@ -7,7 +7,7 @@ import type { PressWorld } from "~/utils/press";
 
 export type PressSend = Omit<PressRequest, "conversation" | "turn" | "channel" | "card" | "name">;
 
-export type PressShown = "asked" | "failed" | "returned" | "sent" | "replaced";
+export type PressShown = "asked" | "failed" | "pressing" | "returned" | "sent" | "replaced";
 
 export interface PressCardState {
   canAct: ComputedRef<boolean>;
@@ -16,7 +16,9 @@ export interface PressCardState {
   seat: ComputedRef<Seat | undefined>;
   name: ComputedRef<string>;
   world: ComputedRef<PressWorld>;
-  isBusy: Ref<boolean>;
+  pressing: Ref<PressSend | undefined>;
+  pressed: ComputedRef<"action" | "dismiss">;
+  pickedOf: (options: string[]) => number | undefined;
   isReplaced: ComputedRef<boolean>;
   earlier: ComputedRef<string | undefined>;
   send: (more: PressSend) => Promise<void>;
@@ -31,7 +33,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const reply = inject(ProseKeys.reply, undefined);
   const press = $press();
   const sc = useSidecar();
-  const isBusy = ref(false);
+  const pressing = ref<PressSend>();
   const refused = ref<PressOutcome>();
   const spot = computed(() => {
     const at = reply?.value;
@@ -51,14 +53,15 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   // A copy with no reply or post behind it, such as a quoted card, says so on the press instead of doing nothing.
   const send = async (more: PressSend): Promise<void> => {
     const stamp = toValue(stamped);
-    if (!stamp || isBusy.value) return;
+    if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
-    isBusy.value = true;
-    refuse();
+    pressing.value = more;
     refuse(await press.press({ ...spot.value, name: stamp.name, ...more }));
-    isBusy.value = false;
+    pressing.value = undefined;
   };
+  // A row's press leaves the card asked, so only a press on the card itself shows as the card pressing.
   const shownOf = (outcome?: PressOutcome): PressShown => {
+    if (pressing.value && typeof pressing.value.row !== "number") return "pressing";
     const shownBy: Record<PressState, PressShown> = {
       done: "sent",
       declined: "sent",
@@ -78,7 +81,12 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     seat: computed(() => author.value?.seat),
     name: computed(() => (author.value ? PressWorlds.nameOf(author.value) : "An agent")),
     world,
-    isBusy,
+    pressing,
+    pressed: computed(() => (pressing.value?.act === "no" ? "dismiss" : "action")),
+    pickedOf: (options) => {
+      const at = pressing.value?.pick ? options.indexOf(pressing.value.pick) : -1;
+      return at < 0 ? undefined : at;
+    },
     isReplaced,
     earlier: computed(() => clockOf(version.value.earlier)),
     send,

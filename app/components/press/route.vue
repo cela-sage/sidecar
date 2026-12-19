@@ -7,7 +7,9 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "route-ask" ? press.card : undefined));
-const { earlier, face, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
+const { earlier, face, name, pressed, pressing, record, seat, send, shownOf, whenOf, world } = usePressCard(
+  () => press,
+);
 const channel = $channel();
 const isChief = computed(() => seat.value?.role === "EA");
 const picked = ref<string>();
@@ -36,6 +38,7 @@ const rows = computed<AskRow[]>(() =>
       title: ticket?.title ?? row.ticket,
       ...(ticket?.task.id ? { badge: ticket.task.id } : {}),
       ...(place ? { target: place } : {}),
+      ...(pressing.value?.row === at ? { pressing: true } : {}),
       ...(sent ? { sent: `${sent}, ${whenOf(done)}` } : {}),
       ...(done?.state === "failed" ? { detail: done.line } : {}),
     };
@@ -70,6 +73,7 @@ const openThread = (): void => {
     class="press"
     :earlier="earlier"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} routes` })"
+    :pressed="pressed"
     :reason="card.why"
     :rows="rows"
     runs="a handover to each Domain Lead"
@@ -92,6 +96,7 @@ const openThread = (): void => {
     :error="PressWorlds.failedOf(outcome, 'Not sent.')"
     :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} routes` })"
     :open="outcome?.channel ? 'Open thread' : undefined"
+    :pressed="pressed"
     :reason="card.why"
     :runs="PressWorlds.runsOf(world, to)"
     :sent="outcome?.line"

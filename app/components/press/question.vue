@@ -7,9 +7,15 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
-const { earlier, face, isReplaced, name, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
+const { earlier, face, isReplaced, name, pickedOf, record, seat, send, shownOf, whenOf, world } = usePressCard(
+  () => press,
+);
 const outcome = computed(() => record.value.card);
 const options = computed(() => card.value?.options.map((label) => ({ label })) ?? []);
+const shown = computed((): "asked" | "pressing" | "replaced" => {
+  const now = shownOf(outcome.value);
+  return now === "pressing" || now === "replaced" ? now : "asked";
+});
 
 const pick = (choice: "other" | number): void => {
   const label = typeof choice === "number" ? card.value?.options[choice] : undefined;
@@ -37,7 +43,8 @@ const pick = (choice: "other" | number): void => {
         :options="options"
         :question="card.question"
         :error="PressWorlds.failedOf(outcome)"
-        :state="isReplaced ? 'replaced' : 'asked'"
+        :pressed="pickedOf(card.options)"
+        :state="shown"
         :when="isReplaced ? whenOf(outcome) : undefined"
         @pick="pick"
       />
