@@ -34,7 +34,8 @@ const TERMS: Record<Role, SeatTerms> = {
 };
 
 const RAISED = { model: "opus", effort: "xhigh" };
-const MODELS = ["haiku", "sonnet", "opus"];
+// Fable and Mythos share the rank above Opus, so a raise to Opus moves a seat on neither.
+const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
 const KIND = "allocation";
@@ -63,7 +64,7 @@ const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
 // A model ranks by its family, which no other family's name contains, so a variant such as opus[1m] ranks as opus.
-const modelRank = (model: string): number => MODELS.findIndex((family) => model.includes(family));
+const modelRank = (model: string): number => MODELS.findIndex((family) => family.test(model));
 
 // An effort ranks by its exact name, because xhigh contains high.
 const effortRank = (effort: string): number => EFFORTS.findIndex((one) => one === effort);
