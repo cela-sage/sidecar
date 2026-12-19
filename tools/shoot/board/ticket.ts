@@ -164,7 +164,7 @@ export const ticket: ShotState[] = [
       { do: "click", at: '[aria-label="Projects"] [role="menuitemradio"]', nth: 0 },
       { do: "wait", ms: 800 },
       ...openBoard,
-      { do: "click", at: At.card, text: "MF-25" },
+      { do: "click", at: At.backlogCard },
       { do: "wait", ms: 1_500 },
       { do: "click", at: ".ink-btn", text: "Edit" },
       { do: "wait", ms: 800 },

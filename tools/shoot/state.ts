@@ -33,7 +33,7 @@ export const Seed = {
   project: "cela",
 } as const;
 
-// The second seed adds Madong's Chief of Staff, an older one offline, and Nana's planning lead, whom the Chief's reply mentions.
+// The second seed adds a Chief of Staff to its fourth project, an older one offline, and the third project's planning lead, whom the Chief's reply mentions.
 export const SeedTwo = {
   chief: "5eed0005",
   // A reply about invoices that holds a code block and a table wider than the column, and a task list.

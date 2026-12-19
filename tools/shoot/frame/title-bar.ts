@@ -2,8 +2,11 @@ import type { ShotState } from "../state.ts";
 import type { Step } from "../step.ts";
 import { At, Path } from "./at.ts";
 
-// Nana has no picture, so its Face opens on Icon.
+// The seed's third project has no picture, so its Face opens on Icon.
 const editFace: Step[] = [
+  { do: "click", at: At.project },
+  { do: "click", at: '[aria-label="Projects"] [role="menuitemradio"]', nth: 2 },
+  { do: "wait", ms: 800 },
   { do: "click", at: At.project },
   { do: "click", at: At.menuRow, text: "Edit project" },
   { do: "wait", ms: 1_000 },
@@ -54,7 +57,6 @@ export const titleBar: ShotState[] = [
     screen: "Edit project",
     state: "A project with no picture on its Face, Icon chosen",
     path: Path.chat,
-    storage: { "sc:project": "nana" },
     steps: editFace,
   },
   {
@@ -62,7 +64,6 @@ export const titleBar: ShotState[] = [
     screen: "Edit project",
     state: "Its icon pick open from the face",
     path: Path.chat,
-    storage: { "sc:project": "nana" },
     steps: [...editFace, { do: "click", at: 'button[aria-label="The project\'s face"]' }, { do: "wait", ms: 600 }],
   },
   {

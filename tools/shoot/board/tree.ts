@@ -10,10 +10,10 @@ const tree = ({ id, state, steps = [] }: StateOf): ShotState => ({
 });
 
 // Each project whose domains or mark draw from a stored emoji, picked in the title bar by its place in the seed's order, since the before writes an emoji before some names.
-const projectTree = ({ key, name, nth }: { key: string; name: string; nth: number }): ShotState =>
+const projectTree = (nth: number): ShotState =>
   tree({
-    id: `tree-project-${key}`,
-    state: `${name}'s tree, its domains' icons and its mark`,
+    id: `tree-project-${nth}`,
+    state: `The tree of the seed's project ${nth + 1}, its domains' icons and its mark`,
     steps: [
       { do: "click", at: At.projectChip },
       { do: "click", at: '[aria-label="Projects"] [role="menuitemradio"]', nth },
@@ -22,10 +22,10 @@ const projectTree = ({ key, name, nth }: { key: string; name: string; nth: numbe
   });
 
 export const orgTree: ShotState[] = [
-  projectTree({ key: "madong", name: "madong", nth: 3 }),
-  projectTree({ key: "moneyfarm", name: "Moneyfarm", nth: 0 }),
-  projectTree({ key: "nana", name: "Nana", nth: 2 }),
-  projectTree({ key: "meta", name: "meta", nth: 4 }),
+  projectTree(3),
+  projectTree(0),
+  projectTree(2),
+  projectTree(4),
   tree({ id: "tree", state: "Every domain and team of the project" }),
   tree({ id: "tree-domain-hover", state: "A domain row hovered", steps: [{ do: "hover", at: At.domainHead }] }),
   tree({
