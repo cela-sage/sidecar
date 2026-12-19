@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.276.2
+
+### Fixed
+
+- **A raise opens on the same words in the channel and the bell.** The channel dropped the boss mention and the handles after it, while the bell dropped only the boss mention, so one raise could open on "@Kaz" in the bell and on the next word in the channel. `Notices.raisedText` now drops the boss mention and every handle beside it, and both cards read through it. `node tools/migrations/raised-text.ts` rewrites the text the bell keeps for raises already stored, with `--dry` to list them first.
+
 ## 0.276.1
 
 ### Fixed
