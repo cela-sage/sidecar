@@ -7,6 +7,17 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.275.2
+
+### Fixed
+
+- **A card in the Chief of Staff's door presses.** The door drew each answer with no conversation or turn behind it, so its ask, question, route ask and ticket action cards drew a press that sent nothing, with no line on the card and nothing in the console. The door now keeps the turn of each reply it shows and draws it in its conversation, so a card there posts the same press as in the conversation and names its agent.
+- **A copy of a card that cannot act says so.** A quoted card, or one drawn where no reply or post stands behind it, answers a press with a line on the card saying to press it where its agent wrote it.
+
+### Added
+
+- **A card in a channel post presses in that post.** A press there names the channel and the post, the server reads the card again from that post by its author and checks the author's seat as it does for a reply, and the record keeps under the author's conversation. A version's reply presses in its own turn too.
+
 ## 0.275.1
 
 ### Fixed
