@@ -1,5 +1,11 @@
+export interface QuickCompose {
+  project: string;
+  said: string;
+}
+
 export const $quickPrompt = defineStore(() => {
   const door = $door();
+  const front = $frontProject();
   const isOpen = ref(false);
   const text = ref("");
   const failure = ref<string>();
@@ -9,7 +15,9 @@ export const $quickPrompt = defineStore(() => {
     isOpen.value = true;
   };
 
-  const compose = (said: string): void => {
+  // The door asks the front project's Chief of Staff, so a project named elsewhere comes to the front first.
+  const compose = ({ project, said }: QuickCompose): void => {
+    front.pick(project);
     text.value = said;
     open();
   };

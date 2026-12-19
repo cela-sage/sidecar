@@ -75,7 +75,11 @@ defineExpose({ openFor });
         </template>
         <template v-else>
           <Tooltip label="Tell Chief of Staff what to change">
-            <MenuItem @click="act(close, ({ project }) => quick.compose(`Change ${project.name}: `))">
+            <MenuItem
+              @click="
+                act(close, ({ project }) => quick.compose({ project: project.key, said: `Change ${project.name}: ` }))
+              "
+            >
               Change {{ target?.project.name }}
             </MenuItem>
           </Tooltip>
