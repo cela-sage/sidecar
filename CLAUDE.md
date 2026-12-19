@@ -26,6 +26,10 @@ Sidecar adds only what Ink lacks. `Popover` in `app/components/popover.vue` is I
 
 Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
 
+## The ask · fires: on every ask from the user, and on every line added to a rule, a role file, a doc or a comment
+
+The user's ask is the spec: do it as asked, add to it where it helps and never give a smaller, safer or easier version instead, and name a part you cannot do in one sentence, with what blocks it, beside the closest thing. A line you add is about something that is there, what a seat does or what the code does. What Sidecar lacks, what a change removed and what a thing used to be get no line, because absence is implicit, so only a rule that forbids something names what must stay out.
+
 ## Tests · fires: on every change, before writing a test
 
 Sidecar has no tests and no test runner, so never add a test file or a runner, even where a style or mode asks for tests, and add a fixture only to `tools/fixtures`, which feeds the save check and nothing else, since `node tools/editor/save.ts` opens it beside the artifacts folder for text no document there holds yet. `tools/mod/allow.ts` is the other check of that kind, a table of shell lines the mod's allow must pass or refuse, which `pnpm check:mod` runs. A change is proven by `pnpm typecheck`, `pnpm build` and running it for real.
