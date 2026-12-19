@@ -26,7 +26,7 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ['sidecar relay --new "hi" --team cli', true],
   ["sidecar seat", true],
   ["sidecar open --artifact auto-mode-blocks-the-sidecar", true],
-  ["sidecar open b2a9e355 --artifact=/Users/madong/.claude/sidecar/artifacts/brief.md", true],
+  ["sidecar open b2a9e355 --artifact=/Users/me/.claude/sidecar/artifacts/brief.md", true],
   ["sidecar open --artifact analysis.ipynb", true],
   ["sidecar", true],
   ['sidecar task new "x" && rm -rf /tmp/probe-file', false],
