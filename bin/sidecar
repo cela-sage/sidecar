@@ -1,5 +1,5 @@
 #!/bin/sh
-# The CLI runs on the Node the app ships for its server, so the CLI and the server share one Node.
+# The CLI runs on the Node the app ships for its server, and without one on the login shell's, as the server does.
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 
 cli="$here/../cli/main.ts"
@@ -13,4 +13,5 @@ for app in "$env_app" "$bundle_app" "$system_app" "$user_app"; do
   node="$app/Contents/Helpers/Sidecar Server.app/Contents/MacOS/node"
   [ -n "$app" ] && [ -x "$node" ] && exec "$node" --experimental-strip-types "$cli" "$@"
 done
-exec node --experimental-strip-types "$cli" "$@"
+command -v node >/dev/null && exec node --experimental-strip-types "$cli" "$@"
+exec "${SHELL:-/bin/zsh}" -ilc 'exec node --experimental-strip-types "$@"' sidecar "$cli" "$@"
