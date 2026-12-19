@@ -8,6 +8,7 @@ export interface ProjectMenuTarget {
 }
 
 const flow = $projectFlow();
+const quick = $quickPrompt();
 const chrome = useChrome();
 const sc = useSidecar();
 const task = $task();
@@ -73,17 +74,16 @@ defineExpose({ openFor });
           <MenuItem opens @click="isPickingIcon = true">Change icon</MenuItem>
         </template>
         <template v-else>
-          <Tooltip label="The same flow, from its row">
-            <MenuItem @click="act(close, ({ project }) => flow.openEdit(project.key))">Edit project</MenuItem>
+          <Tooltip label="Tell Chief of Staff what to change">
+            <MenuItem @click="act(close, ({ project }) => quick.compose(`Change ${project.name}: `))">
+              Change {{ target?.project.name }}
+            </MenuItem>
           </Tooltip>
           <ProjectPickGate>
             <MenuItem :disabled="!canPick" @click="act(close, ({ project }) => flow.addFolders(project))">
               Add a folder
             </MenuItem>
           </ProjectPickGate>
-          <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft">
-            <MenuItem @click="act(close, ({ project }) => flow.openOnboard(project.key))">Onboard again</MenuItem>
-          </Tooltip>
           <MenuSeparator />
           <MenuItem @click="act(close, openRules)">Rules</MenuItem>
         </template>

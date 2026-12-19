@@ -244,8 +244,8 @@ const remove = async ({ given, caller }: { given: string; caller: Caller }): Pro
 
 const rename = ({ given, caller, title }: { given: string; caller: Caller; title: string }): TaskFile => {
   const file = TaskFiles.open(given);
-  if (caller.who !== "YOU" && Workstreams.isDomain(file.task))
-    throw new Refusal(`a domain is ${SidecarConfig.user()}'s to rename`, 2);
+  if (caller.who !== "YOU" && caller.who !== "EA" && Workstreams.isDomain(file.task))
+    throw new Refusal(`a domain is ${SidecarConfig.user()}'s to rename, or the Chief of Staff's they ask`, 2);
   if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
     throw new Refusal(
       `a team's name is raised to ${SidecarConfig.user()}: sidecar team rename ${file.slug} "<name>"`,

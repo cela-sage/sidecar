@@ -4,7 +4,13 @@ import type { FolderScan } from "~~/shared/types/project";
 
 const np = $newProject();
 const flow = $projectFlow();
+const bar = $frontProject();
 const canPick = ShellPicks.canPick();
+
+const openProject = (key: string): void => {
+  flow.close();
+  bar.pick(key);
+};
 
 const locate = async (scan: FolderScan): Promise<void> => {
   const [picked] = await ShellPicks.folders();
@@ -20,7 +26,7 @@ const locate = async (scan: FolderScan): Promise<void> => {
       :scan="scan"
       @leave="np.removeFolder(scan.path)"
       @locate="locate(scan)"
-      @open-project="(key) => flow.openEdit(key)"
+      @open-project="openProject"
     />
     <ProjectPickGate is-labelled tip="Opens your system's folder picker">
       <div class="add-row">

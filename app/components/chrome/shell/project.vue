@@ -8,6 +8,7 @@ const task = $task();
 const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
+const quick = $quickPrompt();
 const bar = $frontProject();
 const stack = $noticeStack();
 const canPick = ShellPicks.canPick();
@@ -56,13 +57,12 @@ const act = (run: (project: Project) => unknown): void => {
     <template v-if="bar.project">
       <MenuSeparator />
       <MenuLabel>{{ bar.project.name }}</MenuLabel>
-      <MenuItem @click="act((one) => flow.openEdit(one.key))">Edit project</MenuItem>
+      <Tooltip label="Tell Chief of Staff what to change" side="bottom">
+        <MenuItem @click="act((one) => quick.compose(`Change ${one.name}: `))">Change {{ bar.project.name }}</MenuItem>
+      </Tooltip>
       <ProjectPickGate>
         <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
       </ProjectPickGate>
-      <Tooltip label="Keeps what it has, offers what it lacks and writes every scope as a draft" side="bottom">
-        <MenuItem @click="act((one) => flow.openOnboard(one.key))">Onboard again</MenuItem>
-      </Tooltip>
     </template>
     <MenuSeparator />
     <Tooltip label="Folders in, an organisation out" side="bottom">

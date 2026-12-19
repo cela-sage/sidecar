@@ -87,12 +87,13 @@ const show = async (asked: OnTask): Promise<LaneShown> => {
   return { ...read, ...(place ? { place } : {}) };
 };
 
+// Sidecar has no Edit project, so the Chief of Staff makes a domain change the user asks for.
 const ownerOnly = (session: string): Caller => {
   const caller = TaskCaller.of(session);
-  if (caller.who === "YOU") return caller;
+  if (caller.who === "YOU" || caller.who === "EA") return caller;
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("opening or renaming a domain");
   throw new Refusal(
-    `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`,
+    `a domain is ${SidecarConfig.user()}'s, changed only by the Chief of Staff they ask, so a Domain Lead never opens or renames one`,
     2,
   );
 };

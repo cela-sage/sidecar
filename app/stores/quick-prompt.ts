@@ -9,6 +9,11 @@ export const $quickPrompt = defineStore(() => {
     isOpen.value = true;
   };
 
+  const compose = (said: string): void => {
+    text.value = said;
+    open();
+  };
+
   const close = (): void => {
     isOpen.value = false;
     text.value = "";
@@ -28,5 +33,5 @@ export const $quickPrompt = defineStore(() => {
     close();
   };
 
-  return { close, failure, isOpen, isSending, open, send, text };
+  return { close, compose, failure, isOpen, isSending, open, send, text };
 });
