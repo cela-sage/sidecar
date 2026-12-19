@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.276.1
+
+### Fixed
+
+- **A raise never lowers a seat on Fable.** `Seats` ranked a model among Haiku, Sonnet and Opus only, so a team whose contributors run on Fable or Mythos ranked below Haiku: `relay --new --raised` and `task raise` moved it down to Opus, and a team on Fable xhigh was never told at its start that its seat is raised. Fable and Mythos now share the rank above Opus, so a raise keeps the team's model and takes only the higher effort and line.
+- **A seat's role file says what Sidecar does with its context.** The Individual Contributor's file says that Sidecar compacts it past its line, compacts it and takes it offline at its Accountable Lead's tick and clears it when every task on the board is ticked, so what a later task needs goes into the workstream, the channel or a commit first. The Accountable Lead's says that Sidecar clears the team itself at a milestone, so a handover carries what a builder must know. The Accountable Lead's, the Solution Lead's and the QA agent's each say that a turn past the seat's line ends in a compaction. No file names a number, since a line is the seat's, the team's or an allocation's.
+
 ## 0.276.0
 
 ### Fixed
