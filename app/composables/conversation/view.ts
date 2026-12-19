@@ -117,7 +117,10 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   });
 
   useEvents().on("message.landed", ({ data, at }) => {
-    if (data.key === keyOf()) reader.receive({ ...data, at: Date.parse(at) });
+    const key = keyOf();
+    if (data.key !== key) return;
+    const isRunning = !!busy.keys[key]?.doing || session.value?.status === "busy";
+    reader.receive({ ...data, at: Date.parse(at), isRunning });
   });
 
   onMounted(() => {

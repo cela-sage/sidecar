@@ -218,9 +218,10 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
         </div>
         <p v-if="!blocks.length && !pending.length" class="empty">Nothing has been said in this conversation yet.</p>
         <template v-for="(block, place) in blocks" :key="block.key">
-          <div v-if="block.kind === 'you'" class="you">
+          <div v-if="block.kind === 'you'" class="you" :data-queued="!!block.turn.queued">
             <ConversationBlockPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
             <ConversationBlockSent
+              class="sent"
               data-cmt="message"
               data-cmt-blocks
               :data-cmt-label="saidAt('message', block.turn.at)"
@@ -231,7 +232,9 @@ watch([() => live.stream.value.length, () => prompt.sent.length], () => {
             <div class="foot">
               <ConversationBlockRewind :ids="youIds" :images="block.images" :text="block.text" :turn="block.turn" />
               <ConversationBlockCopy class="copy" :text="block.text" />
-              <span class="typed">{{ TurnFigures.sentAt(block.turn.at) }}</span>
+              <span class="typed">{{
+                block.turn.queued ? "queued behind the turn in flight" : TurnFigures.sentAt(block.turn.at)
+              }}</span>
             </div>
           </div>
           <div v-else-if="block.kind === 'channel'" class="you" data-from="channel">

@@ -349,10 +349,13 @@ transcript holds it, and one typed in the terminal shows the same way, with only
 yours. A message that joins a turn already running, yours or a relay from another session,
 gets no user row, only a `queued_command` attachment stamped with when it arrived, which the server reads as a user
 turn marked `joined` that leaves the running turn open, so it stays in the chat after a reload. Claude Code writes
-it only when the turn next reads its inbox, so the mod also tells Sidecar the moment it takes the message
-(`POST /api/sessions/:key/landed`, published as `message.landed`) and the chat draws it from then on, with its
-picture cards and chips, instead of captioning it queued, and the transcript's row keeps that place. A queued copy
-never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
+it only when the turn next reads its inbox, after the tool result it reads it with, and the mod rewrites a message
+from Sidecar into the reminder Claude Code gives a message typed at the terminal, so the server keeps only the words
+inside that reminder and drops every other reminder, with or without an id. The mod also tells Sidecar the moment it
+takes the message (`POST /api/sessions/:key/landed`, published as `message.landed`), and while a turn runs the chat
+draws it gray at its end, captioned queued, until the transcript's row lands and takes its place in full colour where
+the turn read it. When the turn ends first, because Claude Code ran the message as a fresh turn, it takes its full
+colour where it stands. A queued copy never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
 by `QuoteNotes.parse` in `app/utils/composer.ts`, draws each quote as muted words on a bar with its note under it, the
 first two pairs with Show more for the rest, and the words after its last `---` line below them, never folded, in the
 sent bubble and its queued copy alike. The chat is Simple unless you switch it, and Simple shows only words: your

@@ -8,8 +8,16 @@ const ECHO_MS = 60_000;
 const LONG_MS = 10_000;
 const RECEIPT_MS = 5_000;
 
+// The row can land long after its receipt, once the turn reads it or a fresh turn runs it, but never before it was sent.
 const isReceiptOf = (receipt: ConversationTurn, row: ConversationTurn): boolean =>
-  receipt.text === row.text && Math.abs(receipt.at - row.at) < RECEIPT_MS;
+  receipt.text === row.text && row.at > receipt.at - RECEIPT_MS;
+
+export interface ConversationReceipt {
+  text: string;
+  at: number;
+  via?: "channel";
+  isRunning: boolean;
+}
 
 export interface ConversationReader {
   append: (turn: ConversationTurn) => void;
@@ -19,7 +27,7 @@ export interface ConversationReader {
   model: Maybe<string>;
   phase: ComputedRef<string>;
   prepend: (older: ConversationReader) => void;
-  receive: (said: { text: string; at: number; via?: "channel" }) => void;
+  receive: (said: ConversationReceipt) => void;
   reset: () => void;
   results: ShallowRef<Map<string, ConversationTurn>>;
   settle: () => void;
@@ -123,33 +131,47 @@ export const createReader = (): ConversationReader => {
     triggerRef(stream);
   };
 
+  // Claude Code can run a mid-turn message as a fresh turn instead, so no receipt stays queued past its turn.
+  const release = (): void => {
+    for (const receipt of [...received].filter((turn) => turn.queued)) {
+      const { role, text, at, via } = receipt;
+      const settled: ConversationTurn = { role, text, at, ...(via ? { via } : {}) };
+      received.delete(receipt);
+      received.add(settled);
+      stream.value = stream.value.map((turn) => (turn === receipt ? settled : turn));
+    }
+  };
+
   // Nothing marks a text block final as it is written, so the newest one is only told apart once the turn is over.
   const settle = (): void => {
     rest();
+    release();
     if (!candidate) return;
     const answer: ConversationTurn = { ...candidate, kind: "answer" };
     candidate = undefined;
     if (!held(answer)) land(answer);
   };
 
-  // The transcript writes a delivery's row only when the running turn next reads it, so the mod's receipt shows it sooner.
-  const receive = ({ text, at, via }: { text: string; at: number; via?: "channel" }): void => {
-    const turn: ConversationTurn = { role: "user", text, at, ...(via ? { via } : {}) };
+  // The transcript writes a delivery's row only when the running turn next reads it, so the mod's receipt shows it sooner, queued while a turn runs.
+  const receive = ({ text, at, via, isRunning }: ConversationReceipt): void => {
+    const turn: ConversationTurn = {
+      role: "user",
+      text,
+      at,
+      ...(via ? { via } : {}),
+      ...(isRunning ? { queued: true } : {}),
+    };
     if (turns.some((row) => row.role === "user" && !row.queued && isReceiptOf(turn, row))) return;
     received.add(turn);
     show(turn);
   };
 
-  const takeReceipt = (row: ConversationTurn): boolean => {
+  // The row lands where the turn read it, so its receipt gives way rather than standing in for it.
+  const dropReceipt = (row: ConversationTurn): void => {
     const receipt = [...received].find((turn) => isReceiptOf(turn, row));
-    if (!receipt) return false;
+    if (!receipt) return;
     received.delete(receipt);
-    const at = stream.value.indexOf(receipt);
-    if (at >= 0 && row.via !== receipt.via) {
-      stream.value[at] = row;
-      triggerRef(stream);
-    }
-    return true;
+    stream.value = stream.value.filter((turn) => turn !== receipt);
   };
 
   // A queued or joined turn never settles the one in flight, and a compaction lands mid-turn without disturbing it.
@@ -182,7 +204,10 @@ export const createReader = (): ConversationReader => {
         settle();
         wrote.value = false;
       }
-      if (!turn.queued && !takeReceipt(turn)) show(turn);
+      if (!turn.queued) {
+        dropReceipt(turn);
+        show(turn);
+      }
       awaiting.value = true;
       turns.push(turn);
       return;
