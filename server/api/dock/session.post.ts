@@ -1,4 +1,5 @@
 import z from "zod";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { DockTabs } from "~~/server/utils/dock";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Presences } from "~~/server/utils/conversation/list/presence";
@@ -19,6 +20,7 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<DockTab> => {
+  OwnPage.demand(event);
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   if (body.typed && DockTabs.isWaiting(body.key))
     throw createError({

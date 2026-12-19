@@ -1,5 +1,6 @@
 import z from "zod";
 import type { ReviewAction, ReviewActionReply } from "~~/shared/types/review";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { deliver } from "~~/server/utils/conversation/reach/inbox";
 
 const Path = z.string().startsWith("/");
@@ -14,6 +15,7 @@ const Action = z.discriminatedUnion("do", [
 
 // Under the [[sidecar]] marker the mod reads a bare action as its own and consumes it, so Claude never sees the JSON.
 export default defineEventHandler(async (event): Promise<ReviewActionReply> => {
+  OwnPage.demand(event);
   const key = getRouterParam(event, "key") || "";
   const action = Action.safeParse(await readBody(event));
   if (!key || !action.success) return { delivered: false, reason: "bad-action" };

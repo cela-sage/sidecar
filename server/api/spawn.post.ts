@@ -1,4 +1,5 @@
 import z from "zod";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Spawn } from "~~/server/utils/conversation/process/spawn";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Spawned, SpawnRequest } from "~~/shared/types/conversation/spawn";
@@ -10,6 +11,7 @@ const Body = z.object({
 }) satisfies z.ZodType<SpawnRequest>;
 
 export default defineEventHandler(async (event): Promise<Spawned> => {
+  OwnPage.demand(event);
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
   return Spawn.start(body).catch(TaskRoute.refused);
 });

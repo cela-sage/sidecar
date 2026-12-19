@@ -1,7 +1,8 @@
 import z from "zod";
+import { Desktop } from "~~/lib/desktop";
 import { Json } from "~~/lib/json";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { DockTabs, type DockViewer } from "~~/server/utils/dock";
-import { OwnHost } from "~~/shared/utils/own-host";
 
 const Size = z.object({ cols: z.number().int().min(2).max(500), rows: z.number().int().min(2).max(300) });
 const Sent = z.discriminatedUnion("kind", [
@@ -13,9 +14,14 @@ const watching = new Map<string, { id: string; viewer: DockViewer }>();
 
 export default defineWebSocketHandler({
   upgrade(request) {
-    const origin = request.headers.get("origin");
-    if (!origin || !OwnHost.isOrigin({ host: new URL(request.url).host, origin }))
-      throw new Response("only Sidecar's own page can open a terminal", { status: 403 });
+    const verdict = OwnPage.verdictOf({
+      host: new URL(request.url).host,
+      origin: request.headers.get("origin") ?? undefined,
+      token: request.headers.get(Desktop.hello.header) ?? undefined,
+    });
+    if (verdict === "stale")
+      throw new Response("Sidecar's server restarted, so the app says hello again", { status: 401 });
+    if (verdict === "other") throw new Response("only Sidecar's own page can open a terminal", { status: 403 });
   },
 
   open(peer) {
