@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
 import { Desktop } from "../lib/desktop.ts";
-import { Runtime } from "../lib/sidecar/runtime.ts";
 import { SidecarServer } from "../lib/server/address.ts";
 import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
@@ -20,7 +19,6 @@ const buildDesktop = (): Promise<number> =>
       new Promise((done) => {
         spawn(process.execPath, [join(DESKTOP, "build.ts"), "--package"], {
           cwd: DESKTOP,
-          env: Runtime.asNode(),
           stdio: "inherit",
         })
           .on("error", () => done(1))
@@ -60,7 +58,6 @@ const built = async (): Promise<string | undefined> => {
   if (!existsSync(join(electron, "dist")) && existsSync(join(electron, "install.js"))) {
     spawnSync(process.execPath, [join(electron, "install.js")], {
       cwd: DESKTOP,
-      env: Runtime.asNode(),
       stdio: "inherit",
     });
   }

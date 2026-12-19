@@ -15,7 +15,6 @@ import type {
 import { Lines } from "../../../shared/utils/lines.ts";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { Runtime } from "../../../lib/sidecar/runtime.ts";
 
 const run = promisify(execFile);
 const BUDGET_MS = 120_000;
@@ -85,7 +84,6 @@ const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.o
       ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "version-writer.ts"), ...args],
       {
         encoding: "utf8",
-        env: Runtime.asNode(),
         maxBuffer: 256 * 1024 * 1024,
         timeout: BUDGET_MS,
       },
