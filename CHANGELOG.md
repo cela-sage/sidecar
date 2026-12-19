@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.277.1
+
+### Changed
+
+- **A changed house rule or role file reaches an agent as one line on its next prompt.** Sidecar no longer sends the full text as a message of its own, which gave every live agent a turn per edit. A `UserPromptSubmit` hook runs `sidecar claude plugin note`, which prints one line per changed file with the file's absolute path, such as "Sidecar's house rule changed since your copy. Read <path> before you answer." Several edits before a prompt make one line, and the copy counts as held only once the hook has printed the line. A new conversation still takes the full rule at SessionStart.
+
 ## 0.277.0
 
 ### Fixed
