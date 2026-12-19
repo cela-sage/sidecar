@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.278.0
+
+### Changed
+
+- **Edit project and Onboard again leave the app, and Chief of Staff makes those changes.** A project's menu, in the sidebar and the title bar, now holds "Change <project>", which opens the quick prompt addressed to Chief of Staff with "Change <project>: " typed, and "Remove project". Chief of Staff may now rename and open domains, besides the team, rule and `sidecar project onboard --told` verbs it already had, and its rules say an ask that opens with "Change <project>:" is one of these. Folders are still added from the project's menu.
+- **A project is removed through one Chief of Staff ask, with one Touch ID, and its folders stay.** `sidecar project remove <key> --reason "<why>"` files an owner ask like a team or domain dismissal. Once you approve it, every open lane of the project is archived, every domain is dismissed, every conversation seated in it stops, the one that asked last, and the project leaves the config. Only Chief of Staff, or you, can file it.
+- **Onboarding runs Folders, Domains, Teams, Name, Create.** Each step opens on one large title, with Ink's Steps above it. The proposal now proposes teams under each domain for a new project, shown as rows on the Teams step that you rename, leave out or add. A domain's rule and the project's rule open in place under their card, with no Rules step. On Domains and Teams, Chief of Staff's composer is docked under the column, and what you ask re-runs the proposal from what you left, changing only what you asked. Create shows Chief of Staff, then each lead starting, with Retry on one that fails, and the project's short code is labelled Tag.
+
 ## 0.277.3
 
 ### Fixed
