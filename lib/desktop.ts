@@ -24,6 +24,7 @@ const serverProgram = (bundle: string, entry: string): string[] => [
 export const Desktop = {
   app,
   bundleId: "local.sidecar.desktop",
+  hello: { header: "x-sidecar-desktop", path: "/api/desktop/hello" },
   launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
   name: NAME,
   serverProgram,

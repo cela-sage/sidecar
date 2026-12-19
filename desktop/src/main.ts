@@ -11,6 +11,7 @@ import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
+import { Hello } from "./hello.ts";
 
 const NAME = "Sidecar";
 const PARTITION = "persist:sidecar";
@@ -232,6 +233,7 @@ const createWindow = (): void => {
   allowPinchZoom(win.webContents);
   keepActualSize(win.webContents);
   mainWindow = win;
+  Hello.prove(win);
   void win.loadURL(`${SidecarServer.url}/`);
 };
 
@@ -387,6 +389,7 @@ const launch = async (): Promise<void> => {
     port: SidecarServer.port,
   });
   await startServer().catch((error) => console.error(String(error)));
+  void Hello.held();
   await importIfNeeded();
 
   createWindow();
