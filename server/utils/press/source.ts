@@ -6,6 +6,7 @@ import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { PressGates } from "../../../shared/utils/press/index.ts";
 import { entryTurns } from "../conversation/turn/chat.ts";
 import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { PressPlaces } from "./places.ts";
 
@@ -17,7 +18,10 @@ export interface Reply {
 export interface ReplyOptions {
   conversation: string;
   turn: string;
+  channel?: string;
 }
+
+type PostEntry = Extract<ChannelEntry, { kind: "post" }>;
 
 const parse = MarkdownTree.parser({ surface: "chat" });
 
@@ -50,12 +54,23 @@ const entryOf = (path: string, turn: string): Record<string, unknown> | undefine
   return found?.uuid === turn ? found : undefined;
 };
 
-// The page's copy of a card is never the permission, so a press reads the reply again from the conversation's own transcript.
-const of = async ({ conversation, turn }: ReplyOptions): Promise<Reply> => {
+const replyText = ({ conversation, turn }: ReplyOptions): string | undefined => {
   const ref = transcriptIndex().get(conversation);
   const entry = ref && entryOf(ref.path, turn);
-  const text = entry && sayingOf(entry);
-  if (!text) throw new Refusal(`no reply ${turn} of ${conversation} holds this card, so nothing was done`, 2);
+  return entry && sayingOf(entry);
+};
+
+const postText = ({ conversation, turn }: ReplyOptions, channel: string): string | undefined =>
+  ChannelStore.read(channel).find(
+    (one): one is PostEntry => one.kind === "post" && one.id === turn && one.by === conversation,
+  )?.text;
+
+// The page's copy of a card is never the permission, so a press reads the card again from the transcript or channel that holds it.
+const of = async ({ channel, ...spot }: ReplyOptions): Promise<Reply> => {
+  const { conversation, turn } = spot;
+  const text = channel ? postText(spot, channel) : replyText(spot);
+  const holder = channel ? `post ${turn} by ${conversation} in #${channel}` : `reply ${turn} of ${conversation}`;
+  if (!text) throw new Refusal(`no ${holder} holds this card, so nothing was done`, 2);
   const author = TaskCaller.of(conversation);
   return { nodes: await checkedOf(text, author), author };
 };

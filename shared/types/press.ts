@@ -7,6 +7,7 @@ export type PressState = (typeof PressState)[number];
 export interface PressRequest {
   conversation: string;
   turn: string;
+  channel?: string;
   card: number;
   name: string;
   row?: number;

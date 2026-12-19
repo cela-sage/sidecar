@@ -6,6 +6,11 @@ const { files, isPane, item } = defineProps<{ files?: string; isPane: boolean; i
 const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
+const post = computed(() =>
+  item.speaker.kind !== "you" && channel.room
+    ? { by: item.speaker.key, id: item.id, channel: channel.room.slug }
+    : undefined,
+);
 </script>
 
 <template>
@@ -20,6 +25,7 @@ const channel = $channel();
       :cast="channel.cast"
       :files-of="files"
       is-framed
+      :post="post"
       :value="item.text"
     />
     <MarkdownMediaSet

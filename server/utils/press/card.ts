@@ -36,8 +36,8 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
 };
 
 const act = async (ask: PressRequest): Promise<PressRecord> => {
-  const { conversation, turn, card: at, name: asked } = ask;
-  const { nodes, author } = await Replies.of({ conversation, turn });
+  const { conversation, turn, channel, card: at, name: asked } = ask;
+  const { nodes, author } = await Replies.of({ conversation, turn, ...(channel ? { channel } : {}) });
   const node = PressCards.cardsOf(nodes)[at];
   if (node?.[0] !== asked)
     throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);

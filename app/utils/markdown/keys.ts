@@ -14,6 +14,13 @@ const reply: InjectionKey<ComputedRef<ProseReply | undefined>> = Symbol("prose-r
 export interface ProseReply {
   conversation: string;
   turn: string;
+  channel?: string;
+}
+
+export interface ProsePost {
+  by: string;
+  id: string;
+  channel: string;
 }
 
 // Its own module, since prose.vue provides these and the parts prose.vue imports read them.

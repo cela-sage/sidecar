@@ -5,6 +5,7 @@ import type { Component } from "vue";
 import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel/cast";
+import type { ProsePost, ProseReply } from "~/utils/markdown/keys";
 import { TicketRefs } from "~/utils/ticket/refs";
 import MarkdownCheck from "./check/index.vue";
 import ProseCode from "./code.vue";
@@ -89,6 +90,7 @@ const {
   filesOf,
   isFramed = false,
   lineRefsOf,
+  post,
   turn,
   value,
 } = defineProps<{
@@ -98,6 +100,7 @@ const {
   filesOf?: string;
   isFramed?: boolean;
   lineRefsOf?: string;
+  post?: ProsePost;
   turn?: string;
   value: string;
 }>();
@@ -114,7 +117,12 @@ const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : [
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 const ticketIds = computed(() => TicketRefs.idsOf(sc.catalogue.value));
 const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
-const seat = computed(() => (canRun ? sc.sessions.value.find((one) => one.key === conversation)?.seat : undefined));
+// A card presses in the reply or the post that holds it, and the seat of its writer gates it as the server will.
+const reply = computed((): ProseReply | undefined => {
+  if (post) return { conversation: post.by, turn: post.id, channel: post.channel };
+  return canRun && conversation && turn ? { conversation, turn } : undefined;
+});
+const seat = computed(() => sc.sessions.value.find((one) => one.key === reply.value?.conversation)?.seat);
 const writer = computed(() => seat.value?.role);
 
 if (conversation) provide(ProseKeys.conversation, conversation);
@@ -126,10 +134,7 @@ if (cast)
     computed<Cast>(() => cast ?? new Map()),
   );
 provide(ProseKeys.framed, framed);
-provide(
-  ProseKeys.reply,
-  computed(() => (canRun && conversation && turn ? { conversation, turn } : undefined)),
-);
+provide(ProseKeys.reply, reply);
 
 watch(
   [() => value, known, pageSlugs, ticketKnown, writer, sc.ready],
@@ -138,8 +143,8 @@ watch(
     const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
     const world = { catalogue: sc.catalogue.value, sessions: sc.sessions.value };
-    const gated = canRun ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
-    const checked = MarkdownTree.check(gated, canRun ? { gate: true, writer: writer.value } : {});
+    const gated = reply.value ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
+    const checked = MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
     const carded = PressCards.withCards(checked, { isSeated: sc.ready.value });
     const marked = MentionRefs.withMentions(carded, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);

@@ -7,6 +7,7 @@ import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/p
 const Body = z.object({
   conversation: z.string().min(1),
   turn: z.string().min(1),
+  channel: z.string().min(1).optional(),
   card: z.number().int().min(0),
   name: z.string().min(1),
   row: z.number().int().min(0).optional(),
