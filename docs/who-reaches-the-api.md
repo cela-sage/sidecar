@@ -8,11 +8,24 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 
 A few writes answer the page alone, through `server/utils/artifact/own-page.ts`: a card's answer, the rules and `/config` writes,
 the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
-`/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`, and
-`POST /api/sessions/:key/command`, `/model` and `/stop` refuse a request with no `Origin` as well, while the mod's own
-`POST /api/sessions/:key/defaults` stays open, and `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver one
-with no marker, so Claude Code stores it framed as another session's and it never reads as your words or runs as a control,
-and they refuse one whose text opens on the marker. The page's own message and your decision on a card also carry
+`/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`,
+`POST /api/spawn`, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
+`POST /api/sessions/:key/command`, `/model` and `/stop`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
+`POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver anything else with no marker, so Claude Code stores
+it framed as another session's and it never reads as your words or runs as a control, and they refuse one whose text opens on
+the marker. The page takes two proofs. The `Origin` tells Sidecar's page from a web artifact, and a token tells the signed app
+from a curl that copied the `Origin`. The app's main process says hello once per launch with `POST /api/desktop/hello` over
+Node's own http, and `server/utils/desktop.ts` asks `lsof` which one process holds the other end of that connection and
+`codesign` whether it is `local.sidecar.desktop`, signed by team `WHH7D6M363`, which signs Sidecar's releases, and running with
+the hardened runtime, which a build from before the app's fuses went off lacks. The team is pinned in the server, so an app
+re-signed ad hoc or under another team is refused. Only then does it hand out a token it keeps in memory.
+`desktop/src/hello.ts` adds it as `x-sidecar-desktop` to the requests and websockets of the window's own top frame, so a framed
+page, a webview, a popup or a plain browser tab never sends it. A request with the page's `Origin` and no token is not the page,
+so a route that demands the page answers 403 and a message route delivers it framed. A token the server did not hand out gets 401
+before anything runs, because that is the app after a server restart: the app drops it and says hello again, and
+`app/plugins/desktop.client.ts` sends a refused write once more. Editing the installed app or the server's code on disk, and
+signing a program of its own with your identity, stay the classifier's, because an agent runs as you. The page's own message and
+your decision on a card also carry
 `from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries
 `sidecar-channel-user`, which still draws as a note. The server notes whether a send carried either as it writes it, and
 the mod asks for that note at `session.receive` through `POST /api/sessions/:key/sent`, which answers once per send, so
@@ -20,10 +33,9 @@ a socket write that names either value, or opens on the marker with no send of S
 with its warning and runs no control. A delivery reaching a running
 turn comes through door `delivery`, whose origin says only `peer`, so what the mod read decides: your words are rewritten to what
 Claude Code gives the model when you type at your terminal during a turn, under the id Claude Code gave that reminder, and a relay,
-an agent's channel note or a message with no page Origin keeps the frame with its warning. The server's own notes in your voice,
+an agent's channel note or a message with no page proof keeps the frame with its warning. The server's own notes in your voice,
 the Desk's handoff and the note to a lead about a `/spawn`, are not words you typed, so they keep it too.
-The page check is a speed bump and no wall, because an agent runs as the same user and curl can send any header, but faking one is a
-deliberate act the classifier can read. `sidecar relay` and the channels write to the session's socket with the marker as before,
+`sidecar relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
 `agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
 and `relay --new` puts it on a first prompt too. A relay with no sender, and a `relay --new` with none, opens on `Sidecar:`, because the CLI can't tell your terminal
