@@ -711,7 +711,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
-- **`sidecar task new` from a shell lands in the right domain.** The router answered in free text, which a line parser read, so an answer such as `slug: moneyfarm: moneyfarm-product` or a bare `cela-growth` was dropped and 8 of QA's 11 filings stayed in the inbox while 3 went to another project. The router now answers through Claude Code's `--json-schema`, whose shape lists only the domains it may pick and `none`, and zod checks the answer again. `task new` sends its folder, so the router picks among the domains of the project whose folder holds the shell, and looks at every project only from a folder none holds. Each domain is described by what its rule says it owns and its teams. The Route button keeps routing across every project.
+- **`sidecar task new` from a shell lands in the right domain.** The router answered in free text, which a line parser read, so an answer such as `slug: acme: acme-product` or a bare `cela-growth` was dropped and 8 of QA's 11 filings stayed in the inbox while 3 went to another project. The router now answers through Claude Code's `--json-schema`, whose shape lists only the domains it may pick and `none`, and zod checks the answer again. `task new` sends its folder, so the router picks among the domains of the project whose folder holds the shell, and looks at every project only from a folder none holds. Each domain is described by what its rule says it owns and its teams. The Route button keeps routing across every project.
 
 ## 0.231.1
 
