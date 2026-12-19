@@ -302,7 +302,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 ## Five walks through the code
 
-**1. A message Marco sends from the app reaching a conversation.**
+**1. A message the user sends from the app reaching a conversation.**
 
 1. `app/components/composer/input.vue` emits `send`, and `app/components/conversation/prompt.vue` calls `send` on `$prompt` in `app/stores/prompt.ts`, which composes the draft and calls `deliver(key, "message", { text })`.
 2. That posts to `server/api/sessions/[key]/message.post.ts`, which calls `deliver` in `server/utils/sessions/inbox.ts` and, for a workstream's conversation, `TaskLane.heard` so the message lands in its history.
