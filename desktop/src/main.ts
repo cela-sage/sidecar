@@ -403,7 +403,13 @@ const launch = async (): Promise<void> => {
   });
 };
 
-if (process.argv.includes("--import")) {
+// No fuse covers Chromium's remote debugging, which would let any process drive the window as the user.
+const isDebuggable = (): boolean =>
+  ["remote-debugging-port", "remote-debugging-pipe"].some((name) => app.commandLine.hasSwitch(name));
+
+if (isDebuggable()) {
+  app.exit(1);
+} else if (process.argv.includes("--import")) {
   void importOnly();
 } else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
