@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.1
+
+### Fixed
+
+- **A message you send while an agent works shows once, where the agent read it.** It waits gray at the end of the chat, captioned queued, and when the transcript writes it, it moves between the tool calls where the turn read it, in full colour. Before, the mod's own rewrite put it in a system reminder with an id that the strip missed, so the whole reminder drew as a second bubble. One matcher now reads every reminder, bare or with an id, keeps only the words of a message typed mid-turn and drops the rest. A message that Claude Code runs as a fresh turn instead takes its full colour when the running turn ends.
+
 ## 0.274.0
 
 ### Changed
