@@ -5,7 +5,7 @@ import type { Seat } from "~~/shared/types/conversation/status";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
 import type { PressWorld } from "~/utils/press";
 
-export type PressSend = Omit<PressRequest, "conversation" | "turn" | "card" | "name">;
+export type PressSend = Omit<PressRequest, "conversation" | "turn" | "channel" | "card" | "name">;
 
 export type PressShown = "asked" | "failed" | "returned" | "sent" | "replaced";
 
@@ -45,13 +45,17 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const world = computed<PressWorld>(() => ({ catalogue: sc.catalogue.value, sessions: sc.sessions.value }));
   const version = computed(() => (spot.value ? press.versionOf(spot.value) : {}));
   const isReplaced = computed(() => !!version.value.replaced);
+  const refuse = (line?: string): void => {
+    refused.value = line ? { state: "failed", at: new Date().toISOString(), line } : undefined;
+  };
+  // A copy with no reply or post behind it, such as a quoted card, says so on the press instead of doing nothing.
   const send = async (more: PressSend): Promise<void> => {
     const stamp = toValue(stamped);
-    if (!spot.value || !stamp || isBusy.value) return;
+    if (!stamp || isBusy.value) return;
+    if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
     isBusy.value = true;
-    refused.value = undefined;
-    const line = await press.press({ ...spot.value, name: stamp.name, ...more });
-    if (line) refused.value = { state: "failed", at: new Date().toISOString(), line };
+    refuse();
+    refuse(await press.press({ ...spot.value, name: stamp.name, ...more }));
     isBusy.value = false;
   };
   const shownOf = (outcome?: PressOutcome): PressShown => {
