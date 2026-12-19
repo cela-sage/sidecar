@@ -101,4 +101,18 @@ const carry = ({ from, to }: RuleMove): void => {
   renameSync(was, now);
 };
 
-export const RuleStore = { MAX_CHARS, carry, create, demandScope, isBlank, isWord, loaded, ownsOf, read, write };
+const folderOf = (project: string): string => dirname(pathOf({ project }));
+
+export const RuleStore = {
+  MAX_CHARS,
+  carry,
+  create,
+  demandScope,
+  folderOf,
+  isBlank,
+  isWord,
+  loaded,
+  ownsOf,
+  read,
+  write,
+};

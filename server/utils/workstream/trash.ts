@@ -32,4 +32,8 @@ const restore = (slug: string): boolean => {
   return true;
 };
 
-export const TaskTrash = { holds, home, restore, trash };
+// A removed project's rules leave with it, so a project onboarded later under its key starts from its own.
+const trashRules = (project: string, rules: string): void =>
+  move(rules, join(home(), "projects", `${project}-${Date.now()}`));
+
+export const TaskTrash = { holds, home, restore, trash, trashRules };
