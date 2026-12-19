@@ -7,6 +7,13 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.277.0
+
+### Fixed
+
+- **Only Sidecar's signed app speaks as you, so a curl that copies the page's `Origin` no longer does.** The app's main process says hello once per launch with `POST /api/desktop/hello`, and the server asks `lsof` which process holds that connection and `codesign` whether it is `local.sidecar.desktop`, signed by team `WHH7D6M363`, which signs Sidecar's releases, and running with the hardened runtime, then hands it a token kept only in memory. An app re-signed ad hoc or under another team is refused. The app adds it as `x-sidecar-desktop` to its own window's top-frame requests and websockets, and every route that answers the page alone demands it beside the `Origin`. Without it a channel post, a reaction or a card's answer gets 403, and words sent to a conversation land framed as another session's. A plain browser tab is refused the same way. After a server restart the stale token gets 401 before anything runs, the app says hello again and the page sends the write once more. Install the new app before restarting the server on this version, because the server refuses an app with no hello.
+- **`POST /api/spawn`, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` answer the page alone.** Before, any process could start a conversation with your words, approve or reject Claude's edits, or open a terminal on a conversation and type a slash command into it with no `Origin` at all, and the terminal's websocket took a copied `Origin` as the page.
+
 ## 0.276.3
 
 ### Changed
