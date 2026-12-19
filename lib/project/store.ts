@@ -71,6 +71,10 @@ const save = (row: ProjectRow): Project => {
   return projectOf(row);
 };
 
+const remove = (key: string): void => {
+  SidecarConfig.write({ projects: rows().filter((one) => one.key !== key) });
+};
+
 const adoptFolders = (): void => {
   const { projects } = SidecarConfig.read();
   if (Configured.safeParse(projects).success) return;
@@ -79,4 +83,4 @@ const adoptFolders = (): void => {
     SidecarConfig.write({ projects: before.data.map(({ folder, ...one }) => ({ ...one, folders: [folder] })) });
 };
 
-export const Projects = { adoptFolders, byToken, find, keyOf, list, named, problem, save };
+export const Projects = { adoptFolders, byToken, find, keyOf, list, named, problem, remove, save };

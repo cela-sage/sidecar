@@ -20,7 +20,8 @@ interface Aim {
 export type Dismissable =
   | (Aim & { kind: "team"; file: TaskFile })
   | (Aim & { kind: "domain"; file: TaskFile })
-  | (Aim & { kind: "agent"; session: LiveSession; seat: DismissSeat });
+  | (Aim & { kind: "agent"; session: LiveSession; seat: DismissSeat })
+  | (Aim & { kind: "project"; key: string });
 
 export type DismissableOf<K extends DismissKind> = Extract<Dismissable, { kind: K }>;
 type Check<K extends DismissKind> = (caller: DismissSeat, target: DismissableOf<K>) => string | undefined;
@@ -52,11 +53,13 @@ const never =
   () =>
     why;
 
+const PROJECTS = never("only a Chief of Staff removes a project");
+
 const nothing = (seat: string): Row => {
   const why = never(
     `${seat} dismisses nothing, since dismissing is a Chief of Staff's, a Domain Lead's or an Accountable Lead's`,
   );
-  return { team: why, domain: why, agent: why };
+  return { team: why, domain: why, agent: why, project: why };
 };
 
 const ownDomainTeam: Check<"team"> = (caller, { file }) => {
@@ -100,18 +103,20 @@ const tierOf = ({ who }: DismissSeat): string | undefined =>
   who === "YOU" || who === "EA" ? undefined : `${TIERS}, and you are ${seatWord(who)}`;
 
 const REACH: Record<Who, Row> = {
-  YOU: { team: allowed, domain: allowed, agent: allowed },
-  UNSEATED: { team: allowed, domain: allowed, agent: allowed },
-  EA: { team: allowed, domain: allowed, agent: allowed },
+  YOU: { team: allowed, domain: allowed, agent: allowed, project: allowed },
+  UNSEATED: { team: allowed, domain: allowed, agent: allowed, project: allowed },
+  EA: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   DL: {
     team: ownDomainTeam,
     domain: never("a Domain Lead never dismisses a domain, which is a Chief of Staff's to do"),
     agent: seatedInDomain,
+    project: PROJECTS,
   },
   AL: {
     team: never(`${AL_AGENTS}, and never a team`),
     domain: never(`${AL_AGENTS}, and never a domain`),
     agent: ownTeamContributor,
+    project: PROJECTS,
   },
   SL: nothing("a Solution Lead"),
   IC: nothing("an Individual Contributor"),

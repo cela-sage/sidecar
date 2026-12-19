@@ -6,11 +6,14 @@ import type { OnboardReport, ProjectProposal } from "../../shared/types/project.
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
-Onboards a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a draft scope for every level. An agent runs it only with --told.`;
+       sidecar project remove <key> --reason "<why>"
+Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a draft scope for every level. An agent runs it only with --told. This is how the user onboards a project again: they ask the Chief of Staff.
+Remove asks the user to remove a project, as one ask with one Touch ID, and returns at once: every conversation of the project stops, its teams and domains are archived, and its folders stay. Only a Chief of Staff asks it. You hear the answer as a message. The user's own terminal removes it at once, with no reason.`;
 
 const POLL_MS = 3000;
 
 const Reply = z.custom<{ proposal?: ProjectProposal; report?: OnboardReport }>();
+const Said = z.object({ said: z.string() });
 
 const listed = (title: string, rows: string[]): string[] =>
   rows.length ? [`${title}:`, ...rows.map((row) => `  ${row}`)] : [];
@@ -49,15 +52,19 @@ const printed = ({
     ),
   ].join("\n");
 
-const onboard = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: { told: { type: "string" } },
+const remove = async (project: string, reason?: string): Promise<number> => {
+  const { said } = await ServerCall.post({
+    address: ServerCall.loopback,
+    path: "/api/cli/project/remove",
+    body: { session: ServerCall.sessionOf(), targets: [project], ...(reason ? { reason } : {}) },
+    reply: Said,
+    isOnce: true,
   });
-  const [verb, project] = positionals;
-  if (verb !== "onboard" || !project) throw new Refusal(USAGE, 2);
-  const { told } = values;
+  console.log(said);
+  return 0;
+};
+
+const onboard = async (project: string, told?: string): Promise<number> => {
   const call = (more: object, isOnce = false): Promise<{ proposal?: ProjectProposal; report?: OnboardReport }> =>
     ServerCall.post({
       address: ServerCall.loopback,
@@ -84,8 +91,21 @@ const onboard = async (argv: string[]): Promise<number> => {
   return 0;
 };
 
+const verbOf = async (argv: string[]): Promise<number> => {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: { told: { type: "string" }, reason: { type: "string" } },
+  });
+  const [verb, key] = positionals;
+  if (!key) throw new Refusal(USAGE, 2);
+  if (verb === "remove") return remove(key, values.reason);
+  if (verb !== "onboard") throw new Refusal(USAGE, 2);
+  return onboard(key, values.told);
+};
+
 const run = (argv: string[]): Promise<number> =>
-  onboard(argv).catch((error: unknown) => {
+  verbOf(argv).catch((error: unknown) => {
     if (!(error instanceof Refusal)) throw error;
     console.error(error.message);
     return error.code;

@@ -39,7 +39,7 @@ export interface AskOption {
   touch?: true;
 }
 
-export type DismissKind = "team" | "domain" | "agent";
+export type DismissKind = "team" | "domain" | "agent" | "project";
 
 export interface DismissRow {
   key: string;

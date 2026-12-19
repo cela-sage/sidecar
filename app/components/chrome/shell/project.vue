@@ -63,6 +63,9 @@ const act = (run: (project: Project) => unknown): void => {
       <ProjectPickGate>
         <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
       </ProjectPickGate>
+      <Tooltip label="Chief of Staff asks you once, with Touch ID. Your folders stay" side="bottom">
+        <MenuItem danger @click="act((one) => quick.compose(`Remove ${one.name}`))">Remove project</MenuItem>
+      </Tooltip>
     </template>
     <MenuSeparator />
     <Tooltip label="Folders in, an organisation out" side="bottom">
