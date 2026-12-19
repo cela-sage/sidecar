@@ -1,12 +1,10 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon, Message, QuestionCard } from "@cela/design";
+import { Button, ErrorLine, Icon, Message } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
 import type { MoreItem } from "~/components/channel/post/more-menu.vue";
 import type { PostItem } from "~/utils/channel/view";
-
-const SENTENCE = /^(.+?[.?!])(\s|$)/;
 
 const {
   isFocused = false,
@@ -38,8 +36,8 @@ const aimed = computed(() => {
   for (const { start, end, word } of Handles.of(plain)) {
     if (plain.slice(cursor, start).trim()) break;
     const mark = ChannelCast.markOf(word, channel.cast);
-    if (!mark || mark.tone === "boss") break;
-    names.push(mark.speaker?.name ?? "everyone");
+    if (!mark) break;
+    if (mark.tone !== "boss") names.push(mark.speaker?.name ?? "everyone");
     cursor = end;
   }
   return { names, text: plain.slice(cursor).trim() };
@@ -54,10 +52,10 @@ const named = (text: string): string => {
   return out;
 };
 
-const summary = computed(() => {
+const said = computed(() => {
   const plain = named(aimed.value.text);
-  if (!plain) return item.pictures.length ? "Shared a picture" : "Shared a page";
-  return plain.match(SENTENCE)?.[1] ?? plain;
+  if (plain) return plain;
+  return item.pictures.length ? "Shared a picture" : "Shared a page";
 });
 const reach = computed(() =>
   item.reach && (item.reach.includes(" · ") || !aimed.value.names.length) ? item.reach : undefined,
@@ -65,10 +63,6 @@ const reach = computed(() =>
 const hasFoot = computed(
   () => !!(reach.value || item.reactions.length || item.isFinished || item.outside.length || item.thread),
 );
-const answers = computed(() => [
-  { label: "Yes", reason: `Reacts with a check, and ${item.speaker.name} goes on` },
-  { label: "No", reason: `Reacts with a cross, and ${item.speaker.name} stops` },
-]);
 const kicker = computed(() =>
   isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ""}`,
 );
@@ -97,9 +91,9 @@ const react = (emoji: string): void => {
   void channel.react({ post: item.id, emoji, remove: own });
 };
 
-const answer = (choice: number | "other"): void => {
+const answer = (choice: RaiseAnswer["emoji"] | "other"): void => {
   if (choice === "other") return emit("thread", item.id);
-  react(choice === 0 ? "✅" : "❌");
+  react(choice);
 };
 
 const openPicker = (anchor: HTMLElement): void => {
@@ -127,15 +121,7 @@ const pick = (key: MoreItem["key"]): void => {
     :data-raise="item.raise"
   >
     <div v-if="isAsking" class="ask">
-      <QuestionCard
-        :agent="agent"
-        :footer="`Your answer wakes ${item.speaker.name}.`"
-        :kicker="kicker"
-        :options="answers"
-        other="Something else"
-        :question="summary"
-        @pick="answer"
-      />
+      <ChannelPostRaise :agent="agent" :kicker="kicker" :name="item.speaker.name" :text="said" @pick="answer" />
       <Button v-if="!isPane" size="sm" variant="ghost" @click="emit('thread', item.id)">Open thread</Button>
     </div>
 

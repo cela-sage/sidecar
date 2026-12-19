@@ -29,6 +29,7 @@ const isMissed = computed(() => !!askOf.value?.isMissed);
 const lines = computed(() => (isGated.value || isMissed.value ? 3 : 4));
 const isExpanded = computed(() => !!stack.expanded[card.id]);
 const isExpandable = computed(() => !isGated.value && (isExpanded.value || isClipped.value));
+const isFolded = computed(() => hasReadAll.value || (card.kind === "mention" && isClipped.value && !isExpanded.value));
 
 const isAnswering = computed(() => {
   if (card.kind === "escalation") return !!stack.deciding[card.id];
@@ -177,15 +178,7 @@ onMounted(measure);
     >
       {{ card.text }}
     </h3>
-    <Button
-      v-if="(card.kind === 'permission' || card.kind === 'blocked') && hasReadAll"
-      class="read"
-      size="sm"
-      variant="ghost"
-      @click="stack.readAll(card)"
-    >
-      Read all
-    </Button>
+    <Button v-if="isFolded" class="read" size="sm" variant="ghost" @click="expand"> Read all </Button>
 
     <NoticeTargets
       v-if="card.kind === 'dismiss'"

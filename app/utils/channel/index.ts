@@ -12,6 +12,7 @@ export {
   type MembersQuery,
   type RoomKind,
 } from "./members.ts";
+export { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 export { ChannelPicker, type ChannelPick, type OfferInput } from "./picker.ts";
 export {
   ChannelView,

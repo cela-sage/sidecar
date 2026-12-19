@@ -21,10 +21,8 @@ const offlineLine = computed(() => {
   return kept[from];
 });
 const canTakeOffline = computed(() => !!report.value && card.speaker?.presence === "online" && !offlineLine.value);
-const answers = computed<Choice[]>(() => [
-  { label: "Yes", tip: `Reacts with a check, and ${card.name} goes on` },
-  { label: "No", tip: `Reacts with a cross, and ${card.name} stops` },
-]);
+const raiseAnswers = computed(() => ChannelRaise.answers({ text: card.text, name: card.name }));
+const answers = computed<Choice[]>(() => raiseAnswers.value.map(({ label, reason }) => ({ label, tip: reason })));
 const own = computed<ReactionItem[]>(() =>
   card.emoji ? [{ emoji: card.emoji, count: 1, own: true, names: "You", gone: false }] : [],
 );
@@ -35,7 +33,8 @@ const takeOffline = async (slug: string, from: string): Promise<void> => {
 };
 
 const answer = (label: string): void => {
-  void stack.react(card, label === "Yes" ? "✅" : "❌");
+  const emoji = raiseAnswers.value.find((one) => one.label === label)?.emoji;
+  if (emoji) void stack.react(card, emoji);
 };
 
 onMounted(() => {
