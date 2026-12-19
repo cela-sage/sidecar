@@ -4,7 +4,6 @@ import { useResizeObserver } from "@vueuse/core";
 import { agentOf } from "~/components/channel/face.vue";
 import type { LoginMethod } from "~~/shared/types/account";
 import { isApproving } from "~~/shared/types/permission";
-import type { ReactionItem } from "~/utils/channel/view";
 import type { Choice, DismissCard, StackCard } from "~/utils/notice/cards";
 
 const NO_TIP = "Stops it, and the agent hears no";
@@ -17,31 +16,10 @@ const METHODS: Record<string, LoginMethod> = { "Claude account": "claudeai", Con
 const { card } = defineProps<{ card: StackCard }>();
 const stack = $noticeStack();
 const logins = $logins();
-const offline = $offline();
-const offlineFailure = ref<string>();
-const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
-  offlineFailure.value = undefined;
-  offlineFailure.value = await pending;
-};
-const failure = computed(() => stack.failures[card.id] ?? offlineFailure.value);
+const failure = computed(() => stack.failures[card.id]);
 
 const text = useTemplateRef<HTMLElement>("text");
-const field = useTemplateRef<HTMLElement>("field");
 const isClipped = ref(false);
-const isReplying = computed(() => stack.replying === card.id);
-const report = computed(() => (card.kind === "mention" && card.raise.finished ? card.raise : undefined));
-const offlineLine = computed(() => {
-  const from = report.value?.from;
-  if (!from) return undefined;
-  const { going, kept, refused } = offline.states;
-  if (going.includes(from)) return "Going offline";
-  const first = refused[from]?.[0];
-  if (first) return `${card.name} stays online, because ${first.what}. Nothing was stopped`;
-  return kept[from];
-});
-const canTakeOffline = computed(
-  () => card.kind === "mention" && !!report.value && card.speaker?.presence === "online" && !offlineLine.value,
-);
 const isGated = computed(() => card.kind === "permission" || card.kind === "blocked");
 const isRead = computed(() => (card.kind === "permission" || card.kind === "blocked") && !!stack.read[card.ref]);
 const hasReadAll = computed(() => isGated.value && isClipped.value && !isRead.value);
@@ -71,16 +49,11 @@ const closeTip = computed(() => {
 const kicker = computed(() => {
   if (!card.speaker) return card.where ? `${card.name}, ${card.where}` : card.name;
   if (card.kind === "mention")
-    return report.value ? `${card.name} finished, in ${card.where}` : `${card.name} asks, in ${card.where}`;
+    return card.raise.finished ? `${card.name} finished, in ${card.where}` : `${card.name} asks, in ${card.where}`;
   return "tag" in card && card.tag
     ? `${card.tag} from ${card.name}, in ${card.where}`
     : `${card.name}, in ${card.where}`;
 });
-
-const answers = computed<Choice[]>(() => [
-  { label: "Yes", tip: `Reacts with a check, and ${card.name} goes on` },
-  { label: "No", tip: `Reacts with a cross, and ${card.name} stops` },
-]);
 
 const choices = computed<Choice[]>(() => {
   if (card.kind === "question") return card.question.options.map((one) => ({ label: one.label, tip: one.description }));
@@ -128,12 +101,6 @@ const picked = computed(() => {
   return card.kind === "permission" ? Object.values(card.ask.picks)[0] : undefined;
 });
 
-const own = computed<ReactionItem[]>(() =>
-  card.kind === "mention" && card.emoji ? [{ emoji: card.emoji, count: 1, own: true, names: "You", gone: false }] : [],
-);
-
-const isKept = computed(() => card.kind === "mention" && !!card.emoji);
-
 const pick = (label: string): void => {
   if (card.kind === "blocked") void stack.approve(card);
   else if (card.kind === "question" || card.kind === "permission") void stack.answer(card, label);
@@ -147,15 +114,6 @@ const pick = (label: string): void => {
 const send = (words: string): void => {
   if (card.kind === "question") void stack.answer(card, words);
   else if (card.kind === "escalation") void stack.decide(card, { text: words });
-};
-
-const answer = (label: string): void => {
-  if (card.kind !== "mention") return;
-  void stack.react(card, label === "Yes" ? "✅" : "❌");
-};
-
-const answerInWords = (): void => {
-  if (card.kind === "mention") stack.reply(card);
 };
 
 const measure = (): void => {
@@ -178,14 +136,7 @@ watch(
   () => card.text,
   () => void nextTick(measure),
 );
-onMounted(() => {
-  measure();
-  if (report.value) void offline.sync(report.value.slug);
-});
-
-watch(isReplying, (on) => {
-  if (on) void nextTick(() => field.value?.querySelector("input")?.focus());
-});
+onMounted(measure);
 </script>
 
 <template>
@@ -251,57 +202,7 @@ watch(isReplying, (on) => {
       @open="stack.openLine"
     />
 
-    <template v-if="card.kind === 'mention'">
-      <div v-if="isReplying" class="reply" data-region="notice-reply">
-        <NoticeChips v-if="stack.files.length" class="attached" :files="stack.files" @remove="stack.removeFile" />
-        <div ref="field" class="field">
-          <input
-            v-model="stack.draft"
-            class="field-input"
-            :aria-label="`Reply to ${card.name}`"
-            :disabled="stack.isSending"
-            placeholder="Your answer, in words"
-            @keydown.enter.prevent="stack.send()"
-            @keydown.esc.prevent.stop="stack.closeReply()"
-            @paste="stack.paste"
-          />
-          <Button
-            :disabled="(!stack.draft.trim() && !stack.files.length) || stack.isSending || stack.isPending"
-            kbd="↵"
-            size="sm"
-            variant="primary"
-            @click="stack.send()"
-            >Send</Button
-          >
-        </div>
-      </div>
-      <div v-else-if="isKept" class="kept">
-        <ChannelPostReactions :reactions="own" @toggle="stack.unreact(card)" />
-      </div>
-      <div v-else-if="report" class="acts">
-        <p v-if="offlineLine" class="goes">{{ offlineLine }}</p>
-        <Tooltip
-          v-else-if="canTakeOffline"
-          label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
-        >
-          <Button variant="secondary" @click="placeFailure(offline.press(report.slug, report.from))"
-            >Take offline</Button
-          >
-        </Tooltip>
-      </div>
-      <NoticeChoices
-        v-else
-        :choices="answers"
-        hint="Something else"
-        :label="card.text"
-        @pick="answer"
-        @send="answerInWords"
-      />
-      <div class="ink-question__footer footer">
-        <span>Your answer wakes {{ card.name }}.</span>
-        <button class="open plain-button focusable" type="button" @click="stack.open(card)">Open thread</button>
-      </div>
-    </template>
+    <NoticeMention v-if="card.kind === 'mention'" :card="card" />
     <NoticeChoices
       v-else
       :choices="choices"
@@ -386,45 +287,5 @@ watch(isReplying, (on) => {
 .command-text[data-read="true"] {
   @apply block overflow-visible;
   -webkit-line-clamp: unset;
-}
-
-.acts {
-  @apply flex items-center gap-2 px-2 pt-1;
-}
-
-.goes {
-  @apply m-0 ink-text-caption text-ink-secondary;
-}
-
-.reply {
-  @apply flex flex-col gap-1.5 px-2;
-}
-
-.attached {
-  @apply px-1.5;
-}
-
-.field {
-  @apply flex h-10 items-center gap-2 rounded-full bg-surface pr-1 pl-3.5;
-}
-
-.field-input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
-}
-
-.kept {
-  @apply flex h-7.5 items-center px-2;
-}
-
-.footer {
-  @apply flex items-center gap-2;
-}
-
-.footer > span {
-  @apply min-w-0 flex-1;
-}
-
-.open {
-  @apply flex-none border-0 bg-transparent p-0 ink-text-caption text-ink-secondary hover:text-ink;
 }
 </style>
