@@ -15,9 +15,6 @@ import { NotebookFormat } from "../notebook/format.ts";
 import { Documents } from "./list.ts";
 import { MD_SEED_START, parseThreads, RV_SEED, threadsOf } from "../comment/seed.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
-import { Json } from "../../../lib/json.ts";
-import { CanvasIndex } from "../../../shared/types/canvas.ts";
-import { SidecarConfig } from "../../../lib/config.ts";
 
 const TITLE_TAG = /<title>([\s\S]*?)<\/title>/i;
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -31,11 +28,7 @@ const SAFE_SLUG = /^[a-zA-Z0-9._-]+$/;
 // A pre-build source, never an artifact. One constant, so listing and direct access cannot diverge.
 const SRC_SUFFIX = ".src.html";
 // Precedence on a slug clash: a page beside a same-named .md is the artifact, and the .md its brief.
-const FORMATS: ArtifactFormat[] = ["html", "canvas", "ipynb", "md"];
-
-// A canvas is still in the making, so only dev mode lists or serves one.
-const shownFormats = (): ArtifactFormat[] =>
-  SidecarConfig.isDev() ? FORMATS : FORMATS.filter((one) => one !== "canvas");
+const FORMATS: ArtifactFormat[] = ["html", "ipynb", "md"];
 const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", notebook: "ipynb", page: "html" };
 // A notebook carries its plots inline, so past this its title is not worth reading the whole file for.
 const NOTEBOOK_BYTES = 4 * 1024 * 1024;
@@ -108,10 +101,6 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
     const notebook = NotebookFormat.parse(text);
     const title = (notebook && NotebookFormat.titleOf(notebook)) || basename(path, extname(path));
     return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, target: "s", title };
-  },
-  canvas: ({ file, path, text }) => {
-    const title = Json.parse(CanvasIndex, text)?.title || file.slug;
-    return { format: "canvas", kind: kindOf(path), path, slug: file.slug, target: "s", title };
   },
   media: ({ file, path }) => ({
     format: "media",
@@ -191,9 +180,9 @@ interface ArtifactFile {
   slug: string;
 }
 
-const fileOf = (name: string, shown: readonly ArtifactFormat[]): ArtifactFile | undefined => {
+const fileOf = (name: string): ArtifactFile | undefined => {
   if (name.endsWith(SRC_SUFFIX)) return undefined;
-  const format = shown.find((one) => name.endsWith(`.${one}`));
+  const format = FORMATS.find((one) => name.endsWith(`.${one}`));
   return format ? { format, name, slug: name.slice(0, -format.length - 1) } : undefined;
 };
 
@@ -205,9 +194,8 @@ interface Source {
 
 const folderSources = async (dir: string): Promise<Source[]> => {
   const best = new Map<string, Source>();
-  const shown = shownFormats();
   for (const [name, stats] of await Watched.entries(dir)) {
-    const file = fileOf(name, shown);
+    const file = fileOf(name);
     const held = file && best.get(file.slug);
     if (file && (!held || FORMATS.indexOf(file.format) < FORMATS.indexOf(held.file.format)))
       best.set(file.slug, { file, path: join(dir, name), stats });
@@ -265,7 +253,6 @@ const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<Artifact
     const text = stats.size <= NOTEBOOK_BYTES ? await readFile(path, "utf8") : "";
     return { ...DESCRIBE.ipynb({ file, path, text }), threadCount: storedCount(path) };
   },
-  canvas: async ({ file, path }) => DESCRIBE.canvas({ file, path, text: await readFile(path, "utf8") }),
   media: async ({ file, path }) => ({ ...DESCRIBE.media({ file, path, text: "" }), threadCount: storedCount(path) }),
 };
 
@@ -319,9 +306,8 @@ export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
 const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: string }) | undefined> => {
   if (!SAFE_SLUG.test(slug)) return undefined;
   const dir = Sidecar.artifacts();
-  const shown = shownFormats();
-  for (const format of shown) {
-    const file = fileOf(`${slug}.${format}`, shown);
+  for (const format of FORMATS) {
+    const file = fileOf(`${slug}.${format}`);
     const path = file ? join(dir, file.name) : undefined;
     if (file && path && (await isFileAsync(path))) return { ...file, path };
   }
@@ -362,7 +348,7 @@ export const readArtifact = async (slug: string): Promise<ArtifactSource | undef
   if (!file) return undefined;
   const text = file.format === "media" ? "" : ((await readWhole(file.path)) ?? "");
   if (!text && file.format !== "media") return undefined;
-  const head = file.format === "ipynb" || file.format === "canvas" ? text : text.slice(0, HEAD_BYTES);
+  const head = file.format === "ipynb" ? text : text.slice(0, HEAD_BYTES);
   const meta = DESCRIBE[file.format]({ file: { ...file, slug }, path: file.path, text: head });
   return { ...meta, kind: Tracked.paths().has(slug) ? "file" : meta.kind, text };
 };

@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { SidecarConfig } from "../../../lib/config.ts";
 import z from "zod";
 import { LayerLevel } from "../../../lib/rule/layers.ts";
 import { Refusal } from "../../../lib/refusal.ts";
@@ -7,7 +6,7 @@ import { Json } from "../../../lib/json.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
-  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload | sidecar claude plugin dev";
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
@@ -73,16 +72,8 @@ const layer = async (given: string): Promise<number> => {
   return 0;
 };
 
-// Its own hook, so the house rule keeps Claude Code's whole limit to itself.
-const dev = (): number => {
-  if (SidecarConfig.isDev())
-    process.stdout.write(readFileSync(new URL("../../../rules/dev.md", import.meta.url), "utf8"));
-  return 0;
-};
-
 const EVENTS: Record<string, (args: string[]) => number | Promise<number>> = {
   config,
-  dev,
   layer: ([level = ""]) => layer(level),
   heard: ([kind = ""]) => heard(kind),
   review,

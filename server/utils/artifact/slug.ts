@@ -14,7 +14,7 @@ import { Tracked } from "../tracked.ts";
 const stem = (file: string): string => basename(file, extname(file));
 
 // The server's own precedence on a slug clash: a page, then a notebook, then a .md.
-const ORDER = [".html", ".canvas", ".ipynb", ".md"];
+const ORDER = [".html", ".ipynb", ".md"];
 
 const ranked = (dir: string, names: readonly string[]): string[] => {
   const best = new Map<string, string>();
@@ -63,7 +63,7 @@ const formerOf = (token: string): string | undefined => stampedIds().find((one) 
 const path = (given: string, sid?: string): string => {
   if (given.includes("/") && /\.(ipynb|md)$/.test(given) && isFile(expandHome(given)))
     return resolvePath(expandHome(given));
-  const token = given.replace(/\.(canvas|html|ipynb|md)$/, "");
+  const token = given.replace(/\.(html|ipynb|md)$/, "");
   const ticket = ticketOf(token);
   if (ticket) return ticket;
   const document = recordedDocuments().get(token) ?? Tracked.paths().get(token);

@@ -23,7 +23,6 @@ export interface Settings {
   teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
   designCheckout?: string;
-  dev?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
   searchModel?: SearchModelSetting;
@@ -68,10 +67,8 @@ const write = (patch: Settings): void => {
   writeAtomic({ path: file(), text: `${JSON.stringify({ ...read(), ...patch }, undefined, 2)}\n` });
 };
 
-const isDev = (): boolean => !!read().dev;
-
 const user = (): string => read().user?.trim() || "the user";
 
 const userAtStart = (): string => user().replace(/^./, (first) => first.toUpperCase());
 
-export const SidecarConfig = { file, isDev, problem, read, user, userAtStart, write };
+export const SidecarConfig = { file, problem, read, user, userAtStart, write };
