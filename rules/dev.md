@@ -1,0 +1,1 @@
+Sidecar runs in dev mode, so Artifacts also lists `<slug>.canvas` for several screens on one surface: JSON `{"title","boards":{"a.html":{"x","y","w","h"}},"order":[],"notes":{"n1":{"x","y","text"}}}` whose boards are self-contained pages in the folder `<slug>/` beside it, each drawn live as you write it.

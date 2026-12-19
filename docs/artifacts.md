@@ -1,6 +1,6 @@
 # Artifacts and their comments
 
-Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md`, a `.ipynb` notebook or a `.canvas`, and
+Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md`, a `.ipynb` notebook or, in dev mode, a `.canvas`, and
 each conversation shows the pages it wrote, read off `~/.claude/artifacts/session-<key>`, the list a
 conversation's writes are recorded in. A `.md` that list records under `~/.claude/jobs` is a job's scratch and
 never lists. A page that list records for the first time while Sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in Sidecar,
@@ -28,6 +28,10 @@ page's title, description, image and site, read off its head by `/api/web/previe
 link to this machine never reaches. The open-outside action sends a site to your browser and a file to its own app.
 
 ## Canvases
+
+A canvas is still in the making, so Sidecar lists and serves one only with `"dev": true` in
+`~/.claude/sidecar/config.json`, and only then does a new conversation learn the format, from `rules/dev.md`.
+Without it a `.canvas` stays on disk and nothing shows it.
 
 A `.canvas` is a design of several screens laid out on one surface you pan and zoom, the way a design tool
 shows its artboards. The file is a JSON index: a `title`, `boards` keyed by file name with each frame's `x`,

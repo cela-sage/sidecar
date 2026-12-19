@@ -17,6 +17,7 @@ import { MD_SEED_START, parseThreads, RV_SEED, threadsOf } from "../comment/seed
 import { Watched, type FolderEntry } from "../file/watch.ts";
 import { Json } from "../../../lib/json.ts";
 import { CanvasIndex } from "../../../shared/types/canvas.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 
 const TITLE_TAG = /<title>([\s\S]*?)<\/title>/i;
 const COMMENT = /<!--[\s\S]*?-->/g;
@@ -31,6 +32,10 @@ const SAFE_SLUG = /^[a-zA-Z0-9._-]+$/;
 const SRC_SUFFIX = ".src.html";
 // Precedence on a slug clash: a page beside a same-named .md is the artifact, and the .md its brief.
 const FORMATS: ArtifactFormat[] = ["html", "canvas", "ipynb", "md"];
+
+// A canvas is still in the making, so only dev mode lists or serves one.
+const shownFormats = (): ArtifactFormat[] =>
+  SidecarConfig.isDev() ? FORMATS : FORMATS.filter((one) => one !== "canvas");
 const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", notebook: "ipynb", page: "html" };
 // A notebook carries its plots inline, so past this its title is not worth reading the whole file for.
 const NOTEBOOK_BYTES = 4 * 1024 * 1024;
@@ -186,9 +191,9 @@ interface ArtifactFile {
   slug: string;
 }
 
-const fileOf = (name: string): ArtifactFile | undefined => {
+const fileOf = (name: string, shown: readonly ArtifactFormat[]): ArtifactFile | undefined => {
   if (name.endsWith(SRC_SUFFIX)) return undefined;
-  const format = FORMATS.find((one) => name.endsWith(`.${one}`));
+  const format = shown.find((one) => name.endsWith(`.${one}`));
   return format ? { format, name, slug: name.slice(0, -format.length - 1) } : undefined;
 };
 
@@ -200,8 +205,9 @@ interface Source {
 
 const folderSources = async (dir: string): Promise<Source[]> => {
   const best = new Map<string, Source>();
+  const shown = shownFormats();
   for (const [name, stats] of await Watched.entries(dir)) {
-    const file = fileOf(name);
+    const file = fileOf(name, shown);
     const held = file && best.get(file.slug);
     if (file && (!held || FORMATS.indexOf(file.format) < FORMATS.indexOf(held.file.format)))
       best.set(file.slug, { file, path: join(dir, name), stats });
@@ -313,8 +319,9 @@ export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
 const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: string }) | undefined> => {
   if (!SAFE_SLUG.test(slug)) return undefined;
   const dir = Sidecar.artifacts();
-  for (const format of FORMATS) {
-    const file = fileOf(`${slug}.${format}`);
+  const shown = shownFormats();
+  for (const format of shown) {
+    const file = fileOf(`${slug}.${format}`, shown);
     const path = file ? join(dir, file.name) : undefined;
     if (file && path && (await isFileAsync(path))) return { ...file, path };
   }
