@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.275.1
+
+### Fixed
+
+- **A raise's Yes and No read more of how agents write.** A meaning after `=` or `:` reads, as in "✅ = new repo", a one-word meaning after "to" reads, as in "❌ to hold", and a line that only names the answer, as in "✅ for yes", keeps the line it had. The reader takes the raw post, so a meaning ends at a line break.
+
+### Changed
+
+- **A raise names what ✅ and ❌ do.** `rules/sidecar.md` asks for it, so new raises carry a meaning the cards can show.
+
 ## 0.275.0
 
 ### Fixed
