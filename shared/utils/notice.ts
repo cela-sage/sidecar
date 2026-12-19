@@ -2,6 +2,7 @@ import type { Ask, AskType } from "../types/asks.ts";
 import type { NoticeEarlier, NoticeEntry, NoticeLine } from "../types/notice.ts";
 import type { LiveSession } from "../types/conversation/status.ts";
 import type { Renamed } from "../types/workstream/state.ts";
+import { Handles } from "./handles.ts";
 import { Plain } from "./plain.ts";
 
 const RAISE = "raise:";
@@ -60,7 +61,15 @@ const lineOf = (ask: Ask, sessions: LiveSession[]): NoticeLine => ({
   what: ask.what,
 });
 
-const raisedText = (text: string): string => Plain.of(text.replace(/^@boss[\s,:]*/i, ""));
+// The boss mention and the handles beside it say who the post is for, so a raise reads from the first word after them.
+const raisedText = (text: string): string => {
+  let cursor = 0;
+  for (const { start, end } of Handles.of(text)) {
+    if (!/^[\s,:]*$/u.test(text.slice(cursor, start))) break;
+    cursor = end;
+  }
+  return Plain.of(text.slice(cursor).replace(/^[\s,:]+/u, ""));
+};
 
 const timeOf = (at: string): number => Date.parse(at) || 0;
 

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Message } from "@cela/design";
 import { Handles } from "~~/shared/utils/handles";
+import { Notices } from "~~/shared/utils/notice";
 import { Plain } from "~~/shared/utils/plain";
 import { agentOf } from "~/components/channel/face.vue";
 import type { MoreItem } from "~/components/channel/post/more-menu.vue";
@@ -29,7 +30,7 @@ const isFollow = computed(() => !isPane && !item.opensGroup);
 const isYou = computed(() => item.speaker.kind === "you");
 const isAsking = computed(() => item.raise === "waiting");
 
-const aimed = computed(() => {
+const aimedAt = computed(() => {
   const plain = Plain.of(item.text).trim();
   const names: string[] = [];
   let cursor = 0;
@@ -40,7 +41,7 @@ const aimed = computed(() => {
     if (mark.tone !== "boss") names.push(mark.speaker?.name ?? "everyone");
     cursor = end;
   }
-  return { names, text: plain.slice(cursor).trim() };
+  return names;
 });
 
 const named = (text: string): string => {
@@ -53,12 +54,12 @@ const named = (text: string): string => {
 };
 
 const said = computed(() => {
-  const plain = named(aimed.value.text);
+  const plain = named(Notices.raisedText(item.text));
   if (plain) return plain;
   return item.pictures.length ? "Shared a picture" : "Shared a page";
 });
 const reach = computed(() =>
-  item.reach && (item.reach.includes(" · ") || !aimed.value.names.length) ? item.reach : undefined,
+  item.reach && (item.reach.includes(" · ") || !aimedAt.value.length) ? item.reach : undefined,
 );
 const hasFoot = computed(
   () => !!(reach.value || item.reactions.length || item.isFinished || item.outside.length || item.thread),
