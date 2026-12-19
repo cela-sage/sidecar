@@ -13,6 +13,7 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, type BuildOptions } from "esbuild";
+import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
 import { generate } from "./generate.ts";
@@ -21,7 +22,9 @@ const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
 const NAME = Desktop.name;
 const BUNDLE_ID = Desktop.bundleId;
-const VERSION = "0.1.0";
+const VERSION = z
+  .object({ version: z.string() })
+  .parse(JSON.parse(readFileSync(join(root, "..", ".claude-plugin", "plugin.json"), "utf8"))).version;
 
 // An Apple Development signature keeps one designated requirement across builds, so a privacy grant survives an update, where ad hoc ties it to one build.
 const signingIdentity = (): string => {
@@ -180,6 +183,8 @@ const packageApp = async (): Promise<string> => {
     ["CFBundleName", NAME],
     ["CFBundleDisplayName", NAME],
     ["CFBundleIdentifier", BUNDLE_ID],
+    ["CFBundleShortVersionString", VERSION],
+    ["CFBundleVersion", VERSION],
   ])
     plist = setPlist({ xml: plist, key, value });
   writeFileSync(plistPath, plist);
