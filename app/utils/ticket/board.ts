@@ -59,7 +59,9 @@ const SAYS: Record<StepState, string> = { done: "done", now: "in progress", todo
 const LABELS: TicketLabel[] = ["draft", "refine", "refined"];
 const NO_PRIORITY = Priority.length;
 
-const isTicket = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task && Workstreams.isTicket(meta.task);
+// A stamped file a conversation linked from elsewhere, such as a throwaway server's folder, is no ticket: the moves only find the live artifacts folder.
+const isTicket = (meta: ArtifactMeta): meta is TaskMeta =>
+  meta.kind === "page" && !!meta.task && Workstreams.isTicket(meta.task);
 
 const ticketsOf = (catalogue: ArtifactMeta[], project: string): TaskMeta[] =>
   catalogue.filter(isTicket).filter((one) => one.task.project === project);

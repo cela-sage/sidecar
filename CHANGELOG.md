@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.277.2
+
+### Fixed
+
+- **The board lists only tickets that live in the artifacts folder.** A stamped file a conversation linked from anywhere else, such as a throwaway server's own folder, showed as a card that could not move and repeated a real ticket's id. A ticket is now a stamped page in `~/.claude/sidecar/artifacts/`, for the board, ticket links, the nav and the notices alike.
+
 ## 0.277.1
 
 ### Changed
