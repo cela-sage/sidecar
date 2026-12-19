@@ -43,13 +43,7 @@ const editToken = (token: string): void => {
     </div>
     <Fold :open="isRuleOpen">
       <div class="rule">
-        <ProjectRuleEditor
-          v-model="rule"
-          :is-draft="np.draft.ruleChoice !== 'edited'"
-          :is-drafting="isDrafting"
-          draft-tip="Agents read it as a draft until you edit it"
-          title="Project rule"
-        />
+        <ProjectRuleEditor v-model="rule" :is-drafting="isDrafting" title="Project rule" />
       </div>
     </Fold>
   </div>

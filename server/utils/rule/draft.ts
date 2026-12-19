@@ -75,15 +75,12 @@ const of = async (folders: string[]): Promise<DraftedRule | undefined> => {
   return fitted(parsed(reply));
 };
 
-const isReplaceable = (project: string): boolean => {
-  const address = { project };
-  return RuleStore.read(address).isDraft || RuleStore.isBlank(address);
-};
+const isReplaceable = (project: string): boolean => RuleStore.isBlank({ project });
 
 const land = async ({ project: { key, folders }, isReplacing }: DraftAsk): Promise<void> => {
   const drafted = await of(folders);
   if (!drafted || (!isReplacing && !isReplaceable(key))) return;
-  RuleStore.write({ address: { project: key }, text: drafted.text, isDraft: true });
+  RuleStore.write({ address: { project: key }, text: drafted.text });
 };
 
 const running = new Map<string, Promise<void>>();
@@ -101,7 +98,7 @@ const finishAfter = async (key: string, landing: Promise<void>): Promise<void> =
 const start = ({ project, isReplacing = false }: DraftAsk): Promise<void> => {
   const { key, name } = project;
   if (!isReplacing && !isReplaceable(key))
-    throw new Refusal(`the rule of ${name} was saved, so a draft would take it away from its agents`, 2);
+    throw new Refusal(`${name} has a rule already, so Sidecar keeps it rather than write another`, 2);
   const failed = (error: unknown): void => console.error(`[rule] draft of ${key}`, error);
   const pending = running.get(key) ?? finishAfter(key, land({ project, isReplacing }).catch(failed)).catch(failed);
   running.set(key, pending);

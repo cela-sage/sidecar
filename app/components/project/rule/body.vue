@@ -27,8 +27,7 @@ const rows = computed(() => stack.value?.rows ?? []);
 const open = computed(() => rows.value.find((one) => one.id === openId.value));
 const isRepo = computed(() => !!open.value?.id.startsWith("repo:"));
 const isProjectRow = computed(() => open.value?.id === "project");
-const isSavedRule = computed(() => !open.value?.isDraft && !!open.value?.text.trim());
-const hasDraftBand = computed(() => !!open.value?.isDraft && !isAsking.value);
+const isSavedRule = computed(() => !!open.value?.text.trim());
 const isDrafting = computed(() => isProjectRow.value && !!stack.value?.isDrafting);
 const encodedKey = computed(() => encodeURIComponent(address.project));
 
@@ -88,7 +87,7 @@ const draftAgain = async (isReplacing: boolean): Promise<void> => {
   isAsking.value = false;
   if (stack.value) stack.value.isDrafting = true;
   await $fetch(`/api/projects/${encodedKey.value}/rule/draft`, { body: { isReplacing }, method: "POST" }).catch((error: unknown) => {
-    refusal.value = failReason(error) ?? "The draft did not start.";
+    refusal.value = failReason(error) ?? "Sidecar did not start reading the folders.";
   });
 };
 
@@ -131,7 +130,6 @@ events.on("rule.changed", ({ data }) => {
             <span class="name">{{ row.name }}</span>
             <span class="who">{{ row.who }}</span>
           </span>
-          <span v-if="row.isDraft" class="draft">draft</span>
           <Icon v-if="row.isLocked" class="lock" name="lock" label="Read only" :size="12" />
           <span class="lines">{{ lineCount(row) }}</span>
         </ListRow>
@@ -141,8 +139,6 @@ events.on("rule.changed", ({ data }) => {
     <ProjectRuleEditor
       v-if="open"
       v-model="text"
-      draft-tip="Agents do not load it until you accept it"
-      :is-draft="open.isDraft"
       :is-drafting="isDrafting"
       :is-locked="open.isLocked"
       :is-saved="isSaved"
@@ -179,8 +175,8 @@ events.on("rule.changed", ({ data }) => {
         </Popover>
       </template>
       <template #actions>
-        <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes a new draft">
-          <Button :disabled="isDrafting" size="sm" variant="ghost" @click="askDraftAgain">Draft again</Button>
+        <Tooltip v-if="isProjectRow && !isAsking" label="Reads the folders again and writes the rule anew">
+          <Button :disabled="isDrafting" size="sm" variant="ghost" @click="askDraftAgain">Write again</Button>
         </Tooltip>
         <Tooltip v-if="isRepo" label="Opens it in Files">
           <Button size="sm" variant="ghost" @click="open?.path && links.open(open.path)">Open in Files</Button>
@@ -192,13 +188,9 @@ events.on("rule.changed", ({ data }) => {
           <span class="band-text">This file lives in the repo and Sidecar never edits it. An agent working in {{ open.who }} loads it as it is.</span>
         </div>
         <div v-else-if="isAsking" class="band" role="status">
-          <span class="band-text">A new draft replaces the saved rule, and agents load no project rule until you accept it.</span>
+          <span class="band-text">A rule written from the folders replaces this one, and agents load it at once.</span>
           <Button size="sm" @click="draftAgain(true)">Replace it</Button>
           <Button size="sm" @click="isAsking = false">Keep it</Button>
-        </div>
-        <div v-else-if="hasDraftBand" class="band" role="status">
-          <span class="band-text">This is a draft, and agents load no project rule until you accept it.</span>
-          <Button size="sm" @click="save">Accept</Button>
         </div>
       </template>
       <template #foot>
@@ -252,10 +244,6 @@ events.on("rule.changed", ({ data }) => {
 
 .who {
   @apply truncate ink-text-caption text-ink-secondary;
-}
-
-.draft {
-  @apply flex-none rounded-sm border border-dashed border-line-strong px-1.25 ink-text-meta font-medium tracking-wide text-ink-secondary;
 }
 
 .lock {

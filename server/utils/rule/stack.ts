@@ -24,7 +24,6 @@ const LEVEL_NAMES: Record<RuleLevel, string> = { project: "Project rule", domain
 const lockedRow = (row: Pick<RuleStackRow, "id" | "name" | "who" | "text" | "path">): RuleStackRow => ({
   ...row,
   isLocked: true,
-  isDraft: false,
   isLoaded: true,
 });
 
@@ -86,7 +85,7 @@ export interface StackRuleRowOptions {
 }
 
 const ruleRow = ({ level, address, who, loaded }: StackRuleRowOptions): RuleStackRow => {
-  const { text, isDraft } = RuleStore.read(address);
+  const { text } = RuleStore.read(address);
   const { domain, team } = address;
   return {
     id: level,
@@ -94,7 +93,6 @@ const ruleRow = ({ level, address, who, loaded }: StackRuleRowOptions): RuleStac
     who,
     text,
     isLocked: false,
-    isDraft,
     isLoaded: loaded.includes(level),
     ...(domain ? { domain } : {}),
     ...(team ? { team } : {}),

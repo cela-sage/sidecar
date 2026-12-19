@@ -163,8 +163,6 @@ onMounted(() => {
           <Fold :open="openRule === domain.id">
             <div class="domain-rule">
               <ProjectRuleEditor
-                :is-draft="!domain.isRuleTyped"
-                draft-tip="Its Domain Lead reads it as a draft until you edit it"
                 :model-value="domain.rule"
                 :title="`${domain.name} rule`"
                 @update:model-value="np.setDomainRule(domain.id, $event)"

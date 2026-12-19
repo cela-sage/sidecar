@@ -7,7 +7,7 @@ import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
        sidecar project remove <key> --reason "<why>"
-Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a draft scope for every level. An agent runs it only with --told. This is how the user onboards a project again: they ask the Chief of Staff.
+Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a scope for every level that has none. An agent runs it only with --told. This is how the user onboards a project again: they ask the Chief of Staff.
 Remove asks the user to remove a project, as one ask with one Touch ID, and returns at once: every conversation of the project stops, its teams and domains are archived, and its folders stay. Only a Chief of Staff asks it. You hear the answer as a message. The user's own terminal removes it at once, with no reason.`;
 
 const POLL_MS = 3000;
@@ -43,11 +43,11 @@ const printed = ({
       emojis.map(({ name, emoji }) => `${emoji} ${name}`),
     ),
     ...listed(
-      "drafts written",
+      "rules written",
       written.map(({ level, name }) => `${level} ${name}`),
     ),
     ...listed(
-      "saved rules kept as they are",
+      "rules kept as they are",
       kept.map(({ level, name }) => `${level} ${name}`),
     ),
   ].join("\n");

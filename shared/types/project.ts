@@ -105,7 +105,6 @@ export interface RuleStackRow {
   who: string;
   text: string;
   isLocked: boolean;
-  isDraft: boolean;
   isLoaded: boolean;
   path?: string;
   domain?: string;

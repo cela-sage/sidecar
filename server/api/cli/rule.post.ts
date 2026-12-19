@@ -7,7 +7,7 @@ const Body = z.object({
   domain: z.string().min(1).optional(),
   team: z.string().min(1).optional(),
   written: z.object({ text: z.string() }).optional(),
-  isDrafted: z.boolean().optional(),
+  isFromFolders: z.boolean().optional(),
 });
 
 export default defineEventHandler(async (event): Promise<RuleRead> => {

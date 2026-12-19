@@ -54,9 +54,9 @@ const USAGE = `usage: sidecar [command]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open Sidecar picks up; an agent's
               add asks you yes or no in its channel and lands on your ✅
-  rule <project> [--domain d | --team t] [--from <file|-> | --draft]
+  rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]
               read or write a project's, domain's or team's rule in Sidecar's store, which agents load
-              on their path, or draft the project's from its folders' CLAUDE.md files
+              on their path, or write a project's that has none from its folders' CLAUDE.md files
   remember ["<line>" --as fact|lesson|commitment --source "<where>"] | forget <n> --reason "<why>"
               an agent's own memory, which loads into every session of it: print it numbered, add a dated,
               sourced line, refused past 6,000 characters, or take a line out, which its history keeps with the reason
@@ -68,7 +68,7 @@ const USAGE = `usage: sidecar [command]
               keeps the old text in the person's history and tells the user both
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
-              home for each team with none, and writes a draft scope for every level. An agent needs --told
+              home for each team with none, and writes a scope for every level with none. An agent needs --told
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   terminal    follow Sidecar in this terminal: it opens on agent view, Attach on a conversation opens

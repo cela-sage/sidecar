@@ -45,8 +45,6 @@ const authorised = (session: string, told?: string): Caller => {
   return caller;
 };
 
-const isSaved = (address: RuleAddress): boolean => !RuleStore.read(address).isDraft && !RuleStore.isBlank(address);
-
 export interface OnboardPlacedOptions {
   report: OnboardReport;
   address: RuleAddress;
@@ -56,8 +54,8 @@ export interface OnboardPlacedOptions {
 
 const placed = ({ report, address, document, text }: OnboardPlacedOptions): void => {
   if (!text) return;
-  if (isSaved(address)) return void report.kept.push(document);
-  RuleStore.write({ address, text, isDraft: true });
+  if (!RuleStore.isBlank(address)) return void report.kept.push(document);
+  RuleStore.write({ address, text });
   report.written.push(document);
 };
 

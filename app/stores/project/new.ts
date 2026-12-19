@@ -314,13 +314,12 @@ export const $newProject = defineStore(() => {
         folders: held.folders,
         ...(held.icon ? { icon: held.icon } : {}),
         ...(held.image ? { image: held.image } : {}),
-        rule: { text: held.rule, isDraft: held.ruleChoice !== "edited" },
-        domains: held.domains.map(({ name, note, rule, emoji, isRuleTyped, teams }) => ({
+        rule: { text: held.rule },
+        domains: held.domains.map(({ name, note, rule, emoji, teams }) => ({
           name,
           note,
           ...(emoji ? { emoji } : {}),
           rule,
-          isDraft: !isRuleTyped,
           teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
         })),
       },

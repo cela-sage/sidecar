@@ -44,12 +44,11 @@ const NewDomain = z.object({
   note: z.string().trim().optional(),
   emoji: z.string().optional(),
   rule: z.string(),
-  isDraft: z.boolean().optional(),
   teams: z.array(NewTeam).max(24).default([]),
 });
 const Created = Fields.extend({
   token: Token.optional(),
-  rule: z.object({ text: z.string().max(RuleStore.MAX_CHARS), isDraft: z.boolean() }).optional(),
+  rule: z.object({ text: z.string().max(RuleStore.MAX_CHARS) }).optional(),
   domains: z.array(NewDomain).optional(),
 });
 const Whole = Fields.extend({ token: Token });
@@ -98,8 +97,8 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   for (const { name, rule } of domains) RuleStore.demandScope({ name, text: rule });
 };
 
-const opened = (project: string, { name, note, emoji, rule, isDraft = false }: NewDomain): TaskFile => {
-  const domain = Domains.open({ name, project, scope: { text: rule, isDraft }, ...(note ? { note } : {}) });
+const opened = (project: string, { name, note, emoji, rule }: NewDomain): TaskFile => {
+  const domain = Domains.open({ name, project, scope: { text: rule }, ...(note ? { note } : {}) });
   if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
   return domain;
 };
@@ -114,7 +113,7 @@ const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): voi
   const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
   TaskLane.assign({ given: slug, caller: OWNER, project });
   TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
-  if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule, isDraft: true });
+  if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
 };
 
 const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreated => {
