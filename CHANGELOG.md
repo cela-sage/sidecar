@@ -7,6 +7,16 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.2
+
+### Changed
+
+- **Sidecar is open source under the MIT License again.** `LICENSE` holds the MIT text with Marco Dong as the copyright holder, and `package.json` says `"license": "MIT"`.
+
+### Fixed
+
+- **The app, the plugin and the release show one number.** `.claude-plugin/plugin.json` had stayed at 0.178.0 while this changelog went on, and the desktop build wrote 0.1.0 into the app. `desktop/build.ts` now reads the number from `plugin.json`, so the app's own `package.json` and its `Info.plist` carry the same one, which is what Finder and the release tag show.
+
 ## 0.274.1
 
 ### Fixed
