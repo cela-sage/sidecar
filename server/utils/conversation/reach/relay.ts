@@ -16,6 +16,7 @@ import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
+import { bySidecar } from "./marker.ts";
 import { isKey, keyOf, registryHome } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
 import { Door, type Where } from "../../door/place.ts";
@@ -102,7 +103,7 @@ export interface RelayWakingOptions {
 }
 
 const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
-  const sent = await deliverTo({ key, text, isHis: !me, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
+  const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
   return {
@@ -120,7 +121,7 @@ const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Pr
       ? await sendToInbox({
           socketPath: target.messagingSocketPath,
           token,
-          text,
+          text: me ? text : bySidecar(text),
           ...(slug ? { slug } : {}),
           ...(me ? { from: me } : {}),
         })
@@ -216,7 +217,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
     ...(agent ? { agent } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
-    ...(me ? { from: me } : { isHis: true }),
+    ...(me ? { from: me } : {}),
     cwd,
     ...(probe ? { probe } : {}),
     prompt: told ? `${text}\n\n${told}` : text,

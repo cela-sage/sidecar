@@ -26,7 +26,8 @@ The page check is a speed bump and no wall, because an agent runs as the same us
 deliberate act the classifier can read. `sidecar relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
 `agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
-and `relay --new` puts it on a first prompt too. A relay with no sender is you at your terminal, so your words stay as they are.
+and `relay --new` puts it on a first prompt too. A relay with no sender, and a `relay --new` with none, opens on `Sidecar:`, because the CLI can't tell your terminal
+from an agent that dropped its session.
 
 A change that loosens what can run without asking takes your hand as well: adding an Allow, removing a Deny or an Ask,
 `/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
