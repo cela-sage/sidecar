@@ -3,7 +3,7 @@ import { createInterface } from "node:readline";
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
-import { withoutReminders } from "../reach/speaker.ts";
+import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { transcriptIndex } from "../list/transcripts.ts";
 import { Holds } from "../reach/hold.ts";
 import { isIdle } from "./idle.ts";
@@ -203,7 +203,7 @@ export const summaryOf = async ({ key, at }: { key: string; at: number }): Promi
       const row = Json.parse(Row, line);
       if (row?.timestamp !== at) continue;
       const { content } = row.message;
-      return withoutReminders(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
+      return Reminder.strip(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
     }
     return undefined;
   } finally {

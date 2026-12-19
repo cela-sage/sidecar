@@ -4,6 +4,7 @@ import { BlockedWords } from "../../../../shared/utils/permission.ts";
 import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SlashCommand } from "../../../../shared/utils/command.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 
 export interface SystemNote {
   label: string;
@@ -24,9 +25,6 @@ const PRINTED = /<local-command-std(?:out|err)>([\s\S]*?)<\/local-command-std(?:
 
 // Anywhere, not just at the start: an interruption sits between the withdrawn ask and the next one.
 const INTERRUPT = /\[Request interrupted[^\]]*\]/g;
-
-// A reminder wrapping a real message is context around it, not a message of its own.
-const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 
 const CAVEAT = /<local-command-caveat>[\s\S]*?<\/local-command-caveat>/g;
 
@@ -49,12 +47,7 @@ export const noteOf = (text: string): SystemNote | undefined => {
     const hit = body.match(pattern);
     if (hit) return { label: label(hit) };
   }
-  const stripped = body.replace(REMINDER, "").trim();
-  return stripped ? undefined : { label: "System reminder" };
-};
-
-export const withoutReminders = (text: string): string => {
-  return text.replace(REMINDER, "").trim();
+  return Reminder.strip(body) ? undefined : { label: "System reminder" };
 };
 
 export type Piece =
@@ -134,7 +127,7 @@ const elementsOf = (picked: string): PickedElement[] =>
 
 // A withdrawn ask keeps its place ahead of the interruption, and a shell row is read first because its output can quote any other tag.
 export const readOut = (text: string): Piece[] => {
-  const unreminded = withoutReminders(text);
+  const unreminded = Reminder.read(text);
   if (!unreminded) return [{ kind: "note", label: "System reminder" }];
 
   const body = unreminded.replace(CAVEAT, "").trim();

@@ -5,9 +5,9 @@ import { projectsHome } from "../list/paths.ts";
 import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "../list/transcripts.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 
 const PROMPT_CHARS = 400;
-const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const COMMAND = /<command-name>([\s\S]*?)<\/command-name>|<command-args>([\s\S]*?)<\/command-args>/g;
 const NOISE = /^(<local-command-(stdout|stderr)>|\[Request interrupted by user)/;
 
@@ -350,7 +350,7 @@ const promptOf = (message: unknown, blocks: Record<string, unknown>[]): string |
           .filter((one) => one.type === "text")
           .map((one) => Json.text(one.text) || "")
           .join("");
-  const stripped = joined.replace(REMINDER, "").trim();
+  const stripped = Reminder.strip(joined);
   if (!stripped || NOISE.test(stripped)) return undefined;
   if (!stripped.startsWith("<command-")) return stripped.slice(0, PROMPT_CHARS);
   const parts = [...stripped.matchAll(COMMAND)].map((one) => (one[1] || one[2] || "").trim()).filter(Boolean);

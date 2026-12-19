@@ -1,3 +1,5 @@
+import { Reminder, type MidTurn } from "../../shared/utils/conversation/reminder";
+
 // cc-sidecar and mode-relay v1 are what Sidecar sent before, and a queued delivery can still carry them.
 const MARKER = /^\[\[(?:sidecar|cc-sidecar|mode-relay v1)(?: slug=[A-Za-z0-9._-]+)?(?: from=[0-9a-f]{8})?\]\]\n?/;
 // Claude Code puts these around a peer delivery when it stores the row, after session.receive has run.
@@ -8,11 +10,6 @@ const MID_TURN_HEAD = /^<system-reminder( [^>]*)?>\s*Another Claude session sent
 // The from_plugins only the server sets, and only for a request with the page's own Origin.
 const PAGE = "sidecar-page";
 const CHANNEL = "sidecar-channel-user";
-
-export interface MidTurn {
-  words: string;
-  attributes: string;
-}
 
 export const Relay = {
   PAGE,
@@ -47,8 +44,5 @@ export const Relay = {
     return head && cut >= 0 ? { words: row.slice(head.length, cut).trim(), attributes } : undefined;
   },
 
-  /** Word for word what Claude Code gives the model when the user types during a turn at their terminal, under the id it gave this reminder. */
-  typedMidTurn({ words, attributes }: MidTurn): string {
-    return `<system-reminder${attributes}>\nThe user sent a new message while you were working:\n${words}\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder${attributes}>`;
-  },
+  typedMidTurn: Reminder.typed,
 };
