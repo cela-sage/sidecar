@@ -121,15 +121,15 @@ export const view: ShotState[] = [
     ],
   }),
   {
-    id: "project-menu-edit",
+    id: "project-menu-change",
     screen: "Title bar",
-    state: "The project menu, then Edit project",
+    state: "The project menu, then Change, which opens the quick prompt on Chief of Staff",
     path: Path.chat,
     steps: [
       { do: "click", at: At.projectChip },
       { do: "wait", ms: 400 },
-      { do: "click", at: '[role^="menuitem"]', text: "Edit project" },
-      { do: "wait", ms: 1_200 },
+      { do: "click", at: '[role^="menuitem"]', text: "Change" },
+      { do: "wait", ms: 600 },
     ],
   },
 ];

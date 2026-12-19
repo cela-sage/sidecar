@@ -1,18 +1,5 @@
 import type { ShotState } from "../state.ts";
-import type { Step } from "../step.ts";
 import { At, Path } from "./at.ts";
-
-// The seed's third project has no picture, so its Face opens on Icon.
-const editFace: Step[] = [
-  { do: "click", at: At.project },
-  { do: "click", at: '[aria-label="Projects"] [role="menuitemradio"]', nth: 2 },
-  { do: "wait", ms: 800 },
-  { do: "click", at: At.project },
-  { do: "click", at: At.menuRow, text: "Edit project" },
-  { do: "wait", ms: 1_000 },
-  { do: "click", at: ".tab", text: "Face" },
-  { do: "wait", ms: 600 },
-];
 
 export const titleBar: ShotState[] = [
   { id: "listening", screen: "Frame", state: "Listening, no conversation open", path: "/" },
@@ -53,18 +40,26 @@ export const titleBar: ShotState[] = [
     steps: [{ do: "click", at: At.project }],
   },
   {
-    id: "project-edit-face",
-    screen: "Edit project",
-    state: "A project with no picture on its Face, Icon chosen",
+    id: "project-change",
+    screen: "Quick prompt",
+    state: "Change picked in the project menu, so the quick prompt asks Chief of Staff with the change begun",
     path: Path.chat,
-    steps: editFace,
+    steps: [
+      { do: "click", at: At.project },
+      { do: "click", at: At.menuRow, text: "Change" },
+      { do: "wait", ms: 600 },
+    ],
   },
   {
-    id: "project-edit-face-pick",
-    screen: "Edit project",
-    state: "Its icon pick open from the face",
+    id: "project-remove",
+    screen: "Quick prompt",
+    state: "Remove project picked in the project menu, so the quick prompt asks Chief of Staff to remove it",
     path: Path.chat,
-    steps: [...editFace, { do: "click", at: 'button[aria-label="The project\'s face"]' }, { do: "wait", ms: 600 }],
+    steps: [
+      { do: "click", at: At.project },
+      { do: "click", at: At.menuRow, text: "Remove project" },
+      { do: "wait", ms: 600 },
+    ],
   },
   {
     id: "project-menu-row-hover",
