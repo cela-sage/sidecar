@@ -7,6 +7,14 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.274.0
+
+### Changed
+
+- **An agent does what you asked, as you asked it.** `rules/sidecar.md` now says the user's ask is the spec: an agent does it as asked, may add to it and never gives a smaller, safer or easier version instead, and names a part it cannot do in one sentence, with what blocks it, beside the closest thing.
+- **A line an agent adds is about something that is there.** The rule says a line added to a file, rule or page is about something that is there, and what is absent or was removed gets none, since absence is implicit. `CLAUDE.md` carries both for anyone working on this repo, under The ask.
+- **Two sentences of the rule moved to the role files of the seats that act on them,** which is where the room came from: a guest's `invite` and `uninvite` to `agents/domain-lead.md`, and the `--finished` report to `agents/individual-contributor.md` and `agents/solution-lead.md`. The rule stays under its 9,500 characters, and `sidecar task` alone still lists every verb.
+
 ## 0.273.5
 
 ### Fixed
