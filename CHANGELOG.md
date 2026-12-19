@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.276.3
+
+### Changed
+
+- **A card shows its press while the press runs.** A press whose agent takes a while to take it, such as an ask or a question waiting for its conversation, keeps its label and breathes on the card until it lands, and every other press on the card, its rows and its pickers are off, so a second press sends nothing. A press on a row breathes on that row and leaves the card asked, and a Try again keeps its error line while it runs. It uses Ink's pressing state on `AskCard`, its rows and `QuestionCard`.
+
 ## 0.276.2
 
 ### Fixed
