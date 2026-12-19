@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { flipFuses, FuseV1Options, FuseVersion } from "@electron/fuses";
 import { build, type BuildOptions } from "esbuild";
 import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
@@ -182,6 +183,16 @@ const packDmg = (app: string): string => {
 const replaceIcon = (app: string): void =>
   cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
 
+// The fuses live in the framework every process of the app shares, so no script can run as the signed app.
+const closeFuses = async (app: string): Promise<void> => {
+  await flipFuses(app, {
+    version: FuseVersion.V1,
+    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  });
+};
+
 // Renaming the executable breaks the dist's ad-hoc signature, so the bundle is re-signed in place.
 const resign = (app: string): void => {
   execFileSync("codesign", ["--force", "--deep", "--timestamp=none", "--sign", signingIdentity(), app], {
@@ -227,6 +238,7 @@ const packageApp = async (): Promise<string> => {
 
   await bundleServer(app);
   await bundleLauncher(app);
+  await closeFuses(app);
   resign(app);
   console.info(`packaged ${app}`);
   return app;

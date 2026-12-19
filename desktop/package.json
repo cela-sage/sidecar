@@ -9,6 +9,7 @@
     "typecheck": "node generate.ts && tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@electron/fuses": "2.1.3",
     "@types/node": "25.8.0",
     "electron": "44.9.0",
     "esbuild": "0.28.2",
