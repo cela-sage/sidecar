@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { Button, Fold, Icon, IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
 import type { DraftDomain } from "~/utils/project";
 
 const np = $newProject();
@@ -11,6 +11,7 @@ const draggingId = ref<string>();
 const overId = ref<string>();
 const isAdding = ref(false);
 const addedName = ref("");
+const openRule = ref<string>();
 
 const phase = computed(() => np.phase);
 const others = computed(() => np.draft.domains.filter((one) => one.id !== target.value?.id));
@@ -113,6 +114,7 @@ onMounted(() => {
           @dragstart="lift($event, domain.id)"
           @drop.prevent="land(domain.id)"
         >
+          <div class="domain-row">
           <Tooltip v-if="isReady" label="Drag onto another domain to merge them">
             <Icon class="grip" name="grip" :size="12" />
           </Tooltip>
@@ -145,9 +147,30 @@ onMounted(() => {
           <Tooltip label="A Domain Lead starts here when you press Create">
             <span class="lead-tile" aria-hidden="true" />
           </Tooltip>
+          <Button
+            v-if="isReady"
+            :aria-expanded="openRule === domain.id"
+            size="sm"
+            variant="ghost"
+            @click="openRule = openRule === domain.id ? undefined : domain.id"
+          >
+            Rules
+          </Button>
           <Tooltip v-if="isReady" label="Rename, merge or remove">
             <IconButton icon="moreVertical" label="More" size="sm" @click="openMenu($event, domain)" />
           </Tooltip>
+          </div>
+          <Fold :open="openRule === domain.id">
+            <div class="domain-rule">
+              <ProjectRuleEditor
+                :is-draft="!domain.isRuleTyped"
+                draft-tip="Its Domain Lead reads it as a draft until you edit it"
+                :model-value="domain.rule"
+                :title="`${domain.name} rule`"
+                @update:model-value="np.setDomainRule(domain.id, $event)"
+              />
+            </div>
+          </Fold>
         </div>
       </TransitionGroup>
       <div v-if="phase === 'proposing'" class="shim" role="status">
@@ -246,7 +269,15 @@ onMounted(() => {
 }
 
 .domain {
-  @apply relative flex min-h-19.5 items-center gap-2.5 rounded-lg border border-line bg-surface py-2.5 pr-2 pl-3.5 transition-[opacity,border-color] duration-quick ease-out;
+  @apply relative flex flex-col rounded-lg border border-line bg-surface transition-[opacity,border-color] duration-quick ease-out;
+}
+
+.domain-row {
+  @apply flex min-h-19.5 items-center gap-2.5 py-2.5 pr-2 pl-3.5;
+}
+
+.domain-rule {
+  @apply flex h-60 flex-col px-2 pb-2;
 }
 
 .domain[data-dragging="true"] {

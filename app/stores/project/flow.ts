@@ -2,11 +2,8 @@ import { useWindowSize } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/rule/store";
 import type { Project } from "~~/shared/types/workstream/state";
 
-export type FlowStep = "folders" | "face" | "domains" | "rules" | "create";
-export type FlowPlace =
-  | { view: "closed" }
-  | { view: "new"; step: FlowStep }
-  | { view: "rules"; address: RuleAddress };
+export type FlowStep = "folders" | "domains" | "teams" | "name" | "create";
+export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep } | { view: "rules"; address: RuleAddress };
 
 const NARROW_PX = 1100;
 

@@ -1,6 +1,13 @@
-import type { FolderScan, ProposedDomain } from "~~/shared/types/project";
+import type { FolderScan, ProposedDomain, ProposedTeam } from "~~/shared/types/project";
 
-export type RuleChoice = "waiting" | "proposed" | "edited" | "used" | "left";
+export type RuleChoice = "waiting" | "proposed" | "edited";
+
+export interface DraftTeam {
+  id: string;
+  name: string;
+  note: string;
+  rule: string;
+}
 
 export interface DraftDomain {
   id: string;
@@ -11,6 +18,7 @@ export interface DraftDomain {
   emoji?: string;
   icon?: string;
   isRuleTyped?: boolean;
+  teams: DraftTeam[];
 }
 
 export interface ProjectDraft {
@@ -46,20 +54,32 @@ const EMPTY: ProjectDraft = {
   seatChars: 0,
 };
 
-const CHARS_PER_TOKEN = 4;
-
 const nameFrom = (folder = ""): string => {
   const base = folder.split("/").filter(Boolean).at(-1) ?? "";
   return `${base.slice(0, 1).toUpperCase()}${base.slice(1)}`;
 };
 
-const domainOf = ({ name, note, folders, emoji, scope }: ProposedDomain, at: number): DraftDomain => ({
+const teamOf = ({ title, note, scope }: ProposedTeam, at: number): DraftTeam => ({
+  id: `proposed-team-${at}`,
+  name: title,
+  note: note ?? "",
+  rule: scope ?? "",
+});
+
+export interface DomainOfOptions {
+  domain: ProposedDomain;
+  at: number;
+  teams: ProposedTeam[];
+}
+
+const domainOf = ({ domain: { name, note, folders, emoji, scope }, at, teams }: DomainOfOptions): DraftDomain => ({
   id: `proposed-${at}`,
   name,
   note,
   folders,
   rule: scope ?? "",
   ...(emoji ? { emoji } : {}),
+  teams: teams.flatMap((one, n) => (one.isNew && one.home === name ? [teamOf(one, at * 100 + n)] : [])),
 });
 
 const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
@@ -68,6 +88,7 @@ const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
   note: [into.note, from.note].filter(Boolean).join(", "),
   folders: [...new Set([...into.folders, ...from.folders])],
   rule: [into.rule, from.rule].filter(Boolean).join("\n"),
+  teams: [...into.teams, ...from.teams],
 });
 
 const issueOf = ({ exists, heldBy }: FolderScan): "gone" | "taken" | undefined => {
@@ -102,21 +123,11 @@ const summaryOf = (scans: FolderScan[]): string => {
   return `${noun} · ${git} git repo${git === 1 ? "" : "s"} · ${claude} CLAUDE.md`;
 };
 
-const costOf = (draft: ProjectDraft): string => {
-  const rule = draft.ruleChoice === "left" ? 0 : draft.rule.length;
-  const isLoaded = (one: DraftDomain): boolean => draft.ruleChoice === "used" || !!one.isRuleTyped;
-  let chars = 0;
-  for (const one of draft.domains) chars += draft.seatChars + rule + (isLoaded(one) ? one.rule.length : 0);
-  const tokens = chars / CHARS_PER_TOKEN;
-  return tokens < 1000 ? "under 1k" : `about ${Math.round(tokens / 1000)}k`;
-};
-
 const starterOf = (name: string): string =>
   `# ${name}\n\nWhat this project is, in one line.\n\n## How we work here\n\nWhat every agent on ${name} should always know.\n`;
 
 export const ProjectDrafts = {
   EMPTY,
-  costOf,
   domainOf,
   foundOf,
   issueNoteOf,

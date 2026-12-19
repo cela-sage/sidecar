@@ -55,7 +55,6 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
     event.preventDefault();
     void choose();
   }
-  if (isMod && event.key === "Enter" && placeNew.value?.step === "create" && !np.creation) void np.create();
 });
 
 onMounted(async () => {
