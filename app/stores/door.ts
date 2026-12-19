@@ -196,7 +196,7 @@ export const $door = defineStore(() => {
     update(made.id, { isWaking: false });
     if (ran === "sent" || ran === "shown") return settle(made, { step: "answered" });
     if (ran === "docked")
-      return settle(made, { step: "answered", answer: `/${command.name} is open in the terminal below.` });
+      return settle(made, { step: "answered", answer: [{ text: `/${command.name} is open in the terminal below.` }] });
     const reached = SlashCommand.sidecarOf(prompt.commandsOf(to), command) ? "run" : `reach ${chief.value}`;
     return settle(made, { step: "failed", failure: `/${command.name} did not ${reached}.` });
   };
@@ -212,7 +212,10 @@ export const $door = defineStore(() => {
     if (!started.started)
       return settle(made, { step: "failed", failure: failSentence(`${chief.value} did not start`, started.reason) });
     if (!started.key)
-      return settle(made, { step: "answered", answer: "Started. It lists in the tree once Claude Code registers it." });
+      return settle(made, {
+        step: "answered",
+        answer: [{ text: "Started. It lists in the tree once Claude Code registers it." }],
+      });
     made.to = started.key;
     target.value = { kind: "assistant", key: started.key, ...(at ? { project: at } : {}) };
     void follow({ id: made.id, to: started.key, isTaken: true });

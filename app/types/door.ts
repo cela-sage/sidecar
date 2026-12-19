@@ -1,7 +1,7 @@
 import type { AttachedFile } from "~~/shared/types/file";
 import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { TaskState } from "~~/shared/types/workstream/state";
-import type { DoorStep } from "~/utils/door";
+import type { DoorReply, DoorStep } from "~/utils/door";
 
 export interface DoorTarget {
   kind: "assistant";
@@ -29,7 +29,7 @@ export interface DoorExchange {
   step: DoorStep;
   isQueued?: boolean;
   isFolded?: boolean;
-  answer?: string;
+  answer?: DoorReply[];
   isWaking?: boolean;
   failure?: string;
   receipts: DoorReceipt[];

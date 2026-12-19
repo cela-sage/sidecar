@@ -33,7 +33,17 @@ const ask = computed(() => questions.openIn(door.key));
         <span class="busy-line breathe">Queued until it finishes what it is on</span>
       </p>
 
-      <MarkdownMessage v-if="one.step === 'answered' && one.answer" class="says" :value="one.answer" />
+      <template v-if="one.step === 'answered'">
+        <MarkdownMessage
+          v-for="reply in one.answer"
+          :key="reply.turn ?? reply.text"
+          can-run
+          class="says"
+          :conversation="one.to"
+          :turn="reply.turn"
+          :value="reply.text"
+        />
+      </template>
       <p v-if="one.step === 'failed'" class="failure" role="alert">{{ one.failure }}</p>
 
       <p v-if="isLast(one) && one.step === 'answered' && door.assistant" class="foot mono-meta">

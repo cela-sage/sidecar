@@ -5,20 +5,25 @@ import type { CommandCall } from "~~/shared/utils/command";
 export type DoorStep = "working" | "answered" | "failed";
 export type DoorLine = "live" | "queued";
 
+export interface DoorReply {
+  text: string;
+  turn?: string;
+}
+
 export interface DoorTurnsExchange {
   id: string;
   step: DoorStep;
   isQueued?: boolean;
   isFolded?: boolean;
-  answer?: string;
+  answer?: DoorReply[];
 }
 
 export interface DoorFollower {
   id: string;
   isOurs: boolean;
   isWaiting: boolean;
-  said?: string;
-  stated?: string;
+  said?: DoorReply;
+  stated?: DoorReply[];
 }
 
 export interface DoorFollowOptions {
@@ -33,13 +38,12 @@ export interface DoorRunCommandOptions {
   where?: SpawnWhere;
 }
 
-const statedOf = ({ stated, said }: DoorFollower): string | undefined =>
-  [stated, said].filter(Boolean).join("\n\n") || undefined;
+const statedOf = ({ stated = [], said }: DoorFollower): DoorReply[] => [...stated, ...(said?.text ? [said] : [])];
 
 export interface DoorTurnsHearOptions {
   thread: DoorTurnsExchange[];
   follower: DoorFollower;
-  turn: BusyTurn;
+  turn: BusyTurn & { id?: string };
 }
 
 // Sent mid-turn, a message lands queued, and once handed over it joins the turn already running, which answers the earlier ones with it.
@@ -63,7 +67,8 @@ const hear = ({ thread, follower, turn }: DoorTurnsHearOptions): boolean => {
   if (!follower.isOurs) return false;
   if (turn.kind === "end") {
     one.step = "answered";
-    one.answer = one.isFolded ? undefined : statedOf(follower);
+    const answer = statedOf(follower);
+    one.answer = one.isFolded || !answer.length ? undefined : answer;
     return true;
   }
   if (turn.kind === "stop") {
@@ -71,7 +76,8 @@ const hear = ({ thread, follower, turn }: DoorTurnsHearOptions): boolean => {
     follower.said = undefined;
     return false;
   }
-  if (turn.role === "assistant" && (turn.kind === "narration" || turn.kind === "answer")) follower.said = turn.text;
+  if (turn.role === "assistant" && (turn.kind === "narration" || turn.kind === "answer"))
+    follower.said = { text: turn.text ?? "", ...(turn.id ? { turn: turn.id } : {}) };
   return false;
 };
 
