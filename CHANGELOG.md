@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **`pnpm release` shows each upload's share, speed and time left, and folds the build's output.** Every step is one line, and the build's and the landing repo's install output scroll in a six-line window that collapses to one line with the time it took, printing in full only when a step fails. The disk image uploads to Cloudflare and to GitHub with a live bar of the share sent, the megabytes, the speed over the last few seconds and the time left. A broken connection or a 5xx tries the file again, up to three tries, and the line of each failed try says what broke, where it used to say only `fetch failed`. The GitHub release stays a draft until `Sidecar.dmg` is up, and a release whose upload fails is removed.
+
 ## 0.278.1
 
 ### Fixed

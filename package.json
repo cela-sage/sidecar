@@ -76,6 +76,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@clack/prompts": "^1.9.0",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/kit": "4.5.2",
     "@tailwindcss/vite": "^4.3.5",
@@ -88,6 +89,7 @@
     "drizzle-kit": "1.0.0-rc.5",
     "esbuild": "0.28.2",
     "eslint": "10.14.0",
+    "p-retry": "^9.0.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "semver": "^7.8.6",
