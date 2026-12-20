@@ -1,5 +1,6 @@
 import z from "zod";
 import { Desk } from "~~/server/utils/desk";
+import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Projects } from "~~/server/utils/project";
 import { liveSessions } from "~~/server/utils/conversation/list";
 import { Door } from "~~/server/utils/door/place";
@@ -14,6 +15,7 @@ import { Workstreams } from "~~/shared/utils/workstream/name";
 const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
 
 export default defineEventHandler(async (event): Promise<LeadJoined> => {
+  OwnPage.demand(event);
   const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
   const { key } = await readValidatedBody(event, (raw) => Body.parse(raw));
   const project = Projects.list().find((one) => one.key === file.task.project);

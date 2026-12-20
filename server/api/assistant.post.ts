@@ -10,6 +10,7 @@ const Body = z.object({
 });
 
 export default defineEventHandler(async (event): Promise<Started> => {
+  OwnPage.demand(event);
   const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return ChiefOfStaff.start({ ...body, sending: OwnPage.sending(event) });
+  return ChiefOfStaff.start(body);
 });

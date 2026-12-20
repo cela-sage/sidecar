@@ -6,7 +6,8 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
 import { Projects } from "../project/index.ts";
 import { TaskLane } from "../workstream/lane.ts";
-import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
+import { OwnPage } from "../artifact/own-page.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Roles } from "../conversation/process/role.ts";
 
@@ -14,7 +15,6 @@ export interface StartInput {
   text: string;
   slug?: string;
   project?: string;
-  sending?: Pick<DeliverOptions, "fromPlugin" | "isMarked">;
 }
 
 const Settings = z.object({
@@ -38,8 +38,8 @@ const lasting = (project?: string, sessions = liveSessions()): LiveSession | und
         Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
     )[0];
 
-const wakeAndTell = async (session: LiveSession, { text, slug, sending }: StartInput): Promise<Started> => {
-  const sent = await deliver({ key: session.key, text, ...(slug ? { slug } : {}), ...sending });
+const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Promise<Started> => {
+  const sent = await deliver({ key: session.key, text, ...(slug ? { slug } : {}), fromPlugin: OwnPage.ORIGIN });
   if (!sent.delivered)
     return { started: false, reason: `${session.name ?? session.key} did not take it: ${sent.reason}.` };
   TaskLane.heard({
