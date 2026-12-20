@@ -15,21 +15,22 @@ export interface HeadBuildOptions {
 
 const command = promisify(execFile);
 
-interface Copy {
+export interface HeadCopyOptions {
   root: string;
   copy: string;
   commit: string;
 }
 
-// A copy holds only what git tracks, and node_modules is the one ignored folder the build reads; the icons it draws itself.
-const copyHead = async ({ root, copy, commit }: Copy): Promise<void> => {
+// A copy holds only what git tracks, and the two node_modules are the ignored folders a build reads; it draws the icons.
+const copyHead = async ({ root, copy, commit }: HeadCopyOptions): Promise<void> => {
   rmSync(copy, { recursive: true, force: true });
   mkdirSync(copy, { recursive: true });
   const tar = join(copy, "head.tar");
   await command("git", ["-C", root, "archive", "--format=tar", "-o", tar, commit]);
   await command("tar", ["-xf", tar, "-C", copy]);
   rmSync(tar);
-  symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
+  for (const folder of [".", "desktop"])
+    symlinkSync(join(root, folder, "node_modules"), join(copy, folder, "node_modules"));
 };
 
 // A restart builds what is committed, so another team's unsaved edits in the checkout never go live, and its own .nuxt never waits on them.
@@ -64,4 +65,4 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   }
 };
 
-export const HeadBuild = { run };
+export const HeadBuild = { copy: copyHead, run };
