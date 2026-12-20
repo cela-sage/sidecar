@@ -91,15 +91,12 @@ const releaseAtHead = (): Release => {
   const [commit = "", short = "", ...subject] = read(["git", "log", "-1", "--format=%H %h %s"]).split(" ");
   if (!succeeds(["git", "merge-base", "--is-ancestor", commit, "origin/main"]))
     throw new Error(`${short} at HEAD is not on GitHub's main yet, so push it first`);
-  const plugin = Json.parse(
-    z.object({ version: z.string() }),
-    read(["git", "show", `${commit}:.claude-plugin/plugin.json`]),
-  );
-  if (!plugin) throw new Error(`.claude-plugin/plugin.json at ${short} names no version`);
-  if (succeeds(["gh", "release", "view", `v${plugin.version}`]))
-    throw new Error(`Sidecar ${plugin.version} is already released, so bump the version on main first`);
-  console.info(`releasing Sidecar ${plugin.version} from ${short} ${subject.join(" ")}, the commit at HEAD`);
-  return { commit, version: plugin.version };
+  const manifest = Json.parse(z.object({ version: z.string() }), read(["git", "show", `${commit}:package.json`]));
+  if (!manifest) throw new Error(`package.json at ${short} names no version`);
+  if (succeeds(["gh", "release", "view", `v${manifest.version}`]))
+    throw new Error(`Sidecar ${manifest.version} is already released, so main needs a commit that bumps the version`);
+  console.info(`releasing Sidecar ${manifest.version} from ${short} ${subject.join(" ")}, the commit at HEAD`);
+  return { commit, version: manifest.version };
 };
 
 // The landing repo's own release script writes what /download reads, so it is cloned fresh rather than copied here.

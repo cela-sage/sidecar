@@ -1,5 +1,6 @@
 {
   "name": "sidecar-app",
+  "version": "0.278.0",
   "private": true,
   "license": "MIT",
   "type": "module",

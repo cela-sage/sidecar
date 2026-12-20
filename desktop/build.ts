@@ -28,7 +28,7 @@ const NAME = Desktop.name;
 const BUNDLE_ID = Desktop.bundleId;
 const VERSION = z
   .object({ version: z.string() })
-  .parse(JSON.parse(readFileSync(join(root, "..", ".claude-plugin", "plugin.json"), "utf8"))).version;
+  .parse(JSON.parse(readFileSync(join(root, "..", "package.json"), "utf8"))).version;
 
 // Pinned by hash, so a build never ships a Node it did not ask for, and kept in out/ so the next build reads it offline.
 const nodeTarball = async (): Promise<{ file: string; name: string }> => {
