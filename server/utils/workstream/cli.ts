@@ -92,7 +92,6 @@ interface DomainChange {
   project?: string;
 }
 
-// Sidecar has no Edit project, so a project's own Chief of Staff makes the domain change the user asks for.
 const ownerOnly = ({ session, project }: DomainChange): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;

@@ -17,7 +17,6 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
 
 type Body = z.infer<typeof Body>;
 
-// Sidecar has no Edit project, so a project's own Chief of Staff makes the change the user asks for.
 const allowed = (session: string, key: string): void => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return;

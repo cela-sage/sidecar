@@ -7,14 +7,12 @@ const {
   isDrafting = false,
   isLocked = false,
   isSaved = false,
-  isShowingReceipts = false,
   meta = "",
   title,
 } = defineProps<{
   isDrafting?: boolean;
   isLocked?: boolean;
   isSaved?: boolean;
-  isShowingReceipts?: boolean;
   meta?: string;
   title: string;
 }>();
@@ -33,7 +31,6 @@ const {
     <slot name="band" />
     <slot name="above" />
     <textarea
-      v-if="!isShowingReceipts"
       v-model="model"
       class="text"
       :class="{ breathe: isDrafting && !model }"
