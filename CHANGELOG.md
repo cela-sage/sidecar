@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **What you send from Sidecar counts as yours in auto mode.** Your words reached a conversation as a peer message, which auto mode reads as another session's, so it refused asks of yours, such as cleaning up a worktree, that it would run if you typed them at the terminal. When Sidecar's server confirms that its page sent a message, the mod now submits your words as your own prompt with `asUser`, and auto mode weighs them as it weighs your terminal. A message you send during a turn waits for that turn to end and then starts its own, because auto mode trusts such a prompt only when it starts a turn, so the agent reads it after its current turn, and Stop lets it in at once. A relay, an agent's note, a socket write and a copied `Origin` stay peer messages.
+
 ## 0.279.0
 
 ### Changed
