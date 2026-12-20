@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.278.1
+
+### Fixed
+
+- **Only Sidecar's own page starts a Chief of Staff, seats an Individual Contributor from the Desk or clears a conversation.** `POST /api/assistant` started a Chief of Staff whose first prompt read as your typed words for any local process that copied the page's `Origin`, the way `/api/spawn` did before it was gated. It now takes the page's token like spawn, and so do `POST` and `DELETE /api/tasks/:slug/lead`, which seat a conversation and hand it its role, and `POST /api/sessions/:key/clear` and `/unclear`, which move a conversation to a fresh session and back. A call without the token gets 403.
+
 ## 0.278.0
 
 ### Changed
