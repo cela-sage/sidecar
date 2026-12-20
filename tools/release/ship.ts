@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import z from "zod";
-import { Signing } from "../desktop/signing.ts";
-import { Desktop } from "../lib/desktop.ts";
-import { Json } from "../lib/json.ts";
-import { BuildQueue } from "../lib/sidecar/build-queue.ts";
-import { HeadBuild } from "../lib/sidecar/head-build.ts";
+import { Signing } from "../../desktop/signing.ts";
+import { Desktop } from "../../lib/desktop.ts";
+import { Json } from "../../lib/json.ts";
+import { BuildQueue } from "../../lib/sidecar/build-queue.ts";
+import { HeadBuild } from "../../lib/sidecar/head-build.ts";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 const read = ([command = "", ...args]: string[]): string =>
   execFileSync(command, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();

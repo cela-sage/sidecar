@@ -18,6 +18,13 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["cli/**/*.ts", "lib/**/*.ts", "tools/*.ts", "tools/migrations/*.ts", "tools/shoot/*.ts"],
+  "include": [
+    "cli/**/*.ts",
+    "lib/**/*.ts",
+    "tools/*.ts",
+    "tools/migrations/*.ts",
+    "tools/release/*.ts",
+    "tools/shoot/*.ts"
+  ],
   "exclude": ["lib/web/page/**"]
 }
