@@ -143,8 +143,9 @@ under Blocking an agent, one card each with the asker's face, where and when it 
 rows, then Finished, waiting for your sign-off, one row for each ticket that is finished or in review with you as its reviewer,
 which opens the ticket, and then the Chief of Staff's own thread above its field. A raised `@boss` post is a card with Yes, which
 reacts ✅, No, which reacts ❌, and Something else, which answers in words, and Open thread opens it in its channel. `POST /api/notices/hidden {ids, hidden}`
-hides a card or brings it back in every window, since the server keeps the ids in `sidecar.db`, and a hidden raise still counts
-until a reply or a reaction answers it.
+hides a card or brings it back in every window, since the server keeps the ids in `sidecar.db`. A hidden raise leaves Blocking
+an agent and every count and stays on its channel thread, where an answer still reaches its author, while every other hidden kind
+keeps a short row with Open.
 
 ⌘K opens the quick prompt from any screen, a conversation, a page, a Web artifact, the Files editor and the terminal
 included, since it is caught before any field, editor or page can take it. It floats one empty prompt, 680 wide, over
