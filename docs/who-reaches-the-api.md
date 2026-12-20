@@ -9,8 +9,9 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 A few writes answer the page alone, through `server/utils/artifact/own-page.ts`: a card's answer, the rules and `/config` writes,
 the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
 `/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`,
-`POST /api/spawn`, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
-`POST /api/sessions/:key/command`, `/model` and `/stop`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
+`POST` and `DELETE /api/tasks/:slug/lead`, `POST /api/spawn` and `POST /api/assistant`, which start a conversation whose first
+prompt reads as yours, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
+`POST /api/sessions/:key/command`, `/model`, `/stop`, `/clear` and `/unclear`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
 `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver anything else with no marker, so Claude Code stores
 it framed as another session's and it never reads as your words or runs as a control, and they refuse one whose text opens on
 the marker. The page takes two proofs. The `Origin` tells Sidecar's page from a web artifact, and a token tells the signed app
