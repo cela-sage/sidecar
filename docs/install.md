@@ -8,6 +8,8 @@ The first launch is the install. The app links `~/.claude/skills/sidecar` to the
 
 `pnpm app:dmg` builds that image into `desktop/out/Sidecar.dmg`: the app with the server's build, the plugin's files, and the CLI and the versions script bundled in place, since the bundle carries no `node_modules`.
 
+`pnpm release` ships the commit at HEAD in one command. It stops before building when that commit is not on GitHub's `main`, when its version already has a GitHub release, or when the keychain holds no Apple signing identity. Then it builds the disk image in a copy of that commit, as a restart does, checks that the app is signed by the team the server pins, publishes the image to [sidecar.madong.me/download](https://sidecar.madong.me/download) through the `pnpm release` of a fresh clone of the landing repo, and makes the GitHub release `v<version>` with `Sidecar.dmg` attached. It needs `gh` signed in and `wrangler` signed in to the Cloudflare account that holds the site.
+
 ## From a checkout
 
 You need Node 24 or newer. Claude Code loads any directory under `~/.claude/skills/` as a plugin, so point that name at a clone and set it up:

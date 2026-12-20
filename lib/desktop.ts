@@ -4,6 +4,9 @@ import { join } from "node:path";
 
 const NAME = "Sidecar";
 const LAUNCHER = `${NAME} Server`;
+const BUNDLE_ID = "local.sidecar.desktop";
+// The team that signs Sidecar's releases, pinned in code so an app re-signed under any other team never sets its own pin.
+const TEAM = "WHH7D6M363";
 
 const PLACES = [join("/Applications", `${NAME}.app`), join(homedir(), "Applications", `${NAME}.app`)];
 
@@ -23,9 +26,13 @@ const serverProgram = (bundle: string, entry: string): string[] => [
 
 export const Desktop = {
   app,
-  bundleId: "local.sidecar.desktop",
+  bundleId: BUNDLE_ID,
   hello: { header: "x-sidecar-desktop", path: "/api/desktop/hello" },
   launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
   name: NAME,
   serverProgram,
+  signature: {
+    requirement: `=anchor apple generic and certificate leaf[subject.OU] = "${TEAM}" and identifier "${BUNDLE_ID}"`,
+    team: TEAM,
+  },
 };

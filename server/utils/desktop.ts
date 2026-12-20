@@ -11,8 +11,6 @@ const run = promisify(execFile);
 // Apple's tools on the sealed system volume, so no PATH an agent controls picks what vouches for the app.
 const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof" };
 const TOOL_MS = 10_000;
-// The team that signs Sidecar's releases, pinned here so an app re-signed under any other team never sets its own pin.
-const TEAM = "WHH7D6M363";
 
 let token: string | undefined;
 
@@ -38,10 +36,9 @@ const peerOf = async (event: H3Event): Promise<number | undefined> => {
 
 // An ad hoc signature has no Apple anchor, so it fails here as another team's does.
 const isApp = async (pid: number): Promise<boolean> => {
-  const requirement = `=anchor apple generic and certificate leaf[subject.OU] = "${TEAM}" and identifier "${Desktop.bundleId}"`;
-  const failed = await run(TOOLS.codesign, ["-v", "-R", requirement, String(pid)], { timeout: TOOL_MS }).catch(
-    () => true,
-  );
+  const failed = await run(TOOLS.codesign, ["-v", "-R", Desktop.signature.requirement, String(pid)], {
+    timeout: TOOL_MS,
+  }).catch(() => true);
   return failed !== true;
 };
 
@@ -57,7 +54,8 @@ const isHardened = async (pid: number): Promise<boolean> => {
 const hello = async (event: H3Event): Promise<string> => {
   const pid = await peerOf(event);
   if (!pid) return refuse("no single process holds the other end of its connection");
-  if (!(await isApp(pid))) return refuse(`process ${pid} is not ${Desktop.bundleId} signed by team ${TEAM}`);
+  if (!(await isApp(pid)))
+    return refuse(`process ${pid} is not ${Desktop.bundleId} signed by team ${Desktop.signature.team}`);
   if (!(await isHardened(pid))) return refuse(`process ${pid} runs without the hardened runtime`);
   token ??= randomBytes(32).toString("base64url");
   console.info(`[desktop] the app at process ${pid} said hello and holds the page's token`);

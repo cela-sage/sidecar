@@ -47,6 +47,7 @@ pnpm server:start    # build it, then hand it to launchd in your login session, 
 pnpm server:stop     # wherever it was started from, a terminal's pnpm dev included, and keep it down
 pnpm server:restart  # build beside the running one, then swap them, which is how a change to Sidecar goes live
 pnpm app:install     # build the desktop app from this checkout, install it and open it
+pnpm release         # build the commit at HEAD into a signed disk image and publish it to /download and GitHub Releases
 ```
 
 It runs from a production build in `.output`, because `nuxt dev` holds about 2.5 GB more for its
