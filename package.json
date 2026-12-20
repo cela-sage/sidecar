@@ -32,7 +32,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@cela/design": "git+https://github.com/cela-sage/design.git",
+    "@cela/design": "github:cela-sage/design",
     "@comark/nuxt": "^0.6.2",
     "@comark/vue": "^0.6.2",
     "@fontsource/geist": "^5.3.1",
@@ -71,8 +71,8 @@
     "pinia": "^3.0.4",
     "proper-lockfile": "4.1.2",
     "sqlite-vec": "0.1.9",
-    "tldts": "^7.6.8",
-    "vue": "^3.5.47",
+    "tldts": "^7.6.9",
+    "vue": "^3.5.48",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -94,6 +94,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite-plugin-vue-tailwind-auto-reference": "^2.0.2",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.3"
   }
 }
