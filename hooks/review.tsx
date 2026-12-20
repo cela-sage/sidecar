@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 
 import type { AgentTurn } from "../types";
 import { settleBlocked } from "./permission/blocked";
+import { settleWords } from "./conversation/words";
 import { forward } from "./forward";
 import { tellRunning } from "./conversation/running";
 import { markSeen } from "./conversation/seen";
@@ -103,6 +104,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     void quietly(closeTurn($, { api, turnId: e.turnId, agentId: e.agentId }));
     if (!agentId) void quietly(flushShells($, api));
     if (!agentId) void quietly(settleBlocked($, api));
+    if (!agentId) void quietly(settleWords($));
     return done;
   });
 

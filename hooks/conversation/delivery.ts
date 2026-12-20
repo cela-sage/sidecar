@@ -10,6 +10,7 @@ import { Commands } from "../command/list";
 import { Control } from "./control";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
+import { submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
 import { receiveReview, stopTurn } from "../review";
@@ -21,8 +22,6 @@ type On = Parameters<Register>[0];
 
 // Held by the host rather than the module, since a reload between a delivery and its row resets module variables.
 const relayed = atom({ plugin: "sidecar", key: "relayed" }, []);
-// During a turn the frame comes by the delivery door, whose origin no longer says who sent it, so what session.receive saw decides.
-const typed = atom({ plugin: "sidecar", key: "typed" }, []);
 // Left behind, the entry would take the frame off a stranger's same words at the next idle prompt.
 const spent =
   (body: string) =>
@@ -134,10 +133,10 @@ export const registerDelivery = (on: On, api: string): void => {
       return { consumed: "sidecar breakdown" };
     }
     if (await receiveReview($, body)) return { consumed: "sidecar review action" };
-    await update($, relayed, (list) => [...list, body]);
-    if (sent.isHis) await update($, typed, (list) => [...list, body]);
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
     void tell($, { api, path: "landed", body: { text: body, ...(plugin ? { plugin } : {}) } }).catch(() => undefined);
+    if (sent.isHis && (await submitWords($, body))) return { consumed: "sidecar words of the user" };
+    await update($, relayed, (list) => [...list, body]);
     return next({ ...e, text: body });
   });
 
@@ -147,21 +146,15 @@ export const registerDelivery = (on: On, api: string): void => {
     const body = typeof text === "string" ? Relay.unframe(text) : undefined;
     if (!body || !(await read($, relayed)).includes(body)) return next(e);
     await update($, relayed, spent(body));
-    await update($, typed, spent(body));
     return next({ ...e, message: { ...e.message, content: [{ type: "text", text: body }] } });
   });
 
   on("session.append", { door: "delivery", origin: { kind: "peer" } }, async ($, e, next) => {
     const [block, ...rest] = e.message.content;
     const text = block?.type === "text" && !rest.length ? block.text : undefined;
-    const said = typeof text === "string" ? Relay.unframeMidTurn(text) : undefined;
-    if (!said) return next(e);
-    const isSaid = (one: string): boolean => Relay.asFramed(one) === said.words;
-    const kept = (await read($, relayed)).find(isSaid);
+    const words = typeof text === "string" ? Relay.unframeMidTurn(text) : undefined;
+    const kept = words ? (await read($, relayed)).find((one) => Relay.asFramed(one) === words) : undefined;
     if (kept) await update($, relayed, spent(kept));
-    const his = (await read($, typed)).find(isSaid);
-    if (!his) return next(e);
-    await update($, typed, spent(his));
-    return next({ ...e, message: { ...e.message, content: [{ type: "text", text: Relay.typedMidTurn(said) }] } });
+    return next(e);
   });
 };
