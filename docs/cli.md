@@ -10,8 +10,8 @@ sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --re
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
-sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename and emoji too, all yours alone
-sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none or only a draft
+sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename, emoji and icon too, yours or your project's Chief of Staff's
+sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none
 sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  # ask you to remove empty domains' Domain Lead and Solution Lead and archive them and their channels; refused while a team sits in one; a Chief of Staff's on its own project, and yours at once with no reason
 sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]  # rename and move too; a Domain Lead's in its own project and a Chief of Staff's in its own, each a yes or no raised in the domain's channel that lands on your ✅; new is refused without a scope that holds **Owns:** and **Leaves to others:**, shown under the question and written as the team's rule under "# <name>"
 sidecar team dismiss <slug>... --reason "<why>" [--project <key>]  # ask you to remove teams' Accountable Leads and Individual Contributors and archive them; a Chief of Staff's on its own project and a Domain Lead's on its own domain, and yours at once with no reason
@@ -26,12 +26,15 @@ sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a 
 sidecar seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]  # print where any conversation sits, or move it, which only you, its Domain Lead inside the domain or its Chief of Staff inside the project may
 sidecar title "<name>"  # name this conversation; the name says nothing about where it sits
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
-sidecar rule <project> [--domain d | --team t] [--from <file|-> | --draft]  # read or write a rule of the store; --draft has Opus xhigh draft the project's from its folders' CLAUDE.md files
+sidecar rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]  # read or write a rule of the store; --from-folders has Opus xhigh write a project's that has none from its folders' CLAUDE.md files
 sidecar remember ["<line>" --as fact|lesson|commitment --source "<where>"]  # an agent's own memory, loaded into every session of it: print it numbered, or add a dated, sourced line, refused past 6,000 characters with nothing written
 sidecar forget <n> --reason "<why>"  # take line n out of your memory, and your history keeps the line and the reason
 sidecar soul [<key>] --from <file|->  # write this conversation's personality, or the one at <key>, on its person record; past 2,000 characters it is refused and nothing is written, and within them the history keeps the old text and you get one notice holding both
 sidecar profile [propose "<line>" --source "<where>" [--in <slug>] | drop <n> --reason "<why>"]  # your profile, loaded into every agent: print it numbered, or from any conversation, seated or not, ask you yes or no in its channel, or the one --in names, to add an Always, Never or Prefer line, which lands on your ✅ and is refused past 4,000 characters with nothing posted; from your own terminal, with no session, a line lands at once and drop takes line n out, and the profile's history keeps each line added and each line dropped with its reason
 sidecar project onboard <key> [--told "<the user's words>"]  # onboard a project again, keeping what it has; an agent needs --told
+sidecar project rename|tag|icon|image <key> <value>  # change a project's name, tag or face; yours, or its own Chief of Staff's when you ask
+sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one
+sidecar project remove <key> --reason "<why>"  # ask you to remove a project with one Touch ID: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 sidecar claude plugin config  # the events the mod forwards to the CLI, which the mod reads at every session start

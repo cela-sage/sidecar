@@ -16,6 +16,18 @@ import { DomainProposal, type DomainLine, type ProjectLine, type TeamLine } from
 import { FolderReader } from "./read.ts";
 
 const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
+const Told = z.object({
+  told: z.string().trim().min(1).max(4000),
+  current: z
+    .array(
+      z.object({
+        name: z.string(),
+        note: z.string().default(""),
+        teams: z.array(z.object({ name: z.string(), note: z.string().default("") })).default([]),
+      }),
+    )
+    .max(16),
+});
 
 type Asked = z.infer<typeof Asked>;
 
@@ -101,8 +113,26 @@ const landDomain = (job: ProjectProposal, { domain: name, emoji, note, folders, 
   told(job);
 };
 
-const landTeam = (job: ProjectProposal, { team: slug, home, scope }: TeamLine): void => {
+const newTeam = (job: ProjectProposal, { team: title, home, note, scope }: TeamLine): void => {
+  const domain = home ? job.domains.find((one) => isSameName(one.name, home)) : undefined;
+  if (!domain || job.teams.some((one) => isSameName(one.title, title) && one.home === domain.name)) return;
+  const written = scopeOf(scope);
+  job.teams.push({
+    slug: title,
+    title,
+    isStray: false,
+    home: domain.name,
+    note,
+    isNew: true,
+    ...(written ? { scope: written } : {}),
+  });
+  told(job);
+};
+
+const landTeam = (job: ProjectProposal, line: TeamLine): void => {
+  const { team: slug, home, scope } = line;
   const team = job.teams.find((one) => one.slug === slug);
+  if (!team && !job.project) return newTeam(job, line);
   if (!team) return;
   const domain = home ? job.domains.find((one) => isSameName(one.name, home)) : undefined;
   if (team.isStray && domain) team.home = domain.name;
@@ -127,7 +157,7 @@ const propose = async (job: ProjectProposal): Promise<void> => {
   job.phase = "proposing";
   delete job.failure;
   job.domains = job.domains.filter((one) => one.word).map(keptDomain);
-  job.teams = job.teams.map(keptTeam);
+  job.teams = job.teams.filter((one) => !one.isNew).map(keptTeam);
   job.rule = { state: "drafting" };
   told(job);
   await DomainProposal.run({
@@ -135,6 +165,7 @@ const propose = async (job: ProjectProposal): Promise<void> => {
     files: filesOf(job),
     domains: job.domains,
     teams: job.teams,
+    ...(job.ask ? { ask: job.ask } : {}),
     onProject: (line) => landProject(job, line),
     onDomain: (line) => landDomain(job, line),
     onTeam: (line) => landTeam(job, line),
@@ -238,4 +269,13 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   return job;
 };
 
-export const ProjectProposals = { Asked, of, onboard, readAgain, retry, start };
+const ask = (id: string, asked: z.infer<typeof Told>): ProjectProposal => {
+  const job = of(id);
+  if (isRunning(job)) throw new Refusal("the proposal is still running, so ask again when it is done", 2);
+  job.ask = asked;
+  delete job.isRetry;
+  launched(job);
+  return job;
+};
+
+export const ProjectProposals = { Asked, Told, ask, of, onboard, readAgain, retry, start };

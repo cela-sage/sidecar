@@ -3,6 +3,7 @@ import { isError } from "h3";
 import z from "zod";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
+import { RuleStore } from "../../../../lib/rule/store.ts";
 import type { AskOf, DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner.ts";
 import { Asks } from "../../asks/store.ts";
@@ -12,7 +13,11 @@ import { deliver } from "../../conversation/reach/inbox.ts";
 import { refreshJobs } from "../../conversation/list/jobs.ts";
 import { removeSession } from "../../conversation/process/removal.ts";
 import type { Caller } from "../../workstream/caller.ts";
+import { TaskFiles } from "../../workstream/file.ts";
 import { TaskLane } from "../../workstream/lane.ts";
+import { TaskTrash } from "../../workstream/trash.ts";
+import { Projects } from "../../project/index.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { TaskNotice } from "../../workstream/notice.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
@@ -57,17 +62,36 @@ interface Ending {
 
 const OWNER: Caller = { who: "YOU" };
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
-const NOUNS: Record<DismissKind, string> = { team: "conversation", domain: "lead", agent: "conversation" };
+const NOUNS: Record<DismissKind, string> = {
+  team: "conversation",
+  domain: "lead",
+  agent: "conversation",
+  project: "conversation",
+};
+
+const archive = async (slug: string): Promise<void> => {
+  TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
+  await TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
+};
+
+// Lanes archive while the project exists, then go to the trash, so a project onboarded again gets their slugs.
+const endProject = async (key: string): Promise<void> => {
+  const open = TaskFiles.all().filter((one) => one.task.project === key && !Workstreams.isArchived(one.task.state));
+  for (const file of open.filter((one) => !Workstreams.isDomain(one.task))) await archive(file.slug);
+  for (const file of open.filter((one) => Workstreams.isDomain(one.task)))
+    await TaskLane.dismissDomain({ given: file.slug, caller: OWNER });
+  for (const file of TaskFiles.all().filter((one) => one.task.project === key)) TaskTrash.trash(file);
+  TaskTrash.trashRules(key, RuleStore.folderOf(key));
+  Projects.remove(key);
+};
 
 const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
-  team: async (slug) => {
-    TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
-    await TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
-  },
+  team: archive,
   domain: async (slug) => {
     await TaskLane.dismissDomain({ given: slug, caller: OWNER });
   },
   agent: async () => undefined,
+  project: endProject,
 };
 
 const isAre = (many: unknown[]): string => (many.length === 1 ? "is" : "are");
@@ -141,7 +165,7 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
   const { rows } = detail;
   const count = rows.flatMap((row) => row.goes).length;
   TaskNotice.raise({
-    title: `${DismissTargets.actorOf(detail.asker)} asks to dismiss ${rows.length > 1 ? `${rows.length} ${kind}s` : (rows[0]?.name ?? kind)}`,
+    title: `${DismissTargets.actorOf(detail.asker)} asks to ${kind === "project" ? "remove" : "dismiss"} ${rows.length > 1 ? `${rows.length} ${kind}s` : (rows[0]?.name ?? kind)}`,
     subtitle: `${LIST.format(rows.map((one) => one.name))}, ${plural(count, NOUNS[kind])}`,
     text: detail.reason,
   });

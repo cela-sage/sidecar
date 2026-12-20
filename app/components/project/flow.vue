@@ -1,14 +1,19 @@
 <script lang="ts" setup>
-import { Button, IconButton, Tabs, Tooltip, type Tab } from "@cela/design";
+import { Button, IconButton, Kinetic, Steps, Tooltip } from "@cela/design";
 import type { FlowStep } from "~/stores/project/flow";
 
 const STEPS: { id: FlowStep; label: string }[] = [
   { id: "folders", label: "Folders" },
-  { id: "face", label: "Face" },
   { id: "domains", label: "Domains" },
-  { id: "rules", label: "Rules" },
+  { id: "teams", label: "Teams" },
+  { id: "name", label: "Name" },
   { id: "create", label: "Create" },
 ];
+
+const DOCK: Partial<Record<FlowStep, { hint: string; placeholder: string }>> = {
+  domains: { hint: "Chief of Staff redraws the domains", placeholder: "Ask Chief of Staff to split, merge or rename domains" },
+  teams: { hint: "Chief of Staff redraws the teams", placeholder: "Ask Chief of Staff to split, merge or move teams" },
+};
 
 const { step } = defineProps<{ step: FlowStep }>();
 
@@ -18,49 +23,64 @@ const isTrayOpen = ref(false);
 const canPick = ShellPicks.canPick();
 
 const stepAt = computed(() => STEPS.findIndex((one) => one.id === step));
-const currentName = computed(() => STEPS[stepAt.value]?.label ?? "");
-const steps = computed((): Tab[] =>
-  STEPS.map((one, at) => ({ ...one, ...(at === stepAt.value ? {} : { state: at < stepAt.value ? "done" : "waiting" }) })),
-);
+const labels = STEPS.map((one) => one.label);
 const isCreating = computed(() => !!np.creation);
-const isRunning = computed(() => !!np.proposal?.reads.length && (np.phase === "reading" || np.phase === "proposing"));
-const faceReady = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash);
-const ruleReady = computed(() => np.draft.ruleChoice !== "waiting");
+const isReady = computed(() => np.phase === "ready");
+const missing = computed(() => np.creation?.leads.filter((one) => one.state === "failed") ?? []);
+const allStarted = computed(() => !!np.creation?.leads.every((one) => one.state === "started"));
+const dock = computed(() => (isReady.value || np.phase === "proposing" ? DOCK[step] : undefined));
 
 const canContinue = computed<boolean>(() => {
   const gates: Record<FlowStep, boolean> = {
     folders: np.scanned.length > 0 && np.toFix === 0,
-    face: faceReady.value,
-    domains: np.phase === "ready" && np.draft.domains.length > 0,
-    rules: ruleReady.value,
-    create: !isCreating.value && !np.isMaking,
+    domains: isReady.value && np.draft.domains.length > 0,
+    teams: isReady.value,
+    name: !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash && !np.isMaking,
+    create: allStarted.value,
   };
   return gates[step];
 });
 
-const nextTip = computed(() => {
-  if (step === "folders" && np.toFix) return `Fix the ${plural(np.toFix, "folder")} marked first`;
-  if (step === "rules" && np.draft.ruleChoice === "proposed") return "Agents load it from the moment you press Create";
-  if (step === "create") return "Create · ⌘↵";
-  return undefined;
-});
+const heroes: Record<FlowStep, () => string> = {
+  folders: () => "Pick the folders.",
+  domains: () => (isReady.value ? "Your domains." : "Reading your folders."),
+  teams: () => "Your teams.",
+  name: () => "Name it.",
+  create: () => {
+    if (np.refusal) return `${np.draft.name} is not made yet.`;
+    return allStarted.value ? `${np.draft.name} is running.` : `${np.draft.name} is starting.`;
+  },
+};
 
-const nextLabel = computed(() => {
-  if (step === "create") return isCreating.value ? "Creating" : `Create ${np.draft.name}`;
-  if (step === "rules" && np.draft.ruleChoice === "proposed")
-    return np.draft.domains.some((one) => one.rule.trim()) ? "Use every draft" : "Use this rule";
+const leads: Record<FlowStep, () => string> = {
+  folders: () => "Pick the folders of one project, Sidecar reads them and proposes how the work divides.",
+  domains: () => {
+    if (np.phase === "failed") return "The last part did not finish, and the reading is kept.";
+    if (!isReady.value) return "Haiku reads each folder, then Opus proposes how the work divides.";
+    return np.draft.summary || "Each domain gets a lead. Rename, merge or remove any, or ask Chief of Staff.";
+  },
+  teams: () => "The lasting squads inside each domain. Click a team to rename it.",
+  name: () => "Type over the name. Click the icon to use your own image.",
+  create: () => {
+    if (np.refusal) return "Nothing was created.";
+    if (missing.value.length) return `${np.draft.name} exists. Start the rest now, or later from their rows.`;
+    return "Chief of Staff and the Domain Leads are joining their channels.";
+  },
+};
+
+const primary = computed(() => {
+  if (step === "name") return `Create ${np.draft.name}`;
+  if (step === "create") return `Open ${np.draft.name}`;
   return "Continue";
 });
-
-const hasLeft = computed(() => step === "rules" && np.draft.ruleChoice === "proposed");
 
 const goTo = (id: FlowStep): void => flow.openNew(id);
 
 const goNext = (): void => {
   if (!canContinue.value) return;
+  if (step === "create") return np.land();
   if (step === "folders") void np.read();
-  if (step === "rules" && np.draft.ruleChoice === "proposed") np.draft.ruleChoice = "used";
-  if (step === "create") return void np.create();
+  if (step === "name") void np.create();
   const next = STEPS[stepAt.value + 1];
   if (next) goTo(next.id);
 };
@@ -70,62 +90,34 @@ const goBack = (): void => {
   if (back) goTo(back.id);
 };
 
-const leaveDraft = (): void => {
-  np.draft.ruleChoice = "left";
-  goTo("create");
+const pickStep = (at: number): void => {
+  const picked = STEPS[at];
+  if (picked && !isCreating.value) goTo(picked.id);
 };
-
-const allStarted = computed(() => np.creation?.leads.every((one) => one.state === "started"));
-const missing = computed(() => np.creation?.leads.filter((one) => one.state === "failed") ?? []);
-const started = computed(() => np.creation?.leads.filter((one) => one.state === "started").length ?? 0);
-
-const headings: Record<Exclude<FlowStep, "rules">, () => { h2: string; sub: string; meta?: string }> = {
-  folders: () => ({
-    h2: "Which folders make up this project?",
-    sub: "One or more. You can add or remove a folder at any step, and later from the project's row.",
-    ...(np.scanned.length > 1 ? { meta: ProjectDrafts.summaryOf(np.scanned) } : {}),
-  }),
-  face: () => ({ h2: "Name it, and give it a face", sub: "An image, an SVG or an emoji. Drop one on the square or pick from disk." }),
-  domains: () => {
-    const count = np.draft.domains.length;
-    if (np.phase === "reading") return { h2: "Reading your folders", sub: "Haiku reads each one, then Opus proposes the domains. You can go back and finish the name while it works." };
-    if (np.phase === "failed") return { h2: "Your folders are read", sub: "The last part did not finish, and nothing was lost." };
-    if (np.phase === "proposing") return { h2: "Proposing your domains", sub: np.proposal?.isRetry ? "Trying again from the digests, which are kept." : "Opus has the digests and is working out how the work divides. You can still go back and change anything." };
-    if (count === 1) return { h2: "One domain, yours to change", sub: `Everything in ${np.draft.name} sits in one place. Nothing is created yet.` };
-    return { h2: `${count ? `${numberWord(count)} domains` : "Your domains"}, yours to change`, sub: `${np.draft.summary ? `${np.draft.summary} ` : ""}Nothing is created yet.` };
-  },
-  create: () => {
-    if (!isCreating.value) return { h2: "Everything Create does", sub: "Nothing else is started. Teams come later, when you and a Domain Lead decide them." };
-    if (missing.value.length) return { h2: `${numberWord(started.value)} of ${np.creation?.leads.length ?? 0} are online`, sub: `${np.draft.name} exists, and you can start the rest now or from their rows later.` };
-    return { h2: `Creating ${np.draft.name}`, sub: "Your Domain Leads are joining their channels." };
-  },
-};
-
-const heading = computed(() => (step === "rules" ? undefined : headings[step]()));
 </script>
 
 <template>
-  <ProjectFrame close-tip="Close · esc. The draft stays in the tree" title="New project" @close="flow.close()">
-    <template #steps>
-      <span v-if="flow.isNarrow" class="count">
-        <span class="count-n">{{ stepAt + 1 }} of {{ STEPS.length }}</span>{{ currentName }}
+  <section class="flow" aria-label="New project">
+    <header class="top">
+      <span class="side" />
+      <Steps :back="!isCreating" :current="stepAt" label="Steps" :steps="labels" @select="pickStep" />
+      <span class="side end">
+        <Tooltip label="Close · esc. The draft stays in the tree">
+          <IconButton icon="x" label="Close" size="sm" @click="flow.close()" />
+        </Tooltip>
       </span>
-      <Tabs v-else label="Steps" :model-value="step" :tabs="steps" @update:model-value="(id) => id && goTo(id as FlowStep)" />
-    </template>
+    </header>
 
-    <div v-if="step === 'rules'" class="full"><ProjectStepRules /></div>
-    <div v-else class="scroll">
-      <div class="column">
-        <div v-if="heading" class="said">
-          <div class="said-top">
-            <h2 class="h2">{{ heading.h2 }}</h2>
-            <span v-if="heading.meta" class="meta">{{ heading.meta }}</span>
-          </div>
-          <p class="sub">{{ heading.sub }}</p>
+    <div class="scroll">
+      <div class="column" :data-wide="step === 'teams'">
+        <div class="said">
+          <Kinetic :key="heroes[step]()" class="hero" tag="h1" :text="heroes[step]()" />
+          <p class="lead">{{ leads[step]() }}</p>
         </div>
         <ProjectStepFolders v-if="step === 'folders'" />
-        <ProjectStepFace v-else-if="step === 'face'" />
         <ProjectStepDomains v-else-if="step === 'domains'" />
+        <ProjectStepTeams v-else-if="step === 'teams'" />
+        <ProjectStepName v-else-if="step === 'name'" />
         <ProjectStepCreate v-else />
       </div>
     </div>
@@ -146,79 +138,75 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
       </ProjectPickGate>
     </div>
 
-    <template #foot>
-      <Tooltip v-if="!isCreating" label="Add or remove a folder at any step">
-        <Button
-         
-         
-         
-          size="sm"
-         
-          @click="isTrayOpen = !isTrayOpen"
-          >{{ plural(np.draft.folders.length, "folder") }}</Button>
-      </Tooltip>
-      <span v-if="step !== 'domains' && isRunning && !isCreating" class="run">
-        <span aria-hidden="true" class="spin breathe" />
-        <span class="breathe">
-          {{ np.phase === "reading" ? `Reading ${np.proposal?.reads.filter((one) => one.state === "read").length ?? 0} of ${np.proposal?.reads.length ?? 0} folders` : "Proposing your domains" }}
-        </span>
-      </span>
-      <span class="grow" />
-      <Tooltip v-if="hasLeft" label="The Domain Leads then start without it">
-        <Button size="sm" variant="ghost" @click="leaveDraft">Leave it as a draft</Button>
-      </Tooltip>
-      <Button v-if="stepAt > 0 && !isCreating" @click="goBack">Back</Button>
-      <Button v-if="missing.length && !allStarted" @click="np.land()">Continue without {{ missing[0]?.title }}</Button>
-      <Tooltip v-else :label="nextTip ?? ''" :open="nextTip ? undefined : false">
-        <Button :disabled="!canContinue" @click="goNext">{{ nextLabel }}</Button>
-      </Tooltip>
-    </template>
-  </ProjectFrame>
+    <footer class="foot">
+      <ProjectDock v-if="dock" :hint="dock.hint" :placeholder="dock.placeholder" />
+      <div class="bar">
+        <Tooltip v-if="!isCreating && step !== 'folders'" label="Add or remove a folder at any step">
+          <Button size="sm" variant="ghost" @click="isTrayOpen = !isTrayOpen">
+            {{ plural(np.draft.folders.length, "folder") }}
+          </Button>
+        </Tooltip>
+        <span class="grow" />
+        <Button v-if="stepAt > 0 && !isCreating" @click="goBack">Back</Button>
+        <Button v-if="step === 'create' && np.refusal" @click="np.create()">Try again</Button>
+        <Button v-else-if="missing.length" @click="np.land()">Continue without {{ missing[0]?.title }}</Button>
+        <Button v-else :disabled="!canContinue" variant="primary" @click="goNext">{{ primary }}</Button>
+      </div>
+    </footer>
+  </section>
 </template>
 
 <style scoped>
-.count {
-  @apply flex-none ink-text-caption font-medium;
+.flow {
+  @apply relative flex size-full flex-col bg-surface;
 }
 
-.count-n {
-  @apply mr-2 ink-text-meta font-medium text-ink-secondary;
+.top {
+  @apply flex h-14 flex-none items-center gap-4 px-5;
+}
+
+.shell[data-drags="true"] .top {
+  app-region: drag;
+}
+
+.shell[data-drags="true"] .top :deep(button) {
+  app-region: no-drag;
+}
+
+.side {
+  @apply flex flex-1;
+}
+
+.end {
+  @apply justify-end;
 }
 
 .scroll {
-  @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-8 pb-4;
+  @apply flex min-h-0 flex-1 justify-center overflow-y-auto px-6 pt-10 pb-6;
 }
 
 .column {
-  @apply flex h-fit w-160 max-w-full flex-col gap-4.5;
+  @apply flex h-fit w-180 max-w-full flex-col gap-8;
 }
 
-.full {
-  @apply min-h-0 flex-1;
+.column[data-wide="true"] {
+  @apply w-250;
 }
 
 .said {
-  @apply flex flex-col gap-1.5;
+  @apply flex flex-col gap-3;
 }
 
-.said-top {
-  @apply flex items-baseline gap-2.5;
+.hero {
+  @apply m-0 ink-text-display-xl font-medium text-balance;
 }
 
-.h2 {
-  @apply m-0 min-w-0 flex-1 ink-text-heading font-medium tracking-tight text-balance;
-}
-
-.meta {
-  @apply flex-none ink-text-meta text-ink-secondary;
-}
-
-.sub {
-  @apply m-0 ink-text-body text-ink-secondary text-pretty;
+.lead {
+  @apply m-0 max-w-140 ink-text-body-lg text-pretty text-ink-secondary;
 }
 
 .tray {
-  @apply absolute bottom-2 left-5 z-9 box-border flex w-110 flex-col rounded-md border border-line bg-surface-raised px-1 pt-1 pb-1.5 shadow-float;
+  @apply absolute bottom-18 left-5 z-9 box-border flex w-110 flex-col rounded-md border border-line bg-surface-raised px-1 pt-1 pb-1.5 shadow-float;
   --ink-fill: var(--surface);
 }
 
@@ -242,16 +230,15 @@ const heading = computed(() => (step === "rules" ? undefined : headings[step]())
   @apply min-w-0 flex-1 truncate ink-text-meta text-ink-secondary;
 }
 
-.run {
-  @apply inline-flex flex-none items-center gap-1.75 ink-text-caption font-medium;
+.foot {
+  @apply flex flex-none flex-col items-center gap-3 px-5 pt-2 pb-4;
 }
 
-.spin {
-  @apply inline-block size-1.5 flex-none rounded-full bg-current;
+.bar {
+  @apply flex w-full items-center gap-2.5;
 }
 
 .grow {
   @apply flex-1;
 }
-
 </style>

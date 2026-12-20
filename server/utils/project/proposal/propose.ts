@@ -1,6 +1,6 @@
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import type { FolderRead, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
+import type { FolderRead, ProposalAsk, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
 
@@ -12,7 +12,9 @@ The first line is {"project":true,"summary":"<one sentence of at most twenty wor
 
 Then one line per domain, {"domain":"<the formal name a company gives that function>","emoji":"<one emoji that fits it>","note":"<what it covers, at most six words>","folders":["<folder name>"],"scope":"<the domain's document>"}. The project is a company, and a domain is one of its departments: a function with its own expertise and its own judge, named with the formal word a company uses for it, such as Product, Engineering, Applied AI, Marketing, Sales, Customer Success, Operations, Finance or Compliance. Decide the domains by which kind of expert has to judge the work, never by which part of the product it is or which folder holds it, so two areas the same lead would judge are one domain. What people see and do in the product, its features, UI and UX, is judged by a product lead and is Product, while infrastructure, tooling and code health are judged by an engineer and are Engineering, so a project with users splits its app between the two, and a library with none has no Product. Every folder belongs to at least one domain. Propose as few domains as the work really needs: most projects have three, one that is a single piece of work has one, and none has more than six. When the input lists existing domains, write one line for each with its name exactly as given and propose no other.
 
-Then, when the input lists teams, one line per team, {"team":"<its slug exactly as given>","home":"<the name of the domain it belongs to>","scope":"<the team's document>"}. A team is a squad, one lasting part of a single function's work, such as one macro feature inside Product, so its home is the domain whose expert judges that work, and one domain may hold more teams than another. Never propose a new team.
+Then, when the input lists teams, one line per team, {"team":"<its slug exactly as given>","home":"<the name of the domain it belongs to>","scope":"<the team's document>"}. A team is a squad, one lasting part of a single function's work, such as one macro feature inside Product, so its home is the domain whose expert judges that work, and one domain may hold more teams than another. When the input lists teams, never propose a new one. When it lists none, the project is new: propose the teams the work needs now, one line each, {"team":"<the team's name, one or two words>","home":"<the name of its domain>","note":"<what it covers, at most six words>","scope":"<the team's document>"}, as few as the work needs, and a domain with no lasting squads has none.
+
+When the input holds what the user asks you to change, start from the proposal as the user left it, change only what they ask, and keep every other domain and team as it stands.
 
 ${SCOPE_STANDARD}
 
@@ -30,7 +32,12 @@ const Domain = z.object({
   folders: z.array(z.string()).default([]),
   scope: z.string().default(""),
 });
-const Team = z.object({ team: z.string().min(1), home: z.string().optional(), scope: z.string().default("") });
+const Team = z.object({
+  team: z.string().min(1),
+  home: z.string().optional(),
+  note: z.string().default(""),
+  scope: z.string().default(""),
+});
 
 export type ProjectLine = z.infer<typeof Project>;
 export type DomainLine = z.infer<typeof Domain>;
@@ -41,6 +48,7 @@ export interface ProposeAsk {
   files: string[];
   domains: ProposedDomain[];
   teams: ProposedTeam[];
+  ask?: ProposalAsk;
   onProject: (line: ProjectLine) => void;
   onDomain: (line: DomainLine) => void;
   onTeam: (line: TeamLine) => void;
@@ -49,7 +57,15 @@ export interface ProposeAsk {
 const sectionOf = (heading: string, lines: string[]): string[] =>
   lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : [];
 
-const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
+const leftOf = ({ current }: ProposalAsk): string[] =>
+  current.map(({ name, note, teams }) =>
+    [
+      `- ${name}${note ? `: ${note}` : ""}`,
+      ...teams.map((one) => `  - ${one.name}${one.note ? `: ${one.note}` : ""}`),
+    ].join("\n"),
+  );
+
+const promptOf = ({ reads, files, domains, teams, ask }: ProposeAsk): string =>
   [
     ...sectionOf(
       "What was read",
@@ -66,6 +82,8 @@ const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
       "Teams",
       teams.map(({ slug, title, home }) => `- ${slug}: ${title}${home ? `, in ${home}` : ", which has no domain yet"}`),
     ),
+    ...(ask ? sectionOf("The proposal as the user left it, domains and their teams", leftOf(ask)) : []),
+    ...(ask ? sectionOf("What the user asks you to change", [ask.told]) : []),
   ].join("\n\n");
 
 const run = async (ask: ProposeAsk): Promise<void> => {

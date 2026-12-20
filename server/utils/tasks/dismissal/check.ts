@@ -35,7 +35,10 @@ const SAID: Record<Change, (name: string, asker: string) => string> = {
   goes: (name, asker) => `${name} changed since ${asker} asked`,
 };
 
-const keyOf = (target: Dismissable): string => (target.kind === "agent" ? target.session.key : target.file.slug);
+const keyOf = (target: Dismissable): string => {
+  if (target.kind === "project") return target.key;
+  return target.kind === "agent" ? target.session.key : target.file.slug;
+};
 
 const unlessRefused = <T>(make: () => T): T | Refusal => {
   try {
@@ -53,9 +56,9 @@ const rowsOf = ({ kind, given, caller }: DismissRowsOptions): DismissRow[] => {
     const refusal = DismissReach.of(caller, target);
     if (refusal) throw new Refusal(refusal, 2);
   }
-  const rows = targets.map(DismissTargets.rowOf);
+  const rows = targets.map((target) => DismissTargets.rowOf(target, caller.key));
   const self = caller.key;
-  if (self && rows.some((row) => row.goes.includes(self)))
+  if (self && kind !== "project" && rows.some((row) => row.goes.includes(self)))
     throw new Refusal("this would remove you, so someone else runs it", 2);
   return rows;
 };
@@ -70,9 +73,10 @@ const freshRow = ({ kind, row, seat, removed }: FreshOptions): Fresh => {
   if (row.gone) return { row };
   const target = unlessRefused(() => DismissTargets.resolve[kind](row.key, seat?.project));
   if (target instanceof Refusal) return { row: { ...row, gone: "removed already" }, change: "removed" };
-  const next = seat && !DismissReach.of(seat, target) ? unlessRefused(() => DismissTargets.rowOf(target)) : undefined;
+  const next =
+    seat && !DismissReach.of(seat, target) ? unlessRefused(() => DismissTargets.rowOf(target, seat.key)) : undefined;
   if (!next || next instanceof Refusal) return { row: { ...row, gone: "out of reach now" }, change: "reach" };
-  if (seat?.key && next.goes.includes(seat.key))
+  if (seat?.key && kind !== "project" && next.goes.includes(seat.key))
     return { row: { ...row, gone: "it would remove the asker" }, change: "self" };
   const expected = row.goes.filter((one) => !removed.includes(one));
   const isSame = expected.length === next.goes.length && next.goes.every((one) => expected.includes(one));

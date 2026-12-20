@@ -5,8 +5,6 @@ import type { RuleAddress } from "~~/lib/rule/store";
 
 interface ScopeRead {
   text: string;
-  isDraft: boolean;
-  draftsInProject: number;
 }
 
 const SAVE_MS = 600;
@@ -16,11 +14,9 @@ const { address, title } = defineProps<{ address: RuleAddress; title: string }>(
 const events = useEvents();
 const task = $task();
 const held = ref("");
-const isDraft = ref(false);
 const isDirty = ref(false);
 const isSaved = ref(false);
 const isHistory = ref(false);
-const drafts = ref(0);
 const refusal = ref<string>();
 
 const path = computed(() => `/api/projects/${encodeURIComponent(address.project)}`);
@@ -39,8 +35,6 @@ const load = async (): Promise<void> => {
     return undefined;
   });
   if (!rule) return;
-  isDraft.value = rule.isDraft;
-  drafts.value = rule.draftsInProject;
   if (!isDirty.value) held.value = rule.text;
 };
 
@@ -49,7 +43,6 @@ const save = async (): Promise<void> => {
     await $fetch(`${path.value}/rule`, { body: { text: held.value }, method: "PUT", query: query.value });
     isDirty.value = false;
     isSaved.value = true;
-    isDraft.value = false;
     refusal.value = undefined;
   } catch (error: unknown) {
     refusal.value = failReason(error) ?? "The scope was not saved.";
@@ -67,13 +60,6 @@ const text = computed({
     void saveSoon();
   },
 });
-
-const useAll = async (): Promise<void> => {
-  await $fetch(`${path.value}/rule`, { body: { useAll: true }, method: "PUT" }).catch((error: unknown) => {
-    refusal.value = failReason(error) ?? "The drafts were not used.";
-  });
-  await load();
-};
 
 const showHistory = (): void => {
   task.face = "history";
@@ -109,25 +95,13 @@ events.on("rule.changed", ({ data }) => {
     <div class="sheet"><WorkstreamFront /></div>
   </div>
   <div v-else class="scope">
-    <ProjectRuleEditor
-      v-model="text"
-      draft-tip="No agent loads it until you use it"
-      :is-draft="isDraft"
-      :is-saved="isSaved"
-      :meta="meta"
-      :title="title"
-    >
+    <ProjectRuleEditor v-model="text" :is-saved="isSaved" :meta="meta" :title="title">
       <template #actions>
         <Button class="quiet" size="sm" variant="ghost" @click="showHistory">History</Button>
       </template>
       <template #band>
         <div v-if="refusal" class="band">
           <ErrorLine :text="refusal" />
-        </div>
-        <div v-else-if="isDraft" class="band" role="status">
-          <span class="band-text">This is a draft, and no agent loads it until you use it.</span>
-          <Button size="sm" variant="primary" @click="save">Use it</Button>
-          <Button v-if="drafts > 1" size="sm" variant="secondary" @click="useAll">Use all {{ drafts }} drafts</Button>
         </div>
         <div v-else-if="isBlank" class="band" role="status">
           <span class="band-text">No scope yet. Onboard this project again to have one written, or write it here.</span>

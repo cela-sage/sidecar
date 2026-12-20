@@ -46,7 +46,12 @@ export interface DismissChoice {
 }
 
 const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
-const PLURALS: Record<DismissKind, string> = { team: "teams", domain: "domains", agent: "conversations" };
+const PLURALS: Record<DismissKind, string> = {
+  team: "teams",
+  domain: "domains",
+  agent: "conversations",
+  project: "projects",
+};
 const LIST_NAMES: Record<RuleChange["list"], string> = { allow: "Allow", ask: "Ask", deny: "Deny" };
 
 const PLACE_WORDS: Record<RuleChange["place"], string> = {
@@ -116,6 +121,7 @@ const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "place">): s
 const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string => {
   const listed = namesOf(kind, names);
   if (kind === "agent") return `let ${actor} remove ${listed}${place ? ` from ${place}` : ""}`;
+  if (kind === "project") return `let ${actor} remove the project ${listed}${goes({ kind, names, count })}`;
   const what = kind === "domain" && names.length <= 3 ? `the domain${names.length > 1 ? "s" : ""} ${listed}` : listed;
   return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
 };

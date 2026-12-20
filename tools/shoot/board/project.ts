@@ -35,19 +35,6 @@ const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
 });
 
 export const project: ShotState[] = [
-  {
-    id: "onboard-refused",
-    screen: "Onboard",
-    state: "Onboard again, whose reading the run refuses, so its failure shows under the reading",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.projectChip },
-      { do: "wait", ms: 600 },
-      { do: "click", at: At.menuRow, text: "Onboard again" },
-      { do: "wait", ms: 2_000 },
-      { do: "hover", at: "h1, h2", text: "Reading what it has" },
-    ],
-  },
   flow({ id: "new-project", state: "The New project flow, its first step" }),
   flow({
     id: "new-project-step-hover",

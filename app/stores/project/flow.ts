@@ -2,14 +2,8 @@ import { useWindowSize } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/rule/store";
 import type { Project } from "~~/shared/types/workstream/state";
 
-export type FlowStep = "folders" | "face" | "domains" | "rules" | "create";
-export type EditTab = "folders" | "face" | "domains" | "rules";
-export type FlowPlace =
-  | { view: "closed" }
-  | { view: "new"; step: FlowStep }
-  | { view: "edit"; project: string; tab: EditTab }
-  | { view: "onboard"; project: string }
-  | { view: "rules"; address: RuleAddress };
+export type FlowStep = "folders" | "domains" | "teams" | "name" | "create";
+export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep } | { view: "rules"; address: RuleAddress };
 
 const NARROW_PX = 1100;
 
@@ -41,8 +35,6 @@ export const $projectFlow = defineStore(() => {
   };
 
   const openNew = (step: FlowStep = "folders"): void => open({ view: "new", step });
-  const openEdit = (project: string, tab: EditTab = "folders"): void => open({ view: "edit", project, tab });
-  const openOnboard = (project: string): void => open({ view: "onboard", project });
   const openRules = (address: RuleAddress): void => open({ view: "rules", address });
   const close = (): void => open({ view: "closed" });
 
@@ -73,9 +65,7 @@ export const $projectFlow = defineStore(() => {
     isOpen,
     isRead,
     open,
-    openEdit,
     openNew,
-    openOnboard,
     openRules,
     place,
     renamingDomain,

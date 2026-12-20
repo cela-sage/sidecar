@@ -26,6 +26,13 @@ export interface ProposedTeam {
   isStray: boolean;
   home?: string;
   scope?: string;
+  note?: string;
+  isNew?: true;
+}
+
+export interface ProposalAsk {
+  told: string;
+  current: { name: string; note: string; teams: { name: string; note: string }[] }[];
 }
 
 export interface RuleReceipt {
@@ -53,6 +60,7 @@ export interface ProjectProposal {
   failure?: string;
   isRetry?: boolean;
   readMs?: number;
+  ask?: ProposalAsk;
 }
 
 export interface OnboardEdits {
@@ -97,7 +105,6 @@ export interface RuleStackRow {
   who: string;
   text: string;
   isLocked: boolean;
-  isDraft: boolean;
   isLoaded: boolean;
   path?: string;
   domain?: string;

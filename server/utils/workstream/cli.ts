@@ -87,32 +87,50 @@ const show = async (asked: OnTask): Promise<LaneShown> => {
   return { ...read, ...(place ? { place } : {}) };
 };
 
-const ownerOnly = (session: string): Caller => {
+interface DomainChange {
+  session: string;
+  project?: string;
+}
+
+const ownerOnly = ({ session, project }: DomainChange): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("opening or renaming a domain");
+  if (caller.who !== "EA")
+    throw new Refusal(
+      `a domain is ${SidecarConfig.user()}'s, changed only by the Chief of Staff they ask, so a Domain Lead never opens or renames one`,
+      2,
+    );
+  const seated = TaskCaller.seatedOf(caller);
+  if (seated === project) return caller;
   throw new Refusal(
-    `a domain is ${SidecarConfig.user()}'s, decided at onboarding, so a Domain Lead never opens or renames one`,
+    `a Chief of Staff changes ${seated}'s domains only, so hand this to ${project}'s Chief of Staff with sidecar relay <key> "<text>"`,
     2,
   );
 };
 
+const homeOf = (given: string): string | undefined => Domains.bySlug(given).task.project;
+
 const openDomain = async ({ session, ...asked }: Asked & OpenDomain): Promise<{ slug: string }> => {
-  ownerOnly(session);
+  ownerOnly({ session, project: Domains.projectOf(asked.project).key });
   return { slug: Domains.open(asked).slug };
 };
 
 const renameDomain = async ({ session, given, title }: OnTask & { title: string }): Promise<{ slug: string }> => ({
-  slug: TaskLane.rename({ given: Domains.bySlug(given).slug, caller: ownerOnly(session), title }).slug,
+  slug: TaskLane.rename({
+    given: Domains.bySlug(given).slug,
+    caller: ownerOnly({ session, project: homeOf(given) }),
+    title,
+  }).slug,
 });
 
 const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: string }): Promise<{ slug: string }> => {
-  ownerOnly(session);
+  ownerOnly({ session, project: homeOf(given) });
   return { slug: Domains.setEmoji({ slug: given, emoji }).slug };
 };
 
 const setDomainIcon = async ({ session, given, icon }: OnTask & { icon: string }): Promise<{ slug: string }> => {
-  ownerOnly(session);
+  ownerOnly({ session, project: homeOf(given) });
   return { slug: Domains.setIcon({ slug: given, icon }).slug };
 };
 

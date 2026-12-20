@@ -107,7 +107,7 @@ const drop = (event: DragEvent): void => {
       <TextField
         :error="tokenClash ? `[${token}] is taken by the project ${tokenClash}, so pick another.` : undefined"
         hint="The prefix of every conversation title."
-        label="Token"
+        label="Tag"
         mono
         :model-value="token"
         @update:model-value="(value) => emit('token', value ?? '')"

@@ -2,7 +2,7 @@ import { useLocalStorage, useThrottleFn } from "@vueuse/core";
 import type { FolderScan, ProjectProposal } from "~~/shared/types/project";
 import type { Spawned } from "~~/shared/types/conversation/spawn";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { DraftDomain, ProjectDraft } from "~/utils/project";
+import type { DraftDomain, DraftTeam, ProjectDraft } from "~/utils/project";
 
 interface ProjectCreated extends Project {
   domains: { slug: string; title: string }[];
@@ -23,13 +23,19 @@ export interface Creation {
   leads: LeadStart[];
 }
 
+export interface TeamRename {
+  domainId: string;
+  teamId: string;
+  name: string;
+}
+
 interface LastMerge {
   domains: DraftDomain[];
   text: string;
 }
 
 const LISTEN_MS = 120;
-const STORE_KEY = "sc:project-draft";
+const STORE_KEY = "sc:project-draft-teams";
 
 const clone = (): ProjectDraft => structuredClone(toRaw(ProjectDrafts.EMPTY));
 
@@ -45,6 +51,7 @@ export const $newProject = defineStore(() => {
   const isMaking = ref(false);
   const refusal = ref<string>();
   const lastMerge = ref<LastMerge>();
+  const askFailure = ref<string>();
 
   const hasDraft = computed(() => draft.value.folders.length > 0);
   const scanned = computed(() => draft.value.folders.flatMap((path) => scans.value[path] ?? []));
@@ -62,7 +69,6 @@ export const $newProject = defineStore(() => {
     task.projects.find((one) => one.token.toLowerCase() === draft.value.token.trim().toLowerCase()),
   );
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
-  const claudeFiles = computed(() => scanned.value.filter((one) => one.hasClaude).length);
 
   const nameDraft = (): void => {
     const name = ProjectDrafts.nameFrom(draft.value.folders[0]);
@@ -107,7 +113,11 @@ export const $newProject = defineStore(() => {
     held.counted = made.reads.map((one) => one.path);
     held.seatChars = made.seatChars;
     if (made.summary) held.summary = made.summary;
-    if (!held.isMine) held.domains = made.domains.map(ProjectDrafts.domainOf);
+    if (!held.isMine)
+      held.domains = ProjectDrafts.keptFrom({
+        before: held.domains,
+        after: made.domains.map((domain, at) => ProjectDrafts.domainOf({ domain, at, teams: made.teams })),
+      });
     if (held.ruleChoice !== "waiting" || made.rule.state === "drafting") return;
     held.rule = made.rule.state === "drafted" ? made.rule.text : ProjectDrafts.starterOf(held.name);
     held.ruleChoice = "proposed";
@@ -146,10 +156,36 @@ export const $newProject = defineStore(() => {
     const id = draft.value.proposalId;
     if (!id) return read();
     draft.value.isMine = false;
-    draft.value.ruleChoice = draft.value.ruleChoice === "edited" ? "edited" : "waiting";
+    if (draft.value.ruleChoice !== "edited") draft.value.ruleChoice = "waiting";
     const { folders } = draft.value;
     const path = `/api/projects/proposals/${encodeURIComponent(id)}`;
     adopt(await $fetch<ProjectProposal>(path, { body: { folders }, method: "PUT" }));
+  };
+
+  const askChief = async (told: string): Promise<void> => {
+    const id = draft.value.proposalId;
+    if (!id) return;
+    askFailure.value = undefined;
+    if (phase.value !== "ready" && phase.value !== "failed") {
+      askFailure.value = "Chief of Staff is still on the last ask, so send this once it lands.";
+      return;
+    }
+    const current = draft.value.domains.map(({ name, note, teams }) => ({
+      name,
+      note,
+      teams: teams.map((one) => ({ name: one.name, note: one.note })),
+    }));
+    const path = `/api/projects/proposals/${encodeURIComponent(id)}/ask`;
+    const made = await $fetch<ProjectProposal>(path, { body: { told, current }, method: "POST" }).catch(
+      (error: unknown) => {
+        askFailure.value = failReason(error) ?? "Chief of Staff did not get it.";
+        return undefined;
+      },
+    );
+    if (!made) return;
+    draft.value.isMine = false;
+    if (draft.value.ruleChoice !== "edited") draft.value.ruleChoice = "waiting";
+    adopt(made);
   };
 
   const writeOwn = (): void => {
@@ -167,7 +203,22 @@ export const $newProject = defineStore(() => {
   const removeDomain = (id: string): void => editDomains(draft.value.domains.filter((one) => one.id !== id));
 
   const addDomain = (name: string): void =>
-    editDomains([...draft.value.domains, { id: crypto.randomUUID(), name, note: "", folders: [], rule: "" }]);
+    editDomains([
+      ...draft.value.domains,
+      { id: crypto.randomUUID(), name, note: "", folders: [], rule: "", teams: [] },
+    ]);
+
+  const withTeams = (domainId: string, change: (teams: DraftTeam[]) => DraftTeam[]): void =>
+    editDomains(draft.value.domains.map((one) => (one.id === domainId ? { ...one, teams: change(one.teams) } : one)));
+
+  const addTeam = (domainId: string, name: string): void =>
+    withTeams(domainId, (teams) => [...teams, { id: crypto.randomUUID(), name, note: "", rule: "" }]);
+
+  const renameTeam = ({ domainId, teamId, name }: TeamRename): void =>
+    withTeams(domainId, (teams) => teams.map((one) => (one.id === teamId ? { ...one, name } : one)));
+
+  const removeTeam = (domainId: string, teamId: string): void =>
+    withTeams(domainId, (teams) => teams.filter((one) => one.id !== teamId));
 
   const setDomainRule = (id: string, rule: string): void =>
     editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, rule, isRuleTyped: true } : one)));
@@ -252,12 +303,6 @@ export const $newProject = defineStore(() => {
     const made = creation.value;
     if (!made) return;
     for (const lead of made.leads) if (lead.state !== "started") await startLead(lead);
-    if (made.leads.every((one) => one.state === "started")) land();
-  };
-
-  const retryLead = async (lead: LeadStart): Promise<void> => {
-    await startLead(lead);
-    if (creation.value?.leads.every((one) => one.state === "started")) land();
   };
 
   const create = async (): Promise<void> => {
@@ -272,13 +317,13 @@ export const $newProject = defineStore(() => {
         folders: held.folders,
         ...(held.icon ? { icon: held.icon } : {}),
         ...(held.image ? { image: held.image } : {}),
-        rule: { text: held.rule, isDraft: held.ruleChoice === "left" },
-        domains: held.domains.map(({ name, note, rule, emoji, isRuleTyped }) => ({
+        rule: { text: held.rule },
+        domains: held.domains.map(({ name, note, rule, emoji, teams }) => ({
           name,
           note,
           ...(emoji ? { emoji } : {}),
           rule,
-          isDraft: held.ruleChoice !== "used" && !isRuleTyped,
+          teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
         })),
       },
     }).catch((error: unknown) => {
@@ -316,8 +361,10 @@ export const $newProject = defineStore(() => {
   return {
     addDomain,
     addFolders,
+    addTeam,
     added,
-    claudeFiles,
+    askChief,
+    askFailure,
     create,
     creation,
     discard,
@@ -340,10 +387,12 @@ export const $newProject = defineStore(() => {
     refusal,
     removeDomain,
     removeFolder,
+    removeTeam,
     rename,
+    renameTeam,
     replaceFolder,
     retry,
-    retryLead,
+    retryLead: startLead,
     scan,
     scanned,
     setDomainIcon,

@@ -76,6 +76,11 @@ const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => Dismis
     };
     return { kind: "agent", session, label, ...(seat?.project ? { project: seat.project } : {}), seat: target };
   },
+  project: (given) => {
+    const found = Projects.named(given);
+    if (!found) throw new Refusal(`no project '${given}'`, 2);
+    return { kind: "project", key: found.key, label: found.name, project: found.key };
+  },
 };
 
 const domainLeadsOf = (file: TaskFile): LiveSession[] =>
@@ -98,7 +103,17 @@ const placeOf = ({ seat }: LiveSession): string => {
   return Projects.find(seat?.project)?.name ?? "Sidecar";
 };
 
-const rowOf = (target: Dismissable): DismissRow => {
+// The asker goes last, so a Chief of Staff removing its own project sees every other conversation stop first.
+const projectRowOf = ({ key, label }: DismissableOf<"project">, asker?: string): DismissRow => {
+  const sessions = liveSessions().filter((one) => one.seat?.project === key);
+  const goes = [...sessions.filter((one) => one.key !== asker), ...sessions.filter((one) => one.key === asker)].map(
+    (one) => one.key,
+  );
+  return { key, name: label, sub: countOf(goes.length, "conversation"), isPlace: true, goes };
+};
+
+const rowOf = (target: Dismissable, asker?: string): DismissRow => {
+  if (target.kind === "project") return projectRowOf(target, asker);
   if (target.kind === "agent") {
     const { session } = target;
     const role = target.seat.seat?.role;

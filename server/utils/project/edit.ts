@@ -11,6 +11,8 @@ import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
 import { Domains } from "./domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { TaskLane } from "../workstream/lane.ts";
+import type { Caller } from "../workstream/caller.ts";
 
 const Path = z
   .string()
@@ -33,16 +35,20 @@ const Fields = z.object({
     .optional(),
   image: Path.optional(),
 });
+const NewTeam = z.object({
+  name: z.string().trim().min(1),
+  rule: z.string().max(RuleStore.MAX_CHARS).optional(),
+});
 const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
   emoji: z.string().optional(),
   rule: z.string(),
-  isDraft: z.boolean().optional(),
+  teams: z.array(NewTeam).max(24).default([]),
 });
 const Created = Fields.extend({
   token: Token.optional(),
-  rule: z.object({ text: z.string().max(RuleStore.MAX_CHARS), isDraft: z.boolean() }).optional(),
+  rule: z.object({ text: z.string().max(RuleStore.MAX_CHARS) }).optional(),
   domains: z.array(NewDomain).optional(),
 });
 const Whole = Fields.extend({ token: Token });
@@ -50,6 +56,9 @@ const Whole = Fields.extend({ token: Token });
 type Created = z.infer<typeof Created>;
 type Whole = z.infer<typeof Whole>;
 type NewDomain = z.infer<typeof NewDomain>;
+type NewTeam = z.infer<typeof NewTeam>;
+
+const OWNER: Caller = { who: "YOU" };
 
 export interface ProjectCreated extends Project {
   domains: { slug: string; title: string }[];
@@ -80,15 +89,31 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   const slugs = domains.map(({ name }) => `${key}-${TaskFiles.slugOf(name)}`);
   const repeated = slugs.find((slug, at) => slugs.indexOf(slug) !== at);
   if (repeated) throw new Refusal(`two domains would both be #${repeated}, so rename one`, 2);
+  const teams = domains.flatMap((one) => one.teams.map(({ name }) => TaskFiles.slugOf(name)));
+  const twice = teams.find((slug, at) => teams.indexOf(slug) !== at);
+  if (twice) throw new Refusal(`two teams would both be #${twice}, so rename one`, 2);
   const taken = slugs.find((slug) => TaskFiles.isTaken(slug));
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
   for (const { name, rule } of domains) RuleStore.demandScope({ name, text: rule });
 };
 
-const opened = (project: string, { name, note, emoji, rule, isDraft = false }: NewDomain): TaskFile => {
-  const domain = Domains.open({ name, project, scope: { text: rule, isDraft }, ...(note ? { note } : {}) });
+const opened = (project: string, { name, note, emoji, rule }: NewDomain): TaskFile => {
+  const domain = Domains.open({ name, project, scope: { text: rule }, ...(note ? { note } : {}) });
   if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
   return domain;
+};
+
+export interface TeamOpening {
+  project: string;
+  domain: string;
+  team: NewTeam;
+}
+
+const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): void => {
+  const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
+  TaskLane.assign({ given: slug, caller: OWNER, project });
+  TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
+  if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
 };
 
 const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreated => {
@@ -100,6 +125,7 @@ const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreat
   if (rule) RuleStore.write({ address: { project: key }, ...rule });
   else void RuleDraft.start({ project });
   const made = domains.map((one) => opened(key, one));
+  for (const { name, teams } of domains) for (const team of teams) teamOpened({ project: key, domain: name, team });
   return changed({ ...project, domains: made.map(({ slug, title }) => ({ slug, title })) });
 };
 

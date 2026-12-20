@@ -10,9 +10,7 @@ const canPick = ShellPicks.canPick();
 const isEmpty = computed(() => flow.isRead && !task.projects.length && !np.hasDraft && flow.place.view === "closed");
 const isShown = computed(() => flow.isOpen || isEmpty.value);
 const placeNew = computed(() => (flow.place.view === "new" ? flow.place : undefined));
-const placeEdit = computed(() => (flow.place.view === "edit" ? flow.place : undefined));
 const placeRules = computed(() => (flow.place.view === "rules" ? flow.place : undefined));
-const placeOnboard = computed(() => (flow.place.view === "onboard" ? flow.place : undefined));
 const acceptsFolders = computed(() => isEmpty.value || placeNew.value?.step === "folders");
 
 const choose = async (): Promise<void> => {
@@ -57,7 +55,6 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => {
     event.preventDefault();
     void choose();
   }
-  if (isMod && event.key === "Enter" && placeNew.value?.step === "create" && !np.creation) void np.create();
 });
 
 onMounted(async () => {
@@ -70,9 +67,7 @@ onMounted(async () => {
   <div v-if="isShown" class="over">
     <ProjectEmpty v-if="isEmpty" :dropping="dropping" @choose="choose" />
     <ProjectFlow v-else-if="placeNew" :step="placeNew.step" />
-    <ProjectEdit v-else-if="placeEdit" :project="placeEdit.project" :tab="placeEdit.tab" />
     <ProjectRule v-else-if="placeRules" :address="placeRules.address" />
-    <ProjectOnboard v-else-if="placeOnboard" :project="placeOnboard.project" />
   </div>
 </template>
 
