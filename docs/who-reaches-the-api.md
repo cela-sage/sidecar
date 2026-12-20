@@ -31,11 +31,11 @@ your decision on a card also carry
 `sidecar-channel-user`, which still draws as a note. The server notes whether a send carried either as it writes it, and
 the mod asks for that note at `session.receive` through `POST /api/sessions/:key/sent`, which answers once per send, so
 a socket write that names either value, or opens on the marker with no send of Sidecar's behind it, keeps the frame
-with its warning and runs no control. A delivery reaching a running
-turn comes through door `delivery`, whose origin says only `peer`, so what the mod read decides: your words are rewritten to what
-Claude Code gives the model when you type at your terminal during a turn, under the id Claude Code gave that reminder, and a relay,
-an agent's channel note or a message with no page proof keeps the frame with its warning. The server's own notes in your voice,
-the Desk's handoff and the note to a lead about a `/spawn`, are not words you typed, so they keep it too.
+with its warning and runs no control. A send the server marked as yours the mod submits as your own prompt, `asUser`, so auto
+mode weighs it as it weighs what you type at your terminal, and during a turn it waits for the turn to end, because auto mode
+trusts such a prompt only when it starts its own turn. A relay, an agent's channel note or a message with no page proof stays
+a peer message, and mid-turn it keeps the frame with its warning. The server's own notes in your voice, the Desk's handoff and
+the note to a lead about a `/spawn`, are not words you typed, so they stay peer messages too.
 `sidecar relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
 `agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,

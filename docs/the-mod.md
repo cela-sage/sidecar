@@ -133,8 +133,13 @@ Claude Code frames a peer message, with the "Another Claude session sent a messa
 before the mod trusts a body under the marker it posts it to `POST /api/sessions/:key/sent`. The server answers from
 its own record of what it wrote to that conversation in the last two minutes, once per send, and says whether a route
 that passed the page check sent it. A body with no record keeps Claude Code's frame and a control in it runs nothing.
-For a recorded body the mod's `session.receive` drops the marker and its `session.append` takes the frame off the row,
-and the conversation shows only what you wrote. A Review action, the chat's Stop, its
+A recorded body you sent from the page is your prompt: `session.receive` takes the delivery and submits your words with
+`$.prompt.submit({ text, asUser: true })`, so the row is the plugin's `asUser` one and auto mode reads it as yours, as it
+reads what you type at the terminal. During a turn the words wait in the session state and go in when the turn ends, because
+auto mode trusts an `asUser` prompt only when it starts its own turn, and a hook that awaited one mid-turn would hold that
+turn. Stop ends the turn, so it lets them in at once. Any other recorded body, a relay, an agent's note or Sidecar's own,
+stays a peer message: `session.receive` drops the marker and at an idle prompt `session.append` takes the frame off the row,
+and the conversation shows only what was written. A Review action, the chat's Stop, its
 model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note
 that only quotes one is left alone. Stop aborts the main loop's running turn, whose id the mod holds from
 `turn.start`, and a model runs `/model` with it once the session is idle. A command runs `$.command.run` with
