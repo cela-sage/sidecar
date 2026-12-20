@@ -1,8 +1,22 @@
 # Changelog
 
-Versions are the number in `.claude-plugin/plugin.json`. That number is not only bookkeeping: it
-names the directory a marketplace install unpacks into, so bumping it is what makes an update land
-somewhere new rather than on top of the old copy.
+Versions are the number in `package.json`, which `.claude-plugin/plugin.json` carries too. That
+number is not only bookkeeping: the plugin's copy names the directory a marketplace install unpacks
+into, so bumping it is what makes an update land somewhere new rather than on top of the old copy.
+
+Nobody bumps it by hand. Every push to `main` runs `tools/version.ts`, which reads the commits since
+the number last changed and takes the biggest bump among them:
+
+| Commit                                                          | Bump                         |
+| --------------------------------------------------------------- | ---------------------------- |
+| Breaking: a `!` after the type, or a `BREAKING CHANGE:` footer  | minor before 1.0, then major |
+| `feat`                                                          | minor                        |
+| `fix`, `perf`, `revert`, `refactor`, `build`, `chore(deps)`     | patch                        |
+| `docs`, `test`, `ci`, `style`, any other `chore`                | none                         |
+
+It writes the new number into both files and commits them as `chore(release): X.Y.Z`. A change's
+entry goes under `## Unreleased` at the top of this file, and that commit renames the heading to the
+number.
 
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
