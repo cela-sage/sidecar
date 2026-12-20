@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,41 @@ const succeeds = ([command = "", ...args]: string[]): boolean =>
 
 const step = (cwd: string, [command = "", ...args]: string[]): void => {
   execFileSync(command, args, { cwd, stdio: "inherit" });
+};
+
+// Its stderr waits for the end too, so a refusal never lands in the middle of a live line.
+const output = (cwd: string, [command = "", ...args]: string[]): Promise<string> =>
+  new Promise((done, failed) => {
+    const said = { stdout: "", stderr: "" };
+    const child = spawn(command, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (said.stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (said.stderr += chunk));
+    child
+      .on("error", failed)
+      .on("close", (code) =>
+        code === 0
+          ? done(said.stdout.trim())
+          : failed(new Error(`${[command, ...args.slice(0, 2)].join(" ")} failed: ${said.stderr.trim()}`)),
+      );
+  });
+
+const megabytes = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+
+// gh prints nothing while it uploads, so the line counts the seconds until GitHub answers.
+const uploading = async (label: string, work: Promise<string>): Promise<string> => {
+  const started = Date.now();
+  const seconds = (): number => Math.round((Date.now() - started) / 1000);
+  const live = process.stdout.isTTY;
+  const draw = (): boolean => process.stdout.write(`\r  ${label}: uploading, ${seconds()} s`);
+  if (live) draw();
+  else console.info(`  ${label}: uploading`);
+  const ticking = live ? setInterval(draw, 1000) : undefined;
+  const [outcome] = await Promise.allSettled([work]);
+  clearInterval(ticking);
+  const ended = { fulfilled: "uploaded", rejected: "failed" }[outcome.status];
+  console.info(`${live ? "\r" : ""}  ${label}: ${ended} after ${seconds()} s`);
+  if (outcome.status === "rejected") throw outcome.reason;
+  return outcome.value;
 };
 
 const buildImage = (desktop: string): Promise<void> =>
@@ -76,6 +111,7 @@ const ship = async (): Promise<void> => {
   try {
     step(ROOT, ["gh", "repo", "clone", "cela-sage/landing", site, "--", "--depth", "1", "--quiet"]);
     step(site, ["pnpm", "install", "--frozen-lockfile"]);
+    step(site, ["pnpm", "release", "--check"]);
     await HeadBuild.copy({ root: ROOT, copy, commit });
     const desktop = join(copy, "desktop");
     await BuildQueue.slot({ who: "pnpm release", root: ROOT, run: () => buildImage(desktop) });
@@ -87,20 +123,24 @@ const ship = async (): Promise<void> => {
     const image = join(desktop, "out", `${Desktop.name}.dmg`);
     step(site, ["pnpm", "release", "--version", version, "--dmg", image]);
     const notes = notesOf(version, image);
-    step(ROOT, [
-      "gh",
-      "release",
-      "create",
-      `v${version}`,
-      image,
-      "--target",
-      commit,
-      "--title",
-      `Sidecar ${version}`,
-      "--notes",
-      notes,
-    ]);
-    console.info(`Sidecar ${version} is out on /download and GitHub Releases`);
+    const size = megabytes.format(statSync(image).size / 1_000_000);
+    const page = await uploading(
+      `GitHub release v${version}, ${Desktop.name}.dmg (${size} MB)`,
+      output(ROOT, [
+        "gh",
+        "release",
+        "create",
+        `v${version}`,
+        image,
+        "--target",
+        commit,
+        "--title",
+        `Sidecar ${version}`,
+        "--notes",
+        notes,
+      ]),
+    );
+    console.info(`Sidecar ${version} is out on /download and ${page}`);
   } finally {
     rmSync(scratch, { force: true, recursive: true });
   }
