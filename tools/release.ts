@@ -107,7 +107,10 @@ const ship = async (): Promise<void> => {
   const site = join(scratch, "landing");
   try {
     step(ROOT, ["gh", "repo", "clone", "cela-sage/landing", site, "--", "--depth", "1", "--quiet"]);
-    step(site, ["pnpm", "install", "--frozen-lockfile"]);
+    if (spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: site, stdio: "inherit" }).status !== 0)
+      throw new Error(
+        "the landing repo's main does not install from its own lockfile, as pnpm says above, so fix it there first",
+      );
     step(site, ["pnpm", "release", "--check"]);
     await HeadBuild.copy({ root: ROOT, copy, commit });
     const desktop = join(copy, "desktop");
