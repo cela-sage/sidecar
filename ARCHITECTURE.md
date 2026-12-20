@@ -219,7 +219,7 @@ Code the server, the CLI, the mod and the shell all import, with no Nuxt in it.
 
 ### Outside the kinds
 
-`desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install`, `pnpm release` and the build's rule size check, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
+`desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install`, `pnpm release`, the build's rule size check and the version bump `.github/workflows/version.yml` runs on every push to `main`, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
 
 ## Names
 
