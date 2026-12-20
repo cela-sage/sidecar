@@ -40,6 +40,9 @@ const endOf = (card: DismissCard, { state, outcome }: z.infer<typeof Closed>): s
 const without = <T>(record: Record<string, T>, id: string): Record<string, T> =>
   Object.fromEntries(Object.entries(record).filter(([one]) => one !== id));
 
+// A hidden raise lives on in its channel thread, where an answer still reaches its author, so only the other kinds keep a short row.
+const keepsRow = (card: StackCard): boolean => card.kind !== "mention";
+
 const COUNT_MS = 5000;
 const KEPT_MS = 3000;
 const MARGIN = 16;
@@ -134,7 +137,7 @@ export const $noticeStack = defineStore(() => {
   );
 
   const hiddenCards = computed<StackCard[]>(() =>
-    built.value.filter((one) => notices.hidden.has(one.id) && !isViewed(one)),
+    built.value.filter((one) => keepsRow(one) && notices.hidden.has(one.id) && !isViewed(one)),
   );
 
   // A card that no one project owns, such as a login, needs you in every project.

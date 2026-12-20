@@ -44,7 +44,7 @@ const isAnswered = computed(() => card.kind === "escalation" || card.kind === "b
     <span class="head">
       <AgentAvatar v-if="card.speaker" v-bind="agentOf(card.speaker)" :size="18" />
       <span class="where">{{ card.name }}, {{ card.where }}</span>
-      <span class="verb">{{ card.kind === "mention" ? "Open post" : "Open" }}</span>
+      <span class="verb">Open</span>
     </span>
     <span class="text">{{ card.text }}</span>
   </button>

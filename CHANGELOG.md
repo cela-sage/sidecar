@@ -7,6 +7,12 @@ somewhere new rather than on top of the old copy.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.277.3
+
+### Fixed
+
+- **A raise you hide leaves Blocking an agent and every count.** A hidden raise stayed in the door's list as a short row with Open post, and in the door's, Your room's and the title bar's counts, so the list kept everything you had already chosen to ignore. It now stays only on its channel thread, where an answer still reaches the agent that raised it. Other hidden cards keep their short rows.
+
 ## 0.277.2
 
 ### Fixed
