@@ -160,6 +160,7 @@ const bundleServer = async (app: string): Promise<void> => {
   await bundleScripts(repo, plugin);
 };
 
+// LZMA packs a smaller image than the usual zlib, and every macOS that runs Sidecar opens it.
 const packDmg = (app: string): string => {
   const stage = join(root, "out", "dmg");
   const image = join(root, "out", `${NAME}.dmg`);
@@ -167,7 +168,7 @@ const packDmg = (app: string): string => {
   mkdirSync(stage, { recursive: true });
   execFileSync("cp", ["-R", app, join(stage, `${NAME}.app`)]);
   symlinkSync("/Applications", join(stage, "Applications"));
-  execFileSync("hdiutil", ["create", "-volname", NAME, "-srcfolder", stage, "-ov", "-format", "UDZO", image], {
+  execFileSync("hdiutil", ["create", "-volname", NAME, "-srcfolder", stage, "-ov", "-format", "ULMO", image], {
     stdio: "inherit",
   });
   rmSync(stage, { force: true, recursive: true });
