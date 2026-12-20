@@ -23,6 +23,7 @@
     "check:structure": "node tools/structure.ts",
     "app:install": "node tools/desktop.ts",
     "app:dmg": "cd desktop && node build.ts --dmg",
+    "release": "node tools/release.ts",
     "server:start": "node tools/server.ts start",
     "server:stop": "node tools/server.ts stop",
     "server:restart": "node tools/server.ts restart",
