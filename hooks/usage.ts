@@ -1,4 +1,4 @@
-import type { EngineInterface, Register, SessionContextBreakdown, SessionUsage } from "claude-code";
+import type { EngineInterface, On, SessionContextBreakdown, SessionUsage } from "claude-code";
 import { tellRunning } from "./conversation/running";
 import { tell } from "./tell";
 
@@ -106,8 +106,6 @@ export const Usage = {
     };
   },
 };
-
-type On = Parameters<Register>[0];
 
 let isCompacting = false;
 
