@@ -160,7 +160,11 @@ const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<v
     return;
   }
   if (agent.presence !== "online") return;
-  if (isIdle(agent)) return once(agent.key, () => Lifecycle.kill(agent.key));
+  if (isIdle(agent))
+    return once(agent.key, async () => {
+      const cleared = await Lifecycle.clear(agent.key).catch(() => undefined);
+      await Lifecycle.kill(cleared?.to ?? agent.key);
+    });
   await stopTesting(agent, ticket.slug);
 };
 

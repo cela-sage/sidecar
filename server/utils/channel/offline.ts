@@ -107,12 +107,14 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with \`sidecar remember\`, then answer in one line and start nothing new. You go offline when this turn ends, and an @ wakes you later with what you know and what you kept.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with \`sidecar remember\`, then answer in one line and start nothing new. Sidecar clears your context and takes you offline when this turn ends, and an @ wakes you fresh later with what you kept.`;
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
   const { file } = ChannelSync.sync(given);
+  const cleared = await Lifecycle.clear(key).catch(() => undefined);
+  const target = cleared?.to ?? key;
   const { done } = await ChannelSync.settled({
-    keys: [key],
+    keys: [target],
     act: async (one) => void (await Lifecycle.kill(one)),
     record: (ended) => {
       ChannelStore.append(file.slug, { kind: "offline", keys: ended, by: author.by, confirmed: true });
@@ -121,19 +123,19 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
         who: author.who,
         ...(author.who === "YOU" ? {} : { from: Faces.nameOf(author.by) }),
         kind: "offline",
-        name: nameOf(key),
+        name: nameOf(target),
       });
     },
   });
   if (done.length) {
     const raised = ChannelFold.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
       const one = ChannelSync.refold(file.slug).posts.get(post);
-      return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
+      return (one?.by === key || one?.by === target) && one.finished ? [Notices.raiseId(post)] : [];
     });
     if (raised.length) NoticeFeeds.settle(raised, "read");
   }
   ChannelSync.changed(file.slug);
-  if (!done.length) kept.set(key, "Claude Code did not accept the stop, so it stays online");
+  if (!done.length) kept.set(target, "Claude Code did not accept the stop, so it stays online");
 };
 
 interface Mark {

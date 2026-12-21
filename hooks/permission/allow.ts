@@ -191,6 +191,7 @@ async function isSeated($: EngineInterface, api: string): Promise<boolean> {
 export const registerAllow = (on: On, api: string): void => {
   on("tool.check", { tool: "Bash" }, async ($, e, next): Promise<ToolCheckResult> => {
     const verdict = await next(e);
+    if (e.agentId) return verdict;
     const command = commandOf(e.input);
     if (verdict.decision !== "ask" || !command || !isSidecar({ command, roots: await rootsOf($) })) return verdict;
     const isAllowed = await isSeated($, api).catch(() => false);

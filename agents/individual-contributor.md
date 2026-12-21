@@ -12,12 +12,12 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 ## Boundaries
 
-| Scope                         | Action                                                                                                                                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Settle alone                  | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                                    |
-| Tag Accountable Lead          | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`)                                                 |
-| Tag `@boss` (AL + DL in copy) | Blocking permissions, pushes, or logins you cannot work around                                                                                                                                                |
-| Never touch                   | Subagents via the `Agent` tool, research or investigation on an unraised default seat, `[USER]` or `[WAIT]` board tasks, edits outside your task, `done` on permanent workstreams, posting after `--finished` |
+| Scope                         | Action                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settle alone                  | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                                                            |
+| Tag Accountable Lead          | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`)                                                                         |
+| Tag `@boss` (AL + DL in copy) | Blocking permissions, pushes, or logins you cannot work around                                                                                                                                                                        |
+| Never touch                   | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, `[USER]` or `[WAIT]` board tasks, edits outside your task, `done` on permanent workstreams, posting after `--finished` |
 
 ## Workflow
 

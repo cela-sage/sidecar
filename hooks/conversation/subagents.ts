@@ -1,6 +1,8 @@
 import type { EngineInterface, On } from "claude-code";
 
-const REFUSED = "Subagents are disabled in Sidecar. Do the work yourself or coordinate through your team.";
+const REFUSED =
+  'Only read-only Explore subagents are allowed in Sidecar (subagent_type: "Explore", without name or isolation). Do implementation work yourself or coordinate through your team.';
+const NESTED = "Subagents cannot spawn nested subagents in Sidecar.";
 
 async function hasSeat($: EngineInterface, api: string): Promise<boolean> {
   const id = await $.session.id();
@@ -9,9 +11,14 @@ async function hasSeat($: EngineInterface, api: string): Promise<boolean> {
   return !!said && typeof said === "object" && "seat" in said;
 }
 
+const isReadOnlyScout = (input: { subagent_type?: string; name?: string; isolation?: string }): boolean =>
+  input.subagent_type === "Explore" && !input.name && !input.isolation;
+
 export const registerSubagents = (on: On, api: string): void => {
   on("tool.call", { tool: "Agent" }, async ($, e, next) => {
     if (!(await hasSeat($, api).catch(() => false))) return next(e);
+    if (e.agentId) return { deny: NESTED };
+    if (isReadOnlyScout(e)) return next(e);
     return { deny: REFUSED };
   });
 };
