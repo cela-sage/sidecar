@@ -35,7 +35,6 @@ const isReview = computed(() => meta.value?.task.state === "review" || meta.valu
 const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => {
   const held = meta.value;
   if (!held) return [];
-  const comments = ticket.comments.length;
   const hasSubtasks = TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
   const hasHandoff = held.task.state === "review" || held.task.state === "finished";
   const hasQa =
@@ -43,7 +42,6 @@ const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => 
     (hasHandoff && !!held.task.testing?.includes("qa"));
   return [
     { id: "description", label: "Description" },
-    { id: "comments", label: "Comments", ...(comments ? { count: comments } : {}) },
     ...(hasSubtasks ? [{ id: "subtasks" as const, label: "Subtasks" }] : []),
     ...(hasHandoff ? [{ id: "handoff" as const, label: "Handoff" }] : []),
     ...(hasQa ? [{ id: "qa" as const, label: "QA" }] : []),
@@ -138,7 +136,6 @@ void task.loadProjects();
             <Button v-else-if="canEdit" size="sm" variant="ghost" @click="isEditing = true">Edit</Button>
           </div>
           <TicketDescriptionEditor v-if="isWriting" :key="meta.slug" ref="editor" :slug="meta.slug" />
-          <TicketTabComments v-else-if="ticket.tab === 'comments'" :meta="meta" />
           <div v-else class="panel">
             <template v-if="ticket.tab === 'description'">
               <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />
@@ -150,7 +147,7 @@ void task.loadProjects();
             <TicketTabActivity v-else />
           </div>
         </div>
-        <TicketChat v-if="!isFull && !isReview && ticket.tab !== 'comments'" class="chat" is-compact :meta="meta" />
+        <TicketChat v-if="!isFull && !isReview" class="chat" is-compact :meta="meta" />
       </div>
       <template v-if="isFull">
         <TicketBeside v-if="ticket.beside" class="ink-pane" :conversation="conversation" :slug="ticket.beside" />

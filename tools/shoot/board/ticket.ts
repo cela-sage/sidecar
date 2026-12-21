@@ -46,11 +46,6 @@ export const ticket: ShotState[] = [
   }),
   inTicket({ id: "ticket", state: "A ticket open beside the board, its description" }),
   inTicket({
-    id: "ticket-comments",
-    state: "Its Comments tab",
-    steps: [{ do: "click", at: `${At.ticket} [role="tab"]`, text: "Comments" }],
-  }),
-  inTicket({
     id: "ticket-activity",
     state: "Its Activity tab",
     steps: [{ do: "click", at: `${At.ticket} [role="tab"]`, text: "Activity" }],

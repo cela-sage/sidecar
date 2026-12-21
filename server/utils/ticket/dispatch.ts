@@ -17,7 +17,6 @@ import { TeamBoards } from "../team/board.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { TaskLane } from "../workstream/lane.ts";
-import { TicketComments } from "./comments.ts";
 import { ParentSweep } from "./parents.ts";
 import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
@@ -54,15 +53,13 @@ const sentBackOf = (slug: string): string | undefined => {
 
 const briefOf = ({ slug, title, path }: TaskFile): string => {
   const back = sentBackOf(slug);
-  const directions = TicketComments.directionsOf(slug);
-  const brief = [
-    `Take the ticket ${slug} from todo: "${title}". Its description is ${path}${directions ? ", the context of the work" : ""}.`,
+  return [
+    `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
     ...(back ? [back] : []),
     `Split it into tasks on your board and start each subject with "${slug}: ", so the ticket shows them as its subtasks.`,
     `When the work is done, ensure builds, typechecks, lint, and tests passed on the final code, write what you built, those gate receipts, how QA can exercise the change live, and what is left to ${join(dirname(path), `${Workstreams.handoffOf(slug)}.md`)}, then run: sidecar task ${slug} done`,
     BRIEF_CLOSING,
   ].join(" ");
-  return directions ? `${brief}\n\n${directions}` : brief;
 };
 
 const isFree = (lead: LiveSession): boolean => lead.presence !== "online" || isIdle(lead);

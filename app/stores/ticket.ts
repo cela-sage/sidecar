@@ -3,12 +3,11 @@ import { TicketHeld } from "~/utils/ticket/held";
 import type { TaskChanged } from "~~/shared/types/desk";
 import type { HistoryEntry, ReviewVerdict } from "~~/shared/types/workstream/history";
 import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/workstream/state";
-import type { TicketComment } from "~~/shared/types/ticket";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/workstream/look";
 
-export type TicketTab = "description" | "comments" | "subtasks" | "handoff" | "qa" | "activity";
+export type TicketTab = "description" | "subtasks" | "handoff" | "qa" | "activity";
 
 export interface TicketSet {
   label?: TicketLabel;
@@ -55,7 +54,6 @@ export const $ticket = defineStore(() => {
   const tab = ref<TicketTab>("description");
   const filter = ref<BoardFilter>({});
   const entries = ref<HistoryEntry[]>([]);
-  const comments = ref<TicketComment[]>([]);
   const beside = ref<string>();
   const events = useEvents();
 
@@ -195,30 +193,10 @@ export const $ticket = defineStore(() => {
     if (read && slug.value === at) entries.value = read.entries;
   };
 
-  const readComments = async (): Promise<void> => {
-    const at = slug.value;
-    if (!at) return;
-    const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`).catch(() => undefined);
-    if (read && slug.value === at) comments.value = read;
-  };
-
-  const comment = (text: string): Promise<string | undefined> =>
-    attempt("The comment was not kept", async (fail) => {
-      const at = slug.value;
-      if (!at) return;
-      const read = await $fetch<TicketComment[]>(`/api/tasks/${encodeURIComponent(at)}/comments`, {
-        method: "POST",
-        body: { text },
-      }).catch(fail);
-      if (read && slug.value === at) comments.value = read;
-    });
-
   watch(slug, () => {
     entries.value = [];
-    comments.value = [];
     beside.value = undefined;
     void readHistory();
-    void readComments();
   });
 
   events.on("task.changed", ({ data }: { data: { slug: string } }) => {
@@ -238,8 +216,6 @@ export const $ticket = defineStore(() => {
     close,
     showBeside,
     columns,
-    comment,
-    comments,
     entries,
     file,
     isTicket,
