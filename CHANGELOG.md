@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Fixed
+
+- **A channel post of yours draws as a channel note again.** Since 0.280.0 a post of yours reaches the agent as your own prompt, and the chat drew it as a message you typed, with the agent's reply hints in it. The mod now keeps that prompt as two blocks, the post then its hints, a shape no message you type takes, so the chat draws it as a note, and the agent still reads the hints. What you send from Sidecar otherwise draws as yours whatever its words say, so a widget's prompt an agent wrote never draws as a channel's note.
+
 ## 0.280.0
 
 ### Changed
