@@ -27,6 +27,8 @@ const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.b
 
 const handoffOf = (slug: string): string => `${slug}-handoff`;
 
+const qaOf = (slug: string): string => `${slug}-qa`;
+
 const judged = (
   { review, testing = [] }: Pick<ArtifactTask, "review" | "testing">,
   verdict: ReviewVerdict,
@@ -52,4 +54,5 @@ export const Workstreams = {
   judged,
   labelOf,
   neverCloses,
+  qaOf,
 };

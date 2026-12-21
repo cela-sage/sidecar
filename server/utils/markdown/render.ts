@@ -1,4 +1,5 @@
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
+import { FileKind } from "../../../shared/utils/file.ts";
 import { Syntax } from "../../../shared/utils/highlight.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { Uploads } from "../attachment/upload.ts";
@@ -58,6 +59,13 @@ const heldOf = (node: MdNode, held: Map<string, Proposal>): Proposal | undefined
   return typeof text === "string" ? held.get(text) : undefined;
 };
 
+const mediaBodyOf = (attrs: Record<string, unknown>, src: string): string => {
+  const kind = FileKind.of(src);
+  if (kind === "video") return `<video controls playsinline preload="metadata" src="${escapeHtml(src)}"></video>`;
+  if (kind === "audio") return `<audio controls preload="metadata" src="${escapeHtml(src)}"></audio>`;
+  return `<img${attrsOf(attrs)}>`;
+};
+
 const pastedOf = (node: MdNode): string | undefined => {
   if (!isElement(node) || node[0] !== "p") return undefined;
   const img = soleChild(node);
@@ -66,7 +74,7 @@ const pastedOf = (node: MdNode): string | undefined => {
   if (typeof src !== "string" || !Uploads.isLink(src)) return undefined;
   const label = escapeHtml(typeof alt === "string" ? alt : "");
   const name = escapeHtml(src.split("/").at(-1) ?? "");
-  return `<figure class="pasted"><img${attrsOf(img[1])}><figcaption><span>${label}</span><span class="name">pasted · ${name}</span><a class="preview" href="${escapeHtml(src)}" target="_blank" rel="noopener">Preview</a></figcaption></figure>`;
+  return `<figure class="pasted">${mediaBodyOf(img[1], src)}<figcaption><span>${label}</span><span class="name">${name}</span><a class="preview" href="${escapeHtml(src)}" target="_blank" rel="noopener">Preview</a></figcaption></figure>`;
 };
 
 const htmlOf = async (node: MdNode, ctx: Context): Promise<string> => {

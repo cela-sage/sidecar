@@ -60,6 +60,14 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
     throw new Refusal(`the ${STEP_NAME[step]} step of ${file.slug} is ${SidecarConfig.user()}'s`, 2);
   const said = note.trim();
   if (verdict === "back" && !said) throw new Refusal("a ticket goes back with a note that says what is wrong", 2);
+  if (step === "qa" && caller.who !== "YOU") {
+    const report = join(dirname(file.path), `${Workstreams.qaOf(file.slug)}.md`);
+    if (!existsSync(report))
+      throw new Refusal(
+        `${file.slug} closes QA with its report. Write what you verified live and its receipts (logs, screenshots, videos) to ${report}, then run ${verdict} again`,
+        2,
+      );
+  }
   const { state: now, review } = Workstreams.judged(file.task, verdict);
   const next = TaskFiles.restamp(file, { ...file.task, state: now, review });
   TaskRecord.append(next, {

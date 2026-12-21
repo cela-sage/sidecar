@@ -8,7 +8,7 @@ import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/workstream/look";
 
-export type TicketTab = "description" | "comments" | "subtasks" | "handoff" | "activity";
+export type TicketTab = "description" | "comments" | "subtasks" | "handoff" | "qa" | "activity";
 
 export interface TicketSet {
   label?: TicketLabel;
@@ -85,7 +85,9 @@ export const $ticket = defineStore(() => {
     task.close();
     project.value = found.task.project;
     slug.value = next;
-    tab.value = found.task.state === "review" ? "handoff" : "description";
+    const hasQa = sc.catalogue.value.some((one) => one.slug === Workstreams.qaOf(next));
+    if (found.task.state === "review") tab.value = found.task.review !== "qa" && hasQa ? "qa" : "handoff";
+    else tab.value = "description";
   };
 
   const routed = (): string | undefined => {

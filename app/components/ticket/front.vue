@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, Button, StatusLine, Tabs } from "@cela/design";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { TicketTab } from "~/stores/ticket";
 import { TicketBoard } from "~/utils/ticket/board";
@@ -37,11 +38,15 @@ const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => 
   const comments = ticket.comments.length;
   const hasSubtasks = TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
   const hasHandoff = held.task.state === "review" || held.task.state === "finished";
+  const hasQa =
+    sc.catalogue.value.some((one) => one.slug === Workstreams.qaOf(held.slug)) ||
+    (hasHandoff && !!held.task.testing?.includes("qa"));
   return [
     { id: "description", label: "Description" },
     { id: "comments", label: "Comments", ...(comments ? { count: comments } : {}) },
     ...(hasSubtasks ? [{ id: "subtasks" as const, label: "Subtasks" }] : []),
     ...(hasHandoff ? [{ id: "handoff" as const, label: "Handoff" }] : []),
+    ...(hasQa ? [{ id: "qa" as const, label: "QA" }] : []),
     { id: "activity", label: "Activity" },
   ];
 });
@@ -141,6 +146,7 @@ void task.loadProjects();
             </template>
             <TicketTabSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
             <TicketTabHandoff v-else-if="ticket.tab === 'handoff'" :slug="meta.slug" />
+            <TicketTabQa v-else-if="ticket.tab === 'qa'" :slug="meta.slug" />
             <TicketTabActivity v-else />
           </div>
         </div>

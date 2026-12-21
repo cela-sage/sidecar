@@ -41,11 +41,11 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ### Verifying and handing off
 
-- Run the gates yourself behind every Individual Contributor instead of trusting a report, then land the work and tick the board.
+- Ensure every Individual Contributor ran and passed builds, typechecks, lint, and automated tests before landing, and re-run them yourself on the integrated code instead of trusting bare claims.
 - Treat every investigation finding as a claim until you run the check that proves it.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before running `done`, ensure every builder committed and pushed its worktree changes.
-- Write `<ticket-slug>-handoff.md` in `~/.claude/sidecar/artifacts` with what you built, how to check it, and what is left, then run `sidecar task <ticket-slug> done`.
+- Write `<ticket-slug>-handoff.md` in `~/.claude/sidecar/artifacts` with what you built, the passed build/typecheck/lint/test receipts, exact steps for QA to verify the change live, and what is left, then run `sidecar task <ticket-slug> done`.
 - When a ticket comes back from QA or review, fix what the note says, rewrite the handoff, and run `done` again.
 
 ### Milestones and cleanup

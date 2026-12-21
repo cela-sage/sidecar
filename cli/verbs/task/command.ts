@@ -32,11 +32,13 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              a ticket's priority, which orders the tickets in todo before their age does
   bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
-  pass ["<note>"]            the review step a ticket is at passes: the ticket's QA agent passes the QA step, and the
-                             user passes any step; the next step takes it, and the user's accept or merge signs it off
-  back "<note>"              the review step sends the ticket back to todo, with what is wrong, so Sidecar hands
-                             it to its team's lead again with the note, and the review starts again at its first step
-                             once the work is handed off; the user also sends back a finished ticket until signing it off
+  pass ["<note>"]            the review step a ticket is at passes: the ticket's QA agent passes the QA step (after
+                             writing <slug>-qa.md with live receipts), and the user passes any step; the next step
+                             takes it, and the user's accept or merge signs it off
+  back "<note>"              the review step sends the ticket back to todo, with what is wrong (and <slug>-qa.md when
+                             QA sends it back), so Sidecar hands it to its team's lead again with the note, and the
+                             review starts again at its first step once the work is handed off; the user also sends
+                             back a finished ticket until signing it off
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and

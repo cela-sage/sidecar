@@ -18,7 +18,8 @@ export const DIAGRAM_CSS = `.diagram{--page-bg:var(--bg);overflow-x:auto}
 const PROPOSAL_CSS = `.page del[data-sc-edit]{color:var(--muted);display:block;font-size:12.5px;line-height:1.55;text-decoration:line-through}
 .page ins[data-sc-edit]{background:var(--accent-soft);border-radius:4px;color:var(--ink);display:block;margin:0 -4px;padding:2px 4px;text-decoration:none}`;
 const FIGURE_CSS = `figure.pasted{border:1px solid var(--border);border-radius:12px;margin:0;overflow:hidden}
-figure.pasted img{display:block;height:auto;width:100%}
+figure.pasted img,figure.pasted video{display:block;height:auto;width:100%}
+figure.pasted audio{display:block;width:100%}
 figure.pasted figcaption{align-items:center;border-top:1px solid var(--border);color:var(--muted);display:flex;font-size:12px;gap:10px;padding:8px 10px 8px 12px}
 figure.pasted figcaption>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 figure.pasted .name{font-family:var(--mono);font-size:10px}
