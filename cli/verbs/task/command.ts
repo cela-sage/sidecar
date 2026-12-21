@@ -32,13 +32,16 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              a ticket's priority, which orders the tickets in todo before their age does
   bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
+  comment ["<text>"] [--kind handoff|qa|needs-you|receipt] [--attach <file> ...]
+                             read a ticket's comments when given no text or --attach, or add a brief comment with
+                             optional attached screenshots, videos, or log files (copied into uploads/<slug>/)
   pass ["<note>"]            the review step a ticket is at passes: the ticket's QA agent passes the QA step (after
-                             writing <slug>-qa.md with live receipts), and the user passes any step; the next step
-                             takes it, and the user's accept or merge signs it off
-  back "<note>"              the review step sends the ticket back to todo, with what is wrong (and <slug>-qa.md when
-                             QA sends it back), so Sidecar hands it to its team's lead again with the note, and the
-                             review starts again at its first step once the work is handed off; the user also sends
-                             back a finished ticket until signing it off
+                             attaching a --kind qa comment with user-side receipts), and the user passes any step;
+                             the next step takes it, and the user's accept or merge signs it off
+  back "<note>"              the review step sends the ticket back to todo, with what is wrong (after a --kind qa
+                             comment when QA sends it back), so Sidecar hands it to its team's lead again with the
+                             note, and the review starts again at its first step once the work is handed off; the user
+                             also sends back a finished ticket until signing it off
   rename "<title>"           retitle it, keeping its slug, so every link to it holds
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
@@ -67,7 +70,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
                              refuses on a permanent workstream, which never closes; a ticket goes to review at its first
-                             tester, and needs its handoff first, <slug>-handoff.md in the artifacts folder
+                             tester, and needs a --kind handoff comment on the ticket first
   post "<text>" [--thread <id> [--broadcast]] [--finished]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
@@ -100,11 +103,23 @@ export interface Run {
 
 export type Values = Partial<
   Record<
-    "reason" | "on" | "quote" | "pick" | "thread" | "upto" | "description" | "told" | "testing" | "parent" | "domain",
+    | "reason"
+    | "on"
+    | "quote"
+    | "pick"
+    | "thread"
+    | "upto"
+    | "description"
+    | "told"
+    | "testing"
+    | "parent"
+    | "domain"
+    | "kind",
     string
   >
 > & {
   options?: string[];
+  attach?: string[];
   bug?: boolean;
   json?: boolean;
   settle?: boolean;
@@ -121,6 +136,8 @@ const OPTIONS = {
   on: { type: "string" },
   quote: { type: "string" },
   options: { type: "string", multiple: true },
+  attach: { type: "string", multiple: true },
+  kind: { type: "string" },
   pick: { type: "string" },
   thread: { type: "string" },
   upto: { type: "string" },

@@ -1,8 +1,11 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
+import { isInside } from "../../../lib/file.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ArtifactUpload } from "../../../shared/types/artifact.ts";
 import type { AttachedFile } from "../../../shared/types/file.ts";
+import type { TicketAttachment } from "../../../shared/types/ticket.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 
 const EXTENSIONS: Record<string, string> = {
@@ -16,6 +19,7 @@ const DOOR = "door";
 const NAME_MAX = 120;
 
 const maxBytes = 20 * 1024 * 1024;
+const MAX_RECEIPT_BYTES = 50 * 1024 * 1024;
 
 const extensionOf = (contentType: string | undefined): string | undefined =>
   EXTENSIONS[(contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? ""];
@@ -75,7 +79,25 @@ const attach = async ({ bytes, name }: Uploads.Attach): Promise<AttachedFile> =>
   return { name: basename(path), path };
 };
 
-export const Uploads = { attach, extensionOf, folderOf, isLink, isSafe, maxBytes, pathOf, safeNameOf, save };
+// A receipt file lives under uploads/<slug>/ so it renders inline on the ticket even after scratch files are cleaned up.
+const copyTo = async ({ slug, source }: Uploads.Copy): Promise<TicketAttachment> => {
+  const folder = folderOf(slug);
+  if (!folder) throw new Refusal(`cannot attach files to '${slug}'`, 2);
+  const resolved = resolve(source);
+  const info = await stat(resolved).catch(() => undefined);
+  if (!info?.isFile()) throw new Refusal(`attachment not found: ${source}`, 2);
+  if (info.size > MAX_RECEIPT_BYTES) throw new Refusal(`attachment '${basename(resolved)}' exceeds 50 MB`, 2);
+  if (isInside(folder, resolved) && isSafe(basename(resolved))) {
+    const name = basename(resolved);
+    return { name, path: resolved, src: `/uploads/${slug}/${name}`, size: info.size };
+  }
+  const bytes = await readFile(resolved);
+  const path = await claim({ dir: folder, name: safeNameOf(basename(resolved)), bytes });
+  const name = basename(path);
+  return { name, path, src: `/uploads/${slug}/${name}`, size: info.size };
+};
+
+export const Uploads = { attach, copyTo, extensionOf, folderOf, isLink, isSafe, maxBytes, pathOf, safeNameOf, save };
 
 export namespace Uploads {
   export interface Save {
@@ -88,5 +110,10 @@ export namespace Uploads {
   export interface Attach {
     bytes: Buffer;
     name: string;
+  }
+
+  export interface Copy {
+    slug: string;
+    source: string;
   }
 }

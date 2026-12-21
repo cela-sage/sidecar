@@ -1,7 +1,5 @@
-import { dirname, join } from "node:path";
 import * as Events from "../../db/events.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
@@ -46,17 +44,11 @@ const isAtQa = ({ task }: TaskFile): boolean =>
 
 const isQaTeam = (file: TaskFile): boolean => QaSeat.isTeam(file) && !Workstreams.isArchived(file.task.state);
 
-const handoffOf = ({ path, slug }: TaskFile): string => join(dirname(path), `${Workstreams.handoffOf(slug)}.md`);
-
-const reportOf = ({ path, slug }: TaskFile): string => join(dirname(path), `${Workstreams.qaOf(slug)}.md`);
-
-const uploadsOf = ({ slug }: TaskFile): string => join(Sidecar.uploads(), slug);
-
 const ruleAsk = (project: Project, domain: string): string =>
   [
-    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents verifies one ticket from the user side at its QA step, against the ticket's description and its handoff, collects actual receipts (screenshots, videos, API/CLI responses, and logs/observability traces such as Langfuse or Kibana), writes its QA report, and then passes it or sends it back.`,
+    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents verifies one ticket from the user side at its QA step, against the ticket's description and handover comments, collects actual receipts (screenshots, videos, API/CLI responses, and logs/observability traces such as Langfuse or Kibana), attaches them as brief ticket comments, and then passes the ticket or sends it back.`,
     "Read the project's folders first: its CLAUDE.md files, its package.json scripts or Makefile, and its README.",
-    "The rule names how to reach and act in the live app, API, simulator, or throwaway server from the user side, which log or observability platforms (such as Langfuse, Kibana, or server logs) prove non-visual behavior, how to confirm the running build carries the ticket's commit, and how to save receipts into ~/.claude/sidecar/uploads/<slug>/ and embed them in ~/.claude/sidecar/artifacts/<slug>-qa.md. It says explicitly that running builds, typechecks, lint, or automated tests does not count as QA verification (Individual Contributors run those before handoff), and that QA never edits the project.",
+    'The rule names how to reach and act in the live app, API, simulator, or throwaway server from the user side, which log or observability platforms (such as Langfuse, Kibana, or server logs) prove non-visual behavior, how to confirm the running build carries the ticket\'s commit, and how to attach brief receipt comments with `sidecar task <slug> comment "<brief receipts>" --kind qa --attach <file>`. It says explicitly that running builds, typechecks, lint, or automated tests does not count as QA verification (Individual Contributors run those before handoff), and that QA never edits the project.',
     `Answer with the rule's Markdown only, under ${RuleStore.MAX_CHARS - 1000} characters, in this shape: a first line "# QA", then a line "**Owns:** " and what the team owns, then "## Rules" and one bullet per rule. Call the user "the user", never by a name.`,
   ].join("\n\n");
 
@@ -93,10 +85,10 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
 
 const briefOf = (ticket: TaskFile): string =>
   [
-    `Verify the ticket ${ticket.slug} from the user side at its QA step: "${ticket.title}". Its description is ${ticket.path}, with its Done when, and its handoff is ${handoffOf(ticket)}.`,
-    `Act as a user against the running app, API, CLI, or simulator: do visual validations with screenshots/videos saved under ${uploadsOf(ticket)} and embedded in ${reportOf(ticket)} via ![caption](../uploads/${ticket.slug}/<file>), and for non-visual behavior capture verbatim receipts from logs and observability platforms (Langfuse, Kibana, server logs, API responses).`,
+    `Verify the ticket ${ticket.slug} from the user side at its QA step: "${ticket.title}". Its description is ${ticket.path}, with its Done when; read its handover and prior comments with \`sidecar task ${ticket.slug} comment\`.`,
+    `Act as a user against the running app, API, CLI, or simulator: do visual validations with screenshots/videos, and for non-visual behavior capture verbatim receipts from logs and observability platforms (Langfuse, Kibana, server logs, API responses).`,
     "Running builds, typechecks, lint, or tests does not count as QA verification (ICs own those before handoff).",
-    `Once ${reportOf(ticket)} holds your receipts, run sidecar task ${ticket.slug} pass "<summary of user-side receipts>" or sidecar task ${ticket.slug} back "<what failed and which receipt shows it>".`,
+    `Attach brief receipt comments to the ticket with \`sidecar task ${ticket.slug} comment "<brief receipts, links, or fenced logs>" --kind qa [--attach <file>...]\` (or \`--kind needs-you\` if blocked on manual user config), then run \`sidecar task ${ticket.slug} pass "<summary>"\` or \`sidecar task ${ticket.slug} back "<what failed>"\`.`,
     BRIEF_CLOSING,
   ].join(" ");
 
@@ -125,7 +117,7 @@ const send = async (agent: LiveSession, text: string): Promise<void> => {
 };
 
 const returned = (ticket: TaskFile): string =>
-  `${ticket.slug} is back at its QA step with its handoff written again: ${handoffOf(ticket)}. Re-verify what you sent back first against the live app with fresh receipts in ${uploadsOf(ticket)}, update ${reportOf(ticket)}, then pass it or send it back. ${BRIEF_CLOSING}`;
+  `${ticket.slug} is back at its QA step. Read its latest comments with \`sidecar task ${ticket.slug} comment\`, re-verify what you sent back first from the user side with fresh receipts via \`sidecar task ${ticket.slug} comment "<receipts>" --kind qa [--attach <file>...]\`, then pass it or send it back. ${BRIEF_CLOSING}`;
 
 const once = async (key: string, act: () => Promise<unknown>): Promise<void> => {
   if (busy.has(key)) return;

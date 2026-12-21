@@ -8,6 +8,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
+import { TicketComments } from "./comments.ts";
 import { TicketWorktrees } from "./worktree.ts";
 
 export interface ReviewInput {
@@ -32,9 +33,9 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
   if (!Workstreams.isTicket(file.task) || !handsOff) return { state };
   if (!first) return { state: "finished" };
   const handoff = join(dirname(file.path), `${Workstreams.handoffOf(file.slug)}.md`);
-  if (!existsSync(handoff))
+  if (!TicketComments.has(file.slug, "handoff") && !existsSync(handoff))
     throw new Refusal(
-      `${file.slug} goes to review with its handoff. Write what you built, how to check it and what is left to ${handoff}, then say done again`,
+      `${file.slug} goes to review with a handover comment. Post what you built, passed IC gates, and any manual steps with: sidecar task ${file.slug} comment "<brief handover>" --kind handoff, then run done again`,
       2,
     );
   await TicketWorktrees.demandLanded({ slug: file.slug, ...(file.task.team ? { team: file.task.team } : {}), caller });
@@ -62,9 +63,9 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
   if (verdict === "back" && !said) throw new Refusal("a ticket goes back with a note that says what is wrong", 2);
   if (step === "qa" && caller.who !== "YOU") {
     const report = join(dirname(file.path), `${Workstreams.qaOf(file.slug)}.md`);
-    if (!existsSync(report))
+    if (!TicketComments.has(file.slug, "qa") && !existsSync(report))
       throw new Refusal(
-        `${file.slug} closes QA with its report. Write what you verified live and its receipts (logs, screenshots, videos) to ${report}, then run ${verdict} again`,
+        `${file.slug} closes QA with a receipt comment. Attach your user-side receipts with: sidecar task ${file.slug} comment "<brief verdict & receipts>" --kind qa [--attach <file>], then run ${verdict} again`,
         2,
       );
   }

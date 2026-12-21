@@ -45,8 +45,9 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 - Treat every investigation finding as a claim until you run the check that proves it.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before running `done`, ensure every builder committed and pushed its worktree changes.
-- Write `<ticket-slug>-handoff.md` in `~/.claude/sidecar/artifacts` with what you built, the passed build/typecheck/lint/test receipts, exact steps for QA to verify the change live, and what is left, then run `sidecar task <ticket-slug> done`.
-- When a ticket comes back from QA or review, fix what the note says, rewrite the handoff, and run `done` again.
+- When manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before QA can test live, post a brief `--kind needs-you` comment and move the ticket to `state waiting --reason "<why>" --on "user"` instead of running `done`.
+- Post a brief handover comment with `sidecar task <ticket-slug> comment "<commit, passed IC gates, how QA verifies live, any manual steps>" --kind handoff`, then run `sidecar task <ticket-slug> done`.
+- When a ticket comes back from QA or review, read `sidecar task <ticket-slug> comment`, fix what failed, post a fresh `--kind handoff` comment, and run `done` again.
 
 ### Milestones and cleanup
 
@@ -61,21 +62,23 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ## Commands
 
-| Need                           | Command                                                          |
-| ------------------------------ | ---------------------------------------------------------------- |
-| Check team state and seats     | `sidecar task <team-slug>`                                       |
-| Start an IC (normal or raised) | `sidecar relay --new --team <team-slug> [--raised] "<handover>"` |
-| Raise a running IC             | `sidecar task <team-slug> raise <@name\|key>`                    |
-| Allocate larger IC context     | `sidecar task <team-slug> allocate <key> <tokens>`               |
-| Hand off verified ticket       | `sidecar task <ticket-slug> done`                                |
-| Reach another domain's lead    | `sidecar relay --domain <project>-<domain> "<text>"`             |
-| Stop IC without last turn      | `sidecar agent offline <@name\|key>`                             |
-| Permanently dismiss ICs        | `sidecar agent dismiss <@name\|key>... --reason "<why>"`         |
+| Need                           | Command                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Check team state and seats     | `sidecar task <team-slug>`                                                                          |
+| Start an IC (normal or raised) | `sidecar relay --new --team <team-slug> [--raised] "<handover>"`                                    |
+| Raise a running IC             | `sidecar task <team-slug> raise <@name\|key>`                                                       |
+| Allocate larger IC context     | `sidecar task <team-slug> allocate <key> <tokens>`                                                  |
+| Attach handover or setup note  | `sidecar task <ticket-slug> comment "<brief markdown>" --kind handoff\|needs-you [--attach <file>]` |
+| Pause ticket for user setup    | `sidecar task <ticket-slug> state waiting --reason "<what you need>" --on "user"`                   |
+| Hand off verified ticket       | `sidecar task <ticket-slug> done`                                                                   |
+| Reach another domain's lead    | `sidecar relay --domain <project>-<domain> "<text>"`                                                |
+| Stop IC without last turn      | `sidecar agent offline <@name\|key>`                                                                |
+| Permanently dismiss ICs        | `sidecar agent dismiss <@name\|key>... --reason "<why>"`                                            |
 
 ## Hard rules
 
 1. Never escalate something you can settle at team level.
 2. Never run research or investigation yourself or on an unraised IC seat.
-3. Never run `sidecar task <ticket-slug> done` before writing `<ticket-slug>-handoff.md` and verifying all builder worktrees are committed and pushed.
+3. Never run `sidecar task <ticket-slug> done` before posting a `--kind handoff` comment and verifying all builder worktrees are committed and pushed.
 4. Never trust a report without running the verifying gate yourself.
 5. Never touch QA or another team's subtask.

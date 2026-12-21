@@ -1,4 +1,3 @@
-import { dirname, join } from "node:path";
 import * as Events from "../../db/events.ts";
 import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
@@ -48,7 +47,7 @@ const sentBackOf = (slug: string): string | undefined => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "review");
   if (last?.kind !== "review" || last.verdict !== "back") return undefined;
   const reopen = TicketWorktrees.reopenOf(slug);
-  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Fix what the note says, then write the handoff again so it says what changed.${reopen ? ` ${reopen}` : ""}`;
+  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Read its comments with \`sidecar task ${slug} comment\`, fix what is wrong, and post a fresh handover comment before running done again.${reopen ? ` ${reopen}` : ""}`;
 };
 
 const briefOf = ({ slug, title, path }: TaskFile): string => {
@@ -57,7 +56,8 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
     `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
     ...(back ? [back] : []),
     `Split it into tasks on your board and start each subject with "${slug}: ", so the ticket shows them as its subtasks.`,
-    `When the work is done, ensure builds, typechecks, lint, and tests passed on the final code, write what you built, those gate receipts, how QA can exercise the change live, and what is left to ${join(dirname(path), `${Workstreams.handoffOf(slug)}.md`)}, then run: sidecar task ${slug} done`,
+    `If manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before QA can test live, post a brief comment with \`sidecar task ${slug} comment "<exact steps>" --kind needs-you\` and pause with \`sidecar task ${slug} state waiting --reason "<what you need>" --on "user"\` instead of running done.`,
+    `When ready for review, ensure builds, typechecks, lint, and tests passed on the final code, post a brief handover comment with \`sidecar task ${slug} comment "<commit, passed IC gates, how QA verifies live, any manual steps>" --kind handoff\`, then run: sidecar task ${slug} done`,
     BRIEF_CLOSING,
   ].join(" ");
 };

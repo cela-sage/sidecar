@@ -62,6 +62,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 | Start or pause workstream             | `sidecar task <slug> state running` / `state waiting --reason "<why>" --on "<who>"`  |
 | Escalate a blocking question          | `sidecar task <slug> escalate "<question>" --options "<first>" --options "<second>"` |
 | Open a team spinoff                   | `sidecar task new "<title>"`                                                         |
+| Attach brief receipt comment          | `sidecar task <ticket-slug> comment "<brief receipt>" --kind receipt [--attach <f>]` |
 | Report work ready for verification    | `sidecar task <slug> post "<report>" --finished`                                     |
 | Close temporary standalone workstream | `sidecar task <slug> done`                                                           |
 
