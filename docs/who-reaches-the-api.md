@@ -28,17 +28,20 @@ before anything runs, because that is the app after a server restart: the app dr
 signing a program of its own with your identity, stay the classifier's, because an agent runs as you. The page's own message and
 your decision on a card also carry
 `from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries
-`sidecar-channel-user`, which still draws as a note. The server notes whether a send carried either as it writes it, and
+`sidecar-channel-user`. The server notes whether a send carried either as it writes it, and
 the mod asks for that note at `session.receive` through `POST /api/sessions/:key/sent`, which answers once per send, so
 a socket write that names either value, or opens on the marker with no send of Sidecar's behind it, keeps the frame
 with its warning and runs no control. A send the server marked as yours the mod submits as your own prompt, `asUser`, so auto
 mode weighs it as it weighs what you type at your terminal, and during a turn it waits for the turn to end, because auto mode
-trusts such a prompt only when it starts its own turn. A relay, an agent's channel note or a message with no page proof stays
+trusts such a prompt only when it starts its own turn. A channel note of yours goes in whole, with the hints that help the agent
+answer, and the mod keeps its row as two blocks, the note's words then its hints, a shape it gives no other row, so the chat
+draws that row as a note. Whatever else you send from Sidecar draws as yours whatever its words say, because a widget's
+prompt sends an agent's text as yours. A relay, an agent's channel note or a message with no page proof stays
 a peer message, and mid-turn it keeps the frame with its warning. The server's own notes in your voice, the Desk's handoff and
 the note to a lead about a `/spawn`, are not words you typed, so they stay peer messages too.
 `sidecar relay` and the channels write to the session's socket with the marker as before,
 and a relay from another conversation opens on its name and key, as `Jude 19384d90:` on the first line, or the key alone when
-`agents.jsonl` has no name for it. `shared/utils/signed-relay.ts` holds that line, so the chat draws the row as the agent's,
+`agents.jsonl` has no name for it. `shared/utils/conversation/relay.ts` holds that line, so the chat draws the row as the agent's,
 and `relay --new` puts it on a first prompt too. A relay with no sender, and a `relay --new` with none, opens on `Sidecar:`, because the CLI can't tell your terminal
 from an agent that dropped its session.
 

@@ -137,7 +137,9 @@ A recorded body you sent from the page is your prompt: `session.receive` takes t
 `$.prompt.submit({ text, asUser: true })`, so the row is the plugin's `asUser` one and auto mode reads it as yours, as it
 reads what you type at the terminal. During a turn the words wait in the session state and go in when the turn ends, because
 auto mode trusts an `asUser` prompt only when it starts its own turn, and a hook that awaited one mid-turn would hold that
-turn. Stop ends the turn, so it lets them in at once. Any other recorded body, a relay, an agent's note or Sidecar's own,
+turn. Stop ends the turn, so it lets them in at once. When the server's record says the body is a channel note of yours,
+the mod's `session.append` hook on that prompt splits its row into two blocks, the note's words then its hints, which the chat
+reads as a note and which no prompt you type becomes. Any other recorded body, a relay, an agent's note or Sidecar's own,
 stays a peer message: `session.receive` drops the marker and at an idle prompt `session.append` takes the frame off the row,
 and the conversation shows only what was written. A Review action, the chat's Stop, its
 model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note
