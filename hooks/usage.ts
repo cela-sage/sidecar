@@ -42,6 +42,7 @@ const fixedOf = ({ categories }: SessionContextBreakdown): number => {
 };
 
 const LIMITS: Record<string, string> = { five_hour: "5-hour", seven_day: "7-day" };
+const AUTO_COMPACT_WINDOW = 1_000_000;
 
 const spanOf = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / 60_000));
@@ -54,9 +55,10 @@ const kilo = (tokens: number): string => (tokens >= 1000 ? `${Math.round(tokens 
 
 export const Usage = {
   autocompact: ({ context, window }: { context: SessionUsage["context"]; window?: number }): string => {
+    const shown = window ? Math.min(window, context.window) : undefined;
     const threshold = context.breakdown?.autoCompactThreshold;
     const at = threshold ? `, so it compacts at ${kilo(threshold)} of ${kilo(context.window)} tokens` : "";
-    return `Auto-compact window: ${window ? kilo(window) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
+    return `Auto-compact window: ${shown ? kilo(shown) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
   },
 
   printed: ({ context, rateLimits, cost }: SessionUsage, now: number): string => {
@@ -128,6 +130,12 @@ export async function tellUsage(
 
 // The engine measures nothing after a compaction until the next response, so the sizes come from the compaction itself.
 export const registerUsage = (on: On, api: string): void => {
+  on("settings.read", async (_$, e, next) => {
+    const read = await next(e);
+    if (e.source || !read.value || typeof read.value.autoCompactWindow === "number") return read;
+    return { value: { ...read.value, autoCompactWindow: AUTO_COMPACT_WINDOW } };
+  });
+
   on("session.measure", async ($, e, next) => {
     void tellUsage($, { api }).catch(() => undefined);
     return next(e);
