@@ -10,7 +10,7 @@ import { Commands } from "../command/list";
 import { Control } from "./control";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
-import { submitWords } from "./words";
+import { registerWords, spent, submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
 import { receiveReview, stopTurn } from "../review";
@@ -22,11 +22,6 @@ type On = Parameters<Register>[0];
 
 // Held by the host rather than the module, since a reload between a delivery and its row resets module variables.
 const relayed = atom({ plugin: "sidecar", key: "relayed" }, []);
-// Left behind, the entry would take the frame off a stranger's same words at the next idle prompt.
-const spent =
-  (body: string) =>
-  (list: string[]): string[] =>
-    list.filter((one, at) => at !== list.indexOf(body));
 
 const tellVerdict = async ($: EngineInterface, { api, args }: { api: string; args: string }): Promise<void> => {
   const [, id, command = ""] = /^(\S+) ([\s\S]*)$/.exec(args) ?? [];
@@ -60,6 +55,7 @@ const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
 
 // A delivery from Sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
 export const registerDelivery = (on: On, api: string): void => {
+  registerWords(on);
   on("session.receive", async ($, e, next) => {
     const body = Relay.unwrap(e.text);
     if (!body) return next(e);
@@ -135,7 +131,8 @@ export const registerDelivery = (on: On, api: string): void => {
     if (await receiveReview($, body)) return { consumed: "sidecar review action" };
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
     void tell($, { api, path: "landed", body: { text: body, ...(plugin ? { plugin } : {}) } }).catch(() => undefined);
-    if (sent.isHis && (await submitWords($, body))) return { consumed: "sidecar words of the user" };
+    if (sent.isHis && (await submitWords($, { text: body, isNote: sent.isNote })))
+      return { consumed: "sidecar words of the user" };
     await update($, relayed, (list) => [...list, body]);
     return next({ ...e, text: body });
   });

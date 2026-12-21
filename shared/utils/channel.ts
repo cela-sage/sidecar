@@ -27,6 +27,12 @@ const parse = (text: string): ChannelNoteParts => {
     : { words: text, hints: [] };
 };
 
+// A note the user wrote is kept as two blocks, its words then its hints, a shape no prompt they type takes.
+const blocksOf = (text: string): [string, string] | undefined => {
+  const { words, hints } = parse(text);
+  return hints.length ? [words, text.slice(words.length + 2)] : undefined;
+};
+
 // Claude Code stores this on the row's origin as the socket message's from_plugin, which is the one mark a note can carry in the transcript.
 const ORIGIN = "sidecar-channel";
 // The same note when the user wrote it on the page, which is what lets the mod read it as their words during a turn.
@@ -34,4 +40,4 @@ const HIS = "sidecar-channel-user";
 
 const isNote = (plugin: unknown): boolean => plugin === ORIGIN || plugin === HIS;
 
-export const ChannelNote = { format, HIS, isNote, ORIGIN, parse };
+export const ChannelNote = { blocksOf, format, HIS, isNote, ORIGIN, parse };

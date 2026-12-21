@@ -152,6 +152,7 @@ interface Spoken {
   queued?: boolean;
   joined?: boolean;
   via?: TurnVia;
+  isHis?: boolean;
 }
 
 const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
@@ -161,7 +162,7 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
-const spoke = ({ text, at, id, queued = false, joined = false, via }: Spoken): ConversationTurn[] => {
+const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = false }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note")
       return { role: "system", text: piece.label, at, kind: "note", ...(piece.out ? { out: piece.out } : {}) };
@@ -169,7 +170,7 @@ const spoke = ({ text, at, id, queued = false, joined = false, via }: Spoken): C
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
     if (piece.kind === "shell") return shellTurn(piece.row, at);
     const said = plain(piece.text);
-    const heard = SignedRelay.parse(said) ? "channel" : via;
+    const heard = !isHis && SignedRelay.parse(said) ? "channel" : via;
     return {
       role: "user",
       text: said,
@@ -189,7 +190,15 @@ const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): Con
   if (!at || !isObject(attachment)) return [];
   const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
   const said = isPrompt ? saidOf(attachment.prompt) : undefined;
-  return said ? spoke({ text: said.text, at, id: Json.text(uuid), joined: true, via: viaOf(attachment) }) : [];
+  if (!said) return [];
+  return spoke({
+    text: said.text,
+    at,
+    id: Json.text(uuid),
+    joined: true,
+    via: viaOf(attachment),
+    isHis: isHisRow(attachment),
+  });
 };
 
 // Claude Code writes a row the mod appends as a held plugin note, and the copy sent beside the next request repeats it.
@@ -219,6 +228,25 @@ const isContext = (entry: Record<string, unknown>): boolean =>
 // A mark is on the board already, and a row here would read as your words and split the turn it landed in.
 const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
   entry.isMeta === true && BoardNote.isNote(text) && Json.record(entry.origin)?.kind === "plugin";
+
+const isAsUser = (origin: unknown): boolean => {
+  const from = Json.record(origin);
+  return from?.kind === "plugin" && from.name === "sidecar" && from.asUser === true;
+};
+
+// A widget's prompt sends an agent's text as the user's, so a signed head never makes their words a channel's.
+const isHisRow = ({ origin }: Record<string, unknown>): boolean =>
+  isAsUser(origin) || Json.record(origin)?.plugin === OwnPage.ORIGIN;
+
+// The mod keeps a channel note the user wrote as two blocks, its words then its hints, a row nothing they type becomes.
+const noteOf = ({ origin, message }: Record<string, unknown>): string | undefined => {
+  const content = Json.record(message)?.content;
+  if (!isAsUser(origin) || !Array.isArray(content) || content.length !== 2) return undefined;
+  const [words, hints] = content.map((block) => Json.record(block)?.text);
+  if (typeof words !== "string" || typeof hints !== "string") return undefined;
+  const text = `${words}\n\n${hints}`;
+  return ChannelNote.blocksOf(text)?.[0] === words ? text : undefined;
+};
 
 const viaOf = ({ origin }: Record<string, unknown>): TurnVia | undefined => {
   if (!isObject(origin)) return undefined;
@@ -273,11 +301,13 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
   if (!said) return [];
   if (entry.type === "user") {
     if (isContext(entry) || isBoardMark(entry, said.text)) return [];
+    const note = noteOf(entry);
     return spoke({
-      text: said.text,
+      text: note ?? said.text,
       at,
       id: Json.text(entry.parentUuid) ? Json.text(entry.uuid) : undefined,
-      via: viaOf(entry),
+      via: note ? "channel" : viaOf(entry),
+      isHis: isHisRow(entry),
     }).map(inMode(modeOf(entry)));
   }
   if (entry.isApiErrorMessage === true) {

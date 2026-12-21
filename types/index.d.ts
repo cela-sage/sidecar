@@ -26,6 +26,7 @@ declare module "claude-code" {
     sidecar: {
       relayed: string[];
       queued: string[];
+      notes: string[];
       running: RunningTurn;
       shells: ShellQueue;
       retrying: boolean;

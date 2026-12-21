@@ -12,6 +12,7 @@ export interface Sending {
 
 interface Kept {
   isHis: boolean;
+  isNote: boolean;
   until: number;
 }
 
@@ -28,14 +29,15 @@ const prune = (now: number): void => {
   }
 };
 
-// Only routes that passed the page check set these, so the server's record says whose words they are.
+// Only routes that passed the page check set these, so the server's record says whose words they are and whether a channel's note holds them.
 const record = ({ key, text, fromPlugin }: Sending): void => {
   const now = Date.now();
   prune(now);
   const ms = z.coerce.number().positive().catch(120_000).parse(process.env.SIDECAR_SENT_MS);
   const isHis = fromPlugin === OwnPage.ORIGIN || fromPlugin === ChannelNote.HIS;
+  const isNote = ChannelNote.isNote(fromPlugin);
   const id = idOf({ key, text });
-  kept.set(id, [...(kept.get(id) ?? []), { isHis, until: now + ms }]);
+  kept.set(id, [...(kept.get(id) ?? []), { isHis, isNote, until: now + ms }]);
 };
 
 // Answered once, so a copy replayed from a transcript finds nothing.
@@ -46,7 +48,7 @@ const take = (sent: Omit<Sending, "fromPlugin">): SentAnswer => {
   if (!first) return { isSent: false };
   if (rest.length) kept.set(id, rest);
   else kept.delete(id);
-  return { isSent: true, isHis: first.isHis };
+  return { isSent: true, isHis: first.isHis, isNote: first.isNote };
 };
 
 export const Sent = { record, take };
