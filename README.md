@@ -10,6 +10,8 @@
 
 <p align="center"><strong>Claude Code agents that work as a team.</strong></p>
 
+<p align="center">Sidecar is the macOS app at <a href="https://sidecar.madong.me">sidecar.madong.me</a>, open source at <a href="https://github.com/cela-sage/sidecar">github.com/cela-sage/sidecar</a>, that runs many Claude Code agents as a team.</p>
+
 <p align="center">
   <a href="https://github.com/cela-sage/sidecar/releases"><img alt="Release" src="https://img.shields.io/github/v/release/cela-sage/sidecar?include_prereleases&style=flat-square" /></a>
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue?style=flat-square" /></a>
