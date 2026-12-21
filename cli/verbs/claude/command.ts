@@ -4,9 +4,10 @@ import { LayerLevel } from "../../../lib/rule/layers.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Json } from "../../../lib/json.ts";
 import { ServerCall } from "../../client.ts";
+import { TitleHook } from "./title.ts";
 
 const USAGE =
-  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload | sidecar claude plugin note < a UserPromptSubmit payload";
+  "usage: sidecar claude plugin config | sidecar claude plugin heard turn|message < text | sidecar claude plugin review < step | sidecar claude plugin layer project|domain|team|agent|profile < a SessionStart payload | sidecar claude plugin note < a UserPromptSubmit payload | sidecar claude plugin title < a Stop payload";
 
 const Kind = z.enum(["turn", "message"]);
 const Slugs = z.object({ slugs: z.array(z.string()) });
@@ -94,6 +95,7 @@ const EVENTS: Record<string, (args: string[]) => number | Promise<number>> = {
   config,
   layer: ([level = ""]) => layer(level),
   note,
+  title: () => TitleHook.run(),
   heard: ([kind = ""]) => heard(kind),
   review,
 };
