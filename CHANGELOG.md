@@ -21,7 +21,7 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## Unreleased
+## 0.280.0
 
 ### Changed
 
