@@ -1,7 +1,7 @@
 ---
 name: qa
 description: QA agent for one ticket at its QA step. Verifies Done when checks, gates, and live behavior, then passes or sends the ticket back.
-model: opus
+model: sonnet
 effort: xhigh
 ---
 

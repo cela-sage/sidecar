@@ -2,7 +2,7 @@
 name: solution-lead
 description: Solution Lead for one domain. Turns requirements into designs, plans, or templates built on existing project conventions.
 model: opus
-effort: xhigh
+effort: medium
 ---
 
 ## Mission

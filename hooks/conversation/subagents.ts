@@ -1,11 +1,6 @@
-import type { EngineInterface, Register } from "claude-code";
+import type { EngineInterface, On } from "claude-code";
 
-import { tell } from "../tell";
-
-type On = Parameters<Register>[0];
-
-const REFUSED =
-  'Sidecar runs a subagent on Haiku at medium effort and on nothing else, because a prompt cannot hold a tier. Call Agent again with model "haiku" and effort "medium", or do the work yourself. A fork always keeps your own model, so it is refused too.';
+const REFUSED = "Subagents are disabled in Sidecar. Do the work yourself or coordinate through your team.";
 
 async function hasSeat($: EngineInterface, api: string): Promise<boolean> {
   const id = await $.session.id();
@@ -17,8 +12,6 @@ async function hasSeat($: EngineInterface, api: string): Promise<boolean> {
 export const registerSubagents = (on: On, api: string): void => {
   on("tool.call", { tool: "Agent" }, async ($, e, next) => {
     if (!(await hasSeat($, api).catch(() => false))) return next(e);
-    if (e.model !== "haiku" || e.effort !== "medium" || e.subagent_type === "fork") return { deny: REFUSED };
-    void tell($, { api, path: "subagent", body: {} }).catch(() => undefined);
-    return next(e);
+    return { deny: REFUSED };
   });
 };

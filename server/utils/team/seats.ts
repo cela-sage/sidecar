@@ -26,14 +26,14 @@ export interface Allocation {
 }
 
 const TERMS: Record<Role, SeatTerms> = {
-  IC: { line: 250_000, model: "sonnet", effort: "high" },
-  AL: { line: 600_000, model: "opus", effort: "high" },
-  SL: { line: 750_000, model: "opus", effort: "xhigh" },
-  DL: { model: "opus", effort: "xhigh" },
-  EA: { model: "sonnet", effort: "xhigh" },
+  IC: { line: 400_000, model: "opus", effort: "medium" },
+  AL: { line: 400_000, model: "opus", effort: "medium" },
+  SL: { line: 500_000, model: "opus", effort: "medium" },
+  DL: { line: 750_000, model: "opus", effort: "high" },
+  EA: { model: "opus", effort: "xhigh" },
 };
 
-const RAISED = { model: "opus", effort: "xhigh" };
+const RAISED = { model: "opus", effort: "high" };
 // Fable and Mythos share the rank above Opus, so a raise to Opus moves a seat on neither.
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;

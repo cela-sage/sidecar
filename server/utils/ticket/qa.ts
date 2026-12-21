@@ -103,7 +103,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
     cwd: project.folder,
     prompt: briefOf(ticket),
     by: "YOU",
-    model: "opus",
+    model: "sonnet",
     effort: "xhigh",
   });
   if ("failed" in ran) return console.error(`[qa] ${ticket.slug} got no QA agent: ${ran.failed}`);
