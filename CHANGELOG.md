@@ -25,6 +25,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
+- **Chief of Staff answers on every step of a new project.** A question gets an answer above the prompt, and an ask such as "I miss marketing and sales" changes the chart one domain at a time, with one Undo for all of it. It says it is thinking while it does, and it reads what your folders hold.
+- **A new project is named, tagged and drawn for you.** Chief of Staff proposes the name people use for the product, a short tag and a fitting icon for the project and each domain, and the icon picker is a grid of the icons that say what something is about.
 - **Onboarding is one continuous motion from the first folder to the open project.** The first run plays folders melting into Chief of Staff, its leads and their teams, then hands its last frame to the first screen. A new Reading step fills each folder as Claude reads it and drops it into Chief of Staff, whose leads pour out on Domains. The cards become Teams, their faces make the project's mark on Name, and on Create the mark pours into Chief of Staff and each lead comes online. Open then grows the button into the prompt, parts the panel into the sidebar and the conversation, and sends each lead to its row. It runs on Ink's liquid engine and `Space`, nothing pressed makes a film faster, a step you come back to is still, and reduced motion shows each finished screen. Until the first project opens it takes the whole window.
 - **Domains and teams are added, removed, renamed, merged and moved on the chart.** The plus opens into the next card, named in place. Its lead comes down from Chief of Staff, who writes its rule, and a rule you type in is yours. The x, the menu, a drag or an ask such as "merge App into Product" changes the chart, and Undo or ⌘Z takes it back.
 - **A rule opens in place and answers the prompt.** The chart becomes a strip above the editor, on Domains and Teams alike. What you ask of an open rule comes back as a diff with one Accept, scrolled to its first change, and Done keeps it. A long rule scrolls in its editor alone while the card around it holds still, and one past 9,500 characters says so under the editor.
@@ -33,10 +35,16 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **A lead keeps the name and face its card showed.** Each domain's lead is named on Domains, and `POST /api/spawn` takes that `name`, so the one you met on the chart is the one that starts.
-- **An ask during a proposal replaces it.** It was refused until the run ended.
+- **Sidecar opens dark.** The light theme stays where you chose it.
+- **The domains come first and their rules after.** Claude draws the chart alone, so it is up sooner, every domain has at least one team, and each card shows its rules being written.
+- **A reload keeps the step you were on.** It went back to Folders.
 
 ### Fixed
 
+- **No rule stops a project from being made.** Create refused a rule that lists what a domain owns under the label or under a heading, which is how Claude often writes it. Any of those is read, and what a rule leaves out comes from the chart.
+- **Motion that script times runs at its real length in the installed app.** The build shortens `600ms` to `.6s`, which was read as less than a millisecond, so a rule, a card or a row that folds away vanished instead.
+- **A reading that stops says why.** It said that no folder could be read, and not that Claude Code was signed out or out of quota.
+- **Chief of Staff's first status says how each lead is.** It said every lead was online, one that failed to start included.
 - **A project whose icon is one of Ink's is created with it.** The create call refused the icon, so the project was not made.
 - **Two domains no longer end up with a team of the same name.** A team's channel is its name, so the second one only failed on Create. The chart now refuses it where you type it and says which domain has it, and a proposal skips it.
 - **Long names and many domains or teams fit.** Names shrink, move under the face and then shorten, a long list of teams scrolls, and a long ask grows the prompt up to its limit.
