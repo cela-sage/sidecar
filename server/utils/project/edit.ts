@@ -31,7 +31,7 @@ const Fields = z.object({
     .transform((list) => [...new Set(list)]),
   icon: z
     .string()
-    .regex(/^\p{RGI_Emoji}$/v)
+    .regex(/^(\p{RGI_Emoji}|[a-z][a-zA-Z0-9]*)$/v)
     .optional(),
   image: Path.optional(),
 });
