@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Film, Icon, Tooltip } from "@cela/design";
+import { Film, Icon, Tooltip } from "@cela/design";
 import type { ChartStep } from "~/composables/project";
 import type { RuleJob } from "~/stores/project/rule";
 import type { Size } from "~/utils/project";
@@ -10,7 +10,7 @@ const DRAG_TYPE = "application/x-sidecar-chart";
 
 const chart = $projectChart();
 const rules = $projectRule();
-const np = $newProject();
+const ask = $projectAsk();
 const scene = useTemplateRef<HTMLElement>("scene");
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, id: string) => void }>("menu");
 const key = useStepKey("chart");
@@ -20,7 +20,9 @@ const { coming, cues, end, film, picked, places, rest, shown, strip, title, undo
   size: () => size,
   step: () => step,
 });
-const { enter, fold, grow, leave } = useChartFly({ cues, picked, rest });
+const { enter, grow, leave } = useChartFly({ cues, picked, rest });
+
+const held = useHeld(() => picked.value);
 
 const isDomains = computed(() => step === "domains");
 const chartCue = computed(() => (isDomains.value ? (cues.value.chart ?? -1) : -1));
@@ -83,9 +85,9 @@ const drop = (event: DragEvent, id: string): void => {
   >
     <ProjectTitle :key="step" :at="cues.title ?? -1" class="title" :style="{ '--y': `${rest.top}px` }" :text="title" />
 
-    <div class="lines ink-cue ink-in" :style="{ '--at': chartCue, '--dy': '0px' }">
+    <TransitionGroup class="lines ink-cue ink-in" name="line" :style="{ '--at': chartCue, '--dy': '0px' }" tag="div">
       <i v-for="line in places.lines" :key="line.key" class="line" :style="Chart.styleOf(line)" />
-    </div>
+    </TransitionGroup>
 
     <ProjectChartChief :at="chartCue" :is-strip="!!strip" :style="Chart.styleOf(places.chief)" />
 
@@ -165,23 +167,22 @@ const drop = (event: DragEvent, id: string): void => {
       </div>
     </div>
 
-    <Transition name="undo">
-      <div
-        v-if="undo"
-        :key="undo.label"
-        class="undo"
-        :data-row="undo.isRow"
-        :style="{ '--x': `${undo.x}px`, '--y': `${undo.y}px` }"
-      >
-        <Button kbd="⌘Z" size="sm" :aria-label="`Bring ${undo.label} back`" @click="np.undo()"
-          ><Icon name="undo" />Undo</Button
-        >
-      </div>
-    </Transition>
+    <ProjectChartUndo :undo="undo" @undo="ask.undo()" />
 
-    <Transition :css="false" @enter="grow" @leave="fold">
-      <div v-if="picked" class="flies grown" :style="Chart.styleOf(picked.to)">
-        <ProjectChartRule :id="picked.id" :key="picked.id" class="written" :label="picked.label" />
+    <Transition :css="false" @enter="grow">
+      <div
+        v-if="held"
+        class="flies grown"
+        :data-folding="!picked"
+        :inert="!picked"
+        :style="Chart.styleOf(picked ? held.to : held.from)"
+      >
+        <ProjectChartRule
+          :id="held.id"
+          class="written"
+          :label="held.label"
+          :style="{ '--written-h': `${held.to.h}px`, '--written-w': `${held.to.w}px` }"
+        />
       </div>
     </Transition>
 
@@ -207,12 +208,13 @@ const drop = (event: DragEvent, id: string): void => {
   @apply overflow-hidden;
 }
 
+/* The chart passes through the headline's place on its way back, so the headline waits until it has. */
 .title {
-  @apply absolute inset-x-0 top-0 translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out motion-reduce:transition-none;
+  @apply absolute inset-x-0 top-0 translate-y-(--y) transition-[translate,opacity] delay-350 duration-slow ease-out motion-reduce:transition-none;
 }
 
 .chart[data-headless="true"] .title {
-  @apply pointer-events-none translate-y-[calc(var(--y)---spacing(4))] opacity-0 duration-base;
+  @apply pointer-events-none translate-y-[calc(var(--y)---spacing(4))] opacity-0 delay-0 duration-quick;
 }
 
 .flies,
@@ -240,6 +242,19 @@ const drop = (event: DragEvent, id: string): void => {
   @apply bg-line-strong;
 }
 
+.line-enter-active {
+  @apply transition-opacity delay-350 duration-base ease-out;
+}
+
+.line-leave-active {
+  @apply transition-opacity duration-instant ease-out;
+}
+
+.line-enter-from,
+.line-leave-to {
+  @apply opacity-0;
+}
+
 .opens,
 .opens > :deep(.ink-tip) {
   @apply block size-full;
@@ -249,38 +264,21 @@ const drop = (event: DragEvent, id: string): void => {
   @apply grid size-full place-items-center rounded-lg border border-dashed border-line-strong text-ink-tertiary transition-colors duration-quick ease-out hover:text-ink;
 }
 
-.undo {
-  @apply absolute top-0 left-0 z-2 translate-x-(--x) translate-y-(--y);
-}
-
-.undo > :deep(button) {
-  @apply bg-surface-raised ring-4 ring-surface;
-}
-
-.undo[data-row="false"] > :deep(button) {
-  @apply -translate-1/2;
-}
-
-.undo-enter-active {
-  @apply transition-opacity delay-350 duration-quick ease-out;
-}
-
-.undo-leave-active {
-  @apply transition-opacity duration-instant ease-out;
-}
-
-.undo-enter-from,
-.undo-leave-to {
-  @apply opacity-0;
-}
-
 .grown {
-  @apply z-2 rounded-xl border border-line-strong bg-surface-raised p-3;
+  @apply z-2 overflow-hidden rounded-xl border border-line-strong bg-surface-raised p-3;
   --ink-fill: var(--surface);
 }
 
+/* It folds into the card it grew out of, which is under it by then. */
+.grown[data-folding="true"] {
+  @apply pointer-events-none opacity-0;
+  transition-delay: 0s, 0s, 0s, var(--duration-slow);
+  transition-duration: var(--duration-travel), var(--duration-travel), var(--duration-travel), var(--duration-slow);
+}
+
+/* Laid out at the size it ends at, so its lines hold still while the card opens over them. */
 .written {
-  @apply transition-opacity delay-300 duration-base ease-out starting:opacity-0;
+  @apply h-[calc(var(--written-h)---spacing(6.5))] w-[calc(var(--written-w)---spacing(6.5))] transition-opacity duration-base ease-out starting:opacity-0;
 }
 
 .film {

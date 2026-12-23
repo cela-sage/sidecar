@@ -33,19 +33,20 @@ const LEAST = 64;
 const STRIP = 128;
 
 interface Hang {
-  centers: number[];
   from: [x: number, y: number];
-  key: string;
+  /** The middle of each chip that hangs here, by the key its line has. */
+  middles: [key: string, x: number][];
   y: number;
+  prefix?: string;
 }
 
-const hung = ({ centers, from: [x, top], key, y }: Hang): Record<string, Box> => {
-  const all = [...centers, x];
+const hung = ({ from: [x, top], middles, prefix = "", y }: Hang): Record<string, Box> => {
+  const all = [...middles.map(([, middle]) => middle), x];
   const low = Math.min(...all);
   return {
-    [`${key}-trunk`]: { h: Math.max(1, y - 8 - top), w: 1, x, y: top },
-    [`${key}-across`]: { h: 1, w: Math.max(...all) - low, x: low, y: y - 8 },
-    ...Object.fromEntries(centers.map((center, at) => [`${key}-${at}`, { h: 8, w: 1, x: center, y: y - 8 }])),
+    [`${prefix}trunk`]: { h: Math.max(1, y - 8 - top), w: 1, x, y: top },
+    [`${prefix}across`]: { h: 1, w: Math.max(...all) - low, x: low, y: y - 8 },
+    ...Object.fromEntries(middles.map(([key, middle]) => [key, { h: 8, w: 1, x: middle, y: y - 8 }])),
   };
 };
 
@@ -85,7 +86,8 @@ const chipsOf = ({ middle, most, needs, open, room, tail = 0 }: ChipRow): Chip[]
 const placed = (chips: Chip[], { h, y }: Pick<Box, "h" | "y">): Record<string, Box> =>
   Object.fromEntries(chips.map(({ id, w, x }) => [id, { h, w, x, y }]));
 
-// While a rule is open the chart is a strip on top: the domains, then the open team's own row.
+// While a rule is open the chart is a strip on top: the domains, then the open team's own row. The lines keep the keys and
+// the order they have at rest, so each one travels with what hangs from it.
 export const stripPlaces = ({ density, domains, hasPlus, open, size, widthOf }: StripChart): ChartPlaces => {
   const { middle, room } = frameOf(size);
   const tail = hasPlus && domains.length < CHART.most ? CHIP.h + CHART.gap : 0;
@@ -106,19 +108,23 @@ export const stripPlaces = ({ density, domains, hasPlus, open, size, widthOf }: 
   const teams = chipsOf({ middle, most: TEAM_CHIP.w, needs, open: open.teamId ?? "", room });
   const home = leads.find((one) => one.id === open.domainId)?.middle ?? middle;
   const teamY = STRIP + CHIP.h + 16;
-  const centers = [...leads.map((one) => one.middle), ...(plus ? [plus.x + CHIP.h / 2] : [])];
+  const middles = leads.map((one): [string, number] => [one.id, one.middle]);
   return {
     bar: STRIP - 8,
     chief: { h: CHART.chief, w: CHART.chief, x: middle - 16, y: 64 },
     density,
     domains: placed(leads, { h: CHIP.h, y: STRIP }),
     lines: keyed({
-      ...hung({ centers, from: [middle, 96], key: "strip", y: STRIP }),
+      ...hung({
+        from: [middle, 96],
+        middles: [...middles, ...(plus ? [["plus", plus.x + CHIP.h / 2] satisfies [string, number]] : [])],
+        y: STRIP,
+      }),
       ...(teams.length
         ? hung({
-            centers: teams.map((one) => one.middle),
             from: [home, STRIP + CHIP.h],
-            key: "strip-teams",
+            middles: teams.map((one) => [`team-${one.id}`, one.middle]),
+            prefix: "team-",
             y: teamY,
           })
         : {}),

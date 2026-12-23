@@ -5,6 +5,7 @@ import { CodeEditor, DiffEditor } from "@cela/design/editor";
 const { id, label } = defineProps<{ id: string; label: string }>();
 
 const rules = $projectRule();
+const ask = $projectAsk();
 const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 const diff = useTemplateRef<InstanceType<typeof DiffEditor>>("diff");
 const top = ref(0);
@@ -39,10 +40,21 @@ watch(
   () => code.value?.editor,
   (editor) => editor?.setScrollTop(top.value),
 );
+
+// One editor holds every rule in turn, so going from one to the next never empties the card.
+watch(
+  () => id,
+  () => {
+    top.value = 0;
+    code.value?.editor?.setScrollTop(0);
+    code.value?.editor?.updateOptions({ ariaLabel: label });
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>
-  <div class="rule">
+  <div class="rule" :data-under="!!ask.exchange">
     <DiffEditor
       v-if="job?.kind === 'proposed'"
       ref="diff"
@@ -62,13 +74,21 @@ watch(
         {{ original ? "Keep it as it is" : "Try again" }}
       </Button>
     </div>
+    <p v-else-if="job?.kind === 'writing'" class="writing breathe" role="status">
+      Chief of Staff is writing these rules
+    </p>
     <ErrorLine v-else-if="miss" class="miss" :text="miss" />
   </div>
 </template>
 
 <style scoped>
 .rule {
-  @apply flex size-full min-h-0 flex-col gap-2;
+  @apply flex size-full min-h-0 flex-col gap-2 transition-[padding] duration-slow ease-out motion-reduce:transition-none;
+}
+
+/* What Chief of Staff says rises over the foot of the card, so the rule ends above it. */
+.rule[data-under="true"] {
+  @apply pb-20;
 }
 
 .code {
@@ -85,7 +105,12 @@ watch(
   @apply flex items-center gap-3 px-2;
 }
 
-.miss {
-  @apply px-2;
+.miss,
+.writing {
+  @apply m-0 px-2;
+}
+
+.writing {
+  @apply ink-text-small text-ink-secondary;
 }
 </style>

@@ -7,9 +7,9 @@ const { at, isStrip } = defineProps<{
   isStrip: boolean;
 }>();
 
-const np = $newProject();
+const ask = $projectAsk();
 const rules = $projectRule();
-const state = computed(() => (np.draft.isAwaiting || rules.isWriting ? "working" : "idle"));
+const state = computed(() => (ask.isBusy || rules.isWriting ? "working" : "idle"));
 </script>
 
 <template>

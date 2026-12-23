@@ -2,6 +2,17 @@
 const { at = 0, text } = defineProps<{ text: string; at?: number }>();
 
 const words = computed(() => text.split(" "));
+const opened = performance.now();
+const changed = ref(new Map<number, number>());
+
+const cueOf = (index: number): number => at + index * 0.05;
+
+// A word that changes before its moment still waits for the rest of it, and one that changes later is there at once.
+watch(words, (now, was) => {
+  const past = (performance.now() - opened) / 1000;
+  for (const [index, word] of now.entries())
+    if (word !== was[index]) changed.value.set(index, cueOf(index) > past ? cueOf(index) - past : -1);
+});
 
 // A word that changes rolls over in its place, and the line makes room for it.
 const roll = (el: Element): void => {
@@ -20,7 +31,9 @@ const roll = (el: Element): void => {
     <span v-for="(word, index) in words" :key="index" class="mask ink-kinetic__mask" aria-hidden="true">
       <Transition name="roll" @enter="roll">
         <span :key="word" class="word">
-          <span class="ink-cue ink-rise" :style="{ '--at': at + index * 0.05, '--for': 0.7 }">{{ word }}</span>
+          <span class="ink-cue ink-rise" :style="{ '--at': changed.get(index) ?? cueOf(index), '--for': 0.7 }">{{
+            word
+          }}</span>
         </span>
       </Transition>
     </span>

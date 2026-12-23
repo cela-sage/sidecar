@@ -72,8 +72,8 @@ export const domainPlaces = ({ domains, size }: DomainChart): ChartPlaces => {
     lines: keyed({
       trunk: { h: 24, w: 1, x: frame.middle, y: bar - 24 },
       across: { h: 1, w: Math.max(1, last - first), x: first, y: bar },
-      ...(hasPlus ? { plus: { h: 20, w: 1, x: last, y: bar } } : {}),
       ...boxesOf(domains, (at) => ({ h: 20, w: 1, x: left + (at + 0.5) * column, y: bar })),
+      ...(hasPlus ? { plus: { h: 20, w: 1, x: last, y: bar } } : {}),
     }),
     ...(hasPlus ? { plus: { h, w: CHART.plus - 16, x: left + count * column + 8, y } } : {}),
     seams: Array.from({ length: count + 1 }, (_, at) => ({ h, w: 0, x: left + at * column, y })),

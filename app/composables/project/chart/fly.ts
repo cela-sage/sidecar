@@ -6,8 +6,7 @@ type Hook = (node: Element, done: () => void) => void;
 export interface ChartFly {
   /** The card or the row comes from where it was let in, and goes back to the line it hung from. */
   enter: Hook;
-  /** The rule folds back into the card or the row it grew out of. */
-  fold: Hook;
+  /** The rule grows out of the card or the row it belongs to. */
   grow: Hook;
   leave: Hook;
 }
@@ -29,18 +28,19 @@ const shutIn = ({ domains, teams }: ChartPlaces, id: string): Box | undefined =>
   return row && { ...row, h: 0 };
 };
 
+// An editor inside it has already drawn it where it ends, so it is put at its start with no transition.
 const fly = (node: HTMLElement, { from, to }: { from: Box; to: Box }): void => {
+  node.style.transition = "none";
   place(node, from);
   void node.offsetWidth;
+  node.style.transition = "";
   place(node, to);
 };
 
 export const useChartFly = ({ cues, picked, rest }: Pick<ProjectChart, "cues" | "picked" | "rest">): ChartFly => {
   const chart = $projectChart();
   let before = rest.value;
-  let grewFrom: Box | undefined;
   watch(rest, (_, was) => (before = was), { flush: "sync" });
-  watch(picked, (now, was) => (grewFrom = now?.from ?? was?.from), { flush: "sync", immediate: true });
 
   const enter: Hook = (node, done) => {
     settledAfter(done);
@@ -67,10 +67,5 @@ export const useChartFly = ({ cues, picked, rest }: Pick<ProjectChart, "cues" | 
     if (isMoved(node) && picked.value) fly(node, picked.value);
   };
 
-  const fold: Hook = (node, done) => {
-    settledAfter(done);
-    if (isMoved(node) && grewFrom) place(node, grewFrom);
-  };
-
-  return { enter, fold, grow, leave };
+  return { enter, grow, leave };
 };

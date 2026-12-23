@@ -22,9 +22,12 @@ const isPlaying = ref(!!faces.length && !flow.isStill && !Motion.isReduced());
 const landed = isPlaying.value ? 0.78 + 0.05 * (faces.length - 1) : 0.2;
 
 const isOpen = computed(() => !!rules.open);
+const held = useHeld(() => rules.open);
 const places = computed(() => ProjectScreens.name(size, isOpen.value));
+const opened = computed(() => ProjectScreens.name(size, true).card);
 const tag = computed(() => np.draft.token.trim().toUpperCase() || "TAG");
 const hint = computed(() => {
+  if (np.nameClash) return `${np.nameClash.name} is a project already`;
   if (np.tokenClash) return `${np.tokenClash.name} has this tag already`;
   return `Tickets: ${tag.value}-1, ${tag.value}-2…`;
 });
@@ -73,7 +76,7 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.name> =>
                 :style="{ '--chars': Math.max(3, token.length) }"
                 spellcheck="false"
               />
-              <span class="quiet" :data-refused="!!np.tokenClash" role="status">{{ hint }}</span>
+              <span class="quiet" :data-refused="!!np.nameClash || !!np.tokenClash" role="status">{{ hint }}</span>
             </label>
           </div>
           <span class="ink-cue ink-in" :style="{ '--at': landed + 0.4 }">
@@ -87,7 +90,15 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.name> =>
             </Button>
           </span>
         </div>
-        <ProjectChartRule v-if="rules.open" :id="rules.open.id" class="rule" :label="`The rules of ${name}`" />
+        <ProjectChartRule
+          v-if="held"
+          :id="held.id"
+          class="rule"
+          :data-folding="!isOpen"
+          :inert="!isOpen"
+          :label="`The rules of ${name}`"
+          :style="{ '--rule-h': `${opened.h}px`, '--rule-w': `${opened.w}px` }"
+        />
       </div>
     </div>
     <Film v-if="isPlaying" class="film" :make="make" @end="isPlaying = false" />
@@ -100,11 +111,11 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.name> =>
 }
 
 .title {
-  @apply absolute inset-x-0 top-0 translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out motion-reduce:transition-none;
+  @apply absolute inset-x-0 top-0 translate-y-(--y) transition-[translate,opacity] delay-350 duration-slow ease-out motion-reduce:transition-none;
 }
 
 .screen[data-open="true"] .title {
-  @apply pointer-events-none translate-y-[calc(var(--y)---spacing(4))] opacity-0 duration-base;
+  @apply pointer-events-none translate-y-[calc(var(--y)---spacing(4))] opacity-0 delay-0 duration-quick;
 }
 
 .card {
@@ -161,8 +172,13 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.name> =>
   @apply text-danger;
 }
 
+/* Laid out at the size it ends at, so its lines hold still while the card opens over them. */
 .rule {
-  @apply min-h-0 flex-1 px-3 pb-3 transition-opacity delay-300 duration-base ease-out starting:opacity-0;
+  @apply h-[calc(var(--rule-h)---spacing(30))] w-(--rule-w) flex-none px-3 pb-3 transition-opacity duration-base ease-out starting:opacity-0;
+}
+
+.rule[data-folding="true"] {
+  @apply opacity-0 duration-travel;
 }
 
 .film {

@@ -2,6 +2,13 @@ import type { ComputedRef, ShallowRef } from "vue";
 import type { Box, ChartPlaces, DraftDomain, Size } from "~/utils/project";
 import { useChartMotion, type ChartMotion } from "./motion";
 
+export interface ChartUndo {
+  isRow: boolean;
+  label: string;
+  x: number;
+  y: number;
+}
+
 export type ChartStep = "domains" | "teams";
 
 export interface PickedPiece {
@@ -27,7 +34,7 @@ export interface ProjectChart extends ChartMotion {
   strip: ComputedRef<ChartPlaces | undefined>;
   title: ComputedRef<string>;
   /** Undo waits on the line where a domain had hung, and under the rows that a team was in. */
-  undo: ComputedRef<{ isRow: boolean; label: string; x: number; y: number } | undefined>;
+  undo: ComputedRef<ChartUndo | undefined>;
 }
 
 const unnamed = (id: string): DraftDomain => ({ folders: [], id, lead: "", name: "", note: "", rule: "", teams: [] });
