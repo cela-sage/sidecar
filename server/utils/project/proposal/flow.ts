@@ -84,6 +84,7 @@ const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => 
     if (!signal.aborted) console.error(`[proposal] reading ${read.path}`, error);
     return undefined;
   });
+  if (signal.aborted) return;
   read.state = digested ? "read" : "failed";
   if (digested) Object.assign(read, digested);
   told(job);
@@ -200,7 +201,9 @@ const run = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => 
   await propose(job, signal);
 };
 
+// A run that another one replaces stops there, so an ask or a folder never waits for the last one to finish.
 const launched = (job: ProjectProposal): void => {
+  runs.get(job.id)?.abort();
   const stopper = new AbortController();
   const { signal } = stopper;
   runs.set(job.id, stopper);
@@ -280,19 +283,19 @@ const retry = (id: string): ProjectProposal => {
 
 const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   const job = of(id);
-  if (isRunning(job)) throw new Refusal("the proposal is still running, so read again when it is done", 2);
   const kept = new Map(job.reads.map((one) => [one.path, one]));
   job.reads = [...folders.map((path) => kept.get(path) ?? waiting(path)), ...job.reads.filter(isWorkstream)];
   delete job.readMs;
   delete job.isRetry;
+  delete job.ask;
   launched(job);
   return job;
 };
 
 const ask = (id: string, asked: z.infer<typeof Told>): ProjectProposal => {
   const job = of(id);
-  if (isRunning(job)) throw new Refusal("the proposal is still running, so ask again when it is done", 2);
-  job.ask = asked;
+  const last = isRunning(job) ? job.ask?.told : undefined;
+  job.ask = { ...asked, told: last ? `${last}\n${asked.told}` : asked.told };
   delete job.isRetry;
   launched(job);
   return job;
