@@ -58,7 +58,7 @@ const open = ({ name, project, note = "", scope }: OpenDomain): TaskFile => {
   const title = name.trim();
   if (!title) throw new Refusal('domain new needs the name in quotes: sidecar domain new "<name>" --project <key>', 2);
   const home = projectOf(project);
-  const word = TaskFiles.slugOf(title);
+  const word = Workstreams.slugOf(title);
   const slug = `${home.key}-${word}`;
   if (TaskFiles.isTaken(slug)) throw new Refusal(`${slug} is taken already, so the domain was not opened`, 2);
   const rule = scope && { ...scope, text: RuleStore.demandScope({ name: title, text: scope.text }) };

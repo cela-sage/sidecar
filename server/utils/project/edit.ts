@@ -6,6 +6,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { Project, ProjectRow, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
@@ -86,10 +87,10 @@ const changed = <T extends Project>(project: T): T => {
 };
 
 const domainsChecked = (key: string, domains: NewDomain[]): void => {
-  const slugs = domains.map(({ name }) => `${key}-${TaskFiles.slugOf(name)}`);
+  const slugs = domains.map(({ name }) => `${key}-${Workstreams.slugOf(name)}`);
   const repeated = slugs.find((slug, at) => slugs.indexOf(slug) !== at);
   if (repeated) throw new Refusal(`two domains would both be #${repeated}, so rename one`, 2);
-  const teams = domains.flatMap((one) => one.teams.map(({ name }) => TaskFiles.slugOf(name)));
+  const teams = domains.flatMap((one) => one.teams.map(({ name }) => Workstreams.slugOf(name)));
   const twice = teams.find((slug, at) => teams.indexOf(slug) !== at);
   if (twice) throw new Refusal(`two teams would both be #${twice}, so rename one`, 2);
   const taken = slugs.find((slug) => TaskFiles.isTaken(slug));

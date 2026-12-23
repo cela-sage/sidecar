@@ -27,7 +27,7 @@ const carryTeam = ({ project, slug }: Carrying): void => {
 };
 
 const carryDomain = ({ project, title, file }: Carrying): void => {
-  const word = { from: file.task.domain ?? "", to: TaskFiles.slugOf(title) };
+  const word = { from: file.task.domain ?? "", to: Workstreams.slugOf(title) };
   TaskFiles.repoint({ field: "domain", project, ...word });
   Seating.carryDomain({ project, ...word });
   HeldChanges.carry(word);
@@ -35,7 +35,7 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
 };
 
 const slugFor = ({ task }: TaskFile, title: string): string =>
-  Workstreams.isDomain(task) ? `${task.project}-${TaskFiles.slugOf(title)}` : TaskFiles.slugOf(title);
+  Workstreams.isDomain(task) ? `${task.project}-${Workstreams.slugOf(title)}` : Workstreams.slugOf(title);
 
 // A domain's or a team's slug names its file, channel, history, seats, rules and terms, so a rename moves every one.
 const carry = (file: TaskFile, title: string): TaskFile => {

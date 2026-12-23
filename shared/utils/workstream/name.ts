@@ -2,6 +2,7 @@ import type { ReviewVerdict } from "../../types/workstream/history.ts";
 import type { ArtifactTask, TaskState, Tester, TicketLabel } from "../../types/workstream/state.ts";
 
 const DESCRIPTION_MAX = 140;
+const SLUG_WORDS = 5;
 const NO_EMOJI = "◇";
 const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
 
@@ -24,6 +25,16 @@ const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!ta
 const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
 
 const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.bug || labelOf(task) === "refined";
+
+const slugOf = (title: string): string =>
+  title
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .slice(0, SLUG_WORDS)
+    .join("-") || "task";
 
 const handoffOf = (slug: string): string => `${slug}-handoff`;
 
@@ -55,4 +66,5 @@ export const Workstreams = {
   labelOf,
   neverCloses,
   qaOf,
+  slugOf,
 };
