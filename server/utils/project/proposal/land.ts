@@ -10,35 +10,33 @@ const scopeOf = (scope: string): string | undefined => {
   return text.trim() ? text : undefined;
 };
 
-const landProject = (job: ProjectProposal, { summary, scope }: ProjectLine): void => {
+const landProject = (job: ProjectProposal, { icon, name, scope, summary, tag }: ProjectLine): void => {
   if (summary) job.summary = summary;
+  if (name || tag || icon) job.face = { ...(icon ? { icon } : {}), ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
   const drafted = RuleDraft.fitted(RuleDraft.parsed(scope));
   job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
 };
 
-const landDomain = (job: ProjectProposal, { domain: name, emoji, note, folders, scope }: DomainLine): void => {
+const landDomain = (job: ProjectProposal, { domain: name, emoji, icon, note, folders, scope }: DomainLine): void => {
   const known = job.domains.find((one) => isSameName(one.name, name));
   const isOpen = !job.domains.some((one) => one.word);
   if (!known && !isOpen) return;
-  const written = { folders, ...(emoji ? { emoji } : {}), ...(scopeOf(scope) ? { scope: scopeOf(scope) } : {}) };
+  const document = scopeOf(scope);
+  const written = {
+    folders,
+    ...(emoji ? { emoji } : {}),
+    ...(icon ? { icon } : {}),
+    ...(document ? { scope: document } : {}),
+  };
   if (known) Object.assign(known, written, known.note ? {} : { note });
   else job.domains.push({ name, note, ...written });
 };
 
 // A team's channel is its name, so the project holds each name once, whichever domain it is under.
-const newTeam = (job: ProjectProposal, { team: title, home, note, scope }: TeamLine): void => {
+const newTeam = (job: ProjectProposal, { team: title, home, note }: TeamLine): void => {
   const domain = home ? job.domains.find((one) => isSameName(one.name, home)) : undefined;
   if (!domain || job.teams.some((one) => Workstreams.slugOf(one.title) === Workstreams.slugOf(title))) return;
-  const written = scopeOf(scope);
-  job.teams.push({
-    slug: title,
-    title,
-    isStray: false,
-    home: domain.name,
-    note,
-    isNew: true,
-    ...(written ? { scope: written } : {}),
-  });
+  job.teams.push({ slug: title, title, isStray: false, home: domain.name, note, isNew: true });
 };
 
 const landTeam = (job: ProjectProposal, line: TeamLine): void => {

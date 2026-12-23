@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { Button, IconButton, Steps, Tooltip } from "@cela/design";
+import { Monaco } from "@cela/design/editor";
 import { useElementSize } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import type { FlowStep } from "~/stores/project/flow";
+import type { FlowStep } from "~/utils/project";
 
 const { step } = defineProps<{ step: FlowStep }>();
 const emit = defineEmits<{ open: [stage: HTMLElement] }>();
@@ -23,6 +24,7 @@ const proposal = $projectProposal();
 const chart = $projectChart();
 const rules = $projectRule();
 const creation = $projectCreation();
+const ask = $projectAsk();
 
 const root = useTemplateRef<HTMLElement>("root");
 const { height, width } = useElementSize(root, { height: 0, width: 0 }, { box: "border-box" });
@@ -33,7 +35,7 @@ const at = computed(() => (step === "reading" ? 1 : STEPS.findIndex((one) => one
 const hasChart = computed(() => step === "domains" || step === "teams");
 const canGoBack = computed(() => !creation.made && !creation.isMaking);
 
-const isNamed = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash);
+const isNamed = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash && !np.nameClash);
 const isCharted = computed(() => np.draft.domains.length > 0 && !np.draft.isAwaiting && !chart.naming);
 const GATES: Record<FlowStep, () => boolean> = {
   create: () => creation.isSettled,
@@ -87,6 +89,7 @@ const writeOwn = (): void => {
 const isPressed = (): boolean => !!document.activeElement?.closest(PRESSED);
 const leave = (): boolean => {
   if (rules.open) rules.close();
+  else if (ask.exchange) ask.hush();
   else if (flow.isFirst) return false;
   else flow.close();
   return true;
@@ -97,11 +100,18 @@ useShortcuts(
     Enter: () => !isPressed() && !rules.open && goNext(),
     "Mod+Enter": { inInput: true, run: () => (rules.open ? rules.done() : false) },
     "Mod+Z": () => {
-      if (hasChart.value && !rules.open) np.undo();
+      if (hasChart.value && !rules.open) ask.undo();
     },
   },
   { dismiss: leave, layer: Layer.Surface },
 );
+
+// The first rule opens at once, because the editor and the colours of its Markdown are loaded before anyone asks for one.
+const warmEditor = async (): Promise<void> => {
+  const { editor } = await Monaco.load();
+  await editor.colorize("# Rules", "markdown", {});
+};
+onMounted(() => requestIdleCallback(() => void warmEditor()));
 
 const canWrite = computed(() => !np.draft.isAwaiting && step !== "folders" && step !== "reading");
 watch(

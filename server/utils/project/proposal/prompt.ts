@@ -1,4 +1,5 @@
-import type { FolderRead, ProposalAsk } from "../../../../shared/types/project.ts";
+import { basename } from "node:path";
+import type { ChartNames, FolderRead } from "../../../../shared/types/project.ts";
 
 const section = (heading: string, lines: string[]): string[] =>
   lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : [];
@@ -13,7 +14,9 @@ const read = (reads: FolderRead[]): string[] =>
 
 const lineOf = ({ name, note }: { name: string; note: string }): string => `- ${name}${note ? `: ${note}` : ""}`;
 
-const chart = (current: ProposalAsk["current"]): string[] =>
+const folderOf = (path: string): string => `- ${basename(path)}`;
+
+const chart = (current: ChartNames): string[] =>
   current.map((one) => [lineOf(one), ...one.teams.map((team) => `  ${lineOf(team)}`)].join("\n"));
 
-export const ProposalPrompt = { chart, lineOf, read, section };
+export const ProposalPrompt = { chart, folderOf, lineOf, read, section };

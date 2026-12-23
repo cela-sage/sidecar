@@ -75,7 +75,7 @@ const filesOf = (folders: string[]): string[] =>
 
 const digestOf = async (sources: FolderSource[], signal: AbortSignal): Promise<FolderDigest> => {
   const reply = await Agent.haiku({
-    effort: "medium",
+    effort: "low",
     prompt: sources.map(({ file, text }) => `# ${file}\n\n${text}`).join("\n\n"),
     signal,
     system: SYSTEM,

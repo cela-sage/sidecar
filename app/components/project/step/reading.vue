@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Film } from "@cela/design";
+import { useIntervalFn } from "@vueuse/core";
 import type { Spot } from "~/composables/project";
 import type { Size } from "~/utils/project";
 
@@ -40,19 +41,36 @@ watch(isFailed, (failed) => {
   if (!failed) make.value = filmed();
 });
 
-// How long the proposal takes is anybody's guess, so past the reading the line only slows down.
+// How long either part takes is anybody's guess, so the line heads for the end of the part it is in and slows down.
+const READ_SHARE = 0.5;
 const share = computed(() => {
   if (isDone.value) return 1;
   if (isProposing.value) return 0.95;
   const read = states.value.filter((one) => one === "failed" || one === "read").length;
-  return 0.04 + (0.66 * read) / Math.max(1, folders.length);
+  return (READ_SHARE * Math.min(folders.length, read + 0.9)) / Math.max(1, folders.length);
 });
 
+const FACT_MS = 2600;
+const turn = ref(0);
+useIntervalFn(() => (turn.value += 1), FACT_MS);
+
+// What each folder is comes first, then what is in it, one line at a time for as long as the wait is.
+const facts = computed(() => {
+  const read = reads.value.filter((one) => one.state === "read");
+  const what = read.flatMap(({ digest, name }) => (digest ? [folders.length > 1 ? `${name}: ${digest}` : digest] : []));
+  return [...what, ...read.flatMap(({ notes = "" }) => notes.split("\n"))]
+    .map((fact) => fact.replace(/^[-*\s]+/, "").trim())
+    .filter(Boolean);
+});
 const line = computed(() => {
-  if (isProposing.value) return "Proposing how the work divides";
+  const fact = facts.value[turn.value % (facts.value.length || 1)];
+  if (fact) return asSentence(fact);
   const now = reads.value.findLast((one) => one.state === "reading");
-  if (!now) return "Reading your folders";
-  return now.file ? `${now.name}/${now.file}` : now.name;
+  return now?.file ? `${now.name}/${now.file}` : now?.name;
+});
+const title = computed(() => {
+  if (isFailed.value) return "The reading stopped.";
+  return isProposing.value ? "Dividing the work." : "Reading your folders.";
 });
 
 watch(
@@ -67,7 +85,7 @@ watch(
 <template>
   <div class="reading" :style="{ '--top': `${Chart.readingTop(size)}px` }">
     <div class="words" :data-leaving="isLeaving">
-      <ProjectTitle :at="0.2" :text="isFailed ? 'The reading stopped.' : 'Reading your folders.'" />
+      <ProjectTitle :at="0.2" :text="title" />
       <div v-if="isFailed" class="failed">
         <ErrorLine :text="asSentence(proposal.failure ?? 'The last part did not finish')" />
         <div class="ways">
@@ -82,9 +100,13 @@ watch(
           :aria-valuenow="Math.round(share * 100)"
           role="progressbar"
         >
-          <span class="bar" :data-slow="isProposing && !isDone" :style="{ '--share': share }" />
+          <span class="bar" :data-slow="!isDone" :style="{ '--share': share }" />
         </span>
-        <span class="line" role="status">{{ line }}</span>
+        <span class="line">
+          <Transition name="fact" mode="out-in"
+            ><span :key="line" class="fact">{{ line }}</span></Transition
+          >
+        </span>
       </div>
     </div>
     <Film v-if="!isReduced && !isFailed" class="film" :make="make" />
@@ -122,11 +144,31 @@ watch(
 }
 
 .bar[data-slow="true"] {
-  transition-duration: 40s;
+  transition-duration: 24s;
 }
 
 .line {
-  @apply max-w-full truncate ink-text-meta text-ink-secondary;
+  @apply flex h-5 max-w-full justify-center ink-text-body text-ink-secondary;
+}
+
+.fact {
+  @apply truncate;
+}
+
+.fact-enter-active {
+  @apply transition-[translate,opacity] duration-slow ease-out;
+}
+
+.fact-leave-active {
+  @apply transition-opacity duration-quick ease-out;
+}
+
+.fact-enter-from {
+  @apply translate-y-2 opacity-0;
+}
+
+.fact-leave-to {
+  @apply opacity-0;
 }
 
 .film {

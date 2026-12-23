@@ -1,10 +1,4 @@
-export type ChartAsk =
-  | { kind: "undo" }
-  | { kind: "add"; name: string; home?: string }
-  | { kind: "remove"; name: string }
-  | { kind: "rename"; name: string; to: string }
-  | { kind: "merge"; name: string; into: string }
-  | { kind: "move"; name: string; into: string };
+import type { ChartChange } from "~~/shared/utils/project";
 
 const WORDS_MOST = 4;
 
@@ -19,10 +13,13 @@ const bare = (text = ""): string =>
 
 const titled = (text = ""): string => capital(bare(text));
 
-const isName = (text: string): boolean =>
-  !!text && text.split(/\s+/).length <= WORDS_MOST && !/[,;:]|\b(?:and|that|which|who|so|because|into)\b/i.test(text);
+// Words that point at something or count it say no name, so an ask with one is not a plain change.
+const VAGUE =
+  /[,;:?]|\b(?:a few|all|and|another|any|because|both|domains|each|every|fewer|into|it|less|more|one|other|others|same|so|some|teams|that|them|these|this|those|which|who)\b/i;
 
-const READS: [RegExp, (hit: string[]) => ChartAsk][] = [
+const isName = (text: string): boolean => !!text && text.split(/\s+/).length <= WORDS_MOST && !VAGUE.test(text);
+
+const READS: [RegExp, (hit: string[]) => ChartChange][] = [
   [/^undo\b.*$/i, () => ({ kind: "undo" })],
   [
     /^(?:merge|join|combine)\s+(.+?)\s+(?:into|with|and|to)\s+(.+)$/i,
@@ -32,17 +29,17 @@ const READS: [RegExp, (hit: string[]) => ChartAsk][] = [
   [/^(?:rename|call)\s+(.+?)\s+(?:to|as)\s+(.+)$/i, ([, a, b]) => ({ kind: "rename", name: bare(a), to: titled(b) })],
   [/^(?:remove|drop|delete|leave out)\s+(.+)$/i, ([, a]) => ({ kind: "remove", name: bare(a) })],
   [
-    /^(?:add|create|open|make)\s+(.+?)\s+(?:to|in|under)\s+(.+)$/i,
+    /^(?:add|create|open)\s+(.+?)\s+(?:to|in|under)\s+(.+)$/i,
     ([, a, b]) => ({ home: bare(b), kind: "add", name: titled(a) }),
   ],
-  [/^(?:add|create|open|make)\s+(.+)$/i, ([, a]) => ({ kind: "add", name: titled(a) })],
+  [/^(?:add|create|open)\s+(.+)$/i, ([, a]) => ({ kind: "add", name: titled(a) })],
 ];
 
-const namesOf = (ask: ChartAsk): string[] =>
+const namesOf = (ask: ChartChange): string[] =>
   Object.entries(ask).flatMap(([key, text]) => (key === "kind" ? [] : [text]));
 
 /** Reads an ask that names one plain change, which runs at once. Any other one is for Chief of Staff to think about. */
-const of = (said: string): ChartAsk | undefined => {
+const of = (said: string): ChartChange | undefined => {
   const text = said
     .trim()
     .replace(/[.!?]+$/, "")

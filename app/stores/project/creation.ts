@@ -35,15 +35,6 @@ export const $projectCreation = defineStore(() => {
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
-  // The create call carries no icon, so each pick is set once its domain exists, and a miss keeps the one its name picks.
-  const setIcon = async (slug: string, icon?: string): Promise<void> => {
-    if (!icon) return;
-    const path = `/api/domains/${encodeURIComponent(slug)}/icon`;
-    await $fetch(path, { body: { icon }, method: "PUT" }).catch((error: unknown) =>
-      console.error(`[project] the icon of ${slug} was not set`, error),
-    );
-  };
-
   const handoverOf = ({ note, title }: LeadStart): string =>
     `You lead ${title} in ${np.draft.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
 
@@ -64,17 +55,17 @@ export const $projectCreation = defineStore(() => {
     const { domains, folders, icon, image, name, rule, token } = np.draft;
     return $fetch<ProjectCreated>("/api/projects", {
       body: {
-        domains: domains.map(({ emoji, name: title, note, rule: text, teams }) => ({
+        domains: domains.map(({ icon: drawn, name: title, note, rule: text, teams }) => ({
           name: title,
           note,
-          ...(emoji ? { emoji } : {}),
+          ...(drawn ? { icon: drawn } : {}),
           rule: text,
           teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
         })),
         folders,
         name: name.trim(),
-        rule: { text: rule },
         token: token.trim(),
+        ...(rule.trim() ? { rule: { text: rule } } : {}),
         ...(icon ? { icon } : {}),
         ...(image ? { image } : {}),
       },
@@ -98,10 +89,8 @@ export const $projectCreation = defineStore(() => {
     });
     isMaking.value = false;
     if (!project) return;
-    const drafted = np.draft.domains;
-    made.value = { leads: leadsOf(project, drafted), project };
+    made.value = { leads: leadsOf(project, np.draft.domains), project };
     await task.reloadProjects();
-    await Promise.all(made.value.leads.map((one) => setIcon(one.slug, drafted.find(({ id }) => id === one.id)?.icon)));
     for (const lead of made.value.leads) await startLead(lead);
   };
 

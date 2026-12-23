@@ -84,4 +84,4 @@ const pick = ({ emoji, icon, name }: NameIconOptions): IconName => {
 
 const names = (): IconName[] => Object.keys(ICONS).filter(isIcon);
 
-export const NameIcon = { names, of, pick };
+export const NameIcon = { isIcon, names, of, pick };

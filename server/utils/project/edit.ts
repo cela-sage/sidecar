@@ -43,7 +43,10 @@ const NewTeam = z.object({
 const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
-  emoji: z.string().optional(),
+  icon: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .optional(),
   rule: z.string(),
   teams: z.array(NewTeam).max(24).default([]),
 });
@@ -95,12 +98,20 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   if (twice) throw new Refusal(`two teams would both be #${twice}, so rename one`, 2);
   const taken = slugs.find((slug) => TaskFiles.isTaken(slug));
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
-  for (const { name, rule } of domains) RuleStore.demandScope({ name, text: rule });
 };
 
-const opened = (project: string, { name, note, emoji, rule }: NewDomain): TaskFile => {
+// The chart says what a domain is and which others there are, so no rule on it can stop the project from being made.
+const scoped = (domains: NewDomain[]): NewDomain[] =>
+  domains.map((one) => {
+    const { name, note, rule } = one;
+    const others = domains.filter((other) => other !== one).map((other) => other.name);
+    const leaves = others.length ? `what ${others.join(", ")} own` : "what sits outside this project";
+    return { ...one, rule: RuleStore.filledScope({ name, text: rule, owns: note || `the work of ${name}`, leaves }) };
+  });
+
+const opened = (project: string, { name, note, icon, rule }: NewDomain): TaskFile => {
   const domain = Domains.open({ name, project, scope: { text: rule }, ...(note ? { note } : {}) });
-  if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
+  if (icon) Domains.setIcon({ slug: domain.slug, icon });
   return domain;
 };
 
@@ -117,10 +128,12 @@ const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): voi
   if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
 };
 
-const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreated => {
+const create = ({ rule, token, domains: given = [], ...fields }: Created): ProjectCreated => {
   const key = Projects.keyOf(fields.name);
-  if (Projects.find(key)) throw new Refusal(`the project ${key} exists already`, 2);
-  domainsChecked(key, domains);
+  if (Projects.find(key))
+    throw new Refusal(`a project is named ${fields.name} already, so give this one another name`, 2);
+  domainsChecked(key, given);
+  const domains = scoped(given);
   const project = Projects.save(checked({ key, token: token ?? fields.name, ...fields }));
   RuleStore.create({ project: key });
   if (rule) RuleStore.write({ address: { project: key }, ...rule });

@@ -42,21 +42,22 @@ const foldersIn = (parent: string): string[] =>
     .map((name) => join(parent, name))
     .filter(isDir);
 
-// Only beside folders the user already gave Sidecar, since a look anywhere else makes macOS ask for permission.
-const near = ({ folders, text }: Asked): string => {
-  const words = wordsOf(text);
+/** The folders beside the ones the user already gave Sidecar, since a look anywhere else makes macOS ask for permission. */
+const beside = (folders: string[]): string[] => {
   const known = [...folders, ...Projects.list().flatMap((one) => one.folders)];
   const parents = [...new Set(known.map(dirname))].filter(isDir);
-  const hits = parents
-    .flatMap(foldersIn)
-    .filter((path) => !folders.includes(path))
-    .filter((path) =>
-      words.every((word) =>
-        wordsOf(path.slice(dirname(path).length))
-          .join("")
-          .includes(word),
-      ),
-    );
+  return parents.flatMap(foldersIn).filter((path) => !folders.includes(path));
+};
+
+const near = ({ folders, text }: Asked): string => {
+  const words = wordsOf(text);
+  const hits = beside(folders).filter((path) =>
+    words.every((word) =>
+      wordsOf(path.slice(dirname(path).length))
+        .join("")
+        .includes(word),
+    ),
+  );
   const [found] = hits.toSorted((one, other) => one.length - other.length);
   if (words.length && found) return found;
   throw new Refusal(
@@ -65,4 +66,4 @@ const near = ({ folders, text }: Asked): string => {
   );
 };
 
-export const ProjectFind = { Asked, near };
+export const ProjectFind = { Asked, beside, near };

@@ -1,5 +1,7 @@
 import { useLocalStorage } from "@vueuse/core";
-import type { FolderScan } from "~~/shared/types/project";
+import type { FolderScan, ProposedFace } from "~~/shared/types/project";
+import { Workstreams } from "~~/shared/utils/workstream/name";
+import type { Project } from "~~/shared/types/workstream/state";
 import type { DraftDomain, DraftTeam, ProjectDraft } from "~/utils/project";
 
 export interface UndoSpot {
@@ -12,6 +14,8 @@ export interface UndoSpot {
 
 interface Past {
   domains: DraftDomain[];
+  /** Everything that one ask changed comes back with one undo. */
+  ask?: symbol;
   spot?: UndoSpot;
 }
 
@@ -23,21 +27,35 @@ export const $newProject = defineStore(() => {
   const task = $task();
   const draft = useLocalStorage<ProjectDraft>(STORE_KEY, clone(), { mergeDefaults: true });
   const scans = ref<Record<string, FolderScan>>({});
-  const past = ref<Past[]>([]);
+  const past = shallowRef<Past[]>([]);
+  let asking: symbol | undefined;
 
   const hasDraft = computed(() => draft.value.folders.length > 0);
   const scanned = computed(() => draft.value.folders.flatMap((path) => scans.value[path] ?? []));
   const toFix = computed(() => scanned.value.filter(DraftFolders.issueOf).length);
   const undoSpot = computed(() => past.value.at(-1)?.spot);
-  const tokenClash = computed(() =>
-    task.projects.find((one) => one.token.toLowerCase() === draft.value.token.trim().toLowerCase()),
-  );
+  const holderOf = (token: string): Project | undefined =>
+    task.projects.find((one) => one.token.toLowerCase() === token.trim().toLowerCase());
+  const tokenClash = computed(() => holderOf(draft.value.token));
+  const nameClash = computed(() => task.projects.find(({ key }) => key === Workstreams.slugOf(draft.value.name)));
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
 
-  const nameDraft = (): void => {
+  const freeTag = (tag: string): string => {
+    let free = tag;
+    for (let count = 2; holderOf(free); count += 1) free = `${tag}${count}`;
+    return free;
+  };
+
+  // A name the user typed has a tag of its own, and one that is only proposed keeps the tag proposed with it.
+  const callIt = (name: string): void => {
     const held = draft.value;
-    if (!held.isNamed) held.name = ProjectDrafts.nameFrom(held.folders[0]);
-    if (!held.isTokened) held.token = held.name;
+    held.rule = ProjectDrafts.renamed(held, name);
+    held.name = name;
+    if (!held.isTokened) held.token = freeTag((!held.isNamed && held.proposed.tag) || ProjectDrafts.tagOf(name));
+  };
+  const nameDraft = (): void => {
+    const { folders, isNamed, name, proposed } = draft.value;
+    callIt(isNamed ? name : (proposed.name ?? ProjectDrafts.nameFrom(folders[0])));
   };
 
   const scan = async (paths: string[]): Promise<FolderScan[]> => {
@@ -71,9 +89,8 @@ export const $newProject = defineStore(() => {
   };
 
   const setName = (name: string): void => {
-    draft.value.name = name;
     draft.value.isNamed = true;
-    nameDraft();
+    callIt(name);
   };
 
   const setToken = (token: string): void => {
@@ -86,9 +103,31 @@ export const $newProject = defineStore(() => {
     draft.value.image = image;
   };
 
+  /** Takes what Chief of Staff would call it and draw it as, where the user has not chosen. */
+  const adoptFace = ({ icon, name, tag }: ProposedFace): void => {
+    const held = draft.value;
+    held.proposed = { ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+    if (icon && NameIcon.isIcon(icon) && !held.icon && !held.image) held.icon = icon;
+    nameDraft();
+  };
+
   const edit = (domains: DraftDomain[], spot?: UndoSpot): void => {
-    past.value.push({ domains: draft.value.domains, ...(spot ? { spot } : {}) });
+    const last = past.value.at(-1);
+    const isSameAsk = !!asking && last?.ask === asking;
+    if (!isSameAsk)
+      past.value = [
+        ...past.value,
+        { domains: draft.value.domains, ...(asking ? { ask: asking } : {}), ...(spot ? { spot } : {}) },
+      ];
     draft.value.domains = domains;
+  };
+
+  /** Runs one of the changes an ask makes, so that one undo brings back all of them. */
+  const editFor = <T>(ask: symbol, change: () => T): T => {
+    asking = ask;
+    const result = change();
+    asking = undefined;
+    return result;
   };
 
   const amend = (id: string, change: Partial<DraftTeam>): void => {
@@ -96,8 +135,9 @@ export const $newProject = defineStore(() => {
   };
 
   const undo = (): boolean => {
-    const last = past.value.pop();
+    const last = past.value.at(-1);
     if (!last) return false;
+    past.value = past.value.slice(0, -1);
     draft.value.domains = ProjectDrafts.restored(last.domains, draft.value.domains);
     return true;
   };
@@ -116,13 +156,15 @@ export const $newProject = defineStore(() => {
 
   return {
     addFolders,
+    adoptFace,
     amend,
     clear,
     draft,
     edit,
+    editFor,
     hasDraft,
     isTokenValid,
-    nameDraft,
+    nameClash,
     pick,
     removeFolder,
     replaceFolder,

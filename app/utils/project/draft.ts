@@ -1,6 +1,9 @@
-import type { ProposalAsk, ProposedDomain, ProposedTeam } from "~~/shared/types/project";
+import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
+import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
+
+export type FlowStep = "create" | "domains" | "folders" | "name" | "reading" | "teams";
 
 export interface DraftTeam {
   id: string;
@@ -15,7 +18,6 @@ export interface DraftDomain extends DraftTeam {
   /** Who leads it. The name is picked here because the face is drawn from it, and the lead starts under it. */
   lead: string;
   teams: DraftTeam[];
-  emoji?: string;
   icon?: string;
   /** Added by the user, so a new proposal keeps it. */
   isMine?: boolean;
@@ -33,8 +35,12 @@ export interface ProjectDraft {
   /** The folders the domains were proposed from. */
   counted: string[];
   domains: DraftDomain[];
-  /** Chief of Staff is on it, so what it proposes next replaces the domains. */
+  /** The folders are being read, so what is proposed next replaces the domains. */
   isAwaiting: boolean;
+  /** What Chief of Staff would call it, which holds until the user types a name or a tag. */
+  proposed: Omit<ProposedFace, "icon">;
+  /** Where the user was, which a reload goes back to. */
+  step: FlowStep;
   summary: string;
   rule: string;
   isRuleTyped: boolean;
@@ -49,23 +55,52 @@ const EMPTY: ProjectDraft = {
   counted: [],
   domains: [],
   isAwaiting: false,
+  proposed: {},
+  step: "folders",
   summary: "",
   rule: "",
   isRuleTyped: false,
 };
 
+const wordsOf = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
 const nameFrom = (folder = ""): string => {
   const base = folder.split("/").filter(Boolean).at(-1) ?? "";
-  return `${base.slice(0, 1).toUpperCase()}${base.slice(1)}`;
+  return wordsOf(base).map(capital).join(" ");
 };
+
+const TAG_MOST = 5;
+const TAG_CUT = 4;
+
+/** The tag a name stands for: the letters its words start with, or the start of its one word. */
+const tagOf = (name: string): string => {
+  const [first = "", ...rest] = wordsOf(name);
+  const letters = rest.length ? [first, ...rest].map((word) => word.charAt(0)).join("") : first;
+  return (letters.length > TAG_MOST ? letters.slice(0, TAG_CUT) : letters).toUpperCase();
+};
+
+const HEADING = /^#[ \t]+.*/;
+
+/** The rule under the name its place on the chart has now. */
+const titled = (rule: string, name: string): string => rule.replace(HEADING, () => `# ${name}`);
+
+/** The rule after a rename, where a heading that the user wrote as something else stays. */
+const renamed = ({ name, rule }: Pick<DraftTeam, "name" | "rule">, next: string): string =>
+  rule.split("\n", 1)[0]?.trimEnd() === `# ${name}`.trimEnd() ? titled(rule, next) : rule;
 
 // The server opens a channel for each, so two names that make one channel name are one there.
 const isSame = (one: string, other: string): boolean => Workstreams.slugOf(one) === Workstreams.slugOf(other);
 
-const newTeam = (name: string): DraftTeam => ({ id: crypto.randomUUID(), name, note: "", rule: "" });
+const newTeam = (name: string, note = ""): DraftTeam => ({ id: crypto.randomUUID(), name, note, rule: "" });
 
-const newDomain = (name: string, taken: DraftDomain[]): DraftDomain => ({
-  ...newTeam(name),
+export interface NewDomainOptions {
+  name: string;
+  taken: DraftDomain[];
+  note?: string;
+}
+
+const newDomain = ({ name, note, taken }: NewDomainOptions): DraftDomain => ({
+  ...newTeam(name, note),
   folders: [],
   isMine: true,
   lead: LeadNames.pick(taken.map((one) => one.lead)),
@@ -89,20 +124,15 @@ const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
   return past.map((one) => ({ ...fresh(one), teams: one.teams.map(fresh) }));
 };
 
-const teamOf = ({ title, note, scope }: ProposedTeam): DraftTeam => ({
-  ...newTeam(title),
-  note: note ?? "",
-  rule: scope ?? "",
-});
+const teamOf = ({ title, note = "" }: ProposedTeam): DraftTeam => ({ ...newTeam(title), note });
 
-const domainOf = ({ name, note, folders, emoji, scope }: ProposedDomain, teams: ProposedTeam[]): DraftDomain => ({
+const domainOf = ({ name, note, folders, icon }: ProposedDomain, teams: ProposedTeam[]): DraftDomain => ({
   ...newTeam(name),
-  ...(emoji ? { emoji } : {}),
+  ...(icon && NameIcon.isIcon(icon) ? { icon } : {}),
   folders,
   lead: "",
   note,
-  rule: scope ?? "",
-  teams: teams.filter((one) => one.isNew && one.home === name).map(teamOf),
+  teams: teams.filter((one) => one.home === name).map(teamOf),
 });
 
 // A drop of one domain on another joins them, and Chief of Staff writes the rule of the two as one.
@@ -120,14 +150,13 @@ export interface AdoptedOptions {
   before: DraftDomain[];
   domains: ProposedDomain[];
   teams: ProposedTeam[];
-  /** The chart as the ask found it, so what the user changed while Chief of Staff thought stays changed. */
-  asked?: ProposalAsk;
 }
 
+// What was read is new, so every rule is written again but the ones the user typed.
 const kept = <T extends DraftTeam>(was: T, now: T): T => ({
   ...now,
   id: was.id,
-  ...(was.isRuleTyped || !now.rule ? { isRuleTyped: was.isRuleTyped, rule: was.rule } : {}),
+  ...(was.isRuleTyped ? { isRuleTyped: true, rule: was.rule } : {}),
 });
 
 const sameFolders = (one: DraftDomain, other: DraftDomain): boolean =>
@@ -143,31 +172,32 @@ const withLeads = (domains: DraftDomain[]): DraftDomain[] => {
   });
 };
 
-// A proposal names everything afresh, so a domain is matched by its name, then by its folders when the ask renamed it, and keeps its lead.
-const adopted = ({ before, domains, teams, asked }: AdoptedOptions): DraftDomain[] => {
+// A proposal names everything afresh, so a domain is matched by its name, then by its folders, and keeps its lead.
+const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
   const left = new Set(before);
-  const wasAsked = (name: string): boolean => !!asked?.current.some((one) => isSame(one.name, name));
-  const matched = domains.map((one) => {
-    const next = domainOf(one, teams);
+  const next = domains.map((one) => {
+    const fresh = domainOf(one, teams);
     const pool = [...left];
-    const was = pool.find((old) => isSame(old.name, next.name)) ?? pool.find((old) => sameFolders(old, next));
-    if (!was) return next;
+    const was = pool.find((old) => isSame(old.name, fresh.name)) ?? pool.find((old) => sameFolders(old, fresh));
+    if (!was) return fresh;
     left.delete(was);
-    const { icon, isMine, lead } = was;
-    const kids = next.teams.map((team) => {
+    const { icon = fresh.icon, isMine, lead } = was;
+    const kids = fresh.teams.map((team) => {
       const same = was.teams.find((old) => isSame(old.name, team.name));
       return same ? kept(same, team) : team;
     });
-    return { ...kept(was, next), lead, teams: kids, ...(icon ? { icon } : {}), ...(isMine ? { isMine } : {}) };
+    return { ...kept(was, fresh), lead, teams: kids, ...(icon ? { icon } : {}), ...(isMine ? { isMine } : {}) };
   });
-  const known = new Set(before.map((one) => one.id));
-  const stay = matched.filter((one) => known.has(one.id) || !wasAsked(one.name));
-  const mine = [...left].filter((one) => (asked ? !wasAsked(one.name) : one.isMine));
-  return withLeads([...stay, ...mine]);
+  return withLeads([...next, ...[...left].filter((one) => one.isMine)]);
 };
 
-const starterOf = (name: string): string =>
-  `# ${name}\n\nWhat this project is, in one line.\n\n## How we work here\n\nWhat every agent on ${name} should always know.\n`;
+/** The chart as Claude is told of it. */
+const namesOf = (domains: DraftDomain[]): ChartNames =>
+  domains.map(({ name, note, teams }) => ({
+    name,
+    note,
+    teams: teams.map((one) => ({ name: one.name, note: one.note })),
+  }));
 
 export const ProjectDrafts = {
   EMPTY,
@@ -176,8 +206,11 @@ export const ProjectDrafts = {
   isSame,
   merged,
   nameFrom,
+  namesOf,
   newDomain,
   newTeam,
+  renamed,
   restored,
-  starterOf,
+  tagOf,
+  titled,
 };

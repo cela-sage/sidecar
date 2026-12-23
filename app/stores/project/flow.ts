@@ -2,8 +2,8 @@ import { Space } from "@cela/design";
 import { useWindowSize } from "@vueuse/core";
 import type { RuleAddress } from "~~/lib/rule/store";
 import type { Project } from "~~/shared/types/workstream/state";
+import type { FlowStep } from "~/utils/project";
 
-export type FlowStep = "create" | "domains" | "folders" | "name" | "reading" | "teams";
 export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep } | { view: "rules"; address: RuleAddress };
 
 /** The last screen waits for the window it opens into, then plays the opening over it. */
@@ -17,6 +17,7 @@ const CARRIED = new Set(["reading domains", "domains teams", "teams domains"]);
 // Onboarding covers the whole window until the first project opens, and the tree too where there is no room beside it.
 export const $projectFlow = defineStore(() => {
   const task = $task();
+  const np = $newProject();
   const chrome = useChrome();
   const { width } = useWindowSize();
   const place = ref<FlowPlace>({ view: "closed" });
@@ -51,6 +52,7 @@ export const $projectFlow = defineStore(() => {
     if (next === "reading") visited.value = new Set(["folders"]);
     isStill.value = visited.value.has(next);
     visited.value.add(next);
+    np.draft.step = next;
     place.value = { step: next, view: "new" };
   };
 
@@ -60,7 +62,15 @@ export const $projectFlow = defineStore(() => {
     await Space.move(() => show(next));
   };
 
-  const openNew = (next: FlowStep = "folders"): void => show(next);
+  // Nothing is made by the draft of a project, so one left at Create goes back to the step before it.
+  const stepLeft = (): FlowStep => {
+    const { domains, isAwaiting, step: left } = np.draft;
+    if (isAwaiting) return "reading";
+    if (!domains.length || left === "reading") return "folders";
+    return left === "create" ? "name" : left;
+  };
+
+  const openNew = (): void => show(stepLeft());
   const openRules = (address: RuleAddress): void => {
     place.value = { address, view: "rules" };
   };

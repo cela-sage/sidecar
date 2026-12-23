@@ -31,7 +31,7 @@ interface Writing {
 }
 
 const PROJECT = "project";
-const MOST_AT_ONCE = 3;
+const MOST_AT_ONCE = 4;
 const UNWRITTEN = "The rules were not written";
 
 const Line: z.ZodType<ScopeLine> = z.discriminatedUnion("kind", [
@@ -48,18 +48,21 @@ export const $projectRule = defineStore(() => {
   const jobs = ref<Record<string, RuleJob>>({});
   const stoppers = new Map<string, AbortController>();
 
-  const targets = computed((): Target[] =>
-    np.draft.domains.flatMap(({ id, name, rule, teams }): Target[] => [
-      { id, level: "domain", name, text: rule },
-      ...teams.map((one): Target => ({ home: name, id: one.id, level: "team", name: one.name, text: one.rule })),
-    ]),
-  );
+  const project = computed((): Target => ({ id: PROJECT, level: "project", name: np.draft.name, text: np.draft.rule }));
+  const targets = computed((): Target[] => {
+    const { domains } = np.draft;
+    const teams = domains.flatMap((home) =>
+      home.teams.map(({ id, name, rule }): Target => ({ home: home.name, id, level: "team", name, text: rule })),
+    );
+    return [
+      ...domains.map(({ id, name, rule }): Target => ({ id, level: "domain", name, text: rule })),
+      project.value,
+      ...teams,
+    ];
+  });
   const isWriting = computed(() => Object.values(jobs.value).some(({ kind }) => kind === "writing"));
 
-  const targetOf = (id: string): Target | undefined =>
-    id === PROJECT
-      ? { id, level: "project", name: np.draft.name, text: np.draft.rule }
-      : targets.value.find((one) => one.id === id);
+  const targetOf = (id: string): Target | undefined => targets.value.find((one) => one.id === id);
 
   const jobOf = (id: string): RuleJob | undefined => jobs.value[id];
   const storedOf = (id: string): string => targetOf(id)?.text ?? "";
@@ -73,7 +76,7 @@ export const $projectRule = defineStore(() => {
     const target = targetOf(id);
     return target && RuleSize.missOf(target);
   };
-  const miss = computed(() => [PROJECT, ...targets.value.map((one) => one.id)].map(missOf).find(Boolean));
+  const miss = computed(() => targets.value.map(({ id }) => missOf(id)).find(Boolean));
 
   const store = (id: string, { isTyped, rule }: { isTyped: boolean; rule: string }): void => {
     if (id === PROJECT) np.setRule(rule, isTyped);
@@ -87,15 +90,16 @@ export const $projectRule = defineStore(() => {
     jobs.value = rest;
   };
 
+  const noteOf = (id: string): string | undefined => {
+    const found = chart.find(id);
+    return (found?.team ?? found?.domain)?.note;
+  };
+
   const streamed = async ({ signal, target, told }: Writing): Promise<string> => {
     const { home, id, level, name, text } = target;
     const { draft } = np;
     const body = {
-      current: draft.domains.map((one) => ({
-        name: one.name,
-        note: one.note,
-        teams: one.teams.map((team) => ({ name: team.name, note: team.note })),
-      })),
+      current: ProjectDrafts.namesOf(draft.domains),
       folders: draft.folders,
       level,
       name,
@@ -115,7 +119,7 @@ export const $projectRule = defineStore(() => {
     const onLine = (line: ScopeLine): void => {
       if (line.kind === "failed") return failWith(line.failure);
       if (line.kind === "done") isDone = true;
-      if (line.kind === "note" && !told && id !== PROJECT) np.amend(id, { note: line.note });
+      if (line.kind === "note" && noteOf(id) === "") np.amend(id, { note: line.note });
       if (line.kind !== "block") return;
       blocks.push(line.text);
       const job = jobOf(id);
@@ -140,10 +144,11 @@ export const $projectRule = defineStore(() => {
       return undefined;
     });
     if (signal.aborted || !text) return;
-    if (told) jobs.value[id] = { kind: "proposed", text };
+    const rule = ProjectDrafts.titled(text, targetOf(id)?.name ?? target.name);
+    if (told) jobs.value[id] = { kind: "proposed", text: rule };
     else {
       forget(id);
-      store(id, { isTyped: false, rule: text });
+      store(id, { isTyped: false, rule });
     }
   };
 
@@ -153,7 +158,10 @@ export const $projectRule = defineStore(() => {
     return missing.slice(0, Math.max(0, MOST_AT_ONCE - busy));
   });
   const isDue = computed(() => due.value.length > 0);
-  // Everything on the chart that has no rule, a few at a time.
+  const coming = computed((): string[] => {
+    const left = targets.value.filter(({ id, text }) => !text.trim() && (!jobOf(id) || jobOf(id)?.kind === "writing"));
+    return left.toSorted((one, other) => Number(!jobOf(one.id)) - Number(!jobOf(other.id))).map(({ name }) => name);
+  });
   const writeMissing = (): void => {
     for (const target of due.value) void run(target);
   };
@@ -168,9 +176,9 @@ export const $projectRule = defineStore(() => {
     if (jobOf(id)?.kind === "proposed") jobs.value[id] = { kind: "proposed", text };
   };
 
-  const change = (id: string, told: string): void => {
+  const change = async (id: string, told: string): Promise<void> => {
     const target = targetOf(id);
-    if (target) void run(target, told);
+    if (target) await run(target, told);
   };
 
   const retry = (id: string): void => {
@@ -178,14 +186,20 @@ export const $projectRule = defineStore(() => {
     if (target) void run(target);
   };
 
+  const showProject = (): void => {
+    open.value = { id: PROJECT };
+  };
+
+  /** The rule of what the user or Chief of Staff names, by its id. */
+  const named = (name: string): string | undefined =>
+    targets.value.find((one) => ProjectDrafts.isSame(one.name, name))?.id;
+
   const show = (id: string): void => {
+    if (id === PROJECT) return showProject();
     const found = chart.find(id);
     if (!found) return;
     chart.drop();
     open.value = { domainId: found.domain.id, id, ...(found.team ? { teamId: id } : {}) };
-  };
-  const showProject = (): void => {
-    open.value = { id: PROJECT };
   };
   const close = (): void => {
     open.value = undefined;
@@ -212,7 +226,7 @@ export const $projectRule = defineStore(() => {
 
   // What left the chart needs no rule, and an open one closes with it.
   const dropGone = (): void => {
-    const ids = new Set([PROJECT, ...targets.value.map((one) => one.id)]);
+    const ids = new Set(targets.value.map((one) => one.id));
     for (const id of Object.keys(jobs.value)) if (!ids.has(id)) forget(id);
     if (open.value && !ids.has(open.value.id)) close();
   };
@@ -222,6 +236,7 @@ export const $projectRule = defineStore(() => {
     change,
     clear,
     close,
+    coming,
     done,
     forget,
     isDue,
@@ -229,6 +244,7 @@ export const $projectRule = defineStore(() => {
     jobOf,
     miss,
     missOf,
+    named,
     open,
     retry,
     revise,

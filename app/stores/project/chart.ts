@@ -1,4 +1,5 @@
-import type { ChartAsk, DraftDomain, DraftTeam } from "~/utils/project";
+import type { ChartChange } from "~~/shared/utils/project";
+import type { DraftDomain, DraftTeam } from "~/utils/project";
 
 /** The card or the row that is open for a name. A new team says whose it is. */
 export interface Naming {
@@ -14,15 +15,18 @@ interface Found {
   teamAt: number;
 }
 
+interface NewPiece {
+  name: string;
+  covers?: string;
+  id?: string;
+}
+
 const tidy = (text: string): string => capital(text.replace(/\s+/g, " ").trim());
 
 const isNamed =
   (name: string) =>
   (one: { name: string }): boolean =>
     ProjectDrafts.isSame(one.name, name);
-
-const renamedRule = ({ name, rule }: DraftTeam, next: string): string =>
-  rule.startsWith(`# ${name}\n`) ? `# ${next}${rule.slice(name.length + 2)}` : rule;
 
 export const $projectChart = defineStore(() => {
   const np = $newProject();
@@ -91,18 +95,21 @@ export const $projectChart = defineStore(() => {
   const withTeams = (id: string, change: (teams: DraftTeam[]) => DraftTeam[]): DraftDomain[] =>
     domains.value.map((one) => (one.id === id ? { ...one, teams: change(one.teams) } : one));
 
-  const addDomain = (name: string, id: string = crypto.randomUUID()): boolean => {
+  const addDomain = ({ covers = "", id = crypto.randomUUID(), name }: NewPiece): boolean => {
     const twin = domainNamed(name);
     if (twin) return refuse(twin);
-    if (domains.value.length >= Chart.MOST) return false;
-    np.edit([...domains.value, { ...ProjectDrafts.newDomain(name, domains.value), id }]);
+    if (domains.value.length >= Chart.MOST) {
+      note.value = `A project has at most ${countWord(Chart.MOST).toLowerCase()} domains`;
+      return false;
+    }
+    np.edit([...domains.value, { ...ProjectDrafts.newDomain({ name, note: covers, taken: domains.value }), id }]);
     return true;
   };
 
-  const addTeam = (domainId: string, { id = crypto.randomUUID(), name }: { id?: string; name: string }): boolean => {
+  const addTeam = (domainId: string, { covers, id = crypto.randomUUID(), name }: NewPiece): boolean => {
     const twin = teamNamed(name);
     if (twin) return refuse(twin);
-    np.edit(withTeams(domainId, (teams) => [...teams, { ...ProjectDrafts.newTeam(name), id }]));
+    np.edit(withTeams(domainId, (teams) => [...teams, { ...ProjectDrafts.newTeam(name, covers), id }]));
     return true;
   };
 
@@ -135,13 +142,15 @@ export const $projectChart = defineStore(() => {
     const { domain, team } = found;
     const twin = team ? teamNamed(name, id) : domainNamed(name, id);
     if (twin) return refuse(twin);
-    np.edit(ProjectDrafts.amended(domains.value, { change: { name, rule: renamedRule(team ?? domain, name) }, id }));
+    np.edit(
+      ProjectDrafts.amended(domains.value, { change: { name, rule: ProjectDrafts.renamed(team ?? domain, name) }, id }),
+    );
     return true;
   };
 
   const place = (name: string, { domainId, id, isRename }: Naming): boolean => {
     if (isRename) return rename(id, name);
-    return domainId ? addTeam(domainId, { id, name }) : addDomain(name, id);
+    return domainId ? addTeam(domainId, { id, name }) : addDomain({ id, name });
   };
 
   /** Puts what was typed on the chart. A name that is taken stays in the field, with what says so. */
@@ -175,31 +184,33 @@ export const $projectChart = defineStore(() => {
   const setIcon = (id: string, icon: string): void =>
     np.edit(domains.value.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
 
-  const onlyDomain = (): DraftDomain | undefined => (domains.value.length === 1 ? domains.value[0] : undefined);
-
-  // An ask with no home says a domain on Domains, and on Teams a team where only one domain could hold it.
-  const added = ({ home, name }: Extract<ChartAsk, { kind: "add" }>, isTeams: boolean): boolean => {
-    const guest = isTeams ? onlyDomain() : undefined;
-    const host = home ? domainNamed(home) : guest;
-    if (host) return addTeam(host.id, { name }) || !!note.value;
-    return !home && !isTeams && (addDomain(name) || !!note.value);
+  /** Makes one change that names what it touches, and says whether anything on the chart has that name. */
+  const run = (change: ChartChange, isTeams: boolean): boolean => {
+    if (change.kind === "undo") return np.undo();
+    if (change.kind === "add") {
+      const { home, name, note: covers } = change;
+      const host = home ? domainNamed(home) : undefined;
+      if (host) return addTeam(host.id, { covers, name }) || !!note.value;
+      return !home && (addDomain({ covers, name }) || !!note.value);
+    }
+    const [first, other] = isTeams ? [teamNamed, domainNamed] : [domainNamed, teamNamed];
+    const id = (first(change.name) ?? other(change.name))?.id;
+    if (!id) return false;
+    if (change.kind === "remove") return remove(id);
+    if (change.kind === "rename") return rename(id, change.to) || !!note.value;
+    const into = domainNamed(change.into)?.id;
+    if (!into) return false;
+    return change.kind === "merge" ? merge(id, into) : move(id, into);
   };
 
-  /** Runs an ask that names one plain change, and says whether it was one. */
+  /** Runs an ask that names one plain change, and says whether it was one. A team said with no home is plain where only one domain could hold it. */
   const ask = (said: string, isTeams: boolean): boolean => {
     const asked = ChartAsks.of(said);
     if (!asked) return false;
     drop();
-    if (asked.kind === "undo") return np.undo();
-    if (asked.kind === "add") return added(asked, isTeams);
-    const [first, other] = isTeams ? [teamNamed, domainNamed] : [domainNamed, teamNamed];
-    const id = (first(asked.name) ?? other(asked.name))?.id;
-    if (!id) return false;
-    if (asked.kind === "remove") return remove(id);
-    if (asked.kind === "rename") return rename(id, asked.to) || !!note.value;
-    const into = domainNamed(asked.into)?.id;
-    if (!into) return false;
-    return asked.kind === "merge" ? merge(id, into) : move(id, into);
+    if (asked.kind !== "add" || asked.home || !isTeams) return run(asked, isTeams);
+    const [only, ...more] = domains.value;
+    return !!only && !more.length && run({ ...asked, home: only.name }, isTeams);
   };
 
   return {
@@ -217,6 +228,7 @@ export const $projectChart = defineStore(() => {
     note,
     remove,
     rename,
+    run,
     setIcon,
     startDomain,
     startRename,

@@ -5,17 +5,18 @@ import type { FirstStatus } from "~/types/door";
 const { status } = defineProps<{ status: FirstStatus }>();
 const emit = defineEmits<{ fill: [chip: string] }>();
 
-const sc = useSidecar();
 const flow = $projectFlow();
 
-const leadOf = (key?: string) => sc.sessions.value.find((one) => one.key === key);
-const leadName = (key?: string): string => leadOf(key)?.agent?.name ?? "Its Domain Lead";
-
 const rows = computed(() =>
-  status.domains.map(({ title, key }) => ({ title, text: `${leadName(key)} leads it, online` })),
+  status.domains.map(({ lead, state, title }) => ({
+    text: state === "failed" ? `${lead} leads it and has not started` : `${lead} leads it, online`,
+    title,
+  })),
 );
-const firstLead = computed(() => leadName(status.domains[0]?.key));
-const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What did you read in my folders?"]);
+const chips = computed(() => [
+  `Tell ${status.domains[0]?.lead ?? "the first lead"} what comes first`,
+  "What did you read in my folders?",
+]);
 </script>
 
 <template>

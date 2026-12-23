@@ -1,6 +1,5 @@
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import { RuleStore } from "../../../../lib/rule/store.ts";
 import { errorText } from "../../../../lib/text.ts";
 import type { ScopeLine } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
@@ -34,7 +33,7 @@ The first line is {"note":"<what it covers, at most six words>"}. Then one line 
 
 ${SCOPE_STANDARD}
 
-A project's document holds at most 6000 characters, a domain's or a team's at most 2500, and each says only what its own level adds. A domain's always holds both **Owns:** and **Leaves to others:**, each one line that goes on after its label, drawn so that it overlaps no other domain on the chart. A team's says what the team owns inside its domain and leaves to the domain's other teams. A domain or team that was just added may be one the sources say little about, so its name and its place on the chart decide what it owns.
+A project's document holds at most 6000 characters, a domain's or a team's at most 2500, and each says only what its own level adds. A domain's always holds both **Owns:** and **Leaves to others:**, drawn so that it overlaps no other domain on the chart. A team's says what the team owns inside its domain and leaves to the domain's other teams. A domain or team that was just added may be one the sources say little about, so its name and its place on the chart decide what it owns.
 
 When the input holds a document and what the user asks you to change in it, write the whole document again with that change made and every other line word for word as it stands.`;
 
@@ -67,7 +66,7 @@ export interface WriteOptions {
 }
 
 const written = async ({ asked, signal, onLine }: WriteOptions): Promise<void> => {
-  const blocks: string[] = [];
+  let blocks = 0;
   await Agent.opusLines({
     effort: "medium",
     prompt: promptOf(asked),
@@ -80,13 +79,11 @@ const written = async ({ asked, signal, onLine }: WriteOptions): Promise<void> =
       if (note.success) return onLine({ kind: "note", note: note.data.note });
       const block = Block.safeParse(json);
       if (!block.success) return;
-      blocks.push(block.data.text);
+      blocks += 1;
       onLine({ kind: "block", text: block.data.text });
     },
   });
-  const text = blocks.join("\n\n");
-  if (!text) throw new Error("Opus wrote nothing");
-  if (asked.level === "domain") RuleStore.demandScope({ name: asked.name, text });
+  if (!blocks) throw new Error("Opus wrote nothing");
   onLine({ kind: "done" });
 };
 

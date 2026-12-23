@@ -40,7 +40,7 @@ const NAME = {
 const chart = $projectChart();
 const isNaming = computed(() => chart.naming?.id === domain.id);
 const isTwin = computed(() => chart.twinId === domain.id);
-const icon = computed(() => NameIcon.pick({ emoji: domain.emoji, icon: domain.icon, name: domain.name }));
+const icon = computed(() => NameIcon.pick({ icon: domain.icon, name: domain.name }));
 
 // A card too narrow for its name beside the face has it under the face.
 const form = computed(() => (shape === "row" && density !== "wide" ? "under" : shape));
@@ -52,11 +52,11 @@ const room = computed(() => Math.max(0, clear.value - (hasIcon.value ? ICON_PX :
 const fit = computed(() => Math.max(look.value.least, Math.min(1, room.value / (written.value || 1))));
 const scale = computed(() => look.value.scale * fit.value);
 
-const JOBS: Partial<Record<RuleJob["kind"], string>> = {
-  failed: "Its rules were not written",
-  writing: "Writing its rules",
-};
-const sub = computed(() => (job && !(job === "failed" && domain.rule) && JOBS[job]) || domain.note);
+const isWriting = computed(() => job === "writing");
+const sub = computed(() => {
+  if (job === "failed" && !domain.rule) return "Its rules were not written";
+  return domain.note || (isWriting.value ? "Writing its rules" : "");
+});
 
 const open = (): void => {
   if (!isNaming.value) emit("open");
@@ -98,7 +98,8 @@ const open = (): void => {
             ><Icon v-if="hasIcon" :name="icon" :size="20" /><span class="word">{{ domain.name }}</span></span
           >
           <span class="lead" :data-coming="isComing">{{ domain.lead }}<span class="leads"> leads</span></span>
-          <span class="sub" :class="{ breathe: job === 'writing' }" role="status">{{ sub }}</span>
+          <span class="sub" :class="{ breathe: isWriting && !domain.note }" role="status">{{ sub }}</span>
+          <Icon v-if="isWriting" class="rules breathe" name="scroll" />
         </template>
       </div>
     </div>
@@ -178,6 +179,27 @@ const open = (): void => {
 
 .sub {
   @apply line-clamp-3 w-[calc(100%---spacing(12))] translate-x-6 translate-y-44.25 ink-text-small whitespace-normal text-ink-tertiary;
+}
+
+/* Its rules are being written for as long as this is here, and it gives its place to the button that removes the card. */
+.rules {
+  @apply absolute top-5 right-5 text-ink-tertiary;
+}
+
+.piece[data-shape="row"] .rules {
+  @apply top-6 right-3;
+}
+
+.piece[data-shape="under"] .rules {
+  @apply top-3 right-2.5;
+}
+
+.piece[data-shape="chip"] .rules {
+  @apply hidden;
+}
+
+.piece:is(:hover, :focus-within) .rules {
+  @apply invisible;
 }
 
 .naming {

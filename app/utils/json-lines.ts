@@ -1,5 +1,6 @@
 export interface JsonLinesOptions<T> {
-  onLine: (line: T) => void;
+  /** What it returns is waited for before the next line is read. */
+  onLine: (line: T) => Promise<void> | void;
   shape: { parse: (raw: unknown) => T };
   signal: AbortSignal;
 }
@@ -13,6 +14,6 @@ export const jsonLines = async <T>(body: ReadableStream<Uint8Array>, options: Js
   for (let part = await reader.read(); !part.done && !signal.aborted; part = await reader.read()) {
     const lines = `${rest}${decoder.decode(part.value, { stream: true })}`.split("\n");
     rest = lines.pop() ?? "";
-    for (const line of lines) if (line) onLine(shape.parse(JSON.parse(line)));
+    for (const line of lines) if (line) await onLine(shape.parse(JSON.parse(line)));
   }
 };

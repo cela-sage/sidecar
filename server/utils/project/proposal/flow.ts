@@ -24,8 +24,7 @@ const Current = z
     }),
   )
   .max(16);
-const Told = z.object({ told: z.string().trim().min(1).max(4000), current: Current });
-const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64), ask: Told.optional() });
+const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
 
 type Asked = z.infer<typeof Asked>;
 
@@ -66,6 +65,7 @@ interface ReadOneOptions {
 
 const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => {
   read.state = "reading";
+  delete read.failure;
   told(job);
   const sources = await sourcesFor(job, read).catch(() => []);
   for (const { file } of sources) {
@@ -80,6 +80,7 @@ const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => 
   }
   const digested = await FolderReader.digestOf(sources, signal).catch((error: unknown) => {
     if (!signal.aborted) console.error(`[proposal] reading ${read.path}`, error);
+    read.failure = errorText(error);
     return undefined;
   });
   if (signal.aborted) return;
@@ -120,7 +121,7 @@ const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
     files: FolderReader.filesOf(foldersOf(job)),
     domains: job.domains,
     teams: job.teams,
-    ...(job.ask ? { ask: job.ask } : {}),
+    isNew: !job.project,
     signal,
     onProject: heard(ProposalLines.project),
     onDomain: heard(ProposalLines.domain),
@@ -137,6 +138,9 @@ const failed = (job: ProjectProposal, error: unknown): void => {
   job.rule = { state: "failed", failure: job.failure };
 };
 
+const unread = ({ reads }: ProjectProposal): string =>
+  ["No folder could be read", ...reads.flatMap(({ failure }) => failure ?? []).slice(0, 1)].join(". ");
+
 const run = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   const startedAt = Date.now();
   job.phase = "reading";
@@ -144,11 +148,11 @@ const run = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => 
   await readAll(job, signal);
   if (signal.aborted) return;
   job.readMs ??= Date.now() - startedAt;
-  if (!job.reads.some((one) => one.state === "read")) throw new Error("No folder could be read");
+  if (!job.reads.some((one) => one.state === "read")) throw new Error(unread(job));
   await propose(job, signal);
 };
 
-// A run that another one replaces stops there, so an ask or a folder never waits for the last one to finish.
+// A run that another one replaces stops there, so a folder never waits for the last one to finish.
 const launched = (job: ProjectProposal): void => {
   runs.get(job.id)?.abort();
   const stopper = new AbortController();
@@ -180,8 +184,7 @@ const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposa
   return job;
 };
 
-const start = ({ ask, folders }: Asked): ProjectProposal =>
-  created({ reads: folders.map(waiting), ...(ask ? { ask } : {}) });
+const start = ({ folders }: Asked): ProjectProposal => created({ reads: folders.map(waiting) });
 
 const keptDomainOf = ({ title, description, task }: TaskFile): ProposedDomain => ({
   name: title,
@@ -235,18 +238,8 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   job.reads = [...folders.map((path) => kept.get(path) ?? waiting(path)), ...job.reads.filter(isWorkstream)];
   delete job.readMs;
   delete job.isRetry;
-  delete job.ask;
   launched(job);
   return job;
 };
 
-const ask = (id: string, asked: z.infer<typeof Told>): ProjectProposal => {
-  const job = of(id);
-  const last = isRunning(job) ? job.ask?.told : undefined;
-  job.ask = { ...asked, told: last ? `${last}\n${asked.told}` : asked.told };
-  delete job.isRetry;
-  launched(job);
-  return job;
-};
-
-export const ProjectProposals = { Asked, Current, Told, ask, of, onboard, readAgain, readsOf, retry, start, stop };
+export const ProjectProposals = { Asked, Current, of, onboard, readAgain, readsOf, retry, start, stop };

@@ -9,6 +9,7 @@ const emit = defineEmits<{ open: [] }>();
 
 const np = $newProject();
 const creation = $projectCreation();
+const rules = $projectRule();
 
 const FIRST = 1.08;
 const APART = 0.06;
@@ -34,6 +35,8 @@ const title = computed(() => {
   if (creation.refusal) return `${np.draft.name} is not made yet.`;
   return `${np.draft.name} is ${creation.isSettled ? "running" : "starting"}.`;
 });
+
+const waitsFor = computed(() => (creation.isMaking ? rules.coming[0] : undefined));
 
 const landOf = (at: number): number => from + FIRST + APART * at + FLIGHT;
 const goAt = landOf(leads.value.length - 1) + 0.25;
@@ -91,6 +94,7 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.create> => {
         <ErrorLine :text="asSentence(creation.refusal)" />
         <Button variant="primary" @click="creation.create()">Try again</Button>
       </template>
+      <p v-else-if="waitsFor" class="waits" role="status">Chief of Staff is writing the rules of {{ waitsFor }}</p>
       <Button v-else class="open" :disabled="!creation.isSettled" kbd="↵" variant="primary" @click="emit('open')">
         Open {{ np.draft.name }}
       </Button>
@@ -130,6 +134,10 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.create> => {
 
 .go {
   @apply absolute inset-x-0 top-(--y) flex flex-col items-center gap-3;
+}
+
+.waits {
+  @apply m-0 breathe ink-text-body text-ink-secondary;
 }
 
 .film {

@@ -1,26 +1,41 @@
-import type { FlowStep } from "./flow";
+import { Chief, type ChiefAct, type ChiefLine } from "~~/shared/utils/project";
+import type { FlowStep } from "~/utils/project";
+
+/** What the user said to Chief of Staff, and what it answered once it has. */
+export interface ProjectExchange {
+  told: string;
+  said?: string;
+}
+
+type Of<K extends ChiefAct["kind"]> = Extract<ChiefAct, { kind: K }>;
 
 const HINTS: Partial<Record<FlowStep, string>> = {
-  domains: "Ask Chief of Staff to add, rename or remove domains",
-  folders: "Ask Chief of Staff to find a folder",
-  name: "Ask Chief of Staff for another icon or name",
-  reading: "Ask Chief of Staff to leave a folder out",
-  teams: "Ask Chief of Staff to add, split or remove teams",
+  domains: "Ask Chief of Staff anything, or to change a domain",
+  folders: "Ask Chief of Staff anything, or to find a folder",
+  name: "Ask Chief of Staff for another name or icon",
+  reading: "Ask Chief of Staff anything while it reads",
+  teams: "Ask Chief of Staff anything, or to change a team",
 };
 const LEAVE_OUT = /^(?:please\s+)?(?:leave out|leave|remove|drop|delete|skip|ignore|without)\s+(?:the\s+)?/i;
+const TALK_MOST = 6;
+// A change is drawn before the next one lands, so an ask that makes several is seen as each of them.
+const APART_MS = { domains: 1100, teams: 420 };
 
 const plainOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
-/** What the prompt under every step of onboarding does with what the user asks Chief of Staff. */
+/** What the prompt under every step of onboarding does with what the user says to Chief of Staff. */
 export const $projectAsk = defineStore(() => {
   const np = $newProject();
   const flow = $projectFlow();
-  const proposal = $projectProposal();
   const chart = $projectChart();
   const rules = $projectRule();
   const text = ref("");
   const refusal = ref<string>();
-  const isThinking = ref(false);
+  const exchange = ref<ProjectExchange>();
+  const isBusy = ref(false);
+  let talk: ProjectExchange[] = [];
+  let stopper: AbortController | undefined;
 
   const openRule = computed(() => {
     const { open } = rules;
@@ -33,75 +48,151 @@ export const $projectAsk = defineStore(() => {
       ? `Ask Chief of Staff to change ${openRule.value.name}'s rules`
       : (HINTS[flow.step ?? "folders"] ?? ""),
   );
-  const isBusy = computed(() => {
-    const job = openRule.value && rules.jobOf(openRule.value.id);
-    return isThinking.value || proposal.isAsked || job?.kind === "changing";
-  });
-  const error = computed(() => refusal.value ?? proposal.askFailure ?? (chart.naming ? undefined : chart.note));
+  const error = computed(() => refusal.value ?? (chart.naming ? undefined : chart.note));
 
   const folderNamed = (said: string): string | undefined => {
     const asked = plainOf(said.replace(LEAVE_OUT, ""));
     return np.scanned.find(({ name }) => asked.includes(plainOf(name)))?.path;
   };
 
-  const askFolders = async (said: string): Promise<void> => {
-    const left = LEAVE_OUT.test(said) ? folderNamed(said) : undefined;
-    if (left) return np.removeFolder(left);
+  const findFolder = async (said: string): Promise<void> => {
     const body = { folders: np.draft.folders, text: said };
     const { path } = await $fetch<{ path: string }>("/api/projects/find", { body, method: "POST" });
     await np.addFolders([path]);
   };
 
-  const askReading = async (said: string): Promise<void> => {
-    const left = folderNamed(said);
-    if (!left) return failWith("No folder here has that name.");
-    np.removeFolder(left);
-    await flow.goTo("folders");
+  const leaveFolder = async (path: string): Promise<void> => {
+    np.removeFolder(path);
+    if (flow.step === "reading") await flow.goTo("folders");
   };
 
-  const askChart = async (said: string): Promise<void> => {
-    if (!chart.ask(said, flow.step === "teams")) await proposal.ask(said);
+  const isFound = async (said: string): Promise<boolean> => {
+    const count = np.draft.folders.length;
+    await findFolder(said).catch(() => undefined);
+    return np.draft.folders.length > count;
   };
 
-  const askName = async (told: string): Promise<void> => {
-    const { domains, icon, name, summary } = np.draft;
-    const icons = NameIcon.names();
-    const body = { domains: domains.map((one) => one.name), icons, name, summary, told, ...(icon ? { icon } : {}) };
-    const next = await $fetch<{ icon?: string; name?: string }>("/api/projects/identity", { body, method: "POST" });
-    const drawn = icons.find((one) => one === next.icon);
-    if (next.name) np.setName(next.name);
-    if (drawn) np.setFace({ icon: drawn });
-    if (!next.name && !drawn) return failWith("Chief of Staff has no other to offer. Say what it should be.");
+  // An ask that names one plain change happens at once, with no Claude in between.
+  const isPlain = async (said: string): Promise<boolean> => {
+    const { step } = flow;
+    if (openRule.value) return false;
+    if (step === "domains" || step === "teams") return chart.ask(said, step === "teams");
+    if (step !== "folders" && step !== "reading") return false;
+    const left = LEAVE_OUT.test(said) ? folderNamed(said) : undefined;
+    if (!left) return step === "folders" && isFound(said);
+    await leaveFolder(left);
+    return true;
   };
 
-  const ASKS: Partial<Record<FlowStep, (said: string) => Promise<void>>> = {
-    domains: askChart,
-    folders: askFolders,
-    name: askName,
-    reading: askReading,
-    teams: askChart,
+  const face = ({ icon, name, tag }: Of<"project">): void => {
+    if (name) np.setName(name);
+    if (tag) np.setToken(tag);
+    if (icon && NameIcon.isIcon(icon)) np.setFace({ icon });
   };
 
-  const send = async (said: string): Promise<void> => {
-    refusal.value = undefined;
-    if (openRule.value) return rules.change(openRule.value.id, said);
-    isThinking.value = true;
-    await ASKS[flow.step ?? "folders"]?.(said).catch((failure: unknown) => {
-      refusal.value = failReason(failure) ?? "Chief of Staff did not get it. Send it again.";
-      text.value = said;
+  const changeRule = async ({ name, told }: Of<"rule">): Promise<void> => {
+    const id = rules.named(name) ?? openRule.value?.id;
+    if (!id) return;
+    if (rules.open?.id !== id) rules.show(id);
+    await rules.change(id, told);
+  };
+
+  const act = async (line: ChiefAct, ask: symbol): Promise<void> => {
+    const { step } = flow;
+    if (line.kind === "say") {
+      if (exchange.value) exchange.value = { ...exchange.value, said: line.text };
+      return;
+    }
+    if (line.kind === "folder") return findFolder(line.name);
+    if (line.kind === "project") return face(line);
+    if (line.kind === "rule") return changeRule(line);
+    if (line.kind === "leave") {
+      const path = folderNamed(line.name);
+      return path ? leaveFolder(path) : undefined;
+    }
+    const isMade = np.editFor(ask, () => chart.run(line, step === "teams"));
+    if (isMade && (step === "domains" || step === "teams") && !Motion.isReduced()) await wait(APART_MS[step]);
+  };
+
+  const askChief = async (told: string, signal: AbortSignal): Promise<void> => {
+    const { domains, folders, icon, name, proposalId, summary, token } = np.draft;
+    const rule = openRule.value && { name: openRule.value.name, text: rules.textOf(openRule.value.id) };
+    const body = {
+      current: ProjectDrafts.namesOf(domains),
+      folders,
+      name,
+      step: flow.step,
+      summary,
+      tag: token,
+      talk,
+      told,
+      ...(icon ? { icon } : {}),
+      ...(proposalId ? { proposal: proposalId } : {}),
+      ...(rule ? { rule } : {}),
+    };
+    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/ask", {
+      body,
+      method: "POST",
+      responseType: "stream",
+      signal,
     });
-    isThinking.value = false;
+    const ask = Symbol(told);
+    const onLine = async (line: ChiefLine): Promise<void> => {
+      if (line.kind === "failed") return failWith(line.failure);
+      if (line.kind !== "done" && !signal.aborted) await act(line, ask);
+    };
+    await jsonLines(stream, { onLine, shape: Chief.Line, signal });
   };
 
-  // The prompt empties as it sends, so an ask that did not land comes back into it.
-  const takeBack = (unsent?: string): void => {
-    if (unsent) text.value = unsent;
+  const remember = (): void => {
+    if (exchange.value) talk = [...talk, exchange.value].slice(-TALK_MOST);
   };
-  watch(() => proposal.unsent, takeBack);
-  watch(
-    () => flow.step,
-    () => (refusal.value = undefined),
-  );
 
-  return { error, isBusy, placeholder, send, text };
+  /** Folds away what was said, and stops Chief of Staff where it still is on it. */
+  const hush = (): void => {
+    if (isBusy.value) remember();
+    stopper?.abort();
+    exchange.value = undefined;
+    refusal.value = undefined;
+    isBusy.value = false;
+    if (!chart.naming) chart.drop();
+  };
+
+  /** Brings back what the last change took, and with it folds away what was said about it. */
+  const undo = (): void => {
+    if (!isBusy.value) hush();
+    np.undo();
+  };
+
+  const send = async (told: string): Promise<void> => {
+    hush();
+    if (await isPlain(told)) return;
+    stopper = new AbortController();
+    const { signal } = stopper;
+    exchange.value = { told };
+    isBusy.value = true;
+    await askChief(told, signal).catch((failure: unknown) => {
+      if (signal.aborted) return;
+      exchange.value = undefined;
+      refusal.value = failReason(failure) ?? "Chief of Staff did not get it. Send it again.";
+      text.value ||= told;
+    });
+    if (signal.aborted) return;
+    remember();
+    isBusy.value = false;
+  };
+
+  // What was said belongs to the step it was said on, and Reading goes on to Domains by itself.
+  const onStep = (_: FlowStep | undefined, was: FlowStep | undefined): void => {
+    if (was !== "reading") hush();
+  };
+  watch(() => flow.step, onStep);
+
+  // A rule the user opens or closes leaves behind what was said, and one that Chief of Staff opens keeps the ask it is about.
+  const onRule = (): void => {
+    if (!isBusy.value) hush();
+  };
+  watch(() => rules.open?.id, onRule);
+
+  return { error, exchange, hush, isBusy, placeholder, send, text, undo };
 });
