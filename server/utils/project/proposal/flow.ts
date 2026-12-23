@@ -15,7 +15,6 @@ import { ProposalLines } from "./land.ts";
 import { DomainProposal } from "./propose.ts";
 import { FolderReader } from "./read.ts";
 
-const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
 const Current = z
   .array(
     z.object({
@@ -26,6 +25,7 @@ const Current = z
   )
   .max(16);
 const Told = z.object({ told: z.string().trim().min(1).max(4000), current: Current });
+const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64), ask: Told.optional() });
 
 type Asked = z.infer<typeof Asked>;
 
@@ -180,7 +180,8 @@ const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposa
   return job;
 };
 
-const start = ({ folders }: Asked): ProjectProposal => created({ reads: folders.map(waiting) });
+const start = ({ ask, folders }: Asked): ProjectProposal =>
+  created({ reads: folders.map(waiting), ...(ask ? { ask } : {}) });
 
 const keptDomainOf = ({ title, description, task }: TaskFile): ProposedDomain => ({
   name: title,
