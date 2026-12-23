@@ -3,6 +3,7 @@ import { Json } from "../../../../lib/json.ts";
 import type { FolderRead, ProposalAsk, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
+import { ProposalPrompt } from "./prompt.ts";
 
 const OPUS_MS = 15 * 60_000;
 
@@ -49,41 +50,31 @@ export interface ProposeAsk {
   domains: ProposedDomain[];
   teams: ProposedTeam[];
   ask?: ProposalAsk;
+  signal: AbortSignal;
   onProject: (line: ProjectLine) => void;
   onDomain: (line: DomainLine) => void;
   onTeam: (line: TeamLine) => void;
 }
 
-const sectionOf = (heading: string, lines: string[]): string[] =>
-  lines.length ? [`# ${heading}\n\n${lines.join("\n")}`] : [];
-
-const leftOf = ({ current }: ProposalAsk): string[] =>
-  current.map(({ name, note, teams }) =>
-    [
-      `- ${name}${note ? `: ${note}` : ""}`,
-      ...teams.map((one) => `  - ${one.name}${one.note ? `: ${one.note}` : ""}`),
-    ].join("\n"),
-  );
-
 const promptOf = ({ reads, files, domains, teams, ask }: ProposeAsk): string =>
   [
-    ...sectionOf(
-      "What was read",
-      reads
-        .filter((one) => one.digest)
-        .map(({ name, digest, notes }) => `## ${name}\n${digest}${notes ? `\n${notes}` : ""}\n`),
-    ),
-    ...sectionOf("The project's files", files),
-    ...sectionOf(
+    ...ProposalPrompt.read(reads),
+    ...ProposalPrompt.section("The project's files", files),
+    ...ProposalPrompt.section(
       "Existing domains, kept as they are",
-      domains.filter((one) => one.word).map(({ name, note }) => `- ${name}${note ? `: ${note}` : ""}`),
+      domains.filter((one) => one.word).map(ProposalPrompt.lineOf),
     ),
-    ...sectionOf(
+    ...ProposalPrompt.section(
       "Teams",
       teams.map(({ slug, title, home }) => `- ${slug}: ${title}${home ? `, in ${home}` : ", which has no domain yet"}`),
     ),
-    ...(ask ? sectionOf("The proposal as the user left it, domains and their teams", leftOf(ask)) : []),
-    ...(ask ? sectionOf("What the user asks you to change", [ask.told]) : []),
+    ...(ask
+      ? ProposalPrompt.section(
+          "The proposal as the user left it, domains and their teams",
+          ProposalPrompt.chart(ask.current),
+        )
+      : []),
+    ...(ask ? ProposalPrompt.section("What the user asks you to change", [ask.told]) : []),
   ].join("\n\n");
 
 const run = async (ask: ProposeAsk): Promise<void> => {
@@ -91,6 +82,7 @@ const run = async (ask: ProposeAsk): Promise<void> => {
   await Agent.opusLines({
     effort: "xhigh",
     prompt: promptOf(ask),
+    signal: ask.signal,
     system: SYSTEM,
     timeoutMs: OPUS_MS,
     onLine: (line) => {

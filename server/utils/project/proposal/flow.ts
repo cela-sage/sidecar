@@ -16,18 +16,16 @@ import { DomainProposal, type DomainLine, type ProjectLine, type TeamLine } from
 import { FolderReader } from "./read.ts";
 
 const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
-const Told = z.object({
-  told: z.string().trim().min(1).max(4000),
-  current: z
-    .array(
-      z.object({
-        name: z.string(),
-        note: z.string().default(""),
-        teams: z.array(z.object({ name: z.string(), note: z.string().default("") })).default([]),
-      }),
-    )
-    .max(16),
-});
+const Current = z
+  .array(
+    z.object({
+      name: z.string(),
+      note: z.string().default(""),
+      teams: z.array(z.object({ name: z.string(), note: z.string().default("") })).default([]),
+    }),
+  )
+  .max(16);
+const Told = z.object({ told: z.string().trim().min(1).max(4000), current: Current });
 
 type Asked = z.infer<typeof Asked>;
 
@@ -35,9 +33,11 @@ const CONCURRENT_READS = 3;
 const WORKSTREAM = "#";
 
 const jobs = new Map<string, ProjectProposal>();
+const runs = new Map<string, AbortController>();
 
-const told = (job: ProjectProposal): void =>
-  Events.publish({ topic: "proposal.changed", key: "", data: { id: job.id } });
+const told = ({ id }: ProjectProposal): void => {
+  if (jobs.has(id)) Events.publish({ topic: "proposal.changed", key: "", data: { id } });
+};
 
 const waiting = (path: string): FolderRead => ({ path, name: basename(path), state: "waiting", files: 0 });
 
@@ -60,7 +60,13 @@ const sourcesFor = async (job: ProjectProposal, read: FolderRead): ReturnType<ty
   return FolderReader.workstreamSources(slug, [slug, ...(domain ? [domain.slug] : [])]);
 };
 
-const readOne = async (job: ProjectProposal, read: FolderRead): Promise<void> => {
+interface ReadOneOptions {
+  job: ProjectProposal;
+  read: FolderRead;
+  signal: AbortSignal;
+}
+
+const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => {
   read.state = "reading";
   told(job);
   const sources = await sourcesFor(job, read).catch(() => []);
@@ -74,8 +80,8 @@ const readOne = async (job: ProjectProposal, read: FolderRead): Promise<void> =>
     read.digest = "Nothing to read here";
     return told(job);
   }
-  const digested = await FolderReader.digestOf(sources).catch((error: unknown) => {
-    console.error(`[proposal] reading ${read.path}`, error);
+  const digested = await FolderReader.digestOf(sources, signal).catch((error: unknown) => {
+    if (!signal.aborted) console.error(`[proposal] reading ${read.path}`, error);
     return undefined;
   });
   read.state = digested ? "read" : "failed";
@@ -83,10 +89,13 @@ const readOne = async (job: ProjectProposal, read: FolderRead): Promise<void> =>
   told(job);
 };
 
-const readAll = async (job: ProjectProposal): Promise<void> => {
+const readAll = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   const pending = job.reads.filter((one) => one.state !== "read");
   const worker = async (): Promise<void> => {
-    for (let next = pending.shift(); next; next = pending.shift()) await readOne(job, next);
+    for (let next = pending.shift(); next; next = pending.shift()) {
+      if (signal.aborted) return;
+      await readOne({ job, read: next, signal });
+    }
   };
   await Promise.all(Array.from({ length: CONCURRENT_READS }, worker));
 };
@@ -148,12 +157,10 @@ const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam 
   ...(home && !kept.isStray ? { home } : {}),
 });
 
-const filesOf = (job: ProjectProposal): string[] =>
-  job.reads
-    .filter((one) => !isWorkstream(one))
-    .flatMap(({ path }) => [...RuleDraft.sourceOf(path), ...FolderReader.readmeOf(path)]);
+const foldersOf = ({ reads }: ProjectProposal): string[] =>
+  reads.filter((one) => !isWorkstream(one)).map(({ path }) => path);
 
-const propose = async (job: ProjectProposal): Promise<void> => {
+const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   job.phase = "proposing";
   delete job.failure;
   job.domains = job.domains.filter((one) => one.word).map(keptDomain);
@@ -162,10 +169,11 @@ const propose = async (job: ProjectProposal): Promise<void> => {
   told(job);
   await DomainProposal.run({
     reads: job.reads,
-    files: filesOf(job),
+    files: FolderReader.filesOf(foldersOf(job)),
     domains: job.domains,
     teams: job.teams,
     ...(job.ask ? { ask: job.ask } : {}),
+    signal,
     onProject: (line) => landProject(job, line),
     onDomain: (line) => landDomain(job, line),
     onTeam: (line) => landTeam(job, line),
@@ -181,20 +189,30 @@ const failed = (job: ProjectProposal, error: unknown): void => {
   job.rule = { state: "failed", failure: job.failure };
 };
 
-const run = async (job: ProjectProposal): Promise<void> => {
+const run = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   const startedAt = Date.now();
   job.phase = "reading";
   told(job);
-  await readAll(job);
+  await readAll(job, signal);
+  if (signal.aborted) return;
   job.readMs ??= Date.now() - startedAt;
   if (!job.reads.some((one) => one.state === "read")) throw new Error("No folder could be read");
-  await propose(job);
+  await propose(job, signal);
 };
 
 const launched = (job: ProjectProposal): void => {
-  void run(job)
-    .catch((error: unknown) => failed(job, error))
+  const stopper = new AbortController();
+  const { signal } = stopper;
+  runs.set(job.id, stopper);
+  void run(job, signal)
+    .catch((error: unknown) => signal.aborted || failed(job, error))
     .finally(() => told(job));
+};
+
+const stop = (id: string): void => {
+  runs.get(id)?.abort();
+  runs.delete(id);
+  jobs.delete(id);
 };
 
 const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposal>): ProjectProposal => {
@@ -248,6 +266,8 @@ const of = (id: string): ProjectProposal => {
   throw new Refusal(`no proposal ${id}, because Sidecar restarted since it read your folders`, 2);
 };
 
+const readsOf = (id: string): FolderRead[] => jobs.get(id)?.reads ?? [];
+
 const isRunning = ({ phase }: ProjectProposal): boolean => phase === "reading" || phase === "proposing";
 
 const retry = (id: string): ProjectProposal => {
@@ -278,4 +298,4 @@ const ask = (id: string, asked: z.infer<typeof Told>): ProjectProposal => {
   return job;
 };
 
-export const ProjectProposals = { Asked, Told, ask, of, onboard, readAgain, retry, start };
+export const ProjectProposals = { Asked, Current, Told, ask, of, onboard, readAgain, readsOf, retry, start, stop };

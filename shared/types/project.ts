@@ -35,6 +35,12 @@ export interface ProposalAsk {
   current: { name: string; note: string; teams: { name: string; note: string }[] }[];
 }
 
+export type ScopeLine =
+  | { kind: "note"; note: string }
+  | { kind: "block"; text: string }
+  | { kind: "done" }
+  | { kind: "failed"; failure: string };
+
 export interface RuleReceipt {
   at: number;
   path: string;
