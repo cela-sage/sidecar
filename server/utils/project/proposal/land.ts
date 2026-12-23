@@ -1,4 +1,5 @@
 import type { ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
+import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import type { DomainLine, ProjectLine, TeamLine } from "./propose.ts";
 
@@ -24,9 +25,10 @@ const landDomain = (job: ProjectProposal, { domain: name, emoji, note, folders, 
   else job.domains.push({ name, note, ...written });
 };
 
+// A team's channel is its name, so the project holds each name once, whichever domain it is under.
 const newTeam = (job: ProjectProposal, { team: title, home, note, scope }: TeamLine): void => {
   const domain = home ? job.domains.find((one) => isSameName(one.name, home)) : undefined;
-  if (!domain || job.teams.some((one) => isSameName(one.title, title) && one.home === domain.name)) return;
+  if (!domain || job.teams.some((one) => Workstreams.slugOf(one.title) === Workstreams.slugOf(title))) return;
   const written = scopeOf(scope);
   job.teams.push({
     slug: title,
