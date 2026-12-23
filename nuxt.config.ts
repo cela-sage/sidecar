@@ -90,8 +90,8 @@ export default defineNuxtConfig({
       title: "Sidecar",
       script: [
         {
-          // Stamped before Vue mounts so a dark-OS viewer never sees a light flash first.
-          innerHTML: `(function(){try{var t=localStorage.getItem("cela-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`,
+          // Stamped before Vue mounts so a window never flashes the other theme first.
+          innerHTML: `(function(){try{var t=localStorage.getItem("cela-theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();`,
         },
       ],
     },

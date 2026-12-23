@@ -10,7 +10,7 @@ export interface ThemeSwitch {
 
 // The key the boot script in nuxt.config reads, so a reload paints the chosen theme before Vue mounts.
 export const useTheme = createSharedComposable((): ThemeSwitch => {
-  const theme = useLocalStorage<Theme>("cela-theme", "light");
+  const theme = useLocalStorage<Theme>("cela-theme", "dark");
   watchEffect(() => document.documentElement.setAttribute("data-theme", theme.value));
   return {
     theme,
