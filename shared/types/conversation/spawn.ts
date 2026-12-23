@@ -7,6 +7,7 @@ export interface SpawnWhere {
 
 export interface SpawnRequest extends SpawnWhere {
   text: string;
+  name?: string;
 }
 
 export interface Spawned {

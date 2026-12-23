@@ -8,6 +8,7 @@ const Body = z.object({
   text: z.string(),
   slug: z.string().min(1).optional(),
   project: z.string().min(1).optional(),
+  name: z.string().min(1).optional(),
 }) satisfies z.ZodType<SpawnRequest>;
 
 export default defineEventHandler(async (event): Promise<Spawned> => {

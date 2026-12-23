@@ -8,6 +8,8 @@ import { configRoot, isLiveRoot, Sidecar } from "../../../../lib/sidecar/paths.t
 import type { Seat } from "../../../../shared/types/conversation/status.ts";
 import { Role, type LeadRole, type Project } from "../../../../shared/types/workstream/state.ts";
 import { Personality } from "../../personality/index.ts";
+import { Projects } from "../../../../lib/project/store.ts";
+import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
 import { liveEntries } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
@@ -31,6 +33,7 @@ interface Start {
 
 export interface Launch extends Start {
   seat: Seat;
+  face?: string;
 }
 
 export interface Relaunch extends Start {
@@ -141,7 +144,7 @@ const background = async ({
 };
 
 // claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints, and what a probe's conversation starts belongs to that probe too.
-const seated = async ({ seat, probe, ...start }: Launch): Promise<Launched> => {
+const seated = async ({ seat, probe, face, ...start }: Launch): Promise<Launched> => {
   const owner = probe ?? Seating.of(start.by)?.probe;
   const { role, team } = seat;
   const terms = role ? Seats.termsOf(role, team) : undefined;
@@ -157,6 +160,7 @@ const seated = async ({ seat, probe, ...start }: Launch): Promise<Launched> => {
     ...(effort ? { effort } : {}),
   });
   if (!("key" in ran) || !ran.key) return ran;
+  if (face) Faces.draw({ key: ran.key, project: Projects.find(seat.project)?.token ?? "", name: face });
   Seating.sit(ran.key, placed);
   Personality.hold(ran.key, drafting);
   return ran;
