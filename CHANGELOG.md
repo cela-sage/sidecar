@@ -21,6 +21,26 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **Onboarding is one continuous motion from the first folder to the open project.** The first run plays folders melting into Chief of Staff, its leads and their teams, then hands its last frame to the first screen. A new Reading step fills each folder as Claude reads it and drops it into Chief of Staff, whose leads pour out on Domains. The cards become Teams, their faces make the project's mark on Name, and on Create the mark pours into Chief of Staff and each lead comes online. Open then grows the button into the prompt, parts the panel into the sidebar and the conversation, and sends each lead to its row. It runs on Ink's liquid engine and `Space`, nothing pressed makes a film faster, a step you come back to is still, and reduced motion shows each finished screen. Until the first project opens it takes the whole window.
+- **Domains and teams are added, removed, renamed, merged and moved on the chart.** The plus opens into the next card, named in place. Its lead comes down from Chief of Staff, who writes its rule, and a rule you type in is yours. The x, the menu, a drag or an ask such as "merge App into Product" changes the chart, and Undo or ⌘Z takes it back.
+- **A rule opens in place and answers the prompt.** The chart becomes a strip above the editor, on Domains and Teams alike. What you ask of an open rule comes back as a diff with one Accept, and Done leaves a proposed change waiting.
+- **The prompt under every step does what it says.** On Folders it finds a folder beside the ones already there, on Reading it leaves one out, on Domains and Teams a plain change runs at once and any other ask is thought about, and on Name it offers another name or icon.
+
+### Changed
+
+- **A lead keeps the name and face its card showed.** Each domain's lead is named on Domains, and `POST /api/spawn` takes that `name`, so the one you met on the chart is the one that starts.
+- **An ask during a proposal replaces it.** It was refused until the run ended.
+
+### Fixed
+
+- **A project whose icon is one of Ink's is created with it.** The create call refused the icon, so the project was not made.
+- **Two domains no longer end up with a team of the same name.** A team's channel is its name, so the second one only failed on Create. The chart now refuses it where you type it and says which domain has it, and a proposal skips it.
+- **Long names and many domains or teams fit.** Names shrink, move under the face and then shorten, a long list of teams scrolls, and a long ask grows the prompt up to its limit.
+
 ## 0.280.1
 
 ### Fixed

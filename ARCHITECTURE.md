@@ -152,7 +152,7 @@ One folder per surface, plus `prose.vue` and 15 `prose-*.vue` at the root, where
 | `chrome/`                                                                                        | the window frame: title bar, nav, comment mode, toasts                                | `chrome/bar.vue`                      |
 | `door/`                                                                                          | the Chief of Staff's door at the bottom right                                         | `door/thread.vue`                     |
 | `review/`                                                                                        | the review ledger and the Git tab under `git/`                                        | `review/view.vue`                     |
-| `project/`                                                                                       | a project's settings, rules and the New project flow under `step/`                    | `project/flow.vue`                    |
+| `project/`                                                                                       | a project's rules, and New project: `step/`, `chart/`, the first run                  | `project/flow.vue`                    |
 | `notice/`, `question/`, `side-question/`                                                         | an ask's card, an AskUserQuestion, a side question card                               | `notice/stack.vue`                    |
 | `dock/`, `run/`, `preview/`, `history/`, `files/`, `file/`, `search/`, `notebook/`, `listening/` | one surface each                                                                      | the folder's `view.vue` or first file |
 | `comment/`, `face/`, `claude/`, `diff/`, `pane/`, `usage/`                                       | one or two pieces each                                                                | the one file                          |
@@ -169,7 +169,7 @@ Each file is one Pinia store named after it, so `git-log.ts` exports `$gitLog`. 
 | git                       | `git`, `git-log`, `git-branches`, `git-trees`                                                               | `git.ts`         |
 | pages                     | `artifact`, `web`, `preview`, `preview-overlay`, `find`                                                     | `web.ts`         |
 | the window                | `layout`, `nav`, `dock`, `follow`, `notices`, `notice-stack`, `conversation-menu`, `file-menu`              | `nav.ts`         |
-| projects and accounts     | `new-project`, `project-flow`, `runs`, `search`, `account`, `logins`                                        | `new-project.ts` |
+| projects and accounts     | `project/`, `runs`, `search`, `account`, `logins`                                                           | `project/new.ts` |
 
 ### app/composables
 
@@ -179,19 +179,19 @@ Each file is one Pinia store named after it, so `git-log.ts` exports `$gitLog`. 
 
 85 files flat, auto-imported. By prefix:
 
-| Domain               | Files                                                                                                                                                                                                                 | Open first               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| the tree             | `org.ts` with `org/tree.ts`, `org/conversation.ts`, `org/types.ts`, plus `tasks.ts`, `order.ts`, `tint.ts`, `agent-icons.ts`                                                                                          | `org.ts`                 |
-| the chat             | `turns.ts`, `conversation-turn.ts`, `conversation-blocks.ts`, `tool-rows.ts`, `tool-group.ts`, `transcript.ts`, `timeline.ts`, `turn-board.ts`, `turn-figures.ts`, `doing.ts`, `receipt.ts`, `stream.ts`              | `turns.ts`               |
-| channels             | `channel-view.ts`, `channel-members.ts`, `channel-cast.ts`, `channel-link.ts`, `channel-picker.ts`, `channel-refs.ts`, `channel-artifacts.ts`                                                                         | `channel-view.ts`        |
-| references in text   | `file-refs.ts`, `media-refs.ts`, `mention-refs.ts`, `conversation-refs.ts`, `mentions.ts`, `anchors.ts`, `paragraphs.ts`, `prose-keys.ts`, `prose-tree.ts`                                                            | `file-refs.ts`           |
-| framed pages         | `page-frame.ts`, `visual-frame.ts`, `picture-view.ts`, `preview.ts`, `web.ts`, `artifacts.ts`                                                                                                                         | `page-frame.ts`          |
-| a session's settings | `session-config.ts`, `session-modes.ts`, `session-rules.ts`, `suggested-command.ts`                                                                                                                                   | `session-config.ts`      |
-| the shell and dock   | `shell.ts`, `shell-block.ts`, `shell-shown.ts`, `shell-terminals.ts`, `terminal-page.ts`, `dock-follow.ts`, `runs.ts`                                                                                                 | `shell.ts`               |
-| git and diffs        | `git.ts`, `git-graph.ts`, `diff.ts`, `review.ts`, `monaco.ts` with `monaco/`                                                                                                                                          | `git.ts`                 |
-| notices              | `notice-cards.ts`, `notice-geometry.ts`, `door-turns.ts`                                                                                                                                                              | `notice-cards.ts`        |
-| small helpers        | `label.ts`, `number-word.ts`, `emoji-groups.ts`, `fail.ts`, `tokens.ts`, `usage.ts`, `sheet-time.ts`, `nav.ts`, `tree.ts`, `search-rows.ts`, `spawn-where.ts`, `project-drafts.ts`, `attachments.ts`, `ask-claude.ts` | none                     |
-| build                | `define-store/`, the Nuxt module behind `$store`                                                                                                                                                                      | `define-store/module.ts` |
+| Domain               | Files                                                                                                                                                                                                    | Open first               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| the tree             | `org.ts` with `org/tree.ts`, `org/conversation.ts`, `org/types.ts`, plus `tasks.ts`, `order.ts`, `tint.ts`, `agent-icons.ts`                                                                             | `org.ts`                 |
+| the chat             | `turns.ts`, `conversation-turn.ts`, `conversation-blocks.ts`, `tool-rows.ts`, `tool-group.ts`, `transcript.ts`, `timeline.ts`, `turn-board.ts`, `turn-figures.ts`, `doing.ts`, `receipt.ts`, `stream.ts` | `turns.ts`               |
+| channels             | `channel-view.ts`, `channel-members.ts`, `channel-cast.ts`, `channel-link.ts`, `channel-picker.ts`, `channel-refs.ts`, `channel-artifacts.ts`                                                            | `channel-view.ts`        |
+| references in text   | `file-refs.ts`, `media-refs.ts`, `mention-refs.ts`, `conversation-refs.ts`, `mentions.ts`, `anchors.ts`, `paragraphs.ts`, `prose-keys.ts`, `prose-tree.ts`                                               | `file-refs.ts`           |
+| framed pages         | `page-frame.ts`, `visual-frame.ts`, `picture-view.ts`, `preview.ts`, `web.ts`, `artifacts.ts`                                                                                                            | `page-frame.ts`          |
+| a session's settings | `session-config.ts`, `session-modes.ts`, `session-rules.ts`, `suggested-command.ts`                                                                                                                      | `session-config.ts`      |
+| the shell and dock   | `shell.ts`, `shell-block.ts`, `shell-shown.ts`, `shell-terminals.ts`, `terminal-page.ts`, `dock-follow.ts`, `runs.ts`                                                                                    | `shell.ts`               |
+| git and diffs        | `git.ts`, `git-graph.ts`, `diff.ts`, `review.ts`, `monaco.ts` with `monaco/`                                                                                                                             | `git.ts`                 |
+| notices              | `notice-cards.ts`, `notice-geometry.ts`, `door-turns.ts`                                                                                                                                                 | `notice-cards.ts`        |
+| small helpers        | `label.ts`, `number-word.ts`, `emoji-groups.ts`, `fail.ts`, `tokens.ts`, `usage.ts`, `sheet-time.ts`, `nav.ts`, `tree.ts`, `search-rows.ts`, `spawn-where.ts`, `attachments.ts`, `ask-claude.ts`         | none                     |
+| build                | `define-store/`, the Nuxt module behind `$store`                                                                                                                                                         | `define-store/module.ts` |
 
 ### shared
 
