@@ -62,8 +62,15 @@ export const plural = (count: number, noun: string): string => {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 };
 
+const COUNTS = "No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split(" ");
+
+/** A count that opens a sentence, in words as far as twelve. */
+export const countWord = (count: number): string => COUNTS[count] ?? String(count);
+
 export const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+export const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** Flattens first: a prompt's newlines would otherwise survive into a one-line label. */
 export const shorten = (text: string, max: number): string => {

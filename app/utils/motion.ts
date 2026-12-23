@@ -1,5 +1,5 @@
-type Duration = "instant" | "quick" | "base" | "slow";
-type Ease = "out" | "in-out";
+type Duration = "arrive" | "instant" | "quick" | "base" | "slow" | "travel";
+type Ease = "in" | "out" | "in-out";
 
 export interface ResizeOptions {
   duration?: number;
