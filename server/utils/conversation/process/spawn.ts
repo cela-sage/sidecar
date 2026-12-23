@@ -15,6 +15,7 @@ import { Teams } from "../../tasks/teams.ts";
 import { ChiefOfStaff } from "../../door/chief.ts";
 import { Door } from "../../door/place.ts";
 import { liveSessions } from "../list/index.ts";
+import { refreshJobs } from "../list/jobs.ts";
 import { deliver } from "../reach/inbox.ts";
 import { Roles } from "./role.ts";
 import { Seating } from "../../team/seating.ts";
@@ -62,11 +63,13 @@ const handover = ({ role, file, room, project, prompt }: Handover): string =>
     prompt,
   ].join("\n\n");
 
-// A join line is written by the first channel read that sees the session, which registers seconds after launch.
+// The session registers seconds after launch, and the first channel read that sees it writes its join line.
 const joined = async (slug: string, key: string): Promise<void> => {
   for (let tries = 0; tries < 20; tries++) {
     await sleep(500, undefined, { ref: false });
-    if (liveSessions().some((one) => one.key === key)) return void ChannelSync.sync(slug);
+    if (!liveSessions().some((one) => one.key === key)) continue;
+    ChannelSync.sync(slug);
+    return void refreshJobs();
   }
 };
 
