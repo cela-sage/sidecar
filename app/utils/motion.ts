@@ -9,7 +9,11 @@ export interface ResizeOptions {
 
 const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-const duration = (name: Duration): number => tokenPx(`--duration-${name}`);
+// A build shortens 600ms to .6s, so the unit is read with the number.
+const duration = (name: Duration): number => {
+  const time = token(`--duration-${name}`);
+  return (Number.parseFloat(time) || 0) * (time.endsWith("ms") ? 1 : 1000);
+};
 const ease = (name: Ease): string => token(`--ease-${name}`);
 const isReduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
