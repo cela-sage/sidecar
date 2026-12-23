@@ -5,7 +5,9 @@ import { CodeEditor, DiffEditor } from "@cela/design/editor";
 const { id, label } = defineProps<{ id: string; label: string }>();
 
 const rules = $projectRule();
+const code = useTemplateRef<InstanceType<typeof CodeEditor>>("code");
 const diff = useTemplateRef<InstanceType<typeof DiffEditor>>("diff");
+const top = ref(0);
 const PATH = "CLAUDE.md";
 
 const job = computed(() => rules.jobOf(id));
@@ -22,9 +24,20 @@ const settle = (): void => {
   if (!sides) return;
   const agreed = sides.modified.getValue();
   if (sides.original.getValue() !== agreed) return;
+  top.value = diff.value?.diff?.getModifiedEditor().getScrollTop() ?? 0;
   if (agreed === original.value) rules.forget(id);
   else rules.type(id, agreed);
 };
+
+// A change far down a long rule comes into view, and the rule stays there once it is settled.
+watch(
+  () => diff.value?.diff,
+  (editor) => editor?.revealFirstDiff(),
+);
+watch(
+  () => code.value?.editor,
+  (editor) => editor?.setScrollTop(top.value),
+);
 </script>
 
 <template>
@@ -41,7 +54,7 @@ const settle = (): void => {
       :path="PATH"
       @hunk="settle"
     />
-    <CodeEditor v-else v-model="text" class="code" fill :label="label" :path="PATH" />
+    <CodeEditor v-else ref="code" v-model="text" class="code" fill :label="label" :path="PATH" />
     <div v-if="job?.kind === 'failed'" class="failed">
       <ErrorLine :text="job.failure" />
       <Button size="sm" @click="original ? rules.forget(id) : rules.retry(id)">
@@ -57,7 +70,13 @@ const settle = (): void => {
 }
 
 .code {
-  @apply min-h-0 flex-1 overflow-hidden rounded-lg;
+  @apply min-h-0 flex-1 rounded-lg bg-surface;
+}
+
+/* Monaco paints the card's ground, so the lines are given the one below it, inside an edge that holds still. */
+.code :deep(:is(.monaco-editor, .monaco-diff-editor)) {
+  --vscode-editor-background: var(--surface);
+  --vscode-editorGutter-background: var(--surface);
 }
 
 .failed {
