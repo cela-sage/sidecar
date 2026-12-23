@@ -1,6 +1,7 @@
 import { until } from "@vueuse/core";
 import z from "zod";
 import type { ScopeLine } from "~~/shared/types/project";
+import { RuleSize } from "~~/shared/utils/project";
 
 /** Which rule is open in place: the project's own, a domain's, or a team's. */
 export interface OpenRule {
@@ -66,6 +67,13 @@ export const $projectRule = defineStore(() => {
     const job = jobOf(id);
     return job?.kind === "writing" ? job.text : storedOf(id);
   };
+
+  /** Why a rule cannot be saved as it stands. */
+  const missOf = (id: string): string | undefined => {
+    const target = targetOf(id);
+    return target && RuleSize.missOf(target);
+  };
+  const miss = computed(() => [PROJECT, ...targets.value.map((one) => one.id)].map(missOf).find(Boolean));
 
   const store = (id: string, { isTyped, rule }: { isTyped: boolean; rule: string }): void => {
     if (id === PROJECT) np.setRule(rule, isTyped);
@@ -219,6 +227,8 @@ export const $projectRule = defineStore(() => {
     isDue,
     isWriting,
     jobOf,
+    miss,
+    missOf,
     open,
     retry,
     revise,

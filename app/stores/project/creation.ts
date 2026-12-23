@@ -60,6 +60,7 @@ export const $projectCreation = defineStore(() => {
   };
 
   const post = async (): Promise<ProjectCreated> => {
+    if (rules.miss) return failWith(rules.miss);
     const { domains, folders, icon, image, name, rule, token } = np.draft;
     return $fetch<ProjectCreated>("/api/projects", {
       body: {

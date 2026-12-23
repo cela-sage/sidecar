@@ -11,6 +11,7 @@ const top = ref(0);
 const PATH = "CLAUDE.md";
 
 const job = computed(() => rules.jobOf(id));
+const miss = computed(() => rules.missOf(id));
 const text = computed({ get: () => rules.textOf(id), set: (next: string) => rules.type(id, next) });
 const original = computed(() => rules.storedOf(id));
 const proposed = computed({
@@ -61,6 +62,7 @@ watch(
         {{ original ? "Keep it as it is" : "Try again" }}
       </Button>
     </div>
+    <ErrorLine v-else-if="miss" class="miss" :text="miss" />
   </div>
 </template>
 
@@ -81,5 +83,9 @@ watch(
 
 .failed {
   @apply flex items-center gap-3 px-2;
+}
+
+.miss {
+  @apply px-2;
 }
 </style>

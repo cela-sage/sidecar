@@ -20,7 +20,7 @@ const Asked = z.object({
   folders: z.array(ProjectEdit.Path).max(64),
   proposal: z.string().optional(),
   current: ProjectProposals.Current,
-  change: z.object({ told: z.string().trim().min(1).max(4000), text: z.string().max(RuleStore.MAX_CHARS) }).optional(),
+  change: z.object({ told: z.string().trim().min(1).max(4000), text: z.string() }).optional(),
 });
 
 type Asked = z.infer<typeof Asked>;

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { mtimeOf, readTextSafe, writeAtomic } from "../file.ts";
 import { Sidecar } from "../sidecar/paths.ts";
 import { Refusal } from "../refusal.ts";
+import { RuleSize } from "../../shared/utils/project/index.ts";
 
 export interface RuleAddress {
   project: string;
@@ -25,7 +26,7 @@ export interface ScopeAsk {
   text: string;
 }
 
-const MAX_CHARS = 9500;
+const { MAX_CHARS } = RuleSize;
 const COMMENTS = /<!--[\s\S]*?-->/g;
 const OWNS = /^\*\*Owns:\*\*[ \t]*(\S.*)$/m;
 const LEAVES = /^\*\*Leaves to others:\*\*[ \t]*(\S.*)$/m;
