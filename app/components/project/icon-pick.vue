@@ -27,6 +27,7 @@ const icons = computed(() => {
         @enter="icons[0] && emit('pick', icons[0].name)"
       />
     </component>
+    <slot v-if="!query.trim()" />
     <MenuItem v-if="!query.trim()" :checked="!icon" radio @click="emit('pick', '')">From its name</MenuItem>
     <MenuItem
       v-for="one in icons"

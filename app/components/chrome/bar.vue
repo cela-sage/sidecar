@@ -9,6 +9,7 @@ const bar = $frontProject();
 const door = $door();
 const stack = $noticeStack();
 const task = $task();
+const flow = $projectFlow();
 const titlebar = useTemplateRef<{ $el: HTMLElement }>("titlebar");
 // The tree's own order of keys, so the project's icon takes the same hue here as in the tree.
 const tint = computed(() =>
@@ -20,7 +21,7 @@ const tint = computed(() =>
 
 const backTip = computed(() => (nav.back ? `Back to ${nav.labelOf(nav.back.place)}` : "Back"));
 
-useTrafficLights(() => titlebar.value?.$el);
+useTrafficLights(() => (flow.coversBar ? undefined : titlebar.value?.$el));
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>

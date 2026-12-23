@@ -27,6 +27,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         v-if="row.agent"
         class="face plain-button focusable"
         type="button"
+        :data-conversation="row.key"
         :aria-label="`Open ${row.agent.name}'s conversation`"
         @click.stop="open(row)"
       >

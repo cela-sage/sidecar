@@ -69,11 +69,6 @@
       "count": 1
     }
   },
-  "app/components/project/step/domains.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/review/ledger.vue": {
     "max-lines": {
       "count": 1
@@ -140,11 +135,6 @@
     }
   },
   "app/stores/notice/stack.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/stores/project/new.ts": {
     "max-lines": {
       "count": 1
     }

@@ -21,9 +21,7 @@ structure-suppressions.json
 /app/components/file/editor.vue
 /app/components/markdown/code.vue
 /app/components/org/group.vue
-/app/components/project/flow.vue
 /app/components/project/rule/body.vue
-/app/components/project/step/domains.vue
 /app/components/review/ledger.vue
 /app/components/version/view.vue
 /knip.jsonc

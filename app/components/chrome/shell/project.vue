@@ -72,7 +72,7 @@ const act = (run: (project: Project) => unknown): void => {
       </Tooltip>
     </template>
     <MenuSeparator />
-    <Tooltip label="Folders in, an organisation out" side="bottom">
+    <Tooltip label="Folders in, an organization out" side="bottom">
       <MenuItem @click="openNew">New project</MenuItem>
     </Tooltip>
   </MenuList>

@@ -1,37 +1,66 @@
 <script lang="ts" setup>
 import { AgentAvatar, Composer } from "@cela/design";
 
-const { hint, placeholder } = defineProps<{ hint: string; placeholder: string }>();
+const { hasFace = false } = defineProps<{
+  /** Chief of Staff waits here until the step has it on stage. */
+  hasFace?: boolean;
+}>();
 
-const np = $newProject();
-const text = ref("");
-
-const isWorking = computed(() => np.phase === "reading" || np.phase === "proposing");
-const state = computed(() => (isWorking.value ? "working" : "idle"));
+const ask = $projectAsk();
+const state = computed(() => (ask.isBusy ? "working" : "idle"));
 </script>
 
 <template>
-  <div class="dock">
-    <AgentAvatar :size="32" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })" />
+  <div class="dock" data-region="onboarding-prompt">
     <Composer
-      v-model="text"
-      class="field"
-      :error="np.askFailure"
-      :hint="isWorking ? 'Chief of Staff is on it' : hint"
+      v-model="ask.text"
+      :error="ask.error"
+      :hint="ask.isBusy ? 'Chief of Staff is on it' : undefined"
       label="Ask Chief of Staff"
-      :placeholder="placeholder"
-      send-tip="Ask Chief of Staff · ↵"
-      @send="(said) => np.askChief(said.trim())"
-    />
+      :placeholder="ask.placeholder"
+      send-tip="Ask Chief of Staff"
+      @send="(said) => ask.send(said.trim())"
+    >
+      <template #start>
+        <span class="seat" :data-taken="hasFace">
+          <AgentAvatar
+            v-if="hasFace"
+            data-film="Chief of Staff"
+            data-space="chief"
+            data-space-move="carry"
+            :size="28"
+            v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })"
+          />
+        </span>
+      </template>
+    </Composer>
   </div>
 </template>
 
 <style scoped>
+/* A long ask grows up over the stage, which keeps its place. */
 .dock {
-  @apply flex w-180 max-w-full items-end gap-3;
+  @apply relative flex h-16 w-full items-end justify-center px-6 pb-4;
 }
 
-.field {
-  @apply min-w-0 flex-1;
+.dock :deep(.ink-composer__input) {
+  @apply field-sizing-content max-h-34 scrollbar-none;
+}
+
+.dock :deep(.ink-composer__start) {
+  @apply w-auto;
+}
+
+/* The stage above keeps its size, so what did not land is said over the prompt rather than under it. */
+.dock :deep(.ink-error-line) {
+  @apply absolute bottom-full m-0 mb-2 w-full max-w-(--column-width) px-4;
+}
+
+.seat {
+  @apply grid h-8 w-0 place-items-center transition-[width] duration-travel ease-in-out motion-reduce:transition-none;
+}
+
+.seat[data-taken="true"] {
+  @apply w-8;
 }
 </style>

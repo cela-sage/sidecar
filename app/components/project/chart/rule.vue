@@ -1,0 +1,66 @@
+<script lang="ts" setup>
+import { Button, ErrorLine } from "@cela/design";
+import { CodeEditor, DiffEditor } from "@cela/design/editor";
+
+const { id, label } = defineProps<{ id: string; label: string }>();
+
+const rules = $projectRule();
+const diff = useTemplateRef<InstanceType<typeof DiffEditor>>("diff");
+const PATH = "CLAUDE.md";
+
+const job = computed(() => rules.jobOf(id));
+const text = computed({ get: () => rules.textOf(id), set: (next: string) => rules.type(id, next) });
+const original = computed(() => rules.storedOf(id));
+const proposed = computed({
+  get: () => (job.value?.kind === "proposed" ? job.value.text : ""),
+  set: (next: string) => rules.revise(id, next),
+});
+
+// The two sides meet once every change is taken or refused, and what they agree on is the rule.
+const settle = (): void => {
+  const sides = diff.value?.diff?.getModel();
+  if (!sides) return;
+  const agreed = sides.modified.getValue();
+  if (sides.original.getValue() !== agreed) return;
+  if (agreed === original.value) rules.forget(id);
+  else rules.type(id, agreed);
+};
+</script>
+
+<template>
+  <div class="rule">
+    <DiffEditor
+      v-if="job?.kind === 'proposed'"
+      ref="diff"
+      v-model="proposed"
+      class="code"
+      fill
+      inline
+      :label="`What changes in ${label}`"
+      :original="original"
+      :path="PATH"
+      @hunk="settle"
+    />
+    <CodeEditor v-else v-model="text" class="code" fill :label="label" :path="PATH" />
+    <div v-if="job?.kind === 'failed'" class="failed">
+      <ErrorLine :text="job.failure" />
+      <Button size="sm" @click="original ? rules.forget(id) : rules.retry(id)">
+        {{ original ? "Keep it as it is" : "Try again" }}
+      </Button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.rule {
+  @apply flex size-full min-h-0 flex-col gap-2;
+}
+
+.code {
+  @apply min-h-0 flex-1 overflow-hidden rounded-lg;
+}
+
+.failed {
+  @apply flex items-center gap-3 px-2;
+}
+</style>

@@ -13,6 +13,7 @@ const desk = $desk();
 const nav = $nav();
 const events = useEvents();
 const newProject = $newProject();
+const creation = $projectCreation();
 const flow = $projectFlow();
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
@@ -80,8 +81,8 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
         @menu="(event, meta) => menu?.openFor(event, meta)"
       />
 
-      <ProjectTreeDraft v-if="newProject.hasDraft" />
-      <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organisation out">
+      <ProjectTreeDraft v-if="newProject.hasDraft && !creation.made" />
+      <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organization out">
         <Button class="door" size="sm" variant="ghost" @click="flow.openNew()">
           <Icon name="plus" :size="14" />New project
         </Button>
