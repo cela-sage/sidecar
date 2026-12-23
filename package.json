@@ -32,7 +32,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@cela/design": "github:cela-sage/design",
+    "@cela/design": "github:cela-sage/design#9645a1c141804160f3857c60785e00d52fc8fda8",
     "@comark/nuxt": "^0.6.2",
     "@comark/vue": "^0.6.2",
     "@fontsource/geist": "^5.3.1",
