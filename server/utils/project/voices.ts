@@ -71,8 +71,8 @@ export interface VoicesWriting {
 }
 
 const written = async ({ asked, signal, onLine }: VoicesWriting): Promise<void> => {
-  await Agent.sonnetLines({
-    effort: "low",
+  await Agent.opusLines({
+    effort: "medium",
     prompt: promptOf(asked),
     signal,
     system: asked.change ? CHANGE : WRITE,

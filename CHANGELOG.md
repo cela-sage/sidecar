@@ -40,6 +40,18 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - A channel opens on its posts, and a page on its first words, instead of an empty screen.
 - Every colour changes together when you switch theme.
 
+## 0.290.0
+
+### Changed
+
+- **Opus takes more time to think while you set up a project.** It reads your folders, answers you as Chief of Staff and writes what each lead texts at medium effort, where it ran on low.
+
+## 0.289.0
+
+### Changed
+
+- **Opus does everything while you set up a project.** It reads your folders, answers you as Chief of Staff and writes what each lead texts, where Haiku and Sonnet did.
+
 ## 0.288.0
 
 ### Added
