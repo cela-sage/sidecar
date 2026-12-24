@@ -140,7 +140,7 @@ export const registerDelivery = (on: On, api: string): void => {
       await tellUsage($, { api, breakdown: true });
       return { consumed: "sidecar breakdown" };
     }
-    if (await receiveReview($, body)) return { consumed: "sidecar review action" };
+    if (await receiveReview($, { api, text: body })) return { consumed: "sidecar review action" };
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
     const landed = { text: body, ...(plugin ? { plugin } : {}) };
     if (sent.isHis) void tell($, { api, path: "landed", body: landed }).catch(() => undefined);

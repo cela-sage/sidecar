@@ -42,9 +42,9 @@ const quietly = (work: Promise<unknown>): Promise<unknown> => work.catch(() => u
 const isTexts = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
-const reviewedOf = (stdout?: string): Reviewed | undefined => {
+const reviewedOf = (text?: string): Reviewed | undefined => {
   try {
-    const said: unknown = JSON.parse(stdout ?? "");
+    const said: unknown = JSON.parse(text ?? "");
     if (typeof said !== "object" || !said || !("consumed" in said) || !("tells" in said) || !("toasts" in said))
       return undefined;
     const { consumed, tells, toasts } = said;
@@ -54,20 +54,25 @@ const reviewedOf = (stdout?: string): Reviewed | undefined => {
   }
 };
 
-async function review($: EngineInterface, step: Record<string, unknown>): Promise<Reviewed | undefined> {
-  const stdin = JSON.stringify({ cwd, step });
-  const stdout = await forward($, { event: "review", stdin, sessionId: await $.session.id(), waitMs: REVIEW_WAIT_MS });
-  const reply = reviewedOf(stdout);
+async function review(
+  $: EngineInterface,
+  { api, step }: { api: string; step: Record<string, unknown> },
+): Promise<Reviewed | undefined> {
+  const body = { session: await $.session.id(), cwd, step };
+  const reply = reviewedOf(await forward($, { api, path: "review", body, waitMs: REVIEW_WAIT_MS }));
   for (const text of reply?.tells ?? [])
     await $.session.append({ message: { type: "user", content: [{ type: "text", text }] } });
   for (const text of reply?.toasts ?? []) $.ui.toast(text);
   return reply;
 }
 
-async function around<T>($: EngineInterface, { path, run }: { path: string; run: () => Promise<T> }): Promise<T> {
-  await quietly(review($, { event: "baseline", path }));
+async function around<T>(
+  $: EngineInterface,
+  { api, path, run }: { api: string; path: string; run: () => Promise<T> },
+): Promise<T> {
+  await quietly(review($, { api, step: { event: "baseline", path } }));
   const ran = await run();
-  await quietly(review($, { event: "touched", path }));
+  await quietly(review($, { api, step: { event: "touched", path } }));
   return ran;
 }
 
@@ -85,7 +90,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
       void quietly(tellRunning($, { api, turn: true }));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
     if (!agentId) await quietly(openTurn($, { api, turnId: e.turnId }));
-    await quietly(review($, { event: "turn" }));
+    await quietly(review($, { api, step: { event: "turn" } }));
     await quietly(markSeen($));
     return next(e);
   });
@@ -98,7 +103,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
       void quietly(tellRunning($, { api, turn: false }));
       await update($, runningTurn, () => ({}));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state }))());
-    await quietly(review($, { event: "recheck" }));
+    await quietly(review($, { api, step: { event: "recheck" } }));
     if (!e.agentId && e.reason === "answer" && e.answer.trim())
       void quietly((async () => answered(await sessionId, e.answer))());
     const done = await next(e);
@@ -110,31 +115,33 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     return done;
   });
 
-  on("tool.call", { tool: "Edit" }, ($, e, next) => around($, { path: e.file_path, run: () => next(e) })).catch(
+  on("tool.call", { tool: "Edit" }, ($, e, next) => around($, { api, path: e.file_path, run: () => next(e) })).catch(
     ($, e, next) => next(e),
   );
 
-  on("tool.call", { tool: "Write" }, ($, e, next) => around($, { path: e.file_path, run: () => next(e) })).catch(
+  on("tool.call", { tool: "Write" }, ($, e, next) => around($, { api, path: e.file_path, run: () => next(e) })).catch(
     ($, e, next) => next(e),
   );
 
   on("tool.call", { tool: "NotebookEdit" }, ($, e, next) =>
-    around($, { path: e.notebook_path, run: () => next(e) }),
+    around($, { api, path: e.notebook_path, run: () => next(e) }),
   ).catch(($, e, next) => next(e));
 
   on("tool.call", { tool: "Bash" }, async ($, e, next) => {
     const ran = await next(e);
     const files = ran.isError || ran.deny ? undefined : ran.result?.bashEditDiff?.files;
     if (!files?.length) return ran;
-    await quietly(
-      review($, { event: "patch", files: files.map((file) => ({ path: file.filePath, hunks: file.hunks })) }),
-    );
+    const step = { event: "patch", files: files.map((file) => ({ path: file.filePath, hunks: file.hunks })) };
+    await quietly(review($, { api, step }));
     return ran;
   }).catch(($, e, next) => next(e));
 };
 
 // Sidecar's Review buttons arrive as relayed messages; running them here keeps them out of the conversation.
-export async function receiveReview($: EngineInterface, text: string): Promise<boolean> {
+export async function receiveReview(
+  $: EngineInterface,
+  { api, text }: { api: string; text: string },
+): Promise<boolean> {
   const body = text.trim();
   if (!body.startsWith("{")) return false;
   let action: unknown;
@@ -143,6 +150,6 @@ export async function receiveReview($: EngineInterface, text: string): Promise<b
   } catch {
     return false;
   }
-  const reply = await review($, { event: "act", action }).catch(() => undefined);
+  const reply = await review($, { api, step: { event: "act", action } }).catch(() => undefined);
   return !!reply?.consumed;
 }

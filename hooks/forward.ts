@@ -1,54 +1,45 @@
-import type { EngineInterface } from "claude-code";
+import type { EngineInterface, HttpResponse } from "claude-code";
 
-export interface Forwarding {
-  cli: string;
-  url: string;
+import { configFolder } from "./config-folder";
+
+interface Asked {
+  api: string;
+  path: "lane/heard" | "review";
+  body: Record<string, unknown>;
 }
 
-export interface Forwarded {
-  event: string;
-  args?: string[];
-  stdin: string;
-  sessionId: string;
+export interface Forwarded extends Asked {
   waitMs: number;
 }
 
-let at: Forwarding = { cli: "", url: "" };
-let events = new Set<string>();
+const AGAIN_MS = 500;
 
-const eventsOf = (stdout: string): Set<string> => {
-  try {
-    const said: unknown = JSON.parse(stdout);
-    const list =
-      typeof said === "object" && said && "forward" in said && Array.isArray(said.forward) ? said.forward : [];
-    return new Set(list.filter((one): one is string => typeof one === "string"));
-  } catch {
-    return new Set();
-  }
-};
+// Refused at the door, so the server never saw it and it can go again.
+const wasRefused = (error: unknown): boolean => error instanceof Error && error.message.includes("ECONNREFUSED");
 
-// The CLI says which events it takes, so a new or retired one ships with the CLI and this mod never changes for it.
-export async function configure($: EngineInterface, given: Forwarding): Promise<void> {
-  at = given;
-  const { stdout } = await $.process.run([at.cli, "claude", "plugin", "config"], {
-    env: { SIDECAR_URL: at.url },
-    timeoutMs: 10_000,
-  });
-  events = eventsOf(stdout);
+// The CLI's routes take what an agent did only with the secret of a file no page can read.
+async function secretOf($: EngineInterface): Promise<string> {
+  const kept = await $.fs.read(`${await configFolder($)}/sidecar/cli-secret`).catch(() => "");
+  return kept.trim();
 }
 
-// Each call names the live session, since a /clear moves the process to a new one without a session.start.
-export async function forward(
+async function post(
   $: EngineInterface,
-  { event, args = [], stdin, sessionId, waitMs }: Forwarded,
-): Promise<string | undefined> {
-  if (!events.has(event)) return undefined;
-  const ran = await $.process
-    .run([at.cli, "claude", "plugin", event, ...args], {
-      env: { SIDECAR_URL: at.url, CLAUDE_CODE_SESSION_ID: sessionId, SIDECAR_WAIT_MS: String(waitMs) },
-      stdin,
-      timeoutMs: waitMs + 10_000,
-    })
-    .catch(() => undefined);
-  return ran?.exitCode === 0 ? ran.stdout : undefined;
+  { api, path, body, timeoutMs }: Asked & { timeoutMs: number },
+): Promise<HttpResponse | "refused" | undefined> {
+  const headers = { "content-type": "application/json", "x-sidecar-cli": await secretOf($) };
+  return $.http
+    .fetch(`${api}/api/cli/${path}`, { method: "POST", headers, body: JSON.stringify(body), timeoutMs })
+    .catch((error: unknown) => (wasRefused(error) ? "refused" : undefined));
+}
+
+/** Hands the server what the conversation did, and waits up to `waitMs` for one that is restarting. */
+export async function forward($: EngineInterface, { waitMs, ...asked }: Forwarded): Promise<string | undefined> {
+  const end = (await $.clock.now()) + waitMs;
+  for (let left = waitMs; left > 0; left = end - (await $.clock.now())) {
+    const reply = await post($, { ...asked, timeoutMs: left });
+    if (reply !== "refused") return reply?.ok ? reply.text : undefined;
+    await $.clock.sleep(AGAIN_MS);
+  }
+  return undefined;
 }

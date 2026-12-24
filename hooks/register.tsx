@@ -2,10 +2,11 @@ import type { EngineInterface, Register } from "claude-code";
 
 import { openPoll, registerAsks } from "./question/register";
 import { Commands } from "./command/list";
+import { registerCopyNote } from "./copy-note";
 import { registerDelivery } from "./conversation/delivery";
 import { beginLive, registerLive } from "./conversation/live/register";
 import { registerEffort } from "./model/effort";
-import { configure, forward } from "./forward";
+import { forward } from "./forward";
 import { registerLogin } from "./account";
 import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
@@ -24,7 +25,7 @@ interface Sidecar {
 
 // A burst of keys points once, and a keystroke never waits on the network.
 const POINT_EVERY_MS = 2000;
-const REPORT_AGAIN_S = 15;
+const REPORT_AGAIN_MS = 15_000;
 const HEARD_WAIT_MS = 30_000;
 
 let sidecar: Sidecar | undefined;
@@ -42,8 +43,7 @@ const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> 
         body,
       })
       .catch(() => undefined);
-  while (!(await send()))
-    await $.process.run(["sleep", String(REPORT_AGAIN_S)], { timeoutMs: 2000 * REPORT_AGAIN_S }).catch(() => undefined);
+  while (!(await send())) await $.clock.sleep(REPORT_AGAIN_MS);
 };
 
 // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
@@ -51,8 +51,7 @@ const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.l
 
 // Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.
 export const register: Register = (on, options) => {
-  const url = String(options.url ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
-  const api = loopbackOf(url);
+  const api = loopbackOf(String(options.url ?? "http://sidecar.localhost:4747").replace(/\/$/, ""));
   registerReview(on, {
     api,
     answered: async (id, answer) => sidecar?.hear({ kind: "turn", text: answer, sessionId: id }),
@@ -61,7 +60,6 @@ export const register: Register = (on, options) => {
   registerLogin(on, api);
 
   on("session.start", async ($, e, next) => {
-    void configure($, { cli: `${$.plugin.root}/bin/sidecar`, url }).catch(() => undefined);
     sidecar = {
       point: async (id) => {
         await $.http
@@ -73,7 +71,7 @@ export const register: Register = (on, options) => {
           .catch(() => undefined);
       },
       hear: ({ kind, text, sessionId }) =>
-        forward($, { event: "heard", args: [kind], stdin: text, sessionId, waitMs: HEARD_WAIT_MS }),
+        forward($, { api, path: "lane/heard", body: { session: sessionId, kind, text }, waitMs: HEARD_WAIT_MS }),
       turned: async (turn, id) => {
         await $.http
           .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {
@@ -105,6 +103,7 @@ export const register: Register = (on, options) => {
     return next(e);
   });
 
+  registerCopyNote(on, api);
   registerPick(on);
   registerDelivery(on, api);
 
