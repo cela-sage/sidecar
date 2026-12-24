@@ -10,6 +10,8 @@ const [mark, name, path, act] = [0, 0.05, 0.15, 0.25].map((late) => at + late);
 const issue = computed(() => DraftFolders.issueOf(scan));
 const note = computed(() => DraftFolders.noteOf(scan));
 const canPick = ShellPicks.canPick();
+// The name stands beside it, so it says only where the folder is.
+const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/"))) || "/");
 </script>
 
 <template>
@@ -23,7 +25,7 @@ const canPick = ShellPicks.canPick();
       </span>
       <span v-if="note" class="note">{{ note }}</span>
     </span>
-    <span v-if="!note" class="path ink-cue ink-in" :style="{ '--at': path }">{{ homePath(scan.path) }}</span>
+    <span v-if="!note" class="path ink-cue ink-in" :style="{ '--at': path }">{{ home }}</span>
     <span class="acts ink-cue ink-in" :style="{ '--at': act }">
       <ProjectPickGate v-if="issue === 'gone'">
         <Button :disabled="!canPick" size="sm" @click="emit('locate')">Locate</Button>
@@ -51,11 +53,11 @@ const canPick = ShellPicks.canPick();
 }
 
 .what {
-  @apply flex min-w-0 flex-1 flex-col text-left;
+  @apply flex min-w-0 flex-col text-left;
 }
 
 .name {
-  @apply ink-text-heading whitespace-nowrap text-ink;
+  @apply block truncate ink-text-heading text-ink;
 }
 
 .row[data-issue="gone"] .name {
@@ -63,7 +65,7 @@ const canPick = ShellPicks.canPick();
 }
 
 .path {
-  @apply min-w-0 shrink truncate ink-text-code text-ink-tertiary;
+  @apply min-w-0 flex-1 truncate text-right ink-text-code text-ink-tertiary;
 }
 
 .note {
@@ -71,6 +73,6 @@ const canPick = ShellPicks.canPick();
 }
 
 .acts {
-  @apply flex flex-none items-center gap-1;
+  @apply ml-auto flex flex-none items-center gap-1;
 }
 </style>
