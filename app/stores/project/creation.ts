@@ -27,8 +27,8 @@ export const $projectCreation = defineStore(() => {
   const np = $newProject();
   const rules = $projectRule();
   const task = $task();
-  const door = $door();
-  const channel = $channel();
+  const chief = $chief();
+  const front = $frontProject();
   const made = ref<Creation>();
   const isMaking = ref(false);
   const refusal = ref<string>();
@@ -101,13 +101,13 @@ export const $projectCreation = defineStore(() => {
     await startAll(made.value.leads);
   };
 
-  /** Opens the first domain's channel, with Chief of Staff beside it. */
+  /** Opens Chief of Staff's chat, where the first status waits. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;
-    const [first] = project.domains;
-    door.showFirstStatus({ domains: leads, project: project.name, summary: np.draft.summary });
-    if (first) channel.land({ slug: first.slug });
+    chief.firstStatus = { at: Date.now(), leads, project: project.name, summary: np.draft.summary };
+    front.pick(project.key);
+    chief.open();
   };
 
   const clear = (): void => {

@@ -3,7 +3,7 @@ import { AgentAvatar, type Agent } from "@cela/design";
 import type { Role } from "~~/shared/types/workstream/state";
 import type { Speaker } from "~/utils/channel/cast";
 
-export const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
+const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
 export const agentOf = (one: Speaker): Agent =>
   faceOf({ name: one.name, role: roleOf(one), state: one.presence === "online" ? "idle" : "blocked" });
@@ -11,14 +11,12 @@ export const agentOf = (one: Speaker): Agent =>
 
 <script lang="ts" setup>
 const {
-  isBare = false,
   isOpenable = false,
   isStacked = false,
   look = "dot",
   size,
   speaker,
 } = defineProps<{
-  isBare?: boolean;
   isOpenable?: boolean;
   isStacked?: boolean;
   look?: "dot" | "plain" | "faded";
@@ -43,19 +41,6 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :aria-label="`Open ${speaker.name}'s conversation`"
     @click="open"
   >
-    <ChannelPeek :is-bare="isBare" :speaker="speaker">
-      <OrgAgentIcon
-        :icon="speaker.face.icon"
-        :is-faded="isFaded"
-        :is-stacked="isStacked"
-        :name="speaker.name"
-        :presence="presence"
-        :role="roleOf(speaker)"
-        :size="size"
-      />
-    </ChannelPeek>
-  </button>
-  <ChannelPeek v-else-if="speaker.face" :is-bare="isBare" :speaker="speaker">
     <OrgAgentIcon
       :icon="speaker.face.icon"
       :is-faded="isFaded"
@@ -65,7 +50,17 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
       :role="roleOf(speaker)"
       :size="size"
     />
-  </ChannelPeek>
+  </button>
+  <OrgAgentIcon
+    v-else-if="speaker.face"
+    :icon="speaker.face.icon"
+    :is-faded="isFaded"
+    :is-stacked="isStacked"
+    :name="speaker.name"
+    :presence="presence"
+    :role="roleOf(speaker)"
+    :size="size"
+  />
   <span
     v-else-if="speaker.kind === 'you'"
     class="ink-person"

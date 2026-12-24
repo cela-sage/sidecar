@@ -1,104 +1,113 @@
 <script lang="ts" setup>
-import type { RuleAddress } from "~~/lib/rule/store";
-import type { ChannelTab } from "~/utils/channel/view";
-import { Chip, Tabs } from "@cela/design";
-import { TicketBoard } from "~/utils/ticket/board";
+import { useElementSize } from "@vueuse/core";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-const sc = useSidecar();
 const task = $task();
 const channel = $channel();
-const ticket = $ticket();
+const chief = $chief();
+const sc = useSidecar();
 
-const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug));
-const record = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
+const foot = useTemplateRef<HTMLElement>("foot");
+const { height } = useElementSize(foot, undefined, { box: "border-box" });
 
-const scope = computed((): RuleAddress | undefined => {
-  const project = record.value?.task.project;
-  if (!project || !record.value) return undefined;
-  if (channel.kind === "domain") return { project, domain: record.value.task.domain };
-  return channel.kind === "team" ? { project, team: record.value.slug } : undefined;
+const name = computed(() => (task.slug ? Tasks.saidOf(sc.catalogue.value, task.slug) : ""));
+const isOpen = computed(() => !!channel.beside || !!channel.page);
+// The prompt stands under whatever hears it: the thread wherever that is, else the channel or what covers it on the left.
+const footAt = computed(() => {
+  if (channel.thread) return channel.page ? "left" : "right";
+  return isOpen.value ? "left" : "whole";
 });
 
-const tabs = computed((): { id: ChannelTab; label: string; count?: number }[] => {
-  const dms = channel.room?.dms.length ?? 0;
-  const arts = channel.artifacts.total;
-  return [
-    { id: "messages", label: "Messages" },
-    { id: "dms", label: "DMs", ...(dms ? { count: dms } : {}) },
-    { id: "document", label: scope.value ? "Scope" : "Document" },
-    { id: "arts", label: "Artifacts", ...(arts ? { count: arts } : {}) },
-  ];
-});
-
-const pickTab = (id?: string): void => {
-  const hit = tabs.value.find((one) => one.id === id);
-  if (hit) channel.tab = hit.id;
-};
-
-const teamTickets = computed(() => {
-  const project = record.value?.task.project;
-  if (channel.kind !== "team" || !project || !task.slug) return undefined;
-  return TicketBoard.ticketsOf(sc.catalogue.value, project).filter((one) => one.task.team === task.slug);
-});
-const waiting = computed(() => teamTickets.value?.filter(TicketBoard.waitsOnYou).length ?? 0);
-
-const openBoard = (): void => {
-  const project = record.value?.task.project;
-  const team = task.slug;
-  if (!project || !team) return;
-  ticket.openBoard(project);
-  ticket.filter = { team };
-};
+useShortcuts({}, { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.value && !chief.isCalled });
 </script>
 
 <template>
   <section
     class="front"
-    :aria-label="task.slug ? Tasks.saidOf(sc.catalogue.value, task.slug) : 'Channel'"
+    :aria-label="name"
     data-region="channel-front"
+    :data-open="isOpen"
+    :style="{ '--foot': `${height}px` }"
   >
-    <header class="top">
-      <ChannelTitle />
-      <div class="views">
-        <Tabs label="Channel views" :model-value="channel.tab" :tabs="tabs" @update:model-value="pickTab" />
-        <span class="spacer" />
-        <Chip
-          v-if="teamTickets"
-          label="Board"
-          :value="waiting ? `${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : undefined"
-          @click="openBoard"
-        />
-      </div>
-    </header>
-
-    <div class="body">
-      <ChannelMessages v-if="channel.tab === 'messages'" :meta="meta" />
-      <ChannelDms v-else-if="channel.tab === 'dms'" />
-      <ChannelArtifact v-else-if="channel.tab === 'arts'" />
-      <ChannelScope v-else-if="scope" :address="scope" :title="`Scope of ${record?.title}`" />
-      <WorkstreamFront v-else />
+    <div class="stream" :data-hears="!channel.thread" :inert="!!channel.beside && !!channel.page">
+      <ChannelHead :name="name" />
+      <ChannelStream />
+    </div>
+    <Transition name="pane">
+      <aside
+        v-if="channel.beside"
+        class="pane"
+        :data-at="channel.page ? 'left' : 'right'"
+        :data-hears="!!channel.thread || !!channel.page"
+      >
+        <ChannelThread v-if="channel.beside.kind === 'thread'" :channel-name="name" :root="channel.beside.root" />
+        <ChannelMade v-else-if="channel.beside.kind === 'made'" :channel-name="name" />
+        <ChannelDms v-else-if="channel.beside.kind === 'dms'" :channel-name="name" :pair="channel.beside.pair" />
+        <ChannelDocument v-else :channel-name="name" />
+      </aside>
+    </Transition>
+    <Transition name="pane">
+      <PanePage v-if="channel.page" class="pane" data-at="right" :slug="channel.page" @close="channel.back()" />
+    </Transition>
+    <div ref="foot" class="foot" :data-at="footAt">
+      <ChannelClosed v-if="channel.room?.archived" />
+      <ConversationPrompt v-else-if="chief.isCalled" />
+      <ChannelComposer v-else :channel-name="name" />
     </div>
   </section>
 </template>
 
 <style scoped>
 .front {
-  @apply absolute inset-0 flex flex-col bg-surface;
+  @apply absolute inset-0 overflow-hidden bg-surface;
 }
 
-.top {
-  @apply flex flex-none flex-col gap-1.5 pt-3 pr-4 pl-5;
+.stream {
+  @apply absolute inset-y-0 left-0 flex w-full min-w-0 flex-col transition-[width] duration-slow ease-out;
 }
 
-.views {
-  @apply -ml-2.5 flex items-center gap-0.5;
+.front[data-open="true"] .stream {
+  @apply w-1/2;
 }
 
-.spacer {
-  @apply flex-1;
+.pane {
+  @apply absolute inset-y-0 left-0 z-2 flex w-1/2 min-w-0 flex-col border-l border-l-line bg-surface transition-transform duration-slow ease-out;
 }
 
-.body {
-  @apply relative flex min-h-0 flex-1;
+.pane[data-at="right"] {
+  @apply translate-x-full;
+}
+
+.pane-enter-from,
+.pane-leave-to,
+.pane-enter-from[data-at="right"],
+.pane-leave-to[data-at="right"] {
+  @apply translate-x-[200%];
+}
+
+.foot {
+  @apply absolute bottom-0 left-0 z-3 w-full transition-[width,left] duration-slow ease-out;
+}
+
+.foot[data-at="left"],
+.foot[data-at="right"] {
+  @apply w-1/2;
+}
+
+.foot[data-at="right"] {
+  @apply left-1/2;
+}
+
+.stream[data-hears="true"],
+.pane[data-hears="true"] {
+  --under: var(--foot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream,
+  .pane,
+  .foot {
+    @apply transition-none;
+  }
 }
 </style>

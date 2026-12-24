@@ -23,10 +23,9 @@ export const readme: ShotState[] = [
     steps: [
       { do: "click", at: '[data-region="workspace-tree"] .name', text: "Maps" },
       { do: "wait", ms: 1_500 },
-      { do: "hover", at: '[data-region="channel-front"] [data-post="fe11a013"]' },
-      { do: "click", at: '[data-region="channel-front"] [data-post="fe11a013"] button[aria-label="Reply in thread"]' },
+      { do: "click", at: '[data-region="channel-front"] [data-post="fe11a013"] .replies' },
       { do: "wait", ms: 1_000 },
-      { do: "hover", at: '[data-region="channel-front"] textarea' },
+      { do: "hover", at: '[data-region="channel-prompt"] textarea' },
     ],
   }),
   state({
@@ -34,7 +33,7 @@ export const readme: ShotState[] = [
     state: "Fernway's ticket board",
     path: LEAD,
     steps: [
-      { do: "click", at: 'nav[aria-label="Views"] button[aria-label="Board"]' },
+      { do: "click", at: '[data-region="board-place"] .open' },
       { do: "wait", ms: 1_500 },
     ],
   }),
@@ -50,10 +49,10 @@ export const readme: ShotState[] = [
   }),
   state({
     id: "knock",
-    state: "The Chief of Staff's panel with Nora's @boss raise",
+    state: "Chief of Staff's chat with Nora's @boss raise",
     path: LEAD,
     steps: [
-      { do: "click", at: ".ink-titlebar__chief" },
+      { do: "click", at: '[data-region="chief-place"]' },
       { do: "wait", ms: 1_000 },
     ],
   }),

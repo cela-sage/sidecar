@@ -39,6 +39,7 @@ export const useLinks = (): Links => {
   const follow = $follow();
   const task = $task();
   const ticket = $ticket();
+  const channel = $channel();
   const filesPick = useConversationPick("fl:picks");
   const fileLines = useFileLines();
 
@@ -76,7 +77,7 @@ export const useLinks = (): Links => {
         body: { base: base ?? cwd(), path: pathOf(raw), session: key },
         method: "POST",
       });
-      if (got.at === "artifacts" && ticket.showBeside(got.slug)) return;
+      if (got.at === "artifacts" && (ticket.showBeside(got.slug) || channel.showPage(got.slug))) return;
       task.close();
       ticket.close();
       if (got.at === "files") {

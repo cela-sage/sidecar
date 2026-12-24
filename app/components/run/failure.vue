@@ -19,7 +19,6 @@ const send = (): void => prompt.attach({ label: `${tab.title} failed`, text: lin
 </template>
 
 <style scoped>
-/* Above the screen, because the door's pill floats over the dock's bottom right. */
 .failure {
   @apply relative mx-2 mt-2 max-h-2/5 flex-none overflow-auto rounded-lg bg-surface-raised px-2 py-1;
 }

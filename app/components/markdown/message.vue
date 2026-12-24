@@ -91,6 +91,7 @@ const {
   isFramed = false,
   lineRefsOf,
   post,
+  shown,
   turn,
   value,
 } = defineProps<{
@@ -101,11 +102,13 @@ const {
   isFramed?: boolean;
   lineRefsOf?: string;
   post?: ProsePost;
+  shown?: number;
   turn?: string;
   value: string;
 }>();
 
 const tree = shallowRef<Tree>();
+const drawn = computed(() => tree.value && { ...tree.value, nodes: tree.value.nodes.slice(0, shown) });
 const sc = useSidecar();
 const org = useOrgTree();
 const titles = computed(() => (conversation ? Org.titles(org.value) : undefined));
@@ -160,13 +163,14 @@ watch(
 
 <template>
   <div class="prose">
-    <MarkdownDocument v-if="tree" :components="COMPONENTS" :value="tree" />
+    <MarkdownDocument v-if="drawn" :components="COMPONENTS" :value="drawn" />
     <p v-else class="raw">{{ value }}</p>
   </div>
 </template>
 
 <style scoped>
 .prose {
+  --prose-gap: 1lh;
   @apply min-w-0 ink-text-body wrap-anywhere;
 }
 
@@ -189,7 +193,7 @@ watch(
 .prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
 .prose :deep(blockquote:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
 .prose :deep(.ink-table) {
-  @apply mx-0 mt-0 mb-[1lh];
+  @apply mx-0 mt-0 mb-(--prose-gap);
 }
 
 .prose :deep(li > ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
@@ -233,6 +237,10 @@ watch(
 
 .prose :deep(li > p:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply m-0;
+}
+
+.prose :deep(strong:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
+  @apply font-medium;
 }
 
 .prose :deep(.contains-task-list) {

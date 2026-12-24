@@ -113,6 +113,12 @@ export interface Person {
   vibe?: string;
 }
 
+export interface LatestMessage {
+  at: number;
+  by: "agent" | "you";
+  text: string;
+}
+
 export interface LiveSession {
   id: string;
   key: string;
@@ -129,6 +135,7 @@ export interface LiveSession {
   needs?: string;
   gitBranch?: string;
   lastActive?: number;
+  latest?: LatestMessage;
   lane?: SessionLane;
   detail?: string;
   // No background job owns this key: history Sidecar kept, not a conversation `claude agents` lists.

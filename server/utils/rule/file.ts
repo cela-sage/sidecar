@@ -1,10 +1,12 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type Rule, type RuleAddress } from "../../../lib/rule/store.ts";
+import type { RulePage } from "../../../shared/types/project.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { Projects } from "../project/index.ts";
 import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { RuleBeside } from "./beside.ts";
 import { RuleDraft } from "./draft.ts";
 
 export interface RuleRead extends Rule {
@@ -58,6 +60,11 @@ const projectOf = (given: string) => {
   return project;
 };
 
+const page = (given: RuleAddress): RulePage => {
+  const address = resolved(given);
+  return { ...read(address), beside: RuleBeside.of(projectOf(address.project), address) };
+};
+
 const startDraft = (given: string, isReplacing: boolean): void => {
   void RuleDraft.start({ project: projectOf(given), isReplacing });
 };
@@ -67,4 +74,4 @@ const cli = async ({ written, isFromFolders, ...given }: RuleCliAsk): Promise<Ru
   return written ? save(given, written.text) : read(given);
 };
 
-export const ProjectRules = { cli, read, save, startDraft };
+export const ProjectRules = { cli, page, save, startDraft };

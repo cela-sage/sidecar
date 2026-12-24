@@ -210,6 +210,7 @@ useShortcuts({
         </Tooltip>
         <ErrorLine v-if="closeFailure || failure" :text="closeFailure ?? failure ?? ''" />
         <span class="spacer" />
+        <RunWidget v-if="dock.home.project" />
         <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
           <span class="kept">
             <ProjectFace
@@ -247,7 +248,7 @@ useShortcuts({
 
 <style scoped>
 .low {
-  @apply flex flex-col pt-1;
+  @apply flex flex-col pt-2;
 }
 
 .dock {

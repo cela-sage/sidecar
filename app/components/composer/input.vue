@@ -1,12 +1,10 @@
 <script lang="ts" setup>
-import { Icon, type IconName } from "@cela/design";
+import type { IconName } from "@cela/design";
 import type { SessionCommand } from "~~/shared/types/command";
-import type { AttachedFile } from "~~/shared/types/file";
 import type { ElementPick } from "~~/shared/types/pick";
 import { Handles, type RefKind } from "~~/shared/utils/handles";
 import type { Tone, ToneRange } from "~/utils/channel/cast";
-import type { ChannelPick } from "~/utils/channel/picker";
-import type { Typed } from "~/utils/mentions";
+import type { MentionSign, Typed } from "~/utils/mentions";
 import type { OrgConversation } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
 import type { ViewBox } from "~/types/frame";
@@ -22,49 +20,41 @@ export interface ComposerPieceItem {
   tip?: string;
 }
 
+/** Who hears a post here: a member's name is always the member's, and @all reaches them all. */
 export interface ComposerRoster {
-  offer: (query: string) => ChannelPick[];
+  members: string[];
   tones: (text: string) => ToneRange[];
 }
 
 const text = defineModel<string>({ required: true });
 const {
-  attached = [],
   candidates = [],
-  commands = [],
-  fillOnTab = false,
-  hasCommands = true,
-  hasShell = true,
+  commands,
+  hasShell = false,
   isTall = false,
   label,
-  menuTo,
-  opens = "up",
   pieces = [],
   placeholder,
   roster,
+  shelf,
   tickets = [],
 } = defineProps<{
-  attached?: AttachedFile[];
   candidates?: OrgConversation[];
   commands?: SessionCommand[];
-  fillOnTab?: boolean;
-  /** A composer whose words are only handed on offers no slash command and reads a leading ! as a ticket. */
-  hasCommands?: boolean;
+  /** A leading ! runs in a terminal here, so a ticket is offered from the second word on. */
   hasShell?: boolean;
   isTall?: boolean;
   label: string;
-  /** Where the open list stands, flat in that element, in place of floating over the input. */
-  menuTo?: HTMLElement;
-  opens?: "up" | "down";
   pieces?: ComposerPieceItem[];
   placeholder: string;
   roster?: ComposerRoster;
+  /** Where the open list stands inside the prompt, in place of floating over the input. */
+  shelf?: HTMLElement;
   tickets?: TaskMeta[];
 }>();
 const emit = defineEmits<{
   escape: [];
   files: [files: File[]];
-  fill: [];
   open: [id: string, at: ViewBox];
   remove: [id: string];
   send: [];
@@ -72,7 +62,7 @@ const emit = defineEmits<{
 
 interface Segment {
   text: string;
-  kind: "text" | "mention" | "file";
+  kind: "text" | "mention";
   tone?: Tone | RefKind;
 }
 
@@ -106,40 +96,32 @@ const edit = (change: (from: Typed) => Typed): void => {
   });
 };
 
-const complete = (row: SessionCommand): void => {
-  const next = `/${row.name} `;
-  edit(() => ({ text: next, caret: next.length }));
-};
+const tree = useOrgTree();
+const front = $frontProject();
+
+const sources = computed(() => ({
+  candidates,
+  commands: commands ? SlashCommand.menu(commands) : [],
+  domains: tree.value.projects.find((one) => one.project.key === front.project?.key)?.domains ?? [],
+  members: roster?.members,
+  seatOf: (key: string) => Org.seatOf(tree.value, key),
+  tickets,
+}));
 
 const {
-  cursor: commandCursor,
-  onKey: onCommandKey,
-  rows: commandRows,
-} = useSlashMenu({
-  text: () => text.value,
-  commands: () => (hasCommands ? SlashCommand.menu(commands) : []),
-  complete,
-});
-
-const {
-  choose,
   cursor,
-  isRoster,
-  menu,
-  onKey: onMentionKey,
-  picking,
+  onKey: onPickKey,
+  pick,
   picks,
-  rows,
-} = useMentionMenu({
+  start,
+} = usePromptMenu({
   typed: () => ({ text: text.value, caret: caret.value }),
-  candidates: () => candidates,
-  tickets: () => tickets,
+  sources: () => sources.value,
   edit,
-  attached: () => attached,
-  roster: () => roster,
-  isBlocked: () => !!commandRows.value.length,
-  hasShell,
+  hasShell: () => hasShell,
 });
+
+const signs = computed(() => Mentions.signsOf(sources.value));
 
 const agentWords = computed(
   () => new Set(candidates.flatMap((one) => (one.agent ? [one.agent.name.toLowerCase(), one.key] : []))),
@@ -154,20 +136,15 @@ const handles = computed(() =>
 // The textarea draws no colour of its own, so this copy under it is what shows a mention or a file as one piece.
 const segments = computed(() => {
   const named = roster ? roster.tones(text.value) : handles.value;
-  const mentions = [
-    ...named.map((one) => ({ ...one, kind: "mention" as const })),
-    ...Mentions.of(text.value).map(({ kind, ...one }) => ({ ...one, kind: "mention" as const, tone: kind })),
-  ];
-  const marks = [
-    ...mentions,
-    ...Attachments.of(text.value, attached).map((one) => ({ ...one, kind: "file" as const, tone: undefined })),
-  ].sort((a, b) => a.start - b.start);
+  const marks = [...named, ...Mentions.of(text.value).map(({ kind, ...one }) => ({ ...one, tone: kind }))].sort(
+    (a, b) => a.start - b.start,
+  );
   const out: Segment[] = [];
   let at = 0;
   for (const one of marks) {
     if (one.start < at) continue;
     if (one.start > at) out.push({ text: text.value.slice(at, one.start), kind: "text" });
-    out.push({ text: text.value.slice(one.start, one.end), kind: one.kind, ...(one.tone ? { tone: one.tone } : {}) });
+    out.push({ text: text.value.slice(one.start, one.end), kind: "mention", tone: one.tone });
     at = one.end;
   }
   if (at < text.value.length) out.push({ text: text.value.slice(at), kind: "text" });
@@ -191,13 +168,10 @@ const onDragOver = (event: DragEvent): void => {
 
 const onKey = (event: KeyboardEvent): void => {
   if (event.isComposing) return;
-  if (onCommandKey(event) || onMentionKey(event)) return;
+  if (onPickKey(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
     emit("escape");
-  } else if (event.key === "Tab" && fillOnTab && !event.shiftKey && !text.value.trim()) {
-    event.preventDefault();
-    emit("fill");
   } else if (isPlainEnter(event)) {
     event.preventDefault();
     emit("send");
@@ -206,48 +180,14 @@ const onKey = (event: KeyboardEvent): void => {
 
 watch(text, () => void nextTick(track));
 
-const isPicking = computed(() => !!commandRows.value.length || !!picking.value);
-
-defineExpose({ edit, focus, focusEnd, isPicking });
+defineExpose({ focus, focusEnd, signs, start: (sign: MentionSign): void => start(sign) });
 </script>
 
 <template>
   <div class="composer-input" @dragover="onDragOver" @drop="take($event, $event.dataTransfer?.files)">
-    <Teleport defer :disabled="!menuTo" :to="menuTo ?? 'body'">
-      <ComposerCommands
-        v-if="commandRows.length"
-        :class="{ menu: !menuTo }"
-        :cursor="commandCursor"
-        :data-opens="opens"
-        :flat="!!menuTo"
-        :rows="commandRows"
-        @pick="complete"
-        @point="commandCursor = $event"
-      />
-      <ComposerRoster
-        v-else-if="picking && isRoster"
-        :class="{ menu: !menuTo }"
-        :cursor="cursor"
-        :data-opens="opens"
-        :flat="!!menuTo"
-        :none="menu.none"
-        :rows="picks"
-        @pick="choose"
-        @point="cursor = $event"
-      />
-      <ComposerMentions
-        v-else-if="picking"
-        :class="{ menu: !menuTo }"
-        :cursor="cursor"
-        :data-opens="opens"
-        :flat="!!menuTo"
-        :label="menu.label"
-        :none="menu.none"
-        :rows="rows"
-        @pick="choose"
-        @point="cursor = $event"
-      />
-    </Teleport>
+    <ComposerShelf :open="!!picks.length" :to="shelf">
+      <ComposerPicks :cursor="cursor" :flat="!!shelf" :picks="picks" @pick="pick" @point="cursor = $event" />
+    </ComposerShelf>
     <TransitionGroup v-if="pieces.length" class="pieces" name="piece" tag="div">
       <ComposerPiece
         v-for="one in pieces"
@@ -267,8 +207,6 @@ defineExpose({ edit, focus, focusEnd, isPicking });
       <div ref="mirror" class="mirror" aria-hidden="true">
         <template v-for="(one, at) in segments" :key="at"
           ><mark v-if="one.kind === 'mention'" class="mention" :data-tone="one.tone">{{ one.text }}</mark
-          ><mark v-else-if="one.kind === 'file'" class="file"
-            ><span class="at">@<Icon class="clip" name="paperclip" :size="12" /></span>{{ one.text.slice(1) }}</mark
           ><template v-else>{{ one.text }}</template></template
         >&#8203;
       </div>
@@ -292,14 +230,6 @@ defineExpose({ edit, focus, focusEnd, isPicking });
 <style scoped>
 .composer-input {
   @apply flex min-w-0 flex-col gap-1.5;
-}
-
-.menu {
-  @apply absolute top-auto right-0 bottom-full left-0 z-3 mb-2;
-}
-
-.menu[data-opens="down"] {
-  @apply top-full bottom-auto mt-2 mb-0;
 }
 
 .pieces {
@@ -326,7 +256,7 @@ defineExpose({ edit, focus, focusEnd, isPicking });
 
 .mirror,
 .box {
-  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans text-[15px] leading-[22px] break-words whitespace-pre-wrap;
+  @apply m-0 box-border min-h-6 w-full border-0 p-0 ink-text-body-lg break-words whitespace-pre-wrap;
 }
 
 .mirror {
@@ -341,21 +271,11 @@ defineExpose({ edit, focus, focusEnd, isPicking });
   @apply absolute inset-0 resize-none overflow-y-auto bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-tertiary;
 }
 
-.mention,
-.file {
+.mention {
   @apply rounded-xs bg-[var(--ink-fill,var(--surface-raised))] box-decoration-clone text-ink;
 }
 
 .mention[data-tone="boss"] {
   @apply text-danger;
-}
-
-/* The glyph sits over a transparent @, so the copy keeps the textarea's widths and the caret lines up. */
-.at {
-  @apply relative text-transparent;
-}
-
-.clip {
-  @apply absolute top-1/2 left-1/2 -translate-1/2 text-ink-secondary;
 }
 </style>

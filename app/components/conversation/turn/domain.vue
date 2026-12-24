@@ -6,13 +6,12 @@ import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 const { board } = defineProps<{ board: DomainBoard }>();
 
 const boards = $boards();
+const nav = $nav();
 const tree = useOrgTree();
-const { isFolded, toggle } = useBoardFold(() => board.slug);
-watch(isFolded, async (folded) => {
+onMounted(() => {
   const wanted = boards.team;
-  if (folded || !wanted) return;
+  if (!wanted) return;
   boards.team = undefined;
-  await nextTick();
   document.querySelector(`[data-region="domain-board"] [data-team="${wanted}"]`)?.scrollIntoView({ block: "nearest" });
 });
 
@@ -26,11 +25,9 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 <template>
   <ConversationTurnShell
     head="Domain board"
-    :is-folded="isFolded"
     label="Domain board"
     :meta="Boards.domainMeta(board)"
     region="domain-board"
-    @fold="toggle"
   >
     <template v-for="list in board.lists" :key="list.lead">
       <span class="lead mono-meta">{{ nameOf(list.lead) }}</span>
@@ -44,8 +41,13 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
       />
     </template>
     <p v-if="!board.lists.length" class="none">The Domain Lead has no list yet</p>
-    <Tooltip v-for="team in board.teams" :key="team.slug" label="Opens this team's board">
-      <button class="team plain-button focusable" :data-team="team.slug" type="button" @click="boards.show(team.slug)">
+    <Tooltip v-for="team in board.teams" :key="team.slug" :label="`Open # ${team.title}`">
+      <button
+        class="team plain-button focusable"
+        :data-team="team.slug"
+        type="button"
+        @click="nav.go({ kind: 'channel', slug: team.slug })"
+      >
         <span class="name">{{ team.title }}</span>
         <span class="count">{{ Boards.teamLine(team) }}</span>
       </button>

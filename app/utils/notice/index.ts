@@ -2,7 +2,6 @@ export {
   NoticeCards,
   type BlockedCard,
   type CardsInput,
-  type Choice,
   type DismissCard,
   type EscalationCard,
   type Home,
@@ -21,16 +20,3 @@ export {
   type TargetLine,
   type WaitsCard,
 } from "./cards.ts";
-export {
-  NoticeGeometry,
-  type CardKind,
-  type NoticeGeometryInStackOptions,
-  type Pointer,
-  type Sample,
-  type Shape,
-  type Sight,
-  type Slot,
-  type Step,
-  type Viewport,
-  type Wake,
-} from "./geometry.ts";

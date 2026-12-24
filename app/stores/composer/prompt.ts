@@ -150,7 +150,7 @@ const quoteOf = (one: PromptBlock, thread?: PickThreadRef): string =>
     ...(thread ? [`Saved as note ${thread.n} on ${thread.slug}`] : []),
   ].join("\n");
 
-const compose = ({ text, files, blocks }: Draft, threads: Map<string, PickThreadRef> = new Map()): string => {
+const wordsOf = ({ text, files, blocks }: Draft, threads: Map<string, PickThreadRef> = new Map()): string => {
   const picks = blocks.flatMap((one) => (one.pick ? [one.pick] : []));
   return AttachedFiles.append(
     [
@@ -192,6 +192,11 @@ export interface PromptLandOptions {
   isResent?: boolean;
 }
 
+export interface PromptCompose {
+  project: string;
+  said: string;
+}
+
 export interface PromptRunOptions {
   key?: string;
   command: CommandCall;
@@ -200,6 +205,7 @@ export interface PromptRunOptions {
 
 export const $prompt = defineStore(() => {
   const sc = useSidecar();
+  const chief = $chief();
   const chrome = useChrome();
   const stage = $face();
   const shell = $shell();
@@ -221,17 +227,17 @@ export const $prompt = defineStore(() => {
   const endAsked = ref(0);
   const isSending = ref(false);
   const wakingKey = ref<string>();
-  const isWaking = computed(() => !!wakingKey.value && wakingKey.value === sc.sessionKey.value);
   const asking = new Map<string, Promise<SessionCommand[]>>();
   const outbox = new Map<string, Outgoing[]>();
   const isDraining = new Set<string>();
   const landing = new Map<string, Promise<void>>();
 
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
-  const front = (): Draft | undefined => (sc.sessionKey.value ? draftOf(sc.sessionKey.value) : undefined);
-  const held = computed(() => (sc.sessionKey.value ? drafts.value[sc.sessionKey.value] : undefined));
+  const key = computed(() => (chief.isHearing ? chief.talk : sc.sessionKey.value));
+  const front = (): Draft | undefined => (key.value ? draftOf(key.value) : undefined);
+  const held = computed(() => (key.value ? drafts.value[key.value] : undefined));
   const failures = ref<Record<string, string>>({});
-  const failure = computed(() => (sc.sessionKey.value ? failures.value[sc.sessionKey.value] : undefined));
+  const failure = computed(() => (key.value ? failures.value[key.value] : undefined));
   // What failed in a conversation's composer says so on its line, and the line goes once the next try starts.
   const fail = (key: string, sentence: string): void => {
     failures.value = { ...failures.value, [key]: sentence };
@@ -239,8 +245,8 @@ export const $prompt = defineStore(() => {
   const retry = (key: string): void => {
     failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
   };
-  const commandsOf = (key?: string): SessionCommand[] => listed.value[key ?? ""]?.list ?? [];
-  const commands = computed(() => commandsOf(sc.sessionKey.value));
+  const commandsOf = (at?: string): SessionCommand[] => listed.value[at ?? ""]?.list ?? [];
+  const commands = computed(() => commandsOf(key.value));
 
   const text = computed({
     get: () => held.value?.text ?? "",
@@ -254,11 +260,9 @@ export const $prompt = defineStore(() => {
   const picks = computed(() => blocks.value.flatMap((one) => (one.pick ? [one.pick] : [])));
   const isEmpty = computed(() => !text.value.trim() && !files.value.length && !blocks.value.length);
   const isBang = computed(() => !!held.value && !!bangOf(held.value));
-  const isReading = computed(
-    () =>
-      !isWaking.value &&
-      sent.value.some((one) => one.key === sc.sessionKey.value && !one.isQueued && !SlashCommand.parse(one.text)),
-  );
+  const isReading = (at: string): boolean =>
+    wakingKey.value !== at &&
+    sent.value.some((one) => one.key === at && !one.isQueued && !SlashCommand.parse(one.text));
   const isInFlight = (key: string): boolean => !!busy.keys[key]?.doing;
 
   const focus = (): void => {
@@ -338,10 +342,10 @@ export const $prompt = defineStore(() => {
   // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
   const upload = (file: File): Promise<void> => {
     const draft = front();
-    const key = sc.sessionKey.value;
-    if (key) retry(key);
+    const at = key.value;
+    if (at) retry(at);
     const asked = Attachments.upload(file).catch((error: unknown) => {
-      if (key) fail(key, failLine(error, `${file.name} did not attach`));
+      if (at) fail(at, failLine(error, `${file.name} did not attach`));
       return undefined;
     });
     const before = uploads;
@@ -362,7 +366,22 @@ export const $prompt = defineStore(() => {
     draft.files = draft.files.filter((one) => one.path !== id);
   };
 
+  // What was sent before Chief of Staff had a conversation moves to the one it starts.
+  const startChief = async (at: string, text: string): Promise<boolean> => {
+    retry(at);
+    wakingKey.value = at;
+    const reply = await chief.start(text);
+    wakingKey.value = undefined;
+    if (!reply.started) fail(at, failSentence("Chief of Staff did not start", reply.reason));
+    else if (reply.key) {
+      const to = reply.key;
+      sent.value = sent.value.map((one) => (one.key === at ? { ...one, key: to } : one));
+    }
+    return reply.started;
+  };
+
   const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
+    if (chief.isUnsaid(key)) return startChief(key, body.text ?? "");
     retry(key);
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
     const reply = await post({ key, path, body });
@@ -372,6 +391,7 @@ export const $prompt = defineStore(() => {
   };
 
   const loadCommands = (key: string): Promise<SessionCommand[]> => {
+    if (chief.isUnsaid(key)) return Promise.resolve([]);
     const kept = listed.value[key];
     if (kept && Date.now() - kept.at < COMMANDS_FRESH_MS) return Promise.resolve(kept.list);
     const ask = async (): Promise<SessionCommand[]> => {
@@ -423,7 +443,7 @@ export const $prompt = defineStore(() => {
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     const form = commandForms.of(command);
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
-    if (!key) return "failed";
+    if (!key || chief.isUnsaid(key)) return "failed";
     if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
     if (!(await deliver({ key, path: "command", body: { ...command } }))) return "failed";
     commandScreen.expect(key, command.name);
@@ -461,11 +481,24 @@ export const $prompt = defineStore(() => {
     };
   };
 
+  // Called from a team's place or over its rules, Chief of Staff is told which one, so "why is this late" needs no name.
+  const aboutOf = (at: string): { slug?: string } => {
+    if (at !== chief.talk) return {};
+    const { rules } = $cover();
+    const front = sc.sessionKey.value === at ? undefined : sc.sessionKey.value;
+    if (!rules && !front) return {};
+    const tree = useOrgTree().value;
+    const slug = rules
+      ? RulePlaces.of(tree, rules.address).slug
+      : ($task().slug ?? SpawnPlace.of(tree, front ?? "").slug);
+    return slug ? { slug } : {};
+  };
+
   const drain = async (key: string): Promise<void> => {
     if (isDraining.has(key)) return;
     isDraining.add(key);
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
-      if (!(await deliver({ key, path: "message", body: { text: next.one.text } }))) {
+      if (!(await deliver({ key, path: "message", body: { text: next.one.text, ...aboutOf(key) } }))) {
         bounce(key);
         break;
       }
@@ -481,10 +514,9 @@ export const $prompt = defineStore(() => {
     void drain(key);
   };
 
-  const send = async (where: SpawnWhere = {}): Promise<void> => {
-    const key = sc.sessionKey.value;
-    const draft = front();
-    if (!key || !draft || isEmpty.value || isSending.value) return;
+  const sendTo = async (key: string, where: SpawnWhere): Promise<void> => {
+    const draft = draftOf(key);
+    if (isEmpty.value || isSending.value) return;
     const bang = bangOf(draft);
     const words = draft.text.trim();
     const saved = new Map<string, PickThreadRef>(
@@ -502,7 +534,7 @@ export const $prompt = defineStore(() => {
         saved.set(one.id, thread);
       }
     }
-    const said = compose(draft, saved);
+    const said = wordsOf(draft, saved);
     const went: Draft = { text: draft.text, files: [...draft.files], blocks: [...draft.blocks] };
     const clear = (): void => {
       drafts.value = { ...drafts.value, [key]: leftAfter(draft, went) };
@@ -536,11 +568,23 @@ export const $prompt = defineStore(() => {
     clear();
   };
 
+  const send = async (where: SpawnWhere = {}): Promise<void> => {
+    if (key.value) await sendTo(key.value, where);
+  };
+
+  /** Calls Chief of Staff with words already in the prompt, for the changes only it can make. */
+  const compose = ({ project, said }: PromptCompose): void => {
+    $frontProject().pick(project);
+    chief.call();
+    draftOf(chief.talk).text = said;
+    endAsked.value += 1;
+  };
+
   watch(
-    () => sc.sessionKey.value,
-    (key) => {
+    key,
+    (at) => {
       remarking.value = undefined;
-      if (key) void loadCommands(key);
+      if (at) void loadCommands(at);
     },
     { immediate: true },
   );
@@ -550,11 +594,11 @@ export const $prompt = defineStore(() => {
   };
 
   const stop = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
-    if (!key) return;
-    retry(key);
-    const reply = await post({ key, path: "stop" });
-    if (!reply.delivered) fail(key, FAILED[reply.reason]);
+    const at = key.value;
+    if (!at) return;
+    retry(at);
+    const reply = await post({ key: at, path: "stop" });
+    if (!reply.delivered) fail(at, FAILED[reply.reason]);
   };
 
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
@@ -605,6 +649,7 @@ export const $prompt = defineStore(() => {
     retry,
     picks,
     commands,
+    compose,
     holding,
     commandsOf,
     dropRemark,
@@ -617,8 +662,8 @@ export const $prompt = defineStore(() => {
     isEmpty,
     isReading,
     isSending,
-    isWaking,
     keepRemark,
+    key,
     landed,
     leveled,
     load: loadCommands,
@@ -639,5 +684,6 @@ export const $prompt = defineStore(() => {
     text,
     unattach,
     upload,
+    wakingKey,
   };
 });

@@ -4,7 +4,6 @@ import type { Topics } from "~~/shared/types/events";
 export const $seen = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
-  const door = $door();
   const visibility = useDocumentVisibility();
   const keys = ref<Record<string, number>>({});
   const isLoaded = ref(false);
@@ -29,7 +28,7 @@ export const $seen = defineStore(() => {
 
   const inFront = computed(() => [
     ...(task.slug ? [] : [sc.sessionKey.value]),
-    ...(door.isOpen && door.mode === "assistant" ? [door.key] : []),
+    ...($chief().isHearing ? [$chief().key] : []),
   ]);
 
   watchEffect(() => {
@@ -37,5 +36,5 @@ export const $seen = defineStore(() => {
     for (const key of inFront.value) if (key) void see(key);
   });
 
-  return { heard, isLoaded, keys, load, see };
+  return { heard, isLoaded, keys, load };
 });

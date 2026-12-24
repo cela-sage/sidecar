@@ -38,7 +38,7 @@ export const SeedTwo = {
   chief: "5eed0005",
   // A reply about invoices that holds a code block and a table wider than the column, and a task list.
   invoices: "5eed0006",
-  peekTitle: "Planning the anniversary weekend",
+  namedTitle: "Planning the anniversary weekend",
 } as const;
 
 // The write seed, sweep-try/seed-write.sh, holds Ren online with an edit to review, which no other seed has.

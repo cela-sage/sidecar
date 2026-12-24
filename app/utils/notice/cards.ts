@@ -21,7 +21,7 @@ interface Base {
   speaker?: Speaker;
 }
 
-export type MentionCard = Base & { kind: "mention"; raise: NoticeRaise; emoji?: string };
+export type MentionCard = Base & { kind: "mention"; raise: NoticeRaise };
 interface Asking extends Base {
   ref: string;
   key: string;
@@ -100,21 +100,12 @@ export type StackCard =
 
 const EXPLAINS_MS = 5000;
 const BLOCK_RAISED_MS = 60 * 60 * 1000;
-const MISSED = "It didn't reach the question, so pick again or open the conversation.";
 const BLOCK_LINES: Partial<Record<BlockedState, string>> = {
   approved: "Approved. It retries when this turn ends, and auto mode checks it again.",
   retrying: "A turn started there, and auto mode checks it again.",
   refused: "Auto mode refused it again, so it stays in Recently blocked.",
   letgo: "The model didn't retry it, so it stays in Recently blocked.",
 };
-
-export interface Choice {
-  label: string;
-  tip?: string;
-  isInk?: boolean;
-  isAsleep?: boolean;
-  isTouch?: boolean;
-}
 
 export interface Home {
   slug?: string;
@@ -429,14 +420,4 @@ const cardsOf = ({
   ];
 };
 
-const lineOf = (card: StackCard): string | undefined => {
-  if (card.kind === "stopped") return card.status;
-  if (card.kind === "blocked") return card.line;
-  if (card.kind !== "permission" && card.kind !== "question") return undefined;
-  const { isAnswering, isAsking, isMissed, refusal } = card.ask;
-  if (isAnswering) return isAsking ? "Waiting for your fingerprint." : "Answering it";
-  if (refusal) return `${refusal} Allow once still works.`;
-  return isMissed ? MISSED : card.question.line;
-};
-
-export const NoticeCards = { cardsOf, lineOf };
+export const NoticeCards = { cardsOf };

@@ -14,6 +14,7 @@ import type { Delivery, LiveSession, Moved } from "../../../shared/types/convers
 import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -151,6 +152,7 @@ const post = async ({
     }),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],
+    isDomain: Workstreams.isDomain(file.task),
     archived: folded.archived,
     isConversation: (key) => known.has(key),
     seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.seat),

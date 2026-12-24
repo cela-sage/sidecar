@@ -1,6 +1,12 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { ChannelSummary } from "~~/shared/types/events";
-import type { AgentFace, LiveSession, Presence, SessionAgent } from "~~/shared/types/conversation/status";
+import type {
+  AgentFace,
+  LatestMessage,
+  LiveSession,
+  Presence,
+  SessionAgent,
+} from "~~/shared/types/conversation/status";
 import type { Project, Role, TaskState } from "~~/shared/types/workstream/state";
 import type { TeamBoard } from "~~/shared/types/board";
 import type { Busy } from "../../../shared/utils/conversation/busy.ts";
@@ -34,6 +40,7 @@ export interface OrgConversation {
   agent?: AgentFace;
   agents?: SessionAgent[];
   doing?: string;
+  latest?: LatestMessage;
   work?: string;
 }
 

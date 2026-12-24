@@ -68,24 +68,6 @@ const tip = ({ name, percent, hasFable, fable }: PlanRow): string =>
 const reset = ({ resetsAt }: PlanRow, now: number): string =>
   `Resets ${When.stamp(resetsAt, now)} · ${until(resetsAt - now)}`;
 
-const note = (list: PlanRow[], now: number): PlanNote | undefined => {
-  const full = list.find((one) => one.percent >= 100);
-  if (full) {
-    const when = When.isToday(full.resetsAt, now) ? `at ${When.clock(full.resetsAt)}` : When.stamp(full.resetsAt, now);
-    return {
-      text: `You've reached the ${full.name} limit. Claude picks up again ${when}, and every conversation keeps its place.`,
-      isPace: false,
-    };
-  }
-  const [soonest] = list.filter((one) => one.hitsAt).toSorted((a, b) => (a.hitsAt ?? 0) - (b.hitsAt ?? 0));
-  if (!soonest?.hitsAt) return undefined;
-  const gap = span(soonest.resetsAt - soonest.hitsAt);
-  return {
-    text: `At this pace the ${soonest.name} limit hits at ${When.stamp(soonest.hitsAt, now)}, ${gap} before it resets.`,
-    isPace: true,
-  };
-};
-
 const kilo = (tokens: number): string => {
   if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
   return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens);
@@ -107,4 +89,4 @@ const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageComp
   return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
 };
 
-export const Usage = { compacted, kilo, note, reset, rows, tip };
+export const Usage = { compacted, kilo, reset, rows, tip };

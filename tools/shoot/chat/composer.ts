@@ -125,7 +125,7 @@ export const composer: ShotState[] = [
     path: Path.chat,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.menuRow, text: "Mode" },
+      { do: "click", at: At.plusRow, nth: 5 },
     ],
   },
   {
@@ -177,7 +177,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
+      { do: "click", at: At.plusRow, nth: 5 },
     ],
   },
   {
@@ -194,7 +194,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
+      { do: "click", at: At.plusRow, nth: 5 },
       { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 2 },
       { do: "wait", ms: 800 },
       { do: "click", at: '[aria-label="Rules"] button[aria-haspopup="menu"]' },
@@ -214,7 +214,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: '[role="menu"][aria-label="Attach, model and mode"] [role="menuitem"]', nth: 2 },
+      { do: "click", at: At.plusRow, nth: 5 },
       { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 1 },
       { do: "wait", ms: 800 },
     ],

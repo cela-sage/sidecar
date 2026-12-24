@@ -1,7 +1,6 @@
 export type { AgentCardInfo } from "./agent-icons.ts";
 export {
   Org,
-  type CardSeat,
   type Mark,
   type OrgConversation,
   type OrgDomain,

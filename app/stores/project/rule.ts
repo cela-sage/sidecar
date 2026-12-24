@@ -1,7 +1,7 @@
 import { until } from "@vueuse/core";
 import z from "zod";
 import type { ScopeLine } from "~~/shared/types/project";
-import { RuleSize } from "~~/shared/utils/project";
+import { RuleSize } from "~~/shared/utils/rule";
 
 /** Which rule is open in place: the project's own, a domain's, or a team's. */
 export interface OpenRule {

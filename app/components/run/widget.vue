@@ -1,37 +1,31 @@
 <script lang="ts" setup>
 import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
-import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { RunConfig, RunGroup } from "~~/shared/types/run";
-import type { DockProject } from "~/stores/dock";
-
-const { project } = defineProps<{ project: DockProject }>();
 
 const runs = $runs();
-const door = $door();
+const prompt = $prompt();
+const front = useFrontRun();
+const { config, isFailed, isRunning, project, refused, tab } = front;
 const filter = ref("");
 
-const config = computed(() => runs.pickedOf(project.key));
-const tab = computed(() => (config.value ? runs.tabOf(project.key, config.value.id) : undefined));
-const isRunning = computed(() => tab.value?.status === "running");
-const refused = ref<string>();
-const isFailed = computed(() => !!refused.value || tab.value?.status === "failed");
-
 const pickTip = computed(() => {
-  if (!config.value) return `Run configurations of ${project.name}`;
+  if (!config.value) return `Run configurations of ${project.value.name}`;
   const { name, shown } = config.value;
   if (refused.value) return `${refused.value} ${shown}`;
-  return isFailed.value ? `${name} failed · ${shown}` : `${name} · ${shown} · Run configurations of ${project.name}`;
+  return isFailed.value
+    ? `${name} failed · ${shown}`
+    : `${name} · ${shown} · Run configurations of ${project.value.name}`;
 });
 
 const goLabel = computed(() => (config.value ? `${isFailed.value ? "Rerun" : "Run"} ${config.value.name}` : "Run"));
 
 const labelOf = (group: RunGroup): string =>
-  group.source === "assistant" ? "Written by the Chief of Staff" : `${group.repo} · ${group.source}`;
+  group.source === "assistant" ? "Written by Chief of Staff" : `${group.repo} · ${group.source}`;
 
 const shown = computed(() => {
   const words = filter.value.trim().toLowerCase();
   return runs
-    .groupsOf(project.key)
+    .groupsOf(project.value.key)
     .map((group) => ({
       ...group,
       configs: group.configs.filter((one) => !words || `${labelOf(group)} ${one.name}`.toLowerCase().includes(words)),
@@ -39,33 +33,15 @@ const shown = computed(() => {
     .filter((group) => group.configs.length);
 });
 
-watch(
-  () => project.key,
-  (key) => void runs.load(key),
-  { immediate: true },
-);
-
 const opening = (isOpen: boolean): void => {
   if (isOpen) return;
   filter.value = "";
-  void runs.load(project.key);
-};
-
-const run = async (one: RunConfig | undefined = config.value): Promise<void> => {
-  if (!one) return;
-  refused.value = undefined;
-  refused.value = await runs.start(project.key, one);
-};
-
-const stop = async (): Promise<void> => {
-  if (!tab.value) return;
-  refused.value = undefined;
-  refused.value = await runs.stop(tab.value);
+  void runs.load(project.value.key);
 };
 
 const opened = (close: () => void, one: RunConfig): void => {
   close();
-  void run(one);
+  void front.run(one);
 };
 
 const firstShown = (close: () => void): void => {
@@ -75,36 +51,24 @@ const firstShown = (close: () => void): void => {
 
 const ask = (close: () => void): void => {
   close();
-  door.compose(`Add a run configuration to ${project.name} that `);
+  prompt.compose({ project: project.value.key, said: `Add a run configuration to ${project.value.name} that ` });
 };
-
-// ⌃R stays the shell's history search inside the terminal.
-const isInTerminal = (): boolean => !!document.activeElement?.closest(".xterm");
-
-useShortcuts({
-  "Ctrl+R": {
-    run: () => run(),
-    when: () => !!config.value && !isRunning.value && !isInTerminal() && !areBrowserKeysLive(),
-  },
-  "Mod+Shift+R": { run: () => run(), when: isRunning },
-  "Mod+F2": { run: stop, when: isRunning },
-});
 </script>
 
 <template>
   <div class="run" role="group" data-region="run" :aria-label="`Run configurations of ${project.name}`">
     <Tooltip v-if="!isRunning" :kbd="config ? '⌃R' : undefined" :label="config ? goLabel : 'Nothing to run yet'">
-      <IconButton :disabled="!config" icon="play" :label="goLabel" size="sm" @click="run()" />
+      <IconButton :disabled="!config" icon="play" :label="goLabel" size="sm" @click="front.run()" />
     </Tooltip>
     <template v-else>
       <Tooltip :label="`Restart ${config?.name}`" kbd="⌘⇧R">
-        <IconButton icon="rotateCcw" label="Restart" size="sm" @click="run()" />
+        <IconButton icon="rotateCcw" label="Restart" size="sm" @click="front.run()" />
       </Tooltip>
       <Tooltip :label="`Stop ${config?.name}`" kbd="⌘F2">
-        <IconButton class="halt" icon="stop" label="Stop" size="sm" @click="stop" />
+        <IconButton class="halt" icon="stop" label="Stop" size="sm" @click="front.stop()" />
       </Tooltip>
     </template>
-    <Popover placement="bottom" width="w-88">
+    <Popover placement="top" width="w-88">
       <template #trigger="{ open }">
         <Tooltip :label="pickTip">
           <Chip aria-haspopup="menu" :aria-expanded="open" caret class="pick" @click="opening(open)">
@@ -154,8 +118,8 @@ useShortcuts({
             </p>
           </MenuList>
           <MenuList :autofocus="false" label="More">
-            <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
-              <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
+            <Tooltip :label="`Chief of Staff writes one for ${project.name} and adds it here`">
+              <MenuItem icon="plus" @click="ask(close)">Ask Chief of Staff for one</MenuItem>
             </Tooltip>
           </MenuList>
         </div>
@@ -166,7 +130,7 @@ useShortcuts({
 
 <style scoped>
 .run {
-  @apply inline-flex h-7 flex-none items-stretch rounded-full bg-surface;
+  @apply inline-flex h-7 flex-none items-stretch rounded-full;
 }
 
 .name {

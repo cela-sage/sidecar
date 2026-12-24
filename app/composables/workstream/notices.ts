@@ -13,7 +13,7 @@ interface Notice {
 
 export const useTaskNotices = (): void => {
   const channel = $channel();
-  const stack = $noticeStack();
+  const chief = $chief();
   const isLeading = ref(false);
 
   const notify = ({ slug, subtitle, title, text, tag, open }: Notice): void => {
@@ -39,10 +39,10 @@ export const useTaskNotices = (): void => {
       title: data.title,
       text: data.question,
       tag: data.thread,
-      open: () => channel.land({ slug: data.slug, tab: "document" }),
+      open: chief.open,
     });
 
-  // A window in front shows the raise as its own notice, with Reply, so the system one is only for an app in the back.
+  // A window in front already lists it in Chief of Staff's chat, so the system notice is only for an app in the back.
   const raised = ({ data }: SidecarEvent<"channel.raised">): void => {
     if (document.hasFocus()) return;
     notify({
@@ -51,7 +51,7 @@ export const useTaskNotices = (): void => {
       title: data.title,
       text: Plain.of(data.text),
       tag: data.post,
-      open: () => void stack.reach(data),
+      open: () => channel.land({ slug: data.slug, thread: data.post }),
     });
   };
 

@@ -14,14 +14,13 @@ export interface ConversationMenuAsk {
 
 const REVEAL_MS = 1600;
 
-// A conversation row is lit while its menu is open, its card peeks, or the tree reveals it.
+// A conversation row is lit while its menu is open or the tree reveals it.
 export const $conversationMenu = defineStore(() => {
   const tree = useOrgTree();
   const folds = useOrgFolds();
   const asked = shallowRef<ConversationMenuAsk>();
-  const peeking = ref<string>();
   const revealing = ref<string>();
-  const lit = computed(() => asked.value?.target.key ?? peeking.value ?? revealing.value);
+  const lit = computed(() => asked.value?.target.key ?? revealing.value);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const openFor = (event: MouseEvent, target: ConversationTarget): void => {
@@ -46,5 +45,5 @@ export const $conversationMenu = defineStore(() => {
     }, REVEAL_MS);
   };
 
-  return { asked, closed, lit, openFor, peeking, reveal };
+  return { asked, closed, lit, openFor, reveal };
 });

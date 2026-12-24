@@ -19,54 +19,6 @@ export interface ReviewRowRejected {
   count: number;
 }
 
-export interface ReviewRowsOptions {
-  file: ReviewFile;
-  isCompact: boolean;
-  unfolded: readonly string[];
-}
-
-const CONTEXT = 3;
-
-const rowKey = (old: number, neu: number): string => {
-  return neu >= 0 ? `n${neu}` : `o${old}`;
-};
-
-const rows = ({ file, isCompact, unfolded }: ReviewRowsOptions): ReviewRow[] => {
-  const out: ReviewRow[] = [];
-  let i = 0;
-  let j = 0;
-  const same = (count: number, isEnd: boolean): void => {
-    const head = i === 0 ? 0 : CONTEXT;
-    const tail = isEnd ? 0 : CONTEXT;
-    const key = `fold:${i}`;
-    const hidden = count - head - tail;
-    const folds = isCompact && hidden > 1 && !unfolded.includes(key);
-    for (let k = 0; k < count; k++) {
-      if (folds && k === head) {
-        out.push({ kind: "fold", key, count: hidden });
-        i += hidden;
-        j += hidden;
-        k += hidden - 1;
-        continue;
-      }
-      out.push({ kind: "same", key: `s${i}`, old: i++, new: j++ });
-    }
-  };
-  for (const [index, change] of file.changes.entries()) {
-    same(change.oldStart - i, false);
-    const height = Math.max(change.oldEnd - change.oldStart, change.newEnd - change.newStart);
-    for (let k = 0; k < height; k++) {
-      const old = change.oldStart + k < change.oldEnd ? change.oldStart + k : -1;
-      const neu = change.newStart + k < change.newEnd ? change.newStart + k : -1;
-      out.push({ kind: "change", key: rowKey(old, neu), change: index, old, new: neu, isFirst: k === 0 });
-    }
-    i = change.oldEnd;
-    j = change.newEnd;
-  }
-  same(file.original.length - i, true);
-  return out;
-};
-
 const hunkOf = (file: ReviewFile, change: number): ReviewPicks => {
   const c = file.changes[change];
   if (!c) return { old: [], new: [] };
@@ -94,4 +46,4 @@ const under = (files: readonly ReviewFile[], path: string): string[] => {
   return files.filter((file) => file.path === path || file.path.startsWith(`${path}/`)).map((file) => file.path);
 };
 
-export const Review = { counts, hunkOf, rows, spanOf, under };
+export const Review = { counts, hunkOf, spanOf, under };

@@ -5,7 +5,7 @@ import { agentOf } from "~/components/channel/face.vue";
 const { word } = defineProps<{ word: string }>();
 
 const cast = inject(ProseKeys.cast, undefined);
-const sc = useSidecar();
+const nav = $nav();
 const tree = useOrgTree();
 
 const mark = computed(() => cast && ChannelCast.markOf(word, cast.value));
@@ -16,29 +16,16 @@ const conversation = computed(() => {
   return key && Org.placeOf(tree.value, key) ? key : undefined;
 });
 
-const isPeeking = ref(false);
+const tip = computed(() => (conversation.value ? Org.seatOf(tree.value, conversation.value) : (mark.value?.tip ?? "")));
 
 const open = (): void => {
-  isPeeking.value = false;
-  const key = conversation.value;
-  if (!key || sc.sessionKey.value === key) return;
-  sc.sessionKey.value = key;
-  void navigateTo(`/c/${key}`, { replace: true });
+  if (conversation.value) nav.go({ kind: "conversation", key: conversation.value });
 };
 </script>
 
 <template>
-  <MentionPeek v-if="mark && conversation" v-model:open="isPeeking" :lights="conversation">
-    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent" @click="open">
-      <template v-if="mark.label">{{ mark.label }}</template>
-      <slot v-else />
-    </Tag>
-    <template #card>
-      <ConversationPeek :conversation="conversation" />
-    </template>
-  </MentionPeek>
-  <Tooltip v-else-if="mark" :label="mark.tip ?? ''" :open="mark.tip ? undefined : false">
-    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent">
+  <Tooltip v-if="mark" :label="tip" :open="tip ? undefined : false">
+    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent" v-on="conversation ? { click: open } : {}">
       <template v-if="mark.label">{{ mark.label }}</template>
       <slot v-else />
     </Tag>

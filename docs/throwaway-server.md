@@ -65,7 +65,7 @@ reader shows at a normal window size; when no scroller holds at its end within 2
 ```sh
 node tools/shoot/screen.ts http://localhost:4848/c/<key> --size 1100x1300 --theme dark --out dark.png
 node tools/shoot/screen.ts http://localhost:4848/c/<key>/<slug> --size 1512x949 --scroll end --out end.png
-node tools/shoot/screen.ts http://localhost:4848 --state frame/more-menu --size 1000x949 --hover '[role="menuitem"]'
+node tools/shoot/screen.ts http://localhost:4848 --state frame/project-menu --size 1000x949 --hover '[role="menuitem"]'
 ```
 
 The capture run, `tools/shoot/run.ts`, shoots every state of the folders `tools/shoot/frame/`, `board/` and `chat/` at
@@ -76,7 +76,7 @@ run of one area or a few states with `--only` replaces only their rows in the in
 never writes into the server's copy of the board.
 
 ```sh
-node tools/shoot/run.ts http://localhost:4848 --out /tmp/shots --area frame --only more-menu --width 1000,1512
+node tools/shoot/run.ts http://localhost:4848 --out /tmp/shots --area frame --only project-menu --width 1000,1512
 ```
 
 The compare, `tools/shoot/compare.ts`, reads two folders the run wrote and lists in `compare.md` each shot whose pixels

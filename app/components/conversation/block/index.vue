@@ -1,0 +1,126 @@
+<script lang="ts" setup>
+import { Icon, Message } from "@cela/design";
+import type { Cast } from "~/utils/channel/cast";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+
+const {
+  block,
+  cast,
+  conversation,
+  hasAbove = false,
+  hasBelow = false,
+  ids,
+  isArriving = false,
+  isBusy = false,
+  isLast = false,
+  results,
+} = defineProps<{
+  block: ConversationBlock;
+  cast: Cast;
+  conversation: string;
+  hasAbove?: boolean;
+  hasBelow?: boolean;
+  ids: string[];
+  isArriving?: boolean;
+  isBusy?: boolean;
+  isLast?: boolean;
+  results: Map<string, ConversationTurn>;
+}>();
+
+const usage = $usage();
+</script>
+
+<template>
+  <ConversationYou
+    v-if="block.kind === 'you'"
+    :block="block"
+    :has-above="hasAbove"
+    :has-below="hasBelow"
+    :ids="ids"
+    :is-arriving="isArriving"
+  />
+  <ConversationBlockSaid
+    v-else-if="block.kind === 'said'"
+    :block="block"
+    :conversation="conversation"
+    :has-above="hasAbove"
+    :has-below="hasBelow"
+    :is-arriving="isArriving"
+    :results="results"
+  />
+  <ConversationBlockMention
+    v-else-if="block.kind === 'channel'"
+    :at="block.at"
+    :by="block.by"
+    :cast="cast"
+    :conversation="conversation"
+    :hints="block.hints"
+    :words="block.words"
+  />
+  <div v-else-if="block.kind === 'pictures'" class="pictures">
+    <MarkdownMediaSet v-if="block.paths.length" :conversation="conversation" :paths="block.paths.join('\n')" />
+    <MarkdownPage v-for="path in block.pages" :key="path" :conversation="conversation" :path="path" />
+  </div>
+  <div v-else-if="block.kind === 'ran'" class="ran">
+    <p v-if="block.line" class="line">
+      <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ block.line }}</span>
+    </p>
+    <ConversationBlockPrinted v-for="(text, at) in block.printed" :key="at" :conversation="conversation" :text="text" />
+  </div>
+  <ConversationBlockReport
+    v-else-if="block.kind === 'note' && block.turn.out"
+    :label="block.turn.text"
+    :report="block.turn.out"
+  />
+  <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
+  <ConversationBlockSummary
+    v-else-if="block.kind === 'summary'"
+    :at="block.turn.at"
+    :conversation="conversation"
+    :label="Usage.compacted({ compaction: block.turn, measured: usage.front?.compactions })"
+  />
+  <ConversationBlockStopped
+    v-else-if="block.kind === 'fault'"
+    :conversation="conversation"
+    :is-last="isLast"
+    :turn="block.turn"
+  />
+  <ConversationBlockGroup
+    v-else-if="block.kind === 'group'"
+    :conversation="conversation"
+    :is-live="isBusy && isLast"
+    :results="results"
+    :turns="block.turns"
+  />
+  <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
+  <ConversationBlockShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
+  <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
+  <ConversationBlockTools
+    v-else-if="block.kind === 'tools'"
+    :is-busy="isBusy"
+    :results="results"
+    :turns="block.turns"
+  />
+</template>
+
+<style scoped>
+.pictures {
+  @apply flex w-full flex-col items-end gap-1.25;
+}
+
+.ran {
+  @apply flex flex-col gap-1 ink-text-meta;
+}
+
+.line {
+  @apply m-0 flex gap-2 text-ink;
+}
+
+.arrow {
+  @apply mt-0.5 flex-none text-ink-tertiary;
+}
+
+.words {
+  @apply min-w-0 wrap-anywhere;
+}
+</style>

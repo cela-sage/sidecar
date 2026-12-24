@@ -1,5 +1,5 @@
 import type { ShotState } from "../state.ts";
-import { At, Path } from "./at.ts";
+import { At, openDock, Path } from "./at.ts";
 
 export const run: ShotState[] = [
   {
@@ -7,7 +7,7 @@ export const run: ShotState[] = [
     screen: "Run",
     state: "Run configurations open",
     path: Path.chat,
-    steps: [{ do: "click", at: At.runPick }],
+    steps: [...openDock, { do: "click", at: At.runPick }],
   },
   {
     id: "run-menu-row-hover",
@@ -15,6 +15,7 @@ export const run: ShotState[] = [
     state: "Run configurations open, a row hovered",
     path: Path.chat,
     steps: [
+      ...openDock,
       { do: "click", at: At.runPick },
       { do: "hover", at: '[data-region="run-menu"] [role="menuitem"]', nth: 1 },
     ],
@@ -25,6 +26,7 @@ export const run: ShotState[] = [
     state: "Run configurations open, Ask the Chief of Staff hovered with its tooltip",
     path: Path.chat,
     steps: [
+      ...openDock,
       { do: "click", at: At.runPick },
       { do: "hover", at: '[data-region="run-menu"] [role="menuitem"]', text: "Ask the Chief of Staff for one" },
     ],
@@ -34,20 +36,14 @@ export const run: ShotState[] = [
     screen: "Run",
     state: "Run configurations filtered",
     path: Path.chat,
-    steps: [
-      { do: "click", at: At.runPick },
-      { do: "type", text: "dev" },
-    ],
+    steps: [...openDock, { do: "click", at: At.runPick }, { do: "type", text: "dev" }],
   },
   {
     id: "run-menu-none",
     screen: "Run",
     state: "Run configurations filtered to nothing",
     path: Path.chat,
-    steps: [
-      { do: "click", at: At.runPick },
-      { do: "type", text: "qqqzzz" },
-    ],
+    steps: [...openDock, { do: "click", at: At.runPick }, { do: "type", text: "qqqzzz" }],
   },
   {
     id: "run-menu-cleared",
@@ -55,6 +51,7 @@ export const run: ShotState[] = [
     state: "Run configurations filtered, then the filter cleared",
     path: Path.chat,
     steps: [
+      ...openDock,
       { do: "click", at: At.runPick },
       { do: "type", text: "dev" },
       { do: "click", at: ".ink-input__clear" },

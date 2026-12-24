@@ -15,20 +15,12 @@ const meta = computed(() =>
     ),
 );
 
-const isPeeking = ref(false);
-
 const open = (): void => {
-  isPeeking.value = false;
   if (meta.value) nav.go({ kind: "ticket", slug: meta.value.slug });
 };
 </script>
 
 <template>
-  <MentionPeek v-if="meta" v-model:open="isPeeking" width="w-72">
-    <Tag :aria-label="`Open ${meta.title}`" kind="ticket" @click="open">{{ cutAtWord(meta.title) }}</Tag>
-    <template #card>
-      <TicketBoardCard :meta="meta" @open="open" />
-    </template>
-  </MentionPeek>
+  <Tag v-if="meta" :aria-label="`Open ${meta.title}`" kind="ticket" @click="open">{{ cutAtWord(meta.title) }}</Tag>
   <template v-else><slot /></template>
 </template>

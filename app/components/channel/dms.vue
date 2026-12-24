@@ -1,185 +1,97 @@
 <script lang="ts" setup>
-import { Badge, ListRow } from "@cela/design";
+import { ListRow } from "@cela/design";
+
+const { channelName, pair } = defineProps<{ channelName: string; pair?: string }>();
 
 const channel = $channel();
-
 const dms = computed(() => (channel.room ? ChannelView.dmsOf(channel.room, channel.cast) : []));
-const open = computed(() => dms.value.find((one) => one.id === channel.pair) ?? dms.value[0]);
-
-watch(
-  () => channel.mark,
-  async (at) => {
-    if (!at) return;
-    await nextTick();
-    document.querySelector(`[data-region="channel-dms"] [data-said="${at}"]`)?.scrollIntoView({ block: "center" });
-  },
-  { immediate: true },
-);
+const open = computed(() => dms.value.find((one) => one.id === pair));
 </script>
 
 <template>
-  <div class="dms" data-region="channel-dms">
-    <p v-if="!dms.length" class="empty">No DMs yet. A relay between two of this workstream's agents shows here.</p>
+  <PaneHead
+    :back="open ? 'Back to the list' : 'Back to the channel'"
+    :detail="`# ${channelName}`"
+    :title="open?.names ?? 'Between agents'"
+    @back="channel.back()"
+  />
+  <div class="scroll" data-region="channel-dms">
+    <div v-if="open" class="log" role="log" :aria-label="open.names">
+      <article
+        v-for="(one, at) in open.messages"
+        :key="at"
+        class="said"
+        :data-marked="one.at === channel.mark"
+        :data-post="one.at"
+      >
+        <ChannelFace is-openable look="faded" :size="36" :speaker="one.from" />
+        <div class="words">
+          <ChannelBy :at="one.at" :speaker="one.from" />
+          <MarkdownMessage class="text" is-framed :value="one.text" />
+        </div>
+      </article>
+    </div>
     <template v-else>
-      <nav class="list" aria-label="DMs between agents">
-        <div class="list-head">
-          <span class="eyebrow mono-meta">Between agents</span>
-          <span class="sub">you can read every one</span>
-        </div>
-        <ListRow v-for="dm in dms" :key="dm.id" :current="dm.id === open?.id" @click="channel.pair = dm.id">
-          <span class="duo">
-            <span class="first"><ChannelFace :size="22" :speaker="dm.pair[0]" /></span>
-            <span class="second"><ChannelFace is-stacked :size="22" :speaker="dm.pair[1]" /></span>
-          </span>
-          <span class="pair-words">
-            <span class="pair-names">{{ dm.names }}</span>
-            <span class="pair-last">{{ dm.last }}</span>
-          </span>
-          <time class="at" :datetime="dm.at">{{ When.stamp(dm.at) }}</time>
-        </ListRow>
-      </nav>
-      <section v-if="open" class="read" :aria-label="open.names">
-        <header class="read-head">
-          <span class="duo">
-            <span class="first"><ChannelFace :size="22" :speaker="open.pair[0]" /></span>
-            <span class="second"><ChannelFace is-stacked :size="22" :speaker="open.pair[1]" /></span>
-          </span>
-          <span class="read-names">{{ open.names }}</span>
-          <Badge>DM</Badge>
-          <span class="spacer" />
-          <span class="note">Only they get notified. Neither sees that you read it.</span>
-        </header>
-        <div class="scroll">
-          <div class="log" role="log" :aria-label="`DMs between ${open.names}`">
-            <div
-              v-for="(one, at) in open.messages"
-              :key="at"
-              class="said"
-              :data-focused="one.at === channel.mark"
-              :data-said="one.at"
-            >
-              <ChannelFace is-openable look="plain" :size="36" :speaker="one.from" />
-              <div class="said-body">
-                <div class="said-head">
-                  <ChannelPeek :speaker="one.from">
-                    <span class="said-name">{{ one.from.name }}</span>
-                  </ChannelPeek>
-                  <OrgAgentRoleTag :role="one.from.role" />
-                  <time class="at" :datetime="one.at">{{ When.stamp(one.at) }}</time>
-                </div>
-                <MarkdownMessage class="said-text" is-framed :value="one.text" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ListRow v-for="dm in dms" :key="dm.id" class="row" @click="channel.show({ kind: 'dms', pair: dm.id })">
+        <span class="duo">
+          <ChannelFace v-for="one in dm.pair" :key="one.key" is-stacked look="faded" :size="24" :speaker="one" />
+        </span>
+        <span class="names">
+          <span class="who">{{ dm.names }}</span>
+          <span class="last">{{ dm.last }}</span>
+        </span>
+        <time class="at" :datetime="dm.at">{{ When.stamp(dm.at) }}</time>
+      </ListRow>
     </template>
   </div>
 </template>
 
 <style scoped>
-.dms {
-  @apply flex min-h-0 flex-1;
-}
-
-.empty {
-  @apply state-line flex-1 py-10 text-center;
-}
-
-.list {
-  @apply box-border flex w-75 flex-none flex-col gap-0.5 overflow-y-auto border-r border-r-line px-2 py-2.5;
-}
-
-.list-head {
-  @apply flex items-baseline gap-2 px-2 pt-1 pb-2;
-}
-
-.eyebrow {
-  @apply text-ink-tertiary;
-}
-
-.sub {
-  @apply ink-text-caption text-ink-secondary;
-}
-
-.duo {
-  @apply relative h-7.5 w-8.5 flex-none;
-}
-
-/* Each face sits in a span of the stack's own, since a face whose agent has a card is a Popover with two root nodes and drops a class. */
-.first {
-  @apply absolute top-0 left-0 flex;
-}
-
-.second {
-  @apply absolute top-2 left-3 flex;
-}
-
-.pair-words {
-  @apply flex min-w-0 flex-1 flex-col gap-0.5;
-}
-
-.pair-names {
-  @apply ink-text-caption font-medium text-ink;
-}
-
-.pair-last {
-  @apply truncate ink-text-caption text-ink-secondary;
-}
-
-.at {
-  @apply flex-none ink-text-meta text-ink-tertiary;
-}
-
-.read {
-  @apply flex min-w-0 flex-1 flex-col;
-}
-
-.read-head {
-  @apply flex h-13 flex-none items-center gap-2.5 border-b border-b-line px-5;
-}
-
-.read-names {
-  @apply ink-text-body-strong font-medium tracking-tight;
-}
-
-.spacer {
-  @apply flex-1;
-}
-
-.note {
-  @apply truncate ink-text-caption text-ink-secondary;
-}
-
 .scroll {
-  @apply flex min-h-0 flex-1 flex-col-reverse overflow-y-auto;
+  @apply min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[calc(var(--under,0px)+--spacing(3))];
 }
 
 .log {
-  @apply flex flex-col gap-4 px-5 pt-4 pb-(--float-clear);
+  @apply flex flex-col gap-4 px-2 pt-4;
 }
 
 .said {
-  @apply grid grid-cols-[--spacing(9)_minmax(0,1fr)] gap-x-2.5;
+  @apply flex gap-3 rounded-lg;
 }
 
-.said[data-focused="true"] {
-  @apply -mx-2.5 rounded-lg bg-surface-raised p-2.5;
+.said[data-marked="true"] {
+  @apply bg-surface-raised;
 }
 
-.said-body {
-  @apply flex min-w-0 flex-col gap-0.75;
+.words {
+  @apply min-w-0 flex-1;
 }
 
-.said-head {
-  @apply flex items-baseline gap-1.75;
+.text {
+  @apply ink-text-body-lg text-pretty;
 }
 
-.said-name {
-  @apply ink-text-body font-medium;
+.row {
+  @apply gap-3 py-2;
 }
 
-.said-text {
-  @apply ink-text-body leading-relaxed text-pretty;
+.duo {
+  @apply flex flex-none -space-x-1.5;
+}
+
+.names {
+  @apply flex min-w-0 flex-1 flex-col text-left;
+}
+
+.who {
+  @apply truncate ink-text-body-strong;
+}
+
+.last {
+  @apply truncate ink-text-small text-ink-secondary;
+}
+
+.at {
+  @apply flex-none ink-text-small text-ink-tertiary;
 }
 </style>

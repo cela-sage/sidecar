@@ -26,14 +26,16 @@ const one = (root: ParentNode, selector: string): HTMLElement | undefined =>
 const every = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)];
 const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
 
-const DOOR = '[data-region="ask-door"]';
-const BAR = '[data-region="item-bar"]';
+const CHAT = '[data-region="conversation-main"]';
+const PROMPT = '[data-region="conversation-prompt"]';
+const BAR = '[data-region="side-top"]';
 const TREE = '[data-region="org-tree"]';
+const LEAVES = ".lead > :not(ink-avatar), .top > *, .go > :not(.ways), .ways > :not(.open)";
 
 /** The last screen opens into the window: its button becomes the prompt, its panel parts, and everyone jumps to the seat they keep. */
 export const useProjectOpening = (): ProjectOpening => {
   const creation = $projectCreation();
-  const door = $door();
+  const prompt = $prompt();
   const flow = $projectFlow();
   const np = $newProject();
   const rules = $projectRule();
@@ -53,7 +55,7 @@ export const useProjectOpening = (): ProjectOpening => {
     rules.clear();
     creation.clear();
     flow.phase = "idle";
-    door.compose("");
+    prompt.focus();
   };
 
   const landedOn = (stage: HTMLElement): Landed => {
@@ -64,11 +66,11 @@ export const useProjectOpening = (): ProjectOpening => {
         : undefined;
       return from && seat ? [{ from, lead, seat }] : [];
     });
-    const [from, seat] = [one(stage, '[data-film="Chief of Staff"]'), one(document, `${DOOR} header ink-avatar`)];
+    const [from, seat] = [one(stage, '[data-film="Chief of Staff"]'), one(document, `${CHAT} header ink-avatar`)];
     return { leads: seated, ...(from && seat ? { chief: { from, seat } } : {}) };
   };
 
-  // The tree and the door draw what was just made a few frames later, and a lead that never shows is not waited for.
+  // The tree and the chat draw what was just made a few frames later, and a lead that never shows is not waited for.
   const landed = async (stage: HTMLElement): Promise<Landed> => {
     const started = creation.made?.leads.filter(({ state }) => state === "started").length ?? 0;
     let found = landedOn(stage);
@@ -105,7 +107,7 @@ export const useProjectOpening = (): ProjectOpening => {
   };
 
   const openPrompt = (stage: HTMLElement): void => {
-    const [button, prompt] = [one(stage, ".open"), one(document, `${DOOR} .ink-composer`)];
+    const [button, prompt] = [one(stage, ".open"), one(document, `${PROMPT} .ink-composer`)];
     if (!button || !prompt) return;
     const [from, to] = [button, prompt].map(Opening.boxOf);
     if (!from || !to) return;
@@ -131,17 +133,10 @@ export const useProjectOpening = (): ProjectOpening => {
     );
   };
 
-  const openDoor = (): void => {
-    const panel = one(document, DOOR);
-    if (!panel) return;
-    const bare = { backgroundColor: "transparent", borderColor: "transparent", boxShadow: "none", offset: 0 };
-    runs.push(Opening.move(panel, { frames: [bare] }));
-  };
-
   // The name goes up to where the window keeps it, and the rest of the sentence drops through its masks.
   const sendName = (stage: HTMLElement, air: HTMLElement): void => {
     const words = every(stage, ".title .word");
-    const seat = one(document, `${BAR} .ink-chip__value`);
+    const seat = one(document, `${BAR} .name`);
     const count = np.draft.name.trim().split(/\s+/).length;
     for (const [at, word] of words.slice(count).entries())
       runs.push(Opening.move(word, { at: at * 40, ease: "in", frames: [{ offset: 1, translate: "0 115%" }], ms: 240 }));
@@ -175,8 +170,7 @@ export const useProjectOpening = (): ProjectOpening => {
     const landAt = (at: number): number => LEAD.first + at * LEAD.gap + FLIGHT;
     if (flow.isFirst) {
       shell(`${BAR} > *`, 200);
-      shell(".ink-rail", 300);
-      shell(".ink-statusbar > *", 400);
+      shell('[data-region="side-find"]', 300);
     }
     const homes = new Map(leads.map(({ seat }, at) => [seat.closest("[role='treeitem']"), landAt(at)]));
     const rows = every(document, `${TREE} [role="treeitem"]`);
@@ -187,7 +181,7 @@ export const useProjectOpening = (): ProjectOpening => {
       late = own ? own - (homes.has(row) ? 150 : 240) : late + 45;
       if (flow.coversTree || own) runs.push(Opening.come(row, late));
     }
-    const talk = every(document, `[data-region="channel-front"] > * > *, ${DOOR} header > *, ${DOOR} .status > *`);
+    const talk = every(document, `${CHAT} header > *, [data-region="chief-news"] > *`);
     for (const [at, el] of talk.entries())
       if (!el.matches("ink-avatar")) runs.push(Opening.come(el, landAt(0) + 60 + at * 45));
   };
@@ -223,11 +217,10 @@ export const useProjectOpening = (): ProjectOpening => {
     const moves = movesOf(found);
     seats = moves.map(({ seat }) => seat);
     openPrompt(stage);
-    openDoor();
     partPanel(stage);
     sendName(stage, air);
     fillWindow(found);
-    for (const el of every(stage, ".lead > :not(ink-avatar), .top > *")) runs.push(Opening.leave(el));
+    for (const el of every(stage, LEAVES)) runs.push(Opening.leave(el));
     const jumping = new Set([found.chief, ...found.leads].map((one) => one?.from));
     const leaving = every(stage, "ink-avatar").filter((face) => jumping.has(face));
     for (const face of every(stage, "ink-avatar")) if (!jumping.has(face)) runs.push(Opening.leave(face));

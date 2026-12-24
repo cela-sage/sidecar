@@ -10,10 +10,7 @@ import type { ArtifactTask, Project, Role } from "../../shared/types/workstream/
 import { ProjectFolders } from "../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../shared/utils/workstream/name.ts";
 
-export const RuleLevel = ["project", "domain", "team"] as const;
-export type RuleLevel = (typeof RuleLevel)[number];
-
-export const LayerLevel = [...RuleLevel, "agent", "profile"] as const;
+export const LayerLevel = ["project", "domain", "team", "agent", "profile"] as const;
 export type LayerLevel = (typeof LayerLevel)[number];
 
 export interface Layer {

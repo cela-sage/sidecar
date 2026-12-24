@@ -6,13 +6,13 @@ import type { QuestionPort } from "./race";
 const SIDECAR_DOWN_RETRY_MS = 5000;
 
 // Closures, since `$` is spelled only at a call site; the rest is a `$` call because a clock wait spends the hook's 10s budget.
-export interface DoorHost {
+export interface PollHost {
   id: EngineInterface["session"]["id"];
   fetch: EngineInterface["http"]["fetch"];
   rest: (ms: number) => Promise<void>;
 }
 
-export interface DoorAsk {
+export interface PollAsk {
   ref: string;
   questions: unknown;
   signal: AbortSignal;
@@ -23,12 +23,12 @@ export interface Opened {
   close: () => void;
 }
 
-export interface Door {
-  open: (ask: DoorAsk) => Promise<Opened>;
+export interface LongPoll {
+  open: (ask: PollAsk) => Promise<Opened>;
 }
 
 // A restarted Sidecar has forgotten the ask, so a 404 on the poll announces it again, and a delete waits for that.
-const create = (api: string, host: DoorHost): Door => ({
+const create = (api: string, host: PollHost): LongPoll => ({
   open: async ({ ref, questions, signal }) => {
     const asked = `${api}/api/questions/${encodeURIComponent(ref)}`;
     const key = (await host.id()).slice(0, 8);
@@ -75,4 +75,4 @@ const create = (api: string, host: DoorHost): Door => ({
   },
 });
 
-export const Door = { create };
+export const LongPoll = { create };

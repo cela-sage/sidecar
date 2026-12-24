@@ -2,19 +2,21 @@ import { useLocalStorage } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { Topics } from "~~/shared/types/events";
 import type { ComposerRoster } from "~/components/composer/input.vue";
-import type { Cast, Speaker } from "~/utils/channel/cast";
-import type { MemberChip, RoomKind } from "~/utils/channel/members";
-import type { ChannelTab } from "~/utils/channel/view";
+import type { Cast } from "~/utils/channel/cast";
+import type { RoomKind } from "~/utils/channel/kind";
 
 export interface Landing {
   slug: string;
   post?: string;
-  tab?: ChannelTab;
   thread?: string;
   pair?: string;
   dm?: string;
   asking?: string;
 }
+
+/** What stands on the channel's right: one post's thread, what its agents made, what they told each other or its document. */
+export type ChannelBeside =
+  { kind: "document" } | { kind: "dms"; pair?: string } | { kind: "made" } | { kind: "thread"; root: string };
 
 const MARK_MS = 2400;
 
@@ -22,7 +24,6 @@ export interface PostInput {
   slug: string;
   text: string;
   thread?: string;
-  broadcast?: boolean;
 }
 
 export type Saying = Omit<PostInput, "slug">;
@@ -37,16 +38,17 @@ export const $channel = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const ticket = $ticket();
-  const busy = $busy();
-  const room = ref<Channel>();
-  const tab = ref<ChannelTab>("messages");
-  const thread = ref<string>();
-  const isMembers = ref(false);
+  const got = ref<Channel>();
+  const held = ref<ChannelPost[]>([]);
+  const room = computed(() =>
+    got.value && held.value.length ? ChannelView.holding(got.value, held.value) : got.value,
+  );
+  const beside = ref<ChannelBeside>();
+  const page = ref<string>();
   const mark = ref<string>();
-  const pair = ref<string>();
-  const asked = ref<string>();
+  const drafts = ref<Partial<Record<string, string>>>({});
+  const focusAsked = ref(0);
   const since = ref<string>();
-  const isSending = ref(false);
   const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
   const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
   let landing: Landing | undefined;
@@ -55,65 +57,80 @@ export const $channel = defineStore(() => {
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
 
-  const kind = computed((): RoomKind => ChannelMembers.kindOf(sc.catalogue.value, task.slug));
+  const kind = computed((): RoomKind => ChannelKind.of(sc.catalogue.value, task.slug));
 
-  const chipOf = (who: Speaker): MemberChip | undefined =>
-    ChannelMembers.chipOf({
-      role: who.role,
-      isGuest: !!room.value?.members.find((one) => one.key === who.key)?.guest,
-    });
+  const thread = computed(() => (beside.value?.kind === "thread" ? beside.value.root : undefined));
+  const crew = computed(() => (room.value ? ChannelView.crewOf(room.value, cast.value) : []));
 
-  const artifacts = computed(() =>
-    room.value
-      ? ChannelArtifacts.of({ cast: cast.value, catalogue: sc.catalogue.value, channel: room.value })
-      : { sections: [], total: 0 },
-  );
-
-  const working = computed(() => {
-    const doing = Object.entries(busy.keys).flatMap(([key, one]) => (one.doing ? [key] : []));
-    const busyNow = room.value?.members.flatMap((one) => (one.status === "busy" ? [one.key] : [])) ?? [];
-    return new Set([...doing, ...busyNow]);
+  const draft = computed({
+    get: () => drafts.value[thread.value ?? task.slug ?? ""] ?? "",
+    set: (text) => (drafts.value = { ...drafts.value, [thread.value ?? task.slug ?? ""]: text }),
   });
 
+  const artifacts = computed(() =>
+    room.value ? ChannelArtifacts.of({ cast: cast.value, catalogue: sc.catalogue.value, channel: room.value }) : [],
+  );
+
   const roster = computed<ComposerRoster | undefined>(() => {
-    const channel = room.value;
-    if (!channel) return undefined;
+    if (!room.value) return undefined;
     return {
-      offer: (query) =>
-        ChannelPicker.offer({ channel, cast: cast.value, query, busy: working.value, projects: task.projects }),
+      members: crew.value.map((one) => one.key),
       tones: (text) => ChannelCast.tonesOf(text, cast.value),
     };
   });
 
   const read = (slug: string): Promise<Channel> => $fetch<Channel>(`/api/tasks/${encodeURIComponent(slug)}/channel`);
 
-  const send = ({ slug, text, thread: root, broadcast = false }: PostInput): Promise<ChannelPost> =>
+  const send = ({ slug, text, thread: root }: PostInput): Promise<ChannelPost> =>
     $fetch<ChannelPost>(`/api/tasks/${encodeURIComponent(slug)}/channel`, {
       method: "POST",
-      body: { text, ...(root ? { thread: root } : {}), ...(root && broadcast ? { broadcast } : {}) },
+      body: { text, ...(root ? { thread: root } : {}) },
     });
 
   const markSeen = (): void => {
     const latest = room.value && ChannelView.latestOf(room.value);
-    if (room.value && latest && tab.value === "messages") seen.value = { ...seen.value, [room.value.slug]: latest };
+    if (room.value && latest) seen.value = { ...seen.value, [room.value.slug]: latest };
   };
 
   const load = async (): Promise<void> => {
     const at = task.slug;
     if (!at) return;
-    const got = await read(at).catch(() => undefined);
-    if (task.slug !== at || !got) return;
-    room.value = got;
-    if (thread.value) thread.value = ChannelView.rootOf(got, thread.value);
-    if (isFirstRead && !ChannelView.firstNewOf(got.lines, since.value)) since.value = ChannelView.latestOf(got);
+    const now = await read(at).catch(() => undefined);
+    if (task.slug !== at || !now) return;
+    got.value = now;
+    const root = thread.value && ChannelView.rootOf(now, thread.value);
+    if (thread.value) beside.value = root ? { kind: "thread", root } : undefined;
+    if (isFirstRead && !ChannelView.firstNewOf(now.lines, since.value)) since.value = ChannelView.latestOf(now);
     isFirstRead = false;
     markSeen();
   };
 
+  const show = (next: ChannelBeside): void => {
+    page.value = undefined;
+    beside.value = next;
+  };
+
+  const openThread = (root: string): void => {
+    show({ kind: "thread", root });
+    focusAsked.value += 1;
+  };
+
+  // The page folds first, then what stood beside the channel, so Esc always goes one step back.
+  const back = (): void => {
+    if (page.value) page.value = undefined;
+    else if (beside.value?.kind === "dms" && beside.value.pair) beside.value = { kind: "dms" };
+    else beside.value = undefined;
+  };
+
+  const showPage = (at: string): boolean => {
+    const isPage = !!task.slug && sc.catalogue.value.some((one) => one.slug === at && one.kind !== "web");
+    if (isPage) page.value = at;
+    return isPage;
+  };
+
   const jump = (id: string): void => {
     const root = room.value && ChannelView.rootOf(room.value, id);
-    tab.value = "messages";
-    if (root && root !== id) thread.value = root;
+    if (root && root !== id) openThread(root);
     markOf(id);
   };
 
@@ -123,17 +140,21 @@ export const $channel = defineStore(() => {
     markTimer = setTimeout(() => (mark.value = undefined), MARK_MS);
   };
 
+  const besideOf = ({ thread: root, pair }: Partial<Landing> = {}): ChannelBeside | undefined => {
+    if (root) return { kind: "thread", root };
+    return pair ? { kind: "dms", pair } : undefined;
+  };
+
   const arrive = (slug: string): void => {
     const wanted = landing?.slug === slug ? landing : undefined;
     landing = undefined;
-    tab.value = wanted?.tab ?? ChannelView.tabFor(Tasks.of(sc.catalogue.value).find((one) => one.slug === slug));
-    thread.value = wanted?.thread;
-    isMembers.value = false;
-    pair.value = wanted?.pair;
-    asked.value = wanted?.asking;
+    page.value = undefined;
+    beside.value = besideOf(wanted);
+    if (wanted?.asking) drafts.value = { ...drafts.value, [slug]: `${wanted.asking} ${drafts.value[slug] ?? ""}` };
+    focusAsked.value += 1;
     since.value = seen.value[slug];
     isFirstRead = true;
-    if (room.value?.slug !== slug) room.value = undefined;
+    if (got.value?.slug !== slug) got.value = undefined;
     const settle = async (): Promise<void> => {
       await load();
       if (wanted?.post) jump(wanted.post);
@@ -158,18 +179,15 @@ export const $channel = defineStore(() => {
   const post = async (saying: Saying): Promise<boolean> => {
     postFailure.value = undefined;
     const slug = task.slug;
-    if (!slug || isSending.value || !saying.text.trim()) return false;
-    isSending.value = true;
-    try {
-      await send({ slug, ...saying });
-    } catch (error) {
+    if (!slug || !saying.text.trim()) return false;
+    const mine = ChannelPosted.mine(saying);
+    held.value = [...held.value, mine];
+    const sent = await send({ slug, ...saying }).catch((error: unknown) => {
       postFailure.value = failLine(error, "Could not post in the channel");
-      return false;
-    } finally {
-      isSending.value = false;
-    }
-    await load();
-    return true;
+    });
+    if (sent) await load();
+    held.value = held.value.filter((one) => one.id !== mine.id);
+    return !!sent;
   };
 
   const react = async ({ post: id, emoji, remove = false }: Reacting): Promise<boolean> => {
@@ -198,47 +216,38 @@ export const $channel = defineStore(() => {
     () => task.slug,
     (slug) => {
       if (slug) arrive(slug);
-      else room.value = undefined;
+      else got.value = undefined;
     },
     { immediate: true },
   );
-  watch(tab, markSeen);
-  watch(thread, (root) => {
-    if (root) isMembers.value = false;
-  });
-
-  const toggleMembers = (): void => {
-    isMembers.value = !isMembers.value;
-    if (isMembers.value) thread.value = undefined;
-  };
-
   return {
-    postFailure,
-    reactFailures,
     artifacts,
-    asked,
+    back,
+    beside,
     cast,
-    chipOf,
+    crew,
+    draft,
+    focusAsked,
     heard,
-    isMembers,
-    isSending,
     jump,
     kind,
     land,
     load,
     mark,
-    pair,
+    openThread,
+    page,
     post,
+    postFailure,
     react,
+    reactFailures,
     read,
     room,
     roster,
     seen,
-    send,
+    show,
+    showPage,
     since,
-    tab,
     thread,
-    toggleMembers,
     used,
   };
 });

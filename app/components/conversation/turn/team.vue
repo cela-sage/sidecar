@@ -4,11 +4,7 @@ import type { BoardItem, TeamBoard } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 import type { OrgConversation } from "~/utils/org/seat";
 
-const {
-  board,
-  isInChannel = false,
-  isRunning,
-} = defineProps<{ board: TeamBoard; isInChannel?: boolean; isRunning: boolean }>();
+const { board, isRunning } = defineProps<{ board: TeamBoard; isRunning: boolean }>();
 
 const sc = useSidecar();
 const turn = $turn();
@@ -17,8 +13,6 @@ const openDomain = (): void => {
   if (board.runBy) domainBoard.open({ domain: board.runBy, team: board.slug });
 };
 const tree = useOrgTree();
-const showsVerified = ref(false);
-const channelFold = useBoardFold(() => board.slug);
 
 const rowOf = (key: string): OrgConversation | undefined => Org.placeOf(tree.value, key)?.row;
 const ownerRows = (key?: string): OrgConversation[] => {
@@ -35,13 +29,13 @@ const lead = computed((): BoardLead | undefined =>
 
 const view = computed(() =>
   TurnBoard.teamOf(board, {
-    me: isInChannel ? "" : (sc.sessionKey.value ?? ""),
+    me: sc.sessionKey.value ?? "",
     isWaiting: (key) => Org.isForYou(rowOf(key)?.mark),
     leadName: lead.value?.name ?? "The Accountable Lead",
   }),
 );
 
-const steps = computed((): BoardItem[] => (isInChannel ? [] : turn.board));
+const steps = computed((): BoardItem[] => turn.board);
 const step = computed(() => steps.value.find((one) => one.status === "in_progress"));
 const head = computed(() => {
   if (!board.lead) return Boards.NO_LEAD;
@@ -50,22 +44,11 @@ const head = computed(() => {
   return view.value.mine ? (step.value?.doing ?? step.value?.subject ?? view.value.mine.subject) : "Team board";
 });
 const isMoving = computed(() => isRunning && !!view.value.mine);
-const isFolded = computed(() => {
-  if (isInChannel) return channelFold.isFolded.value;
-  return view.value.isVerified ? !showsVerified.value : turn.isFolded;
-});
-
-const fold = (): void => {
-  if (isInChannel) channelFold.toggle();
-  else if (view.value.isVerified) showsVerified.value = !showsVerified.value;
-  else turn.fold();
-};
 </script>
 
 <template>
   <ConversationTurnShell
     :head="head"
-    :is-folded="isFolded"
     :is-moving="isMoving"
     :is-quiet="view.isVerified"
     :is-static="view.isEmpty"
@@ -73,7 +56,6 @@ const fold = (): void => {
     :meta="board.lead ? view.meta : ''"
     :meta-tip="view.countTip"
     region="turn-team-board"
-    @fold="fold"
   >
     <template #action>
       <Tooltip v-if="domainBoard.leadOf(board.runBy)" label="Opens the board the Domain Lead runs it from">

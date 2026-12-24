@@ -25,6 +25,11 @@ const day = (at?: Moment): string => {
 const isToday = (at: Moment, now: Moment = Date.now()): boolean =>
   new Date(at).toDateString() === new Date(now).toDateString();
 
+const named = (at: Moment, now: Moment = Date.now()): string => {
+  if (isToday(at, now)) return "Today";
+  return isToday(at, new Date(now).getTime() - DAY) ? "Yesterday" : day(at);
+};
+
 const stamp = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -50,4 +55,4 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;
 };
 
-export const When = { age, clock, day, elapsed, isToday, stamp };
+export const When = { age, clock, day, elapsed, isToday, named, stamp };

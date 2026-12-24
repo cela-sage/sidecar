@@ -9,11 +9,11 @@ start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `worki
 turn was aborted, since `$.agent.list()` has already dropped a finished subagent by its `turn.complete`. The review
 module's `turn.start` and `turn.complete` hooks hand them over, because a plugin hooks each event once.
 
-An AskUserQuestion call races its own dialog against the door. The mod's `tool.call` hook opens the question
+An AskUserQuestion call races its own dialog against Sidecar. The mod's `tool.call` hook opens the question
 with `POST /api/questions/<tool id>` and the session's key, which the server publishes as `question.changed`
 and lists at `GET /api/questions`, runs the dialog, and at the same time long-polls
 `GET /api/questions/<tool id>/answer`, which the server holds for 20 seconds before answering empty. An answer
-the door posts within those seconds, or in the two after one ends, comes back to the hook, which returns it as
+Sidecar posts within those seconds, or in the two after one ends, comes back to the hook, which returns it as
 the tool's result and so closes the dialog. However the call settles, a pick in either place or Esc
 interrupting the turn, the hook closes the question with `DELETE /api/questions/<tool id>`, which also ends its
 poll. With Sidecar down it tries again every five seconds, and the dialog answers as it always did. A Sidecar
@@ -28,13 +28,13 @@ a URL, under a `permission-<uuid>` ref, with Allow once, Allow always and No. Al
 suggests rules, and says where they land, as `Allows Bash(git push:*) in your local settings`. A pick comes back as
 the hook's `decision`: Allow once allows the call, Allow always allows it with the suggested rules as
 `updatedPermissions`, and No, or any answer it does not know, denies it. The chat draws the question under the newest
-row, and the door draws it for the Chief of Staff. The engine leaves the hook running when the terminal's dialog is answered Yes, so the hook ends its wait
+row. The engine leaves the hook running when the terminal's dialog is answered Yes, so the hook ends its wait
 when the tool's `PostToolUse` or `PostToolUseFailure` arrives with the same tool and input, or at the turn's `Stop`,
 and a No or Esc in the terminal aborts it. AskUserQuestion and ExitPlanMode keep their own flows, because the engine
 ignores an allow for a tool that needs the person.
 
 Neither ask needs a terminal. In a `claude --bg` conversation with nothing attached the dialog sits on Claude Code's
-own background screen and the registry says `waiting`, the same two hooks run, and a pick from the chat or the door
+own background screen and the registry says `waiting`, the same two hooks run, and a pick from the chat
 settles the call and the turn goes on, however long the ask has waited.
 
 A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
@@ -45,7 +45,7 @@ session, and its notice of the drop is throttled, so most drops leave one trace 
 waits for the landed answer, up to `SIDECAR_VERDICT_MS` (three seconds by default), and then for the enqueue record,
 up to five seconds, since under load the record can come seconds late. A kept message returns as soon as its record
 is written, so only a real drop waits the full five. A message that landed with no record after it comes back as
-`{ delivered: false, reason: "dropped-as-repeat" }`: the prompt, the door and a workstream's message box
+`{ delivered: false, reason: "dropped-as-repeat" }`: the prompt and a workstream's message box
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
@@ -117,9 +117,7 @@ no longer reads Terminal: a new osascript every second left WindowServer about o
 about 100 awake hours WindowServer ran out of ports and macOS logged the user out.
 
 A move by typing or by Terminal's tab no longer switches Sidecar: the page follows only what Claude points it at,
-`source: "claude"`, so an explicit `sidecar open` always lands, and so does Listening, which has no
-conversation of its own to stay on. The switching mode, with Follow terminal at the top of the tree and its Your
-terminal moved card, is gone, and `sc:follow-mode` in the browser is no longer read.
+`source: "claude"`, so an explicit `sidecar open` always lands.
 
 What Sidecar sends a session, notes and Review's buttons alike, opens on a `[[sidecar]]` line
 (`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.

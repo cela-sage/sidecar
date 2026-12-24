@@ -113,27 +113,16 @@ export interface FolderScan {
   inside?: ProjectRef;
 }
 
-export interface RuleStackRow {
-  id: string;
+/** A file that loads into the same agents and is not Sidecar's to edit. */
+export interface RuleFile {
   name: string;
-  who: string;
-  text: string;
-  isLocked: boolean;
-  isLoaded: boolean;
-  path?: string;
-  domain?: string;
-  team?: string;
+  path: string;
 }
 
-export interface RuleAnswer {
-  question: string;
-  answer: string;
-  seat: string;
-  from: { n: number; name: string; who: string }[];
-}
-
-export interface RuleStack {
-  seat: string;
+/** The rules of one level as their file holds them. */
+export interface RulePage {
+  beside: RuleFile[];
   isDrafting: boolean;
-  rows: RuleStackRow[];
+  text: string;
+  updatedAt?: string;
 }

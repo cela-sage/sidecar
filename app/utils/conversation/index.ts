@@ -3,8 +3,10 @@ export {
   type BlocksOf,
   type ConversationBlock,
   type ConversationBlocksShellOptions,
+  type FoldedBlocks,
   type FoldOptions,
 } from "./blocks.ts";
+export { Bubbles, type Bubble } from "./bubbles.ts";
 export { SessionModes, type SessionMode } from "./config/mode.ts";
 export { SessionConfig, type ConfigGroup } from "./config/option.ts";
 export { SpawnPlace } from "./spawn-place.ts";
@@ -24,4 +26,3 @@ export {
 } from "./turn/list.ts";
 export { asTurn, parseTurn, type ConversationTurn } from "./turn/parse.ts";
 export { MASCOT_STATE, doingOf, phaseOf, stepOf, wroteIn, type Doing, type MascotState } from "./turn/phase.ts";
-export { Receipts, type ReceiptLine, type ReceiptSources } from "./turn/receipt.ts";

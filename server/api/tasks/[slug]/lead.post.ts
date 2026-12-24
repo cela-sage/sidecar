@@ -3,7 +3,7 @@ import { Desk } from "~~/server/utils/desk";
 import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Projects } from "~~/server/utils/project";
 import { liveSessions } from "~~/server/utils/conversation/list";
-import { Door } from "~~/server/utils/door/place";
+import { Places } from "~~/server/utils/team/place";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Roles } from "~~/server/utils/conversation/process/role";
 import { Domains } from "~~/server/utils/project/domain";
@@ -28,14 +28,14 @@ export default defineEventHandler(async (event): Promise<LeadJoined> => {
   let seat: Seat;
   try {
     Domains.demand(file);
-    seat = Door.seatOf({ where: file, agent: Roles.agentOf("IC") });
+    seat = Places.seatOf({ where: file, agent: Roles.agentOf("IC") });
   } catch (error) {
     return TaskRoute.refused(error);
   }
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;
-  Door.sit({ key, seat });
+  Places.sit({ key, seat });
   Desk.lead({ file, project, key, title });
   return { key, title };
 });

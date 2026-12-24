@@ -62,22 +62,22 @@ onMounted(() => {
 
 <style scoped>
 .draft {
-  @apply box-border flex h-8 flex-none items-center gap-1.75 rounded-lg border border-line-strong bg-surface pr-0.75 pl-2.25 outline-2 outline-offset-2 outline-focus-ring;
+  @apply box-border flex h-9 flex-none items-center gap-2 rounded-md border border-line-strong bg-surface pr-0.75 pl-2.25 outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .draft[data-depth="1"] {
-  @apply ml-4;
+  @apply ml-1;
 }
 
 .draft[data-depth="2"] {
-  @apply ml-8;
+  @apply ml-6;
 }
 
 .draft[data-depth="3"] {
-  @apply ml-12;
+  @apply ml-10;
 }
 
 .field {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-caption-strong font-sans text-ink outline-none placeholder:text-ink-tertiary;
+  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

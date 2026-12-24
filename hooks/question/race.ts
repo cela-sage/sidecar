@@ -8,7 +8,7 @@ export interface QuestionPort {
   isGone: () => boolean;
 }
 
-export type Raced<T> = { from: "dialog"; result: T } | { from: "door"; answers: Answers } | { from: "gone" };
+export type Raced<T> = { from: "dialog"; result: T } | { from: "sidecar"; answers: Answers } | { from: "gone" };
 
 const answersOf = (text: string): Answers | undefined => {
   try {
@@ -29,7 +29,7 @@ const hear = async ({ poll, rest, isGone }: QuestionPort): Promise<Answers | und
   }
 };
 
-// The terminal stays a place to answer: whichever of the dialog and the door answers first settles the call.
+// The terminal stays a place to answer: whichever of the dialog and Sidecar answers first settles the call.
 const race = <T>(dialog: Promise<T>, port: QuestionPort): Promise<Raced<T>> => {
   let isSettled = false;
   const fromDialog = (async (): Promise<Raced<T>> => {
@@ -37,12 +37,12 @@ const race = <T>(dialog: Promise<T>, port: QuestionPort): Promise<Raced<T>> => {
     isSettled = true;
     return { from: "dialog", result };
   })();
-  const fromDoor = async (): Promise<Raced<T>> => {
+  const fromSidecar = async (): Promise<Raced<T>> => {
     const answers = await hear({ ...port, isGone: () => isSettled || port.isGone() });
-    if (answers) return { from: "door", answers };
+    if (answers) return { from: "sidecar", answers };
     return port.isGone() ? { from: "gone" } : fromDialog;
   };
-  return Promise.race([fromDialog, fromDoor()]);
+  return Promise.race([fromDialog, fromSidecar()]);
 };
 
 export const Question = { answersOf, hear, race };

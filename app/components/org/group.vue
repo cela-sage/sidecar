@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
-import type { NoticeAim } from "~/stores/notice/bell";
 import type { OrgMoving } from "~/stores/org";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -40,35 +39,10 @@ const base = computed(() => (isBare ? 0 : 1));
 
 const domainFold = (one: OrgDomain): string => `domain:${one.meta.slug}`;
 const seatsOf = (one: OrgDomain): OrgConversation[] => one.leads.filter((row) => row.role === "DL");
-const isDomainFront = (one: OrgDomain): boolean => one.meta.slug === task.slug;
-const isDomainOpen = (one: OrgDomain): boolean =>
-  folds.isOpen(
-    domainFold(one),
-    Org.isActNow(one.mark) || isDomainFront(one) || one.leads.some(front) || one.teams.some(holdsTask),
-  );
+const isDomainOpen = (one: OrgDomain): boolean => folds.isOpen(domainFold(one), true);
+const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation", key: row.key });
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
-
-const aimOf = ({
-  slugs,
-  tasks,
-  leads,
-}: {
-  slugs: string[];
-  tasks: OrgTask[];
-  leads: OrgConversation[];
-}): NoticeAim => ({
-  slugs: [...slugs, ...tasks.map((one) => one.meta.slug)],
-  keys: [...leads, ...tasks.flatMap((one) => one.leads)].map((row) => row.key),
-});
-
-const projectAim = computed(() =>
-  aimOf({
-    slugs: group.domains.map((one) => one.meta.slug),
-    tasks: Org.tasksOf(group),
-    leads: [...group.domains.flatMap((one) => one.leads), ...group.conversations],
-  }),
-);
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
   conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
@@ -112,7 +86,6 @@ const drop = (event: DragEvent): void => {
       v-if="!isBare"
       class="project"
       draggable="true"
-      :aim="projectAim"
       :is-open="isOpen"
       kind="project"
       :mark="isOpen ? undefined : group.mark"
@@ -142,10 +115,9 @@ const drop = (event: DragEvent): void => {
         <OrgHead
           v-else
           class="domain"
-          :aim="aimOf({ slugs: [domain.meta.slug], tasks: domain.teams, leads: domain.leads })"
           :depth="base"
           :faces="isDomainOpen(domain) ? [] : seatsOf(domain)"
-          :is-front="isDomainFront(domain)"
+          :is-front="nav.isAt({ kind: 'channel', slug: domain.meta.slug })"
           :is-open="isDomainOpen(domain)"
           kind="domain"
           :mark="isDomainOpen(domain) ? undefined : domain.mark"
@@ -154,19 +126,8 @@ const drop = (event: DragEvent): void => {
             placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
           "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
-          @name="task.show({ slug: domain.meta.slug })"
-        >
-          <template #lead>
-            <ProjectFaceIcon
-              :id="domain.meta.slug"
-              class="domain-icon"
-              :emoji="domain.meta.task.emoji"
-              :icon="domain.meta.task.icon"
-              :name="domain.meta.title"
-              :size="14"
-            />
-          </template>
-        </OrgHead>
+          @name="nav.go({ kind: 'channel', slug: domain.meta.slug })"
+        />
         <OrgFailure v-if="renameFailure?.slug === domain.meta.slug" :depth="base" :text="renameFailure.text" />
         <template v-if="isDomainOpen(domain)">
           <OrgRow
@@ -175,7 +136,8 @@ const drop = (event: DragEvent): void => {
             :agent="row.agent"
             :conversation="row.key"
             :depth="base + 1"
-            :is-front="front(row)"
+            :is-front="isAt(row)"
+            :latest="row.latest"
             :mark="row.mark"
             :presence="row.presence"
             :name="row.name"
@@ -205,7 +167,8 @@ const drop = (event: DragEvent): void => {
         :data-ghost="desk.carrying === row.key"
         :depth="base"
         draggable="true"
-        :is-front="front(row)"
+        :is-front="isAt(row)"
+        :latest="row.latest"
         :mark="row.mark"
         :presence="row.presence"
         :name="row.name"
@@ -229,10 +192,6 @@ const drop = (event: DragEvent): void => {
 
 .group[data-bare="true"] {
   @apply mt-0;
-}
-
-.domain[data-depth="0"] {
-  @apply mt-1;
 }
 
 .group[data-ghost="true"] {
@@ -263,9 +222,5 @@ const drop = (event: DragEvent): void => {
 
 .carry[data-ghost="true"] {
   @apply border-dashed border-line-strong opacity-50;
-}
-
-.domain-icon {
-  @apply text-ink-secondary;
 }
 </style>

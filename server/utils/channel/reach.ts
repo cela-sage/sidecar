@@ -3,6 +3,7 @@ import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.t
 import type { Who } from "../../../shared/types/workstream/state.ts";
 import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
+import { Hearer } from "../../../shared/utils/hearer.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import type { PostMentions } from "./store.ts";
@@ -35,6 +36,7 @@ export interface AimInput {
   everyone: Named[];
   removed: Named[];
   thread: ChannelPost[];
+  isDomain: boolean;
   archived: boolean;
   isConversation: (key: string) => boolean;
   seatOf: (key: string) => string | undefined;
@@ -119,9 +121,10 @@ const aside = ({ slug, outside, seatOf }: AsideInput): string => {
   return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
 };
 
-// An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel.
+// An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel. The user's words with no @ go to one agent, so a post of theirs always has someone to answer it.
 const aim = (input: AimInput): PostMentions => {
-  const { slug, author, text, members, left, everyone, removed, thread, archived, isConversation, seatOf } = input;
+  const { slug, author, text, members, left, everyone, removed, thread, isDomain, archived } = input;
+  const { isConversation, seatOf } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
   const inside = new Set(members.map((one) => one.key));
@@ -152,8 +155,10 @@ const aim = (input: AimInput): PostMentions => {
   const online = all
     ? members.filter((one) => one.presence === "online" && one.key !== author.by).map((one) => one.key)
     : [];
+  const isOpen = author.who === "YOU" && !others.length && !all;
+  const hearer = isOpen ? Hearer.of({ isDomain, members, thread }) : undefined;
   return {
-    keys: [...new Set([...others.filter((key) => inside.has(key)), ...online])],
+    keys: [...new Set([...others.filter((key) => inside.has(key)), ...online, ...(hearer ? [hearer] : [])])],
     outside,
     ...(all ? { all: true as const } : {}),
     ...(boss && author.who !== "YOU" ? { boss: true as const } : {}),

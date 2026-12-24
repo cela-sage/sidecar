@@ -56,14 +56,6 @@ export const useConversationPick = (name: string): WritableComputedRef<string | 
 export const loadSidecar = (): void => {
   const sc = useSidecar();
 
-  const pick = (): void => {
-    const sessions = sc.sessions.value;
-    if (sc.sessionKey.value && sessions.some((s) => s.key === sc.sessionKey.value)) return;
-    const first =
-      sessions.find((s) => s.presence === "online") ?? sessions.find((s) => s.artifacts.length) ?? sessions[0];
-    sc.sessionKey.value = first?.key;
-  };
-
   let running: Promise<void> | undefined;
   let again = false;
   let isFirst = true;
@@ -79,7 +71,6 @@ export const loadSidecar = (): void => {
     if (fresh.find((s) => s.key === sc.sessionKey.value)?.artifacts.some((slug) => !listed.has(slug)))
       sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
     sc.sessions.value = mergeLive({ current: sc.sessions.value, next: fresh, moved });
-    pick();
   };
 
   const pullOnce = async (): Promise<void> => {
@@ -90,7 +81,6 @@ export const loadSidecar = (): void => {
       ]);
       sc.catalogue.value = catalogue;
       sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
-      pick();
       sc.failure.value = undefined;
     } catch (error) {
       sc.failure.value = errorText(error);

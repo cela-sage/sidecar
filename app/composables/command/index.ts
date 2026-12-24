@@ -1,2 +1,2 @@
 export { useSidecarCommand, type SidecarCommand } from "./sidecar.ts";
-export { isPlainEnter, useSlashMenu, type SlashMenu, type SlashMenuOptions } from "./slash-menu.ts";
+export { isPlainEnter, usePromptMenu, type PromptMenu, type PromptMenuOptions } from "./prompt-menu.ts";

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { Icon, type IconName, Tag } from "@cela/design";
 import type { FileContent, FileStat } from "~~/shared/types/file";
-import { TicketSource } from "~~/shared/utils/ticket";
+import { TicketSource } from "~~/shared/utils/ticket/source";
 
 const sizes = new Map<string, number | false>();
 </script>
@@ -80,21 +80,21 @@ const menuFor = (event: MouseEvent): void => {
 </script>
 
 <template>
-  <MentionPeek v-if="isFile" v-model:open="isPeeking" side="top" width="w-80">
-    <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
-    <template #card>
-      <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
-      <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
-      <span class="head">
-        <Icon class="icon" :name="icon" :size="12" />
-        <span class="words">
-          <span class="title">{{ name }}</span>
-          <span class="where mono-meta">{{ folder }}</span>
-        </span>
-        <span class="meta mono-meta">{{ sizeLabel(size) }}</span>
-      </span>
+  <Popover v-if="isFile" v-model:open="isPeeking" align="start" hover placement="top" width="w-80">
+    <template #trigger>
+      <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
     </template>
-  </MentionPeek>
+    <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
+    <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
+    <span class="head">
+      <Icon class="icon" :name="icon" :size="12" />
+      <span class="words">
+        <span class="title">{{ name }}</span>
+        <span class="where mono-meta">{{ folder }}</span>
+      </span>
+      <span class="meta mono-meta">{{ sizeLabel(size) }}</span>
+    </span>
+  </Popover>
   <span v-else><slot /></span>
 </template>
 

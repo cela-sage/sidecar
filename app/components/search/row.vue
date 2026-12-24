@@ -92,7 +92,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <ChannelFace is-bare :size="24" :speaker="speakerOf(row.result.key, row.result.name)" />
+    <ChannelFace :size="24" :speaker="speakerOf(row.result.key, row.result.name)" />
     <span class="name">{{ row.result.name }}</span>
     <span v-if="agentParts.role" class="role">{{ agentParts.role }}</span>
     <span class="line">
@@ -137,7 +137,7 @@ const pick = (): void => search.pick(row);
     role="option"
     @click="pick"
   >
-    <ChannelFace is-bare :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
+    <ChannelFace :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
     <span class="said">
       <span class="said-head">
         <span class="name" :data-removed="!sessionOf(row.result.by) && row.result.by !== 'YOU'">{{
@@ -187,7 +187,7 @@ const pick = (): void => search.pick(row);
     @click="pick"
   >
     <ChannelHash v-if="row.place.kind === 'channel'" class="hash" :slug="row.place.slug" />
-    <ChannelFace v-else is-bare :size="24" :speaker="speakerOf(row.place.key, placeLabel)" />
+    <ChannelFace v-else :size="24" :speaker="speakerOf(row.place.key, placeLabel)" />
     <span class="name">{{ placeLabel }}</span>
     <span class="line" />
     <span class="where">{{ placeWhere }}</span>

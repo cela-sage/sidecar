@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@cela/design':
         specifier: github:cela-sage/design
-        version: https://codeload.github.com/cela-sage/design/tar.gz/3ae57b9a3d2ae237e548189a9c698e5c80477570(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
+        version: https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(beautiful-mermaid@1.1.3)(magic-string@1.5.1)(magicast@0.5.5)(nuxt@4.7.1(4124115a1d1c8847ec26bfdc164fbbf3))(rolldown@1.5.1)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.4(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.48(typescript@6.0.3))
@@ -378,8 +378,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/3ae57b9a3d2ae237e548189a9c698e5c80477570':
-    resolution: {gitHosted: true, integrity: sha512-2/iZsIprSJVRI/8NTbyjpwxzMyi/rh/kjuMjlLVJO+qLxt01bk/gdek2XMwNRncoP2WMvq7gOpIs8T0vCdHi5w==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/3ae57b9a3d2ae237e548189a9c698e5c80477570}
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0':
+    resolution: {gitHosted: true, integrity: sha512-OzObdc/jCQPzbYlTZrwVFwWff8BpIYIT/jIxoCTHoFEThiUNaoUhIlP4KlJBCs93kgGxaGhhqABzJwMhe965XQ==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0}
     version: 1.0.0
     peerDependencies:
       monaco-editor: ^0.57.0
@@ -5721,7 +5721,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/3ae57b9a3d2ae237e548189a9c698e5c80477570(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:

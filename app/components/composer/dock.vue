@@ -1,0 +1,92 @@
+<script lang="ts" setup>
+import { Composer, Tooltip } from "@cela/design";
+
+defineOptions({ inheritAttrs: false });
+
+const { calls = false, leaves } = defineProps<{
+  /** Offers ⌘K, which hands these same words' place to Chief of Staff. */
+  calls?: boolean;
+  /** What Esc closes, named in its button's tip. */
+  leaves?: string;
+}>();
+const emit = defineEmits<{ leave: [] }>();
+
+const chief = $chief();
+const shelf = useTemplateRef<HTMLElement>("shelf");
+</script>
+
+<template>
+  <div class="dock">
+    <Composer v-bind="$attrs">
+      <template #tray>
+        <slot name="tray" />
+        <div ref="shelf" class="shelf" />
+      </template>
+      <template #start><slot name="start" /></template>
+      <template #input><slot name="input" :shelf="shelf ?? undefined" /></template>
+      <template #end>
+        <slot name="plus" :shelf="shelf ?? undefined" />
+        <Tooltip v-if="leaves" kbd="esc" :label="leaves">
+          <button class="key plain-button focusable" :aria-label="leaves" type="button" @click="emit('leave')">
+            <kbd class="ink-kbd">esc</kbd>
+          </button>
+        </Tooltip>
+        <Tooltip v-else-if="calls" label="Ask Chief of Staff">
+          <button class="call plain-button focusable" aria-label="Ask Chief of Staff" type="button" @click="chief.call">
+            <kbd class="ink-kbd">⌘K</kbd>
+          </button>
+        </Tooltip>
+      </template>
+    </Composer>
+  </div>
+</template>
+
+<style scoped>
+.dock {
+  @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 pb-4 [--control-md:--spacing(9)];
+}
+
+/* What scrolls behind the prompt fades before it reaches it. */
+.dock::before {
+  @apply pointer-events-none absolute inset-x-0 bottom-full h-6 content-[""];
+  background: linear-gradient(transparent, var(--surface));
+}
+
+.dock :deep(.ink-composer) {
+  @apply relative max-w-none shadow-none;
+}
+
+.dock :deep(.ink-composer__start) {
+  @apply size-9;
+}
+
+.dock :deep(.composer-input) {
+  @apply flex-1 py-1.5;
+}
+
+.shelf:not(:empty) {
+  @apply pb-1.5 [--ink-fill:var(--surface)];
+}
+
+.call,
+.key {
+  @apply h-9 flex-none rounded-full border-0 bg-transparent px-2 text-ink-tertiary transition-colors duration-quick ease-out;
+}
+
+.key {
+  @apply bg-surface px-3 text-ink;
+}
+
+.call .ink-kbd,
+.key .ink-kbd {
+  @apply border-0 ink-text-meta;
+}
+
+.call:hover {
+  @apply bg-surface text-ink;
+}
+
+.key:hover {
+  @apply bg-line;
+}
+</style>

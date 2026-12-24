@@ -1,62 +1,46 @@
 <script lang="ts" setup>
-import { Composer, Popover } from "@cela/design";
+import { AgentAvatar, Popover } from "@cela/design";
 import { useContextFill } from "~/composables/conversation/context";
+import type { ComposerInput } from "~/types/composer";
+import type { MentionSign } from "~/utils/mentions";
 import { TicketBoard } from "~/utils/ticket/board";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-const {
-  effort,
-  hasHistory = false,
-  isBusy,
-  isHeld = false,
-  isPicked = false,
-  isWaiting = false,
-  mode,
-  model,
-  name,
-  phase,
-  startedAt,
-} = defineProps<{
-  effort?: string;
-  hasHistory?: boolean;
-  isBusy: boolean;
-  isHeld?: boolean;
-  isPicked?: boolean;
+const { isQuiet = false, isWaiting = false } = defineProps<{
+  /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
+  isQuiet?: boolean;
   isWaiting?: boolean;
-  mode?: string;
-  model?: string;
-  name: string;
-  phase: string;
-  startedAt?: number;
 }>();
 
 const FULL_AT = 90;
 
 const prompt = $prompt();
-const turn = $turn();
-const boards = $boards();
-const dock = $dock();
+const chief = $chief();
 const sc = useSidecar();
+const task = $task();
 const tree = useOrgTree();
-const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
-
 const busy = $busy();
-const isCompacting = computed(() => !!busy.keys[sc.sessionKey.value ?? ""]?.compacting);
-const canStop = computed(() => isBusy && !isCompacting.value);
+const input = useTemplateRef<ComposerInput>("input");
 
-const candidates = computed(() => (sc.sessionKey.value ? Org.mentionable(tree.value, sc.sessionKey.value) : []));
-const tickets = computed(() => {
-  const project = sc.sessionKey.value ? Org.placeOf(tree.value, sc.sessionKey.value)?.group?.project.key : undefined;
-  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
-});
-const domainBoards = computed(() =>
-  (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap(
-    (slug) => boards.domains[slug] ?? [],
-  ),
+const key = computed(() => prompt.key ?? "");
+const talker = useTalker(() => prompt.key);
+const isChief = computed(() => talker.value.role === "EA");
+const placeholder = computed(() => `${isChief.value ? "Ask" : "Message"} ${talker.value.name}`);
+
+const isBusy = computed(() => !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing);
+const isCompacting = computed(() => !!busy.keys[key.value]?.compacting);
+const canStop = computed(() => isBusy.value && !isCompacting.value);
+
+const candidates = computed(() => Org.mentionable(tree.value, key.value));
+const project = computed(
+  () => Org.placeOf(tree.value, key.value)?.group?.project.key ?? $frontProject().project?.key ?? task.projects[0]?.key,
 );
+const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : []));
 
 const fill = useContextFill();
 // Sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
 const contextFull = computed(() => {
+  if (chief.isHearing) return undefined;
   const { percent = 0, line } = fill.value ?? {};
   if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
   if (percent >= 100) return "Context is full";
@@ -73,140 +57,104 @@ const openContext = (anchor: HTMLElement): void => {
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
   if (isCompacting.value) return "Compacting";
-  if (isHeld) return "Model switches after this turn";
-  if (isWaiting) return "Model switch waiting";
+  if (prompt.holding[key.value]) return "Model switches after this turn";
+  if (isWaiting && !chief.isHearing) return "Model switch waiting";
   return contextFull.value;
 });
 
 const pieces = usePromptPieces();
 
-const uploadAll = (files: File[]): void => {
+const attach = (files: File[]): void => {
   for (const file of files) void prompt.upload(file);
 };
 
-const send = (): void => {
-  const key = sc.sessionKey.value;
-  void prompt.send(key ? SpawnPlace.of(tree.value, key) : {});
+const signs = computed(() => input.value?.signs ?? []);
+const start = (sign: MentionSign): void => input.value?.start(sign);
+
+const send = (): void => void prompt.send(SpawnPlace.of(tree.value, key.value));
+
+const leave = (): void => {
+  chief.dismiss();
+  prompt.focus();
 };
 
 const onEscape = (): void => {
-  if (isBusy && !isCompacting.value) void prompt.stop();
+  if (chief.isCalled) leave();
+  else if (canStop.value) void prompt.stop();
 };
 
-watch(
-  () => prompt.focusAsked,
-  () => void nextTick(() => input.value?.focus()),
-);
+useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled });
 
+watch([() => prompt.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
 watch(
   () => prompt.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
 );
+const settle = (): void => {
+  if (!isQuiet) input.value?.focusEnd();
+};
+watch(key, () => void nextTick(settle));
+onMounted(settle);
 </script>
 
 <template>
-  <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
-    <Transition name="arrive">
-      <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
-      <ConversationTurnBoard
-        v-else-if="TurnBoard.isLive(turn.board)"
-        class="board"
-        :is-running="isBusy"
-        :phase="phase"
-        :started-at="startedAt"
-      />
-    </Transition>
-    <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
-    <Composer
+  <div data-region="conversation-prompt" :data-called="chief.isCalled">
+    <ComposerDock
       :busy="canStop && prompt.isEmpty"
+      :calls="!isChief"
       :can-send="!prompt.isEmpty && !prompt.isSending"
       :error="prompt.failure"
       :hint="hint"
-      :hint-opens="hint === contextFull"
+      :hint-opens="!!hint && hint === contextFull"
+      :leaves="chief.isCalled ? 'Close Chief of Staff' : undefined"
       :send-tip="isBusy ? 'Send, after the turn in flight' : 'Send'"
       @hint="openContext"
+      @leave="leave"
       @send="send"
       @stop="prompt.stop()"
     >
-      <template #input>
-        <ConversationPlus
-          :effort="effort"
-          :has-history="hasHistory"
-          :is-held="isHeld"
-          :is-picked="isPicked"
-          :is-waiting="isWaiting"
-          :mode="mode"
-          :model="model"
-          @files="uploadAll"
-        />
+      <template #tray><ConversationSaid v-if="chief.isHearing && chief.key" :conversation="chief.key" /></template>
+      <template #start>
+        <AgentAvatar v-if="talker.face" :key="talker.name" class="face" :size="28" v-bind="talker.face" />
+      </template>
+      <template #input="{ shelf }">
         <ComposerInput
           ref="input"
           v-model="prompt.text"
-          class="input"
           :candidates="candidates"
           :commands="prompt.commands"
+          has-shell
           is-tall
-          :label="`Message ${name}`"
+          :label="placeholder"
           :pieces="pieces"
-          :placeholder="`Message ${name}`"
+          :placeholder="placeholder"
+          :shelf="shelf"
           :tickets="tickets"
           @escape="onEscape"
-          @files="uploadAll"
+          @files="attach"
           @open="prompt.reopen"
           @remove="prompt.unattach"
           @send="send"
         />
       </template>
-      <template #end>
+      <template #plus="{ shelf }">
+        <ComposerPlus v-if="chief.isHearing" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
+        <slot v-else name="plus" :attach="attach" :shelf="shelf" :signs="signs" :start="start" />
         <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
           <UsageContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
         </Popover>
       </template>
-    </Composer>
-    <ConversationConfig />
-    <CommandSheet />
+    </ComposerDock>
+    <template v-if="!chief.isHearing">
+      <ConversationConfig />
+      <CommandSheet />
+    </template>
   </div>
 </template>
 
 <style scoped>
-.dock {
-  @apply mx-auto box-border w-full max-w-180 flex-none px-6;
-  padding-bottom: max(--spacing(4.5), calc(var(--dock-h, 0px) + var(--gutter)));
-}
-
-.dock[data-docked="true"] {
-  @apply pb-4.5;
-}
-
-.board {
-  @apply mb-2;
-}
-
-.arrive-enter-active,
-.arrive-leave-active {
-  transition:
-    opacity var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
-}
-
-.arrive-enter-from,
-.arrive-leave-to {
-  @apply translate-y-2 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .arrive-enter-active,
-  .arrive-leave-active {
-    transition: none;
-  }
-}
-
-.dock :deep(.ink-composer) {
-  @apply relative max-w-none;
-}
-
-.input {
-  @apply flex-1 py-1.25;
+.face {
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 
 .context {

@@ -1,108 +1,57 @@
 <script lang="ts" setup>
-import { BoardCard, type Agent } from "@cela/design";
-import type { TaskMeta } from "~/utils/workstream/look";
+import { AgentAvatar } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import type { LiveSession } from "~~/shared/types/conversation/status";
+import { TicketFace } from "~/utils/ticket/owner";
+import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();
 
 const sc = useSidecar();
-const boards = $boards();
-
-const agentOf = (session: LiveSession): Agent =>
+const column = computed(() => TicketBoard.columnOf(meta.task));
+const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+const face = computed(() =>
   faceOf({
-    name: session.agent?.name ?? nameOf(session),
-    role: session.seat?.role,
-    state: session.presence === "online" ? "working" : "idle",
-  });
-
-const lead = computed(() => {
-  const { team } = meta.task;
-  if (!team) return undefined;
-  const seat = Tasks.railOf(sc.sessions.value, team).find((one) => one.seat?.role === "AL");
-  return seat ? agentOf(seat) : undefined;
-});
-
-const subtasks = computed(() => (meta.task.state === "running" ? TicketBoard.subtasksOf(boards.all, meta) : []));
-const children = computed(() => TicketBoard.childrenOf(sc.catalogue.value, meta.slug));
-
-const team = computed(() => {
-  if (meta.task.team) return Tasks.saidOf(sc.catalogue.value, meta.task.team);
-  return meta.task.domain ? deslug(meta.task.domain) : "No team yet";
-});
-
-const badge = computed(() => {
-  const { state } = meta.task;
-  if (state === "backlog" || state === "todo") {
-    const { name } = TicketBoard.labelOf(meta);
-    return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  }
-  const steps = TicketBoard.reviewOf(meta);
-  const qa = steps.find((one) => one.key === "qa");
-  return state === "review" && qa?.state === "done" ? "QA passed" : undefined;
-});
-
-const doing = computed(() => {
-  const now = subtasks.value.find((one) => one.status === "in_progress");
-  if (!now) return undefined;
-  const session = sc.sessions.value.find((one) => one.key === now.owner);
-  const agent = session ? agentOf(session) : lead.value;
-  const text =
-    agent && now.doing
-      ? `${agent.name} is ${now.doing.charAt(0).toLowerCase()}${now.doing.slice(1)}`
-      : `${now.subject.charAt(0).toUpperCase()}${now.subject.slice(1)}`;
-  return { ...(agent ? { agent } : {}), text };
-});
-
-const needs = computed(() => {
-  const { state, review } = meta.task;
-  if (state === "blocked")
-    return { verb: "Answer", ...(lead.value ? { note: `${lead.value.name} asked a question` } : {}) };
-  return state === "review" && review === "you" ? { verb: "Sign off" } : undefined;
-});
-
-const count = computed(() => {
-  if (children.value.length) {
-    const signed = children.value.filter((one) => one.task.state === "archived").length;
-    return `${signed}/${children.value.length} subtasks`;
-  }
-  if (!subtasks.value.length) return undefined;
-  const done = subtasks.value.filter((one) => one.status === "completed").length;
-  return `${done}/${subtasks.value.length} steps`;
-});
-
-const agents = computed(() => (lead.value && !doing.value ? [lead.value] : []));
+    name: owner.value.name,
+    role: owner.value.role,
+    state: column.value === "doing" && owner.value.presence === "online" ? "working" : "idle",
+  }),
+);
 </script>
 
 <template>
-  <BoardCard
-    :id="meta.task.id"
-    class="card focusable"
-    :agents="agents"
-    :badge="badge"
-    :doing="doing"
-    :meta="count"
-    :needs="needs"
-    role="button"
-    :team="team"
-    :title="meta.title"
-    @click="emit('open')"
-    @keydown.enter.prevent="emit('open')"
-    @keydown.space.prevent="emit('open')"
-  />
+  <button class="card plain-button focusable" :data-done="column === 'done'" type="button" @click="emit('open')">
+    <span class="title">{{ meta.title }}</span>
+    <span class="who"><AgentAvatar :size="24" v-bind="face" />{{ owner.name }}</span>
+  </button>
 </template>
 
 <style scoped>
 .card {
-  @apply w-full cursor-pointer;
+  @apply box-border flex w-full flex-none flex-col gap-3.5 rounded-lg bg-surface-raised p-3 text-left ink-text-body-lg transition-colors duration-quick ease-out;
+}
+
+.card:hover {
+  @apply bg-line;
+}
+
+.card[data-done="true"] {
+  @apply text-ink-secondary;
 }
 
 .card[draggable="true"] {
-  @apply cursor-grab;
+  @apply cursor-pointer;
 }
 
 .card[data-ghost="true"] {
-  @apply opacity-50;
+  @apply opacity-40;
+}
+
+.title {
+  @apply font-medium text-pretty wrap-anywhere;
+}
+
+.who {
+  @apply flex items-center gap-2 ink-text-body text-ink-secondary;
 }
 </style>

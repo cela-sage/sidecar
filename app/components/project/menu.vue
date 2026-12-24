@@ -12,8 +12,9 @@ export interface ProjectMenuTarget {
   domain?: PlaceDomain;
 }
 
+const cover = $cover();
 const flow = $projectFlow();
-const quick = $quickPrompt();
+const prompt = $prompt();
 const chrome = useChrome();
 const icons = $projectIcon();
 const sc = useSidecar();
@@ -68,7 +69,7 @@ const act = (close: () => void, run: (place: ProjectMenuTarget) => unknown): voi
 };
 
 const openRules = ({ project, domain }: ProjectMenuTarget): void =>
-  flow.openRules({ project: project.key, ...(domain ? { domain: domain.word } : {}) });
+  cover.openRules({ project: project.key, ...(domain ? { domain: domain.word } : {}) });
 
 defineExpose({ openFor });
 </script>
@@ -94,7 +95,7 @@ defineExpose({ openFor });
           <Tooltip label="Tell Chief of Staff what to change">
             <MenuItem
               @click="
-                act(close, ({ project }) => quick.compose({ project: project.key, said: `Change ${project.name}: ` }))
+                act(close, ({ project }) => prompt.compose({ project: project.key, said: `Change ${project.name}: ` }))
               "
             >
               Change {{ target?.project.name }}

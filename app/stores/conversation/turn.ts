@@ -1,4 +1,4 @@
-import { useIntervalFn, useLocalStorage, useTimeoutFn } from "@vueuse/core";
+import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
 import type { BoardItem, BoardStatus, TeamBoard, TurnState, WorkedTurn } from "~~/shared/types/board";
 
 const POLL_MS = 1000;
@@ -22,7 +22,6 @@ export const $turn = defineStore(() => {
   const state = shallowRef<TurnState>(EMPTY);
   const worked = shallowRef<WorkedTurn[]>([]);
   const marking = ref<Record<string, BoardStatus>>({});
-  const isFolded = useLocalStorage("sc:board-folded", false);
   const isWhole = ref(false);
   const now = ref(Date.now());
 
@@ -119,10 +118,6 @@ export const $turn = defineStore(() => {
     settle();
   });
 
-  const fold = (): void => {
-    isFolded.value = !isFolded.value;
-  };
-
   const stop = async (id: string): Promise<string | undefined> => {
     const { deny } = await $fetch<{ deny?: string }>(
       `/api/sessions/${encodeURIComponent(key.value)}/background/${encodeURIComponent(id)}/stop`,
@@ -152,5 +147,5 @@ export const $turn = defineStore(() => {
     }
   };
 
-  return { board, fold, isFolded, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };
+  return { board, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };
 });

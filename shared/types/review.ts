@@ -46,6 +46,8 @@ export const FollowSource = z.enum(["claude", "prompt", "none"]);
 export type FollowSource = z.infer<typeof FollowSource>;
 
 export const FollowTarget = z.object({
+  /** When it was pointed at, so a page that opens later leaves an old one alone. */
+  at: z.number(),
   /** The face to show there, such as Review; the client ignores one it does not know. */
   face: z.string().optional(),
   key: z.string().optional(),

@@ -30,7 +30,7 @@ const expression = (moving?: string): string => `(() => {
       for (const rect of range.getClientRects()) add(rect, "time");
     }
   }
-  for (const meter of document.querySelectorAll(".ink-statusbar__usage")) add(meter.getBoundingClientRect(), "usage");
+  for (const meter of document.querySelectorAll('[data-region="settings"] .used')) add(meter.getBoundingClientRect(), "usage");
   ${moving ? `for (const box of document.querySelectorAll(${JSON.stringify(moving)})) add(box.getBoundingClientRect(), "motion");` : ""}
   return JSON.stringify(boxes);
 })()`;

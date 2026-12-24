@@ -49,14 +49,10 @@ export const $account = defineStore(() => {
 });
 
 export const $logins = defineStore(() => {
-  const keys = ref<string[]>([]);
-  const since = ref<number>();
   const isSigning = ref(false);
   const failure = ref<string>();
 
   const hear = (data: LoginChanged): void => {
-    keys.value = data.keys;
-    since.value = data.since;
     if (data.keys.length) return;
     isSigning.value = false;
     failure.value = undefined;
@@ -84,5 +80,5 @@ export const $logins = defineStore(() => {
     failure.value = change.kind === "failed" ? change.reason : undefined;
   };
 
-  return { account, failure, hear, isSigning, keys, load, signIn, since };
+  return { account, failure, hear, isSigning, load, signIn };
 });

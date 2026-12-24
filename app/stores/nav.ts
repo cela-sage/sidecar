@@ -1,3 +1,4 @@
+import { StorageSerializers, useLocalStorage } from "@vueuse/core";
 import type { NavHistory, Place } from "~/utils/nav";
 
 type Kind = Place["kind"];
@@ -9,7 +10,11 @@ export const $nav = defineStore(() => {
   const task = $task();
   const channel = $channel();
   const ticket = $ticket();
+  const cover = $cover();
+  const router = useRouter();
   const history = ref<NavHistory>(Nav.empty);
+  const last = useLocalStorage<Place | undefined>("sc:place", undefined, { serializer: StorageSerializers.object });
+  const hasLanded = ref(false);
 
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
@@ -17,6 +22,8 @@ export const $nav = defineStore(() => {
     if (task.slug) return { kind: "channel", slug: task.slug, ...(channel.thread ? { thread: channel.thread } : {}) };
     return sc.sessionKey.value ? { kind: "conversation", key: sc.sessionKey.value } : undefined;
   });
+
+  const isAt = (place: Place): boolean => !cover.isOpen && Nav.sameAs(here.value, place);
 
   const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
     conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),
@@ -35,7 +42,7 @@ export const $nav = defineStore(() => {
       task.close();
       ticket.close();
       $frontProject().follow(key);
-      if (key === sc.sessionKey.value) return;
+      if (key === router.currentRoute.value.params.key) return;
       sc.sessionKey.value = key;
       void navigateTo(`/c/${key}`, { replace: true });
     },
@@ -83,10 +90,19 @@ export const $nav = defineStore(() => {
   watch(
     here,
     (place) => {
-      if (place) history.value = Nav.visit(history.value, place);
+      if (!place) return;
+      history.value = Nav.visit(history.value, place);
+      last.value = place;
     },
     { immediate: true },
   );
 
-  return { back, forward, go, here, labelOf, move, recent };
+  /** Where a window that just opened goes: what was in front when the last one closed, once. */
+  const land = (): void => {
+    if (hasLanded.value) return;
+    hasLanded.value = true;
+    if (last.value && exists(last.value)) go(last.value);
+  };
+
+  return { back, go, hasLanded, here, isAt, labelOf, land, move, recent };
 });

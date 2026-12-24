@@ -5,7 +5,6 @@ import type { OrgConversation } from "~/utils/org/seat";
 const { max = 4, rows } = defineProps<{ max?: number; rows: OrgConversation[] }>();
 
 const nav = $nav();
-const tree = useOrgTree();
 
 const faced = computed(() => rows.filter((row) => row.agent));
 const shown = computed(() => faced.value.slice(0, max));
@@ -31,16 +30,14 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         :aria-label="`Open ${row.agent.name}'s conversation`"
         @click.stop="open(row)"
       >
-        <OrgPeekCard :card="Org.cardOf(tree, row.key)" :icon="row.agent.icon" side="right" @open="open(row)">
-          <OrgAgentIcon
-            :icon="row.agent.icon"
-            :name="row.agent.name"
-            :presence="Org.presenceOf(row)"
-            :role="row.role"
-            :size="16"
-            :state="Org.faceStateOf(row.mark)"
-          />
-        </OrgPeekCard>
+        <OrgAgentIcon
+          :icon="row.agent.icon"
+          :name="row.agent.name"
+          :presence="Org.presenceOf(row)"
+          :role="row.role"
+          :size="16"
+          :state="Org.faceStateOf(row.mark)"
+        />
       </button>
     </template>
     <Tooltip v-if="more" :label="moreTip">

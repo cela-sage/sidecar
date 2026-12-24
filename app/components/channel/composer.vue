@@ -1,13 +1,15 @@
 <script lang="ts" setup>
-import { Composer, Switch } from "@cela/design";
+import { Button, Tooltip } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/command";
 import type { Aim } from "~/utils/channel/cast";
-import type { Typed } from "~/utils/mentions";
+import type { PostItem } from "~/utils/channel/post";
+import type { ComposerInput } from "~/types/composer";
 import { TicketBoard } from "~/utils/ticket/board";
 
-const { placeholder, thread } = defineProps<{ placeholder: string; thread?: string }>();
+const { channelName } = defineProps<{ channelName: string }>();
 
 const channel = $channel();
+const chief = $chief();
 const task = $task();
 const sc = useSidecar();
 const tree = useOrgTree();
@@ -16,45 +18,65 @@ const chrome = useChrome();
 const sidecar = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
 const commandFailure = ref<string>();
-// The composer's one line names whatever failed last here: a file that did not attach, a command or the post.
+// The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
 const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
-const text = ref("");
-const isBroadcast = ref(false);
 const isRunning = ref(false);
-const input = useTemplateRef<{ edit: (change: (from: Typed) => Typed) => void; focus: () => void }>("input");
+const input = useTemplateRef<ComposerInput>("input");
 
-const candidates = computed(() => Org.everyone(tree.value));
+// Who sits here leads the list, asleep or not, since an @ wakes a member.
+const candidates = computed(() => {
+  const members = channel.roster?.members ?? [];
+  const seated = members.flatMap((key) => Org.placeOf(tree.value, key)?.row ?? []);
+  return [...seated, ...Org.everyone(tree.value).filter((one) => !members.includes(one.key))];
+});
 const tickets = computed(() => {
   const project = sc.catalogue.value.find((one) => one.slug === task.slug)?.task?.project;
   return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
 });
 
+const hearer = computed(() => {
+  const { room, thread } = channel;
+  if (!room || !thread) return undefined;
+  const head = room.lines.flatMap((one) => (one.kind === "post" && one.id === thread ? [one] : []));
+  const key = Hearer.of({
+    isDomain: channel.kind === "domain",
+    members: room.members,
+    thread: [...head, ...(room.threads[thread] ?? [])],
+  });
+  return key ? channel.cast.get(key) : undefined;
+});
+const placeholder = computed(() => {
+  if (!channel.thread) return `New thread in # ${channelName}`;
+  return hearer.value ? `Reply to ${hearer.value.name}` : "Reply";
+});
+
+// A question in the thread is answered at the prompt, where a longer answer is typed too.
+const asking = computed(() => {
+  const { cast, room, thread } = channel;
+  if (!room || !thread) return undefined;
+  return ChannelView.paneOf({ channel: room, cast, root: thread }).findLast(
+    (one): one is PostItem => one.kind === "post" && one.raise === "waiting",
+  );
+});
+const answers = computed(() =>
+  asking.value ? ChannelRaise.answers({ text: asking.value.text, name: asking.value.speaker.name }) : [],
+);
+
+const answer = ({ emoji }: RaiseAnswer): void => {
+  if (asking.value) void channel.react({ post: asking.value.id, emoji });
+};
+
 const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
 const commands = computed(() => prompt.commandsOf(reader.value));
 
 const command = computed<CommandCall | undefined>(() => {
-  const typed = files.value.length ? undefined : SlashCommand.parse(text.value);
+  const typed = files.value.length ? undefined : SlashCommand.parse(channel.draft);
   const listed =
     typed &&
     SlashCommand.menu(commands.value).some((one) => one.name === typed.name || one.aliases?.includes(typed.name));
   return listed ? typed : undefined;
 });
-
-const hint = computed(() => {
-  const reach = ChannelPicker.reachOf(text.value, channel.cast);
-  const said = reach === ChannelPicker.quiet ? "notifies no one" : reach;
-  const words = command.value ? "runs as a command" : said;
-  return words.charAt(0).toUpperCase() + words.slice(1);
-});
-const isEmpty = computed(() => !text.value.trim() && !files.value.length);
-
-watchEffect(() => {
-  const handle = channel.asked;
-  if (!handle || thread || !input.value) return;
-  channel.asked = undefined;
-  input.value.edit((from) => Mentions.put(from, handle));
-  input.value.focus();
-});
+const isEmpty = computed(() => !channel.draft.trim() && !files.value.length);
 
 const readerAim = (typed: CommandCall): Aim | undefined => {
   const speaker = reader.value ? channel.cast.get(reader.value) : undefined;
@@ -87,23 +109,22 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
 };
 
 const send = async (): Promise<void> => {
-  if (isEmpty.value || isPending.value || channel.isSending || isRunning.value) return;
+  if (isEmpty.value || isPending.value || isRunning.value) return;
   if (command.value) {
     isRunning.value = true;
     const isRun = await runCommand(command.value);
     isRunning.value = false;
-    if (isRun) text.value = "";
+    if (isRun) channel.draft = "";
     return;
   }
-  const said = AttachedFiles.append(
-    text.value,
+  const { draft, thread } = channel;
+  const text = AttachedFiles.append(
+    draft,
     files.value.map((one) => one.path),
   );
-  const saying = { text: said, ...(thread ? { thread, broadcast: isBroadcast.value } : {}) };
-  if (!(await channel.post(saying))) return;
-  text.value = "";
-  isBroadcast.value = false;
+  channel.draft = "";
   clear();
+  if (!(await channel.post({ text, ...(thread ? { thread } : {}) })) && !channel.draft) channel.draft = text;
 };
 
 watch(
@@ -113,66 +134,68 @@ watch(
   },
   { immediate: true },
 );
-
-defineExpose({ focus: () => input.value?.focus() });
+watch(
+  () => channel.focusAsked,
+  () => void nextTick(() => input.value?.focusEnd()),
+);
+onMounted(() => input.value?.focusEnd());
 </script>
 
 <template>
-  <div class="composer" :data-reply="!!thread">
-    <Composer
-      :can-send="!(isEmpty || isPending || channel.isSending || isRunning)"
-      :error="line"
-      :hint="thread ? undefined : hint"
-      hint-tip="No @ notifies no one, @name wakes that agent and @all wakes everyone online"
-      :send-tip="thread ? 'Reply' : 'Send'"
-      @send="send"
-    >
-      <template #input>
-        <ComposerPlus @files="attach" />
-        <ComposerInput
-          ref="input"
-          v-model="text"
-          class="input"
-          :candidates="candidates"
-          :commands="commands"
-          :label="placeholder"
-          :pieces="pieces"
-          :placeholder="placeholder"
-          :roster="channel.roster"
-          :tickets="tickets"
-          @files="attach"
-          @remove="remove"
-          @send="send"
-        />
-      </template>
-    </Composer>
-    <Switch
-      v-if="thread"
-      v-model="isBroadcast"
-      class="broadcast"
-      :label="`Also show in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ''}`"
-    />
-  </div>
+  <ComposerDock
+    data-region="channel-prompt"
+    :calls="!chief.isCalled"
+    :can-send="!(isEmpty || isPending || isRunning)"
+    :error="line"
+    :leaves="channel.thread ? 'Back to the channel' : undefined"
+    @leave="channel.back()"
+    @send="send"
+  >
+    <template #tray>
+      <div v-if="answers.length" class="answers">
+        <Tooltip v-for="one in answers" :key="one.label" :label="one.reason">
+          <Button size="sm" variant="secondary" @click="answer(one)">{{ one.label }}</Button>
+        </Tooltip>
+      </div>
+    </template>
+    <template #start>
+      <ChannelFace v-if="hearer" :key="hearer.key" class="face" look="faded" :size="28" :speaker="hearer" />
+      <span v-else class="hash" aria-hidden="true">#</span>
+    </template>
+    <template #input="{ shelf }">
+      <ComposerInput
+        ref="input"
+        v-model="channel.draft"
+        :candidates="candidates"
+        :commands="commands"
+        is-tall
+        :label="placeholder"
+        :pieces="pieces"
+        :placeholder="placeholder"
+        :roster="channel.roster"
+        :shelf="shelf"
+        :tickets="tickets"
+        @files="attach"
+        @remove="remove"
+        @send="send"
+      />
+    </template>
+    <template #plus="{ shelf }">
+      <ComposerPlus :shelf="shelf" :signs="input?.signs" @files="attach" @sign="input?.start($event)" />
+    </template>
+  </ComposerDock>
 </template>
 
 <style scoped>
-.composer {
-  @apply flex flex-col gap-2;
+.answers {
+  @apply flex flex-wrap gap-1.5 px-0.5 pt-1 pb-2 [--ink-fill:var(--surface)];
 }
 
-.composer :deep(.ink-composer) {
-  @apply items-center;
+.face {
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 
-.input {
-  @apply min-w-0 flex-1;
-}
-
-.composer[data-reply="true"] :deep(.ink-composer) {
-  @apply min-h-11;
-}
-
-.broadcast {
-  @apply px-2;
+.hash {
+  @apply grid size-7 place-items-center rounded-full bg-surface ink-text-body text-ink-tertiary;
 }
 </style>
