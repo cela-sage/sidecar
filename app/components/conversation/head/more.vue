@@ -22,7 +22,7 @@ const { session } = defineProps<{ session: LiveSession }>();
 type View = "context" | "rename" | "root";
 
 const LABEL = "Branch, cost, context and more";
-const OFFLINE = "Offline, so its context can't be read";
+const OFFLINE = "Asleep, so its context can't be read";
 
 const chrome = useChrome();
 const dock = $dock();

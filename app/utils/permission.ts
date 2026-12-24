@@ -41,7 +41,7 @@ const answerOf = (check: RuleCheck, mode: string): RuleAnswer => {
   return { before: SAYS[check.decision], rule: check.rule, after: ` is in ${nameOfList(check.decision)}${where}.` };
 };
 
-const OFFLINE: RuleAnswer = { before: "Offline, so it can't check this.", isQuiet: true };
+const OFFLINE: RuleAnswer = { before: "Asleep, so it can't check this.", isQuiet: true };
 
 const folderOf = (cwd: string): string => cwd.replace(/^\/Users\/[^/]+/, "~");
 

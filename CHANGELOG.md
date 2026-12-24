@@ -29,6 +29,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Agents react to you**, with `sidecar react <emoji>` on your newest message.
 - **Reply to one message.** It stands above your words in the prompt and in the bubble you send, and pressing it there goes back to the original.
 
+### Changed
+
+- **An agent sleeps and wakes.** Put to sleep and Wake up take the place of Take offline and Resume, and an agent that isn't running is Asleep.
+
 ### Fixed
 
 - Sending while you read further up brings the chat down to your message.

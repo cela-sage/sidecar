@@ -20,7 +20,7 @@ const restore = async (): Promise<void> => {
 <template>
   <div class="closed">
     <span class="said">{{ said }}</span>
-    <Tooltip v-if="meta" label="Its agents stay offline">
+    <Tooltip v-if="meta" label="Its agents stay asleep">
       <Button size="sm" variant="secondary" @click="restore">Restore</Button>
     </Tooltip>
     <ErrorLine v-if="failure" class="failed" :text="failure" />

@@ -21,7 +21,7 @@ const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.valu
 const hasLower = computed(() => isArchived.value || !!online.value.length);
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
-  return `Takes ${names} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
+  return `Puts ${names} to sleep. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
 });
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
@@ -58,12 +58,12 @@ defineExpose({ openFor });
         <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
         <template v-if="one && hasLower">
           <MenuSeparator />
-          <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline · Undo ⌘Z">
+          <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay asleep · Undo ⌘Z">
             <MenuItem @click="act(close, restore)">Restore</MenuItem>
           </Tooltip>
           <Tooltip v-else-if="online.length" :label="offlineTip">
             <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
-              >Take its {{ plural(online.length, "agent") }} offline</MenuItem
+              >Put its {{ plural(online.length, "agent") }} to sleep</MenuItem
             >
           </Tooltip>
         </template>

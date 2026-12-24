@@ -13,7 +13,7 @@ export const MARK_LABEL: Record<Mark, string> = {
   queued: "Not started",
   unseen: "Finished, not opened yet",
   idle: "Idle",
-  offline: "Offline",
+  offline: "Asleep",
   archived: "Archived",
 };
 

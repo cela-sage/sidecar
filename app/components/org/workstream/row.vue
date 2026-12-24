@@ -53,7 +53,7 @@ const rows = computed(() => (isArchived.value ? [] : one.leads.filter((row) => i
 const sleepTip = computed(() => {
   const names = sleepers.value.map((row) => row.agent?.name ?? row.name);
   const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
-  return isAsleepOpen.value ? `Hides ${names.length} offline` : `${listed}, offline. Shows them here`;
+  return isAsleepOpen.value ? `Hides ${names.length} asleep` : `${listed}, asleep. Shows them here`;
 });
 // The channel's own mark takes its writer's colour and name, as Ink draws Unread in the last writer's.
 const writer = computed(() => (one.ownBy ? sc.sessions.value.find((session) => session.key === one.ownBy) : undefined));
@@ -70,7 +70,7 @@ const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : 
 const rowDepth = computed(() => depth + 1);
 
 const hireTip = ({ name, description, state }: SessionAgent): string =>
-  [name, description, state === "offline" ? "offline" : undefined].filter(Boolean).join(" · ");
+  [name, description, state === "offline" ? "asleep" : undefined].filter(Boolean).join(" · ");
 </script>
 
 <template>
@@ -134,7 +134,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
         </span>
       </button>
     </Tooltip>
-    <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
+    <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay asleep">
       <Button class="restore" size="sm" @click.stop="pressed(() => desk.restore(one.meta))">Restore</Button>
     </Tooltip>
   </OrgHead>

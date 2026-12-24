@@ -56,13 +56,13 @@ const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
   }),
   offline: ({ line: { keys, by }, cast }) => ({
     keys,
-    text: `${namesOf(cast, keys)} went offline`,
-    meta: by ? `taken offline by ${who(cast, by)}` : "",
+    text: `${namesOf(cast, keys)} went to sleep`,
+    meta: by ? `put to sleep by ${who(cast, by)}` : "",
   }),
   online: ({ line: { keys, by }, cast }) => ({
     keys,
-    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} back online`,
-    meta: by ? `resumed by ${who(cast, by)}` : "",
+    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "is" : "are"} awake again`,
+    meta: by ? `woken by ${who(cast, by)}` : "",
   }),
   control: ({ line: { key, by, act }, cast }) => ({
     keys: [key],
@@ -110,7 +110,7 @@ const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
   restore: ({ line: { by }, cast, title }) => ({
     keys: agents(by),
     text: by ? `${capital(who(cast, by))} restored ${title}` : `${title} was restored`,
-    meta: "its agents stay offline",
+    meta: "its agents stay asleep",
   }),
 };
 
@@ -133,9 +133,9 @@ const timesOf = (count: number): string => (count === 1 ? "" : ` ${count} times`
 
 const tallyPhrase = ({ name, text, count, went, back }: Tally): string => {
   if (!name) return `${text}${timesOf(count)}`;
-  if (!back) return `${name} went offline${timesOf(went)}`;
-  if (!went) return `${name} came back online${timesOf(back)}`;
-  return `${name} went offline and came back${timesOf(went)}`;
+  if (!back) return `${name} went to sleep${timesOf(went)}`;
+  if (!went) return `${name} woke up${timesOf(back)}`;
+  return `${name} went to sleep and woke up${timesOf(went)}`;
 };
 
 const foldTextOf = (lines: Happened[]): string => {

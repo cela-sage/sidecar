@@ -44,13 +44,13 @@ const status = computed(() => {
   if (isOpen) return undefined;
   if (live.value) return ShellLooks.runBlockStatus(live.value, now.value - live.value.startedAt);
   if (end.value) return ShellLooks.blockStatus(end.value);
-  return presence.isOffline ? { text: "Offline", tone: "muted" as const } : undefined;
+  return presence.isOffline ? { text: "Asleep", tone: "muted" as const } : undefined;
 });
 const isCancellable = computed(() => live.value?.state === "waiting");
 const hasRun = computed(() => !isOpen && !isCancellable.value && !isRunning.value);
 const asleep = computed(() => {
   if (hasHidden.value) return "Copy it, and check it in a terminal";
-  if (presence.isOffline) return "Resume this conversation first";
+  if (presence.isOffline) return "Wake this conversation up first";
   return isTall.value && !isRead.value ? "Read all of it first" : undefined;
 });
 const warn = computed(() =>
@@ -79,7 +79,7 @@ const press = async (): Promise<void> => {
   if (asleep.value || !conversation) return;
   runFailure.value = undefined;
   const failure = await shell.run({ key: conversation, command: command.value, isInBlock: true });
-  runFailure.value = failure && withNextStep(failure, "Press Run again once the conversation is online.");
+  runFailure.value = failure && withNextStep(failure, "Press Run again once the conversation is awake.");
 };
 
 const measure = (): void => {

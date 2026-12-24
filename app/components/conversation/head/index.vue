@@ -10,9 +10,9 @@ const presence = $presence();
 <template>
   <nav class="faces window-head" aria-label="This conversation">
     <ConversationHeadTitle :session="session" />
-    <Tooltip v-if="session.presence === 'offline'" label="Offline. Starts it again with what it knew">
+    <Tooltip v-if="session.presence === 'offline'" label="Asleep. Wakes it with what it knew">
       <Button :disabled="presence.isResuming" @click="presence.resume(session.key)">
-        {{ presence.isResuming ? "Resuming" : "Resume" }}
+        {{ presence.isResuming ? "Waking up" : "Wake up" }}
       </Button>
     </Tooltip>
     <span class="ends">

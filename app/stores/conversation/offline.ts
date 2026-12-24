@@ -31,7 +31,7 @@ export const $offline = defineStore(() => {
       method: "POST",
       body: { key },
     }).catch((error: unknown) => {
-      failure = withNextStep(failLine(error, "Could not take it offline"), "Press Take offline again in a moment.");
+      failure = withNextStep(failLine(error, "Could not put it to sleep"), "Press Put to sleep again in a moment.");
       return undefined;
     });
     if (got) await sync(named);
@@ -42,7 +42,7 @@ export const $offline = defineStore(() => {
     let failure: string | undefined;
     await $fetch(`/api/tasks/${encodeURIComponent(named)}/offline`, { method: "DELETE", body: { key } }).catch(
       (error: unknown) => {
-        failure = withNextStep(failLine(error, "It is still held"), "Press Keep online again in a moment.");
+        failure = withNextStep(failLine(error, "It is still held"), "Press Keep awake again in a moment.");
       },
     );
     await sync(named);

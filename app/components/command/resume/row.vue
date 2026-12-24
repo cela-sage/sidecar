@@ -5,7 +5,7 @@ import type { ResumableRow } from "~~/shared/types/conversation/resumable";
 const { row, showsFolder = false } = defineProps<{ row: ResumableRow; showsFolder?: boolean }>();
 const emit = defineEmits<{ resume: []; read: []; open: [] }>();
 
-const STATUS = { here: "This conversation", online: "Online" } as const;
+const STATUS = { here: "This conversation", online: "Awake" } as const;
 
 const sizeOf = (bytes: number): string => {
   if (bytes < 1000) return `${bytes} B`;
@@ -46,7 +46,7 @@ const onSpace = (): void => {
   >
     <template #end>
       <div v-if="row.presence !== 'here'" class="actions">
-        <Tooltip v-if="row.presence === 'online'" label="It is online, so this goes to it">
+        <Tooltip v-if="row.presence === 'online'" label="It is awake, so this goes to it">
           <Button size="sm" @click.stop="emit('open')">Open</Button>
         </Tooltip>
         <template v-else>
@@ -54,7 +54,7 @@ const onSpace = (): void => {
             <Button size="sm" @click.stop="emit('read')">Read</Button>
           </Tooltip>
           <Tooltip kbd="↵" label="Opens it and wakes it">
-            <Button size="sm" @click.stop="emit('resume')">Resume</Button>
+            <Button size="sm" @click.stop="emit('resume')">Wake up</Button>
           </Tooltip>
         </template>
       </div>

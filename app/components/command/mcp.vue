@@ -159,7 +159,7 @@ const toneOf = ({ name }: McpServer): "soft" | undefined =>
       v-if="list?.state === 'offline'"
       class="fill"
       is-stacked
-      reason="Offline, so it can't read its servers"
+      reason="Asleep, so it can't read its servers"
     />
     <CommandSheetNote v-else-if="list?.state === 'older'">
       <span>This conversation started before this screen, so its servers open in the terminal.</span>

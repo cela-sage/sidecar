@@ -33,7 +33,7 @@ const SETTINGS = [
   { view: "model", icon: "cpu", label: "Model" },
   { view: "mode", icon: "lock", label: "Mode" },
 ] as const;
-const OFFLINE = "Offline, so it can't change model, effort or mode";
+const OFFLINE = "Asleep, so it can't change model, effort or mode";
 
 const sc = useSidecar();
 const prompt = $prompt();

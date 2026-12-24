@@ -26,9 +26,9 @@ export const $presence = defineStore(() => {
   const SAID = {
     kill: {
       failed: "take offline",
-      done: (name: string) => `${name} is offline. Its transcript stays, and Resume brings it back.`,
+      done: (name: string) => `${name} is asleep. Its transcript stays, and Wake up brings it back.`,
     },
-    resume: { failed: "resume", done: (name: string) => `${name} is back online` },
+    resume: { failed: "resume", done: (name: string) => `${name} is awake again` },
   };
 
   // A change names what failed and shows nothing, so each caller places the sentence where its thing is.
@@ -44,7 +44,7 @@ export const $presence = defineStore(() => {
     });
     if (!done) return failure;
     heard(done);
-    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes offline when it ends.`, "warning");
+    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes to sleep when it ends.`, "warning");
     else chrome.toast(SAID[verb].done(called(key)), "success");
     return undefined;
   };
@@ -58,7 +58,7 @@ export const $presence = defineStore(() => {
     const failure = await change(key, "resume");
     resumeFailures.value = {
       ...resumeFailures.value,
-      [key]: failure && withNextStep(failure, "Resume it again in a moment."),
+      [key]: failure && withNextStep(failure, "Wake it up again in a moment."),
     };
     resuming.value = resuming.value.filter((one) => one !== key);
   };
@@ -87,11 +87,11 @@ export const $presence = defineStore(() => {
       return chrome.toast(
         withNextStep(
           `${stopped}, and ${plural(done.still.length, "agent")} did not stop.`,
-          "Take each one offline from its own menu.",
+          "Put each one to sleep from its own menu.",
         ),
         "destructive",
       );
-    chrome.toast(`${stopped}. An @ or Resume brings one back.`, "success");
+    chrome.toast(`${stopped}. An @ or Wake up brings one back.`, "success");
   };
 
   return { agentsOnline, heard, isOffline: front, isResuming, resume, resumeFailure, stopAll, takeOffline };

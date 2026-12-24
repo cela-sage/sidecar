@@ -28,7 +28,7 @@ export default defineEventHandler(async (event): Promise<DockTab> => {
       statusMessage: `It waits on a question or a permission, so ${body.typed} was not typed. Answer it, then run ${body.typed} again`,
     });
   if (body.window && Presences.ofKey(body.key) === "offline")
-    throw createError({ statusCode: 409, statusMessage: "It is offline, so looking at it did not wake it" });
+    throw createError({ statusCode: 409, statusMessage: "It is asleep, so looking at it did not wake it" });
   Terminal.release(body.key);
   return DockTabs.session(body);
 });

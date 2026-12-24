@@ -501,7 +501,7 @@ export const $prompt = defineStore(() => {
       retry(key);
       const failure = await shell.run({ key, command: bang });
       isSending.value = false;
-      if (failure) fail(key, withNextStep(failure, "Send it again once the conversation is online."));
+      if (failure) fail(key, withNextStep(failure, "Send it again once the conversation is awake."));
       else clear();
       return;
     }

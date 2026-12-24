@@ -135,7 +135,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
     if (raised.length) NoticeFeeds.settle(raised, "read");
   }
   ChannelSync.changed(file.slug);
-  if (!done.length) kept.set(target, "Claude Code did not accept the stop, so it stays online");
+  if (!done.length) kept.set(target, "Claude Code did not accept the stop, so it stays awake");
 };
 
 interface Mark {
@@ -218,7 +218,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   if (!target || !folded.joined.has(key)) throw new Refusal(`${name} is not a member of #${file.slug}`, 2);
   if (!role || !GOES.includes(role))
     throw new Refusal(
-      `${name} stays online, because only an Individual Contributor or a Solution Lead goes offline this way`,
+      `${name} stays awake, because only an Individual Contributor or a Solution Lead goes to sleep this way`,
       2,
     );
   const lead = sessions.find((one) => one.key === author.by);
@@ -233,7 +233,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
       `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or a Chief of Staff confirms it, and you are none of them`,
       2,
     );
-  if (target.presence !== "online") throw new Refusal(`${name} is already offline`, 2);
+  if (target.presence !== "online") throw new Refusal(`${name} is already asleep`, 2);
   const last = [...folded.posts.values()].findLast((one) => one.by === key);
   if (!last?.finished) throw new Refusal(`${name}'s last post in #${file.slug} is not a finished report`, 2);
   const open = openOf(key, synced);
