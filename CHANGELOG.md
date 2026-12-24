@@ -21,6 +21,16 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **Sidecar's code is easier to read, and nothing on screen changes.** Routes, props and exports that nothing used are gone, list and number logic goes through es-toolkit, and what several files each wrote for themselves lives in one module.
+
+### Fixed
+
+- `node tools/editor/save.ts`, the check that a page edited in Sidecar keeps its bytes, starts again.
+
 ## 0.294.0
 
 ### Changed
