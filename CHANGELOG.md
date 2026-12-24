@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
+
 ## 0.298.0
 
 ### Changed

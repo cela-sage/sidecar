@@ -16,6 +16,7 @@
         "server/scripts/*.ts",
         "tools/*.ts",
         "tools/editor/save.ts",
+        "tools/evals/{run,server}.ts",
         "tools/icons/*.ts",
         "tools/mod/*.ts",
         "tools/shoot/{run,screen,compare,writes}.ts",
