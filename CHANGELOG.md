@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
+
 ## 0.295.1
 
 ### Changed

@@ -54,6 +54,9 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
         <SettingsRow name="Last messages in the sidebar">
           <Switch v-model="settings.hasLatest" aria-label="Last messages in the sidebar" />
         </SettingsRow>
+        <SettingsRow detail="When it's done or needs you" name="Mac notifications">
+          <Switch v-model="settings.hasMacNotices" aria-label="Mac notifications" />
+        </SettingsRow>
         <SettingsRow name="Agents' work in the chat">
           <Tabs label="Agents' work" :model-value="chat.detail.value" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>

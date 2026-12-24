@@ -27,4 +27,4 @@ const raise = (notice: Notice): Raised => {
   return "mac";
 };
 
-export const TaskNotice = { mac, raise };
+export const TaskNotice = { raise };

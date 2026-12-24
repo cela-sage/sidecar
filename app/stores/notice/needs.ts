@@ -77,9 +77,11 @@ export const $needs = defineStore(() => {
       .map((meta) => SignOffs.cardOf({ meta, name: ROLE_NAME.EA, sessions: sc.sessions.value })),
   );
 
+  const all = computed((): StackCard[] => [...cards.value, ...signOffs.value]);
+
   // What no one project owns, such as a login, needs you in every project.
   const needsIn = (key?: string): Needs => {
-    const shown = [...cards.value, ...signOffs.value].filter((one) => !one.project || one.project === key);
+    const shown = all.value.filter((one) => !one.project || one.project === key);
     return {
       cards: shown.filter((one) => !isFinished(one)).sort(AskCards.inOrder),
       finished: shown.filter(isFinished),
@@ -172,6 +174,7 @@ export const $needs = defineStore(() => {
   );
 
   return {
+    all,
     approve,
     continueAll,
     dismiss,

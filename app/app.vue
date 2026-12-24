@@ -135,7 +135,7 @@ useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
   });
 });
 
-useTaskNotices();
+useMacNotices();
 
 const route = useRoute();
 watch(
