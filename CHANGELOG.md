@@ -30,6 +30,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - **A new window opens where you left off.** It went to Chief of Staff's, even when you left a ticket, the board or another chat.
+- The sidebar says "Sent a file" when an agent answers with only that, where it kept showing your own message.
 
 ## 0.295.1
 
