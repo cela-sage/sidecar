@@ -45,7 +45,6 @@ export interface DomainsListed {
 export interface LaneAsked extends LaneFiled {
   n: string;
   decisions: HistoryEntry[];
-  raised: "page" | "mac";
 }
 
 export interface LaneDecided extends LaneFiled {

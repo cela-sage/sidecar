@@ -1,3 +1,4 @@
+import type { Place } from "../../shared/types/place.ts";
 import type { FollowSource, FollowTarget } from "../../shared/types/review.ts";
 import { keyOf } from "./conversation/list/paths.ts";
 import { liveEntries } from "./conversation/list/registry.ts";
@@ -6,7 +7,8 @@ type Listener = (target: FollowTarget) => void;
 
 export interface Point {
   face?: string;
-  key: string;
+  key?: string;
+  place?: Place;
   slug?: string;
   source: Exclude<FollowSource, "none">;
 }
@@ -19,9 +21,9 @@ export const followTarget = (): FollowTarget | undefined => {
   return target;
 };
 
-export const pointAt = ({ face, key, slug, source }: Point): number => {
+export const pointAt = ({ key, ...point }: Point): number => {
   const entry = liveEntries().find((one) => keyOf(one.id) === key);
-  target = { at: Date.now(), face, key, name: entry?.name, slug, source };
+  target = { at: Date.now(), key, name: entry?.name, ...point };
   for (const listener of listeners) listener(target);
   return listeners.size;
 };

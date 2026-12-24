@@ -45,7 +45,7 @@ const Shown = z.object({
   asks: z.custom<AskThread[]>(),
   place: z.custom<LanePlace>().optional(),
 });
-const Asked = z.object({ file: File, n: z.string(), decisions: Entries, raised: z.enum(["page", "mac"]) });
+const Asked = z.object({ file: File, n: z.string(), decisions: Entries });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
 const Raised = z.custom<LaneRaised>();
@@ -140,14 +140,10 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
     options: AskOptions.of(run.values.options),
     ...(run.values.quote ? { quote: run.values.quote } : {}),
   };
-  const { file, n, decisions, raised }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
-  const where =
-    raised === "page"
-      ? `Sidecar's open window notified ${SidecarConfig.user()}`
-      : `notified ${SidecarConfig.user()} on the Mac, whose click opens Script Editor rather than ${file.slug} in Sidecar`;
+  const { file, n, decisions }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   console.log(
     [
-      `#${n} is on ${file.slug}, ${file.task.state}, and ${where}.`,
+      `#${n} is on ${file.slug}, ${file.task.state}, and Sidecar notified ${SidecarConfig.user()}.`,
       ...(decisions.length
         ? [`${SidecarConfig.userAtStart()} already decided, on this task:`, ...decisions.map(lineOf)]
         : []),

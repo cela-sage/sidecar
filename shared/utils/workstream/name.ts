@@ -19,6 +19,10 @@ const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(t
 
 const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!task.project && !neverCloses(task);
 
+// A finished ticket and one at the user's own check both wait on their word.
+const awaitsYou = (task: Pick<ArtifactTask, "kind" | "project" | "review" | "state">): boolean =>
+  isTicket(task) && (task.state === "finished" || (task.state === "review" && task.review === "you"));
+
 const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
 
 const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.bug || labelOf(task) === "refined";
@@ -48,6 +52,7 @@ const judged = (
 };
 
 export const Workstreams = {
+  awaitsYou,
   DESCRIPTION_MAX,
   TESTER_NAME,
   closes,

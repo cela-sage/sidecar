@@ -1,5 +1,5 @@
-import type { RaisedAsk } from "../channel/raise.ts";
-import { ChannelRaise } from "../channel/raise.ts";
+import { AskWords } from "../../../shared/utils/ask-words.ts";
+import type { RaisedAsk } from "../../../shared/utils/raised-ask.ts";
 import type { StackCard } from "./cards.ts";
 
 /** An ask as its asker texts it. */
@@ -12,26 +12,20 @@ export interface AskView extends RaisedAsk {
 type CardOf<K extends StackCard["kind"]> = Extract<StackCard, { kind: K }>;
 
 const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
-  blocked: ({ line, text }) => ({ code: text, headline: "Auto mode stopped this. Should it run?", why: line }),
-  dismiss: ({ rows, text }) => {
-    const [only] = rows.length === 1 ? rows : [];
-    return { headline: `Can I let ${only?.name ?? `these ${rows.length}`} go?`, why: text };
-  },
-  escalation: ({ text }) => ChannelRaise.askOf(text),
-  login: ({ text }) => ({ headline: "Claude Code signed you out", why: text }),
-  mention: ({ text }) => ChannelRaise.askOf(text),
+  blocked: ({ line, text }) => ({ code: text, headline: AskWords.blocked, why: line }),
+  dismiss: ({ rows, text }) => ({ headline: AskWords.dismiss(rows.map(({ name }) => name)), why: text }),
+  escalation: ({ text }) => AskWords.raised(text),
+  login: ({ text }) => ({ headline: AskWords.login, why: text }),
+  mention: ({ text }) => AskWords.raised(text),
   permission: ({ question, text, tool }) => ({
     code: text,
-    headline: tool.name === "Bash" ? "Can I run this?" : `Can I use ${tool.name} on this?`,
+    headline: AskWords.permission(tool.name),
     ...(question.line ? { why: question.line } : {}),
   }),
   question: ({ tag, text }) => ({ headline: text, ...(tag ? { step: tag } : {}) }),
-  signOff: ({ text }) => ({ headline: text, why: "It's done. Good to go?" }),
-  stopped: ({ lines, text }) => ({
-    headline: lines.length > 1 ? `${lines.length} chats stopped halfway` : "I stopped halfway",
-    why: text,
-  }),
-  waits: () => ({ headline: "My plan is ready", why: "Have a look and answer it in our chat." }),
+  signOff: ({ text }) => ({ headline: text, why: AskWords.signOff }),
+  stopped: ({ lines, text }) => ({ headline: AskWords.stopped(lines.length), why: text }),
+  waits: () => AskWords.plan,
 };
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);

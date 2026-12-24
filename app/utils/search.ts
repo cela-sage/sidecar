@@ -3,7 +3,7 @@ import type { ChannelMember } from "~~/shared/types/channel";
 import type { SearchAnswer, AgentResult, ChannelResult, DmResult, ThreadResult } from "~~/shared/types/search";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { Place } from "~/utils/nav";
+import type { Place } from "~~/shared/types/place";
 
 type RecentPlace = Extract<Place, { kind: "conversation" | "channel" }>;
 

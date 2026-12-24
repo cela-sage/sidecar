@@ -1,11 +1,9 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import { Plain } from "../../../shared/utils/plain.ts";
 import { Channels } from "../channel/post.ts";
 import { Profile, type Dropping, type ProfileRead, type Proposal } from "../person/profile.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HeldChanges } from "./held-changes.ts";
-import { TaskNotice } from "../workstream/notice.ts";
 
 export interface ProfileProposal extends Proposal {
   session: string;
@@ -20,7 +18,6 @@ const propose = async ({ session, in: given, ...proposal }: ProfileProposal): Pr
   const text = `@boss Yes or no: add this line to your profile, which loads into every agent? Your ✅ lands it, and your ❌ drops it.\n\n> ${proposal.text}\n\nFrom ${proposal.source}.`;
   const post = await Channels.post({ given: slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: slug, post: post.id }, { kind: "profile", ...proposal });
-  TaskNotice.raise({ title: `#${slug}`, subtitle: "A profile line needs you", text: Plain.of(post.text) });
   return `raised in #${slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅`;
 };
 

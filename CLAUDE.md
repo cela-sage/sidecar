@@ -16,6 +16,10 @@ The product, its CLI and its plugin are **Sidecar**, a proper noun that takes no
 
 Sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with imported Chrome cookies.
 
+## Where logic lives · fires: on every feature, before choosing a side
+
+The backend holds every business rule and every touch on the user's machine: Sidecar's server decides, and the shell's main process in `desktop/` does what only an app can, such as showing a notification. `app/` holds UI and UX logic alone, so a page shows what the server says and sends it what the user did.
+
 ## Design · fires: on every component, style or animation in `app/`
 
 The app is built on `@cela/design`, Ink. `app/assets/css/main.css` imports `tailwindcss`, then `@cela/design/css`, then `@cela/design/css/tailwind`, then `sidecar.css`, so Tailwind's own palette, radius and shadow scales are off and every colour, radius, shadow, duration and ease is an Ink token (`bg-surface`, `text-ink-secondary`, `border-line`, `rounded-md`, `shadow-float`, `duration-quick`, `ease-out`), and every type style an `ink-text-*` utility. A component is imported by name where it is used, `import { Button, Tooltip } from "@cela/design"`, and an icon is an Ink icon name, on `Icon` or a component's `icon` prop. Where an Ink component cannot hold what Sidecar needs, Sidecar puts Ink's own classes on its markup (`ink-menu__*`, `ink-kbd`) instead of drawing a look of its own.

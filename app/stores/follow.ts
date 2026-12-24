@@ -42,6 +42,7 @@ export const $follow = defineStore(() => {
   const heard = (next: FollowTarget): void => {
     const isNews = next.at !== heardAt && Date.now() - next.at < NEWS_MS;
     heardAt = next.at;
+    if (isNews && next.place) return $nav().arrive(next.place);
     if (!next.key || !isNews) return;
     if (isHere(next.key)) show(next);
     else if (next.source === "claude") void switchTo(() => show(next));
