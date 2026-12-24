@@ -15,6 +15,7 @@ export type { ConfigChange, ConfigKind, ConfigList, ConfigRow, ConfigValue } fro
 export type { FeedbackDone } from "./feedback.ts";
 export type { HookList, HookPlace, SettingsHook } from "./hooks.ts";
 export type { McpAct, McpDone, McpList, McpServer, McpState } from "./mcp.ts";
+export { MessageAttachment, type AgentMessage, type MessageTaken } from "./turn/message.ts";
 export {
   PLUGIN_ID,
   PLUGIN_SCOPES,

@@ -212,6 +212,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       ref: said.ref,
       bg: said.bg,
       ask: said.ask,
+      ...(said.attached?.length ? { attached: said.attached } : {}),
       ...(model ? { model } : {}),
       ...(effort ? { effort } : {}),
     },

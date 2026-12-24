@@ -1,5 +1,6 @@
 import { Json } from "../../../../lib/json.ts";
-import { conversationOf, QUEUE_ECHO_MS, type ConversationTurn } from "./chat.ts";
+import { createClosing } from "../../../../shared/utils/conversation/closing.ts";
+import { conversationOf, QUEUE_ECHO_MS, settle, type ConversationTurn } from "./chat.ts";
 import { entryTurns } from "../row/entry.ts";
 import { LiveTurns } from "./live.ts";
 import { readBack, transcriptOf } from "../list/transcripts.ts";
@@ -35,8 +36,10 @@ const promptOf = (line: Buffer, at: number): Prompt | undefined => {
 
 // The prompt the page stops before ends the turn it closes, which the read itself cannot see, so its last narration is the answer.
 const closed = (turns: ConversationTurn[]): ConversationTurn[] => {
-  const last = turns.findLast((turn) => isPrompt(turn) || turn.kind === "end" || turn.kind === "narration");
-  if (last?.kind === "narration") last.kind = "answer";
+  const closing = createClosing<ConversationTurn>();
+  settle(turns, closing);
+  const last = closing.take();
+  if (last) last.kind = "answer";
   return turns;
 };
 

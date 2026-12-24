@@ -1,6 +1,8 @@
 import { Json } from "../../../../lib/json.ts";
+import type { AgentMessage, MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
 import type { ToolCall } from "../../../../shared/types/conversation/tool.ts";
 import type { Question, QuestionOption } from "../../../../shared/types/question.ts";
+import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import type { TurnKind } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
 
@@ -13,6 +15,7 @@ export interface RowWords {
   ref?: string;
   bg?: true;
   ask?: Question[];
+  attached?: MessageAttachment[];
 }
 
 const optionsOf = (raw: unknown): QuestionOption[] => {
@@ -43,6 +46,7 @@ const asksOf = (input: unknown): Question[] | undefined => {
 };
 
 // An assistant turn carries one block type at a time, so the first kind present decides the turn.
+// A message that only reacts is no turn of its own, since the emoji stands on the user's words.
 export const saidOf = (content: unknown): RowWords | undefined => {
   if (typeof content === "string") return content.trim() ? { text: content, kind: "narration" } : undefined;
   if (!Array.isArray(content)) return undefined;
@@ -54,6 +58,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   let ref: string | undefined;
   let bg: true | undefined;
   let ask: Question[] | undefined;
+  let message: AgentMessage | undefined;
   for (const part of content) {
     const rec = Json.record(part);
     if (!rec) continue;
@@ -61,6 +66,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
     else if (rec.type === "thinking" && typeof rec.thinking === "string") thought.push(rec.thinking);
     else if (rec.type === "tool_use" && typeof rec.name === "string" && !tool) {
       tool = rec.name;
+      message = AgentMessages.of(rec.name, rec.input);
       arg = ToolCalls.argOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
       ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
@@ -72,5 +78,8 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   if (say.trim()) return { text: say, kind: "narration" };
   const think = thought.join("");
   if (think.trim()) return { text: think, kind: "thinking" };
-  return tool ? { text: tool, kind: "acting", tool, arg, call, ref, bg, ask } : undefined;
+  if (message) return { ...message, kind: "message", ref };
+  return tool && tool !== AgentMessages.TOOL
+    ? { text: tool, kind: "acting", tool, arg, call, ref, bg, ask }
+    : undefined;
 };
