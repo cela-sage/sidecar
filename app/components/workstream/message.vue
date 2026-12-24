@@ -70,7 +70,6 @@ onMounted(() => void prompt.load(conversation));
         class="entry"
         :commands="commands"
         label="Message this Individual Contributor"
-        opens="down"
         placeholder="Message this Individual Contributor"
         @send="send"
       />

@@ -1,5 +1,4 @@
 import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/board";
-import { When } from "../../when.ts";
 
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
@@ -29,8 +28,6 @@ const rounded = (count: number): string => {
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 const withAgents = (count: number): string => (count ? ` with ${plural(count, "agent")}` : "");
-
-const sentAt = (at: number, now = Date.now()): string => When.stamp(at, now);
 
 const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): string => {
   const total = own + agentTokens;
@@ -64,13 +61,6 @@ const liveTip = (live: TurnLive): string => {
   return `This conversation ↓ ${tokens(live.own)}${split}. An estimate until each step ends`;
 };
 
-const runningCount = (rows: RunningRow[], isCompact: boolean): string => {
-  if (isCompact) return `${rows.length} running`;
-  const agents = rows.filter((row) => row.kind === "agent").length;
-  const shells = rows.length - agents;
-  return [agents && plural(agents, "agent"), shells && plural(shells, "shell")].filter(Boolean).join(" · ");
-};
-
 const rowMeta = ({ startedAt, tokens: spent }: RunningRow, now: number): string => {
   const parts = [startedAt ? SheetTime.span(now - startedAt) : "", spent ? `↓ ${rounded(spent)}` : ""];
   return parts.filter(Boolean).join(" · ");
@@ -80,8 +70,6 @@ export const TurnFigures = {
   liveTip,
   money,
   rowMeta,
-  runningCount,
-  sentAt,
   span,
   tokens,
   workedLine,

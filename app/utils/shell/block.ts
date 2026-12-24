@@ -7,7 +7,8 @@ const LANGUAGES = new Set(["sh", "bash", "zsh", "shell"]);
 const INVISIBLE = /[\p{Cc}\p{Cf}]/u;
 const BANG = /^\s*!\s?/;
 
-const isBang = (text: string): boolean => text.trimStart().startsWith("!");
+// ![Title] opens a mention of a ticket, which no command line starts with.
+const isBang = (text: string): boolean => /^\s*!(?!\[)/.test(text);
 
 const isShell = (language: string | undefined, text: string): boolean =>
   LANGUAGES.has((language ?? "").toLowerCase()) || isBang(text);

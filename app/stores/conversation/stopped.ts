@@ -63,10 +63,5 @@ export const $stopped = defineStore(() => {
     await load();
   };
 
-  const clear = (): void => {
-    clearTimeout(timer);
-    batch.value = undefined;
-  };
-
-  return { answered, batch, clear, failures, hear, isLoaded, load, press, rows };
+  return { answered, batch, failures, hear, isLoaded, load, press, rows };
 });

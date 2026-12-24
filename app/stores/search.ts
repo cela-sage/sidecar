@@ -124,7 +124,6 @@ export const $search = defineStore(() => {
       result.kind === "dm"
         ? channel.land({
             slug: SearchRows.slugOf(result, here.value),
-            tab: "dms",
             pair: SearchRows.pairOf(result),
             dm: result.at,
           })

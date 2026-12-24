@@ -38,9 +38,6 @@ export const $questions = defineStore(() => {
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
 
-  const openIn = (key?: string): AskedQuestion | undefined =>
-    Object.values(open.value).findLast((one) => one.key === key);
-
   const hear = ({ key, ref, questions }: QuestionChanged): void => {
     if (questions) {
       open.value = { ...open.value, [ref]: open.value[ref] ?? opened({ key, ref, questions }) };
@@ -100,5 +97,5 @@ export const $questions = defineStore(() => {
     }
   };
 
-  return { askedAt, dismiss, hear, load, open, openIn, pick, reject };
+  return { askedAt, dismiss, hear, load, open, pick, reject };
 });

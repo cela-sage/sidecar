@@ -1,5 +1,5 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
-import type { DeskAsk, DeskTriage, LeadJoined, TaskAssigned } from "~~/shared/types/desk";
+import type { DeskAsk, DeskTriage, LeadJoined } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
 import type { Retitled } from "~~/shared/types/conversation/status";
 import type { TaskState } from "~~/shared/types/workstream/state";
@@ -27,9 +27,6 @@ export const $desk = defineStore(() => {
     if (!triage) return;
     asks.value = triage.asks;
   };
-
-  const unassign = (slug: string): Promise<TaskAssigned> =>
-    $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(slug)}`, { method: "PATCH", body: {} });
 
   const titleOf = (meta: TaskMeta): string => meta.title || deslug(meta.slug);
 
@@ -207,7 +204,6 @@ export const $desk = defineStore(() => {
     renaming,
     restore,
     takeOffline,
-    unassign,
     offer,
     undoLast,
   };

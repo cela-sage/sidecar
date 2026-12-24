@@ -1,6 +1,5 @@
 import type { Agent } from "@cela/design";
-import type { AgentPresence } from "~~/shared/types/conversation/status";
-import type { Role, TaskState } from "~~/shared/types/workstream/state";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import type { AgentCardInfo } from "./agent-icons.ts";
 import { Rows } from "./conversation.ts";
 import { treeOf } from "./tree.ts";
@@ -17,15 +16,6 @@ export type {
   OrgTask,
   OrgTree,
 } from "./types.ts";
-
-export interface CardSeat {
-  key: string;
-  name: string;
-  work: string;
-  presence?: AgentPresence;
-  role?: Role;
-  project?: string;
-}
 
 const { isActNow, isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
@@ -95,8 +85,15 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   };
 };
 
-const cardFor = (tree: OrgTree, { presence, ...seat }: CardSeat): AgentCardInfo =>
-  cardOf(tree, seat.key) ?? { ...seat, mark: presence === "offline" ? "offline" : "idle" };
+// Where someone sits, in the words under their name. The Chief of Staff's name already says it.
+const seatOf = (tree: OrgTree, key: string): string => {
+  const { domain, role, team } = cardOf(tree, key) ?? {};
+  if (role === "EA") return "";
+  if (role === "DL" && domain) return `Leads ${domain}`;
+  if (role === "AL" && team) return `Leads # ${team}`;
+  if (team) return `In # ${team}`;
+  return domain ? `In ${domain}` : "";
+};
 
 const domainsOf = (tree: OrgTree, key: string): string[] =>
   tree.projects
@@ -124,7 +121,6 @@ const titles = (tree: OrgTree): Map<string, string> => {
 };
 
 export const Org = {
-  cardFor,
   cardOf,
   domainsOf,
   everyone,
@@ -137,6 +133,7 @@ export const Org = {
   placeOf,
   presenceOf,
   rowsOf,
+  seatOf,
   seatsOf,
   statusOf,
   taskIn,

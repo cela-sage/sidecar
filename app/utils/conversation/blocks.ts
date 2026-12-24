@@ -277,4 +277,4 @@ const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   return ends;
 };
 
-export const ConversationBlocks = { endsOf, fold, join, of, timesOf };
+export const ConversationBlocks = { atOf, endsOf, fold, join, of, timesOf };

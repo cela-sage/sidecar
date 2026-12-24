@@ -3,7 +3,7 @@ import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } f
 import type { RunConfig, RunGroup } from "~~/shared/types/run";
 
 const runs = $runs();
-const door = $door();
+const prompt = $prompt();
 const front = useFrontRun();
 const { config, isFailed, isRunning, project, refused, tab } = front;
 const filter = ref("");
@@ -20,7 +20,7 @@ const pickTip = computed(() => {
 const goLabel = computed(() => (config.value ? `${isFailed.value ? "Rerun" : "Run"} ${config.value.name}` : "Run"));
 
 const labelOf = (group: RunGroup): string =>
-  group.source === "assistant" ? "Written by the Chief of Staff" : `${group.repo} · ${group.source}`;
+  group.source === "assistant" ? "Written by Chief of Staff" : `${group.repo} · ${group.source}`;
 
 const shown = computed(() => {
   const words = filter.value.trim().toLowerCase();
@@ -51,7 +51,7 @@ const firstShown = (close: () => void): void => {
 
 const ask = (close: () => void): void => {
   close();
-  door.compose(`Add a run configuration to ${project.value.name} that `);
+  prompt.compose({ project: project.value.key, said: `Add a run configuration to ${project.value.name} that ` });
 };
 </script>
 
@@ -118,8 +118,8 @@ const ask = (close: () => void): void => {
             </p>
           </MenuList>
           <MenuList :autofocus="false" label="More">
-            <Tooltip :label="`The Chief of Staff writes one for ${project.name} and adds it here`">
-              <MenuItem icon="plus" @click="ask(close)">Ask the Chief of Staff for one</MenuItem>
+            <Tooltip :label="`Chief of Staff writes one for ${project.name} and adds it here`">
+              <MenuItem icon="plus" @click="ask(close)">Ask Chief of Staff for one</MenuItem>
             </Tooltip>
           </MenuList>
         </div>

@@ -26,4 +26,3 @@ export {
 } from "./turn/list.ts";
 export { asTurn, parseTurn, type ConversationTurn } from "./turn/parse.ts";
 export { MASCOT_STATE, doingOf, phaseOf, stepOf, wroteIn, type Doing, type MascotState } from "./turn/phase.ts";
-export { Receipts, type ReceiptLine, type ReceiptSources } from "./turn/receipt.ts";

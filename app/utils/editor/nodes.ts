@@ -1,7 +1,6 @@
 import {
   Mark,
   Node,
-  getSchema,
   mergeAttributes,
   type AnyExtension,
   type MarkdownLexerConfiguration,
@@ -12,9 +11,8 @@ import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import type { Codec } from "./blocks.ts";
 import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { Callout } from "./callout.ts";
@@ -195,9 +193,4 @@ const extensions = (views: Views = {}): AnyExtension[] => [
   ...OWN,
 ];
 
-let held: Codec | undefined;
-
-const codec = (): Codec =>
-  (held ??= { markdown: new MarkdownManager({ extensions: extensions() }), schema: getSchema(extensions()) });
-
-export const EditorNodes = { codec, extensions, toDo };
+export const EditorNodes = { extensions, toDo };

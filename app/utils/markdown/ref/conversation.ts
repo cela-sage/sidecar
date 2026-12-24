@@ -6,7 +6,7 @@ export interface ConversationRef {
   key: string;
 }
 
-// The @ keeps a short git hash in prose from reading as a conversation, and the long form is the door's own.
+// The @ keeps a short git hash in prose from reading as a conversation.
 const REF = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 const KEY = /^[0-9a-f]{8}$/;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "mention-ref", "tag"]);

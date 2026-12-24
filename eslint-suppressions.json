@@ -14,17 +14,7 @@
       "count": 1
     }
   },
-  "app/components/composer/input.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/conversation/config/rules.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/conversation/view.vue": {
     "max-lines": {
       "count": 1
     }
@@ -62,11 +52,6 @@
   "app/components/markdown/code.vue": {
     "vue/no-v-html": {
       "count": 2
-    }
-  },
-  "app/components/notice/card.vue": {
-    "max-lines": {
-      "count": 1
     }
   },
   "app/components/review/ledger.vue": {
@@ -130,16 +115,6 @@
     }
   },
   "app/stores/git/tab.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/stores/notice/stack.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/utils/channel/view.ts": {
     "max-lines": {
       "count": 1
     }

@@ -158,7 +158,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
     else if (key === "wide" || key === "narrow") chrome.comment.widen(key === "wide");
     else if (key === "release") chrome.comment.release();
     else if (key === "search") $search().open();
-    else if (key === "prompt") $quickPrompt().open();
+    else if (key === "prompt") $chief().call();
     else if (key === "reload") web.reload();
     else if (key === "remove") web.removeAimed();
     else if (key === "undo") web.undoRemove();
