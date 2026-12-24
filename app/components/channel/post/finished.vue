@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { OpenWork } from "~~/shared/types/channel";
-import type { PostItem } from "~/utils/channel/view";
+import type { PostItem } from "~/utils/channel/post";
 
 const GOES = ["IC", "SL"];
 

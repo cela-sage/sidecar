@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { Chip, IconButton, Tooltip } from "@cela/design";
-import type { ReactionItem } from "~/utils/channel/view";
+import { IconButton, Tooltip } from "@cela/design";
+import type { ReactionItem } from "~/utils/channel/post";
 
 const { isLocked = false, reactions } = defineProps<{ isLocked?: boolean; reactions: ReactionItem[] }>();
 const emit = defineEmits<{ add: [anchor: HTMLElement]; toggle: [reaction: ReactionItem] }>();
@@ -20,16 +20,17 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
     <Tooltip v-for="one in reactions" :key="one.emoji" :label="tipOf(one)">
-      <Chip
-        class="pill"
+      <button
+        class="pill plain-button focusable"
         :aria-label="labelOf(one)"
+        :aria-pressed="one.own"
         :data-gone="one.gone"
         :disabled="isLocked"
-        :label="one.emoji"
-        :pressed="one.own"
-        :value="String(one.count)"
+        type="button"
         @click="emit('toggle', one)"
-      />
+      >
+        {{ one.emoji }}<span v-if="one.count > 1" class="count">{{ one.count }}</span>
+      </button>
     </Tooltip>
     <Tooltip v-if="!isLocked" label="Add reaction"
       ><IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))"
@@ -40,6 +41,22 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 <style scoped>
 .reactions {
   @apply mt-1 flex flex-wrap items-center gap-1;
+}
+
+.pill {
+  @apply inline-flex h-7.5 items-center gap-1.5 rounded-full bg-(--ink-fill,var(--surface-raised)) px-2.5 ink-text-body transition-colors duration-quick ease-out;
+}
+
+.pill:enabled:hover {
+  @apply bg-line;
+}
+
+.pill[aria-pressed="true"] {
+  @apply ring-1 ring-line-strong ring-inset;
+}
+
+.count {
+  @apply ink-text-small text-ink-secondary tabular-nums;
 }
 
 /* A reaction whose agent is gone stays, its count quieter. */

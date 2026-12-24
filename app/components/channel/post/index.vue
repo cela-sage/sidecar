@@ -1,90 +1,33 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon, Message } from "@cela/design";
-import { Handles } from "~~/shared/utils/handles";
-import { Notices } from "~~/shared/utils/notice";
-import { Plain } from "~~/shared/utils/plain";
-import { agentOf } from "~/components/channel/face.vue";
-import type { MoreItem } from "~/components/channel/post/more-menu.vue";
-import type { PostItem } from "~/utils/channel/view";
+import { ErrorLine } from "@cela/design";
+import type { PostItem } from "~/utils/channel/post";
 
-const {
-  isFocused = false,
-  isPane = false,
-  item,
-} = defineProps<{
-  isFocused?: boolean;
-  isPane?: boolean;
+const { isRoot = false, item } = defineProps<{
+  /** A post in the channel is a card of its own that opens its thread. */
+  isRoot?: boolean;
   item: PostItem;
 }>();
-const emit = defineEmits<{ thread: [id: string] }>();
 
 const channel = $channel();
-const sc = useSidecar();
-const nav = $nav();
 const copy = useCopy();
-const files = computed(() => (item.speaker.kind === "you" ? undefined : item.speaker.key));
-const canReact = computed(() => !!channel.room && !channel.room.archived);
-const agent = computed(() => agentOf(item.speaker));
-const time = computed(() => When.stamp(item.at));
-const isFollow = computed(() => !isPane && !item.opensGroup);
+
 const isYou = computed(() => item.speaker.kind === "you");
-const isAsking = computed(() => item.raise === "waiting");
-
-const aimedAt = computed(() => {
-  const plain = Plain.of(item.text).trim();
-  const names: string[] = [];
-  let cursor = 0;
-  for (const { start, end, word } of Handles.of(plain)) {
-    if (plain.slice(cursor, start).trim()) break;
-    const mark = ChannelCast.markOf(word, channel.cast);
-    if (!mark) break;
-    if (mark.tone !== "boss") names.push(mark.speaker?.name ?? "everyone");
-    cursor = end;
-  }
-  return names;
-});
-
-const named = (text: string): string => {
-  let out = text;
-  for (const { start, end, word } of Handles.of(text).toReversed()) {
-    const label = ChannelCast.markOf(word, channel.cast)?.label;
-    if (label) out = `${out.slice(0, start)}${label}${out.slice(end)}`;
-  }
-  return out;
-};
-
-const said = computed(() => {
-  const plain = named(Notices.raisedText(item.text));
-  if (plain) return plain;
-  return item.pictures.length ? "Shared a picture" : "Shared a page";
-});
-const reach = computed(() =>
-  item.reach && (item.reach.includes(" · ") || !aimedAt.value.length) ? item.reach : undefined,
-);
-const hasFoot = computed(
-  () => !!(reach.value || item.reactions.length || item.isFinished || item.outside.length || item.thread),
-);
-const kicker = computed(() =>
-  isPane ? `${item.speaker.name} asks · ${time.value}` : `${item.speaker.name} asks, in # ${channel.room ? Tasks.saidOf(sc.catalogue.value, channel.room.slug) : ""}`,
+const files = computed(() => (isYou.value ? undefined : item.speaker.key));
+const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
+const isActive = computed(() => isRoot && channel.thread === item.id);
+const place = computed(() =>
+  isYou.value || !channel.room ? undefined : { by: item.speaker.key, id: item.id, channel: channel.room.slug },
 );
 
 provide(
   ProseKeys.byline,
-  computed(() => `${item.speaker.name} · ${time.value}`),
+  computed(() => `${item.speaker.name} · ${When.stamp(item.at)}`),
 );
 
-const items = computed((): MoreItem[] => {
-  const { name, presence } = item.speaker;
-  const canOpen = !isYou.value && presence !== "removed";
-  return [
-    ...(canOpen ? [{ key: "open" as const, label: `Open ${name}'s conversation` }] : []),
-    { key: "link", label: "Copy link", kbd: "L" },
-    { key: "id", label: "Copy id" },
-  ];
-});
-
 const picker = ref<HTMLElement>();
-const isMoreOpen = ref(false);
+const openPicker = (anchor: HTMLElement): void => {
+  picker.value = picker.value === anchor ? undefined : anchor;
+};
 
 const react = (emoji: string): void => {
   picker.value = undefined;
@@ -92,124 +35,98 @@ const react = (emoji: string): void => {
   void channel.react({ post: item.id, emoji, remove: own });
 };
 
-const answer = (choice: RaiseAnswer["emoji"] | "other"): void => {
-  if (choice === "other") return emit("thread", item.id);
-  react(choice);
-};
-
-const openPicker = (anchor: HTMLElement): void => {
-  isMoreOpen.value = false;
-  picker.value = picker.value === anchor ? undefined : anchor;
-};
-
-const pick = (key: MoreItem["key"]): void => {
-  isMoreOpen.value = false;
-  if (key === "open") nav.go({ kind: "conversation", key: item.speaker.key });
-  else if (key === "id") void copy(item.id, `Copied ${item.id}`);
-  else if (key === "link" && channel.room)
-    void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
+const copyLink = (): void => {
+  if (!channel.room) return;
+  void copy(ChannelLink.of({ origin: location.origin, post: item.id, slug: channel.room.slug }), "Copied the link");
 };
 </script>
 
 <template>
   <article
     class="post"
-    :data-focused="isFocused"
-    :data-follow="isFollow"
+    :data-active="isActive"
+    :data-following="item.isFollowing"
+    :data-marked="item.id === channel.mark"
     :data-post="item.id"
-    :data-pane="isPane"
-    :data-presence="item.speaker.presence"
-    :data-raise="item.raise"
+    :data-root="isRoot"
   >
-    <div v-if="isAsking" class="ask">
-      <ChannelPostRaise :agent="agent" :kicker="kicker" :name="item.speaker.name" :post="item.text" :text="said" @pick="answer" />
-      <Button v-if="!isPane" size="sm" variant="ghost" @click="emit('thread', item.id)">Open thread</Button>
+    <span class="face">
+      <ChannelFace v-if="!item.isFollowing" is-openable look="faded" :size="36" :speaker="item.speaker" />
+    </span>
+    <div class="says">
+      <ChannelBy v-if="!item.isFollowing" :at="item.at" :speaker="item.speaker" />
+      <MarkdownMessage
+        v-if="item.text"
+        class="text"
+        :cast="channel.cast"
+        :files-of="files"
+        is-framed
+        :post="place"
+        :value="item.text"
+      />
+      <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
+      <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
+      <ChannelPostReactions
+        :is-locked="!canReact"
+        :reactions="item.reactions"
+        @add="openPicker"
+        @toggle="react($event.emoji)"
+      />
+      <ChannelPostFinished v-if="item.isFinished" :item="item" />
+      <ErrorLine v-if="item.missed" :text="item.missed" />
+      <ErrorLine v-if="channel.reactFailures[item.id]" :text="channel.reactFailures[item.id] ?? ''" />
+      <ChannelPostReplies v-if="isRoot" :item="item" />
     </div>
-
-    <Message
-      v-else
-      :follow="isFollow"
-      :from="isYou ? 'person' : 'agent'"
-      :name="isYou ? 'You' : item.speaker.name"
-      :rank="agent.rank"
-      :state="agent.state"
-      :time="isFollow ? When.clock(item.at) : time"
-    >
-      <template v-if="!isPane && !isYou" #face>
-        <span class="face"><ChannelFace is-openable look="plain" :size="32" :speaker="item.speaker" /></span>
-      </template>
-      <div v-if="isPane" class="stack">
-        <ChannelPostBody :files="files" is-pane :item="item" />
-        <ChannelPostFoot is-pane :item="item" @add="openPicker" @react="react" />
-      </div>
-      <ChannelPostBody v-else :files="files" :is-pane="false" :item="item" @thread="emit('thread', $event)" />
-      <template v-if="!isPane && hasFoot" #foot>
-        <ChannelPostFoot :is-pane="false" :item="item" @add="openPicker" @react="react" @thread="emit('thread', $event)" />
-        <p v-if="reach" class="reach"><Icon name="atSign" :size="12" />{{ reach }}</p>
-      </template>
-    </Message>
-
     <ChannelPostBar
-      v-if="canReact && !isAsking"
-      v-model:more-open="isMoreOpen"
-      :can-reply="!isPane"
+      v-if="canReact"
       :is-picking="!!picker"
       :reactions="item.reactions"
       @add="openPicker"
+      @link="copyLink"
       @quick="react"
-      @reply="emit('thread', item.id)"
-    >
-      <template #more><ChannelPostMoreMenu :items="items" @pick="pick" /></template>
-    </ChannelPostBar>
-    <ErrorLine v-if="channel.reactFailures[item.id]" class="react-failed" :text="channel.reactFailures[item.id] ?? ''" />
+    />
     <LazyChannelPostEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
   </article>
 </template>
 
 <style scoped>
-.react-failed {
-  @apply mt-1 pl-10;
-}
-
 .post {
-  @apply relative rounded-lg px-2.5 py-1;
+  @apply relative flex gap-3 rounded-lg transition-colors duration-base ease-out;
 }
 
-.post[data-focused="true"] {
+.post[data-following="true"] {
+  @apply -mt-3;
+}
+
+.post[data-root="true"] {
+  @apply bg-surface-raised/50 px-4 pt-3.5 pb-2.5 [--ink-fill:var(--surface)];
+}
+
+.post[data-active="true"],
+.post[data-marked="true"] {
   @apply bg-surface-raised;
 }
 
-.post[data-follow="true"] {
-  @apply -mt-6;
-}
-
-.post:hover :deep(.bar),
-.post:has(:focus-visible) :deep(.bar) {
-  @apply opacity-100;
-  pointer-events: auto;
-}
-
-.ask {
-  @apply flex flex-col items-end gap-1;
-}
-
-.ask > :first-child {
-  @apply w-full;
-}
-
-.reach {
-  @apply m-0 flex items-center gap-1.5 ink-text-caption text-ink-tertiary;
-}
-
 .face {
-  @apply flex-none self-start;
+  @apply w-9 flex-none pt-0.5;
 }
 
-.stack {
-  @apply flex min-w-0 flex-col gap-1;
+.says {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
 }
 
-.post[data-presence="removed"] {
-  @apply opacity-60;
+.text {
+  @apply max-w-170 ink-text-body-lg wrap-anywhere;
+}
+
+.post:hover > :deep(.bar),
+.post:has(:focus-visible) > :deep(.bar) {
+  @apply pointer-events-auto opacity-100;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post {
+    @apply transition-none;
+  }
 }
 </style>

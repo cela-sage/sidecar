@@ -9,26 +9,13 @@ export interface PostedRow {
   speaker: Speaker;
 }
 
-interface PostedSection {
-  rows: PostedRow[];
-  title: "Pages" | "Plans";
-}
-
-interface Posted {
-  sections: PostedSection[];
-  total: number;
-}
-
 interface PostedInput {
   cast: Cast;
   catalogue: ArtifactMeta[];
   channel: Channel;
 }
 
-const SECTIONS = [
-  { kind: "page", title: "Pages" },
-  { kind: "plan", title: "Plans" },
-] as const;
+const MADE: ArtifactMeta["kind"][] = ["page", "plan"];
 
 const postsOf = ({ lines, threads }: Channel): ChannelPost[] =>
   [...lines, ...Object.values(threads).flat()]
@@ -39,21 +26,15 @@ const isNamedIn = (text: string, { path, slug }: ArtifactMeta): boolean =>
   text.includes(path) || text.split("\n").some((line) => line.trim() === slug);
 
 // The list comes from the posts, so a member that was removed takes nothing away, and one that built a page it never posted adds nothing.
-const of = ({ cast, catalogue, channel }: PostedInput): Posted => {
+const of = ({ cast, catalogue, channel }: PostedInput): PostedRow[] => {
   const posts = postsOf(channel);
-  const sections = SECTIONS.flatMap(({ kind, title }): PostedSection[] => {
-    const rows = catalogue
-      .filter((meta) => meta.kind === kind)
-      .flatMap((meta): PostedRow[] => {
-        const post = posts.find((one) => isNamedIn(one.text, meta));
-        return post ? [{ at: post.at, meta, post: post.id, speaker: ChannelCast.speaker(cast, post.by) }] : [];
-      })
-      .toSorted((a, b) => b.at.localeCompare(a.at));
-    return rows.length ? [{ rows, title }] : [];
-  });
-  let total = 0;
-  for (const one of sections) total += one.rows.length;
-  return { sections, total };
+  return catalogue
+    .filter(({ kind }) => MADE.includes(kind))
+    .flatMap((meta): PostedRow[] => {
+      const post = posts.find((one) => isNamedIn(one.text, meta));
+      return post ? [{ at: post.at, meta, post: post.id, speaker: ChannelCast.speaker(cast, post.by) }] : [];
+    })
+    .toSorted((a, b) => b.at.localeCompare(a.at));
 };
 
 export const ChannelArtifacts = { of };

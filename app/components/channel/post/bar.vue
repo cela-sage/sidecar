@@ -1,116 +1,58 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
-import type { ReactionItem } from "~/utils/channel/view";
+import type { ReactionItem } from "~/utils/channel/post";
 
-const QUICK = [
-  { emoji: "✅", code: "white_check_mark" },
-  { emoji: "👀", code: "eyes" },
-  { emoji: "👍", code: "+1" },
-];
+const QUICK = ["✅", "👀", "👍"];
 
-const {
-  canReply,
-  hasMore = true,
-  isPicking,
-  reactions,
-} = defineProps<{
-  canReply: boolean;
-  hasMore?: boolean;
-  isPicking: boolean;
-  reactions: ReactionItem[];
-}>();
-const emit = defineEmits<{
-  add: [anchor: HTMLElement];
-  quick: [emoji: string];
-  reply: [];
-}>();
+const { isPicking, reactions } = defineProps<{ isPicking: boolean; reactions: ReactionItem[] }>();
+const emit = defineEmits<{ add: [anchor: HTMLElement]; link: []; quick: [emoji: string] }>();
 
-const isMoreOpen = defineModel<boolean>("moreOpen", { default: false });
-
-const barOf = ({ currentTarget }: Event): HTMLElement => {
-  if (!(currentTarget instanceof HTMLElement)) throw new TypeError("A bar action fires from its own button");
-  return currentTarget.closest<HTMLElement>("[role=toolbar]") ?? currentTarget;
-};
-
+const bar = useTemplateRef<HTMLElement>("bar");
 const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji === emoji)?.own;
+
+const add = (): void => {
+  if (bar.value) emit("add", bar.value);
+};
 </script>
 
 <template>
-  <div class="bar" role="toolbar" aria-label="Message actions" :data-open="isPicking || isMoreOpen">
-    <Tooltip v-for="one in QUICK" :key="one.emoji" :label="`React with :${one.code}:`">
-      <button
-        class="action focusable"
-        :aria-label="`React with :${one.code}:`"
-        :aria-pressed="isOwn(one.emoji)"
-        type="button"
-        @click="emit('quick', one.emoji)"
-      >
-        <span class="quick">{{ one.emoji }}</span>
-      </button>
+  <div ref="bar" class="bar" role="toolbar" aria-label="React" :data-open="isPicking">
+    <button
+      v-for="emoji in QUICK"
+      :key="emoji"
+      class="quick plain-button focusable"
+      :aria-label="`React with ${emoji}`"
+      :aria-pressed="isOwn(emoji)"
+      type="button"
+      @click="emit('quick', emoji)"
+    >
+      {{ emoji }}
+    </button>
+    <Tooltip label="Another reaction">
+      <IconButton icon="plus" label="Another reaction" :pressed="isPicking" size="sm" @click="add" />
     </Tooltip>
-    <span class="sep" aria-hidden="true" />
-    <Tooltip label="Add reaction"
-      ><IconButton
-        :aria-expanded="isPicking"
-        icon="plus"
-        label="Add reaction"
-        :pressed="isPicking"
-        size="sm"
-        @click="emit('add', barOf($event))"
-    /></Tooltip>
-    <Tooltip v-if="canReply" label="Reply in thread"
-      ><IconButton icon="messageText" label="Reply in thread" size="sm" @click="emit('reply')"
-    /></Tooltip>
-    <Popover v-if="hasMore" v-model:open="isMoreOpen" align="end" placement="bottom" width="w-63">
-      <template #trigger>
-        <Tooltip label="More actions"
-          ><IconButton
-            aria-haspopup="menu"
-            :aria-expanded="isMoreOpen"
-            icon="moreVertical"
-            label="More actions"
-            :pressed="isMoreOpen"
-            size="sm"
-        /></Tooltip>
-      </template>
-      <template #default="{ close }">
-        <slot name="more" :close="close" />
-      </template>
-    </Popover>
+    <Tooltip label="Copy the link">
+      <IconButton icon="link" label="Copy the link" size="sm" @click="emit('link')" />
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .bar {
-  @apply absolute -top-4 right-3 z-10 inline-flex h-9 items-center gap-0.5 rounded-full bg-surface-raised p-0.5 opacity-0 shadow-float transition-opacity duration-quick ease-out;
-  pointer-events: none;
+  @apply pointer-events-none absolute -top-4 right-3 z-10 inline-flex h-9 items-center gap-0.5 rounded-full bg-surface-raised p-0.5 opacity-0 shadow-float transition-opacity duration-quick ease-out;
 }
 
 .bar[data-open="true"] {
-  @apply opacity-100;
-  pointer-events: auto;
-}
-
-.action {
-  @apply inline-flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink-secondary;
+  @apply pointer-events-auto opacity-100;
 }
 
 .quick {
-  @apply text-lg leading-none;
+  @apply grid size-8 place-items-center rounded-full border-0 bg-transparent p-0 ink-text-body-lg leading-none;
 }
 
-.action[aria-pressed="true"] {
+.quick:hover,
+.quick[aria-pressed="true"] {
   @apply bg-line;
-}
-
-.sep {
-  @apply mx-0.75 h-5 w-px flex-none bg-line;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .action:hover {
-    @apply bg-line text-ink;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
