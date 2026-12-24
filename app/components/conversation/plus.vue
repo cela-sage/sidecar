@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { MenuBack, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { MenuBack, MenuItem, Tooltip } from "@cela/design";
+import type { MentionSign } from "~/utils/mentions";
 import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
 const {
@@ -10,6 +11,8 @@ const {
   isWaiting = false,
   mode,
   model,
+  shelf,
+  signs = [],
 } = defineProps<{
   effort?: string;
   hasHistory?: boolean;
@@ -18,13 +21,18 @@ const {
   isWaiting?: boolean;
   mode?: string;
   model?: string;
+  shelf?: HTMLElement;
+  signs?: MentionSign[];
 }>();
 
-const emit = defineEmits<{ files: [files: File[]] }>();
+const emit = defineEmits<{ files: [files: File[]]; sign: [sign: MentionSign] }>();
 
 type View = "root" | "model" | "mode";
 
-const PLUS = "Attach, model and mode";
+const SETTINGS = [
+  { view: "model", icon: "cpu", label: "Model" },
+  { view: "mode", icon: "lock", label: "Mode" },
+] as const;
 const OFFLINE = "Offline, so it can't change model, effort or mode";
 
 const sc = useSidecar();
@@ -32,6 +40,7 @@ const prompt = $prompt();
 const models = $models();
 const presence = $presence();
 const forms = $commandForms();
+const talker = useTalker(() => sc.sessionKey.value);
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
 const isOpen = ref(false);
 const view = ref<View>("root");
@@ -80,33 +89,36 @@ const openRules = (tab: RulesTab): void => {
 <template>
   <span class="host">
     <ConversationPermissions ref="panel" :mode="mode" />
-    <ComposerPlus v-model:open="isOpen" :label="PLUS" @files="emit('files', $event)">
-      <template #default="{ attach }">
-        <MenuList v-if="view === 'root'" :label="PLUS">
-          <MenuItem @click="attach">Attach a file</MenuItem>
-          <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-            <MenuItem :disabled="presence.isOffline" opens @click="view = 'model'">
-              Model
-              <template #end>
-                <span class="value">{{ modelName }}</span>
-              </template>
-            </MenuItem>
-          </Tooltip>
-          <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-            <MenuItem :disabled="presence.isOffline" opens @click="view = 'mode'">
-              Mode
-              <template #end>
-                <span class="value">{{ modeName }}</span>
-              </template>
-            </MenuItem>
-          </Tooltip>
-        </MenuList>
+    <ComposerPlus
+      v-model:open="isOpen"
+      :shelf="shelf"
+      :signs="signs"
+      @files="emit('files', $event)"
+      @sign="emit('sign', $event)"
+    >
+      <template #more>
+        <Tooltip
+          v-for="one in SETTINGS"
+          :key="one.view"
+          :label="OFFLINE"
+          :open="presence.isOffline ? undefined : false"
+        >
+          <MenuItem :disabled="presence.isOffline" :icon="one.icon" opens @click="view = one.view">
+            {{ one.label }}
+            <template #end>
+              <span class="value">{{ one.view === "model" ? modelName : modeName }}</span>
+            </template>
+          </MenuItem>
+        </Tooltip>
+      </template>
+      <template v-if="view !== 'root'" #default>
         <ModelMenu
-          v-else-if="view === 'model'"
+          v-if="view === 'model'"
           :current="model"
           :effort="effort"
+          flat
           :has-history="hasHistory"
-          scope="this session"
+          :scope="talker.name"
           @done="close"
           @level="pickLevel"
           @pick="pickModel"
@@ -115,7 +127,7 @@ const openRules = (tab: RulesTab): void => {
             <MenuBack @back="view = 'root'" />
           </template>
         </ModelMenu>
-        <ConversationConfigMode v-else :current="mode" @done="close" @rules="openRules">
+        <ConversationConfigMode v-else :current="mode" flat @done="close" @rules="openRules">
           <template #lead>
             <MenuBack @back="view = 'root'" />
           </template>

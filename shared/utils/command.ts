@@ -74,11 +74,6 @@ const ACCOUNT = new Set(["login", "logout", "design-login"]);
 
 const isAccountWide = (name: string): boolean => ACCOUNT.has(name);
 
-const tagOf = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">): string | undefined => {
-  if (source === "builtin") return undefined;
-  return source === "plugin" ? (plugin ?? source) : source;
-};
-
 const TYPING = /^\/([^\s/]*)$/;
 
 const typing = (text: string): { query: string } | undefined => {
@@ -150,6 +145,5 @@ export const SlashCommand = {
   needsTerminal,
   parse,
   sidecarOf,
-  tagOf,
   typing,
 };

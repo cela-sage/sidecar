@@ -1,13 +1,16 @@
+import type { IconName } from "@cela/design";
+import type { SessionCommand } from "../../shared/types/command.ts";
 import type { AgentFace } from "../../shared/types/conversation/status.ts";
-import type { Project, Role } from "../../shared/types/workstream/state.ts";
+import type { Role } from "../../shared/types/workstream/state.ts";
+import { SlashCommand } from "../../shared/utils/command.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
-import type { Mark, OrgConversation } from "./org/seat.ts";
+import type { OrgConversation, OrgDomain } from "./org/seat.ts";
 import { ShellBlock } from "./shell/block.ts";
 import type { TaskMeta } from "./workstream/look.ts";
-import { TicketBoard } from "./ticket/board.ts";
 
-const SYMBOLS = ["@", "#", "!"] as const;
-export type MentionSymbol = (typeof SYMBOLS)[number];
+const SIGNS = ["@", "#", "!"] as const;
+export type MentionSign = (typeof SIGNS)[number];
+export type PickSign = MentionSign | "/";
 
 export interface Mention {
   start: number;
@@ -21,119 +24,131 @@ export interface Typed {
 }
 
 export interface Picking {
-  symbol: MentionSymbol;
+  sign: PickSign;
   query: string;
 }
 
-export interface MentionRow {
+export interface PromptPick {
   id: string;
   name: string;
-  group: string;
   text: string;
-  mark?: Mark;
+  about?: string;
   agent?: AgentFace;
+  icon?: IconName;
   role?: Role;
-  detail?: string;
 }
 
-export interface MentionSources {
+export interface PickSources {
   candidates: OrgConversation[];
+  commands: SessionCommand[];
+  domains: OrgDomain[];
+  /** Who sits in the channel being written to, whose names win there and who @all reaches. */
+  members?: string[];
+  seatOf: (key: string) => string;
   tickets: TaskMeta[];
-}
-
-export interface MentionOffer extends MentionSources, Picking {
-  projects: Project[];
 }
 
 const PICKS_MAX = 30;
 const TYPING = /(?:^|\s)([@#!])([^\s@#!]*)$/;
-const TRIGGER = /[@#!][^\s@#!]*$/;
+const TRIGGER = /(?:^\/|[@#!])[^\s@#!/]*$/;
 const WORD = /^[\p{L}\p{N}_-]+$/u;
 
-const MENUS: Record<MentionSymbol, { label: string; thing: string }> = {
-  "@": { label: "Pick who to message", thing: "agent" },
-  "#": { label: "Pick a conversation", thing: "conversation" },
-  "!": { label: "Pick a ticket", thing: "ticket" },
-};
-
-const isSymbol = (given?: string): given is MentionSymbol => SYMBOLS.some((one) => one === given);
+const isSign = (given?: string): given is MentionSign => SIGNS.some((one) => one === given);
 
 const of = (text: string): Mention[] => Handles.refs(text).map(({ start, end, kind }) => ({ start, end, kind }));
 
 // A ! opening a prompt with a shell is the shell's, so there a ticket is picked from the second word on.
-const typing = ({ text, caret }: Typed, hasShell = true): Picking | undefined => {
-  const hit = TYPING.exec(text.slice(0, caret));
-  const symbol = hit?.[1];
-  if (!hit || !isSymbol(symbol) || (hasShell && symbol === "!" && ShellBlock.isBang(text))) return undefined;
-  return { symbol, query: hit[2] ?? "" };
+const typing = ({ text, caret }: Typed, hasShell = false): Picking | undefined => {
+  const command = SlashCommand.typing(text);
+  if (command) return { sign: "/", query: command.query };
+  const [, sign, query = ""] = TYPING.exec(text.slice(0, caret)) ?? [];
+  if (!isSign(sign) || (hasShell && sign === "!" && ShellBlock.isBang(text))) return undefined;
+  return { sign, query };
 };
 
-const put = ({ text, caret }: Typed, mention: string): Typed => {
-  const before = text.slice(0, caret).replace(TRIGGER, "");
-  const token = `${mention} `;
-  return { text: `${before}${token}${text.slice(caret)}`, caret: before.length + token.length };
+const put = ({ text, caret }: Typed, picked: string): Typed => {
+  const before = `${text.slice(0, caret).replace(TRIGGER, "")}${picked} `;
+  return { text: `${before}${text.slice(caret)}`, caret: before.length };
 };
 
-// A name another candidate shares, or one that is no word, goes in as the key, which the server resolves too.
-const handleOf = (row: OrgConversation, rivals: OrgConversation[]): string => {
+const start = ({ text, caret }: Typed, sign: MentionSign): Typed => {
+  const before = text.slice(0, caret);
+  const opened = `${before}${before && !/\s$/.test(before) ? " " : ""}${sign}`;
+  return { text: `${opened}${text.slice(caret)}`, caret: opened.length };
+};
+
+// A name someone else shares, or one that is no word, goes in as the key, which the server resolves too. In a channel a member's name is always the member's.
+const handleOf = (row: OrgConversation, { candidates, members = [] }: PickSources): string => {
   const name = row.agent?.name ?? "";
-  const isClear = WORD.test(name) && !rivals.some((one) => one.key !== row.key && one.agent?.name === name);
-  return isClear ? `@${name}` : `@${row.key}`;
+  const isMember = members.includes(row.key);
+  const isShared = candidates.some(
+    (one) => one.key !== row.key && one.agent?.name === name && (!isMember || members.includes(one.key)),
+  );
+  return WORD.test(name) && !isShared ? `@${name}` : `@${row.key}`;
 };
 
-interface Rowing {
-  row: OrgConversation;
-  text: string;
-  group: string;
-}
+// The Chief of Staff is asked with ⌘K, so @ lists the agents who do the work.
+const agentsOf = (sources: PickSources): PromptPick[] => [
+  ...sources.candidates.flatMap((row) =>
+    row.agent && row.role !== "EA"
+      ? [
+          {
+            id: row.key,
+            name: row.agent.name,
+            text: handleOf(row, sources),
+            about: sources.seatOf(row.key),
+            agent: row.agent,
+            role: row.role,
+          },
+        ]
+      : [],
+  ),
+  ...(sources.members?.length
+    ? [{ id: "all", name: "all", text: "@all", about: "Everyone here", icon: "users" as const }]
+    : []),
+];
 
-const rowOf = ({ row, text, group }: Rowing): MentionRow => ({
-  id: row.key,
-  name: row.agent?.name ?? row.title,
-  group,
-  text,
-  mark: row.mark,
-  ...(row.agent ? { agent: row.agent, role: row.role, detail: row.title } : {}),
-});
+const teamsOf = ({ domains }: PickSources): PromptPick[] =>
+  domains.flatMap((domain) =>
+    domain.teams.map(({ meta }) => ({
+      id: meta.slug,
+      name: meta.title,
+      text: `#${meta.slug}`,
+      about: domain.meta.title,
+      icon: "hash" as const,
+    })),
+  );
 
-const ticketRowOf = ({ slug, title, task }: TaskMeta): MentionRow => ({
-  id: slug,
-  name: title,
-  group: TicketBoard.stateNameOf(task.state),
-  text: `![${title.replace(/[[\]]/g, "")}] (${slug})`,
-});
+const ticketsOf = ({ tickets }: PickSources): PromptPick[] =>
+  tickets
+    .toSorted((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""))
+    .map(({ slug, title }) => ({
+      id: slug,
+      name: title,
+      text: `![${title.replace(/[[\]]/g, "")}] (${slug})`,
+      icon: "ticket" as const,
+    }));
 
-const byUpdate = (a: TaskMeta, b: TaskMeta): number => (b.updated ?? "").localeCompare(a.updated ?? "");
-
-const ticketsByState = (tickets: TaskMeta[]): TaskMeta[] => {
-  const fresh = tickets.toSorted(byUpdate).slice(0, PICKS_MAX);
-  const columns = TicketBoard.columnsOf(fresh).flatMap((column) => column.tickets.toSorted(byUpdate));
-  const rest = fresh
-    .filter((one) => !columns.includes(one))
-    .toSorted((a, b) => TicketBoard.stateNameOf(a.task.state).localeCompare(TicketBoard.stateNameOf(b.task.state)));
-  return [...columns, ...rest];
+const LISTS: Record<MentionSign, (sources: PickSources) => PromptPick[]> = {
+  "@": agentsOf,
+  "#": teamsOf,
+  "!": ticketsOf,
 };
 
-const rowsOf = ({ symbol, query, candidates, tickets, projects }: MentionOffer): MentionRow[] => {
-  const groupOf = (row: OrgConversation): string => projects.find((one) => one.key === row.project)?.token ?? "";
+const picksOf = ({ sign, query }: Picking, sources: PickSources): PromptPick[] => {
+  if (sign === "/")
+    return SlashCommand.matching(sources.commands, query).map(({ name, description }) => ({
+      id: name,
+      name: `/${name}`,
+      text: `/${name}`,
+      about: description,
+    }));
   const needle = query.toLowerCase();
-  const fits = (...words: string[]): boolean => words.some((one) => one.toLowerCase().includes(needle));
-  if (symbol === "!")
-    return ticketsByState(tickets.filter((one) => fits(one.title, one.task.id ?? "", ...(one.task.was ?? [])))).map(
-      ticketRowOf,
-    );
-  if (symbol === "#")
-    return candidates
-      .filter((one) => fits(one.title))
-      .slice(0, PICKS_MAX)
-      .map((one) => rowOf({ row: one, text: `#${one.title} (${one.key})`, group: groupOf(one) }));
-  return candidates
-    .filter((one) => one.agent && fits(one.title, one.agent.name))
-    .slice(0, PICKS_MAX)
-    .map((one) => rowOf({ row: one, text: handleOf(one, candidates), group: groupOf(one) }));
+  return LISTS[sign](sources)
+    .filter((one) => one.name.toLowerCase().includes(needle))
+    .slice(0, PICKS_MAX);
 };
 
-const canOffer = (symbol: MentionSymbol, { candidates, tickets }: MentionSources): boolean =>
-  symbol === "!" ? !!tickets.length : !!candidates.length;
+const signsOf = (sources: PickSources): MentionSign[] => SIGNS.filter((sign) => LISTS[sign](sources).length);
 
-export const Mentions = { canOffer, menus: MENUS, of, put, rowsOf, typing };
+export const Mentions = { of, picksOf, put, signsOf, start, typing };
