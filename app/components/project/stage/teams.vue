@@ -8,17 +8,21 @@ const { chart, cues, domain, isHung } = defineProps<{
   domain: DraftDomain;
   isHung: boolean;
 }>();
-const emit = defineEmits<{ menu: [event: MouseEvent, id: string] }>();
+const emit = defineEmits<{ lift: [event: PointerEvent, id: string]; menu: [event: MouseEvent, id: string] }>();
 
 const flow = $projectFlow();
 const rules = $projectRule();
+const hand = $projectTeam();
 
+/** The place that waits for the team on its way here. */
+const slot = computed(() => (hand.carried?.into === domain.id ? hand.carried : undefined));
 const shown = computed(() => {
   const { teams } = domain;
-  const { most } = chart;
-  return teams.length > most ? teams.slice(0, most - 1) : teams;
+  const most = chart.most - (slot.value ? 1 : 0);
+  return teams.length > most ? teams.slice(0, Math.max(0, most - 1)) : teams;
 });
 const more = computed(() => domain.teams.length - shown.value.length);
+const rows = computed(() => shown.value.length + (more.value ? 1 : 0));
 </script>
 
 <template>
@@ -29,20 +33,21 @@ const more = computed(() => domain.teams.length - shown.value.length);
     :data-hung="isHung"
     :data-ruling="!!rules.open"
     name="team"
-    :style="{ '--pill': `${chart.pill}px`, '--top': `${chart.teams}px` }"
+    :style="{ '--pill': `${chart.pill}px`, '--slot': `${rows * chart.step}px`, '--top': `${chart.teams}px` }"
     tag="ul"
   >
-    <li
+    <ProjectStageTeam
       v-for="team in shown"
       :key="team.id"
-      class="team"
+      class="row"
       :data-pours="team.id in cues"
       :style="{ '--at': `${cues[team.id] ?? 0}s` }"
-      @contextmenu.prevent="emit('menu', $event, team.id)"
-    >
-      <i class="hash" aria-hidden="true">#</i>{{ team.name }}
-    </li>
-    <li v-if="more" key="more" class="team">{{ more }} more</li>
+      :team="team"
+      @lift="emit('lift', $event, team.id)"
+      @menu="emit('menu', $event, team.id)"
+    />
+    <li v-if="more" key="more" class="row more">{{ more }} more</li>
+    <li v-if="slot" key="slot" class="slot" aria-hidden="true" :style="{ '--wide': `${slot.width}px` }" />
   </TransitionGroup>
 </template>
 
@@ -71,30 +76,52 @@ const more = computed(() => domain.teams.length - shown.value.length);
   @apply pointer-events-none opacity-0;
 }
 
-.team {
-  @apply relative box-border inline-flex h-(--pill) max-w-full flex-none items-center gap-2 truncate rounded-full bg-surface-raised px-4 ink-text-body-lg text-ink opacity-0;
+.teams[data-filming],
+.teams[data-hung="false"] {
+  @apply pointer-events-none;
 }
 
-.teams[data-hung="true"] .team {
+.row {
+  @apply opacity-0;
+}
+
+.teams[data-hung="true"] .row {
   @apply opacity-100;
 }
 
-.teams[data-hung="true"] .team[data-pours="true"] {
+.teams[data-hung="true"] .row[data-pours="true"] {
   animation:
     team-shape 420ms var(--ease-out) var(--at) backwards,
     team-show 120ms linear var(--at) backwards;
 }
 
-.hash {
-  @apply text-ink-tertiary not-italic;
+.more {
+  @apply flex h-(--pill) flex-none items-center rounded-full bg-surface-raised px-4 ink-text-body-lg text-ink-secondary;
 }
 
-.team-leave-active {
+.slot {
+  @apply absolute top-(--slot) left-1/2 box-border h-(--pill) w-(--wide) max-w-full -translate-x-1/2 rounded-full border border-dashed border-line-strong;
+}
+
+.team-enter-active.slot {
   @apply transition-opacity duration-quick ease-out;
 }
 
+.team-enter-from.slot {
+  @apply opacity-0;
+}
+
+.team-leave-active.slot {
+  @apply hidden;
+}
+
+/* The ones under it close in while it goes. */
+.team-leave-active {
+  @apply pointer-events-none transition-[height,margin,opacity] duration-quick ease-out;
+}
+
 .team-leave-to {
-  @apply opacity-0!;
+  @apply -mb-2 h-0 opacity-0!;
 }
 
 @keyframes team-shape {

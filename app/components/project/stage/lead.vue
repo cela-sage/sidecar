@@ -17,7 +17,7 @@ const { chart, cues, domain, isComing, isHung, lane, seat } = defineProps<{
   lane: number;
   seat: Seat;
 }>();
-const emit = defineEmits<{ menu: [event: MouseEvent, id: string] }>();
+const emit = defineEmits<{ lift: [event: PointerEvent, id: string]; menu: [event: MouseEvent, id: string] }>();
 
 const FACE = 96;
 // Under this the names of two leads who stand aside would touch.
@@ -34,12 +34,15 @@ const MOVES: Record<VoicePick["name"], string> = {
 const flow = $projectFlow();
 const rules = $projectRule();
 const voices = $projectVoices();
+const hand = $projectTeam();
 const root = useTemplateRef<HTMLElement>("root");
 
 const isRuled = computed(() => rules.open === domain.id);
 const isOpen = computed(() => voices.open === domain.id);
 const isAside = computed(() => !!voices.open && !isOpen.value);
 const isWriting = computed(() => !domain.texts || voices.isWriting(domain.id));
+const isGiving = computed(() => domain.teams.some(({ id }) => id === hand.carried?.id));
+const isTaking = computed(() => hand.carried?.into === domain.id);
 const job = computed(() => rules.jobOf(domain.id)?.kind);
 const state = computed(() => {
   const isBusy = isRuled.value ? job.value === "changing" || job.value === "writing" : voices.isWriting(domain.id);
@@ -65,6 +68,7 @@ const pick = (voice: VoicePick["name"]): void => {
 };
 
 watch(job, (now) => now === "proposed" && play("nod"));
+watch(isTaking, (now) => now && play("nod"));
 watch(
   () => domain.texts?.own?.line,
   (line) => line && flow.step === "voices" && play("nod"),
@@ -78,6 +82,7 @@ watch(
     :data-aside="isAside"
     :data-coming="isComing"
     :data-filming="flow.filming"
+    :data-giving="isGiving"
     :data-open="isOpen"
     :data-ruled="isRuled"
     :data-ruling="!!rules.open"
@@ -120,6 +125,7 @@ watch(
       :cues="cues"
       :domain="domain"
       :is-hung="isHung"
+      @lift="(event, id) => emit('lift', event, id)"
       @menu="(event, id) => emit('menu', event, id)"
     />
   </div>
@@ -132,6 +138,7 @@ watch(
   @apply absolute top-0 left-0 size-0 translate-x-(--x) translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out;
 }
 
+.lead[data-giving="true"],
 .lead[data-open="true"] {
   @apply z-3;
 }

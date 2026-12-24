@@ -17,6 +17,11 @@ const { cast, coming, cues, drawn, end, hung, isReadingOver, showing } = useStag
   scene: () => scene.value ?? undefined,
 });
 const { chart, folders, lane, mark, places } = cast;
+const { lift } = useTeamCarry({
+  places: () => chart.value,
+  room: () => room,
+  scene: () => scene.value ?? undefined,
+});
 
 const CAST = new Set(["chart", "name", "running", "voices"]);
 const people = computed(() => (flow.step && CAST.has(flow.step) ? drawn.value : []));
@@ -47,6 +52,7 @@ const fold = (): void => {
       :is-hung="hung.has(domain.id)"
       :lane="lane"
       :seat="places.leads[at] ?? places.chief"
+      @lift="lift"
       @menu="(event, id) => menu?.openFor(event, id)"
     />
     <ProjectStageRules v-if="ruled" :key="ruled.id" :domain="ruled" :room="room" />

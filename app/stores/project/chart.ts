@@ -160,5 +160,5 @@ export const $projectChart = defineStore(() => {
     return isInto && (domainNamed(asked.name) || teamNamed(asked.name)) ? asked : undefined;
   };
 
-  return { canAdd, canRemove, domains, emptied, find, merge, move, note, read, remove, run, setIcon };
+  return { canAdd, canRemove, domains, emptied, find, merge, move, note, read, remove, rename, run, setIcon };
 });
