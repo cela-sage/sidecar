@@ -24,6 +24,7 @@ const Current = z
     }),
   )
   .max(16);
+const Gone = z.array(z.string()).max(64).default([]);
 const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
 
 type Asked = z.infer<typeof Asked>;
@@ -69,10 +70,11 @@ const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => 
   told(job);
   const sources = await sourcesFor(job, read).catch(() => []);
   for (const { file } of sources) {
+    if (!file) continue;
     read.file = file;
     told(job);
   }
-  read.files = sources.filter(({ file }) => file !== "git log").length;
+  read.files = sources.filter(({ file }) => file).length;
   if (!sources.length) {
     read.state = "read";
     read.digest = "Nothing to read here";
@@ -242,4 +244,4 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   return job;
 };
 
-export const ProjectProposals = { Asked, Current, of, onboard, readAgain, readsOf, retry, start, stop };
+export const ProjectProposals = { Asked, Current, Gone, of, onboard, readAgain, readsOf, retry, start, stop };

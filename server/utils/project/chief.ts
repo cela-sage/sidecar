@@ -17,6 +17,7 @@ const Asked = z.object({
   talk: z.array(z.object({ told: z.string(), said: z.string().optional() })).max(8),
   folders: z.array(ProjectEdit.Path).max(64),
   current: ProjectProposals.Current,
+  gone: ProjectProposals.Gone,
   name: z.string().default(""),
   tag: z.string().default(""),
   icon: z.string().optional(),
@@ -57,7 +58,9 @@ Name a domain or a team exactly as the chart does. A domain is named with the fo
 
 Ink is Sidecar's design system, and its icons are: ${PROJECT_ICONS.join(", ")}. When they ask for an icon and one of these shows it, use an icon line. When they ask you to draw, or for a picture that none of these shows, use a draw line, which draws a new icon in Ink's style, a few thin lines in one colour, and puts it in place before they read your answer. Anything can be drawn that can be shown that small: a person, an animal, a thing, a place, a symbol. An icon you drew is changed with another draw line that says what stays and what changes. Without a domain's name in their words, it is the project's icon.
 
-The last line is always {"kind":"say","text":"<your answer>"}, one text of at most twelve words, the way a friendly colleague texts: lowercase, short, warm and direct, with no full stop at the end, an emoji only when one says it better, in the language they write in. Only a question that needs it gets a second sentence. After a change it says what changed, such as "done, oona's on it" or "split it in two". A greeting or a question changes nothing, so it gets this line alone, answered from what was read in the folders. When their words can mean two things, do the likelier one and say which. When it is nothing you can do here, say so and say what they can do instead. Never say that you will do something, because the lines above already did it.`;
+The last line is always {"kind":"say","text":"<your answer>"}, one text of at most twelve words, the way a friendly colleague texts: lowercase, short, warm and direct, with no full stop at the end, an emoji only when one says it better, in the language they write in. Only a question that needs it gets a second sentence. After a change it says what changed, such as "done, oona's on it" or "split it in two". A greeting or a question changes nothing, so it gets this line alone, answered from what was read in the folders. When their words can mean two things, do the likelier one and say which. When it is nothing you can do here, say so and say what they can do instead. Never say that you will do something, because the lines above already did it.
+
+When that text asks them something a yes or a no answers, the same line holds the two replies they can press, the yes first, each at most four words that say what happens: {"kind":"say","text":"cut both. drop brand site too?","replies":["Yes, drop it","Keep it"]}. A yes or a no from them answers what you asked last. When a change of yours leaves a domain with no team, ask whether its lead goes too.`;
 
 const PLACES: Record<Step, string> = {
   folders: "Folders: they pick the project's folders. Nothing is read yet.",
@@ -71,7 +74,7 @@ const PLACES: Record<Step, string> = {
 const iconOf = (icon = "none"): string => (FaceIcon.isDrawn(icon) ? "one you drew for it" : icon);
 
 const promptOf = (asked: Asked): string => {
-  const { current, folders, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
+  const { current, folders, gone, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
   const beside = ProjectFind.beside(folders).slice(0, BESIDE);
   return [
@@ -80,6 +83,7 @@ const promptOf = (asked: Asked): string => {
     ...section("The folders beside them", step === "folders" ? beside.map((path) => basename(path)) : []),
     ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(icon)}. ${summary}`]),
     ...section("The domains, each with its teams", ProposalPrompt.chart(current)),
+    ...ProposalPrompt.gone(gone),
     ...section(
       "The leads, each with what it texted",
       leads.map(({ domain, name: lead, text }) => `- ${lead}, who leads ${domain}${text ? `: ${text}` : ""}`),

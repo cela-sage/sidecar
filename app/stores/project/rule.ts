@@ -99,6 +99,7 @@ export const $projectRule = defineStore(() => {
     const body = {
       current: ProjectDrafts.namesOf(draft.domains),
       folders: draft.folders,
+      gone: np.gone,
       level,
       name,
       project: draft.name,
@@ -216,6 +217,12 @@ export const $projectRule = defineStore(() => {
     if (open.value && !ids.has(open.value)) close();
   };
   watch(targets, dropGone);
+
+  // What is being written was told of the chart as it was, so a cut starts it over.
+  const startOver = (): void => {
+    for (const [id, { kind }] of Object.entries(jobs.value)) if (kind === "writing") forget(id);
+  };
+  watch(() => np.gone.join(), startOver, { flush: "sync" });
 
   return {
     change,

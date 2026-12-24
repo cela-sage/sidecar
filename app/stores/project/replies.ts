@@ -10,7 +10,9 @@ export interface Reply {
 
 const YES =
   /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|cool|nice|great|perfect|good|done|next|go|let'?s go|love (?:it|them)|(?:it |they )?looks? (?:good|great)|(?:they|it)(?:'re|'s| are| is) (?:perfect|great|good)|that'?s (?:all(?: of (?:it|them))?|it|everything)|all good|keep it)[\s,.!]*)+$/i;
+const AGREES = /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|please|do it|go ahead)[\s,.!]*)+$/i;
 const NO = /^(?:no|nope|nah|drop it|undo|leave it)[\s.!]*$/i;
+const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
 const SELLS = /brand|growth|market|sales/i;
 const SUGGESTION = "Add marketing";
 
@@ -25,6 +27,7 @@ export const $projectReplies = defineStore(() => {
   const rules = $projectRule();
   const voices = $projectVoices();
   const creation = $projectCreation();
+  const asked = ref<Reply[]>();
 
   const read = (): void => {
     if (proposal.isCurrent && np.draft.domains.length) return void flow.goTo("chart");
@@ -97,17 +100,26 @@ export const $projectReplies = defineStore(() => {
         ? []
         : [{ pace: "typed", run: () => void flow.goTo("name"), say: "They're perfect" }],
   };
-  const list = computed(() => (flow.step ? LISTS[flow.step]() : []));
+  const ofStep = computed(() => (flow.step ? LISTS[flow.step]() : []));
+  const list = computed(() => (asked.value?.length ? asked.value : ofStep.value));
+
+  // Any words but a plain yes or no are for whoever asked, and so is a yes that nothing here can carry out.
+  const toQuestion = (told: string, [yes, no]: Reply[]): Reply | undefined => {
+    if (AGREES.test(told)) return yes?.run ? yes : undefined;
+    return DECLINES.test(told) && no?.run ? no : undefined;
+  };
 
   /** The reply that typed words stand for. */
   const heard = (told: string): Reply | undefined => {
-    const [first, second] = list.value;
-    const same = list.value.find(({ say }) => isSaid(say, told));
-    if (same?.run) return same;
+    const same = [...list.value, ...ofStep.value].find(({ run, say }) => run && isSaid(say, told));
+    if (same) return same;
+    const question = asked.value;
+    if (question && (question.length || AGREES.test(told))) return toQuestion(told, question);
+    const [first, second] = ofStep.value;
     if (first && YES.test(told)) return first;
-    const isAsked = !!rules.open && rules.jobOf(rules.open)?.kind === "proposed";
-    return isAsked && NO.test(told) ? second : undefined;
+    const isRuleAsked = !!rules.open && rules.jobOf(rules.open)?.kind === "proposed";
+    return isRuleAsked && NO.test(told) ? second : undefined;
   };
 
-  return { heard, list };
+  return { asked, heard, list };
 });

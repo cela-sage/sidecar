@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
+import { vHug } from "~/utils/hug";
 import type { Seat } from "~/utils/project";
 
 const { seat } = defineProps<{ seat: Seat }>();
 
 const FACE = 96;
-const LONG = 46;
 
 const flow = $projectFlow();
 const rules = $projectRule();
@@ -32,9 +32,7 @@ watch(
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
       <p v-if="ask.isTyping" key="typing" class="say"><ProjectDots /></p>
       <template v-else>
-        <p v-for="one in said" :key="`${scene} ${one.text}`" class="say" :data-long="one.text.length > LONG">
-          {{ one.text }}
-        </p>
+        <p v-for="one in said" :key="`${scene} ${one.text}`" v-hug class="say">{{ one.text }}</p>
       </template>
     </TransitionGroup>
     <span
@@ -74,10 +72,6 @@ watch(
 .say {
   @apply relative m-0 w-max max-w-170 rounded-bubble-lg bg-surface-raised px-6.5 pt-3.25 pb-3.75 text-center ink-text-title leading-9 font-medium text-balance text-ink;
   transform-origin: 50% 160%;
-}
-
-.say[data-long="true"] {
-  @apply text-xl;
 }
 
 .say:last-child::after {

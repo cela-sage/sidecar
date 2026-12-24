@@ -38,6 +38,13 @@ const takesOf = (texts: DraftTexts): VoiceTake[] =>
     return { isOn: name === texts.voice, label: LABELS[name], line: lineOf({ ...texts, voice: name }), name };
   });
 
+/** What was written for a lead, in the voice the user left it in. */
+const landed = ({ takes, voice }: Pick<DraftTexts, "takes" | "voice">, was?: DraftTexts): DraftTexts => ({
+  takes,
+  voice: was?.voice ?? voice,
+  ...(was?.own ? { own: was.own } : {}),
+});
+
 const picked = (texts: DraftTexts, voice: VoicePick["name"]): DraftTexts => ({ ...texts, voice });
 
 const TOLD_MOST = 1200;
@@ -57,4 +64,4 @@ const pickOf = ({ texts }: DraftDomain): VoicePick | undefined => {
   return { line: lineOf(texts), name: voice, ...(voice === "own" && own ? { told: own.told } : {}) };
 };
 
-export const DraftVoices = { anyway, labelOf, lineOf, pickOf, picked, takesOf, told };
+export const DraftVoices = { anyway, labelOf, landed, lineOf, pickOf, picked, takesOf, told };

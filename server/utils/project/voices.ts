@@ -11,6 +11,7 @@ const Lead = z.object({ name: z.string().trim().min(1), lead: z.string(), note: 
 const Asked = z.object({
   leads: z.array(Lead).min(1).max(16),
   current: ProjectProposals.Current,
+  gone: ProjectProposals.Gone,
   summary: z.string().default(""),
   proposal: z.string().optional(),
   /** What the user asked these leads to sound like, with what each one texts now. */
@@ -23,7 +24,7 @@ const TIMEOUT_MS = 2 * 60_000;
 
 const PLACE = `A project in Sidecar is run like a company by AI agents. Its domains are its departments, and each has one lead. The user is setting the project up and meets its leads, and each lead sends them one text about the project. You get what was read in the project's folders, the domains and the leads who text now.
 
-A text is one line of at most 45 characters that a person would send on their phone: one real thing about this project that this lead would notice, taken from what was read, said as an opinion or as what they do about it. It names something true that is in there, never something you made up, and it holds no greeting, no name, no path and no code. It is written in the language the folders are written in, English when that is unclear. Answer in JSON Lines and nothing else, no code fence.`;
+A text is one line of at most 45 characters that a person would send on their phone: one real thing about this project that this lead would notice, taken from what was read, said as an opinion or as what they do about it. It names something true that is in there, never something you made up, and it holds no greeting, no name, no path and no code. What the user took off the chart is no part of the project, so no text names it or hints at it. It is written in the language the folders are written in, English when that is unclear. Answer in JSON Lines and nothing else, no code fence.`;
 
 const WRITE = `${PLACE}
 
@@ -44,12 +45,13 @@ Keep what the lead's text says and change how it sounds. When the user gives wor
 const Takes = Voices.Line.options[0].omit({ kind: true });
 const Own = Voices.Line.options[1].omit({ kind: true });
 
-const promptOf = ({ change, current, leads, proposal, summary }: Asked): string => {
-  const { chart, read, section } = ProposalPrompt;
+const promptOf = ({ change, current, gone, leads, proposal, summary }: Asked): string => {
+  const { chart, gone: cut, read, section } = ProposalPrompt;
   return [
     ...read(proposal ? ProjectProposals.readsOf(proposal) : []),
     ...section("The project", summary ? [summary] : []),
     ...section("Its domains and teams", chart(current)),
+    ...cut(gone),
     ...section(
       "The leads who text",
       leads.map(({ lead, name, note }) => `- ${lead}, who leads ${name}${note ? `: ${note}` : ""}`),

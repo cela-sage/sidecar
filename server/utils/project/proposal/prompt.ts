@@ -19,4 +19,11 @@ const folderOf = (path: string): string => `- ${basename(path)}`;
 const chart = (current: ChartNames): string[] =>
   current.map((one) => [lineOf(one), ...one.teams.map((team) => `  ${lineOf(team)}`)].join("\n"));
 
-export const ProposalPrompt = { chart, folderOf, lineOf, read, section };
+/** What the user cut, which was read with everything else and would come back in what is written. */
+const gone = (names: string[]): string[] =>
+  section(
+    "What the user took off the chart",
+    names.map((name) => `- ${name}`),
+  );
+
+export const ProposalPrompt = { chart, folderOf, gone, lineOf, read, section };

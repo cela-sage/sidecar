@@ -30,6 +30,11 @@ export const $projectChart = defineStore(() => {
   const canAdd = computed(() => domains.value.length < MOST);
   const canRemove = computed(() => domains.value.length > 1);
 
+  const emptied = computed((): DraftDomain | undefined => {
+    const hadTeams = new Set(np.before?.flatMap(({ id, teams }) => (teams.length ? [id] : [])));
+    return canRemove.value ? domains.value.find(({ id, teams }) => !teams.length && hadTeams.has(id)) : undefined;
+  });
+
   const find = (id: string): Found | undefined => {
     for (const [at, domain] of domains.value.entries()) {
       if (domain.id === id) return { at, domain, teamAt: -1 };
@@ -78,14 +83,16 @@ export const $projectChart = defineStore(() => {
     if (!found) return undefined;
     const { domain, team } = found;
     if (team) {
-      np.edit(withTeams(domain.id, (teams) => teams.filter((one) => one.id !== id)));
+      const left = withTeams(domain.id, (teams) => teams.filter((one) => one.id !== id));
+      np.cut({ domains: left, homeId: domain.id, names: [team.name] });
       return ChartSaid.left(team.name);
     }
     if (!canRemove.value) {
       note.value = "a project needs at least one";
       return undefined;
     }
-    np.edit(domains.value.filter((one) => one.id !== id));
+    const names = [domain, ...domain.teams].map(({ name }) => name);
+    np.cut({ domains: domains.value.filter((one) => one.id !== id), names });
     return ChartSaid.left(domain.name);
   };
 
@@ -153,5 +160,5 @@ export const $projectChart = defineStore(() => {
     return isInto && (domainNamed(asked.name) || teamNamed(asked.name)) ? asked : undefined;
   };
 
-  return { canAdd, canRemove, domains, find, merge, move, note, read, remove, run, setIcon };
+  return { canAdd, canRemove, domains, emptied, find, merge, move, note, read, remove, run, setIcon };
 });

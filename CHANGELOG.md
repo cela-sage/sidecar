@@ -21,6 +21,17 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Fixed
+
+- **Setting up a project reads the folder you gave, and only that one.** A folder inside a repository brought the whole repository's history with it. It now brings its own commits, and when it has no README, what lies in it.
+- **"yes" answers what Chief of Staff just asked.** It counted as "Love it" and moved you on. The buttons over the prompt answer the question too.
+- **What you take off the chart leaves the leads' words too.** Their notes, rules and texts are written again without it, and when a lead has no team left, Chief of Staff asks whether to drop them.
+- **An answer stays up until the next one comes**, where the first lines of the step came back for a second.
+- **Everything Chief of Staff texts is one size, and a bubble is as wide as its words.** What you text stands clear of the chart and of the prompt.
+- **A folder's name shows in full**, and so does each line about what was found in it.
+
 ## 0.291.0
 
 ### Changed

@@ -87,11 +87,11 @@ const line = computed(() => {
 }
 
 .line {
-  @apply flex h-6 max-w-full justify-center ink-text-heading font-normal text-ink-secondary;
+  @apply flex h-12 max-w-170 justify-center text-center ink-text-heading font-normal text-ink-secondary;
 }
 
 .fact {
-  @apply truncate;
+  @apply line-clamp-2 text-balance;
 }
 
 .fact-enter-active {
