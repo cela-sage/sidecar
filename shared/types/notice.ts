@@ -5,6 +5,7 @@ import type { ChannelRaised } from "./events.ts";
 export interface NoticeRaise extends ChannelRaised {
   at: string;
   finished?: true;
+  options?: string[];
   /** Who raised it as the channel knows them, so a card still names an agent whose conversation is gone. */
   speaker?: Omit<RemovedMember, "key">;
 }

@@ -25,6 +25,7 @@ export interface PostItem {
   pictures: string[];
   pages: string[];
   raise: Raise;
+  options?: string[];
   reactions: ReactionItem[];
   missed?: string;
   thread: ThreadSummary;
@@ -109,6 +110,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     pictures: paths,
     pages,
     raise: raiseOf(post, raised),
+    ...(post.options ? { options: post.options } : {}),
     reactions: reactionsOf(post, cast),
     thread: summaryOf(post, context),
     isFinished: !!post.finished,

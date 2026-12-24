@@ -39,6 +39,8 @@ export interface PostInput {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
+  /** What the user can press to answer it, so only a post that raises something to them carries any. */
+  options?: string[];
   isFromPage?: boolean;
 }
 
@@ -130,6 +132,7 @@ const post = async ({
   thread,
   broadcast = false,
   finished = false,
+  options = [],
   isFromPage = false,
 }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
@@ -157,6 +160,8 @@ const post = async ({
     isConversation: (key) => known.has(key),
     seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.seat),
   });
+  if (options.length && !mentions.boss)
+    throw new Refusal("--options are answers for the user to press, so the post needs @boss", 2);
   const said = text.trim();
   const saved = ChannelStore.append(file.slug, {
     kind: "post",
@@ -165,6 +170,7 @@ const post = async ({
     ...(root ? { thread: root.id } : {}),
     ...(root && broadcast ? { broadcast: true as const } : {}),
     ...(finished ? { finished: true as const } : {}),
+    ...(options.length ? { options } : {}),
     mentions,
   });
   const authorTitle = TaskCaller.titleByKey(author.by);

@@ -45,6 +45,7 @@ const seedOf = (room: Room, post: string): AskSeedOf<"mention"> | undefined => {
       text: one.text,
       at: one.at,
       ...(one.finished ? { finished: true } : {}),
+      ...(one.options ? { options: one.options } : {}),
       ...(speaker ? { speaker } : {}),
     },
     at: one.at,

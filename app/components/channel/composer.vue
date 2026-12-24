@@ -58,12 +58,16 @@ const asking = computed(() => {
     (one): one is PostItem => one.kind === "post" && one.raise === "waiting",
   );
 });
-const answers = computed(() =>
-  asking.value ? ChannelRaise.answers({ text: asking.value.text, name: asking.value.speaker.name }) : [],
-);
+const answers = computed(() => {
+  if (!asking.value) return [];
+  const { options, speaker, text } = asking.value;
+  return ChannelRaise.answers({ name: speaker.name, options, text });
+});
 
-const answer = ({ emoji }: RaiseAnswer): void => {
-  if (asking.value) void channel.react({ post: asking.value.id, emoji });
+const answer = ({ reply: { pick, text } }: RaiseAnswer): void => {
+  const { thread } = channel;
+  if (asking.value && pick) void channel.react({ post: asking.value.id, emoji: pick });
+  if (text && thread) void channel.post({ text, thread });
 };
 
 const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
@@ -153,7 +157,12 @@ onMounted(() => input.value?.focusEnd());
   >
     <template #tray>
       <div v-if="answers.length" class="answers">
-        <Tooltip v-for="one in answers" :key="one.label" :label="one.reason">
+        <Tooltip
+          v-for="one in answers"
+          :key="one.label"
+          :label="one.reason ?? ''"
+          :open="one.reason ? undefined : false"
+        >
           <Button size="sm" variant="secondary" @click="answer(one)">{{ one.label }}</Button>
         </Tooltip>
       </div>

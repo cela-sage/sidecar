@@ -8,6 +8,7 @@ const Body = ChannelCli.Asked.extend({
   thread: z.string().min(1).optional(),
   broadcast: z.boolean().optional(),
   finished: z.boolean().optional(),
+  options: z.array(z.string().min(1)).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<CliPosted> => {

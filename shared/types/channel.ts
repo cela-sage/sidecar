@@ -51,6 +51,8 @@ export interface ChannelPost {
   thread?: string;
   broadcast?: true;
   finished?: true;
+  /** The answers it offers, which the user presses in place of writing one. */
+  options?: string[];
   reach: PostReach;
   answered?: string;
   reactions?: ChannelReaction[];

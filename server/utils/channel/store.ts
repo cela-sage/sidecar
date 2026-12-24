@@ -18,6 +18,7 @@ const Entry = z.discriminatedUnion("kind", [
     thread: z.string().optional(),
     broadcast: z.literal(true).optional(),
     finished: z.literal(true).optional(),
+    options: z.array(z.string()).optional(),
     mentions: z.object({
       keys: Keys,
       outside: Keys,
