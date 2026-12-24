@@ -50,6 +50,12 @@ const ALIASES: Partial<Record<string, string[]>> = {
   usage: ["cost", "stats"],
 };
 
+// Claude Code's own words name the state of the session that listed them, which goes stale or is a neighbour's.
+const STATELESS: Partial<Record<string, string>> = {
+  model: "Switch model",
+  sandbox: "Limit what commands can reach",
+};
+
 const screenOf = (name: string): SessionCommand["screen"] => (ALWAYS.has(name) ? "always" : undefined);
 
 // Stamped here rather than by the mod, so a session started on an older mod reads the same list as a new one.
@@ -57,9 +63,10 @@ const described = (list: SessionCommand[]): SessionCommand[] =>
   list.map(({ name, description, source, plugin }) => {
     const screen = source === "builtin" ? screenOf(name) : undefined;
     const aliases = source === "builtin" ? ALIASES[name] : undefined;
+    const says = source === "builtin" ? STATELESS[name] : undefined;
     return {
       name,
-      description,
+      description: says ?? description,
       source,
       ...(plugin ? { plugin } : {}),
       ...(screen ? { screen } : {}),
