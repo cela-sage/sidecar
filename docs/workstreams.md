@@ -1002,14 +1002,20 @@ domain alone, and a press on its name beside Board shows every ticket again. You
 columns it can go to outline themselves while you carry it. In Doing the card starts, or says why it can't, and in Done it is
 signed off.
 
-A ticket opens as its thread, with the face of who has it and its title at the top: its description as the first post,
-then what was said on it, what moved it and the assistant's notes, oldest first, with one line at the end for the work
-going on, which opens to the ticket's subtasks. What you write reaches the lead of the ticket's team, else its domain's
-lead, or whoever you @, through `POST /api/tasks/:slug/comments`, and wakes it. Over the prompt stand the presses that
-move the ticket from where it is: Pick a team or Start, Carry on, Sign off and Send back, whose next words say what to
-change. Its More menu sets the team, the priority, who tests it and whether it is a bug, and deletes it with an Undo for
-6 seconds. The description, a handoff or a page named in the thread opens on the right, and esc goes back one step at a
-time.
+A ticket opens as a chat that starts with its page. The head holds the face of who has it, its title and where it stands,
+"Kai is done, your turn". The page is the first thing in the chat, a card with the words of its description, and a long
+one, or one that draws something, shows its start and Read it all, which opens the whole page on the right. The card then
+leaves the chat and the head names the agent, so nothing stands twice. Under the page goes what was said, in bubbles as in
+any chat, with the time between two stretches of talk, what moved the ticket in one quiet line, and the work going on at
+the end, which opens to the ticket's subtasks. Whoever moves a ticket and says why has said it, so a reason is a bubble of
+theirs. What you write reaches the lead of the ticket's team, else its domain's lead, or whoever you @, through
+`POST /api/tasks/:slug/comments`, and wakes it.
+
+The presses that move the ticket sit in the bubble they answer: Write it up, Pick a team or Start, Carry on, Sign it off
+and Send it back, whose next words say what to change. Where nobody has just spoken, whoever has the ticket asks in one
+line. The assistant that writes a page with you can give the answers to its own question, as `<answers>first | second</answers>`
+at the end of what it says, and they show as buttons the same way. Its More menu sets the team, the priority, who tests it
+and whether it is a bug, starts it, and deletes it with an Undo for 6 seconds. Esc goes back one step at a time.
 
 A change to a ticket shows the moment you press: a dragged card sits in its new column, a field, a verdict and a new
 card show at once, and the server's answer, which carries the ticket as the catalogue lists it, replaces what the
@@ -1079,12 +1085,12 @@ time, made by a headless run that reads the project and writes the team's rule w
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
 pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
 on its step if it is still testing, and is removed with its line when you sign the ticket off or delete it. At your step
-the prompt holds Sign off and Send back, where Send back takes your next words as the note and returns the ticket to Todo
+their last words hold Sign it off and Send it back, where Send it back takes your next words as the note and returns the ticket to Todo
 with its testers. Sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
-ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done. Until you
-sign it off, the ticket stands in Needs you with the same two, and Send back
+ticket, a review that ends on QA leaves it in Done for you to sign off, and with no tester `done` lands in Done. Until you
+sign it off, the ticket stands in Needs you with the same two, and Send it back
 there, or `sidecar task <slug> back "<note>"` from you, returns it to Todo with its testers and the note, as from any
 step. An agent's `back` on it is refused, and a signed-off ticket is closed, so a change to it is a new ticket.
 
@@ -1267,7 +1273,9 @@ in it, whose press lists them, What they made, and a More menu with Tickets, Rul
 archived channel is read only, with Restore where the prompt was.
 
 Every post is its own thread. The channel shows each one as a card: the face, the name and the time of who posted, the
-whole post, and under it the faces of up to three who replied, how many did and the time of the last reply. A thread
+post, and under it the faces of up to three who replied, how many did and the time of the last reply. A long post shows
+its start and More, and is whole in its thread. A raise to you is always whole, with no `@boss` in front and its answers
+in the post as buttons, next to Reply, and a press posts the answer in its thread. A thread
 something waits on you in says Needs you. The newest sits at the foot, the days stand between them, and a New line marks what came
 in since you last looked, kept per channel in `sc:channel-seen`, where your own posts never count. The one prompt at the
 foot starts a thread, and what you write with no @ reaches the lead of the team or the domain.
@@ -1282,8 +1290,8 @@ lists, tables, headings and fenced code with its copy button show as written, a 
 path alone on its line frames. A mention keeps its colour inside a list or a quote, and one in backticks or a fence stays
 a word, as the server reads it. It takes the agent's colour when it reaches a member, gray when it reaches an agent
 outside the channel and red for `@boss`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
-Join, offline, online, removed, archive and restore lines sit centred in small muted type, only on the day they happened,
-and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
+Join, removed, archive and restore lines sit centred in small muted type, only on the day they happened. Who sleeps and
+who wakes shows on their face, so the channel has no line for it, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
 lists each. A removed agent's posts, reactions and lines stay with its own name and face, grayed.
 
 Under a post each emoji reacted with is a pill with its count, and hovering one names who reacted and the shortcode. A
