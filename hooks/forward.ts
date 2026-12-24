@@ -43,7 +43,7 @@ export async function forward(
   for (let left = waitMs; ; left = end - (await $.clock.now())) {
     const reply = await post($, { ...asked, timeoutMs: Math.max(left, answerMs) });
     if (reply !== "refused") return reply?.ok ? reply.text : undefined;
-    if (left < 2 * AGAIN_MS) return undefined;
+    if (left <= AGAIN_MS) return undefined;
     await $.clock.sleep(AGAIN_MS);
   }
 }
