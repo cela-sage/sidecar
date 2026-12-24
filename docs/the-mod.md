@@ -83,15 +83,15 @@ moves the base names who stands on it. None of this forces anything, and a refus
 commit made by a conversation shows that conversation in the log, matched from the commands in its transcript, and one
 press opens that turn in History.
 
-The server keeps the review Sidecar's Review face shows, and the mod only forwards to it through
-`sidecar claude plugin review`. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
+The server keeps the review Sidecar's Review face shows, and the mod only hands it what happened, on
+`POST /api/cli/review` with the CLI's secret. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
 shell command, the server stores what the file held, and each turn it records which files moved, in
 `~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by hash. Every
-forward names the live session id, because a `/clear` carries on under a new id with no `session.start`, so
+call names the live session id, because a `/clear` carries on under a new id with no `session.start`, so
 the review moves to the live id and reloads what is on disk. An edit waits at most two seconds on a server
 that does not answer, then runs unreviewed. Review's approve and reject, for lines, hunks, files or a whole
 folder, arrive as relayed messages whose whole body is the action's JSON, which the mod takes out of the
-conversation and forwards, so the server stays the only writer, and the notes it answers with, such as which
+conversation and hands on, so the server stays the only writer, and the notes it answers with, such as which
 files a reject changed, land in the conversation. Every decision keeps both sides of what it touched, so Review's ⌘Z undoes the last one
 and ⌘⇧Z redoes it, up to 50 back, unless Claude edited that file since. A decision over several files is
 labelled by how many and the folder they share, as in `approving 8 files in .claude/hooks/`, so the undo

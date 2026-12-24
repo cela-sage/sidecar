@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **An agent's edits, turns and prompts reach Sidecar straight from the mod.** Each one started a program first, twice for every edit, so an agent now waits less around each edit and each prompt. Agents that are running load the new mod by themselves the next time they are idle.
+
 ## 0.294.0
 
 ### Changed
