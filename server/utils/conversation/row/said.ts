@@ -46,7 +46,6 @@ const asksOf = (input: unknown): Question[] | undefined => {
 };
 
 // An assistant turn carries one block type at a time, so the first kind present decides the turn.
-// A message that only reacts is no turn of its own, since the emoji stands on the user's words.
 export const saidOf = (content: unknown): RowWords | undefined => {
   if (typeof content === "string") return content.trim() ? { text: content, kind: "narration" } : undefined;
   if (!Array.isArray(content)) return undefined;

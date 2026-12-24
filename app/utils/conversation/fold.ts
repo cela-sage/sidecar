@@ -38,6 +38,10 @@ const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
 
 const keyOf = (work: ConversationBlock[]): string | undefined => work[0] && `work-${work[0].key}`;
 
+// Beside a message, words with no step among them are a sign-off, which nobody opens a line for.
+const isWork = ({ turns, hasSpoken }: { turns: ConversationTurn[]; hasSpoken: boolean }): boolean =>
+  turns.some(({ kind }) => kind === "acting" || (kind === "narration" && !hasSpoken));
+
 /** A chat as what was said in it, with everything an agent did for a turn behind one line at its end. */
 export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
@@ -50,7 +54,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
     if (last) out.push(last);
     const turns = work.filter((block) => block !== last).flatMap(turnsOf);
     const key = keyOf(work) ?? `worked-${worked?.at}`;
-    const isWorth = turns.some(({ kind }) => kind === "acting" || kind === "narration");
+    const isWorth = isWork({ turns, hasSpoken });
     if (isWorth || worked)
       out.push({ kind: "worked", key, ...(worked ? { worked } : {}), ...(isWorth ? { work: turns } : {}) });
     work = [];
@@ -79,11 +83,16 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   return { blocks: out, doing: { turns: [] } };
 };
 
+// The emoji of a message that only reacts stands on the user's own words.
+const isReaction = (block?: ConversationBlock): boolean =>
+  !!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length;
+
 // What a turn cost belongs to the last words it ended in, where no work of its own holds a line for it.
 // Asides of one talk in a row read as one line.
 export const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
-  for (const block of blocks) {
+  for (const [at, block] of blocks.entries()) {
+    if (isReaction(block) || (block.kind === "worked" && !block.work && isReaction(blocks[at - 1]))) continue;
     const last = out.at(-1);
     const aside = block.kind === "aside" && last?.kind === "aside" && Asides.joined(last.aside, block.aside);
     if (block.kind === "worked" && !block.work && last && isSaid(last) && !last.worked)
