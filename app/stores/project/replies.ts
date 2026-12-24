@@ -9,7 +9,7 @@ export interface Reply {
 }
 
 const YES =
-  /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|cool|nice|great|perfect|good|done|next|go|let'?s go|love (?:it|them)|(?:it |they )?looks? (?:good|great)|(?:they|it)(?:'re|'s| are| is) (?:perfect|great|good)|that'?s (?:all(?: of (?:it|them))?|it|everything)|all good|keep it)[\s,.!]*)+$/i;
+  /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|cool|nice|great|perfect|good|done|next|go|let'?s go|love (?:it|them)|(?:it |they |that )?(?:looks?|sounds?) (?:good|great)|(?:they|it)(?:'re|'s| are| is) (?:perfect|great|good)|that'?s (?:all(?: of (?:it|them))?|it|everything)|all good|keep it)[\s,.!]*)+$/i;
 const AGREES = /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|please|do it|go ahead)[\s,.!]*)+$/i;
 const NO = /^(?:no|nope|nah|drop it|undo|leave it)[\s.!]*$/i;
 const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
@@ -68,6 +68,12 @@ export const $projectReplies = defineStore(() => {
     return canSuggest.value ? [on, { pace: "typed", say: SUGGESTION }] : [on];
   };
 
+  const ofVoices = (): Reply[] => {
+    if (voices.open)
+      return voices.isWriting(voices.open) ? [] : [{ pace: "now", run: voices.close, say: "Sounds good" }];
+    return voices.isBusy ? [] : [{ pace: "typed", run: () => void flow.goTo("name"), say: "They're perfect" }];
+  };
+
   const isNamed = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash && !np.nameClash);
 
   const ofRunning = (): Reply[] => {
@@ -95,10 +101,7 @@ export const $projectReplies = defineStore(() => {
           ]
         : [],
     running: ofRunning,
-    voices: () =>
-      voices.open || voices.isBusy
-        ? []
-        : [{ pace: "typed", run: () => void flow.goTo("name"), say: "They're perfect" }],
+    voices: ofVoices,
   };
   const ofStep = computed(() => (flow.step ? LISTS[flow.step]() : []));
   const list = computed(() => (asked.value?.length ? asked.value : ofStep.value));
