@@ -31,6 +31,7 @@ cat > "$DIR/claude-bin" <<'EOF'
 #!/bin/sh
 case "$1" in
   agents) exec cat "$CLAUDE_CONFIG_DIR/agents.json" ;;
+  --safe-mode) cat "$CLAUDE_CONFIG_DIR/models.json"; exec cat > /dev/null ;;
   *) echo "the README seed starts no conversation: claude $1" >&2; exit 1 ;;
 esac
 EOF
@@ -53,6 +54,9 @@ def put(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "w").write(text)
 
+MODELS = [("claude-opus-5-6", "Opus 5.6"), ("claude-fable-5-2", "Fable 5.2"), ("claude-sonnet-5-6", "Sonnet 5.6"), ("claude-haiku-5-5", "Haiku 5.5"), ("claude-opus-5-5", "Opus 5.5"), ("claude-sonnet-5", "Sonnet 5")]
+put(f"{C}/models.json", json.dumps({"type": "control_response", "response": {"request_id": "sidecar-models", "response": {"models": [
+    {"value": id, "resolvedModel": id, "displayName": name} for id, name in MODELS]}}}) + "\n")
 put(f"{S}/config.json", json.dumps({"surface": "desktop", "user": "Alex", "projects": [
     {"key": "fernway", "name": "Fernway", "token": "FW", "folders": [REPO]}]}, indent=2))
 put(f"{S}/projects/fernway/rule.md", "# Fernway\n\n**Owns:** trail maps for hikers, on the phone and the web.\n")
@@ -179,7 +183,7 @@ for key, title, setting, _, _, _, online, ask, reply in PEOPLE:
         at = NOW - 7_200_000 + (n - len(turns)) * 900_000
         user, assistant = f"{key}-user-0000-0000-{n:012d}", f"{key}-reply-0000-0000-{n:012d}"
         lines.append(base | {"parentUuid": parent, "type": "user", "uuid": user, "timestamp": iso(at), "permissionMode": "default", "promptSource": "typed", "message": {"role": "user", "content": said}})
-        lines.append(base | {"parentUuid": user, "type": "assistant", "uuid": assistant, "timestamp": iso(at + 30_000), "message": {"model": "claude-opus-5-5", "id": f"msg_seed_{key}_{n}", "type": "message", "role": "assistant", "content": [{"type": "text", "text": answered}], "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 10}}})
+        lines.append(base | {"parentUuid": user, "type": "assistant", "effort": "high", "uuid": assistant, "timestamp": iso(at + 30_000), "message": {"model": "claude-opus-5-6", "id": f"msg_seed_{key}_{n}", "type": "message", "role": "assistant", "content": [{"type": "text", "text": answered}], "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 10}}})
         parent = assistant
     put(f"{C}/projects/{ENC}/{sid}.jsonl", "".join(json.dumps(line) + "\n" for line in lines))
 put(f"{C}/agents.json", json.dumps(agents, indent=2))
@@ -209,9 +213,27 @@ for key, seat, name, icon in PEOPLE:
     doc("seat", key, seat | {"project": "fernway"})
     doc("face", key, {"key": key, "project": "fernway", "name": name, "icon": icon, "removed": False})
 doc("ticket-counter", "FW", 13)
-doc("usage", "fe110001", {"at": NOW, "usage": {"context": {"window": 200_000}, "rateLimits": [
+LIMITS = [
     {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
-    {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]}})
+    {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]
+LOADED = [
+    ("system", {"Doing tasks": 1_400, "Using your tools": 1_200, "Tone and style": 900, "Environment": 700}),
+    ("tools", {"Bash": 4_100, "Edit": 1_900, "Agent": 1_800, "Read": 1_500, "Write": 1_100, "Grep": 1_000, "Skill": 800}),
+    ("rules", {"rules/sidecar.md": 4_900, "fernway/CLAUDE.md": 3_100}),
+    ("skills", {"contour-check": 900, "review": 760, "run": 640}),
+    ("mcp", {"mapbox": 2_800}),
+    ("agents", {"sidecar:individual-contributor": 420, "sidecar:qa": 310, "Explore": 300})]
+def filled(said, summary):
+    talk = {"Tool results": said * 6 // 10, "Tool calls": said * 2 // 10, "What it wrote": said // 10, "Messages it got": said // 10}
+    parts = [{"kind": kind, "tokens": sum(made.values()), "items": [{"name": name, "tokens": tokens} for name, tokens in made.items()]}
+             for kind, made in [*LOADED, ("conversation", talk)]]
+    if summary:
+        parts.insert(-1, {"kind": "summary", "tokens": summary})
+    used = sum(part["tokens"] for part in parts)
+    return {"context": {"window": 1_000_000, "tokens": used, "percent": round(used / 10_000)}, "rateLimits": LIMITS,
+            "breakdown": {"model": "claude-opus-5-6", "parts": parts, "autoCompactPercent": 92}}
+for (key, *_), said, summary in zip(PEOPLE, (61_000, 138_000, 174_000, 212_000, 147_000, 92_000, 164_000, 42_000, 353_000), (0, 0, 19_000, 24_000, 0, 0, 0, 0, 0)):
+    doc("usage", key, {"at": NOW, "usage": filled(said, summary)})
 
 def entry(stream, body, at):
     db.execute("insert into entries (stream, at, body) values (?, ?, ?)", (stream, iso(at), json.dumps({"at": iso(at)} | body)))
