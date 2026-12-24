@@ -209,9 +209,9 @@ for key, seat, name, icon in PEOPLE:
     doc("seat", key, seat | {"project": "fernway"})
     doc("face", key, {"key": key, "project": "fernway", "name": name, "icon": icon, "removed": False})
 doc("ticket-counter", "FW", 13)
-doc("usage", "fe110001", {"at": NOW, "usage": {"context": {"window": 200_000}, "rateLimits": [
+doc("plan", "account", [
     {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
-    {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]}})
+    {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}])
 
 def entry(stream, body, at):
     db.execute("insert into entries (stream, at, body) values (?, ?, ?)", (stream, iso(at), json.dumps({"at": iso(at)} | body)))

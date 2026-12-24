@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **Your plan's limits stay current while nobody is texting.** With Sidecar on screen they are read again every five minutes, so what another computer or a cloud session uses shows too. Reading them uses none of them.
+
 ## 0.293.0
 
 ### Added
