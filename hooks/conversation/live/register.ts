@@ -4,6 +4,7 @@ import type { EngineInterface, On, TurnStepChunk } from "claude-code";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
+import { beginCall, endCall } from "../words";
 import { entryOf, type HeardRow, type Waited } from "./entry";
 import { flush, flushSoon, Outbox, type Waiting } from "./outbox";
 
@@ -180,7 +181,8 @@ export const registerLive = (on: On, api: string): void => {
 
   on("tool.call", async ($, e, next) => {
     if (!e.agentId) workedOn(e.tool);
-    const done = await next(e);
+    if (!e.agentId) beginCall(e.tool_use_id);
+    const done = await next(e).finally(() => endCall(e.tool_use_id));
     if (!e.agentId && done.result) results.set(e.tool_use_id, done.result);
     return done;
   }).catch(($, e, next) => next(e));
