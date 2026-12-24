@@ -37,4 +37,4 @@ addresses of a reply whose turn searched or fetched the web, since those are its
 lists its web addresses and the pages in the artifacts folder it names, but no other local file, because a
 handover another session writes reads the same as yours and its "read this first" is not for you. Each lands
 once per conversation, so an entry you remove stays removed, as the turn ends, whichever conversation is on
-screen, with the toast a new page gets, and one said while Sidecar was stopped lands quietly once it is back.
+screen, and only a page or a file gets the toast that opens it, never a web address.

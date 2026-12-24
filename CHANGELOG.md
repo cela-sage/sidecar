@@ -21,6 +21,25 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **A page in a chat opens beside it.** Press a ticket, a plan or any page an agent sends and it opens on the right, next to what they said about it, instead of over the whole window.
+- **React sits with the other icons.** Press it and the five emojis take the icons' place beside the message.
+- **The plan says who is on what.** "Iris is labelling the steep valleys", under the team's name and how much is done.
+- **A message from Sidecar shows over the prompt**, not in the window's corner, and a link an agent writes no longer raises one.
+- **Check for an update answers on its own button.**
+
+### Fixed
+
+- A ticket in a chat reads in dark. It was near white on white.
+- The icons of a wide message no longer stand on the message above it, and the same goes for a narrow chat.
+- A note you write on a selection opens under the message, not over it, and names the agent it goes to.
+- An agent has the same face in the sidebar, at the top of the chat and in the prompt, asleep in all three when they sleep.
+- A channel opens on its posts, and a page on its first words, instead of an empty screen.
+- Every colour changes together when you switch theme.
+
 ## 0.288.0
 
 ### Added
