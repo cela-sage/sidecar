@@ -102,12 +102,13 @@ export const useProjectOpening = (): ProjectOpening => {
             top: `${all.y - right.y}px`,
             width: `${all.w}px`,
           },
+          { height: `${right.h}px`, left: "0px", offset: 1, top: "0px", width: `${right.w}px` },
         ],
       }),
     );
   };
 
-  /** The last bubble of the stage is the one the chat goes on from. */
+  /** The last bubble of the stage is the one the chat goes on from, and it goes aside before it goes down, clear of the face under it. */
   const bringLive = (stage: HTMLElement): void => {
     const [from, to] = [one(stage, LIVE), one(document, `${TALK} ${LIVE}`)];
     if (!from || !to) return;
@@ -116,8 +117,10 @@ export const useProjectOpening = (): ProjectOpening => {
     from.style.visibility = "hidden";
     runs.push(
       Opening.move(to, {
-        frames: [{ offset: 0, scale: `${was.w / is.w} ${was.h / is.h}`, translate: `${x - left}px ${y - top}px` }],
+        ease: "out",
+        frames: [{ offset: 0, scale: `${was.w / is.w} ${was.h / is.h}`, translate: `${x - left}px 0` }],
       }),
+      Opening.move(to, { frames: [{ composite: "add", offset: 0, translate: `0 ${y - top}px` }] }),
     );
   };
 
