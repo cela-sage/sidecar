@@ -5,6 +5,7 @@ import { FRAMED_CHANNEL, type FramedTold } from "./protocol.ts";
 import { framing, say } from "./channel.ts";
 import { installMemory } from "./memory.ts";
 import { Pick } from "./pick.ts";
+import { schemeOf } from "./scheme.ts";
 
 type Told<K extends FramedTold["type"]> = Extract<FramedTold, { type: K }>;
 
@@ -30,7 +31,7 @@ const stamp = (): void => {
   const root = document.documentElement;
   if (theme) root.setAttribute("data-theme", theme);
   if (!framing.fit) return;
-  root.style.colorScheme = theme;
+  root.style.colorScheme = schemeOf(theme);
   root.setAttribute("data-fit", "");
 };
 stamp();
