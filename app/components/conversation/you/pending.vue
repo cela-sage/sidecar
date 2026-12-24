@@ -3,10 +3,15 @@ import { Icon } from "@cela/design";
 import type { PromptSent } from "~/stores/composer/prompt";
 
 const { sent } = defineProps<{ sent: PromptSent[] }>();
+
+// A reaction on its way already shows on its bubble, so a message that is only one draws nothing.
+const shown = computed(() =>
+  sent.map((one) => ({ ...one, text: QuoteReactions.without(one.text) })).filter(({ text }) => text.trim()),
+);
 </script>
 
 <template>
-  <template v-for="one in sent" :key="one.at">
+  <template v-for="one in shown" :key="one.at">
     <p v-if="SlashCommand.parse(one.text)" class="command">
       <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ one.text }}</span>
     </p>

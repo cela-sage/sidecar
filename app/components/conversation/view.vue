@@ -44,6 +44,15 @@ watch(
   () => scroller.value?.scrollTo({ top: 0 }),
 );
 
+// Whoever writes from further up is brought to where their words land, once they are laid out: a glide keeps its first end.
+watch(
+  () => talk.pending.value.length,
+  (now, before) => {
+    if (now > before) scroller.value?.scrollTo({ top: 0, behavior: Motion.isReduced() ? "auto" : "smooth" });
+  },
+  { flush: "post" },
+);
+
 useResizeObserver(column, ([entry]) => {
   if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
 });

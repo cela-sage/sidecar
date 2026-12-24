@@ -21,6 +21,18 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **React to what an agent says.** Point at a message for 👍 ❤️ 😂 🔥 👀. On a question, your 👍 is the answer and goes by itself a moment later. On anything else the agent sees it with your next text.
+- **Agents react to you**, with `sidecar react <emoji>` on your newest message.
+- **Reply to one message.** It stands above your words in the prompt and in the bubble you send, and pressing it there goes back to the original.
+
+### Fixed
+
+- Sending while you read further up brings the chat down to your message.
+
 ## 0.286.0
 
 ### Added

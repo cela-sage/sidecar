@@ -13,7 +13,14 @@ const {
   isArriving?: boolean;
 }>();
 
+const spots = useChatSpots();
 const said = computed(() => `my message at ${When.stamp(block.turn.at)}`);
+const bubble = computed(() => ({
+  message: said.value,
+  source: `About ${said.value}:`,
+  spot: ChatSpot.of(block.turn),
+  text: block.text,
+}));
 </script>
 
 <template>
@@ -24,15 +31,19 @@ const said = computed(() => `my message at ${When.stamp(block.turn.at)}`);
       data-cmt="message"
       data-cmt-blocks
       :data-cmt-label="said"
-      :data-cmt-tell="`About ${said}:`"
+      :data-cmt-tell="bubble.source"
       :has-above="hasAbove"
       :has-below="hasBelow"
       :images="block.images"
+      :is-marked="spots?.isMarked(bubble.spot)"
       :is-read="!block.turn.queued"
+      :reactions="spots?.reactionsOf(bubble.spot)"
+      :spot="bubble.spot"
       :text="block.text"
     >
       <template #aside>
         <time class="time">{{ When.clock(block.turn.at) }}</time>
+        <ConversationTools v-if="spots && !block.turn.queued" can-reply @reply="spots.reply(bubble)" />
         <ConversationYouRewind :ids="ids" :images="block.images" :text="block.text" :turn="block.turn" />
         <ConversationBlockCopy :text="block.text" />
       </template>

@@ -1,43 +1,13 @@
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
-import type { ElementPick, PickAnchor } from "~~/shared/types/pick";
+import type { ElementPick } from "~~/shared/types/pick";
 import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { Delivery, DeliveryRefusal } from "~~/shared/types/conversation/status";
 import type { ViewBox } from "~/types/frame";
 import type { Attachment } from "~/utils/attachments";
+import type { Draft, PromptBlock, PromptNote, PromptRemark } from "~/utils/composer";
 import type { PickThreadRef } from "~~/shared/utils/pick-block";
 import type { CommandCall } from "~~/shared/utils/command";
-
-/** Where a note sits on its surface, which the gutters and the lines of a diff or file draw while it waits. */
-export interface PromptNote {
-  anchor?: PickAnchor;
-  block?: string;
-  canEdit?: boolean;
-  file?: string;
-  mark?: string;
-  path?: string;
-  quote?: string;
-  source?: string;
-  top?: number;
-}
-
-/** A note on a passage of a message, the user's or an agent's, which goes as the passage quoted with the note under it. */
-export interface PromptRemark {
-  message: string;
-  note: string;
-  quote: string;
-  source: string;
-}
-
-export interface PromptBlock {
-  id: string;
-  label: string;
-  note?: PromptNote;
-  pick?: ElementPick;
-  remark?: PromptRemark;
-  text: string;
-  thread?: PickThreadRef;
-}
 
 export interface PromptRemarking {
   at: ViewBox;
@@ -97,23 +67,12 @@ interface Listed {
 
 const COMMANDS_FRESH_MS = 60_000;
 
-interface Draft {
-  text: string;
-  files: Attachment[];
-  blocks: PromptBlock[];
-}
-
 interface Outgoing {
   one: PromptSent;
+  /** The newest reaction it carries, which its agent has read once it lands. */
+  reactedTo?: number;
   went: Draft;
 }
-
-// A send can take seconds, so what he typed or attached while it was on its way stays and only what went is gone.
-const leftAfter = (now: Draft, went: Draft): Draft => ({
-  text: now.text.startsWith(went.text) ? now.text.slice(went.text.length).trimStart() : now.text,
-  files: now.files.filter((one) => !went.files.includes(one)),
-  blocks: now.blocks.filter((one) => !went.blocks.includes(one)),
-});
 
 type Unanswered = "no-answer";
 
@@ -129,7 +88,7 @@ const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
 export interface PromptPostOptions {
   key: string;
   path: string;
-  body?: Record<string, string>;
+  body?: Record<string, number | string>;
 }
 
 type PromptReply = { delivered: true } | { delivered: false; reason: DeliveryRefusal | Unanswered };
@@ -144,46 +103,16 @@ const post = ({ key, path, body }: PromptPostOptions): Promise<PromptReply> =>
     }),
   );
 
-const quoteOf = (one: PromptBlock, thread?: PickThreadRef): string =>
-  [
-    `${one.label}:\n\n\`\`\`\n${one.text}\n\`\`\``,
-    ...(thread ? [`Saved as note ${thread.n} on ${thread.slug}`] : []),
-  ].join("\n");
-
-const wordsOf = ({ text, files, blocks }: Draft, threads: Map<string, PickThreadRef> = new Map()): string => {
-  const picks = blocks.flatMap((one) => (one.pick ? [one.pick] : []));
-  return AttachedFiles.append(
-    [
-      PickBlock.of(picks, threads),
-      QuoteNotes.textOf(
-        blocks.flatMap((one) => (one.remark ? [one.remark] : [])),
-        text.trim(),
-      ),
-      ...blocks.filter((one) => !one.pick && !one.remark).map((one) => quoteOf(one, threads.get(one.id))),
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
-    [...files.map((one) => one.path), ...picks.flatMap((one) => one.picture ?? [])],
-  );
-};
-
-const anchorsOf = (blocks: PromptBlock[]): Map<string, PickAnchor> =>
-  new Map(
-    blocks.flatMap((one) => {
-      const anchor = one.pick?.anchor ?? one.note?.anchor;
-      return anchor && !one.thread ? [[one.id, anchor] as const] : [];
-    }),
-  );
-
 const nameOf = (text: string): string => shorten(text.split(/\s+/).filter(Boolean).slice(0, 4).join(" "), 28);
-
-const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
-  files.length || blocks.length ? undefined : ShellBlock.bangOf(text);
 
 export interface PromptDeliverOptions {
   key: string;
   path: "message" | "command";
-  body: Record<string, string>;
+  body: { text?: string } & Record<string, number | string>;
+}
+
+export interface PromptReplyOptions extends Pick<PromptRemark, "message" | "quote" | "source"> {
+  key: string;
 }
 
 export interface PromptLandOptions {
@@ -208,6 +137,7 @@ export const $prompt = defineStore(() => {
   const chief = $chief();
   const chrome = useChrome();
   const stage = $face();
+  const reaction = $reaction();
   const shell = $shell();
   const sidecar = useSidecarCommand();
   const dock = $dock();
@@ -258,8 +188,8 @@ export const $prompt = defineStore(() => {
   const files = computed(() => held.value?.files ?? []);
   const blocks = computed(() => held.value?.blocks ?? []);
   const picks = computed(() => blocks.value.flatMap((one) => (one.pick ? [one.pick] : [])));
-  const isEmpty = computed(() => !text.value.trim() && !files.value.length && !blocks.value.length);
-  const isBang = computed(() => !!held.value && !!bangOf(held.value));
+  const isEmpty = computed(() => !held.value || PromptDrafts.isEmpty(held.value));
+  const isBang = computed(() => !!held.value && !!PromptDrafts.bangOf(held.value));
   const isReading = (at: string): boolean =>
     wakingKey.value !== at &&
     sent.value.some((one) => one.key === at && !one.isQueued && !SlashCommand.parse(one.text));
@@ -310,6 +240,20 @@ export const $prompt = defineStore(() => {
       ? draft.blocks.map((one) => (one.id === block.id ? block : one))
       : [...draft.blocks, block];
     focusAsked.value += 1;
+  };
+
+  const reply = ({ key: at, message, quote, source }: PromptReplyOptions): void => {
+    if (key.value !== at) chief.dismiss();
+    const draft = draftOf(at);
+    const block: PromptBlock = {
+      id: crypto.randomUUID(),
+      isReply: true,
+      label: quote,
+      remark: { message, note: "", quote, source },
+      text: quote,
+    };
+    draft.blocks = [block, ...draft.blocks.filter((one) => !one.isReply)];
+    focus();
   };
 
   const dropRemark = (): void => {
@@ -498,7 +442,10 @@ export const $prompt = defineStore(() => {
     if (isDraining.has(key)) return;
     isDraining.add(key);
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
-      if (!(await deliver({ key, path: "message", body: { text: next.one.text, ...aboutOf(key) } }))) {
+      const { one, reactedTo } = next;
+      const body = { text: one.text, ...aboutOf(key), ...(reactedTo ? { reactedTo } : {}) };
+      if (!(await deliver({ key, path: "message", body }))) {
+        reaction.dropped(key);
         bounce(key);
         break;
       }
@@ -508,24 +455,33 @@ export const $prompt = defineStore(() => {
     isDraining.delete(key);
   };
 
-  const enqueue = (key: string, { one, went }: Outgoing): void => {
-    sent.value = [...sent.value, one];
-    outbox.set(key, [...(outbox.get(key) ?? []), { one, went }]);
+  const enqueue = (key: string, going: Outgoing): void => {
+    sent.value = [...sent.value, going.one];
+    outbox.set(key, [...(outbox.get(key) ?? []), going]);
     void drain(key);
+  };
+
+  /** Sends the reactions its agent has not read as a message of their own, which is how one answers a question. */
+  const nod = (key: string): void => {
+    const { notes, to } = reaction.take(key);
+    if (!notes.length) return;
+    const one = { key, text: QuoteNotes.textOf(notes), at: Date.now(), isQueued: isInFlight(key) };
+    enqueue(key, { one, reactedTo: to, went: { text: "", files: [], blocks: [] } });
   };
 
   const sendTo = async (key: string, where: SpawnWhere): Promise<void> => {
     const draft = draftOf(key);
     if (isEmpty.value || isSending.value) return;
-    const bang = bangOf(draft);
+    const bang = PromptDrafts.bangOf(draft);
     const words = draft.text.trim();
     const saved = new Map<string, PickThreadRef>(
       draft.blocks.flatMap((one) => (one.thread ? [[one.id, one.thread]] : [])),
     );
-    if (!bang && !SlashCommand.parse(words)) {
+    const isTalk = !bang && !SlashCommand.parse(words);
+    if (isTalk) {
       isSending.value = true;
       await Promise.all(landing.values());
-      const fresh = await pickThreads.save({ anchors: anchorsOf(draft.blocks), words });
+      const fresh = await pickThreads.save({ anchors: PromptDrafts.anchorsOf(draft.blocks), words });
       isSending.value = false;
       for (const one of draft.blocks) {
         const thread = fresh.get(one.id);
@@ -534,10 +490,11 @@ export const $prompt = defineStore(() => {
         saved.set(one.id, thread);
       }
     }
-    const said = wordsOf(draft, saved);
+    const { notes, to } = isTalk ? reaction.take(key) : { notes: [] };
+    const said = PromptDrafts.wordsOf(draft, { reactions: notes, threads: saved });
     const went: Draft = { text: draft.text, files: [...draft.files], blocks: [...draft.blocks] };
     const clear = (): void => {
-      drafts.value = { ...drafts.value, [key]: leftAfter(draft, went) };
+      drafts.value = { ...drafts.value, [key]: PromptDrafts.leftAfter(draft, went) };
     };
     if (bang) {
       isSending.value = true;
@@ -550,7 +507,7 @@ export const $prompt = defineStore(() => {
     }
     const command = SlashCommand.parse(said);
     if (!command) {
-      enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, went });
+      enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, reactedTo: to, went });
       chrome.comment.disarm();
       clear();
       return;
@@ -669,11 +626,13 @@ export const $prompt = defineStore(() => {
     load: loadCommands,
     mention,
     moved,
+    nod,
     pick,
     picture,
     remark,
     remarking,
     reopen,
+    reply,
     resend,
     run,
     say,

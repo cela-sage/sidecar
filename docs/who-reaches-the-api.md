@@ -11,7 +11,7 @@ the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and
 `/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`,
 `POST` and `DELETE /api/tasks/:slug/lead`, `POST /api/spawn` and `POST /api/assistant`, which start a conversation whose first
 prompt reads as yours, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
-`POST /api/sessions/:key/command`, `/model`, `/stop`, `/clear` and `/unclear`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
+`POST /api/sessions/:key/command`, `/model`, `/stop`, `/reactions`, `/clear` and `/unclear`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
 `POST /api/sessions/:key/message` and `POST /api/sessions/message` deliver anything else with no marker, so Claude Code stores
 it framed as another session's and it never reads as your words or runs as a control, and they refuse one whose text opens on
 the marker. The page takes two proofs. The `Origin` tells Sidecar's page from a web artifact, and a token tells the signed app

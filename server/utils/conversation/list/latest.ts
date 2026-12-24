@@ -1,5 +1,6 @@
 import type { LatestMessage } from "../../../../shared/types/conversation/status.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
+import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
 import type { TranscriptRef } from "./transcripts.ts";
 
@@ -17,7 +18,8 @@ const isMessage = (turn: ConversationTurn): boolean =>
   turn.kind === "answer" || turn.kind === "narration" || (turn.role === "user" && !turn.via && !turn.queued);
 
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
-  const text = Plain.of(turn.text).slice(0, LINE_CHARS);
+  const said = turn.role === "user" ? QuoteReactions.lineOf(turn.text) : Plain.of(turn.text);
+  const text = said.slice(0, LINE_CHARS);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 
