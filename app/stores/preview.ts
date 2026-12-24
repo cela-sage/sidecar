@@ -17,7 +17,6 @@ interface Shown {
 
 export type Glance =
   | (Shown & { kind: "diagram"; diagram: DrawnDiagram })
-  | (Shown & { kind: "page"; path?: string; src: string })
   | (Shown & { kind: "picture" | "svg"; path: string; src: string });
 
 export const $previewOverlay = defineStore(() => {

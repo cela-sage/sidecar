@@ -29,7 +29,9 @@ document.head.append(style);
 const stamp = (): void => {
   const root = document.documentElement;
   if (theme) root.setAttribute("data-theme", theme);
-  if (framing.fit) root.style.colorScheme = theme;
+  if (!framing.fit) return;
+  root.style.colorScheme = theme;
+  root.setAttribute("data-fit", "");
 };
 stamp();
 

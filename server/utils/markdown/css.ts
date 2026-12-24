@@ -25,7 +25,7 @@ figure.pasted figcaption>span:first-child{flex:1;min-width:0;overflow:hidden;tex
 figure.pasted .name{font-family:var(--mono);font-size:10px}
 figure.pasted .preview{border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:11px;padding:1px 8px;text-decoration:none}
 figure.pasted .preview:hover{border-color:var(--accent);color:var(--accent)}`;
-const TASK_CSS = `body:has(>.page[data-task]){background:transparent}
+const TASK_CSS = `:root[data-fit] body:has(>.page[data-task]){background:transparent}
 .page[data-task]{padding-top:24px}
 .page[data-task]>:first-child>h2:first-child{margin-top:0}
 .page[data-task] h2[data-needs-data]::after{align-items:center;border:1px dashed var(--border-strong);border-radius:999px;color:var(--muted);content:attr(data-needs-data);display:inline-flex;font-family:var(--mono);font-size:10px;font-weight:500;height:18px;letter-spacing:0;margin-left:10px;padding:0 8px;vertical-align:middle}
