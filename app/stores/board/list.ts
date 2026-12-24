@@ -36,16 +36,11 @@ export const $boards = defineStore(() => {
     if (data.slug in all.value) void read();
   };
 
-  const show = (slug: string): void => {
-    asked.value = slug;
-    $task().show({ slug });
-  };
-
   void read();
   events.on("board.changed", () => void read());
   events.on("domain-board.changed", () => void read());
   events.on("channel.changed", heard);
   events.onReady(() => void read());
 
-  return { all, asked, domains, read, show, team };
+  return { all, asked, domains, read, team };
 });

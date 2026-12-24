@@ -8,10 +8,10 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
-import { ChatWho, type TicketChat as Chat, type TicketChatPick } from "../../../shared/types/ticket.ts";
+import { ChatWho, type TicketChat as Chat } from "../../../shared/types/ticket.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
 import { SessionModels } from "../../../shared/utils/session-models.ts";
-import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { TicketSource } from "../../../shared/utils/ticket/source.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { MarkdownSource } from "../edit/source.ts";
 import { Agent } from "../model/agent.ts";
@@ -23,8 +23,6 @@ import { TaskRecord } from "../tasks/record.ts";
 import { TicketMentions } from "./mentions.ts";
 import { TicketPlacement } from "./placement.ts";
 import { TicketPrompt } from "./prompt.ts";
-
-const Pick = z.object({ model: z.string().min(1), effort: z.string().optional() });
 
 const Defaults = z.object({ model: z.string().min(1), effortLevel: z.string() }).partial();
 
@@ -55,7 +53,6 @@ const live = new Set<string>();
 let isStopping = false;
 
 const streamOf = (slug: string): string => `ticket-chat:${slug}`;
-const pickStreamOf = (slug: string): string => `ticket-chat-pick:${slug}`;
 const home = (): string => join(Sidecar.home(), "ticket-chat");
 const now = (): string => new Date().toISOString();
 const seenOf = (body: string): string => createHash("sha256").update(body).digest("hex").slice(0, 16);
@@ -68,26 +65,16 @@ const ticketOf = (given: string): TaskFile => {
   return file;
 };
 
-const pickOf = (slug: string): TicketChatPick => {
-  const saved = Streams.read({ stream: pickStreamOf(slug), schema: Pick }).at(-1);
-  if (saved) return saved;
-  const { model, effortLevel } = Defaults.catch({}).parse(DefaultModel.held());
-  if (!model && !effortLevel) return { model: "sonnet", effort: "medium" };
-  return { model: model ?? "sonnet", ...(effortLevel ? { effort: effortLevel } : {}) };
-};
-
-const runnerOf = (slug: string): { model: string; effort?: string } => {
-  const { model, effort } = pickOf(slug);
-  const level = effort ? SessionModels.levelOn(effort, model) : undefined;
+const runner = (): { model: string; effort?: string } => {
+  const { model = "sonnet", effortLevel } = Defaults.catch({}).parse(DefaultModel.held());
+  const level = effortLevel ? SessionModels.levelOn(effortLevel, model) : undefined;
   return { model, ...(level ? { effort: level.id } : {}) };
 };
 
 const read = (given: string): Chat => {
   const { slug } = ticketOf(given);
-  const turns = stored(slug);
   return {
-    ...pickOf(slug),
-    turns: turns.map(({ at, who, text, proposal, wrote, failed }) => ({
+    turns: stored(slug).map(({ at, who, text, proposal, wrote, failed }) => ({
       at,
       who,
       text,
@@ -96,15 +83,13 @@ const read = (given: string): Chat => {
       ...(failed ? { failed } : {}),
     })),
     isLive: live.has(slug),
-    used: turns.findLast((one) => one.used)?.used ?? 0,
-    limit: LIMIT,
   };
 };
 
 // Sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
-const carriedFrom = async (slug: string, session: string): Promise<string | undefined> => {
+const carriedFrom = async (session: string): Promise<string | undefined> => {
   const asked = {
-    ...runnerOf(slug),
+    ...runner(),
     prompt: CARRY,
     system: TicketPrompt.system(),
     cwd: home(),
@@ -121,7 +106,7 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const held = last?.failed ? undefined : last?.session;
   mkdirSync(home(), { recursive: true });
   const isFull = !!held && (last?.used ?? 0) >= LIMIT;
-  const carried = held && isFull ? await carriedFrom(file.slug, held) : undefined;
+  const carried = held && isFull ? await carriedFrom(held) : undefined;
   const session = isFull ? undefined : held;
   const { body } = TicketSource.split(readFileSync(file.path, "utf8"));
   const seen = seenOf(body);
@@ -129,7 +114,7 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const project = file.task.project ? Projects.named(file.task.project) : undefined;
   const uploads = TicketPrompt.uploadsOf(file.slug);
   const reply = await Agent.talk({
-    ...runnerOf(file.slug),
+    ...runner(),
     prompt: [
       TicketPrompt.header(file, isNews ? body.trim() : undefined),
       ...(carried ? [`What you kept from this ticket's conversation so far:\n${carried}`] : []),
@@ -256,10 +241,4 @@ const stop = (): void => {
   isStopping = true;
 };
 
-const choose = (given: string, picked: TicketChatPick): Chat => {
-  const { slug } = ticketOf(given);
-  Streams.append({ stream: pickStreamOf(slug), body: picked });
-  return read(slug);
-};
-
-export const TicketChat = { again, choose, read, refine, resume, say, stop };
+export const TicketChat = { again, read, refine, resume, say, stop };

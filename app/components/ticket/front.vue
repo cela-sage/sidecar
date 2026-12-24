@@ -1,201 +1,163 @@
 <script lang="ts" setup>
-import { AskCard, Button, StatusLine, Tabs } from "@cela/design";
-import { useShortcuts } from "~/composables/chrome/shortcut";
-import type { TicketTab } from "~/stores/ticket";
-import { TicketBoard } from "~/utils/ticket/board";
+import { IconButton, Tooltip } from "@cela/design";
+import type { TicketPick } from "~/components/ticket/more.vue";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import { TicketFace } from "~/utils/ticket/owner";
+import { TicketThread } from "~/utils/ticket/thread";
+import type { Speaker } from "~/utils/channel/cast";
+import type { TaskMeta } from "~/utils/workstream/look";
+import type { TicketComment } from "~~/shared/types/ticket";
 
-interface EditorHandle {
-  finish: () => Promise<boolean>;
-}
+const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
+const chief = $chief();
 const ticket = $ticket();
-const boardAssistant = $boardAssistant();
-const task = $task();
-const editor = useTemplateRef<EditorHandle>("editor");
-const isEditing = ref(false);
-const isFull = ref(false);
+const talk = $ticketTalk();
+const isMenuOpen = ref(false);
+const picking = ref<TicketPick>();
 
-const meta = computed(() => ticket.meta);
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+
+type SaidBy = Pick<TicketComment, "from" | "key" | "who">;
+
+// What moved a ticket keeps a name or only a role, and a role is whoever holds that seat over it.
+const knownAs = ({ from, key, who }: SaidBy): Speaker | undefined => {
+  if (key) return cast.value.get(key);
+  if (from) return [...cast.value.values()].find((one) => one.name === from || one.work === from);
+  if (who === "YOU" || who === "UNSEATED") return undefined;
+  return cast.value.get(TicketOwner.seated({ home: meta.task, role: who, sessions: sc.sessions.value })?.key ?? "");
+};
+
+const speakerOf = (by: SaidBy): Speaker => {
+  const { from, key, who } = by;
+  if (who === "YOU") return ChannelCast.you;
+  const known = knownAs(by);
+  if (known) return known;
+  const name = from ?? (who === "UNSEATED" ? "An agent" : ROLE_NAME[who]);
+  return { isMember: false, key: key ?? "", kind: "agent", name, presence: "removed", work: "" };
+};
+
+const items = computed(() => {
+  if (!talk.isRead) return [];
+  return TicketThread.of({
+    chat: talk.chat.turns,
+    comments: talk.said,
+    entries: talk.entries,
+    meta,
+    owner: owner.value,
+    placeOf: (slug) => Tasks.nameOf(sc.catalogue.value, slug).name,
+    speakerOf,
+  });
+});
+
 const rail = computed(() => {
-  const held = meta.value;
-  if (!held) return [];
-  const own = Tasks.railOf(sc.sessions.value, held);
-  return own.length || !held.task.team ? own : Tasks.railOf(sc.sessions.value, held.task.team);
+  const own = Tasks.railOf(sc.sessions.value, meta);
+  return own.length || !meta.task.team ? own : Tasks.railOf(sc.sessions.value, meta.task.team);
 });
 const conversation = useHolder(
   () => rail.value,
-  () => meta.value?.task.lead,
-);
-const canEdit = computed(() => ticket.tab === "description" && meta.value?.task.state === "backlog");
-const isWriting = computed(() => isEditing.value && canEdit.value);
-const isReview = computed(() => meta.value?.task.state === "review" || meta.value?.task.state === "finished");
-
-const tabs = computed((): { id: TicketTab; label: string; count?: number }[] => {
-  const held = meta.value;
-  if (!held) return [];
-  const comments = ticket.comments.length;
-  const hasSubtasks = TicketBoard.childrenOf(sc.catalogue.value, held.slug).length > 0 || held.task.state === "running";
-  return [
-    { id: "description", label: "Description" },
-    { id: "comments", label: "Comments", ...(comments ? { count: comments } : {}) },
-    ...(hasSubtasks ? [{ id: "subtasks" as const, label: "Subtasks" }] : []),
-    { id: "activity", label: "Activity" },
-  ];
-});
-
-const pickTab = (id?: string): void => {
-  const hit = tabs.value.find((one) => one.id === id);
-  if (hit) ticket.tab = hit.id;
-};
-
-const signs = computed(() => {
-  const held = meta.value;
-  if (!held) return undefined;
-  const { state, review } = held.task;
-  if (state === "finished") return { title: "Sign off?", action: "Sign off", note: "Moves it to Done" };
-  return state === "review" && review === "you"
-    ? { title: "Sign off?", action: "Sign off", note: "Moves it on" }
-    : undefined;
-});
-
-// Sign off fails on its own card, which stays on the ticket until the next press.
-const signFailure = ref<string>();
-
-const signOff = async (): Promise<void> => {
-  const held = meta.value;
-  if (!held) return;
-  signFailure.value = undefined;
-  signFailure.value =
-    held.task.state === "finished"
-      ? await ticket.move({ slug: held.slug, state: "archived" })
-      : await ticket.judge({ slug: held.slug, verdict: "pass" });
-};
-
-const lead = computed(() => {
-  const key = conversation.value;
-  const session = key ? sc.sessions.value.find((one) => one.key === key) : undefined;
-  return session
-    ? faceOf({
-        name: session.agent?.name ?? nameOf(session),
-        role: session.seat?.role,
-        state: "working",
-      })
-    : undefined;
-});
-
-const done = async (): Promise<void> => {
-  if (!editor.value || (await editor.value.finish())) isEditing.value = false;
-};
-
-// ProseMirror prevents every Esc typed in it, so Done takes Esc on the base layer, under any open menu's dismiss.
-useShortcuts({ Escape: () => void done() }, { when: isWriting });
-
-watch(
-  () => ticket.slug,
-  () => (isEditing.value = false),
+  () => meta.task.lead,
 );
 
-void task.loadProjects();
+const pickTeam = (): void => {
+  picking.value = "team";
+  isMenuOpen.value = true;
+};
+
+watch(isMenuOpen, (isOpen) => {
+  if (!isOpen) picking.value = undefined;
+});
+
+const back = (): void => {
+  if (ticket.beside) ticket.beside = undefined;
+  else ticket.toBoard();
+};
+
+useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled });
 </script>
 
 <template>
-  <section class="ticket" data-region="ticket" :data-full="isFull" :data-beside="!!ticket.beside">
-    <template v-if="meta">
-      <TicketList v-if="isFull" class="ink-pane" :meta="meta" />
-      <div class="main" :class="{ 'ink-pane': isFull }">
-        <TicketHead :is-full="isFull" :is-refining="boardAssistant.isLive" :meta="meta" @full="isFull = !isFull" />
-        <div class="body">
-          <StatusLine v-if="boardAssistant.isLive && lead" :agent="lead" time="now">
-            {{ lead.name }} is refining it
-          </StatusLine>
-          <AskCard
-            v-if="signs"
-            :action="signs.action"
-            dismiss="Send back"
-            :error="signFailure"
-            kbd="↵"
-            kicker="Needs you"
-            :reason="meta.description"
-            :state="signFailure ? 'failed' : 'asked'"
-            :title="signs.title"
-            @action="signOff"
-            @dismiss="isFull = true"
-          />
-          <div class="tabs">
-            <Tabs label="Ticket" :model-value="ticket.tab" :tabs="tabs" @update:model-value="pickTab" />
-            <span class="grow" />
-            <Button v-if="isWriting" aria-pressed="true" kbd="esc" size="sm" variant="secondary" @click="done">
-              Done
-            </Button>
-            <Button v-else-if="canEdit" size="sm" variant="ghost" @click="isEditing = true">Edit</Button>
-          </div>
-          <TicketDescriptionEditor v-if="isWriting" :key="meta.slug" ref="editor" :slug="meta.slug" />
-          <TicketTabComments v-else-if="ticket.tab === 'comments'" :meta="meta" />
-          <div v-else class="panel">
-            <template v-if="ticket.tab === 'description'">
-              <ArtifactReader v-if="conversation" :conversation="conversation" :slug="meta.slug" />
-              <ArtifactFrame v-else :slug="meta.slug" />
+  <section class="ticket" :aria-label="meta.title" data-region="ticket" :data-open="!!ticket.beside">
+    <div class="thread">
+      <PaneHead back="Back to the board" :detail="owner.name" :title="meta.title" @back="ticket.toBoard()">
+        <template #lead><ChannelFace is-openable look="faded" :size="36" :speaker="owner" /></template>
+        <template #end>
+          <Popover v-model:open="isMenuOpen" align="end" placement="bottom" width="w-72">
+            <template #trigger>
+              <Tooltip label="More"><IconButton icon="more" label="More" /></Tooltip>
             </template>
-            <TicketTabSubtasks v-else-if="ticket.tab === 'subtasks'" :meta="meta" />
-            <TicketTabActivity v-else />
-          </div>
+            <template #default="{ close }">
+              <TicketMore v-model:picking="picking" :meta="meta" @close="close" />
+            </template>
+          </Popover>
+        </template>
+      </PaneHead>
+      <div class="scroll">
+        <div class="log" aria-label="What was said on this ticket" role="log">
+          <template v-for="item in items" :key="item.id">
+            <TicketPost v-if="item.kind === 'said'" :cast="cast" :item="item" :slug="meta.slug" />
+            <ChannelNote v-else :item="item" />
+          </template>
+          <TicketNow v-if="talk.isRead" :meta="meta" :owner="owner" />
         </div>
-        <TicketChat v-if="!isFull && !isReview && ticket.tab !== 'comments'" class="chat" is-compact :meta="meta" />
       </div>
-      <template v-if="isFull">
-        <TicketBeside v-if="ticket.beside" class="ink-pane" :conversation="conversation" :slug="ticket.beside" />
-        <TicketReview v-else-if="isReview" class="ink-pane" :meta="meta" />
-        <TicketChat v-else class="ink-pane" :meta="meta" />
-      </template>
-    </template>
-    <p v-else class="missing">This ticket is not on the board.</p>
+      <ConversationPrompt v-if="chief.isCalled" />
+      <TicketComposer v-else :meta="meta" :owner="owner" @pick-team="pickTeam" />
+    </div>
+    <Transition name="beside">
+      <PanePage
+        v-if="ticket.beside"
+        class="beside"
+        :conversation="conversation"
+        :slug="ticket.beside"
+        @close="ticket.beside = undefined"
+      />
+    </Transition>
   </section>
 </template>
 
 <style scoped>
 .ticket {
-  @apply flex flex-col rounded-xl border border-line bg-surface shadow-float;
+  @apply absolute inset-0 z-2 overflow-hidden bg-surface;
 }
 
-.ticket[data-full="true"] {
-  @apply inset-0 grid w-auto grid-cols-[--spacing(66)_minmax(0,1fr)_--spacing(94)] gap-2 border-0 bg-canvas shadow-none;
+.thread {
+  @apply absolute inset-y-0 left-0 flex w-full min-w-0 flex-col transition-[width] duration-slow ease-out;
 }
 
-.ticket[data-full="true"][data-beside="true"] {
-  @apply grid-cols-[--spacing(66)_minmax(0,1fr)_minmax(0,1fr)];
+.ticket[data-open="true"] .thread {
+  @apply w-1/2;
 }
 
-/* Each column is a pane, and the list and the chat fill with the canvas of their own, so the pane's fill wins here. */
-.ticket[data-full="true"] > * {
-  @apply overflow-hidden bg-surface;
+.scroll {
+  @apply flex min-h-0 flex-1 flex-col-reverse overflow-y-auto;
 }
 
-.main {
-  @apply flex min-h-0 min-w-0 flex-1 flex-col;
+.log {
+  @apply mx-auto box-border flex w-full max-w-220 flex-col gap-4 px-5 pt-6 pb-5;
 }
 
-.body {
-  @apply flex min-h-0 flex-1 flex-col gap-4 px-6 pt-1 pb-4;
+.beside {
+  @apply absolute inset-y-0 left-1/2 w-1/2 border-l border-l-line bg-surface;
 }
 
-.tabs {
-  @apply -mx-2.5 flex flex-none items-center gap-2;
+.beside-enter-active,
+.beside-leave-active {
+  @apply transition-transform duration-slow ease-out;
 }
 
-.grow {
-  @apply flex-1;
+.beside-enter-from,
+.beside-leave-to {
+  @apply translate-x-full;
 }
 
-.panel {
-  @apply -mx-6 flex min-h-0 flex-1 flex-col overflow-y-auto;
-}
-
-.chat {
-  @apply flex-none;
-}
-
-.missing {
-  @apply state-line self-center p-6;
+@media (prefers-reduced-motion: reduce) {
+  .thread,
+  .beside-enter-active,
+  .beside-leave-active {
+    @apply transition-none;
+  }
 }
 </style>

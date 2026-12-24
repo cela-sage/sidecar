@@ -29,7 +29,6 @@ interface Settling {
 interface Drafted {
   title: string;
   project: string;
-  bug: boolean;
 }
 
 const stateOf = (row?: ArtifactMeta): string => (row ? JSON.stringify(row) : "");
@@ -59,13 +58,13 @@ const settle = ({ held, row, meta, id }: Settling): Held => ({
 
 const refuse = (held: Held, id: number): Held => ({ ...held, flights: without(held, id) });
 
-const draft = ({ title, project, bug }: Drafted): ArtifactMeta => ({
+const draft = ({ title, project }: Drafted): ArtifactMeta => ({
   slug: `draft-${crypto.randomUUID()}`,
   title,
   path: "",
   format: "md",
-  kind: "document",
-  task: { project, state: "backlog", ...(bug ? { bug: true } : {}) },
+  kind: "page",
+  task: { project, state: "backlog" },
 });
 
 const overlay = (catalogue: ArtifactMeta[], held: Map<string, Held>): ArtifactMeta[] => {

@@ -6,7 +6,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { EditorNodes, EditorSource, SourceBlock } from "../../app/utils/editor/index.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { InkRegistry } from "../../shared/utils/markdown/registry.ts";
-import { TicketSource } from "../../shared/utils/ticket.ts";
+import { TicketSource } from "../../shared/utils/ticket/source.ts";
 import { Edits } from "./edits.ts";
 
 interface Span {

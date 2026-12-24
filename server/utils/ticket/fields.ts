@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ArtifactTask, TaskFile, Tester, TicketFields } from "../../../shared/types/workstream/state.ts";
-import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { TicketSource } from "../../../shared/utils/ticket/source.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";

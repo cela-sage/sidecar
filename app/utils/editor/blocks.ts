@@ -3,7 +3,7 @@ import type { MarkdownManager } from "@tiptap/markdown";
 import type { NodeType, Node as ProseNode, Schema } from "@tiptap/pm/model";
 import { Proposals, type Proposal as Pending } from "../../../shared/utils/edit/index.ts";
 import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
-import { TicketSource } from "../../../shared/utils/ticket.ts";
+import { TicketSource } from "../../../shared/utils/ticket/source.ts";
 import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { SourceBlock } from "./source-block.ts";

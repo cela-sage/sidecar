@@ -12,16 +12,9 @@ export interface TicketChatTurn {
   failed?: true;
 }
 
-export interface TicketChatPick {
-  model: string;
-  effort?: string;
-}
-
-export interface TicketChat extends TicketChatPick {
+export interface TicketChat {
   turns: TicketChatTurn[];
   isLive: boolean;
-  used: number;
-  limit: number;
 }
 
 export const CommentKind = ["handoff", "qa", "needs-you", "receipt"] as const;
@@ -43,4 +36,10 @@ export interface TicketComment {
   kind?: CommentKind;
   text: string;
   attachments?: TicketAttachment[];
+}
+
+/** What was said on a ticket, and the names of the agents the last words did not reach. */
+export interface TicketCommented {
+  comments: TicketComment[];
+  missed: string[];
 }
