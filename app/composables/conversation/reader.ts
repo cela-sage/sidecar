@@ -1,11 +1,10 @@
-import { useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
 import type { MascotState } from "~/utils/conversation/turn/phase";
+import { useCallAge } from "~/composables/conversation/call-age";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const ECHO_MS = 60_000;
-const LONG_MS = 10_000;
 const RECEIPT_MS = 5_000;
 
 // The row can land long after its receipt, once the turn reads it or a fresh turn runs it, but never before it was sent.
@@ -51,43 +50,20 @@ export const createReader = (): ConversationReader => {
   const doing = ref<ConversationTurn>();
   const awaiting = ref(false);
   const wrote = ref(false);
-  const long = ref(false);
+  const age = useCallAge();
   const mascot = computed(() =>
-    doingOf({ turn: doing.value, awaiting: awaiting.value, wrote: wrote.value, long: long.value }),
+    doingOf({ turn: doing.value, awaiting: awaiting.value, wrote: wrote.value, long: age.isLong.value }),
   );
   const step = computed(() => stepOf({ turn: doing.value, awaiting: awaiting.value }));
   const phase = computed(() => phaseOf({ turn: doing.value, awaiting: awaiting.value }));
-  const ageMs = ref(0);
-  const ageing = useTimeoutFn(
-    () => {
-      long.value = true;
-    },
-    ageMs,
-    { immediate: false },
-  );
-  const open = new Map<string, number>();
   const received = new Set<ConversationTurn>();
   const heard = new Set<string>();
   const commands = commandReceipts<ConversationTurn>();
   let candidate: ConversationTurn | undefined;
 
-  // Timed from the call's own start and cancelled by its result, so silence in the transcript proves nothing.
   const block = (turn: ConversationTurn): void => {
     doing.value = turn;
-    ageing.stop();
-    long.value = !!turn.bg;
-    const since = turn.ref ? open.get(turn.ref) : undefined;
-    if (!long.value && since) {
-      ageMs.value = Math.max(0, since + LONG_MS - Date.now());
-      ageing.start();
-    }
-  };
-
-  // `long` is deliberately left standing: a call that ran two minutes was long-running.
-  const finish = (ref?: string): void => {
-    if (!ref) return;
-    open.delete(ref);
-    if (ref === doing.value?.ref) ageing.stop();
+    age.follow(turn);
   };
 
   // A re-queued message repeats on a later slice, with replies already between the two copies.
@@ -103,9 +79,7 @@ export const createReader = (): ConversationReader => {
     doing.value = undefined;
     awaiting.value = false;
     wrote.value = false;
-    long.value = false;
-    open.clear();
-    ageing.stop();
+    age.reset();
   };
 
   // Runs stay out of `turns`, so a replay of one is recognised here instead.
@@ -182,8 +156,8 @@ export const createReader = (): ConversationReader => {
       return;
     }
     if (turn.kind === "done") {
-      finish(turn.ref);
       if (turn.ref) {
+        age.close(turn.ref);
         results.value.set(turn.ref, turn);
         triggerRef(results);
       }
@@ -226,7 +200,7 @@ export const createReader = (): ConversationReader => {
       effort.value = turn.effort;
     }
     if (turn.kind === "acting") {
-      if (turn.ref) open.set(turn.ref, turn.at);
+      age.open(turn);
       block(turn);
       if (wroteIn(turn)) wrote.value = true;
       show(turn);
