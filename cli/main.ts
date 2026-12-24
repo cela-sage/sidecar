@@ -51,6 +51,8 @@ const USAGE = `usage: sidecar [command]
               write the stamp a workstream's lane reads, at the top of its .md
   title "<name>"
               name this conversation; where it sits is its seat, never its name
+  react <emoji|:shortcode:> [--remove]
+              put an emoji on the user's last message in this conversation, or take yours back
   run <project> [add "<name>" "<command>" [--folder <dir>] [--in <slug>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open Sidecar picks up; an agent's
@@ -99,6 +101,7 @@ const COMMANDS = {
   stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
   seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
   title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args, ServerCall.loopback),
+  react: async () => (await import("./verbs/conversation/react.ts")).ReactCommand.run(args),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
