@@ -20,9 +20,12 @@ const top = useTemplateRef<HTMLElement>("top");
 useOlderPages({ live: talk.live, scroller, top });
 usePassageMarks(column);
 
-const newsAt = computed(() =>
-  key.value === chief.talk ? Math.max(round.isShown ? round.at : 0, chief.firstStatus?.at ?? 0) : 0,
-);
+const newsAt = computed(() => (key.value === chief.talk && round.isShown ? round.at : 0));
+// It stands over the first turn, so it waits until that turn is read.
+const first = computed(() => {
+  if (key.value !== chief.talk || talk.live.hasOlder.value) return undefined;
+  return talk.live.isReplayed.value || chief.isBegun(key.value) ? chief.firstStatus : undefined;
+});
 // Words typed under a question go to whoever asked it, until the talk with Chief of Staff goes on.
 const asked = computed(() => {
   if (key.value !== chief.talk || round.voice === "chief" || !round.current) return undefined;
@@ -35,6 +38,7 @@ const asked = computed(() => {
 });
 const isEmpty = computed(
   () =>
+    !first.value &&
     !newsAt.value &&
     !talk.blocks.value.length &&
     !talk.pending.value.length &&
@@ -76,6 +80,7 @@ useResizeObserver(column, ([entry]) => {
       <div ref="column" class="column">
         <div ref="top" />
         <p v-if="isEmpty" class="empty">Say hi to {{ talker.name }}</p>
+        <ChiefWelcome v-if="first" :status="first" />
         <ConversationStream has-times :is-at-end="isAtEnd" :news-at="newsAt" :talk="talk">
           <template #news><ChiefNews :is-heard="!!asked" /></template>
         </ConversationStream>

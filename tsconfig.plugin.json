@@ -24,7 +24,8 @@
     "tools/*.ts",
     "tools/migrations/*.ts",
     "tools/release/*.ts",
-    "tools/shoot/*.ts"
+    "tools/shoot/*.ts",
+    "tools/try/*.ts"
   ],
   "exclude": ["lib/web/page/**"]
 }

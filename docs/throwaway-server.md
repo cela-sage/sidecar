@@ -2,15 +2,17 @@
 
 `pnpm try` opens a branch as a second Sidecar beside yours, with its own window, its own data and port 4848. `pnpm try 17` takes
 a pull request, `pnpm try <branch>` a branch, both from `origin`, and `pnpm try` alone this checkout as it stands. A fetched one
-is built in a git worktree of its own at `~/.claude/sidecar/try`, which is kept, so your checkout stays on its branch, the next one
-installs only what differs and the same commit opens again without a build. It starts empty, on the first run, and `--chats` starts it
+is built in a git worktree of its own at `~/.claude/sidecar/try`, which is kept, so your checkout stays on its branch and the next one
+installs only what differs, and it opens with its own `tools/try`. A commit already built opens again without a build. It starts empty, on the first run, and `--chats` starts it
 with the made-up project of `tools/shoot/readme/seed.sh` instead. Every run starts from nothing again, its data and its
 `server.log` are in `sidecar-try` in the system's temp folder, and quitting the window stops it.
 
 What Claude writes there is real, such as the reading of your folders and the rules, and uses your login. `--chats` asks Claude nothing.
 No agent starts: `SIDECAR_LAUNCH=echo` names the one that would, and `tools/try/agents.ts` keeps a sleeping process in its place, so it shows
-as online and never answers. The window is not signed, so the server takes it for the app because `pnpm try` started both, which
-[Who reaches the API](who-reaches-the-api.md) tells. For agents that answer, check the branch out and run `pnpm server:restart`,
+as online. Only Chief of Staff answers: `tools/try/chief.ts` takes the messages where its session would and asks Opus for each answer in a
+`claude -p`, with its role file, its voice, the project's rules, `sidecar brief` and the talk so far. It reads your folders and runs nothing, so it says so when you ask it
+to change something, and a message to any other agent stays unanswered. The window is not signed, so the server takes it for the app because `pnpm try` started both, which
+[Who reaches the API](who-reaches-the-api.md) tells. For agents that all answer, check the branch out and run `pnpm server:restart`,
 which puts it live on your own data.
 
 The rest of this page is the server alone, by hand, for a copy of your own board.
@@ -27,8 +29,8 @@ config root is not the default `~/.claude` runs no sweep, because a copy of the 
 conversations, so it dispatches no todo ticket, starts no QA agent, restarts no conversation and runs no git on a ticket's
 worktree, and every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, so a sweep added later
 skips a copy too. It starts no conversation either, so a Domain Lead, a Chief of Staff or a `sidecar relay --new` each logs
-`[launch] <title> not started: a test server starts no conversation`. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model and effort
-it would start as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
+`[launch] <title> not started: a test server starts no conversation`. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model, effort, folder and first prompt
+it would start with as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
 points at a wrapper that drops `CLAUDE_CONFIG_DIR` for `-p` runs only. Listing conversations, MCP servers
 and plugins stays on the throwaway's own config, and every other call, such as starting, waking or stopping a

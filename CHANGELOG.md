@@ -27,7 +27,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
 - **Review what an agent changed, from the prompt.** Under the prompt stand the branch or the worktree the agent works in, and the lines it changed that you haven't kept. Press the lines and its files open above the prompt, with Undo and Keep on each and for all of them, and Review goes through them one by one beside the chat, down to a single change. An undone file waits with Put back until the agent's next turn, and `⌘Z` steps back.
-- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. It rings with the window closed too. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
 
 ### Changed
 
@@ -42,6 +41,40 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 - Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
+
+## 0.297.0
+
+### Added
+
+- **A team changes right where it stands on the chart.** Press its name to type another one, press the x to take it out, or drag it to another lead.
+- **The talk that sets a project up comes along into the app.** Chief of Staff's chat starts with what you two said on the way, and "and we're live" is said once, by the same bubble.
+- **A new project starts with its own icon.** The favicon, app icon or logo in your folders is there when you reach the name. With none, or when it's unsure which one is yours, Chief of Staff picks one as before.
+- **What Chief of Staff suggests comes from your folders.** It used to offer "Add marketing" on every project. Each suggestion now rests on something that was read, comes with its teams, and leaves once the chart covers it.
+- **"Use our favicon" finds it in your folders.** With none there, Chief of Staff gives you a Choose an image button.
+- **You see an icon being drawn, line by line**, after Chief of Staff says what it draws. The shapes are big and few, so it still reads at the size of a sidebar row, and Keep it and Try again are buttons.
+- **Chief of Staff answers for real in `pnpm try`**, on your login, reading your folders and running nothing. A branch opens with its own test tools.
+
+### Changed
+
+- **A lead you press shows all five voices at once**, close over their face with the others beside them, and "Sounds good" closes them. "Set everyone as Cheeky" picks it for all of them at once, and a voice you describe gets a place of its own under the five, with a name such as Flirty.
+- **A team goes above or below the others when you drag it**, they make room for it, and the sidebar keeps that order.
+- **The opening ends one thing at a time.** The organization stands whole for a moment and flows back into Chief of Staff, then the whole sentence lifts into place, where everything used to happen in one second.
+- **The icon list opens under the project's name**, with Use your own image always in reach and only the picked icon lit.
+- Starting over starts the chat over, and what you change by hand on the chart gets no line in it.
+- **The sidebar keeps the order of the chart.** Domains and teams stood by name, so the leads crossed on their way in. The project's icon stands next to its name too.
+
+### Fixed
+
+- Your first message to Chief of Staff lands in the chat without the name and the face dropping out for a moment.
+
+## 0.296.0
+
+### Added
+
+- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. It rings with the window closed too. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
+
+### Fixed
+
 - **A new window opens where you left off.** It went to Chief of Staff's, even when you left a ticket, the board or another chat.
 - The sidebar says "Sent a file" when an agent answers with only that, where it kept showing your own message.
 

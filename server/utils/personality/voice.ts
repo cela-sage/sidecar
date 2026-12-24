@@ -34,14 +34,14 @@ You would put it like "cute headline. it's eleven words long tho, i cut it to fi
   },
 };
 
-const own = ({ line, told = "" }: VoicePick): Drafted => ({
+const own = ({ label, line, told = "" }: VoicePick): Drafted => ({
   personality: [
     "The user chose how you text, and this is what they asked for, in their own words:",
     told,
     ...(line ? [`They read this one from you and kept it, so you sound like it: "${line}"`] : []),
     "Keep to it in everything you write to people. The facts, the numbers and what you need from somebody stay as clear as in any other voice.",
   ].join("\n\n"),
-  vibe: "texts the way the user asked for",
+  vibe: [label?.toLowerCase(), "texts the way the user asked for"].filter(Boolean).join(", "),
 });
 
 /** The personality behind the voice a user picked, which is used as it is and never drafted. */

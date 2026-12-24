@@ -1,11 +1,18 @@
 <script lang="ts" setup>
 import { MenuItem, Tooltip } from "@cela/design";
 
-const { icon, image, name } = defineProps<{ name: string; icon?: string; image?: string }>();
+const { icon, image, name, under } = defineProps<{
+  name: string;
+  icon?: string;
+  image?: string;
+  /** What the list opens under, so it never covers it. */
+  under?: HTMLElement;
+}>();
 const emit = defineEmits<{ face: [face: { icon?: string; image?: string }] }>();
 
 const ask = $projectAsk();
 const flow = $projectFlow();
+const np = $newProject();
 const canPick = ShellPicks.canPick();
 const isOver = ref(false);
 
@@ -13,10 +20,9 @@ const tip = computed(() =>
   canPick ? "Pick an icon, or drop an image here" : `Pick an icon. ${flow.staleTip("images")}`,
 );
 
-const chooseImage = async (close: () => void): Promise<void> => {
+const chooseImage = (close: () => void): void => {
   close();
-  const picked = await ShellPicks.image();
-  if (picked) emit("face", { image: picked });
+  void np.pickImage();
 };
 
 const pickIcon = (close: () => void, next: string): void => {
@@ -38,7 +44,7 @@ const drop = (event: DragEvent): void => {
 </script>
 
 <template>
-  <Popover align="start" width="w-60">
+  <Popover :anchor="under" placement="bottom" width="w-80">
     <template #trigger>
       <Tooltip :label="tip">
         <button
