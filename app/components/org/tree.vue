@@ -112,9 +112,20 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 </template>
 
 <style scoped>
+/* The list runs to the window's edge and fades there, so no row is cut through, and its last one stops clear of the fade. */
 .tree {
-  @apply flex min-h-0 flex-1 scrollbar-thin flex-col overflow-y-auto px-2 pb-2;
+  @apply flex min-h-0 flex-1 scroll-pb-10 scrollbar-thin flex-col overflow-y-auto px-2 pb-10;
   scrollbar-color: transparent transparent;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--tree-top),
+    black calc(100% - --spacing(10)),
+    transparent
+  );
+  animation: tree-top linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0 --spacing(10);
 }
 
 .tree:hover {
@@ -127,5 +138,18 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
 .new {
   @apply mt-1 self-start;
+}
+
+@property --tree-top {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+/* Only a scrolled list fades under the search, since at rest its first row is whole. */
+@keyframes tree-top {
+  to {
+    --tree-top: --spacing(10);
+  }
 }
 </style>
