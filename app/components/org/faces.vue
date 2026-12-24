@@ -31,6 +31,7 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
         @click.stop="open(row)"
       >
         <OrgAgentIcon
+          :born="row.agent.born"
           :icon="row.agent.icon"
           :name="row.agent.name"
           :presence="Org.presenceOf(row)"

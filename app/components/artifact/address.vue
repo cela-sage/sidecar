@@ -8,7 +8,7 @@ const find = $find();
 const field = useTemplateRef<HTMLInputElement>("field");
 const seek = useTemplateRef<HTMLElement>("seek");
 const scrolled = ref(0);
-const { address, cancel, commit, draft, edit, host, isEditing, isWeb, meta, title } = useArtifactAddress({
+const { cancel, commit, draft, edit, host, isEditing, isWeb } = useArtifactAddress({
   focus: () => {
     field.value?.focus();
     field.value?.select();
@@ -126,8 +126,6 @@ const track = (): void => {
         <span class="rule" />
       </template>
       <form v-if="isEditing" class="edit" data-region="web-address" @submit.prevent="commit">
-        <WebFavicon v-if="isWeb" class="icon" :address="draft" :page="web.page" />
-        <ArtifactKindIcon v-else-if="meta" :meta="meta" />
         <span class="box">
           <input
             ref="field"
@@ -153,11 +151,8 @@ const track = (): void => {
           </span>
         </span>
       </form>
-      <Tooltip v-else class="named-tip" kbd="⌘L" :label="isWeb ? 'Show the URL' : 'Show the path'">
+      <Tooltip v-else class="named-tip" kbd="⌘L" label="Show the URL">
         <button class="named focusable" type="button" data-region="web-address" @click="edit">
-          <WebFavicon v-if="isWeb" class="icon" :address="address" :page="web.page" />
-          <ArtifactKindIcon v-else-if="meta" :meta="meta" />
-          <span class="title">{{ title }}</span>
           <span class="host">{{ host }}</span>
         </button>
       </Tooltip>
@@ -173,6 +168,15 @@ const track = (): void => {
 .island[data-editing="true"],
 .island[data-finding="true"]:focus-within {
   @apply inset-ring inset-ring-line-strong;
+}
+
+/* A narrow pane keeps the page's own keys, since the name beside them already says which site it is. */
+@container face (max-width: 36rem) {
+  .island > .rule,
+  .named-tip,
+  .island[data-editing="true"] > :not(.edit) {
+    @apply hidden;
+  }
 }
 
 .seek-field {
@@ -203,15 +207,11 @@ const track = (): void => {
   @apply text-ink-secondary;
 }
 
-.title {
-  @apply min-w-0 flex-initial truncate ink-text-small-strong;
-}
-
 .host {
-  @apply ml-auto min-w-0 flex-initial truncate ink-text-meta-strong text-ink-secondary;
+  @apply min-w-0 truncate ink-text-small text-ink-secondary;
 }
 
-/* The icon sits where it does unedited, so the typed address starts where the title did. */
+/* The typed address starts where the site's name did. */
 .edit {
   @apply m-0 flex min-w-0 flex-1 items-center gap-2 self-stretch pl-1;
 }

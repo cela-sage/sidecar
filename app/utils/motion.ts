@@ -17,14 +17,20 @@ const duration = (name: Duration): number => {
 const ease = (name: Ease): string => token(`--ease-${name}`);
 const isReduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Held on its first frame until the next one is drawn, or the work that opens what it moves would spend its time unseen.
 const resizeX = (el: HTMLElement, { duration: ms, ease: curve, width }: ResizeOptions): Animation | undefined => {
   const from = el.getBoundingClientRect().width;
   el.style.width = `${width}px`;
   if (isReduced()) return undefined;
-  return el.animate([{ width: `${from}px` }, { width: `${width}px` }], {
+  const motion = el.animate([{ width: `${from}px` }, { width: `${width}px` }], {
     duration: ms ?? duration("base"),
     easing: curve ?? ease("out"),
   });
+  motion.pause();
+  requestAnimationFrame(() => {
+    if (motion.playState === "paused") motion.play();
+  });
+  return motion;
 };
 
 export const Motion = { duration, ease, isReduced, resizeX };

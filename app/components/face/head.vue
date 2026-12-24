@@ -1,30 +1,42 @@
 <script lang="ts" setup>
-import { IconButton, Tabs, Tooltip } from "@cela/design";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 
-const LABELS: Record<Face, string> = { artifacts: "Made", files: "Files", history: "History", review: "Changes" };
-
+const sc = useSidecar();
 const chrome = useChrome();
-const tabs = computed(() => chrome.view.faces.value.map((face) => ({ id: face, label: LABELS[face] })));
-const current = computed({
-  get: () => chrome.view.current.value ?? "",
-  set: (id: string) => {
-    const face = chrome.view.faces.value.find((one) => one === id);
-    if (face) chrome.view.set(face);
-  },
+const stage = $face();
+const artifact = $artifact();
+const web = $web();
+const review = useReview();
+const made = useMade();
+const talker = useTalker(() => sc.sessionKey.value);
+const { go, here } = useFacePlaces();
+const picked = useConversationPick("fl:picks");
+
+const file = computed(() => (here.value === "files" ? picked.value : undefined));
+const page = computed(() => (here.value ? undefined : made.picked.value));
+const name = computed(() => {
+  if (page.value) return Artifacts.nameOf(page.value);
+  if (file.value) return basename(file.value);
+  return here.value ? FACE_PLACES[here.value].label : `What ${talker.value.name} made`;
 });
+const icon = computed(() => (here.value ? FACE_PLACES[here.value].icon : "layers"));
+const canGrow = computed(() => artifact.canGrow && !!(page.value ?? file.value));
+
+onScopeDispose(() => (stage.actions = undefined));
+review.listen(() => stage.isOpen);
 </script>
 
 <template>
-  <header class="head window-head">
-    <Tabs v-model="current" label="What they made" :tabs="tabs" />
-    <Tooltip label="Back to the chat">
-      <IconButton icon="minimize" label="Back to the chat" @click="chrome.view.close()" />
+  <PaneBar v-model:actions="stage.actions" :can-grow="canGrow" data-region="face-head" @close="chrome.view.close()">
+    <Tooltip v-if="file && !stage.isDocked" label="All files">
+      <IconButton icon="chevronLeft" label="All files" @click="go('files')" />
     </Tooltip>
-  </header>
+    <PaneName :name="name">
+      <template #icon>
+        <ArtifactKindIcon v-if="page" :meta="page" :page="web.page" />
+        <Icon v-else :name="icon" :size="16" />
+      </template>
+      <template #menu="{ close }"><FaceMenu @close="close" /></template>
+    </PaneName>
+  </PaneBar>
 </template>
-
-<style scoped>
-.head {
-  @apply flex h-16 flex-none items-center justify-between gap-3 border-b border-b-line px-3.5;
-}
-</style>

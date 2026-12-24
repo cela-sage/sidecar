@@ -43,9 +43,8 @@ const openBoard: Step[] = [
 
 const openGit: Step[] = [
   { do: "wait", ms: 2_500 },
-  { do: "click", at: 'button[aria-label="Show the to review list"]' },
-  { do: "wait", ms: 600 },
-  { do: "click", at: '[role="tab"]', text: "Git" },
+  { do: "click", at: '[data-region="pane-name"]' },
+  { do: "click", at: '[role="menuitem"]', text: "Git" },
   { do: "wait", ms: 1_500 },
 ];
 

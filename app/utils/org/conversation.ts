@@ -45,6 +45,9 @@ const isForYou = (mark?: Mark): boolean => !!mark && FOR_YOU.includes(mark);
 // Act now is what waits on you plus a lost connection: both raise their row, and neither ever hides.
 const isActNow = (mark?: Mark): boolean => isForYou(mark) || mark === "failed";
 
+/** What the sidebar turns white for: it waits on you, it broke, or you have not opened it. */
+const isNews = (mark?: Mark): mark is Mark => isActNow(mark) || mark === "unseen";
+
 const worst = (marks: Mark[]): Mark | undefined => {
   let was: Mark | undefined;
   for (const one of marks) if (!was || RANK[one] > RANK[was]) was = one;
@@ -193,6 +196,7 @@ export const Rows = {
   conversationOf,
   isActNow,
   isForYou,
+  isNews,
   isTeamSeat,
   looseOf,
   onlineOf,

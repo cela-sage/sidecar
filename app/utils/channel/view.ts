@@ -1,8 +1,8 @@
-import type { Channel, ChannelLine, ChannelPost, SystemLine } from "~~/shared/types/channel";
+import type { Channel, ChannelLine, ChannelPost } from "~~/shared/types/channel";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { When } from "../when.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
-import { ChannelEvent, type NoteItem } from "./event.ts";
+import { ChannelEvent, type NoteItem, type ToldLine } from "./event.ts";
 import { ChannelPosted, type ChannelContext, type PostItem } from "./post.ts";
 
 export type ChannelItem = NoteItem | PostItem;
@@ -40,8 +40,12 @@ const contextOf = (channel: Channel, cast: Cast): ChannelContext => ({
 const headOf = (channel: Channel, id: string): ChannelPost | undefined =>
   channel.lines.find((one): one is ChannelPost => one.kind === "post" && one.id === id && !one.thread);
 
+const isTold = (line: ChannelLine): line is ChannelPost | ToldLine => line.kind === "post" || ChannelEvent.isTold(line);
+
 const firstNewOf = (lines: ChannelLine[], since?: string): string | undefined =>
-  since ? lines.find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id : undefined;
+  since
+    ? lines.filter(isTold).find((line) => line.at > since && !(line.kind === "post" && line.by === you.key))?.id
+    : undefined;
 
 const GROUP_MS = 5 * 60_000;
 
@@ -50,14 +54,16 @@ const followsOn = (previous: ChannelItem | undefined, post: PostItem): boolean =
   previous.speaker.key === post.speaker.key &&
   Date.parse(post.at) - Date.parse(previous.at) <= GROUP_MS;
 
-// Who went offline only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
+// Who joined or left only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
 // A reply sent to the channel too is drawn once, in its thread.
 const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): ChannelItem[] => {
   const context = contextOf(channel, cast);
-  const shown = channel.lines.filter((line) => (line.kind === "post" ? !line.thread : When.isToday(line.at, now)));
+  const shown = channel.lines
+    .filter(isTold)
+    .filter((line) => (line.kind === "post" ? !line.thread : When.isToday(line.at, now)));
   const first = firstNewOf(shown, since);
   const items: ChannelItem[] = [];
-  let run: SystemLine[] = [];
+  let run: ToldLine[] = [];
   let day = "";
   const settle = (): void => {
     items.push(...ChannelEvent.noteOf(run, context));

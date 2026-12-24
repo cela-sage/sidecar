@@ -12,4 +12,6 @@ const listedBy = ({ catalogue, session }: ListedOptions): ArtifactMeta[] => {
   return catalogue.filter((meta) => mine.has(meta.slug) && meta.kind !== "document");
 };
 
-export const Artifacts = { listedBy };
+const nameOf = (meta: ArtifactMeta): string => meta.title || deslug(meta.slug);
+
+export const Artifacts = { listedBy, nameOf };

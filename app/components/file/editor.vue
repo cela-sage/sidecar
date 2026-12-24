@@ -261,8 +261,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="editor" data-region="files-editor">
-    <header class="bar">
-      <span class="path">{{ file }}</span>
+    <FaceActions>
       <template v-if="!isPreviewing">
         <Tooltip v-if="isStale" label="A turn changed this file while you were editing">
           <span class="state warn mono-meta" tabindex="0">changed on disk</span>
@@ -286,7 +285,7 @@ onBeforeUnmount(() => {
         <Button v-if="isDirty || isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
         <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">{{ isSaving ? "Saving…" : "Save" }}</Button>
       </template>
-    </header>
+    </FaceActions>
     <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />
     <div class="body">
       <div v-show="content && 'text' in content && !isPreviewing" ref="host" class="host" data-region="files-viewer" />
@@ -320,17 +319,8 @@ onBeforeUnmount(() => {
   @apply flex min-h-0 flex-1 flex-col bg-surface-raised text-ink [--ink-fill:var(--surface)];
 }
 
-/* Stacked over the editor below, so a pill's tooltip is not painted under Monaco. */
-.bar {
-  @apply relative z-1 flex flex-none items-center gap-2 border-b border-b-line bg-surface-raised px-3 py-2;
-}
-
 .failure {
   @apply flex-none border-b border-b-line px-3 py-2;
-}
-
-.path {
-  @apply min-w-0 flex-1 font-mono ink-text-small font-medium wrap-anywhere;
 }
 
 .state {

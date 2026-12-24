@@ -48,14 +48,12 @@ const usage = $usage();
     :is-arriving="isArriving"
     :results="results"
   />
-  <ConversationBlockMention
-    v-else-if="block.kind === 'channel'"
+  <ConversationBlockAside
+    v-else-if="block.kind === 'aside'"
+    :aside="block.aside"
     :at="block.at"
-    :by="block.by"
     :cast="cast"
     :conversation="conversation"
-    :hints="block.hints"
-    :words="block.words"
   />
   <div v-else-if="block.kind === 'pictures'" class="pictures">
     <MarkdownMediaSet v-if="block.paths.length" :conversation="conversation" :paths="block.paths.join('\n')" />

@@ -6,6 +6,7 @@ import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { clock } from "../../clock.ts";
 import { ServerCall } from "../../client.ts";
+import { AskOptions } from "./options.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 
 export interface ChannelRun {
@@ -18,6 +19,7 @@ export interface ChannelRun {
     json?: boolean;
     broadcast?: boolean;
     finished?: boolean;
+    options?: string[];
     remove?: boolean;
   };
   address: string;
@@ -82,11 +84,13 @@ const reached = ({ post: { id, reach }, slug, faces }: ChannelReachedOptions): s
 
 const post = async (run: ChannelRun): Promise<number> => {
   const { words, values } = run;
+  const options = AskOptions.of(values.options);
   const fields = {
     text: words.join(" "),
     ...(values.thread ? { thread: values.thread } : {}),
     ...(values.broadcast ? { broadcast: true } : {}),
     ...(values.finished ? { finished: true } : {}),
+    ...(options.length ? { options } : {}),
   };
   const done = await ask({ run, verb: "post", fields, reply: Posted, isOnce: true });
   console.log(reached({ post: done.post, slug: done.slug, faces: done.names }));

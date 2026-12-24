@@ -1,10 +1,23 @@
 <script lang="ts" setup>
+const { isHeard = false } = defineProps<{
+  /** The prompt already speaks to whoever asks. */
+  isHeard?: boolean;
+}>();
+
+const MORNING = { from: 5, to: 12 };
+
 const chief = $chief();
 const needs = $needs();
+const round = $round();
 const el = useTemplateRef<HTMLElement>("el");
 
-const count = computed(() => needs.here.count);
-const line = computed(() => (count.value === 1 ? "One thing needs you" : `${count.value} things need you`));
+const hello = computed(() => {
+  const hour = new Date(round.at).getHours();
+  return hour >= MORNING.from && hour < MORNING.to ? "morning! " : "";
+});
+const line = computed(() =>
+  round.total === 1 ? "one thing needs you" : `${round.total} things need you, one at a time`,
+);
 
 watch(
   () => chief.newsAsked,
@@ -16,13 +29,14 @@ watch(
 <template>
   <div ref="el" class="news" data-region="chief-news">
     <ChiefWelcome v-if="chief.firstStatus" :status="chief.firstStatus" />
-    <ConversationBubble v-if="count" is-rich side="theirs">
-      <p class="line">{{ line }}</p>
-      <ul class="people" aria-label="What needs you">
-        <ChiefNeed v-for="card in needs.here.cards" :key="card.id" :card="card" />
-        <ChiefSignOff v-for="meta in needs.here.signOffs" :key="meta.slug" :meta="meta" />
-      </ul>
+    <ConversationBubble v-if="round.total" :has-below="!!needs.here.finished.length" side="theirs">
+      {{ hello }}{{ line }}
     </ConversationBubble>
+    <ChiefFinished v-if="needs.here.finished.length" :cards="needs.here.finished" :has-above="!!round.total" />
+    <ChiefTold v-if="round.told" :key="round.told.card.id" :told="round.told" />
+    <ChiefAsk v-if="round.current" :key="round.current.id" :card="round.current" :is-heard="isHeard" />
+    <ConversationBubble v-else-if="round.total" class="arrives" side="theirs">that was the last one</ConversationBubble>
+    <ChiefRest v-if="round.rest.length" :cards="round.rest" @next="round.skip" />
   </div>
 </template>
 
@@ -31,11 +45,7 @@ watch(
   @apply flex flex-col gap-1;
 }
 
-.line {
-  @apply m-0;
-}
-
-.people {
-  @apply m-0 mt-1.5 -mr-2.5 mb-0.5 -ml-2.5 flex list-none flex-col overflow-hidden rounded-lg bg-surface p-0 [--ink-fill:var(--surface-raised)];
+.arrives {
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

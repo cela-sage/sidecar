@@ -25,12 +25,12 @@ const pick = (name: string): Step[] => [...more, { do: "click", at: At.menuRow, 
 const PARENTED = "CELA-148";
 
 export const ticket: ShotState[] = [
-  inTicket({ id: "ticket", state: "A ticket open as its thread" }),
+  inTicket({ id: "ticket", state: "A ticket open as a chat that starts with its page" }),
   inTicket({
     id: "ticket-description",
-    state: "Its description open on the right",
+    state: "Its page open beside the talk",
     steps: [
-      { do: "click", at: `${At.ticket} .page`, nth: 0 },
+      { do: "click", at: At.ticketPage },
       { do: "wait", ms: 1_500 },
     ],
   }),
@@ -47,9 +47,9 @@ export const ticket: ShotState[] = [
   inTicket({
     card: "CELA-150",
     id: "ticket-send-back",
-    state: "Send back pressed, so the next words say what to change",
+    state: "Send it back pressed, so the next words say what to change",
     steps: [
-      { do: "click", at: `${At.ticketPrompt} .ink-btn`, text: "Send back" },
+      { do: "click", at: `${At.ticket} .said .ink-btn`, text: "Send it back" },
       { do: "wait", ms: 400 },
     ],
   }),

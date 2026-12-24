@@ -3,21 +3,12 @@ import type { IconName } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { onClickOutside } from "@vueuse/core";
 
-type Place = "docked" | "folded" | "full" | "listed" | "open";
+type Place = "docked" | "folded" | "full" | "open";
 
-const {
-  count,
-  icon,
-  label,
-  listed = false,
-  picked,
-  region,
-} = defineProps<{
+const { count, icon, label, picked, region } = defineProps<{
   count?: number;
   icon: IconName;
   label: string;
-  /** Floating over a grown sheet, so another entry opens without leaving fullscreen. */
-  listed?: boolean;
   /** Something of the list is open in the content, so a folded list waits behind its button in the content's head. */
   picked: boolean;
   region: string;
@@ -31,10 +22,9 @@ const section = useTemplateRef<HTMLElement>("section");
 const button = shallowRef<HTMLElement>();
 const openTop = ref(8);
 
-const isFolded = computed(() => stage.width < Pane.sidebar.dock);
+const isFolded = computed(() => !stage.isDocked);
 
 const place = computed<Place>(() => {
-  if (listed) return "listed";
   if (!isFolded.value) return "docked";
   if (!picked) return "full";
   return isOpen.value ? "open" : "folded";
@@ -139,16 +129,7 @@ provide(
   @apply w-(--tool-w) max-w-1/2 flex-none border-l border-l-line;
 }
 
-.tool[data-place="open"],
-.tool[data-place="listed"] {
-  @apply z-28 w-80 rounded-lg border border-line bg-surface shadow-float;
-}
-
 .tool[data-place="open"] {
-  @apply absolute top-(--open-top) right-2 bottom-2;
-}
-
-.tool[data-place="listed"] {
-  @apply fixed top-14 right-2 bottom-2;
+  @apply absolute top-(--open-top) right-2 bottom-2 z-28 w-80 rounded-lg border border-line bg-surface shadow-float;
 }
 </style>

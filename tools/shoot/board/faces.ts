@@ -10,6 +10,12 @@ export const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotSt
   steps: [{ do: "wait", ms: 1_500 }, ...steps],
 });
 
+export const openGit: Step[] = [
+  { do: "click", at: '[data-region="pane-name"]' },
+  { do: "click", at: '[role="menuitem"]', text: "Git" },
+  { do: "wait", ms: 1_500 },
+];
+
 const list = (name: string): Step[] => [
   { do: "click", at: `button[aria-label="Show the ${name} list"]` },
   { do: "wait", ms: 800 },
@@ -30,57 +36,43 @@ export const faces: ShotState[] = [
   }),
   face({
     screen: "Files",
-    id: "files-produced",
-    state: "The Files list on Produced",
+    id: "files-everything",
+    state: "The Files list with everything in the folder unfolded",
     path: Path.files,
     steps: [
-      { do: "click", at: '[data-region="files"] [role="tab"]', text: "Produced" },
+      { do: "click", at: '[data-region="files"] button', text: "Everything in" },
       { do: "wait", ms: 1_200 },
     ],
   }),
   face({
     screen: "Files",
-    id: "files-interacted",
-    state: "The Files list on Interacted",
-    path: Path.files,
-    steps: [
-      { do: "click", at: '[data-region="files"] [role="tab"]', text: "Interacted" },
-      { do: "wait", ms: 1_200 },
-    ],
-  }),
-  face({
-    screen: "Files",
-    id: "files-tab-hover",
-    state: "A tab of the Files list hovered",
-    path: Path.files,
-    steps: [{ do: "hover", at: '[data-region="files"] [role="tab"]', nth: 1 }],
+    id: "files-row-hover",
+    state: "A file of the Files list hovered, its whole path in a Tooltip",
+    path: Path.editsFiles,
+    steps: [{ do: "hover", at: '[data-region="files"] button', text: "secret.ts" }],
   }),
   face({ screen: "Review", id: "review", state: "The Review face, nothing captured yet", path: Path.review }),
   face({
     screen: "Review",
     id: "review-list",
-    state: "The To review list open",
+    state: "The Changes list open",
     path: Path.review,
     steps: [],
   }),
   face({
     screen: "Review",
     id: "review-git",
-    state: "The Git tab",
+    state: "Git",
     path: Path.review,
-    steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
-    ],
+    steps: [...openGit],
   }),
   face({
     screen: "Review",
     id: "review-git-log",
-    state: "The Git tab's Log, its groups folding under their heads",
+    state: "Git's Log, its groups folding under their heads",
     path: Path.review,
     steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
+      ...openGit,
       ...list("git"),
       { do: "click", at: ".ink-chip", text: "Log" },
       { do: "wait", ms: 1_500 },
@@ -92,12 +84,7 @@ export const faces: ShotState[] = [
     id: "review-branches",
     state: "The branches popover",
     path: Path.review,
-    steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
-      { do: "press", key: "b" },
-      { do: "wait", ms: 800 },
-    ],
+    steps: [...openGit, { do: "press", key: "b" }, { do: "wait", ms: 800 }],
   }),
   face({
     screen: "Review",
@@ -108,7 +95,7 @@ export const faces: ShotState[] = [
   face({
     screen: "Review",
     id: "review-edits-list",
-    state: "Its To review list",
+    state: "Its Changes list",
     path: Path.editsReview,
     steps: [],
   }),

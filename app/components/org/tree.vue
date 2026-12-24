@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { AgentAvatar, Badge, Button, Icon, Tooltip } from "@cela/design";
+import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
+import type { LatestMessage } from "~~/shared/types/conversation/status";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const READ_MS = 5000;
@@ -20,7 +21,7 @@ const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const chief = $chief();
-const needs = $needs();
+const round = $round();
 const cover = $cover();
 const ticket = $ticket();
 
@@ -29,6 +30,13 @@ const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
 const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
 const room = computed(() => chiefs.value[0]);
+
+// What waits on you is the last thing Chief of Staff said, until all of it is answered.
+const news = computed((): LatestMessage | undefined => {
+  if (!round.left) return undefined;
+  const text = round.left === 1 ? "One thing needs you" : `${round.left} things need you`;
+  return { at: round.newest, by: "agent", text };
+});
 
 const isAtRoom = computed(() => (room.value ? nav.isAt({ kind: "conversation", key: room.value.key }) : !nav.here));
 const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
@@ -68,31 +76,20 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
     <template v-if="isLoaded">
       <template v-if="bar.project">
         <OrgRow
-          v-if="room"
-          :agent="room.agent ?? { icon: 0, name: ROLE_NAME.EA }"
-          :conversation="room.key"
+          :agent="{ icon: 0, name: ROLE_NAME.EA }"
+          :conversation="room?.key"
+          :count="round.left"
           :is-front="isAtRoom"
-          :latest="room.latest"
-          :mark="needs.here.count ? 'idle' : room.mark"
+          :latest="news ?? room?.latest"
+          mark="idle"
           :name="ROLE_NAME.EA"
-          :presence="room.presence"
           data-region="chief-place"
           role="EA"
           @open="chief.open"
-        >
-          <template v-if="needs.here.count" #after>
-            <Badge class="count">{{ needs.here.count }}</Badge>
-          </template>
-        </OrgRow>
-        <OrgPlace v-else data-region="chief-place" :is-front="isAtRoom" :name="ROLE_NAME.EA" @open="chief.open">
-          <template #lead>
-            <AgentAvatar :animated="false" :size="28" v-bind="faceOf({ name: ROLE_NAME.EA, role: 'EA' })" />
-          </template>
-          <Badge v-if="needs.here.count" class="count">{{ needs.here.count }}</Badge>
-        </OrgPlace>
-        <OrgPlace data-region="board-place" :is-front="isAtBoard" name="Board" @open="openBoard">
+        />
+        <OrgRow data-region="board-place" :is-front="isAtBoard" mark="idle" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
-        </OrgPlace>
+        </OrgRow>
       </template>
 
       <OrgGroup
@@ -130,12 +127,5 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
 .new {
   @apply mt-1 self-start;
-}
-
-/* The narrow sidebar keeps only faces, so the count sits on the corner of Chief of Staff's. */
-@container side (max-width: 9rem) {
-  .count {
-    @apply pointer-events-none absolute top-0.5 right-1 bg-ink text-surface;
-  }
 }
 </style>

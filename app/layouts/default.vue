@@ -16,7 +16,7 @@ const flow = $projectFlow();
 const TREE_W = 288;
 const TREE_MIN = 256;
 const STRIP_W = 76;
-const NARROW = { alone: 820, split: 1240 };
+const NARROW = { alone: 820, split: 1700 };
 const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
@@ -30,8 +30,15 @@ const isUnder = computed(() => isDown.value || flow.covers);
 // An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
-const isHalved = computed(() => isSplit.value || (!!task.slug && (!!channel.beside || !!channel.page)));
+const isHalved = computed(
+  () => isSplit.value || (!!ticket.project && !!ticket.beside) || (!!task.slug && (!!channel.beside || !!channel.page)),
+);
 const isNarrow = computed(() => !!layout.width && layout.width < (isHalved.value ? NARROW.split : NARROW.alone));
+watch(
+  () => (isNarrow.value ? STRIP_W : side.value),
+  (width) => (layout.side = width),
+  { flush: "sync", immediate: true },
+);
 const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: layout.isFullScreen }));
 onMounted(() => {
   const shell = sidecarShell();
@@ -91,7 +98,7 @@ useResizeObserver(boardEl, ([entry]) => {
     :data-lights="frame.hasLights"
     :data-narrow="isNarrow"
     :style="{
-      '--side-w': `${isNarrow ? STRIP_W : side}px`,
+      '--side-w': `${layout.side}px`,
       '--side-open': `${side}px`,
       ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
     }"
@@ -100,7 +107,6 @@ useResizeObserver(boardEl, ([entry]) => {
       class="side ink-pane"
       aria-label="Every team and conversation"
       data-region="workspace-tree"
-      :data-listed="artifact.isFull && artifact.isListed"
       :inert="isDown || (flow.covers && flow.coversTree)"
     >
       <ChromeSide />
@@ -147,7 +153,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </div>
 
       <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
-      <div v-if="ticket.project" class="desk ink-pane">
+      <div v-if="ticket.project" class="desk">
         <TicketBoardFront :inert="isDown" />
       </div>
 
@@ -168,11 +174,17 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane gap-x-1 overflow-hidden bg-canvas p-2;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane gap-x-1 overflow-hidden bg-canvas p-2 transition-[grid-template-columns] duration-base ease-out;
 }
 
+/* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
 .side {
-  @apply col-start-1 col-end-2 row-start-1 row-end-2 flex min-h-0 flex-col overflow-hidden;
+  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-2 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden transition-[width,box-shadow] duration-base ease-out;
+}
+
+/* A sheet that fills the window covers the sidebar too. */
+.shell[data-full="true"] .side {
+  @apply invisible;
 }
 
 .panes {
@@ -183,17 +195,8 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply row-start-2 min-w-0;
 }
 
-.shell[data-narrow="true"] .side {
-  @apply absolute inset-y-0 left-0 z-24 w-(--side-w) transition-[width,box-shadow] duration-slow ease-out;
-}
-
 .shell[data-narrow="true"] .side:is(:hover, :has(:focus-visible), :has([aria-expanded="true"][aria-haspopup])) {
   @apply w-(--side-open) shadow-float delay-150;
-}
-
-/* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
-.side[data-listed="true"] {
-  @apply fixed top-14 bottom-2 left-2 z-28 w-85 rounded-lg shadow-float;
 }
 
 .desk {
@@ -217,7 +220,7 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply scale-98 opacity-0;
 }
 
-/* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
+/* Placed by track, since the sidebar leaves the grid's flow and auto-placement would slide both into its column. */
 .resizer {
   @apply col-start-2 row-start-1;
 }
@@ -246,7 +249,7 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .foot-dock {
-  @apply flex min-w-0 flex-1 flex-col gap-2;
+  @apply flex min-w-0 flex-1 flex-col gap-2 transition-[margin-right] duration-base ease-out;
   margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - --spacing(2)));
 }
 
@@ -271,9 +274,15 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply z-25 bg-canvas;
 }
 
+:root[data-pane-dragging] :is(.shell, .side, .foot-dock) {
+  @apply transition-none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .shell,
+  .side,
   .foot,
-  .shell[data-narrow="true"] .side,
+  .foot-dock,
   .cover-enter-active,
   .cover-leave-active {
     @apply transition-none;

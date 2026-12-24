@@ -2,7 +2,11 @@
 import { Tooltip } from "@cela/design";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
-const { diagram, fit = true } = defineProps<{ diagram: DrawnDiagram; fit?: boolean }>();
+const { diagram, look = "opens" } = defineProps<{
+  diagram: DrawnDiagram;
+  /** Fits its box and opens the preview, only fits it, or keeps its own size and scrolls. */
+  look?: "fits" | "opens" | "scrolls";
+}>();
 
 const TOKENS = ".diagram{--page-bg:var(--diagram-bg,var(--canvas));--surface:var(--surface)}";
 const FIT = "svg{display:block;max-width:100%;height:auto}";
@@ -19,12 +23,13 @@ watchEffect(() => {
   const el = host.value;
   if (!el) return;
   const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${fit ? FIT : WIDE}</style>${diagram.html}`;
+  root.innerHTML = `<style>${diagram.css}\n${TOKENS}${look === "scrolls" ? WIDE : FIT}</style>${diagram.html}`;
 });
 </script>
 
 <template>
-  <MarkdownScroll v-if="!fit"><span ref="host" class="diagram-host" /></MarkdownScroll>
+  <MarkdownScroll v-if="look === 'scrolls'"><span ref="host" class="diagram-host" /></MarkdownScroll>
+  <span v-else-if="look === 'fits'" ref="host" class="diagram-host" />
   <Tooltip v-else class="fill" label="Open the preview">
     <button class="open plain-button focusable" type="button" @click="preview">
       <span ref="host" class="diagram-host" />

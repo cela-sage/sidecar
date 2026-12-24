@@ -1,34 +1,15 @@
 <script lang="ts" setup>
-import { Chip, Tabs, Tooltip, type Tab } from "@cela/design";
+import { Chip, Disclosure, Tooltip } from "@cela/design";
+import type { TreeSource } from "~/composables/file/tree";
 import type { FileGroup, SessionFile, TreeEntry } from "~~/shared/types/file";
 
-type Scope = "all" | FileGroup;
-
 const sc = useSidecar();
-const artifact = $artifact();
 const files = useFiles(() => sc.sessionKey.value);
 const selected = useConversationPick("fl:picks");
-const scope = useState<Scope>("fl:scope", () => "produced");
-const showIgnored = useState("fl:ignored", () => false);
+const talker = useTalker(() => sc.sessionKey.value);
+const showIgnored = ref(false);
 
-const SCOPE_IDS: Scope[] = ["all", "produced", "interacted"];
-const SCOPES: Tab[] = [
-  { id: "all", label: "All" },
-  { id: "produced", label: "Produced" },
-  { id: "interacted", label: "Interacted" },
-];
-
-const pickScope = (id?: string): void => {
-  const hit = SCOPE_IDS.find((one) => one === id);
-  if (hit) scope.value = hit;
-};
-
-const EMPTY: Record<Exclude<Scope, "all">, string> = {
-  produced: "This conversation hasn't created a file yet",
-  interacted: "This conversation hasn't read or changed a file yet",
-};
-
-const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
+const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
 const touched = computed(() => new Map((files.value?.files ?? []).map((file) => [file.path, file])));
 // The dot is solid for whatever the most recent turn that touched a file read or edited.
 const latest = computed(() => {
@@ -44,12 +25,26 @@ const folder = useFolderTree({
 });
 // Every page the catalogue holds opens as an artifact, stamped on this conversation or not.
 const pages = computed(() => new Map(sc.catalogue.value.map((meta) => [meta.path, meta.slug])));
-
-const scoped = usePathsTree(() =>
-  (files.value?.files ?? []).filter((file) => file.group === scope.value).map((file) => file.path),
-);
-const source = computed(() => (scope.value === "all" ? folder : scoped));
 const pageOf = computed(() => (selected.value ? pages.value.get(selected.value) : undefined));
+
+const pathsIn = (group: FileGroup): string[] =>
+  (files.value?.files ?? []).filter((file) => file.group === group).map((file) => file.path);
+const GROUPS: { id: FileGroup; label: (name: string) => string; source: TreeSource }[] = [
+  { id: "produced", label: (name) => `${name} made`, source: usePathsTree(() => pathsIn("produced")) },
+  { id: "interacted", label: (name) => `${name} read or changed`, source: usePathsTree(() => pathsIn("interacted")) },
+];
+const groups = computed(() => GROUPS.filter((one) => one.source.root.value));
+
+// The whole folder waits closed under what they touched, and stands open when they touched nothing.
+const asked = ref<boolean>();
+const isWholeOpen = computed({
+  get: () => asked.value ?? (!!files.value && !groups.value.length),
+  set: (open: boolean) => (asked.value = open),
+});
+watch(
+  () => sc.sessionKey.value,
+  () => (asked.value = undefined),
+);
 
 // A new turn can create or delete files, so the folders already open are listed again.
 watch(latest, () => folder.refresh());
@@ -60,18 +55,8 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 </script>
 
 <template>
-  <FaceSplit
-    data-region="files"
-    icon="folderTree"
-    label="Files"
-    :listed="artifact.isFull && artifact.isListed"
-    :picked="!!selected"
-    region="files-table"
-  >
+  <FaceSplit data-region="files" icon="folder" label="Files" :picked="!!selected" region="files-table">
     <ArtifactSheet :conversation="sc.sessionKey.value" :path="selected" :slug="pageOf">
-      <template #end>
-        <FaceListButton />
-      </template>
       <FileEditor
         v-if="selected && sc.sessionKey.value"
         :conversation="sc.sessionKey.value"
@@ -82,75 +67,42 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
     </ArtifactSheet>
 
     <template #list>
-      <header class="bar">
-        <Tabs label="Which files" :model-value="scope" :tabs="SCOPES" @update:model-value="pickScope" />
-      </header>
-      <div v-if="session && scope === 'all'" class="root">
-        <Tooltip class="where-tip" :label="session.cwd">
-          <span class="where mono-meta" tabindex="0">{{ homePath(session.cwd) }}</span>
-        </Tooltip>
-        <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
-      </div>
-      <div class="scroll">
-        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
-        <p v-else-if="scope !== 'all' && !files" class="state-list">Reading the files…</p>
-        <p v-else-if="scope !== 'all' && !scoped.root.value" class="state-list">{{ EMPTY[scope] }}</p>
-        <FileTree
-          v-else
-          :key="`${scope}:${sc.sessionKey.value}`"
-          :is-open-by-default="scope !== 'all'"
-          :selected="selected"
-          :source="source"
-          @select="selected = $event"
-        >
-          <template #trailing="{ entry }">
-            <Tooltip
-              v-if="markOf(entry)"
-              :label="`${markOf(entry)?.group === 'produced' ? 'Created' : 'Read or changed'} in this conversation, last ${markOf(entry)?.lastAction} in turn ${markOf(entry)?.lastTurn}`"
-            >
-              <span class="dot" :data-group="markOf(entry)?.group" :data-latest="markOf(entry)?.lastTurn === latest" />
+      <div v-if="session" :key="sc.sessionKey.value" class="scroll">
+        <Disclosure v-for="group in groups" :key="group.id" :label="group.label(talker.name)">
+          <FileTree is-open-by-default :selected="selected" :source="group.source" @select="selected = $event">
+            <template #trailing="{ entry }">
+              <Tooltip
+                v-if="markOf(entry)"
+                :label="`Last ${markOf(entry)?.lastAction} in turn ${markOf(entry)?.lastTurn}`"
+              >
+                <span class="dot" :data-latest="markOf(entry)?.lastTurn === latest" />
+              </Tooltip>
+            </template>
+          </FileTree>
+        </Disclosure>
+        <Disclosure v-if="files" v-model:open="isWholeOpen" :label="`Everything in ${basename(session.cwd)}`">
+          <template v-if="isWholeOpen" #end>
+            <Tooltip label="Files git ignores">
+              <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
             </Tooltip>
           </template>
-        </FileTree>
+          <FileTree v-if="isWholeOpen" :selected="selected" :source="folder" @select="selected = $event" />
+        </Disclosure>
       </div>
     </template>
   </FaceSplit>
 </template>
 
 <style scoped>
-.bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-line px-3 py-2;
-}
-
-.root {
-  @apply flex flex-none items-center gap-2 border-b border-b-line py-1.25 pr-2 pl-3.5;
-}
-
-.where-tip {
-  @apply min-w-0 flex-1;
-}
-
-.where {
-  @apply block truncate text-ink-tertiary normal-case;
-}
-
 .scroll {
-  @apply min-h-0 flex-1 overflow-y-auto px-1.5 pt-1.5 pb-(--float-clear);
+  @apply flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-2 pb-(--float-clear);
 }
 
 .dot {
-  @apply size-1.75 flex-none rounded-full border-2 border-current;
-}
-
-.dot[data-group="produced"] {
-  @apply text-success;
-}
-
-.dot[data-group="interacted"] {
-  @apply text-ink-secondary;
+  @apply size-1.75 flex-none rounded-full border-2 border-ink-secondary;
 }
 
 .dot[data-latest="true"] {
-  @apply bg-current;
+  @apply bg-ink-secondary;
 }
 </style>

@@ -11,7 +11,7 @@ const card = computed(() => {
   return key ? Org.cardOf(tree.value, key) : undefined;
 });
 const open = (key: string): void => nav.go({ kind: "conversation", key });
-const face = computed(() => (card.value ? faceOf({ name: card.value.name, role: card.value.role }) : undefined));
+const face = computed(() => (card.value ? faceOf({ ...card.value, role: card.value.role }) : undefined));
 const facts = computed(() =>
   [
     { label: "Project", value: card.value?.project },

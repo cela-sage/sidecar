@@ -19,6 +19,7 @@ export interface PostAsked extends Asked {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
+  options?: string[];
 }
 
 export interface ReactAsked extends Asked {
@@ -48,7 +49,7 @@ const opened = ({ given, session }: Asked): Opened => ({
 
 const names = (): Record<string, string> => Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
 
-const post = async ({ text, thread, broadcast, finished, ...asked }: PostAsked): Promise<CliPosted> => {
+const post = async ({ text, thread, broadcast, finished, options, ...asked }: PostAsked): Promise<CliPosted> => {
   const { file, author } = opened(asked);
   TicketProposal.demandTicket({ author, text });
   const posted = await Channels.post({
@@ -58,6 +59,7 @@ const post = async ({ text, thread, broadcast, finished, ...asked }: PostAsked):
     ...(thread ? { thread } : {}),
     ...(broadcast ? { broadcast } : {}),
     ...(finished ? { finished } : {}),
+    ...(options?.length ? { options } : {}),
   });
   if (posted.reach.boss)
     TaskNotice.raise({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });

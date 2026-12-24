@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Menu, Tooltip, type MenuEntry } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import type { ReviewPicks, ReviewRowRejected } from "~/utils/review";
 
@@ -9,8 +9,14 @@ const shown = useFaceShown();
 const review = useReview();
 const actions = $review();
 
-const files =computed(() => review.snapshot.value?.files ?? []);
+const files = computed(() => review.snapshot.value?.files ?? []);
 const file = computed(() => review.file.value);
+const more = computed((): MenuEntry[] => [
+  { id: "jobs", label: `${review.isJobsShown.value ? "Hide" : "Show"} Claude Code's own files` },
+]);
+const toggleJobs = (): void => {
+  review.isJobsShown.value = !review.isJobsShown.value;
+};
 const isLive = computed(() => !!review.snapshot.value?.live);
 const churn = computed(() => (file.value ? Review.counts(file.value) : undefined));
 const folderOf = (path: string): string => homePath(path).slice(0, -basename(path).length);
@@ -127,19 +133,9 @@ const rejectFile = (): void => {
     region="review-files"
   >
     <template #list>
-      <header class="bar">
-        <ReviewTabs />
-        <span class="spacer" />
-        <Tooltip
-          :label="
-            review.isJobsShown.value ? 'Hide files under .claude/jobs' : 'Show files Claude Code writes under .claude/jobs'
-          "
-        >
-          <Chip :pressed="review.isJobsShown.value" @click="review.isJobsShown.value = !review.isJobsShown.value">
-            Jobs
-          </Chip>
-        </Tooltip>
-      </header>
+      <FaceActions>
+        <Menu align="end" aria-label="More" :items="more" size="sm" variant="ghost" @select="toggleJobs" />
+      </FaceActions>
       <ErrorLine v-if="actions.failure" class="failure" :text="actions.failure" />
 
       <div class="scroll" data-scroll="files">
@@ -192,7 +188,6 @@ const rejectFile = (): void => {
       <template v-if="file">
         <header
           class="bar"
-          data-layout="stacked"
           data-cmt="file"
           :data-cmt-label="basename(file.path)"
           :data-cmt-tell="`About ${homePath(file.path)}:`"
@@ -306,7 +301,7 @@ const rejectFile = (): void => {
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
+  @apply flex flex-none flex-col items-stretch gap-1.5 border-b border-b-line px-3.5 py-2.5;
 }
 
 .title {
@@ -314,10 +309,6 @@ const rejectFile = (): void => {
 }
 
 /* A wrapping column sizes each line to its content, so only nowrap bounds the lines to the column. */
-.bar[data-layout="stacked"] {
-  @apply flex-col flex-nowrap items-stretch gap-1.5;
-}
-
 .line {
   @apply flex min-w-0 items-center gap-2;
 }

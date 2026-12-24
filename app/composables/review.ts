@@ -17,7 +17,7 @@ export interface ReviewFace {
   isDirty: Ref<boolean>;
   isJobsShown: Ref<boolean>;
   isWrapped: Ref<boolean>;
-  listen: () => void;
+  listen: (when: () => boolean) => void;
   selected: Maybe<string>;
   snapshot: Maybe<ReviewSnapshot>;
   travel: (way: "redo" | "undo") => Promise<void>;
@@ -153,19 +153,19 @@ export const useReview = (): ReviewFace => {
     await act({ do: way }, `${way === "undo" ? "Undid" : "Redid"} ${label}`);
   };
 
-  // Called once by the face that shows the review, so one stream serves every part of it.
-  const listen = (): void => {
+  // Called once by the pane's head, so one stream serves its menu and the review alike, and only while the pane is open.
+  const listen = (when: () => boolean): void => {
     let source: EventSource | undefined;
     const disconnect = (): void => {
       source?.close();
       source = undefined;
     };
     watch(
-      [() => sc.sessionKey.value, isJobsShown],
-      ([key, withJobs], before) => {
+      [() => sc.sessionKey.value, isJobsShown, when],
+      ([key, withJobs, isOn], before) => {
         disconnect();
         if (!before || key !== before[0]) snapshot.value = undefined;
-        if (!key) return;
+        if (!key || !isOn) return;
         const query = withJobs ? "?jobs=1" : "";
         source = Stream.open(`/api/sessions/${encodeURIComponent(key)}/review/stream${query}`);
         source.addEventListener("review", (event: MessageEvent<string>) => {

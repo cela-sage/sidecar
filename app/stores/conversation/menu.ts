@@ -1,7 +1,6 @@
 export interface ConversationTarget {
   key: string;
   title: string;
-  open?: () => void;
   /** Opened from its own row in the tree, where Reveal in the tree has nothing to show. */
   isInTree?: boolean;
 }

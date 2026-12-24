@@ -21,6 +21,27 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **An agent can offer the answers.** A post to you can carry them, `--options "Friday" --options "Monday"`, and you press one instead of writing it.
+
+### Changed
+
+- **What needs you comes one question at a time.** Chief of Staff's chat asks the next one after your answer, each in the colour and the words of who asks, with its answers as buttons. You have 4 seconds to undo one, and `/skip` leaves it for later. What is finished is one line of faces.
+- **Every row in the sidebar is the same height**, with who it is and the last thing said there. The role codes, the counts and the coloured marks are gone, one dot says something is new, and an agent that sleeps closes its eyes.
+- **A chat with an agent is the two of you.** What a channel or another agent says to them is one quiet line you can open, and one press under an answer opens the rest of it and how it went.
+- **An agent's menu speaks plainly.** Start fresh, Restart, Put to sleep, Let go, and Details for the branch, the cost and the context. Rename gives the agent a new name, and it keeps its face.
+- **What an agent made opens as one page with one name.** Press the name for everything else they made, their changes, files, history and git. The sidebar shrinks to faces beside it, so the chat keeps its room, and the pane slides open instead of jumping.
+- **A ticket is a chat that starts with its page.** The page is the first thing in it, whoever has the ticket talks to you under it, and what they ask has its answers in the same bubble: Start, Sign it off, Send it back. A long page shows its start, and Read it all opens the rest beside the talk.
+- **A channel reads at a glance.** A long post shows its start with More under it, and what an agent asks you there has its answers in the post. Who fell asleep or woke up shows on their face and takes no line.
+
+### Fixed
+
+- A diagram no longer shows its code while it draws, and it fits the page it is in.
+- A page with dark text and no background of its own reads in the dark theme, and a page's last line is never cut.
+
 ## 0.291.2
 
 ### Fixed

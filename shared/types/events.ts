@@ -48,7 +48,10 @@ export interface Topics {
 
 export interface ChannelSummary {
   raised: number;
+  /** The last post by anyone but the user, which is what can be unread. */
   latest?: { at: string; by: string };
+  /** The last post by anyone, as its row in the sidebar says it. */
+  said?: { at: string; by: string; text: string };
   raiser?: string;
 }
 

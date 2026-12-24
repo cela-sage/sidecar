@@ -79,12 +79,22 @@ const clearSelection = (): void => {
   say({ type: "select" });
 };
 
+// A body's own margins are outside its scroll height, so a page that ends in them would be cut at its last line.
+// A body as tall as the frame is sized by it, and adding to that one would grow the frame without end.
+const heightOf = (): number => {
+  const { body, documentElement } = document;
+  if (!body?.scrollHeight) return documentElement.scrollHeight;
+  if (body.scrollHeight >= window.innerHeight) return body.scrollHeight;
+  const above = body.getBoundingClientRect().top + window.scrollY;
+  return Math.ceil(above + body.scrollHeight + (Number.parseFloat(getComputedStyle(body).marginBottom) || 0));
+};
+
 const layout = (): void => {
   frame = 0;
   say({
     type: "layout",
     anchors: readAnchors(document, 0),
-    height: document.body?.scrollHeight || document.documentElement.scrollHeight,
+    height: heightOf(),
     hot: hitOf(hot),
     marks: measure(indexed, { root: document }),
     pending: readPending(document, 0),

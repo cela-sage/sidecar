@@ -97,7 +97,7 @@ onBeforeUnmount(() => (task.isEditing = false));
 </script>
 
 <template>
-  <ArtifactSheet list-name="Workstreams" :slug="meta.slug">
+  <ArtifactSheet :slug="meta.slug">
     <div class="task" data-region="task-sheet" :data-editing="task.isEditing">
       <header class="bar">
         <Tabs

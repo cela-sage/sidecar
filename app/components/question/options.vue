@@ -2,7 +2,14 @@
 import { Button, QuestionOption } from "@cela/design";
 import type { Question } from "~~/shared/types/question";
 
-const { question, picked, isAnswering } = defineProps<{
+const {
+  isBare = false,
+  question,
+  picked,
+  isAnswering,
+} = defineProps<{
+  /** The question is already said above its options. */
+  isBare?: boolean;
   question: Question;
   picked?: string;
   isAnswering?: boolean;
@@ -30,11 +37,11 @@ const send = (): void => {
 
 <template>
   <div class="question">
-    <span v-if="question.header || question.multi" class="header">
+    <span v-if="!isBare && (question.header || question.multi)" class="header">
       <span v-if="question.header">{{ question.header }}</span>
       <span v-if="question.multi">Pick any</span>
     </span>
-    <h3 class="text">{{ question.question }}</h3>
+    <h3 v-if="!isBare" class="text">{{ question.question }}</h3>
     <div :aria-label="question.question" class="options" role="group">
       <QuestionOption
         v-for="(option, at) in question.options"

@@ -46,7 +46,7 @@ const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation",
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
+  conversationMenu.openFor(event, { key: row.key, title: row.title, isInTree: true });
 
 const flow = $projectFlow();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
@@ -137,7 +137,7 @@ const drop = (event: DragEvent): void => {
             :key="row.key"
             :agent="row.agent"
             :conversation="row.key"
-            :depth="base + 1"
+            :depth="base"
             :is-front="isAt(row)"
             :latest="row.latest"
             :mark="row.mark"
@@ -151,7 +151,7 @@ const drop = (event: DragEvent): void => {
           <OrgStream
             v-for="one in domain.teams"
             :key="one.meta.slug"
-            :depth="base + 1"
+            :depth="base"
             :list="domain.meta.slug"
             :one="one"
             :shown="domain.teams.map((team) => team.meta.slug)"

@@ -1,9 +1,19 @@
 <script lang="ts" setup>
 import { IconButton, Menu, Tooltip, type MenuEntry } from "@cela/design";
 
-const { isShown, name, text } = defineProps<{ isShown: boolean; name: string; text: string }>();
+const {
+  canOpen = false,
+  isShown,
+  name,
+  text,
+} = defineProps<{
+  canOpen?: boolean;
+  isShown: boolean;
+  name: string;
+  text: string;
+}>();
 
-const emit = defineEmits<{ delete: []; hide: []; show: [] }>();
+const emit = defineEmits<{ delete: []; hide: []; open: []; show: [] }>();
 
 const MORE: MenuEntry[] = [{ danger: true, id: "delete", label: "Delete" }];
 
@@ -18,6 +28,9 @@ const act = (id: string): void => {
   <!-- The bar keeps its mousedown from the editor, which would otherwise put the caret in the source and show it again. -->
   <div class="bar" contenteditable="false" @mousedown.prevent.stop>
     <span class="name">{{ name }}</span>
+    <Tooltip v-if="canOpen" label="Open it large">
+      <IconButton icon="maximize" label="Open it large" size="sm" @click="emit('open')" />
+    </Tooltip>
     <Tooltip :label="isShown ? 'Hide the source' : 'Show the source'">
       <IconButton
         icon="eye"

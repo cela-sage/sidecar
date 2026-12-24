@@ -5,7 +5,10 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 const task = $task();
 const channel = $channel();
 const chief = $chief();
+const artifact = $artifact();
 const sc = useSidecar();
+
+const pages = computed(() => channel.artifacts.map(({ meta }) => meta));
 
 const foot = useTemplateRef<HTMLElement>("foot");
 const { height } = useElementSize(foot, undefined, { box: "border-box" });
@@ -18,7 +21,10 @@ const footAt = computed(() => {
   return isOpen.value ? "left" : "whole";
 });
 
-useShortcuts({}, { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.value && !chief.isCalled });
+useShortcuts(
+  {},
+  { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.value && !chief.isCalled && !artifact.isFull },
+);
 </script>
 
 <template>
@@ -47,7 +53,15 @@ useShortcuts({}, { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.
       </aside>
     </Transition>
     <Transition name="pane">
-      <PanePage v-if="channel.page" class="pane" data-at="right" :slug="channel.page" @close="channel.back()" />
+      <PanePage
+        v-if="channel.page"
+        class="pane"
+        data-at="right"
+        :pages="pages"
+        :slug="channel.page"
+        @close="channel.back()"
+        @pick="channel.showPage($event)"
+      />
     </Transition>
     <div ref="foot" class="foot" :data-at="footAt">
       <ChannelClosed v-if="channel.room?.archived" />
@@ -71,18 +85,18 @@ useShortcuts({}, { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.
 }
 
 .pane {
-  @apply absolute inset-y-0 left-0 z-2 flex w-1/2 min-w-0 flex-col border-l border-l-line bg-surface transition-transform duration-slow ease-out;
+  @apply absolute inset-y-0 left-0 z-2 flex w-1/2 min-w-0 flex-col border-l border-l-line bg-surface transition-[left] duration-slow ease-out;
 }
 
 .pane[data-at="right"] {
-  @apply translate-x-full;
+  @apply left-1/2;
 }
 
 .pane-enter-from,
 .pane-leave-to,
 .pane-enter-from[data-at="right"],
 .pane-leave-to[data-at="right"] {
-  @apply translate-x-[200%];
+  @apply left-full;
 }
 
 .foot {

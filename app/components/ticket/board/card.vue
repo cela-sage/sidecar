@@ -13,6 +13,7 @@ const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
 const face = computed(() =>
   faceOf({
     name: owner.value.name,
+    born: owner.value.face?.born,
     role: owner.value.role,
     state: column.value === "doing" && owner.value.presence === "online" ? "working" : "idle",
   }),

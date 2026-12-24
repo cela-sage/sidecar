@@ -1,73 +1,71 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { Agent, IconButton, Tooltip } from "@cela/design";
+import { agentOf } from "~/components/channel/face.vue";
 import type { TicketPick } from "~/components/ticket/more.vue";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import { TicketFace } from "~/utils/ticket/owner";
-import { TicketThread } from "~/utils/ticket/thread";
-import type { Speaker } from "~/utils/channel/cast";
+import { TicketStanding } from "~/utils/ticket/standing";
 import type { TaskMeta } from "~/utils/workstream/look";
-import type { TicketComment } from "~~/shared/types/ticket";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sc = useSidecar();
 const chief = $chief();
+const artifact = $artifact();
 const ticket = $ticket();
 const talk = $ticketTalk();
+const acts = $ticketActs();
 const isMenuOpen = ref(false);
 const picking = ref<TicketPick>();
+/** The page is laid out, so the talk under it stays where it first shows. */
+const isDrawn = ref(false);
 
-const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
 const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+const color = computed(() => Agent.hue(Agent.colorOf(agentOf(owner.value))));
+const isReading = computed(() => ticket.beside === meta.slug);
+const standing = computed(() =>
+  TicketStanding.of({ isWriting: talk.isWriting, name: owner.value.name, task: meta.task }),
+);
+// The page beside the talk has the title, so the head names who the talk is with.
+const head = computed(() =>
+  isReading.value
+    ? { detail: standing.value.own, title: owner.value.name }
+    : { detail: standing.value.whole, title: meta.title },
+);
 
-type SaidBy = Pick<TicketComment, "from" | "key" | "who">;
-
-// What moved a ticket keeps a name or only a role, and a role is whoever holds that seat over it.
-const knownAs = ({ from, key, who }: SaidBy): Speaker | undefined => {
-  if (key) return cast.value.get(key);
-  if (from) return [...cast.value.values()].find((one) => one.name === from || one.work === from);
-  if (who === "YOU" || who === "UNSEATED") return undefined;
-  return cast.value.get(TicketOwner.seated({ home: meta.task, role: who, sessions: sc.sessions.value })?.key ?? "");
-};
-
-const speakerOf = (by: SaidBy): Speaker => {
-  const { from, key, who } = by;
-  if (who === "YOU") return ChannelCast.you;
-  const known = knownAs(by);
-  if (known) return known;
-  const name = from ?? (who === "UNSEATED" ? "An agent" : ROLE_NAME[who]);
-  return { isMember: false, key: key ?? "", kind: "agent", name, presence: "removed", work: "" };
-};
-
-const items = computed(() => {
-  if (!talk.isRead) return [];
-  return TicketThread.of({
-    chat: talk.chat.turns,
-    comments: talk.said,
-    entries: talk.entries,
-    meta,
-    owner: owner.value,
-    placeOf: (slug) => Tasks.nameOf(sc.catalogue.value, slug).name,
-    speakerOf,
-  });
-});
-
-const rail = computed(() => {
-  const own = Tasks.railOf(sc.sessions.value, meta);
-  return own.length || !meta.task.team ? own : Tasks.railOf(sc.sessions.value, meta.task.team);
-});
+const own = computed(() => Tasks.railOf(sc.sessions.value, meta));
+const rail = computed(() =>
+  own.value.length || !meta.task.team ? own.value : Tasks.railOf(sc.sessions.value, meta.task.team),
+);
 const conversation = useHolder(
   () => rail.value,
   () => meta.task.lead,
 );
+const pages = computed(() => [
+  meta,
+  ...new Set(
+    own.value
+      .flatMap((session) => Artifacts.listedBy({ catalogue: sc.catalogue.value, session }))
+      .filter(({ slug }) => slug !== meta.slug),
+  ),
+]);
 
-const pickTeam = (): void => {
-  picking.value = "team";
-  isMenuOpen.value = true;
-};
+const { isCramped, limit, width } = usePageWidth();
+// The sidebar opens as the page leaves, and the page keeps the width it had.
+const { kept, left } = useLingering(() => ticket.beside && { slug: ticket.beside, width: width.value });
 
+watch(
+  () => acts.isPickingTeam,
+  (isPicking) => {
+    if (!isPicking) return;
+    picking.value = "team";
+    isMenuOpen.value = true;
+  },
+);
 watch(isMenuOpen, (isOpen) => {
-  if (!isOpen) picking.value = undefined;
+  if (isOpen) return;
+  picking.value = undefined;
+  acts.isPickingTeam = false;
 });
 
 const back = (): void => {
@@ -75,13 +73,19 @@ const back = (): void => {
   else ticket.toBoard();
 };
 
-useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled });
+useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled && !artifact.isFull });
 </script>
 
 <template>
-  <section class="ticket" :aria-label="meta.title" data-region="ticket" :data-open="!!ticket.beside">
-    <div class="thread">
-      <PaneHead back="Back to the board" :detail="owner.name" :title="meta.title" @back="ticket.toBoard()">
+  <section class="ticket" :aria-label="meta.title" data-region="ticket">
+    <div v-show="!ticket.beside || !isCramped" class="thread ink-pane" :style="{ '--who': color }">
+      <PaneHead
+        back="Back to the board"
+        icon="minimize"
+        :detail="head.detail"
+        :title="head.title"
+        @back="ticket.toBoard()"
+      >
         <template #lead><ChannelFace is-openable look="faded" :size="36" :speaker="owner" /></template>
         <template #end>
           <Popover v-model:open="isMenuOpen" align="end" placement="bottom" width="w-72">
@@ -95,68 +99,125 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
         </template>
       </PaneHead>
       <div class="scroll">
-        <div class="log" aria-label="What was said on this ticket" role="log">
-          <template v-for="item in items" :key="item.id">
-            <TicketPost v-if="item.kind === 'said'" :cast="cast" :item="item" :slug="meta.slug" />
-            <ChannelNote v-else :item="item" />
-          </template>
-          <TicketNow v-if="talk.isRead" :meta="meta" :owner="owner" />
+        <div v-if="talk.isRead" class="log" :data-drawn="isDrawn || !talk.page" :data-reading="isReading">
+          <div v-if="talk.page" class="paper" :inert="isReading">
+            <div class="fold">
+              <TicketPage :page="talk.page" @drawn="isDrawn = true" @open="ticket.beside = meta.slug" />
+            </div>
+          </div>
+          <TicketTalk :meta="meta" :owner="owner" />
         </div>
       </div>
       <ConversationPrompt v-if="chief.isCalled" />
-      <TicketComposer v-else :meta="meta" :owner="owner" @pick-team="pickTeam" />
+      <TicketComposer v-else :meta="meta" :owner="owner" />
     </div>
-    <Transition name="beside">
-      <PanePage
-        v-if="ticket.beside"
-        class="beside"
-        :conversation="conversation"
-        :slug="ticket.beside"
-        @close="ticket.beside = undefined"
-      />
+    <PaneResizer
+      v-if="ticket.beside && !isCramped"
+      v-model="width"
+      class="handle"
+      edge="end"
+      :initial="Pane.sidebar.initial"
+      label="Resize the page"
+      :max="limit"
+      :min="Pane.sidebar.min"
+    />
+    <Transition name="drawer" @after-leave="left">
+      <div
+        v-if="kept"
+        v-show="ticket.beside"
+        class="drawer"
+        :data-whole="isCramped"
+        :style="{ '--beside-w': `${kept.width}px` }"
+      >
+        <PanePage
+          class="beside ink-pane"
+          :conversation="conversation"
+          :pages="pages"
+          :slug="kept.slug"
+          @close="ticket.beside = undefined"
+          @pick="ticket.beside = $event"
+        />
+      </div>
     </Transition>
   </section>
 </template>
 
 <style scoped>
 .ticket {
-  @apply absolute inset-0 z-2 overflow-hidden bg-surface;
+  @apply absolute inset-0 z-2 flex overflow-hidden bg-canvas;
 }
 
 .thread {
-  @apply absolute inset-y-0 left-0 flex w-full min-w-0 flex-col transition-[width] duration-slow ease-out;
-}
-
-.ticket[data-open="true"] .thread {
-  @apply w-1/2;
+  @apply @container/conversation flex min-w-0 flex-1 flex-col overflow-hidden;
 }
 
 .scroll {
-  @apply flex min-h-0 flex-1 flex-col-reverse overflow-y-auto;
+  @apply flex min-h-0 flex-1 flex-col-reverse overflow-x-clip overflow-y-auto;
 }
 
 .log {
-  @apply mx-auto box-border flex w-full max-w-220 flex-col gap-4 px-5 pt-6 pb-5;
+  @apply mx-auto box-border flex min-h-full w-full max-w-220 min-w-0 flex-none flex-col px-5 pt-6 pb-4;
 }
 
+.log[data-drawn="false"] {
+  @apply invisible;
+}
+
+/* The talk hangs under its page, and once the page stands beside it, it comes down to the prompt as any chat does. */
+.log::before,
+.log::after {
+  @apply grow transition-[flex-grow] duration-slow ease-out content-[''];
+}
+
+.log:not([data-reading="true"])::before,
+.log[data-reading="true"]::after {
+  @apply grow-0;
+}
+
+.paper {
+  @apply grid grid-rows-[1fr] pb-6 transition-[grid-template-rows,padding,opacity] duration-slow ease-out;
+}
+
+.log[data-reading="true"] .paper {
+  @apply grid-rows-[0fr] pb-0 opacity-0;
+}
+
+.fold {
+  @apply min-h-0 overflow-hidden;
+}
+
+.handle {
+  @apply flex-none;
+}
+
+.drawer {
+  @apply ml-1 min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width,margin] duration-slow ease-out;
+}
+
+.drawer-enter-from,
+.drawer-leave-to {
+  @apply ml-0 w-0;
+}
+
+/* The page keeps its width while the drawer closes over it, so what is in it leaves whole. */
 .beside {
-  @apply absolute inset-y-0 left-1/2 w-1/2 border-l border-l-line bg-surface;
+  @apply h-full w-(--beside-w) overflow-hidden;
 }
 
-.beside-enter-active,
-.beside-leave-active {
-  @apply transition-transform duration-slow ease-out;
+.drawer[data-whole="true"],
+.drawer[data-whole="true"] .beside {
+  @apply ml-0 w-full;
 }
 
-.beside-enter-from,
-.beside-leave-to {
-  @apply translate-x-full;
+:root[data-pane-dragging] .drawer {
+  @apply transition-none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thread,
-  .beside-enter-active,
-  .beside-leave-active {
+  .log::before,
+  .log::after,
+  .paper,
+  .drawer {
     @apply transition-none;
   }
 }

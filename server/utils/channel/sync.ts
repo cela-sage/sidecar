@@ -4,6 +4,7 @@ import { errorText } from "../../../lib/text.ts";
 import type { ChannelPost, Refused } from "../../../shared/types/channel.ts";
 import type { ChannelSummary, SidecarEvent } from "../../../shared/types/events.ts";
 import type { Presence, LiveSession } from "../../../shared/types/conversation/status.ts";
+import { Notices } from "../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
 import { Projects } from "../project/index.ts";
@@ -19,6 +20,8 @@ import { Teams, type CappedSeat } from "../tasks/teams.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
 import { Members } from "./members.ts";
 import { ChannelStore, type NewEntry } from "./store.ts";
+
+const SAID_CHARS = 140;
 
 export interface Synced {
   file: TaskFile;
@@ -54,11 +57,14 @@ const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug
 // Latest is someone else's post, so a system line never makes a row unread, though the channel's New marker counts both.
 const summaryOf = (folded: Folded): ChannelSummary => {
   const raised = ChannelFold.raisedOf(folded);
-  const latest = folded.lines.findLast((one): one is ChannelPost => one.kind === "post" && one.by !== "YOU");
+  const posts = folded.lines.filter((one): one is ChannelPost => one.kind === "post");
+  const latest = posts.findLast((one) => one.by !== "YOU");
+  const last = posts.at(-1);
   const raiser = folded.posts.get(raised.at(-1) ?? "")?.by;
   return {
     raised: raised.length,
     ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
+    ...(last ? { said: { at: last.at, by: last.by, text: Notices.raisedText(last.text).slice(0, SAID_CHARS) } } : {}),
     ...(raiser ? { raiser } : {}),
   };
 };

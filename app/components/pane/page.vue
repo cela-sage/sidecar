@@ -1,20 +1,63 @@
 <script lang="ts" setup>
-const { conversation, slug } = defineProps<{ conversation?: string; slug: string }>();
-const emit = defineEmits<{ close: [] }>();
+import { MenuItem, MenuList } from "@cela/design";
+import type { ArtifactMeta } from "~~/shared/types/artifact";
+
+const {
+  conversation,
+  pages = [],
+  slug,
+} = defineProps<{
+  conversation?: string;
+  /** What else can be opened here, which its name lists. */
+  pages?: ArtifactMeta[];
+  slug: string;
+}>();
+const emit = defineEmits<{ close: []; pick: [slug: string] }>();
 
 const sc = useSidecar();
+const artifact = $artifact();
+const web = $web();
+const actions = shallowRef<HTMLElement>();
+provide(FACE_ACTIONS, actions);
+
 const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug));
-const title = computed(() => meta.value?.title || deslug(slug));
+const title = computed(() => (meta.value ? Artifacts.nameOf(meta.value) : deslug(slug)));
+
+const open = (at: string, close: () => void): void => {
+  close();
+  emit("pick", at);
+};
 </script>
 
 <template>
-  <aside class="beside" :aria-label="title">
-    <PaneHead back="Fold back" :title="title" @back="emit('close')" />
-    <div class="read" :data-kind="meta?.kind">
-      <WebReader v-if="meta?.kind === 'web' && conversation" :conversation="conversation" :slug="slug" />
-      <ArtifactReader v-else-if="conversation" :conversation="conversation" :slug="slug" />
-      <ArtifactFrame v-else :slug="slug" />
-    </div>
+  <aside class="beside" :aria-label="title" data-region="pane-page">
+    <PaneBar
+      v-model:actions="actions"
+      :can-grow="artifact.canGrow && !!conversation"
+      closes="esc"
+      @close="emit('close')"
+    >
+      <PaneName :has-menu="pages.length > 1" :name="title">
+        <template v-if="meta" #icon><ArtifactKindIcon :meta="meta" :page="web.page" /></template>
+        <template #menu="{ close }">
+          <MenuList label="Pages">
+            <MenuItem v-for="one in pages" :key="one.slug" :current="one.slug === slug" @click="open(one.slug, close)">
+              <template #lead><ArtifactKindIcon :meta="one" /></template>
+              <span class="name">{{ Artifacts.nameOf(one) }}</span>
+            </MenuItem>
+          </MenuList>
+        </template>
+      </PaneName>
+    </PaneBar>
+    <ArtifactSheet
+      v-if="conversation"
+      class="page"
+      :conversation="conversation"
+      :kind="meta?.kind"
+      :path="meta?.path"
+      :slug="slug"
+    />
+    <div v-else class="page read"><ArtifactFrame :slug="slug" /></div>
   </aside>
 </template>
 
@@ -23,11 +66,20 @@ const title = computed(() => meta.value?.title || deslug(slug));
   @apply flex min-h-0 min-w-0 flex-col;
 }
 
-.read {
-  @apply min-h-0 flex-1 overflow-y-auto pb-(--float-clear);
+.page {
+  @apply min-h-0 flex-1;
 }
 
-.read[data-kind="web"] {
-  @apply flex overflow-hidden p-0;
+.read {
+  @apply overflow-y-auto;
+}
+
+.name {
+  @apply truncate;
+}
+
+/* The pane is the card around the page, until the page fills the window. */
+.page > :deep([data-surface="raised"]:not([data-expanded="true"])) {
+  @apply rounded-none border-0 bg-transparent;
 }
 </style>

@@ -24,65 +24,58 @@ Comment, and holding C comments in either.
 
 ## The workspace
 
-Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar's top row holds the traffic lights in the desktop app, the project's name, whose press opens a menu of every project with Run, Terminal and what can change about the project in front, and Settings on ⌘,. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every agent has a face, and under the name the last thing said in that chat with its time, which Settings can turn off. ⌘[ goes back and ⌘] forward. ⌥F12 opens the dock where you left it, with Terminal, Run and Claude as its tabs, where Claude needs a conversation in front, since it attaches that one. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
+Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar's top row holds the traffic lights in the desktop app, the project's name, whose press opens a menu of every project with Run, Terminal and what can change about the project in front, and Settings on ⌘,. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every row is one height: a face or a `#`, the name, and under it the last thing said there with its time, which Settings can turn off. An unread chat shows a dot at the end of its row and its last words in full ink, and an agent that sleeps closes its eyes. No row carries a role code, a progress count or a second mark. ⌘[ goes back and ⌘] forward. ⌥F12 opens the dock where you left it, with Terminal, Run and Claude as its tabs, where Claude needs a conversation in front, since it attaches that one. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
 
 The window opens on what was in front when it last closed, kept in the browser as `sc:place`, and on Chief of Staff's chat when that is gone or there was nothing.
 
-A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite, with one tick once Sidecar has yours and two once the agent has read it. A short answer of a few paragraphs lands as one bubble each, and a long one shows its first part with More under it. While an agent works, one line at the foot says what it is doing and opens to the whole log, and once it has answered, How under the answer opens the same log. The time beside a bubble says how long the turn took and what it cost when hovered. The one prompt sits at the foot, its face says who hears you, and `+` holds files, the model and the mode. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
+A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite, with one tick once Sidecar has yours and two once the agent has read it. A short answer of a few paragraphs lands as one bubble each, and a long one shows its first part. While an agent works, one line at the foot says what it is doing and opens to the whole log, and once it has answered, one press under the answer opens the rest of it and the log together, More for a long answer and How it went for the rest. What somebody else says to the agent, a post that names it or another agent's message, is one quiet line with their face, their name and their words, and a press opens it where it was said. The time beside a bubble says how long the turn took and what it cost when hovered. The head says who they are and where, with the plan, what they made and one menu. The one prompt sits at the foot, its face says who hears you, and `+` holds files, the model and the mode. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
 
 Pointing at an agent's bubble shows React, Reply, Copy and the time beside it, and at yours the time, Reply, Edit and Copy. Every bubble leaves that room at its side, so the icons never stand on words, and in a narrow chat they stack there in two columns. React turns the row into five emojis, 👍 ❤️ 😂 🔥 👀, and a press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message with `sidecar react <emoji>`. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
 
-What an agent made, its changes, its files and its history open beside the chat, from the button in the chat's head, as four tabs of one pane, and the head's last button goes back to the chat. The pane is one width for every tab, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. The plan of a turn, a team or a domain opens from the chat's head too, headed by the team's or the domain's name with how much is done, and a task someone has now reads as a sentence, `Iris is labelling the steep valleys`. The list of a tab, the artifacts, the files to review, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a tab and `?task=<slug>` opens a workstream.
+What an agent made opens beside the chat, from the button in the chat's head or a press on a page in a message, as one page under its own name. The name is a menu: every page the agent made, newest first, then Changes, Files, History and Git, and a link or a file to open. Beside it sit what the page can do, fullscreen on F and the cross that closes it. The pane is one width for everything in it, 760 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 470. The plan of a turn, a team or a domain opens from the chat's head too, headed by the team's or the domain's name with how much is done, and a task someone has now reads as a sentence, `Iris is labelling the steep valleys`. The list of a place, the files to review, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`, and under that the place is its list until you pick from it, with a chevron before the name to go back. `?face=review` picks a place and `?task=<slug>` opens a workstream.
 
-The window reads its own width, down to 760 by 560: under 820px, or under 1240px with a pane open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, and a tab's list folds to a 36px stripe with its icon, its name and its count while the pane is under 840px, which opens it over the pane until a click outside or esc.
+The window reads its own width, down to 760 by 560: under 820px, or under 1700px with a page open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, so the page takes its room from the sidebar and the chat keeps its own.
 
 The usage in Settings is the week's share of your plan, read from `GET /api/usage`, and hovering it gives the week's share and Fable's, which may use at most half of the weekly allowance. The limits are the account's, so it answers with the newest reading any conversation gave, less a window that has already reset, and the usage is absent off a subscription, where the engine reports none. The 5-hour window is read but not on screen.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
 each domain its Domain Lead and Solution Lead conversations, the ones whose seat names that domain, and then its teams, each team the Accountable Lead and
-Individual Contributors seated in it and, under each one, the specialists it hired. A seat with a role and no domain or team for it shows nowhere until it is
+Individual Contributors seated in it. A seat with a role and no domain or team for it shows nowhere until it is
 placed, and a project with no domains shows only your own conversations. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
 turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
 `#<slug>` naming it opens the ticket. The project's Chief of Staff, seated as EA, has the first row, above the Board. No conversation is ever done: an Individual Contributor is online or offline, and an
 offline one stays under its workstream after the online ones, each group sorted by name. A conversation whose agent has a name shows its icon and that
-name in place of its subject, with `Name · subject · online` or `offline` in the tip. Wherever the icon draws, a dot at
-its corner says its presence, filled with the `success` green while its process runs and a gray ring with no fill once
-it is offline, and gray itself belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
+name in place of its subject. Wherever the icon draws, its eyes say its presence, open while its process runs and closed
+once it is offline, and gray belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
 open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a project
 by its row to put it above or below another, or an open workstream to move it within its project, and a line shows
 where it lands. The order is kept in the browser as `sc:org-order`, a project or workstream it does not name yet
 follows the ones you placed, and a project keeps its colour wherever it goes. Your own
 conversations, whose seats hold no role, list under the project their seat names, or the one whose folder holds them
-when they have no seat, after its domains, and one that neither places shows nowhere. Each project row shows its image
-or icon, and each row carries its mark: a
-breathing dot while it works, red when a workstream or
-its Individual Contributor waits on you, amber when a conversation outside a workstream does, a clock while it waits on someone
-else, a small dot once its turn ended until you open it, then a check that reads Idle, and a gray ring once its process is gone,
-which reads Asleep and wins over every other mark until it resumes, left out on a row whose icon already carries the
-ring, and a red @ with a red name on a workstream whose
-channel holds an `@boss` waiting on you, which wins over every mark but a turn open, counts for its project's row too
-and goes back to the workstream's own mark once you answer. A conversation works only while the turn bus says it has a
-turn open, through `conversation.changed`, so a session `claude agents` still calls busy shows a check once its turn
-ended, and a workstream in progress breathes only while one of its Individual Contributors works. A turn open wins over
-the workstream's own marks, so a blocked, finished or raised workstream breathes while its Individual Contributor works and
-its red mark comes back when the turn ends, and a conversation with an escalation open breathes while its turn runs. A
+when they have no seat, after its domains, and one that neither places shows nowhere. A row's face says how its agent is: it moves while a turn runs and its
+eyes close once its process is gone. The one mark a row draws is a dot at its end, for something you have not seen, an ask
+that waits on you or a turn that ended until you open it, and a red one where a turn failed. Its tip says which. The state behind it is
+one of working, waiting on you, waiting on someone else, new, idle and asleep, and a raise in a workstream's channel wins over
+the workstream's own state until you answer. A conversation works only while the turn bus says it has a
+turn open, through `conversation.changed`, so a session `claude agents` still calls busy reads as idle once its turn
+ended, and a workstream in progress works only while one of its Individual Contributors does. A turn open wins over
+the workstream's own marks, so a blocked, finished or raised workstream reads as working while its Individual Contributor works and
+its own state comes back when the turn ends, and so does a conversation with an escalation open. A
 question or a permission prompt holds the turn, so that conversation still reads as waiting on you, and so does its
 workstream, as it does when another of its Individual Contributors waits on you with no turn open. A question reaches
-the turn bus, and a permission prompt never does, so the prompt is read from the session registry's `waiting` status. Each specialist under an Individual
-Contributor is a chip with the same marks, a breathing dot while its turn is open, the check once it ends and the gray
-ring once it was stopped or its lead is offline, and its tip names it and what it works on. A conversation
-with a specialist working reads working even with its own turn closed, and its tip says which, `Working: its own turn
-and 2 of 7 specialists`, while a question or a wait on you still wins. The mod tells the server each specialist's turn
+the turn bus, and a permission prompt never does, so the prompt is read from the session registry's `waiting` status. The specialists an Individual
+Contributor hired have no row, and its Details list what runs in the background. A conversation with a specialist working reads working even with its own turn closed,
+while a question or a wait on you still wins. The mod tells the server each specialist's turn
 start and end, published as `agent.changed`, and a conversation on an older mod, or one the server has not heard since
 it started, reads the specialist's own `subagents/agent-<id>.jsonl`, whose turn stays open until the model's last
 message ends without asking for a tool, so an open turn with no write for ten minutes reads idle. The dot clears when the conversation comes in front, by a click on its
 row or any other road, and a turn that ends while it is in front in a visible window never draws it. Sidecar
 keeps which turns nobody opened in `~/.claude/sidecar/seen.json` with each turn's end time, so a reload, the desktop
-app and Chrome agree. A question open or a wait keeps its red, amber or clock mark over the dot, and a project or a
+app and Chrome agree. A project or a
 workstream shows the dot while one of its conversations does and nothing waits on you. A workstream with an Individual Contributor working under it reads In progress
 whatever its state, and its own status comes back when the turn ends. A row has no Attach, and the row in front has an ink bar. Clicking a conversation brings it in front, and clicking a
 workstream opens it in the main panel in place of the conversation, on any screen, until you pick a conversation again.
@@ -139,13 +132,16 @@ own code.
 The Chief of Staff's count in the sidebar is what waits on you: an unanswered `@boss` raise, an open escalation or hire, a
 conversation on a question or a permission prompt, a dismissal, a temporary workstream that is finished, and the conversations a
 connection error stopped. `GET /api/notices` answers the open asks and the ones closed in the last 7 days, and the
-count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, whose newest message is what needs
-you: one line for each, with the asker's face, its name and what it wants, and then one line for each ticket that waits
-for your sign-off, which opens the ticket. A question, a permission prompt, a plan or a raised `@boss` post opens where it
-was asked, with its answers over the prompt there. What was asked nowhere else is answered on the line: an escalation shows its
-options, a blocked command Approve, a missing login its two ways in, a stopped turn Continue. A line leaves the moment it is
-answered, here or anywhere else, and the message goes with its last line. A chat, a channel or a ticket something waits
-in carries Needs you on its own row too.
+count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, whose newest messages are what
+needs you. One says how many, one names who got it done, with each finished ticket a face to press, and then the asks come
+one at a time, each in a bubble with the asker's colour, its face, where it asks from, one question and its answers as
+buttons. The prompt answers it too, in your own words, and `/skip`, or a press on the count of what is left, moves on to the
+next. An answer goes 4 seconds after the press, with Undo until then, and the next question follows it. A post raised with
+`--options` shows those as its answers, one without them Reply, and a ticket that waits for you Sign it off, where words sent instead
+are the note that sends it back. A question an agent asked in its chat, a plan or a
+permission prompt can still be answered there. An ask leaves the moment it is
+answered, here or anywhere else. A chat, a channel or a ticket something waits
+in carries a mark on its own row too.
 
 ⌘K turns the one prompt at the foot to Chief of Staff from any screen, a conversation, a channel, a page, a ticket and
 the terminal included, since it is caught before any field, editor or page can take it. The prompt's face becomes Chief of
@@ -201,34 +197,35 @@ history into `~/.claude/sidecar/trash/`. Undo, or ⌘Z, moves those two back thr
 `POST /api/tasks/:slug/restore`, and the toast says the stopped Individual Contributors stay stopped, since their transcripts
 remain but their processes are gone.
 
-Right-click on a conversation row, or on a conversation chip, opens the same conversation menu under its title
-and key. Open brings it in front, Mention in
-the prompt adds it to the chat's prompt as `@<title> (<key>)`, Show in the sidebar opens its project,
-scrolls to its row and lights it, Copy id copies the key, Rename turns the menu into a field with the full title
-in it, and Enter writes it through `PATCH /api/sessions/<key>`, and Remove stops it through
+Right-click on a conversation row, or on a conversation chip, opens the menu the chat's head has, headed by who the agent
+is, its role and where it sits. Mention adds it to the prompt as `@<title> (<key>)`, Show in the sidebar opens its project,
+scrolls to its row and lights it, and Rename turns the menu into a field with the agent's name
+in it, where Enter gives it the new one through `PATCH /api/sessions/<key>` with `{ name }` and its face stays, or with `{ title }` for a
+conversation of your own. The head's menu also holds Details, with the branch, the folder, the pull request, the cost, the context and what runs in the
+background. Let go stops it through
 `DELETE /api/sessions/<key>` with the transcript staying on disk. A background session the daemon owns ends
 through `claude stop` and then `claude rm` on the job's own id, because the daemon resumes one that only got a signal,
 and the row goes once `claude agents` no longer lists it. Any other process still gets SIGTERM.
 
 Every session carries `presence`, `online` or `offline`, read from the registry's process in
 `server/utils/sessions/presence.ts`, with a job's pid covering the moment before its registry file is written. Put
-to sleep, on the row's menu and on the menu behind the ellipsis beside the conversation's faces, runs
-`POST /api/sessions/<key>/kill`, which is Remove's first half: `claude stop`, with the transcript, the job and the
-title staying. Wake up, in the same two menus and beside the faces, runs
+to sleep, in the row's menu and in the one in the chat's head, runs
+`POST /api/sessions/<key>/kill`, which is Let go's first half: `claude stop`, with the transcript, the job and the
+title staying. Wake up, in the same two menus and in the chat's head, runs
 `POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
-`{ key, presence }`, or 409 with a reason when the state already holds. Both, Remove's `DELETE /api/sessions/<key>` and
+`{ key, presence }`, or 409 with a reason when the state already holds. Both, Let go's `DELETE /api/sessions/<key>` and
 `POST /api/sessions/stop-all` take only Sidecar's own page, so a process that sends no Origin is refused with 403. A stop on a key a move left stops the process where
 it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
 stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
 resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
-A conversation removed with Remove has no session left, so it leaves the tree, and wherever it still shows, in a
+A conversation you let go has no session left, so it leaves the tree, and wherever it still shows, in a
 channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its context
 meter, model picker and permission mode picker open on a one-line reason and a Wake up instead of asking a process
 that is gone, and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
 message resumes it.
 
-Clear context, in the same menu for a conversation that is online, gives an agent a fresh context and keeps it the same
+Start fresh, in the same menu for a conversation that is online, gives an agent a fresh context and keeps it the same
 agent. `POST /api/sessions/<key>/clear` stops a running turn the way an @name interrupts it, runs `/clear` in that
 session and answers `{ from, to }` once the process has moved to its new session id. A clear moves a conversation to a
 new id, and Sidecar keys everything on the first eight hex of the current one, so the move carries the agent's name
@@ -244,7 +241,7 @@ its title and where to read its workstream and channel. Undo, or ⌘Z, runs `POS
 `{ back: from }`, which sends `/resume <old id>` to the same process, moves everything back and drops the channel line.
 
 One clear moves one conversation. A clear while one is in flight sends no second command and answers the first move, a
-clear on a key that already moved answers that move, and the menu shows Clearing context with a toast until it lands,
+clear on a key that already moved answers that move, and the menu shows Starting fresh with a toast until it lands,
 because a compact can hold it for 36 seconds. A `/clear` typed on top can still land a few milliseconds later, so the server
 follows the pid until its session id has held still for a second, records each hop in `moves.jsonl` and carries the name,
 row, channels and lists to the last key, with one clear line in the channel. A key a move left is no conversation unless a
@@ -525,7 +522,7 @@ when it lands. `/login console` and `/login sso` pick the other two methods. `/l
 logout`, because Claude Code ignores it inside a background session. `/status` prints the version, model, account and
 folder. `/release-notes` prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its
 file and says where it is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and a
-path in what a command prints opens in Files. `/artifacts` and `/diff` open the Artifacts tab and Review, `/copy` copies
+path in what a command prints opens in Files. `/artifacts` and `/diff` open what the agent made and Changes, `/copy` copies
 the last answer and `/copy 2` an older one, `/help` opens the slash menu, `/skills` prints the skills in use, and `/theme`
 switches Sidecar's theme or sets it with `/theme dark` or `/theme light`. A bare `/export` names the file itself, writes it to the conversation's
 folder and prints where. `/cd` and
@@ -570,7 +567,7 @@ asks nothing of it.
 would, so `/compact @Eva focus on the tests` compacts Eva and `/clear @Eva` clears her context. Without an `@name` it
 says to name one, and a command that is not in the menu posts as the message it is.
 
-Respawn, in the same menu for an online conversation and as `/respawn` in the prompt, is `/clear` with a new process: the
+Respawn, `/respawn` in the prompt, is `/clear` with a new process: the
 agent starts fresh in a new process and keeps who it is, and it runs at once on an idle or a busy agent, with no dialog,
 because a busy agent's turn and shells stop. `POST /api/sessions/<key>/respawn` is a thin route over `Lifecycle.respawn`
 that takes only Sidecar's own page, as the kill does, and answers the same `{ from, to }` as a clear, so `session.moved` turns an open view to the new key and the sidebar, the
@@ -991,13 +988,10 @@ picks its project, and the name's menu picks another. The pick
 is remembered as `sc:project`. A domain row holds its emoji, and its Domain
 Lead's face only while folded since the rows below show it when open, a team row a hash and its name, and a person's row the face, the name, the role and
 what the person works on. A team never folds, so its Accountable Lead and its
-Individual Contributors are always rows under it. An offline contributor steps behind the team's row into a pill of up
-to three sleeping faces and a count of the rest, which names them on hover and shows them in place on a press, unless
-it needs you or is the conversation open now. A team row marks only what is the channel's own and no row below
-shows, a raise in it that waits on you as Needs you and posts you have not read as Unread, each in the colour of
-the agent who wrote it, from the `latest` and `raiser` that `/api/channels` and `channel.changed` carry beside
-`raised`, read against `sc:channel-seen`. The mark sits at the right end of a row, and a chevron takes the place of the row's icon
-while the pointer is on it.
+Individual Contributors are always rows under it, the ones asleep with their eyes closed. A team row marks what is the channel's own and
+no row below shows, a raise in it that waits on you and posts you have not read, from the `latest` and `raiser` that `/api/channels` and
+`channel.changed` carry beside `raised`, read against `sc:channel-seen`, and under its name it says who wrote last and what. The mark sits at the right end of a row, and a chevron takes its place
+while the pointer is on a row that folds.
 
 A temporary workstream on a project is a ticket, and Board, under Chief of Staff in the sidebar, shows the tickets of the
 project in front in four columns. Next holds the backlog and todo, the most urgent first, Doing what is being built or
@@ -1008,14 +1002,20 @@ domain alone, and a press on its name beside Board shows every ticket again. You
 columns it can go to outline themselves while you carry it. In Doing the card starts, or says why it can't, and in Done it is
 signed off.
 
-A ticket opens as its thread, with the face of who has it and its title at the top: its description as the first post,
-then what was said on it, what moved it and the assistant's notes, oldest first, with one line at the end for the work
-going on, which opens to the ticket's subtasks. What you write reaches the lead of the ticket's team, else its domain's
-lead, or whoever you @, through `POST /api/tasks/:slug/comments`, and wakes it. Over the prompt stand the presses that
-move the ticket from where it is: Pick a team or Start, Carry on, Sign off and Send back, whose next words say what to
-change. Its More menu sets the team, the priority, who tests it and whether it is a bug, and deletes it with an Undo for
-6 seconds. The description, a handoff or a page named in the thread opens on the right, and esc goes back one step at a
-time.
+A ticket opens as a chat that starts with its page. The head holds the face of who has it, its title and where it stands,
+"Kai is done, your turn". The page is the first thing in the chat, a card with the words of its description, and a long
+one, or one that draws something, shows its start and Read it all, which opens the whole page on the right. The card then
+leaves the chat and the head names the agent, so nothing stands twice. Under the page goes what was said, in bubbles as in
+any chat, with the time between two stretches of talk, what moved the ticket in one quiet line, and the work going on at
+the end, which opens to the ticket's subtasks. Whoever moves a ticket and says why has said it, so a reason is a bubble of
+theirs. What you write reaches the lead of the ticket's team, else its domain's lead, or whoever you @, through
+`POST /api/tasks/:slug/comments`, and wakes it.
+
+The presses that move the ticket sit in the bubble they answer: Write it up, Pick a team or Start, Carry on, Sign it off
+and Send it back, whose next words say what to change. Where nobody has just spoken, whoever has the ticket asks in one
+line. The assistant that writes a page with you can give the answers to its own question, as `<answers>first | second</answers>`
+at the end of what it says, and they show as buttons the same way. Its More menu sets the team, the priority, who tests it
+and whether it is a bug, starts it, and deletes it with an Undo for 6 seconds. Esc goes back one step at a time.
 
 A change to a ticket shows the moment you press: a dragged card sits in its new column, a field, a verdict and a new
 card show at once, and the server's answer, which carries the ticket as the catalogue lists it, replaces what the
@@ -1085,12 +1085,12 @@ time, made by a headless run that reads the project and writes the team's rule w
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
 pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
 on its step if it is still testing, and is removed with its line when you sign the ticket off or delete it. At your step
-the prompt holds Sign off and Send back, where Send back takes your next words as the note and returns the ticket to Todo
+their last words hold Sign it off and Send it back, where Send it back takes your next words as the note and returns the ticket to Todo
 with its testers. Sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
-ticket, a review that ends on QA leaves it in Done for your Sign off, and with no tester `done` lands in Done. Until you
-sign it off, the ticket stands in Needs you with the same two, and Send back
+ticket, a review that ends on QA leaves it in Done for you to sign off, and with no tester `done` lands in Done. Until you
+sign it off, the ticket stands in Needs you with the same two, and Send it back
 there, or `sidecar task <slug> back "<note>"` from you, returns it to Todo with its testers and the note, as from any
 step. An agent's `back` on it is refused, and a signed-off ticket is closed, so a change to it is a new ticket.
 
@@ -1186,6 +1186,7 @@ the mascot.
 ```sh
 sidecar task <slug> post "Row menu order: Open, Mention, Reveal. @Pip this one's yours"
 sidecar task <slug> post "Folding them with the tree's own row" --thread 9f8e7d6c   # an answer in that post's thread
+sidecar task <slug> post "@boss ship it on Friday?" --options "Friday" --options "After the holidays"   # a raise with the answers to press
 sidecar task <slug> post "Merged, 0.46 is out" --thread 9f8e7d6c --broadcast       # the same, shown in the channel too
 sidecar task <slug> channel --new                  # what is new since your last read; --json for the whole of it
 sidecar task <slug> channel --upto 9f8e7d6c        # outside the channel: the one read a mention gave you
@@ -1272,7 +1273,9 @@ in it, whose press lists them, What they made, and a More menu with Tickets, Rul
 archived channel is read only, with Restore where the prompt was.
 
 Every post is its own thread. The channel shows each one as a card: the face, the name and the time of who posted, the
-whole post, and under it the faces of up to three who replied, how many did and the time of the last reply. A thread
+post, and under it the faces of up to three who replied, how many did and the time of the last reply. A long post shows
+its start and More, and is whole in its thread. A raise to you is always whole, with no `@boss` in front and its answers
+in the post as buttons, next to Reply, and a press posts the answer in its thread. A thread
 something waits on you in says Needs you. The newest sits at the foot, the days stand between them, and a New line marks what came
 in since you last looked, kept per channel in `sc:channel-seen`, where your own posts never count. The one prompt at the
 foot starts a thread, and what you write with no @ reaches the lead of the team or the domain.
@@ -1287,8 +1290,8 @@ lists, tables, headings and fenced code with its copy button show as written, a 
 path alone on its line frames. A mention keeps its colour inside a list or a quote, and one in backticks or a fence stays
 a word, as the server reads it. It takes the agent's colour when it reaches a member, gray when it reaches an agent
 outside the channel and red for `@boss`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
-Join, offline, online, removed, archive and restore lines sit centred in small muted type, only on the day they happened,
-and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
+Join, removed, archive and restore lines sit centred in small muted type, only on the day they happened. Who sleeps and
+who wakes shows on their face, so the channel has no line for it, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
 lists each. A removed agent's posts, reactions and lines stay with its own name and face, grayed.
 
 Under a post each emoji reacted with is a pill with its count, and hovering one names who reacted and the shortcode. A

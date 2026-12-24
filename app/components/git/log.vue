@@ -186,6 +186,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
           <button class="maker plain-button focusable" type="button" @click.stop="log.openMaker(row.maker)">
             <OrgAgentIcon
               v-if="typeof row.maker.icon === 'number'"
+              :born="row.maker.born"
               :icon="row.maker.icon"
               :name="row.maker.name"
               :role="row.maker.role"

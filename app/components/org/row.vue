@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
-import { MARK_LABEL } from "~/components/org/mark/index.vue";
+import { Icon, IconButton, Tooltip } from "@cela/design";
 import type { AgentFace, LatestMessage, Presence } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 import type { Mark } from "~/utils/org/seat";
@@ -8,11 +7,12 @@ import type { Mark } from "~/utils/org/seat";
 const {
   agent,
   conversation,
+  count = 0,
   depth = 0,
-  id,
+  foldTip,
+  isChannel = false,
   isFront = false,
-  isSelected = false,
-  isTask = false,
+  isOpen = false,
   latest,
   mark,
   name,
@@ -22,11 +22,13 @@ const {
 } = defineProps<{
   agent?: AgentFace;
   conversation?: string;
+  count?: number;
   depth?: number;
-  id?: string;
+  /** What the arrow at its end folds away or shows, where it has one. */
+  foldTip?: string;
+  isChannel?: boolean;
   isFront?: boolean;
-  isSelected?: boolean;
-  isTask?: boolean;
+  isOpen?: boolean;
   latest?: LatestMessage;
   mark: Mark;
   name: string;
@@ -34,71 +36,70 @@ const {
   role?: Role;
   tip?: string;
 }>();
-const emit = defineEmits<{ open: [] }>();
+const emit = defineEmits<{ fold: []; open: [] }>();
+const slots = defineSlots<{ default?: () => unknown; lead?: () => unknown }>();
 
 const conversationMenu = $conversationMenu();
+const settings = $settings();
+
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const away = computed(() => Org.presenceOf({ mark, presence }));
-// A live mark takes the colour of the face beside it.
-const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : undefined));
-const settings = $settings();
+const isNews = computed(() => Org.isNews(mark));
 const said = computed(() => (settings.hasLatest ? latest : undefined));
-const at = computed(() => {
-  if (!said.value) return "";
-  return When.isToday(said.value.at) ? When.clock(said.value.at) : When.day(said.value.at);
-});
+const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
+const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name)));
 </script>
 
 <template>
   <div
     class="row"
     role="treeitem"
-    :aria-selected="isSelected"
+    :aria-expanded="foldTip ? isOpen : undefined"
+    :data-asleep="!!agent && away === 'offline'"
+    :data-channel="isChannel"
     :data-conversation="conversation"
     :data-depth="depth"
     :data-front="isFront"
-    :data-icon="!!agent"
+    :data-lit="isLit"
     :data-mark="mark"
     :data-role="role"
-    :data-act-now="Org.isActNow(mark)"
-    :data-presence="away"
-    :data-lit="isLit"
     :data-said="!!said"
-    :data-selected="isSelected"
-    :data-task="isTask"
+    :data-tall="settings.hasLatest && (isChannel || !!agent)"
+    :data-news="isNews"
   >
-    <Tooltip class="fill" :label="tip ?? name" :open="agent ? false : undefined">
+    <Tooltip class="fill" :label="tip ?? name" :open="agent || !tip ? false : undefined">
       <button class="open plain-button focusable" type="button" @click="emit('open')">
-        <span class="who">
-          <span class="lead" aria-hidden="true">
-            <OrgAgentIcon
-              v-if="agent"
-              :icon="agent.icon"
-              :name="agent.name"
-              :presence="away"
-              :role="role"
-              :state="Org.faceStateOf(mark)"
-              :size="28"
-            />
-            <Icon v-else name="message" />
+        <span class="lead" :data-channel="isChannel" aria-hidden="true">
+          <slot v-if="slots.lead" name="lead" />
+          <OrgAgentIcon
+            v-else-if="agent"
+            :born="agent.born"
+            :icon="agent.icon"
+            :name="agent.name"
+            :presence="away"
+            :role="role"
+            :size="28"
+            :state="Org.faceStateOf(mark)"
+          />
+          <Icon v-else name="message" />
+        </span>
+        <span class="words">
+          <span class="line">
+            <span class="name">{{ called }}</span>
+            <time v-if="said" class="at">{{ When.brief(said.at) }}</time>
           </span>
-          <span class="words">
-            <span class="line">
-              <OrgAgentRoleTag v-if="agent && role !== 'EA'" class="tag" :role="role" />
-              <span class="name">{{ role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name) }}</span>
-              <time v-if="said" class="at">{{ at }}</time>
-            </span>
-            <span v-if="said" class="latest">{{ said.by === "you" ? `You: ${said.text}` : said.text }}</span>
+          <span v-if="said" class="line latest">
+            <span class="text">{{ words }}</span>
           </span>
         </span>
-        <slot />
-        <span v-if="id" class="id">{{ id }}</span>
+        <span v-if="count" class="count">{{ count }}</span>
+        <OrgDot v-else-if="isNews" class="flag" :mark="mark" />
       </button>
     </Tooltip>
-    <slot name="after" />
-    <span class="end">
-      <Tooltip :label="MARK_LABEL[mark]"><OrgMark :color="color" :mark="mark" /></Tooltip>
-    </span>
+    <slot />
+    <Tooltip v-if="foldTip" class="folds" :data-open="isOpen" :label="foldTip">
+      <IconButton icon="chevronRight" :label="foldTip" size="sm" @click.stop="emit('fold')" />
+    </Tooltip>
   </div>
 </template>
 
@@ -108,58 +109,45 @@ const at = computed(() => {
 }
 
 .row {
-  @apply relative box-border flex min-h-9 flex-none items-center gap-2.5 rounded-md px-2 text-ink transition-colors duration-quick ease-out;
+  @apply relative box-border flex h-9 flex-none items-center gap-2 rounded-md px-2 text-ink transition-colors duration-quick ease-out;
 }
 
-.row[data-said="true"] {
-  @apply min-h-13.5;
-}
-
-.row[data-role="EA"] {
-  @apply min-h-11;
-}
-
-.row[data-role="EA"][data-said="true"] {
-  @apply min-h-13.5;
+.row[data-tall="true"] {
+  @apply h-12;
 }
 
 .row[data-depth="1"] {
-  @apply pl-3;
+  @apply pl-7;
 }
 
 .row[data-depth="2"] {
-  @apply pl-8;
-}
-
-.row[data-depth="3"] {
   @apply pl-12;
 }
 
-.row[data-front="true"] {
-  @apply bg-surface-raised text-ink;
-}
-
-.row[data-selected="true"],
-.row[data-lit="true"] {
-  @apply bg-surface-raised text-ink;
+.row:is([data-front="true"], [data-lit="true"]) {
+  @apply bg-surface-raised;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .row:not([data-selected="true"], [data-front="true"], [data-lit="true"]):hover {
-    @apply bg-surface-raised text-ink;
+  .row:hover {
+    @apply bg-surface-raised;
   }
 }
 
 .open {
-  @apply flex h-full min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent p-0 text-left text-inherit;
-}
-
-.who {
-  @apply flex min-w-0 flex-1 items-center gap-2.5;
+  @apply relative flex h-full min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent p-0 text-left text-inherit;
 }
 
 .lead {
-  @apply grid size-7 flex-none place-items-center text-ink-tertiary;
+  @apply grid size-7 flex-none place-items-center rounded-md text-ink-secondary transition-colors duration-quick ease-out;
+}
+
+.lead[data-channel="true"] {
+  @apply bg-surface-raised;
+}
+
+.row:is(:hover, [data-front="true"], [data-lit="true"]) .lead[data-channel="true"] {
+  @apply bg-line;
 }
 
 .words {
@@ -167,11 +155,7 @@ const at = computed(() => {
 }
 
 .line {
-  @apply flex min-w-0 items-baseline gap-1.5;
-}
-
-.tag {
-  @apply flex-none;
+  @apply flex min-w-0 items-baseline gap-2;
 }
 
 .name {
@@ -183,42 +167,54 @@ const at = computed(() => {
 }
 
 .latest {
-  @apply truncate ink-text-small text-ink-tertiary;
+  @apply ink-text-small text-ink-tertiary;
 }
 
-.row[data-role="EA"] .name {
-  @apply ink-text-body-strong;
+.text {
+  @apply min-w-0 flex-1 truncate;
 }
 
-.row[data-task="true"] .name {
-  @apply font-medium;
+/* White words and one white dot are what waits on you, and nothing else here is white but a name. */
+.row[data-news="true"] .latest {
+  @apply text-ink;
 }
 
-.row[data-mark="archived"] .name {
-  @apply text-ink-secondary;
-}
-
-.row[data-act-now="true"] .name,
-.row[data-mark="unseen"] .name {
-  @apply font-medium text-ink;
-}
-
-.row[data-icon="true"][data-presence="offline"]:not([data-act-now="true"], [data-mark="unseen"]) .name {
+.row[data-asleep="true"]:not([data-news="true"]) .name {
   @apply text-ink-tertiary;
 }
 
-.end {
-  @apply inline-flex size-3 flex-none items-center justify-center;
+.count {
+  @apply grid h-4.5 min-w-4.5 flex-none place-items-center rounded-full bg-invert px-1 ink-text-caption font-medium text-on-invert tabular-nums;
 }
 
-.end:empty,
-.row[data-mark="idle"] .end,
-.row[data-icon="true"][data-mark="offline"] .end {
-  @apply hidden;
+.flag {
+  @apply flex-none;
 }
 
-.id {
-  @apply flex-none ink-text-meta text-ink-tertiary;
+/* With two lines, both stand at the end of the second, under the time. */
+.row[data-said="true"] :is(.count, .flag) {
+  @apply absolute right-0 bottom-1.5;
+}
+
+.row[data-said="true"] .flag {
+  @apply bottom-2.5;
+}
+
+.row[data-said="true"]:has(.count, .flag) .latest {
+  @apply pr-6;
+}
+
+.folds {
+  @apply absolute top-1 right-1 rounded-full bg-surface-raised opacity-0 transition-opacity duration-instant ease-out;
+}
+
+.folds[data-open="true"] :deep(svg) {
+  @apply rotate-90;
+}
+
+.row:hover .folds,
+.folds:focus-within {
+  @apply opacity-100;
 }
 
 @container side (max-width: 9rem) {
@@ -230,8 +226,17 @@ const at = computed(() => {
     @apply opacity-0;
   }
 
-  .end {
-    @apply absolute top-1.5 right-2;
+  .folds {
+    @apply hidden;
+  }
+
+  .row :is(.count, .flag) {
+    @apply absolute top-0.5 right-auto bottom-auto left-5;
+  }
+
+  /* Among faces a channel is only its tile, so it shows while something in it waits or it is the one open. */
+  .row[data-channel="true"]:not([data-front="true"], [data-news="true"]) {
+    @apply hidden;
   }
 }
 </style>

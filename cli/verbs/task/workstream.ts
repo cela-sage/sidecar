@@ -23,6 +23,7 @@ import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { clock } from "../../clock.ts";
 import { ServerCall } from "../../client.ts";
+import { AskOptions } from "./options.ts";
 import type { Run } from "./index.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 
@@ -64,15 +65,6 @@ const lineOf = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
   const said = `${lead}${text}`.split("\n")[0] ?? "";
   return `  ${clock(entry.at).padEnd(13)} ${entry.who.padEnd(4)} ${said.length > 110 ? `${said.slice(0, 109)}…` : said}`;
-};
-
-// A lone value with a comma and a space is several options run together, which would draw as one button that answers them all.
-const optionsOf = (given: string[] = []): string[] => {
-  if (given.length === 1 && given[0]?.includes(", "))
-    throw new Refusal("--options got one value holding a comma and a space, so pass one --options per option", 2);
-  const words = given.length === 1 ? (given[0] ?? "").split(",").map((one) => one.trim()) : [];
-  const isShorthand = words.length > 1 && words.every((one) => !/\s/.test(one));
-  return (isShorthand ? words : given).map((one) => one.trim()).filter(Boolean);
 };
 
 const askLines = (thread: AskThread): string[] => {
@@ -144,7 +136,7 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
   const fields = {
     kind,
     text,
-    options: optionsOf(run.values.options),
+    options: AskOptions.of(run.values.options),
     ...(run.values.quote ? { quote: run.values.quote } : {}),
   };
   const { file, n, decisions, raised }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });

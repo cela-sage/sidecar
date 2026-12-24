@@ -5,6 +5,7 @@ import type { Role } from "~~/shared/types/workstream/state";
 
 // icon is the old pixel face's index, kept so callers stay as they were: Ink draws the face from the name.
 const {
+  born,
   isFaded = false,
   isSelected = false,
   isStacked = false,
@@ -14,6 +15,7 @@ const {
   size = 20,
   state = "idle",
 } = defineProps<{
+  born?: string;
   icon: number;
   isFaded?: boolean;
   isSelected?: boolean;
@@ -42,10 +44,10 @@ const isAway = computed(() => !isAsleep.value && (isFaded || presence === "remov
   >
     <AgentAvatar
       aria-hidden="true"
-      :animated="state === 'needs'"
+      :animated="state !== 'idle' && state !== 'error'"
       :asleep="isAsleep"
       :mono="isAway"
-      v-bind="faceOf({ name, role, state })"
+      v-bind="faceOf({ name, born, role, state })"
       :size="size"
     />
   </span>

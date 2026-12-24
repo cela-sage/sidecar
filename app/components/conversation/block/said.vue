@@ -20,9 +20,9 @@ const {
 
 const chrome = useChrome();
 const spots = useChatSpots();
+const isOpen = ref(false);
 // Whoever read it as it was written keeps it whole.
 const isWhole = ref(!!block.turn.isWriting);
-const isHowOpen = ref(false);
 
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
@@ -35,6 +35,11 @@ const bubbles = computed(() =>
   }),
 );
 const last = computed(() => bubbles.value.length - 1);
+const isCut = computed(() => !isWhole.value && bubbles.value.some(({ shown }) => shown));
+const foldLabel = computed(() => {
+  if (!isCut.value) return "How it went";
+  return isOpen.value ? "Less" : "More";
+});
 const failures = computed(() => bubbles.value.flatMap(({ spot }) => spots?.failureOf(spot) ?? []));
 const cost = computed(() => {
   if (!block.worked) return "";
@@ -66,31 +71,23 @@ const cost = computed(() => {
         :style="{ '--nth': at }"
         @react="spots?.react(bubble, $event)"
       >
-        <MarkdownMessage
-          can-run
-          class="words"
+        <ConversationWords
           :conversation="conversation"
-          :shown="isWhole ? undefined : bubble.shown"
+          :shown="isOpen || isWhole ? undefined : bubble.shown"
           :turn="block.turn.id"
           :value="bubble.text"
         />
-        <ConversationReveal
-          v-if="bubble.shown && !block.turn.isWriting"
-          v-model:open="isWhole"
-          class="more"
-          :label="isWhole ? 'Less' : 'More'"
-        />
-        <template v-if="block.work && at === last">
-          <ConversationReveal v-model:open="isHowOpen" class="more" label="How" />
+        <div v-if="at === last && !block.turn.isWriting && (isCut || block.work)" class="fold" :data-cut="isCut">
+          <ConversationReveal v-model:open="isOpen" class="more" :label="foldLabel" />
           <ConversationBlockWork
-            v-if="isHowOpen"
+            v-if="isOpen && block.work"
             class="work"
             :conversation="conversation"
             :is-live="false"
             :results="results"
             :turns="block.work"
           />
-        </template>
+        </div>
         <template v-if="!block.turn.isWriting" #aside>
           <ConversationTools
             :can-react="!!spots"
@@ -124,34 +121,21 @@ const cost = computed(() => {
   @apply pointer-events-none;
 }
 
-.bubble .words {
-  --prose-gap: --spacing(2.5);
-  @apply ink-text-body-lg;
-}
-
-/* What an answer carries sits in the bubble edge to edge, a step under it. */
-.words :deep(:is(figure, .ink-table, .prose > * > pre)) {
-  @apply -mx-2.5 rounded-xl border-0 bg-surface;
-}
-
-.words :deep(.ink-table) {
-  @apply max-w-none px-3.5 py-1 ink-text-body;
-}
-
-.words :deep(.ink-table__grid :is(td, th)) {
-  @apply py-2;
-}
-
-.words :deep(.comark-content > :is(figure, .ink-table, pre):last-child) {
-  @apply -mb-0.5;
-}
-
 .more {
   @apply mt-1 -mb-0.5;
 }
 
 .work {
   @apply mt-2;
+}
+
+.fold {
+  @apply flex flex-col;
+}
+
+/* The rest of a cut answer opens above its button, so the work behind it does too and Less stays last. */
+.fold[data-cut="true"] .work {
+  @apply order-first;
 }
 
 .time {

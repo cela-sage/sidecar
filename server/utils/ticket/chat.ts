@@ -32,6 +32,7 @@ const Stored = z.object({
   text: z.string(),
   proposal: z.string().optional(),
   assign: z.string().optional(),
+  options: z.array(z.string()).optional(),
   wrote: z.literal(true).optional(),
   failed: z.literal(true).optional(),
   session: z.string().optional(),
@@ -45,6 +46,7 @@ const TIMEOUT_MS = 10 * 60_000;
 const TOOLS = ["Read", "Glob", "Grep"];
 const PROPOSAL = /^<description>\n([\s\S]*?)\n<\/description>\s*$/m;
 const ASSIGN = /^<assign>\s*#?([\w-]+)\s*<\/assign>\s*$/m;
+const ANSWERS = /^<answers>(.+)<\/answers>\s*$/m;
 const FIRST_PASS = "This ticket is now set to refine. Make your first pass.";
 const CARRY =
   "This conversation has grown past its line, so it continues in a new one that starts with only what you write now. Write what the next you needs: what the ticket is for, what was decided and by whom, the questions still open, and each file you read with what it settled. Write only that.";
@@ -74,10 +76,11 @@ const runner = (): { model: string; effort?: string } => {
 const read = (given: string): Chat => {
   const { slug } = ticketOf(given);
   return {
-    turns: stored(slug).map(({ at, who, text, proposal, wrote, failed }) => ({
+    turns: stored(slug).map(({ at, who, text, options, proposal, wrote, failed }) => ({
       at,
       who,
       text,
+      ...(options ? { options } : {}),
       ...(proposal ? { proposal } : {}),
       ...(wrote ? { wrote } : {}),
       ...(failed ? { failed } : {}),
@@ -99,6 +102,12 @@ const carriedFrom = async (session: string): Promise<string | undefined> => {
   const reply = await Agent.talk(asked).catch(() => undefined);
   return reply?.text.trim() || undefined;
 };
+
+const optionsIn = (text: string): string[] =>
+  (ANSWERS.exec(text)?.[1] ?? "")
+    .split("|")
+    .map((one) => one.trim())
+    .filter(Boolean);
 
 // A run that failed may have lost its session, so the turn after it starts a new one and reads the description again.
 const answer = async (file: TaskFile, text: string): Promise<Stored> => {
@@ -129,13 +138,15 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   });
   const proposal = PROPOSAL.exec(reply.text)?.[1]?.trim();
   const assign = ASSIGN.exec(reply.text)?.[1];
+  const options = optionsIn(reply.text);
   return {
     at: now(),
     who: "assistant",
-    text: reply.text.replace(PROPOSAL, "").replace(ASSIGN, "").trim(),
+    text: reply.text.replace(PROPOSAL, "").replace(ASSIGN, "").replace(ANSWERS, "").trim(),
     read: seen,
     ...(proposal ? { proposal } : {}),
     ...(assign ? { assign } : {}),
+    ...(options.length ? { options } : {}),
     ...(reply.session ? { session: reply.session } : {}),
     ...(reply.used ? { used: reply.used } : {}),
   };

@@ -147,7 +147,7 @@ defineExpose({
    is meant to read as is the file itself. It never shrinks, because the page inside cannot scroll
    and a flex column that squeezed it would clip the rest with nothing to scroll. */
 .sheet {
-  @apply relative min-h-60 shrink-0 overflow-hidden;
+  @apply relative flex min-h-full shrink-0 flex-col overflow-hidden;
 }
 
 /* The frame boots taller than the page; clip it until the real height is measured. */
@@ -157,7 +157,7 @@ defineExpose({
 
 /* Boots tall so the artifact's own reveal observer sees the whole page in view, then shrinks to fit. */
 iframe {
-  @apply block h-600 w-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply block h-600 w-full shrink-0 grow border-0 opacity-0 transition-opacity duration-base ease-out;
 }
 
 .sheet[data-loaded] iframe {

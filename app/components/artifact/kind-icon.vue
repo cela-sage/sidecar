@@ -35,7 +35,7 @@ const shown = computed((): { icon: IconName; tip: string } => {
   <Tooltip :label="meta.kind === 'web' ? 'Web' : shown.tip">
     <span class="kind">
       <WebFavicon v-if="meta.kind === 'web'" class="site" :address="meta.url ?? ''" :page="page" />
-      <Icon v-else class="site" :name="shown.icon" :size="14" />
+      <Icon v-else class="site" :name="shown.icon" :size="16" />
     </span>
   </Tooltip>
 </template>

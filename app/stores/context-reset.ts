@@ -57,18 +57,18 @@ export const $contextReset = defineStore(() => {
 
   const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<string | undefined> => {
     let failure: string | undefined;
-    const moved = await notified(`Clearing ${name}'s context once it is free.`, () =>
+    const moved = await notified(`${name} starts fresh once they are free.`, () =>
       busy(key, () =>
         $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch((error: unknown) => {
-          failure = failLine(error, `Could not clear ${name}'s context`);
+          failure = failLine(error, `${name} could not start fresh`);
           return undefined;
         }),
       ),
     );
     if (!moved) return failure;
-    desk.offer(`Cleared ${name}'s context. It keeps its name, its row and its channels.`, () =>
+    desk.offer(`${name} started fresh.`, () =>
       $fetch<Moved>(at(moved.to, "unclear"), { method: "POST", body: { back: moved.from } }).catch((error: unknown) =>
-        chrome.toast(failLine(error, `Could not bring ${name}'s context back`), "destructive"),
+        chrome.toast(failLine(error, `Could not bring back what ${name} knew`), "destructive"),
       ),
     );
     return undefined;

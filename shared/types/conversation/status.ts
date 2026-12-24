@@ -16,6 +16,8 @@ export interface SessionAgent extends SessionAgentChange {
 
 export interface AgentFace {
   name: string;
+  /** The name its face was drawn from, which stays its face once it is renamed. */
+  born?: string;
   icon: number;
 }
 
@@ -147,6 +149,11 @@ export interface LiveSession {
   restartsOn?: string;
   canRewind?: true;
   seat?: Seat;
+}
+
+export interface Renamed {
+  key: string;
+  agent: AgentFace;
 }
 
 export interface Retitled {

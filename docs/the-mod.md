@@ -53,7 +53,7 @@ send enter as your own prompt, which Claude Code never drops as a repeat. The de
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
-Review's list has two tabs, To review for the ledger described below and Git for the repo as git sees it.
+The menu on the pane's name holds Changes, for the ledger described below, and Git, for the repo as git sees it.
 `server/utils/git` is the one place the server runs git, and the client never does. Git lists the working tree
 against HEAD, staged and unstaged apart, the branch with its upstream, and in a worktree the commits and files since
 the merge base with the base checkout's default branch, with the base read from `git worktree list`. The button pushes
@@ -62,7 +62,7 @@ runs `pnpm install --frozen-lockfile` there when the commits change `pnpm-lock.y
 a moved main leaves the base untouched. A base with no remote lands alone. It never forces, resets or skips a hook,
 and each step shows the command it ran and what git answered.
 
-Under the Working tree chip the Git tab is one tree with a box on every row, a hunk's box in the viewer's seam and a
+Under the Working tree chip Git is one tree with a box on every row, a hunk's box in the viewer's seam and a
 box per line when a hunk mixes two things, and what is checked is what is staged. `Commit` runs the repo's hooks from
 a message field that can draft from the staged diff with the fast model, `Commit and push` runs part of the same
 landing under one confirm and, when a check of that landing already fails, says so on the button and offers `Commit

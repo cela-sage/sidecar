@@ -7,7 +7,7 @@ const sc = useSidecar();
 const shell = $shell();
 const prompt = $prompt();
 const chief = $chief();
-const needs = $needs();
+const round = $round();
 
 const key = computed(() => sc.sessionKey.value ?? chief.talk);
 const talk = useTalk({ key });
@@ -20,7 +20,19 @@ const top = useTemplateRef<HTMLElement>("top");
 useOlderPages({ live: talk.live, scroller, top });
 usePassageMarks(column);
 
-const newsAt = computed(() => (key.value === chief.talk ? Math.max(needs.here.at, chief.firstStatus?.at ?? 0) : 0));
+const newsAt = computed(() =>
+  key.value === chief.talk ? Math.max(round.isShown ? round.at : 0, chief.firstStatus?.at ?? 0) : 0,
+);
+// Words typed under a question go to whoever asked it, until the talk with Chief of Staff goes on.
+const asked = computed(() => {
+  if (key.value !== chief.talk || round.voice === "chief" || !round.current) return undefined;
+  if (round.voice === "auto" && !prompt.isEmpty) return undefined;
+  const isLast =
+    !talk.pending.value.length &&
+    !talk.isTyping.value &&
+    talk.blocks.value.every((block) => (ConversationBlocks.atOf(block) ?? 0) <= newsAt.value);
+  return isLast && round.canSay(round.current) ? round.current : undefined;
+});
 const isEmpty = computed(
   () =>
     !newsAt.value &&
@@ -65,11 +77,12 @@ useResizeObserver(column, ([entry]) => {
         <div ref="top" />
         <p v-if="isEmpty" class="empty">Say hi to {{ talker.name }}</p>
         <ConversationStream has-times :is-at-end="isAtEnd" :news-at="newsAt" :talk="talk">
-          <template #news><ChiefNews /></template>
+          <template #news><ChiefNews :is-heard="!!asked" /></template>
         </ConversationStream>
       </div>
     </div>
-    <ConversationPrompt :is-waiting="isWaiting">
+    <ChiefAnswer v-if="asked" :card="asked" />
+    <ConversationPrompt v-else :is-waiting="isWaiting">
       <template #plus="{ attach, shelf, signs, start }">
         <ConversationPlus
           :effort="effort"

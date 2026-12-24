@@ -4,10 +4,11 @@ import { At, Path } from "./at.ts";
 
 const SCREEN = "Reader";
 
-const sheetRow = (text: string): Step[] => [
-  { do: "click", at: At.sheetMenu },
+const nameRow = (text: string): Step[] => [
+  { do: "click", at: At.name },
   { do: "click", at: At.menuRow, text },
 ];
+const openLink = [...nameRow("Open a link or a file"), { do: "click", at: At.openUrl }] satisfies Step[];
 
 export const reader: ShotState[] = [
   { id: "reader-document", screen: SCREEN, state: "A document open in the reader", path: Path.document },
@@ -25,34 +26,34 @@ export const reader: ShotState[] = [
     path: `${Path.edits}?face=artifacts`,
   },
   {
-    id: "reader-tab-hover",
+    id: "reader-name-hover",
     screen: SCREEN,
-    state: "A tab that is not open, hovered",
+    state: "The page's name hovered",
     path: Path.document,
-    steps: [{ do: "hover", at: `${At.tab}[aria-selected="false"]`, nth: 1 }],
+    steps: [{ do: "hover", at: At.name }],
   },
   {
-    id: "reader-tab-cut-hover",
+    id: "reader-menu",
     screen: SCREEN,
-    state: "The open tab, its title cut, hovered, its whole title in a Tooltip",
+    state: "The menu under the name, with every page and place",
     path: Path.document,
-    steps: [{ do: "hover", at: `${At.tab}[aria-selected="true"]` }],
+    steps: [{ do: "click", at: At.name }],
   },
   {
-    id: "reader-tab-switch",
+    id: "reader-menu-switch",
     screen: SCREEN,
-    state: "Another document's tab pressed, its own page shown",
+    state: "Another document picked in the menu, its own page shown",
     path: Path.document,
-    steps: [{ do: "click", at: At.tab, text: "Sidecar sweep: findings" }],
+    steps: nameRow("Sidecar sweep: findings"),
   },
   {
-    id: "reader-tab-key",
+    id: "reader-menu-key",
     screen: SCREEN,
-    state: "The tabs walked with the arrow key",
+    state: "The menu walked with the arrow key",
     path: Path.document,
     steps: [
-      { do: "focus", at: At.tab, nth: 0 },
-      { do: "press", key: "ArrowRight" },
+      { do: "click", at: At.name },
+      { do: "press", key: "ArrowDown" },
     ],
   },
   {
@@ -76,7 +77,7 @@ export const reader: ShotState[] = [
     path: Path.document,
     steps: [
       { do: "click", at: At.sheetMenu },
-      { do: "hover", at: At.menuRow, text: "Fullscreen" },
+      { do: "hover", at: At.menuRow, nth: 1 },
     ],
   },
   {
@@ -87,46 +88,32 @@ export const reader: ShotState[] = [
     steps: [{ do: "hover", at: At.closeSheet }],
   },
   {
-    id: "reader-list",
+    id: "reader-open-open-url",
     screen: SCREEN,
-    state: "The Artifacts list shown over the sheet",
+    state: "The menu, its open field focused with an address typed",
     path: Path.document,
-    steps: sheetRow("Show Artifacts"),
+    steps: [...openLink, { do: "type", text: "~/notes.md" }],
   },
   {
-    id: "reader-list-row-hover",
+    id: "reader-open-search",
     screen: SCREEN,
-    state: "The Artifacts list, a row hovered with its remove button",
+    state: "The menu, its open field holding a search",
     path: Path.document,
-    steps: [...sheetRow("Show Artifacts"), { do: "hover", at: At.listRow, nth: 1 }],
+    steps: [...openLink, { do: "type", text: "ink design system" }],
   },
   {
-    id: "reader-list-open-url",
+    id: "reader-open-address",
     screen: SCREEN,
-    state: "The Artifacts list, its open field focused with an address typed",
+    state: "The menu, its open field holding a site's address",
     path: Path.document,
-    steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "~/notes.md" }],
-  },
-  {
-    id: "reader-list-search",
-    screen: SCREEN,
-    state: "The Artifacts list, its open field holding a search",
-    path: Path.document,
-    steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "ink design system" }],
-  },
-  {
-    id: "reader-list-address",
-    screen: SCREEN,
-    state: "The Artifacts list, its open field holding a site's address",
-    path: Path.document,
-    steps: [...sheetRow("Show Artifacts"), { do: "click", at: At.openUrl }, { do: "type", text: "github.com" }],
+    steps: [...openLink, { do: "type", text: "github.com" }],
   },
   {
     id: "reader-fullscreen",
     screen: SCREEN,
     state: "A document in fullscreen",
     path: Path.document,
-    steps: sheetRow("Fullscreen"),
+    steps: [{ do: "click", at: At.fullscreen }],
   },
   {
     id: "reader-fullscreen-island",
@@ -137,7 +124,7 @@ export const reader: ShotState[] = [
       { do: "click", at: At.box },
       { do: "type", text: "Can you tighten the second section?" },
       { do: "click", at: At.beside },
-      ...sheetRow("Fullscreen"),
+      { do: "click", at: At.fullscreen },
     ],
   },
   {
@@ -145,6 +132,9 @@ export const reader: ShotState[] = [
     screen: SCREEN,
     state: "Fullscreen, its exit button hovered",
     path: Path.document,
-    steps: [...sheetRow("Fullscreen"), { do: "hover", at: At.shrink }],
+    steps: [
+      { do: "click", at: At.fullscreen },
+      { do: "hover", at: At.shrink },
+    ],
   },
 ];

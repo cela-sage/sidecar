@@ -11,7 +11,7 @@ history. A project that has none starts one on the first message through `POST /
 `claude --bg --agent executive-assistant` seated on that project in its folder, and no other project's starts. The agent
 and the home are set by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`.
 
-Its newest message is what needs you, one line for each ask and each ticket that waits for your sign-off, described under
+Its newest messages are what needs you, one question at a time with its answers under it, described under
 [Workstreams](workstreams.md). A question it asks itself shows in its chat like any agent's, with each option and
 its description, and ends on a free text row. A pick goes to `POST /api/asks/question:<ref>/answer` with the call's tool id and the
 answers keyed by question text, and the mod hands them to the waiting call, so the terminal's dialog closes and the model

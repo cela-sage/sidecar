@@ -7,6 +7,8 @@ export interface TicketChatTurn {
   at: string;
   who: ChatWho;
   text: string;
+  /** The answers offered to press under a question. */
+  options?: string[];
   proposal?: string;
   wrote?: true;
   failed?: true;

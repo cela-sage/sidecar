@@ -1,5 +1,6 @@
 import { useLocalStorage } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
+import type { AskReply } from "~~/shared/types/asks";
 import type { Topics } from "~~/shared/types/events";
 import type { ComposerRoster } from "~/components/composer/input.vue";
 import type { Cast } from "~/utils/channel/cast";
@@ -32,6 +33,12 @@ export interface Reacting {
   post: string;
   emoji: string;
   remove?: boolean;
+}
+
+export interface Answering {
+  post: string;
+  reply: AskReply;
+  thread: string;
 }
 
 export const $channel = defineStore(() => {
@@ -183,38 +190,50 @@ export const $channel = defineStore(() => {
   };
 
   const postFailure = ref<string>();
-  const reactFailures = ref<Partial<Record<string, string>>>({});
-  // A post or a reaction that failed keeps its sentence, the post's for the composer and a reaction's by the post it was for.
-  const post = async (saying: Saying): Promise<boolean> => {
-    postFailure.value = undefined;
+  const failures = ref<Partial<Record<string, string>>>({});
+
+  const deliver = async (saying: Saying): Promise<string | undefined> => {
     const slug = task.slug;
-    if (!slug || !saying.text.trim()) return false;
+    if (!slug || !saying.text.trim()) return "There is nothing to post";
     const mine = ChannelPosted.mine(saying);
     held.value = [...held.value, mine];
-    const sent = await send({ slug, ...saying }).catch((error: unknown) => {
-      postFailure.value = failLine(error, "Could not post in the channel");
+    let failure: string | undefined;
+    await send({ slug, ...saying }).catch((error: unknown) => {
+      failure = failLine(error, "Could not post in the channel");
     });
-    if (sent) await load();
+    if (!failure) await load();
     held.value = held.value.filter((one) => one.id !== mine.id);
-    return !!sent;
+    return failure;
+  };
+
+  const post = async (saying: Saying): Promise<boolean> => {
+    postFailure.value = undefined;
+    postFailure.value = await deliver(saying);
+    return !postFailure.value;
   };
 
   const react = async ({ post: id, emoji, remove = false }: Reacting): Promise<boolean> => {
     const slug = task.slug;
     if (!slug) return false;
-    reactFailures.value = { ...reactFailures.value, [id]: undefined };
+    failures.value = { ...failures.value, [id]: undefined };
     try {
       await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
         method: "POST",
         body: { post: id, emoji, ...(remove ? { remove } : {}) },
       });
     } catch (error) {
-      reactFailures.value = { ...reactFailures.value, [id]: failLine(error, "Could not react") };
+      failures.value = { ...failures.value, [id]: failLine(error, "Could not react") };
       return false;
     }
     if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
     await load();
     return true;
+  };
+
+  /** Answers a post that waits on you, a yes or a no as a reaction and words as a reply. */
+  const answer = async ({ post: id, reply: { pick, text }, thread: root }: Answering): Promise<void> => {
+    if (pick) await react({ post: id, emoji: pick });
+    if (text) failures.value = { ...failures.value, [id]: await deliver({ text, thread: root }) };
   };
 
   const heard = ({ slug }: Topics["channel.changed"]): void => {
@@ -230,12 +249,14 @@ export const $channel = defineStore(() => {
     { immediate: true },
   );
   return {
+    answer,
     artifacts,
     back,
     beside,
     cast,
     crew,
     draft,
+    failures,
     focusAsked,
     heard,
     jump,
@@ -248,7 +269,6 @@ export const $channel = defineStore(() => {
     post,
     postFailure,
     react,
-    reactFailures,
     read,
     room,
     roster,

@@ -121,11 +121,9 @@ export const $web = defineStore(() => {
     return async () => void (await $fetch(`/api/web/${meta.slug}`, { body: record, method: "PUT" }));
   };
 
-  const removeFailures = ref<Partial<Record<string, string>>>({});
   // Only the entry goes: a web artifact's cookies and storage, or a file on disk, stay for when it is put back.
-  // A removal that failed comes back as its sentence, and stays by slug for the row, whether a click or ⌘⌫ pressed it.
+  // A removal that failed comes back as its sentence.
   const remove = async (meta: ArtifactMeta): Promise<string | undefined> => {
-    removeFailures.value = { ...removeFailures.value, [meta.slug]: undefined };
     const name = meta.title || meta.slug;
     try {
       const put = await forget(meta);
@@ -139,10 +137,13 @@ export const $web = defineStore(() => {
       undo = { put, toast };
       return undefined;
     } catch {
-      const failure = `${name} could not be removed. Remove it again in a moment.`;
-      removeFailures.value = { ...removeFailures.value, [meta.slug]: failure };
-      return failure;
+      return `${name} could not be removed. Remove it again in a moment.`;
     }
+  };
+
+  const drop = async (meta: ArtifactMeta): Promise<void> => {
+    const failure = await remove(meta);
+    if (failure) chrome.toast(failure, "destructive");
   };
 
   // The pointer wins over focus, since a row clicked earlier keeps focus long after the pointer moved on.
@@ -152,7 +153,7 @@ export const $web = defineStore(() => {
       document.activeElement?.closest<HTMLElement>(REMOVABLE_ROW);
     const meta = sc.catalogue.value.find((one) => one.slug === row?.dataset.slug);
     if (!meta) return false;
-    void remove(meta);
+    void drop(meta);
     return true;
   };
 
@@ -175,6 +176,7 @@ export const $web = defineStore(() => {
     addressing,
     arrive,
     askAddress,
+    drop,
     edition,
     history,
     isBusy,
@@ -183,7 +185,6 @@ export const $web = defineStore(() => {
     reload,
     remove,
     removeAimed,
-    removeFailures,
     reset,
     seed,
     state,

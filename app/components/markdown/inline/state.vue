@@ -8,7 +8,7 @@ const tree = useOrgTree();
 const color = computed(() => {
   const key = agent ? Org.keyOf(tree.value, agent) : undefined;
   const row = key ? Org.placeOf(tree.value, key)?.row : undefined;
-  return row ? faceColorOf({ name: row.agent?.name ?? row.name, role: row.role }) : undefined;
+  return row ? faceColorOf({ name: row.name, ...row.agent, role: row.role }) : undefined;
 });
 </script>
 

@@ -1,7 +1,7 @@
 import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
 import type { DeskAsk, DeskTriage, LeadJoined } from "~~/shared/types/desk";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
-import type { Retitled } from "~~/shared/types/conversation/status";
+import type { Renamed, Retitled } from "~~/shared/types/conversation/status";
 import type { TaskState } from "~~/shared/types/workstream/state";
 import type { OrgConversation } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -10,6 +10,14 @@ export interface DeskShelveOptions {
   meta: TaskMeta;
   state: TaskState;
   what: string;
+}
+
+export interface DeskRenameOptions {
+  key: string;
+  /** The new one. */
+  title: string;
+  /** What it was called, for the sentence a refusal says. */
+  name: string;
 }
 
 export const $desk = defineStore(() => {
@@ -53,27 +61,29 @@ export const $desk = defineStore(() => {
     return !!done;
   };
 
-  const renameConversation = async ({
-    key,
-    title,
-    name,
-  }: {
-    key: string;
-    title: string;
-    name: string;
-  }): Promise<void> => {
+  const renameConversation = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
     if (!(await rename(key, title)))
       chrome.toast(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
+  };
+
+  const renameAgent = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
+    try {
+      const { agent } = await $fetch<Renamed>(`/api/sessions/${key}`, { method: "PATCH", body: { name: title } });
+      sc.sessions.value = sc.sessions.value.map((one) => (one.key === key ? { ...one, agent } : one));
+    } catch (error) {
+      const said = failSentence(`${name} keeps their name`, failReason(error) ?? "Sidecar refused the new one.");
+      chrome.toast(said, "destructive");
+    }
   };
 
   const removeConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
     try {
       await $fetch(`/api/sessions/${key}`, { method: "DELETE" });
       sc.sessions.value = sc.sessions.value.filter((session) => session.key !== key);
-      chrome.toast(`Removed ${name}. Its transcript stays on disk.`, "success");
+      chrome.toast(`${name} is gone. Their chat stays on disk.`, "success");
     } catch (error) {
-      const said = failSentence(`Could not remove ${name}`, failReason(error) ?? "Sidecar refused it.");
-      chrome.toast(withNextStep(said, "Remove it again from its menu."), "destructive");
+      const said = failSentence(`Could not let ${name} go`, failReason(error) ?? "Sidecar refused it.");
+      chrome.toast(withNextStep(said, "Let them go again from their menu."), "destructive");
     }
   };
 
@@ -199,6 +209,7 @@ export const $desk = defineStore(() => {
     letGo,
     load,
     removeConversation,
+    renameAgent,
     renameConversation,
     renameTask,
     renaming,

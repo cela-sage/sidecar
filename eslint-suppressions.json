@@ -1,9 +1,4 @@
 {
-  "app/components/artifact/catalogue.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/artifact/diff.vue": {
     "vue/no-v-html": {
       "count": 1
@@ -32,11 +27,6 @@
   "app/components/file/editor.vue": {
     "max-lines": {
       "count": 1
-    }
-  },
-  "app/components/file/view.vue": {
-    "no-restricted-syntax": {
-      "count": 2
     }
   },
   "app/components/git/log.vue": {

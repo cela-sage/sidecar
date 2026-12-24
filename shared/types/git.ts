@@ -94,6 +94,7 @@ export interface GitPerson {
   cwd: string;
   isOnline: boolean;
   name?: string;
+  born?: string;
   icon?: number;
   role?: Role;
 }
@@ -215,6 +216,7 @@ export interface GitMaker {
   key: string;
   turn: number;
   name?: string;
+  born?: string;
   icon?: number;
   role?: Role;
 }

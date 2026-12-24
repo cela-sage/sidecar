@@ -17,6 +17,7 @@ export const At = {
   newTicket: '[data-region="board"] button[aria-label="New ticket"]',
   doneMore: '[data-region="board"] .more',
   ticket: '[data-region="ticket"]',
+  ticketPage: '[data-region="ticket-page"]',
   ticketPrompt: '[data-region="ticket-prompt"]',
   tree: '[data-region="workspace-tree"]',
   treeName: '[data-region="workspace-tree"] .name',

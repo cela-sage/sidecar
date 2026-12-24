@@ -22,7 +22,7 @@ export const $notices = defineStore(() => {
   };
 
   const answer = async (id: string, reply: AskReply): Promise<unknown> =>
-    await $fetch(`/api/asks/${encodeURIComponent(id)}/answer`, { method: "POST", body: reply });
+    await $fetch(`/api/asks/${encodeURIComponent(id)}/answer`, { method: "POST", body: reply, keepalive: true });
 
   const answerFor = async <T>({ id, reply, schema }: NoticeAnswerOptions<T>): Promise<T> =>
     schema.parse(await answer(id, reply));

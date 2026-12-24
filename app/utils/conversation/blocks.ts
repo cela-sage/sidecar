@@ -4,15 +4,15 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { ShellShown } from "~/utils/shell/look";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { WorkedTurn } from "~~/shared/types/board";
-import type { NoteHint } from "~~/shared/utils/channel";
-import { SignedRelay } from "~~/shared/utils/conversation/relay";
 import { QuoteReactions } from "~~/shared/utils/quote";
+import { Asides, type Aside } from "./aside.ts";
+import { fold, join } from "./fold.ts";
 
 export type ConversationBlock =
   | { kind: "said"; key: string; turn: ConversationTurn; work?: ConversationTurn[]; worked?: WorkedTurn }
   | { kind: "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
-  | { kind: "channel"; key: string; at: number; by?: string; words: string; hints: NoteHint[] }
+  | { kind: "aside"; key: string; at: number; aside: Aside }
   | { kind: "worked"; key: string; worked: WorkedTurn }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
@@ -164,11 +164,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
       if (last?.kind === "ran") last.printed.push(turn.text);
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
     } else if (turn.via === "channel") {
-      const signed = SignedRelay.parse(turn.text);
-      const { words, hints } = ChannelNote.parse(signed?.words ?? turn.text);
-      const { text, paths, pages } = AttachedFiles.mediaOf(words);
-      out.push({ kind: "channel", key: id, at: turn.at, by: signed?.by, words: text, hints });
-      if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
+      out.push({ kind: "aside", key: id, at: turn.at, aside: Asides.of(turn.text) });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
       const attached = AttachedFiles.mediaOf(
@@ -197,76 +193,11 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
   return out;
 };
 
-export interface FoldOptions {
-  blocks: ConversationBlock[];
-  isLive: boolean;
-}
-
-export interface FoldedBlocks {
-  blocks: ConversationBlock[];
-  doing: ConversationTurn[];
-}
-
-type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
-
-const REMARK_CHARS = 320;
-const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
-
-const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
-  if (block.kind === "group" || block.kind === "tools") return block.turns;
-  return block.kind === "said" ? [block.turn] : [];
-};
-
-const isSaid = (block: ConversationBlock): block is SaidBlock => block.kind === "said";
-
-// A turn reads as its last answer, which carries the work behind it.
-const foldRun = (run: ConversationBlock[]): ConversationBlock[] => {
-  const answer = run.findLast(isSaid);
-  const work = run.filter((block) => block !== answer).flatMap(turnsOf);
-  if (!answer || !work.some((turn) => turn.kind === "acting")) return run;
-  return [{ ...answer, work }];
-};
-
-// More than a remark on the way to the next step, so it is worth a bubble before the turn ends.
-const isAnswer = ({ text }: ConversationTurn): boolean => text.length > REMARK_CHARS || /\n\s*\n\s*\S/.test(text);
-
-// What a running turn says before its answer may still be thinking out loud, so it stays with the work until the turn ends or the words outgrow a remark.
-const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
-  const out: ConversationBlock[] = [];
-  let run: ConversationBlock[] = [];
-  for (const block of blocks) {
-    if (WORK.has(block.kind)) {
-      run.push(block);
-      continue;
-    }
-    out.push(...foldRun(run), block);
-    run = [];
-  }
-  if (!isLive) return { blocks: [...out, ...foldRun(run)], doing: [] };
-  const settled = run.findLastIndex((block) => isSaid(block) && block.turn.kind === "answer") + 1;
-  const last = run.at(-1);
-  const answer = run.length > settled && last && isSaid(last) && isAnswer(last.turn) ? [last] : [];
-  const work = run.slice(settled, run.length - answer.length);
-  return { blocks: [...out, ...foldRun(run.slice(0, settled)), ...answer], doing: work.flatMap(turnsOf) };
-};
-
-// What a turn cost belongs to the answer it ended in, and only a turn with no answer keeps a line of its own.
-const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
-  const out: ConversationBlock[] = [];
-  for (const block of blocks) {
-    const last = out.at(-1);
-    if (block.kind === "worked" && last && isSaid(last) && !last.worked)
-      out.splice(-1, 1, { ...last, worked: block.worked });
-    else out.push(block);
-  }
-  return out;
-};
-
 const QUIET_MS = 60 * 60 * 1000;
 
 const atOf = (block: ConversationBlock): number | undefined => {
   if ("turn" in block) return block.turn.at;
-  return block.kind === "channel" ? block.at : undefined;
+  return block.kind === "aside" ? block.at : undefined;
 };
 
 /** The time each block opens a new stretch of talk with, after an hour of quiet. */

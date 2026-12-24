@@ -128,7 +128,7 @@ const stands = (post: ChannelPost): boolean => !!post.reactions?.some((one) => o
 
 // Two writers can race a system line in, so one that changes nothing is dropped here.
 const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
-  post: (folded, { id, at, by: author, text, thread, broadcast, finished, mentions }) => {
+  post: (folded, { id, at, by: author, text, thread, broadcast, finished, options, mentions }) => {
     const post: ChannelPost = {
       kind: "post",
       id,
@@ -138,6 +138,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       ...(thread ? { thread } : {}),
       ...(thread && broadcast ? { broadcast } : {}),
       ...(finished ? { finished } : {}),
+      ...(options ? { options } : {}),
       reach: {
         ...(mentions.all ? { all: true } : {}),
         ...(mentions.boss ? { boss: true } : {}),
