@@ -4,6 +4,7 @@ const np = $newProject();
 const flow = $projectFlow();
 const proposal = $projectProposal();
 const rules = $projectRule();
+const voices = $projectVoices();
 
 const isRunning = computed(() => np.draft.isAwaiting && proposal.phase !== "failed");
 const domains = computed(() => np.draft.domains);
@@ -14,6 +15,7 @@ const open = (): void => {
 
 const discard = (): void => {
   rules.clear();
+  voices.clear();
   proposal.discard();
   flow.forget();
 };
@@ -35,7 +37,7 @@ const discard = (): void => {
       <template #lead>
         <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :name="np.draft.name" />
       </template>
-      <Tooltip v-if="domains.length === 1" label="A Domain Lead starts here when you press Create">
+      <Tooltip v-if="domains.length === 1" label="A Domain Lead starts here when the project does">
         <span class="tile" />
       </Tooltip>
       <Tooltip label="Forget this draft">
@@ -53,7 +55,7 @@ const discard = (): void => {
         :name="domain.name"
         @name="open"
       >
-        <Tooltip label="A Domain Lead starts here when you press Create">
+        <Tooltip label="A Domain Lead starts here when the project does">
           <span class="tile" />
         </Tooltip>
       </OrgHead>

@@ -2,15 +2,7 @@ import { useLocalStorage } from "@vueuse/core";
 import type { FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { DraftDomain, DraftTeam, ProjectDraft } from "~/utils/project";
-
-export interface UndoSpot {
-  /** The domain or the team that left, as the button names it. */
-  label: string;
-  /** Its place among its own, where the line it hung from closes. */
-  at: number;
-  domainId?: string;
-}
+import type { DraftDomain, ProjectDraft } from "~/utils/project";
 
 interface Face {
   icon?: string;
@@ -22,10 +14,9 @@ interface Past {
   face: Face;
   /** Everything that one ask changed comes back with one undo. */
   ask?: symbol;
-  spot?: UndoSpot;
 }
 
-const STORE_KEY = "sc:project-draft-leads";
+const STORE_KEY = "sc:project-draft-voices";
 
 const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
 
@@ -39,10 +30,10 @@ export const $newProject = defineStore(() => {
   const hasDraft = computed(() => draft.value.folders.length > 0);
   const scanned = computed(() => draft.value.folders.flatMap((path) => scans.value[path] ?? []));
   const toFix = computed(() => scanned.value.filter(DraftFolders.issueOf).length);
-  const undoSpot = computed(() => past.value.at(-1)?.spot);
   const holderOf = (token: string): Project | undefined =>
     task.projects.find((one) => one.token.toLowerCase() === token.trim().toLowerCase());
   const tokenClash = computed(() => holderOf(draft.value.token));
+  const isEdited = computed(() => past.value.length > 0);
   const nameClash = computed(() => task.projects.find(({ key }) => key === Workstreams.slugOf(draft.value.name)));
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
 
@@ -104,11 +95,10 @@ export const $newProject = defineStore(() => {
     draft.value.isTokened = true;
   };
 
-  const keep = (spot?: UndoSpot): void => {
+  const keep = (): void => {
     if (asking && past.value.at(-1)?.ask === asking) return;
     const { domains, icon, image } = draft.value;
-    const more = { ...(asking ? { ask: asking } : {}), ...(spot ? { spot } : {}) };
-    past.value = [...past.value, { domains, face: { icon, image }, ...more }];
+    past.value = [...past.value, { domains, face: { icon, image }, ...(asking ? { ask: asking } : {}) }];
   };
 
   const setFace = ({ icon, image }: Face): void => {
@@ -125,8 +115,8 @@ export const $newProject = defineStore(() => {
     nameDraft();
   };
 
-  const edit = (domains: DraftDomain[], spot?: UndoSpot): void => {
-    keep(spot);
+  const edit = (domains: DraftDomain[]): void => {
+    keep();
     draft.value.domains = domains;
   };
 
@@ -138,7 +128,7 @@ export const $newProject = defineStore(() => {
     return result;
   };
 
-  const amend = (id: string, change: Partial<DraftTeam>): void => {
+  const amend = (id: string, change: Partial<DraftDomain>): void => {
     draft.value.domains = ProjectDrafts.amended(draft.value.domains, { change, id });
   };
 
@@ -173,6 +163,7 @@ export const $newProject = defineStore(() => {
     edit,
     editFor,
     hasDraft,
+    isEdited,
     isTokenValid,
     nameClash,
     pick,
@@ -187,6 +178,5 @@ export const $newProject = defineStore(() => {
     toFix,
     tokenClash,
     undo,
-    undoSpot,
   };
 });

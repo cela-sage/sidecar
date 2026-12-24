@@ -22,6 +22,7 @@ const Act = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("icon"), name: Name, icon: z.string() }),
   z.object({ kind: z.literal("draw"), name: Name, told: z.string().trim().min(1).max(1000) }),
   z.object({ kind: z.literal("rule"), name: Name, told: z.string().trim().min(1) }),
+  z.object({ kind: z.literal("voice"), name: Name.optional(), told: z.string().trim().min(1).max(1200) }),
   z.object({ kind: z.literal("say"), text: z.string().trim().min(1) }),
 ]);
 const Line = z.discriminatedUnion("kind", [

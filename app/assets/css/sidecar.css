@@ -27,6 +27,12 @@
   --grid-template-columns-pane: min(var(--side-w), 50%) 0 minmax(0, 1fr);
 }
 
+/* What someone says over their own face, which is larger than a bubble in a chat. */
+@theme {
+  --radius-bubble: 24px;
+  --radius-bubble-lg: 34px;
+}
+
 /* A session or project tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
 [data-tint="amber"] {
   --tint: var(--agent-amber);

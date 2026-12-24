@@ -4,6 +4,7 @@ import { SidecarConfig } from "../../lib/config.ts";
 import type { Started } from "../../shared/types/conversation/spawn.ts";
 import type { LiveSession } from "../../shared/types/conversation/status.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
+import type { VoicePick } from "../../shared/utils/project/index.ts";
 import { Projects } from "./project/index.ts";
 import { TaskLane } from "./workstream/lane.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
@@ -16,6 +17,9 @@ export interface StartInput {
   slug?: string;
   project?: string;
 }
+
+// Whoever texted the user through onboarding is the one who answers after it.
+const CHIEF_VOICE: VoicePick = { line: "", name: "real" };
 
 const Settings = z.object({
   agent: z.string().min(1).optional(),
@@ -65,6 +69,7 @@ const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
     prompt,
     by: "YOU",
     isHis: true,
+    voice: CHIEF_VOICE,
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
   if (slug) TaskLane.heard({ caller: { who: "YOU", from: "Chief of Staff" }, kind: "message", text, slug });

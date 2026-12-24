@@ -1,0 +1,74 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { createWriteStream, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import { until } from "../../lib/polling.ts";
+import { SidecarServer } from "../../lib/server/address.ts";
+import { Agents } from "./agents.ts";
+
+export interface TestCopy {
+  /** The checkout it runs. */
+  code: string;
+  /** Its own stand-in for the Claude config folder. */
+  config: string;
+  hasChats: boolean;
+  log: string;
+}
+
+const CLAUDE = join(import.meta.dirname, "claude.sh");
+const DAY_MS = 86_400_000;
+const SEEDED = "seed is built";
+
+const serveEmpty = ({ code, config }: TestCopy): ChildProcess => {
+  mkdirSync(join(config, "projects"), { recursive: true });
+  mkdirSync(join(config, "sidecar", "artifacts"), { recursive: true });
+  const { HOME, PATH, USER } = process.env;
+  return spawn(process.execPath, [join(code, ".output-check", "server", "index.mjs")], {
+    env: {
+      CLAUDE_BIN: CLAUDE,
+      CLAUDE_CONFIG_DIR: config,
+      HOME,
+      NITRO_HOST: "localhost",
+      NITRO_PORT: SidecarServer.port,
+      PATH,
+      SIDECAR_LAUNCH: "echo",
+      SIDECAR_ROOT: code,
+      SIDECAR_SEARCH_DELAY_MS: String(DAY_MS),
+      SIDECAR_URL: SidecarServer.url,
+      USER,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+};
+
+const serveChats = ({ code, config }: TestCopy): ChildProcess =>
+  spawn("sh", [join(code, "tools", "shoot", "readme", "seed.sh"), dirname(config), SidecarServer.port], {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+/** Serves a test copy and answers with its stop. The chats are seeded by a server that stops again, so only one after the seed is up. */
+const start = async (copy: TestCopy): Promise<() => void> => {
+  const agents = Agents.standIn(copy.config);
+  const server = (copy.hasChats ? serveChats : serveEmpty)(copy);
+  const log = createWriteStream(copy.log);
+  let isSeeded = !copy.hasChats;
+  let hasStopped = false;
+  server.on("exit", () => (hasStopped = true));
+  for (const stream of [server.stdout, server.stderr]) stream?.pipe(log, { end: false });
+  if (server.stdout)
+    createInterface({ input: server.stdout }).on("line", (line) => {
+      isSeeded ||= line.includes(SEEDED);
+      agents.hear(line);
+    });
+  const stop = (): void => {
+    server.kill();
+    agents.stop();
+  };
+  const isUp = async (): Promise<boolean> => isSeeded && (await SidecarServer.isUp());
+  if ((await until(async () => hasStopped || (await isUp()), { every: 300, within: 90_000 })) && !hasStopped)
+    return stop;
+  stop();
+  throw new Error(`the test copy did not start, its log is ${copy.log}`);
+};
+
+export const TestServer = { start };

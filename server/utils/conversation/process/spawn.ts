@@ -92,13 +92,12 @@ const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Pro
 
 const YOU: Author = { by: "YOU", who: "YOU" };
 
-interface DomainLanding {
+interface DomainLanding extends Pick<SpawnRequest, "name" | "voice"> {
   file: TaskFile;
   prompt: string;
-  name?: string;
 }
 
-const landOnDomain = async ({ file, prompt, name }: DomainLanding): Promise<Spawned> => {
+const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promise<Spawned> => {
   const home = Projects.find(file.task.project);
   if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
   const lead = Roles.leadOf(home, file.task.domain);
@@ -114,19 +113,21 @@ const landOnDomain = async ({ file, prompt, name }: DomainLanding): Promise<Spaw
     by: "YOU",
     isHis: true,
     ...(name ? { face: name } : {}),
+    ...(voice ? { voice } : {}),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
   return { ...(ran.key ? { key: ran.key } : {}), landed: true };
 };
 
-const start = async ({ text, slug, project, name }: SpawnRequest): Promise<Spawned> => {
+const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
   const { role, isRaised } = TIERS[tier];
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
-  if (file && Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...(name ? { name } : {}) });
+  if (file && Workstreams.isDomain(file.task))
+    return landOnDomain({ file, prompt, ...(name ? { name } : {}), ...(voice ? { voice } : {}) });
   if (file) Domains.demand(file);
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);

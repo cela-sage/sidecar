@@ -1,11 +1,12 @@
 export { ChartAsks } from "./ask";
-export { Chart } from "./chart";
-export type { Box, ChartPlaces, Size } from "./chart";
 export { ProjectDrafts } from "./draft";
-export type { DraftDomain, DraftTeam, FlowStep, ProjectDraft } from "./draft";
+export type { DraftDomain, DraftTeam, DraftTexts, FlowStep, ProjectDraft } from "./draft";
 export { DraftFolders } from "./folder";
 export { LeadNames } from "./lead";
 export { ProjectFilms, readingPace } from "./film";
 export type { Mark, Move } from "./film";
 export { Opening } from "./opening";
-export { ProjectScreens } from "./screen";
+export { ChartSaid } from "./said";
+export { StagePlaces } from "./stage";
+export type { CastPlaces, ChartPlaces, FoldersPlaces, Seat, Size } from "./stage";
+export { DraftVoices, type VoiceTake } from "./voice";

@@ -20,6 +20,8 @@ Node's own http, and `server/utils/desktop.ts` asks `lsof` which one process hol
 `codesign` whether it is `local.sidecar.desktop`, signed by team `WHH7D6M363`, which signs Sidecar's releases, and running with
 the hardened runtime, which a build from before the app's fuses went off lacks. The team is pinned in `lib/desktop.ts`, so an app
 re-signed ad hoc or under another team is refused, and `pnpm release` refuses to publish one. Only then does it hand out a token it keeps in memory.
+A test copy that `pnpm try` opens has an unsigned window, so a server whose config root is not `~/.claude` also takes a hello from a
+process with the same parent as its own, which is `pnpm try`, and never when that parent is launchd. The live server asks for the signature alone.
 `desktop/src/hello.ts` adds it as `x-sidecar-desktop` to the requests and websockets of the window's own top frame, so a framed
 page, a webview, a popup or a plain browser tab never sends it. A request with the page's `Origin` and no token is not the page,
 so a route that demands the page answers 403 and a message route delivers it framed. A token the server did not hand out gets 401

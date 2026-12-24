@@ -23,7 +23,7 @@ import { CROUCH, readingEnd } from "./reading";
 
 export interface DomainsFilm {
   bar: number;
-  chief: Point;
+  chief: { at: Point; size: number };
   leads: {
     /** The middle of its card's top edge, where the chart's line comes down. */
     card: Point;
@@ -37,15 +37,17 @@ export interface DomainsFilm {
   size: number;
 }
 
-const CHIEF_SIZE = 40;
 const RUN = 0.55;
 const UP = 0.04;
 
 /** What Sidecar read goes up to Chief of Staff's seat and pours down the chart: a drop into each card, and each drop a lead. */
-export const domains = (root: HTMLElement, { bar, chief: seat, leads, scene, size }: DomainsFilm): Film => {
+export const domains = (
+  root: HTMLElement,
+  { bar, chief: { at: seat, size: grown }, leads, scene, size }: DomainsFilm,
+): Film => {
   const stage = openStage(root);
   const from = readingEnd(stage);
-  const drop = (CHIEF_SIZE / 32) * 15;
+  const drop = (grown / 32) * 15;
   const first = leads[0]?.start ?? 0.4;
   const chief = actor(stage.cast, CHIEF);
   const tile = scaled(chief.silhouette, 1 / 15);
@@ -102,7 +104,7 @@ export const domains = (root: HTMLElement, { bar, chief: seat, leads, scene, siz
       ...(formed < 1 && {
         shape: blend(circle(15), chief.silhouette, spring(now - first - 0.12, { damping: 0.55, hz: 2.6 })),
       }),
-      size: CHIEF_SIZE,
+      size: grown,
       x,
       y,
     });

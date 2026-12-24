@@ -1,5 +1,6 @@
 import type { Spawned } from "~~/shared/types/conversation/spawn";
 import type { Project } from "~~/shared/types/workstream/state";
+import type { VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain } from "~/utils/project";
 
 interface ProjectCreated extends Project {
@@ -16,6 +17,7 @@ export interface LeadStart {
   title: string;
   failure?: string;
   key?: string;
+  voice?: VoicePick;
 }
 
 export interface Creation {
@@ -43,7 +45,8 @@ export const $projectCreation = defineStore(() => {
   const startLead = async (lead: LeadStart): Promise<void> => {
     lead.state = "starting";
     lead.failure = undefined;
-    const body = { name: lead.lead, slug: lead.slug, text: handoverOf(lead) };
+    const { lead: name, slug, voice } = lead;
+    const body = { name, slug, text: handoverOf(lead), ...(voice ? { voice } : {}) };
     const spawned = await $fetch<Spawned>("/api/spawn", { body, method: "POST" }).catch((error: unknown) => {
       lead.failure = capital(failReason(error) ?? "The session failed to start.");
       return undefined;
@@ -83,7 +86,10 @@ export const $projectCreation = defineStore(() => {
   const leadsOf = ({ domains }: ProjectCreated, drafted: DraftDomain[]): LeadStart[] =>
     domains.flatMap(({ slug, title }) => {
       const from = drafted.find((one) => one.name === title);
-      return from ? [{ id: from.id, lead: from.lead, note: from.note, slug, state: "waiting" as const, title }] : [];
+      if (!from) return [];
+      const { id, lead, note } = from;
+      const voice = DraftVoices.pickOf(from);
+      return [{ id, lead, note, slug, state: "waiting" as const, title, ...(voice ? { voice } : {}) }];
     });
 
   const create = async (): Promise<void> => {

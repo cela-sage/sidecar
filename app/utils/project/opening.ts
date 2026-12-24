@@ -1,4 +1,9 @@
-import type { Box } from "./chart";
+interface Box {
+  h: number;
+  w: number;
+  x: number;
+  y: number;
+}
 
 export interface MoveOptions {
   at?: number;

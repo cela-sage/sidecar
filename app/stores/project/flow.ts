@@ -8,10 +8,17 @@ export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep };
 /** The last screen waits for the window it opens into, then plays the opening over it. */
 export type OpeningPhase = "idle" | "landing" | "opening";
 
-const NARROW_PX = 1100;
+/** What the ink is drawing over the stage. */
+export type StageFilm = "create" | "domains" | "lead" | "name" | "reading" | "teams";
 
-// A film or the chart itself carries these two changes, so the page has nothing to move.
-const CARRIED = new Set(["reading domains", "domains teams", "teams domains"]);
+const NARROW_PX = 1100;
+const BEFORE: Partial<Record<FlowStep, FlowStep>> = {
+  chart: "folders",
+  name: "voices",
+  reading: "folders",
+  running: "name",
+  voices: "chart",
+};
 
 // Onboarding covers the whole window until the first project opens, and the tree too where there is no room beside it.
 export const $projectFlow = defineStore(() => {
@@ -27,8 +34,8 @@ export const $projectFlow = defineStore(() => {
   const renamingDomain = ref<string>();
   const isCheckout = ref(false);
   const isDropRefused = ref(false);
-  const visited = ref(new Set<FlowStep>());
-  const isStill = ref(false);
+  const filming = ref<StageFilm>();
+  const isDone = ref(false);
 
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
   const staleTip = (what: string): string =>
@@ -43,39 +50,48 @@ export const $projectFlow = defineStore(() => {
   const isNarrow = computed(() => width.value < NARROW_PX);
   const isOpen = computed(() => place.value.view !== "closed");
   const coversTree = computed(() => isFirst.value || (place.value.view === "new" && isNarrow.value));
+  const covers = computed(() => (isOpen.value || isFirst.value) && phase.value === "idle");
   const coversBar = computed(() => isFirst.value && phase.value !== "opening");
   const step = computed(() => (place.value.view === "new" ? place.value.step : undefined));
 
-  // A step seen before is simply there, so nothing on it plays twice.
   const show = (next: FlowStep): void => {
-    if (next === "reading") visited.value = new Set(["folders"]);
-    isStill.value = visited.value.has(next);
-    visited.value.add(next);
     np.draft.step = next;
     place.value = { step: next, view: "new" };
   };
 
+  /** Goes to a step. Everyone on the stage walks there, so only the way in from outside is the page's to move. */
   const goTo = async (next: FlowStep): Promise<void> => {
     if (step.value === next) return;
-    if (CARRIED.has(`${step.value} ${next}`)) return show(next);
+    if (step.value) return show(next);
     await Space.move(() => show(next));
   };
 
-  // Nothing is made by the draft of a project, so one left at Create goes back to the step before it.
+  // Nothing is made by the draft of a project, so one left while it starts goes back to the step before that.
   const stepLeft = (): FlowStep => {
     const { domains, isAwaiting, step: left } = np.draft;
     if (isAwaiting) return "reading";
     if (!domains.length || left === "reading") return "folders";
-    return left === "create" ? "name" : left;
+    return left === "running" ? "name" : left;
   };
 
   const openNew = (): void => show(stepLeft());
   const close = (): void => {
     place.value = { view: "closed" };
   };
+  /** The project runs, so the stage opens into its window. */
+  const finish = (): void => {
+    isDone.value = true;
+  };
   const forget = (): void => {
-    visited.value = new Set();
+    isDone.value = false;
     close();
+  };
+
+  /** One step back, and out to where it was opened from on the first. */
+  const goBack = async (): Promise<void> => {
+    const before = step.value && BEFORE[step.value];
+    if (before) return goTo(before);
+    await Space.move(close);
   };
 
   const saveProject = async ({ key, folder: _, ...rest }: Project): Promise<void> => {
@@ -100,17 +116,21 @@ export const $projectFlow = defineStore(() => {
   return {
     addFolders,
     close,
+    covers,
     coversBar,
     coversTree,
+    filming,
+    finish,
     forget,
+    goBack,
     goTo,
+    isDone,
     isDropRefused,
     isFirst,
     isFirstSeen,
     isNarrow,
     isOpen,
     isRead,
-    isStill,
     openNew,
     phase,
     place,

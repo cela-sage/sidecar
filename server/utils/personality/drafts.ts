@@ -1,12 +1,14 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { errorText } from "../../../lib/text.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import type { VoicePick } from "../../../shared/utils/project/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { People } from "../person/people.ts";
 import { SeatFiles } from "../team/seat-file.ts";
 import { Seating } from "../team/seating.ts";
 import { Drafter, type Drafted } from "./drafter.ts";
 import { Traits, type Mix } from "./traits.ts";
+import { Voice } from "./voice.ts";
 
 type Drafting = Promise<Drafted | undefined>;
 
@@ -20,7 +22,8 @@ const vibesOf = (project?: string): string[] => {
 };
 
 // Started before the conversation has a key, so a spawn drafts while claude --bg starts and never waits on it.
-const begin = (seat: Seat): Drafting => {
+const begin = (seat: Seat, voice?: VoicePick): Drafting => {
+  if (voice) return Promise.resolve(Voice.of(voice));
   const role = SeatFiles.of(seat);
   if (!role) return Promise.resolve(undefined);
   const mix = Traits.draw([...drawing]);

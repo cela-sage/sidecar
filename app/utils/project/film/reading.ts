@@ -18,6 +18,7 @@ import {
   share,
   show,
   spring,
+  standIn,
 } from "@cela/design/film";
 import type { Film, Folder, Glance, Ink, Knock, Point, Stage } from "@cela/design/film";
 import type { FolderReadState } from "~~/shared/types/project";
@@ -31,9 +32,11 @@ export interface ReadFolder {
 
 export interface Reading {
   pace: ReadingPace;
-  /** Chief of Staff's face in the prompt, where it comes up from. */
-  dock: Point;
+  /** Chief of Staff over the folders, where it jumps from. */
+  chief: { at: Point; size: number };
   folders: ReadFolder[];
+  /** Holds the face that the drawn one stands in for. */
+  scene: HTMLElement;
   /** Asked on every frame, because how long a folder takes is Claude's to say. */
   statesOf: () => { isDone: boolean; reads: FolderReadState[] };
 }
@@ -59,29 +62,24 @@ const FALL = 0.46;
 const CLOSE = 0.5;
 const LABEL_MIN = 88;
 const HOURS = 6 * 60 * 60;
-// A window lower than this draws the folders and Chief of Staff smaller, so both stay between the line and the prompt.
-const FULL_HEIGHT = 760;
-
-const fitOf = ({ height }: Pick<Stage, "height">): number => Math.min(1, height / FULL_HEIGHT);
 
 /** Where Chief of Staff sits once it has read everything, and how large it is by then. Domains starts from here. */
 export const readingEnd = ({
   height,
   width,
 }: Pick<Stage, "height" | "width">): { radius: number; x: number; y: number } => ({
-  radius: ((SIZE.to * fitOf({ height })) / 32) * 15,
+  radius: (SIZE.to / 32) * 15,
   x: width / 2,
   y: height * 0.665,
 });
 
 /** Each folder fills with ink while Sidecar reads it, then falls into Chief of Staff, who is as large as what it has read. */
-export const reading = (root: HTMLElement, { dock, folders, pace, statesOf }: Reading): Film => {
+export const reading = (root: HTMLElement, { chief: before, folders, pace, scene, statesOf }: Reading): Film => {
   const stage = openStage(root);
   const { x: middle, y: seat } = readingEnd(stage);
   const shelf = stage.height * 0.436;
   const reach = Math.min(172, (stage.width - 264) / Math.max(1, folders.length));
-  const fit = fitOf(stage);
-  const scale = Math.min(12.4 * fit, reach / 13);
+  const scale = Math.min(12.4, reach / 13);
   const pieces: Piece[] = folders.map(({ from, name }, at) => ({
     at,
     drawn: folder(stage.back, name, `${stage.uid}-r${at}`),
@@ -90,9 +88,12 @@ export const reading = (root: HTMLElement, { dock, folders, pace, statesOf }: Re
     name,
   }));
   const chief = actor(stage.cast, CHIEF);
+  const tile = scaled(chief.silhouette, 1 / 15);
+  const realChief = standIn(scene, CHIEF.name);
   const rise = leap({
-    from: dock,
-    radius: (now) => mix(12, ((SIZE.from * fit) / 32) * 15, Ease.out(share(now, 0.1, 0.5))),
+    from: before.at,
+    radius: (now) => mix((before.size / 32) * 15, (SIZE.from / 32) * 15, Ease.out(share(now, 0.1, 0.5))),
+    shape: (now) => blend(tile, circle(1), Ease.inOut(share(now, 0, 0.16))),
     start: 0.08,
     to: [middle, seat],
   });
@@ -155,6 +156,7 @@ export const reading = (root: HTMLElement, { dock, folders, pace, statesOf }: Re
 
   const render = (now: number): void => {
     const { isDone, reads } = statesOf();
+    realChief(false);
     pace.hear({ isDone, now, reads });
     const homes = homesAt(now);
     const knocks: Knock[] = pieces
@@ -166,7 +168,7 @@ export const reading = (root: HTMLElement, { dock, folders, pace, statesOf }: Re
       }));
     let taken = 0;
     for (const { at } of pieces) taken += Ease.out(share(now, pace.landOf(at) - 0.05, 0.3)) / pieces.length;
-    const size = fit * mix(SIZE.from, SIZE.to, taken);
+    const size = mix(SIZE.from, SIZE.to, taken);
     let [x, y] = rise.at(now);
     for (const { angle, at } of knocks) {
       const push = 22 * ring(now - at, { decay: 7, hz: 2.4 });

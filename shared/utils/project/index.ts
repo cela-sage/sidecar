@@ -2,3 +2,4 @@ export { Chief, type ChartChange, type ChiefAct, type ChiefLine } from "./chief.
 export { FaceIcon, type DrawnIcon } from "./face-icon.ts";
 export { ProjectFolders } from "./folders.ts";
 export { PROJECT_ICONS } from "./icons.ts";
+export { Voices, type VoiceLine, type VoiceName, type VoicePick } from "./voice.ts";

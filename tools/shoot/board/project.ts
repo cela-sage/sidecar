@@ -36,15 +36,9 @@ const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
 export const project: ShotState[] = [
   flow({ id: "new-project", state: "The New project flow, its first step" }),
   flow({
-    id: "new-project-step-hover",
-    state: "A later step hovered, which waits on the folders, where the window is wide enough for the steps",
-    steps: [{ do: "hover", at: '[aria-label="Steps"] button', nth: 1 }],
-    widths: [1512],
-  }),
-  flow({
-    id: "new-project-choose-hover",
-    state: "Choose folders hovered",
-    steps: [{ do: "hover", at: '[aria-label="New project"] .ink-btn' }],
+    id: "new-project-add-hover",
+    state: "Add a folder hovered",
+    steps: [{ do: "hover", at: '[aria-label="New project"] .folders .add' }],
   }),
   flow({
     id: "new-project-close-hover",

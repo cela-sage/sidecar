@@ -1,0 +1,28 @@
+import z from "zod";
+
+const NAMES = ["real", "hype", "straight", "nerdy", "cheeky"] as const;
+
+const Name = z.enum(NAMES);
+const Text = z.string().trim().min(1).max(200);
+
+const Picked = z.object({
+  name: Name.or(z.literal("own")),
+  /** What its lead texted in this voice, which shows how it sounds. */
+  line: z.string().max(200).default(""),
+  /** How the user asked for it, in their own words. */
+  told: z.string().max(1200).optional(),
+});
+
+const Line = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("texts"), name: z.string(), voice: Name, takes: z.record(Name, Text) }),
+  z.object({ kind: z.literal("own"), name: z.string(), text: Text }),
+  z.object({ kind: z.literal("done") }),
+  z.object({ kind: z.literal("failed"), failure: z.string() }),
+]);
+
+export type VoiceName = z.infer<typeof Name>;
+/** How one lead texts: one of the five, or the user's own words for it. */
+export type VoicePick = z.infer<typeof Picked>;
+export type VoiceLine = z.infer<typeof Line>;
+
+export const Voices = { Line, NAMES, Name, Picked, Text };

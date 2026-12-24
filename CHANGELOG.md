@@ -21,6 +21,21 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **You pick how each lead texts, before they start.** Every lead texts you one line about your project, already in a voice that suits them. Press one to read the same line in all five, Real one, Hype, No fluff, Nerdy and Cheeky, or say how you want it in the prompt. They keep that voice in every chat after.
+- **What you texted a lead to change stands in green in their rules** until you keep it or drop it.
+- **`pnpm try 17` opens a pull request as a second Sidecar beside yours.** It takes a branch too, and `--chats` fills it with a made-up project. It has its own window and data, agents in it only look awake, and quitting the window stops it.
+
+### Changed
+
+- **Setting up a project is a chat with Chief of Staff.** They text what each step is about, over the prompt, and you press a reply or write your own. Enter sends the first reply and Esc goes one step back. The titles, the steps bar and Continue are gone.
+- **Domains and teams are one screen.** The leads come out of Chief of Staff's ink, their teams drop from them, and one Love it takes both. Ask for a change in the prompt, or right-click a lead or a team.
+- **Pressing a lead brings them up alone with their rules**, as the same lines you click and type in everywhere else.
+- **Your project opens by itself once everyone is up.** The sidebar slides in, each face flies to its row, and you land in Chief of Staff's chat, which goes on from the last thing you said.
+
 ## 0.287.0
 
 ### Added
