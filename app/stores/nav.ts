@@ -1,5 +1,6 @@
 import { StorageSerializers, useLocalStorage } from "@vueuse/core";
-import type { NavHistory, Place } from "~/utils/nav";
+import type { Place } from "~~/shared/types/place";
+import type { NavHistory } from "~/utils/nav";
 
 type Kind = Place["kind"];
 type PlaceOf<K extends Kind> = Extract<Place, { kind: K }>;
@@ -111,5 +112,11 @@ export const $nav = defineStore(() => {
     if (bound && exists(bound)) go(bound);
   };
 
-  return { back, go, hasLanded, here, isAt, labelOf, land, move, recent };
+  /** Goes there, or first thing in a window that is still opening. */
+  const arrive = (place: Place): void => {
+    if (router.currentRoute.value.path === "/" && !hasLanded.value) bound = place;
+    else go(place);
+  };
+
+  return { arrive, back, go, hasLanded, here, isAt, labelOf, land, move, recent };
 });

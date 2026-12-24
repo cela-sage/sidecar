@@ -25,7 +25,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Added
 
-- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
+- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. It rings with the window closed too. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
 
 ### Fixed
 

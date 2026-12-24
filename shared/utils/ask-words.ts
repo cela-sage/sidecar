@@ -1,0 +1,13 @@
+import { RaisedAsks } from "./raised-ask.ts";
+
+/** How an ask is said, on its card and in its Mac notification alike. */
+export const AskWords = {
+  blocked: "Auto mode stopped this. Should it run?",
+  dismiss: (names: string[]): string => `Can I let ${names.length === 1 ? names[0] : `these ${names.length}`} go?`,
+  login: "Claude Code signed you out",
+  permission: (tool: string): string => (tool === "Bash" ? "Can I run this?" : `Can I use ${tool} on this?`),
+  plan: { headline: "My plan is ready", why: "Have a look and answer it in our chat." },
+  raised: RaisedAsks.of,
+  signOff: "It's done. Good to go?",
+  stopped: (count: number): string => (count > 1 ? `${count} chats stopped halfway` : "I stopped halfway"),
+};

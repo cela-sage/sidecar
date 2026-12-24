@@ -13,6 +13,7 @@ import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
+import { Notices } from "./notices.ts";
 
 const NAME = "Sidecar";
 const PARTITION = "persist:sidecar";
@@ -391,6 +392,7 @@ const launch = async (): Promise<void> => {
   });
   await startServer().catch((error) => console.error(String(error)));
   void Hello.held();
+  void Notices.listen(() => reopen([]));
   await importIfNeeded();
 
   createWindow();

@@ -23,7 +23,6 @@ import { Domains, type OpenDomain } from "../project/domain.ts";
 import { TaskFiles } from "./file.ts";
 import { Allocations } from "../team/allocations.ts";
 import { TaskLane, type Decided } from "./lane.ts";
-import { TaskNotice } from "./notice.ts";
 import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 
@@ -206,8 +205,7 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
     options,
     ...(quote ? { quote } : {}),
   });
-  const notice = { title: file.title, subtitle: asked === "hire" ? "A hire needs you" : "Needs you", text };
-  return { file, n: String(thread.n), decisions, raised: TaskNotice.raise(notice) };
+  return { file, n: String(thread.n), decisions };
 };
 
 // Only the user decides, from a terminal or through an agent they told, so the answer reaches the asker as theirs with no author line.

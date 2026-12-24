@@ -3,12 +3,10 @@ import { RuleStore } from "../../../lib/rule/store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { TeamSeat } from "../../../lib/config.ts";
-import { Plain } from "../../../shared/utils/plain.ts";
 import { Channels } from "../channel/post.ts";
 import { Seats } from "./seats.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";
-import { TaskNotice } from "../workstream/notice.ts";
 import { HeldChanges, type HeldChange } from "../tasks/held-changes.ts";
 import { Teams } from "../tasks/teams.ts";
 
@@ -103,7 +101,6 @@ const raise = async ({ change, domain, question, under }: Plan, session: string)
   const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.${under ? quoted(under) : ""}`;
   const post = await Channels.post({ given: domain.slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: domain.slug, post: post.id }, change);
-  TaskNotice.raise({ title: `#${domain.slug}`, subtitle: "A team change needs you", text: Plain.of(post.text) });
   return { said: `raised in #${domain.slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅` };
 };
 
