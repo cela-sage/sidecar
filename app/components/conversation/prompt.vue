@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Popover } from "@cela/design";
-import { useContextFill } from "~/composables/conversation/context";
+import { AgentAvatar } from "@cela/design";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import { TicketBoard } from "~/utils/ticket/board";
@@ -11,10 +10,9 @@ const { isQuiet = false } = defineProps<{
   isQuiet?: boolean;
 }>();
 
-const FULL_AT = 90;
-
 const prompt = $prompt();
 const chief = $chief();
+const forms = $commandForms();
 const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
@@ -36,27 +34,19 @@ const project = computed(
 );
 const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : []));
 
-const fill = useContextFill();
-// Sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
-const contextFull = computed(() => {
-  if (chief.isHearing) return undefined;
-  const { percent = 0, line } = fill.value ?? {};
-  if (line) return line.percent >= FULL_AT ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
-  if (percent >= 100) return "Context is full";
-  return percent >= FULL_AT ? `Context ${percent}% full` : undefined;
-});
-const warning = shallowRef<HTMLElement>();
+const above = useTemplateRef<HTMLElement>("above");
 const isContextOpen = ref(false);
-// The context-full hint opens the context panel over itself, so its press hands the hint as the panel's anchor.
-const openContext = (anchor: HTMLElement): void => {
-  warning.value = anchor;
-  isContextOpen.value = !isContextOpen.value;
-};
+
+watch([key, () => chief.isHearing], () => (isContextOpen.value = false));
+watchEffect(() => {
+  if (!forms.contextAsked || forms.contextAsked !== sc.sessionKey.value) return;
+  forms.contextAsked = undefined;
+  isContextOpen.value = true;
+});
 
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
-  if (isCompacting.value) return "Compacting";
-  return contextFull.value;
+  return isCompacting.value ? "Compacting" : undefined;
 });
 
 const pieces = usePromptPieces();
@@ -102,14 +92,18 @@ onMounted(settle);
       :can-send="!prompt.isEmpty && !prompt.isSending"
       :error="prompt.failure"
       :hint="hint"
-      :hint-opens="!!hint && hint === contextFull"
       :leaves="chief.isCalled ? 'Close Chief of Staff' : undefined"
       :send-tip="isBusy ? 'Send, after the turn in flight' : 'Send'"
-      @hint="openContext"
       @leave="leave"
       @send="send"
       @stop="prompt.stop()"
     >
+      <template #above>
+        <div ref="above" />
+        <ComposerShelf v-if="above" is-whole :open="isContextOpen" :to="above">
+          <UsageContextPanel :conversation="key" :is-busy="isBusy" :name="talker.name" @close="isContextOpen = false" />
+        </ComposerShelf>
+      </template>
       <template #tray><ConversationSaid v-if="chief.isHearing && chief.key" :conversation="chief.key" /></template>
       <template #start>
         <AgentAvatar
@@ -144,11 +138,11 @@ onMounted(settle);
       <template #plus="{ shelf }">
         <ComposerPlus v-if="chief.isHearing" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
         <slot v-else name="plus" :attach="attach" :shelf="shelf" :signs="signs" :start="start" />
-        <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
-          <UsageContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
-        </Popover>
       </template>
-      <template v-if="!chief.isHearing" #foot><slot name="model" /></template>
+      <template v-if="!chief.isHearing" #foot>
+        <slot name="model" />
+        <UsageContextRing v-model:open="isContextOpen" />
+      </template>
     </ComposerDock>
     <template v-if="!chief.isHearing">
       <ConversationConfig />
@@ -160,9 +154,5 @@ onMounted(settle);
 <style scoped>
 .face {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
-}
-
-.context {
-  @apply w-80;
 }
 </style>

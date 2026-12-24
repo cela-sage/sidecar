@@ -16,12 +16,15 @@ export const $usage = defineStore(() => {
     if (reply) limits.value = reply.rateLimits;
   };
 
+  // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
   const load = async (key: string): Promise<void> => {
     const query = reading.value === key ? { breakdown: 1 } : undefined;
     const reply = await $fetch<{ usage?: SessionUsage }>(`/api/sessions/${encodeURIComponent(key)}/usage`, {
       query,
     }).catch(() => undefined);
-    if (reply) held.value = { ...held.value, [key]: reply.usage };
+    if (!reply) return;
+    const parts = reading.value === key ? held.value[key]?.breakdown : undefined;
+    held.value = { ...held.value, [key]: reply.usage && { ...(parts ? { breakdown: parts } : {}), ...reply.usage } };
   };
 
   const heard = ({ key }: Topics["usage.changed"]): void => {

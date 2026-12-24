@@ -137,7 +137,7 @@ export const registerDelivery = (on: On, api: string): void => {
       return { consumed: "sidecar commands" };
     }
     if (control?.do === "breakdown") {
-      await tellUsage($, { api, breakdown: true });
+      await tellUsage($, { api, breakdown: true, summary: control.summary });
       return { consumed: "sidecar breakdown" };
     }
     if (await receiveReview($, body)) return { consumed: "sidecar review action" };

@@ -10,8 +10,7 @@ type View = "details" | "rename" | "root";
 const LABEL = "More";
 
 const turn = $turn();
-const forms = $commandForms();
-const popover = useTemplateRef<{ close: () => void; open: () => void }>("popover");
+const popover = useTemplateRef<{ close: () => void }>("popover");
 const isOpen = ref(false);
 const view = ref<View>("root");
 
@@ -38,13 +37,6 @@ const rename = (title: string): void => {
   close();
   actions.rename(title);
 };
-
-watchEffect(() => {
-  if (!popover.value || forms.contextAsked !== session.key) return;
-  forms.contextAsked = undefined;
-  view.value = "details";
-  popover.value.open();
-});
 </script>
 
 <template>
