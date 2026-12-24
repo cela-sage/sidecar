@@ -2,7 +2,7 @@ import { useLocalStorage } from "@vueuse/core";
 import type { FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { DraftDomain, ProjectDraft } from "~/utils/project";
+import type { ChartCut, DraftDomain, ProjectDraft } from "~/utils/project";
 
 interface Face {
   icon?: string;
@@ -35,6 +35,7 @@ export const $newProject = defineStore(() => {
   const tokenClash = computed(() => holderOf(draft.value.token));
   const isEdited = computed(() => past.value.length > 0);
   const before = computed(() => past.value.at(-1)?.domains);
+  const gone = computed(() => ChartCuts.goneFrom(draft.value));
   const nameClash = computed(() => task.projects.find(({ key }) => key === Workstreams.slugOf(draft.value.name)));
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
 
@@ -121,6 +122,14 @@ export const $newProject = defineStore(() => {
     draft.value.domains = domains;
   };
 
+  /** Takes something off the chart, and whatever spoke of it is written again. */
+  const cut = (change: ChartCut): void => {
+    edit(ChartCuts.made(change));
+    const held = draft.value;
+    held.cut = [...new Set([...held.cut, ...change.names])];
+    if (!held.isRuleTyped && ChartCuts.isNamedIn(held.rule, change.names)) held.rule = "";
+  };
+
   /** Runs one of the changes an ask makes, so that one undo brings back all of them. */
   const editFor = <T>(ask: symbol, change: () => T): T => {
     asking = ask;
@@ -161,9 +170,11 @@ export const $newProject = defineStore(() => {
     amend,
     before,
     clear,
+    cut,
     draft,
     edit,
     editFor,
+    gone,
     hasDraft,
     isEdited,
     isTokenValid,

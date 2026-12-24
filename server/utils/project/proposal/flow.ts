@@ -24,6 +24,7 @@ const Current = z
     }),
   )
   .max(16);
+const Gone = z.array(z.string()).max(64).default([]);
 const Asked = z.object({ folders: z.array(ProjectEdit.Path).min(1).max(64) });
 
 type Asked = z.infer<typeof Asked>;
@@ -243,4 +244,4 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   return job;
 };
 
-export const ProjectProposals = { Asked, Current, of, onboard, readAgain, readsOf, retry, start, stop };
+export const ProjectProposals = { Asked, Current, Gone, of, onboard, readAgain, readsOf, retry, start, stop };

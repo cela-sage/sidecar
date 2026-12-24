@@ -1,5 +1,7 @@
 import { Voices, type VoiceLine, type VoicePick } from "~~/shared/utils/project";
-import type { DraftDomain } from "~/utils/project";
+import type { DraftDomain, DraftTexts } from "~/utils/project";
+
+const isUnwritten = (texts?: DraftTexts): boolean => !texts || !!texts.isDue;
 
 /** What each lead texts the user on the way in, and how it goes on texting once it starts. */
 export const $projectVoices = defineStore(() => {
@@ -11,7 +13,7 @@ export const $projectVoices = defineStore(() => {
   const domains = computed(() => np.draft.domains);
   const opened = computed(() => domains.value.find(({ id }) => id === open.value));
   const isWriting = (id: string): boolean => writing.value.includes(id);
-  const missing = computed(() => domains.value.filter(({ id, texts }) => !texts && !isWriting(id)));
+  const missing = computed(() => domains.value.filter(({ id, texts }) => isUnwritten(texts) && !isWriting(id)));
   const isDue = computed(() => missing.value.length > 0);
   const isBusy = computed(() => writing.value.length > 0);
 
@@ -28,7 +30,7 @@ export const $projectVoices = defineStore(() => {
     const lead = leads.find(({ name }) => ProjectDrafts.isSame(name, line.name));
     const now = lead && domains.value.find(({ id }) => id === lead.id);
     if (!now) return;
-    if (line.kind === "texts") np.amend(now.id, { texts: { takes: line.takes, voice: line.voice } });
+    if (line.kind === "texts") np.amend(now.id, { texts: DraftVoices.landed(line, now.texts) });
     else if (now.texts) np.amend(now.id, { texts: DraftVoices.told(now.texts, { line: line.text, said }) });
     writing.value = writing.value.filter((id) => id !== now.id);
   };
@@ -39,6 +41,7 @@ export const $projectVoices = defineStore(() => {
     const now = Object.fromEntries(leads.map(({ name, texts }) => [name, texts ? DraftVoices.lineOf(texts) : ""]));
     const body = {
       current: ProjectDrafts.namesOf(draft.domains),
+      gone: np.gone,
       leads: leads.map(({ lead, name, note }) => ({ lead, name, note })),
       summary: draft.summary,
       ...(draft.proposalId ? { proposal: draft.proposalId } : {}),
@@ -55,8 +58,11 @@ export const $projectVoices = defineStore(() => {
 
   const during = async (leads: DraftDomain[], run: () => Promise<void>): Promise<void> => {
     const ids = leads.map(({ id }) => id);
+    const { signal } = stopper;
     writing.value = [...writing.value, ...ids];
-    await run().finally(() => (writing.value = writing.value.filter((id) => !ids.includes(id))));
+    await run().finally(() => {
+      if (!signal.aborted) writing.value = writing.value.filter((id) => !ids.includes(id));
+    });
   };
 
   /** Writes the texts of the leads who have none. One that Claude did not write has a plain one, so nobody is left silent. */
@@ -66,7 +72,8 @@ export const $projectVoices = defineStore(() => {
     await during(leads, () => streamed(leads)).catch(() => undefined);
     if (signal.aborted) return;
     for (const [at, { id, texts }] of domains.value.entries())
-      if (!texts && leads.some((one) => one.id === id)) np.amend(id, { texts: DraftVoices.anyway(at) });
+      if (isUnwritten(texts) && leads.some((one) => one.id === id))
+        np.amend(id, { texts: DraftVoices.landed(DraftVoices.anyway(at), texts) });
   };
 
   /** Has one lead text the way the user says, or all of them. */
@@ -80,10 +87,16 @@ export const $projectVoices = defineStore(() => {
     if (texts) np.amend(id, { texts: DraftVoices.picked(texts, voice) });
   };
 
-  const clear = (): void => {
+  // A cut stops it too, because what is being written was told of the chart as it was.
+  const stop = (): void => {
     stopper.abort();
     stopper = new AbortController();
     writing.value = [];
+  };
+  watch(() => np.gone.join(), stop, { flush: "sync" });
+
+  const clear = (): void => {
+    stop();
     close();
   };
 

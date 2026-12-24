@@ -17,6 +17,7 @@ const Asked = z.object({
   talk: z.array(z.object({ told: z.string(), said: z.string().optional() })).max(8),
   folders: z.array(ProjectEdit.Path).max(64),
   current: ProjectProposals.Current,
+  gone: ProjectProposals.Gone,
   name: z.string().default(""),
   tag: z.string().default(""),
   icon: z.string().optional(),
@@ -73,7 +74,7 @@ const PLACES: Record<Step, string> = {
 const iconOf = (icon = "none"): string => (FaceIcon.isDrawn(icon) ? "one you drew for it" : icon);
 
 const promptOf = (asked: Asked): string => {
-  const { current, folders, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
+  const { current, folders, gone, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
   const beside = ProjectFind.beside(folders).slice(0, BESIDE);
   return [
@@ -82,6 +83,7 @@ const promptOf = (asked: Asked): string => {
     ...section("The folders beside them", step === "folders" ? beside.map((path) => basename(path)) : []),
     ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(icon)}. ${summary}`]),
     ...section("The domains, each with its teams", ProposalPrompt.chart(current)),
+    ...ProposalPrompt.gone(gone),
     ...section(
       "The leads, each with what it texted",
       leads.map(({ domain, name: lead, text }) => `- ${lead}, who leads ${domain}${text ? `: ${text}` : ""}`),

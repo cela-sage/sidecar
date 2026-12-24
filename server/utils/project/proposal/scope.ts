@@ -19,6 +19,7 @@ const Asked = z.object({
   folders: z.array(ProjectEdit.Path).max(64),
   proposal: z.string().optional(),
   current: ProjectProposals.Current,
+  gone: ProjectProposals.Gone,
   change: z.object({ told: z.string().trim().min(1).max(4000), text: z.string() }).optional(),
 });
 
@@ -33,7 +34,7 @@ The first line is {"note":"<what it covers, at most six words>"}. Then one line 
 
 ${SCOPE_STANDARD}
 
-A project's document holds at most 6000 characters, a domain's or a team's at most 2500, and each says only what its own level adds. A domain's always holds both **Owns:** and **Leaves to others:**, drawn so that it overlaps no other domain on the chart. A team's says what the team owns inside its domain and leaves to the domain's other teams. A domain or team that was just added may be one the sources say little about, so its name and its place on the chart decide what it owns.
+A project's document holds at most 6000 characters, a domain's or a team's at most 2500, and each says only what its own level adds. A domain's always holds both **Owns:** and **Leaves to others:**, drawn so that it overlaps no other domain on the chart. A team's says what the team owns inside its domain and leaves to the domain's other teams. A domain or team that was just added may be one the sources say little about, so its name and its place on the chart decide what it owns. What the user took off the chart is no part of the project, so nothing you write names it.
 
 When the input holds a document and what the user asks you to change in it, write the whole document again with that change made and every other line word for word as it stands.`;
 
@@ -47,12 +48,13 @@ const ASKS: Record<Level, (asked: Asked) => string> = {
 };
 
 const promptOf = (asked: Asked): string => {
-  const { change, current, folders, project, proposal, level } = asked;
+  const { change, current, folders, gone, project, proposal, level } = asked;
   const reads = proposal ? ProjectProposals.readsOf(proposal) : [];
   return [
     ...ProposalPrompt.read(reads),
     ...ProposalPrompt.section("The project's files", FolderReader.filesOf(folders)),
     ...ProposalPrompt.section(`The domains and teams${project ? ` of ${project}` : ""}`, ProposalPrompt.chart(current)),
+    ...ProposalPrompt.gone(gone),
     ...(change ? ProposalPrompt.section("The document as it stands", [change.text]) : []),
     ...(change ? ProposalPrompt.section("What the user asks you to change in it", [change.told]) : []),
     ...ProposalPrompt.section("Write", [ASKS[level](asked)]),

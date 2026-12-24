@@ -83,14 +83,16 @@ export const $projectChart = defineStore(() => {
     if (!found) return undefined;
     const { domain, team } = found;
     if (team) {
-      np.edit(withTeams(domain.id, (teams) => teams.filter((one) => one.id !== id)));
+      const left = withTeams(domain.id, (teams) => teams.filter((one) => one.id !== id));
+      np.cut({ domains: left, homeId: domain.id, names: [team.name] });
       return ChartSaid.left(team.name);
     }
     if (!canRemove.value) {
       note.value = "a project needs at least one";
       return undefined;
     }
-    np.edit(domains.value.filter((one) => one.id !== id));
+    const names = [domain, ...domain.teams].map(({ name }) => name);
+    np.cut({ domains: domains.value.filter((one) => one.id !== id), names });
     return ChartSaid.left(domain.name);
   };
 

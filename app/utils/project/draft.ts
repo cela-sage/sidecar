@@ -20,6 +20,8 @@ export interface DraftTexts {
   voice: VoicePick["name"];
   /** The user's own words for how it texts, standing where the voice it had before stood. */
   own?: { from: VoiceName; line: string; told: string };
+  /** They speak of something that left the chart, so they are written again. */
+  isDue?: boolean;
 }
 
 export interface DraftDomain extends DraftTeam {
@@ -45,6 +47,8 @@ export interface ProjectDraft {
   /** The folders the domains were proposed from. */
   counted: string[];
   domains: DraftDomain[];
+  /** The names the user took off the chart. */
+  cut: string[];
   /** The folders are being read, so what is proposed next replaces the domains. */
   isAwaiting: boolean;
   /** What Chief of Staff would call it, which holds until the user types a name or a tag. */
@@ -64,6 +68,7 @@ const EMPTY: ProjectDraft = {
   isTokened: false,
   counted: [],
   domains: [],
+  cut: [],
   isAwaiting: false,
   proposed: {},
   step: "folders",
@@ -124,19 +129,22 @@ const amended = (domains: DraftDomain[], { change, id }: { change: Partial<Draft
     return { ...one, teams: one.teams.map((team) => (team.id === id ? { ...team, ...change } : team)) };
   });
 
-// A rule written since the change stays, because undo brings back who is on the chart and not what they read.
+const teamIds = ({ teams }: DraftDomain): string => teams.map(({ id }) => id).join();
+
+// Undo brings back who is on the chart, so what was written since stays, but not what a lead said of other teams.
 const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
-  const rules = new Map(now.flatMap((one) => [one, ...one.teams]).map((one) => [one.id, one]));
-  const texts = new Map(now.map((one) => [one.id, one.texts]));
-  const said = ({ id, texts: before }: DraftDomain): Pick<DraftDomain, "texts"> => {
-    const last = texts.get(id) ?? before;
-    return last ? { texts: last } : {};
-  };
+  const written = new Map(now.flatMap((one) => [one, ...one.teams]).map((one) => [one.id, one]));
   const fresh = <T extends DraftTeam>(one: T): T => {
-    const { isRuleTyped, name, rule } = rules.get(one.id) ?? one;
+    const { isRuleTyped, name, rule } = written.get(one.id) ?? one;
     return name === one.name && rule ? { ...one, isRuleTyped, rule } : one;
   };
-  return past.map((one) => ({ ...fresh(one), ...said(one), teams: one.teams.map(fresh) }));
+  return past.map((one) => {
+    const teams = one.teams.map(fresh);
+    const last = now.find(({ id }) => id === one.id);
+    if (last && teamIds(last) !== teamIds(one)) return { ...(last.isRuleTyped ? fresh(one) : one), teams };
+    const texts = last?.texts ?? one.texts;
+    return { ...fresh(one), ...(texts ? { texts } : {}), teams };
+  });
 };
 
 const teamOf = ({ title, note = "" }: ProposedTeam): DraftTeam => ({ ...newTeam(title), note });

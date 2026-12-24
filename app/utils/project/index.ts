@@ -1,4 +1,6 @@
 export { ChartAsks } from "./ask";
+export { ChartCuts } from "./cut";
+export type { ChartCut } from "./cut";
 export { ProjectDrafts } from "./draft";
 export type { DraftDomain, DraftTeam, DraftTexts, FlowStep, ProjectDraft } from "./draft";
 export { DraftFolders } from "./folder";

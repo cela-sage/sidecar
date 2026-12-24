@@ -130,6 +130,7 @@ export const $projectAsk = defineStore(() => {
     const body = {
       current: ProjectDrafts.namesOf(domains),
       folders: paths,
+      gone: np.gone,
       leads: domains.map(({ lead, name: domain, texts }) => ({
         domain,
         name: lead,
