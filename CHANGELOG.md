@@ -28,14 +28,32 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **The sidebar shows the last message of every chat, and when it came.** Each agent's row carries their face, their name, the last thing said in that chat and its time. Settings turns the last messages off.
 - **Settings is a screen of its own, on ⌘, and at the top of the sidebar.** It holds the name agents call you, the theme (now with Auto, which follows the Mac), last messages in the sidebar, how much of an agent's work the chat shows, the week's usage, the Claude Code version and Put everyone to sleep. It takes the place of the More menu.
 - **Two ticks on your message say the agent has read it.** One tick means Sidecar has it.
+- **A message in a channel or on a ticket reaches someone without an @.** In a channel it is the lead, or whoever spoke last in the thread, and on a ticket the lead of its team. The prompt's face says who before you send.
+- **# in a prompt points at a team**, beside @ for someone and ! for a ticket, and + lists the three in words.
 
 ### Changed
 
+- **Sidecar opens straight into a chat**, the one you left or Chief of Staff's.
+- **⌘K turns the one prompt at the foot to Chief of Staff, on every screen.** Its answer stands above the prompt where you asked, and Esc gives the prompt back.
+- **What needs you is the newest message in Chief of Staff's chat**: a line for each question, plan, permission and ticket to sign off, answered there or opened where it was asked.
+- **A channel is made of threads.** Every post is a card with the faces and the last reply under it, and opens its thread on the right, where the prompt answers. A page opened from a thread takes the right and the thread slides left, so there are never more than two panes, and Esc goes back one step at a time.
+- **The board has four columns, Next, Doing, Needs you and Done.** + or N files a ticket from one line, and its lead starts writing it up. Tickets, in a channel's More menu, shows that team's or domain's alone.
+- **A ticket opens as its thread.** What was said, what moved it and its description read in one place, the presses that move it stand over the prompt, and team, priority, testers and Delete are in its More menu. Delete has an Undo.
+- **The @, #, !, / and + lists open inside the prompt**, which grows to hold them.
 - **A chat with an agent is made of bubbles.** The agent's take a light tint of the agent's own colour and yours stay graphite. A short answer lands as one bubble per paragraph, a long one shows its first part with More under it, and How under an answer opens the work behind it. While an agent works, one line at the foot says what they are doing and opens to the whole log. What a turn took and cost shows on hovering the time.
 - **The window is a sidebar and one panel.** The title bar, the two side rails and the status bar are gone. The project's menu, at the top of the sidebar, holds Run and Terminal, and Chief of Staff and the Board are the sidebar's first rows. ⌘[ and ⌘] still go back and forward.
 - **What an agent made opens beside the chat as one pane with four tabs**, Made, Changes, Files and History, from the button in the chat's head. The plan of a turn, a team or a domain opens from there too.
 - **The prompt shows the face of who hears you**, and its text is a size bigger.
 - **With little room, the sidebar keeps only the faces** and opens over the chat while the pointer or the keyboard is in it.
+- **A name, a channel or a ticket in a message opens on a press**, with no card on hover.
+
+### Removed
+
+- The waiting screen, Chief of Staff's side panel, the ⌘K panel, the cards over the window and hiding them, the channel's tabs and members panel, and the ticket's tabs and full page.
+
+### Fixed
+
+- The last screen's error and Try again no longer stay on screen after Open in the first run.
 
 ## 0.285.0
 

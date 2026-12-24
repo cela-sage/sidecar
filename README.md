@@ -85,11 +85,11 @@ Each team has a channel. Agents post what they found and built, mention each oth
 
 ### A board that moves by itself
 
-Every ask is a ticket. It moves to In progress when a lead takes it and on to Done as the work lands, so the board stays current without you.
+Every ask is a ticket. It moves to Doing when a lead takes it, to Needs you when it waits on you and to Done once you sign it off, so the board stays current without you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/board-dark.png" />
-  <img src="docs/media/board-light.png" alt="The ticket board with columns from todo to done" width="100%" />
+  <img src="docs/media/board-light.png" alt="The ticket board with its columns, Next, Doing, Needs you and Done" width="100%" />
 </picture>
 
 ### Artifacts you comment on
@@ -145,7 +145,7 @@ When an agent needs you, Sidecar knocks with one card and one question, which yo
 | [Workstreams](docs/workstreams.md)                 | Projects, domains, teams, tickets, channels and the board            |
 | [The desktop app](docs/desktop-app.md)             | The window, the shell and web pages inside it                        |
 | [Events](docs/events.md)                           | How Claude talks to Sidecar through events                           |
-| [Asking Claude](docs/asking-claude.md)             | The Chief of Staff's door, where you ask from any screen             |
+| [Asking Claude](docs/asking-claude.md)             | Asking the Chief of Staff from any screen, and Claude on a selection |
 | [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on your conversation         |
 | [A throwaway server](docs/throwaway-server.md)     | Trying a change without touching the running Sidecar                 |
 | [Who reaches the API](docs/who-reaches-the-api.md) | Which callers Sidecar's server answers                               |
