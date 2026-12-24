@@ -3,6 +3,7 @@ import type { VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
+import type { DraftText } from "./talk";
 
 export type FlowStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
 
@@ -58,6 +59,8 @@ export interface ProjectDraft {
   summary: string;
   rule: string;
   isRuleTyped: boolean;
+  /** What Chief of Staff and the user said on the way, which their chat starts with. */
+  talk: DraftText[];
 }
 
 const EMPTY: ProjectDraft = {
@@ -75,6 +78,7 @@ const EMPTY: ProjectDraft = {
   summary: "",
   rule: "",
   isRuleTyped: false,
+  talk: [],
 };
 
 const wordsOf = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

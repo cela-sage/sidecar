@@ -109,12 +109,15 @@ export const $projectCreation = defineStore(() => {
     await startAll(made.value.leads);
   };
 
-  /** Opens Chief of Staff's chat, where the first status waits. */
+  /** Opens Chief of Staff's chat, which goes on from what was said here. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;
-    chief.firstStatus = { at: Date.now(), leads, project: project.name, summary: np.draft.summary };
     front.pick(project.key);
+    chief.begin(project.key, {
+      leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
+      talk: np.draft.talk,
+    });
     chief.open();
   };
 

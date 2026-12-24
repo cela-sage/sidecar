@@ -16,6 +16,8 @@ export interface ChiefAsked {
 /** What is said back. One that asks something holds what answers it, or nothing when any words do. */
 export interface ChiefAnswer {
   text: string;
+  /** The words did not reach anyone, so they are back in the prompt. */
+  isLost?: boolean;
   replies?: Reply[];
 }
 

@@ -51,6 +51,12 @@ export const $projectAsk = defineStore(() => {
     replies.asked = answer?.replies;
   };
 
+  /** What Chief of Staff answers stays in the talk, where what a lead says about its rules does not. */
+  const reply = (answer: ChiefAnswer): void => {
+    np.draft.talk = DraftTalk.answered(np.draft.talk, answer.text);
+    settle(answer);
+  };
+
   /** Stops whoever is still on what was said last. */
   const stop = (): void => {
     if (isBusy.value && mine.value) remember({ told: mine.value.told });
@@ -85,13 +91,16 @@ export const $projectAsk = defineStore(() => {
 
   const have = async (told: string, work: Work): Promise<void> => {
     const signal = hear(told, true);
-    const answer = work(signal).catch((failure: unknown) => {
+    np.draft.talk = DraftTalk.told(np.draft.talk, told);
+    const answer = work(signal).catch((failure: unknown): ChiefAnswer => {
       if (!signal.aborted) text.value ||= told;
-      return { text: failReason(failure) ?? LOST };
+      return { isLost: true, text: failReason(failure) ?? LOST };
     });
     const [heard] = await Promise.all([answer, wait(BEAT.answer)]);
     if (signal.aborted) return;
     remember({ told, ...(heard ? { said: heard.text } : {}) });
+    if (heard && !heard.isLost) return reply(heard);
+    if (heard) np.draft.talk = DraftTalk.takenBack(np.draft.talk, told);
     settle(heard);
   };
 
@@ -102,6 +111,7 @@ export const $projectAsk = defineStore(() => {
     }
     const isTyped = pace === "typed";
     const signal = hear(say, isTyped);
+    np.draft.talk = DraftTalk.told(np.draft.talk, say);
     await wait(isTyped ? BEAT.answer : BEAT.start);
     await acts.filmed();
     if (signal.aborted) return;
@@ -117,7 +127,7 @@ export const $projectAsk = defineStore(() => {
     return {
       replies: [
         { pace: "typed", run: () => made(chart.remove(id)), say: `Yes, drop ${lead}` },
-        { pace: "typed", run: () => settle({ text: ChartSaid.kept(lead) }), say: `Keep ${lead}` },
+        { pace: "typed", run: () => reply({ text: ChartSaid.kept(lead) }), say: `Keep ${lead}` },
       ],
       text: ChartSaid.alone(words, lead),
     };
@@ -178,18 +188,18 @@ export const $projectAsk = defineStore(() => {
 
   const send = async (told: string): Promise<void> => {
     if (!told) return;
-    const reply = replies.heard(told);
-    if (reply) return press({ ...reply, say: told });
+    const heard = replies.heard(told);
+    if (heard) return press({ ...heard, say: told });
     if (rules.open) return tellLead(rules.open, told);
     if (flow.step === "voices" && voices.open) return tellVoice(voices.open, told);
     await have(told, plain(told) ?? ((signal) => chief.ask({ signal, talk, told })));
   };
 
   /** Sends one of the replies on offer, in the user's own voice. */
-  const answer = async (reply: Reply): Promise<void> => {
+  const answer = async (offer: Reply): Promise<void> => {
     const { name } = np.draft;
-    const say = reply.say.startsWith(name.trim() || " ") ? reply.say : loose(reply.say);
-    return reply.run ? press({ ...reply, say }) : send(say);
+    const say = offer.say.startsWith(name.trim() || " ") ? offer.say : loose(offer.say);
+    return offer.run ? press({ ...offer, say }) : send(say);
   };
 
   /** Draws the icon the user looked for and did not find. */
@@ -209,16 +219,17 @@ export const $projectAsk = defineStore(() => {
   /** Says what a press just changed. */
   const made = (answer?: string): void => {
     hush();
-    if (!answer) return settle(chart.note ? { text: chart.note } : undefined);
+    if (!answer && chart.note) return reply({ text: chart.note });
+    if (!answer) return;
     const now = changed(answer);
     if (now.replies) remember({ said: now.text, told: "(a change made on the chart itself)" });
-    settle(now);
+    reply(now);
   };
 
   /** Brings back what the last change took. */
   const undo = (): void => {
     hush();
-    if (np.undo()) said.value = ChartSaid.BACK;
+    if (np.undo()) reply({ text: ChartSaid.BACK });
   };
 
   // What was said belongs to the step it was said on, and Reading goes on to the chart by itself.

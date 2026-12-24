@@ -28,7 +28,8 @@ const every = (root: ParentNode, selector: string): HTMLElement[] => [...root.qu
 const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
 
 const CHAT = '[data-region="conversation-main"]';
-const NEWS = '[data-region="chief-news"]';
+const TALK = '[data-region="chief-welcome"]';
+const LIVE = '[data-live="true"]';
 const BAR = '[data-region="side-top"]';
 const TREE = '[data-region="org-tree"]';
 
@@ -106,7 +107,21 @@ export const useProjectOpening = (): ProjectOpening => {
     );
   };
 
-  // The end of the last exchange is there at once, and what Chief of Staff texts after it comes one text at a time.
+  /** The last bubble of the stage is the one the chat goes on from. */
+  const bringLive = (stage: HTMLElement): void => {
+    const [from, to] = [one(stage, LIVE), one(document, `${TALK} ${LIVE}`)];
+    if (!from || !to) return;
+    const [was, is] = [Opening.boxOf(from), Opening.boxOf(to)];
+    const [[x, y], [left, top]] = [Opening.middleOf(was), Opening.middleOf(is)];
+    from.style.visibility = "hidden";
+    runs.push(
+      Opening.move(to, {
+        frames: [{ offset: 0, scale: `${was.w / is.w} ${was.h / is.h}`, translate: `${x - left}px ${y - top}px` }],
+      }),
+    );
+  };
+
+  // What was said on the stage is there at once, and what Chief of Staff texts after it comes one text at a time.
   const fillWindow = ({ leads }: Landed): void => {
     const landAt = (at: number): number => LEAD.first + at * LEAD.gap + FLIGHT;
     if (flow.isFirst)
@@ -123,7 +138,7 @@ export const useProjectOpening = (): ProjectOpening => {
     }
     for (const el of every(document, `${CHAT} header > *`)) runs.push(Opening.come(el, TEXTS.first - 400));
     let count = 0;
-    for (const el of every(document, `${NEWS} > *`)) {
+    for (const el of every(document, `${TALK} > :not(${LIVE})`)) {
       const isNew = el.dataset.past !== "true";
       runs.push(Opening.come(el, isNew ? TEXTS.first + count * TEXTS.apart : TEXTS.first - 500));
       if (isNew) count += 1;
@@ -161,6 +176,7 @@ export const useProjectOpening = (): ProjectOpening => {
     seats = moves.map(({ seat }) => seat);
     makeRoom(stage);
     fillWindow(found);
+    bringLive(stage);
     const flying = new Set([found.chief, ...found.leads].map((face) => face?.from));
     const faces = every(stage, "[data-film] ink-avatar");
     for (const el of [...every(stage, "[data-leaves]"), ...faces.filter((face) => !flying.has(face))])

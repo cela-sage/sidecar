@@ -32,7 +32,9 @@ watch(
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
       <p v-if="ask.isTyping" key="typing" class="say"><ProjectDots /></p>
       <template v-else>
-        <p v-for="one in said" :key="`${scene} ${one.text}`" v-hug class="say">{{ one.text }}</p>
+        <p v-for="one in said" :key="`${scene} ${one.text}`" v-hug class="say" :data-live="one.text === DraftTalk.LIVE">
+          {{ one.text }}
+        </p>
       </template>
     </TransitionGroup>
     <span

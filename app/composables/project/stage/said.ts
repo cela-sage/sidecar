@@ -13,6 +13,8 @@ export const useStageSaid = (): StageSaid => {
   const rules = $projectRule();
   const voices = $projectVoices();
   const lines = $projectLines();
+  const np = $newProject();
+  const ask = $projectAsk();
   const due = ref(new Set<string>());
   let since = performance.now();
   let timers: ReturnType<typeof setTimeout>[] = [];
@@ -22,15 +24,19 @@ export const useStageSaid = (): StageSaid => {
   const stop = (): void => {
     for (const timer of timers) clearTimeout(timer);
   };
+  /** One that shows while an answer is on its way stays out of the talk, where the answer comes next. */
   const say = (list: StageLine[]): void => {
     stop();
     const passed = performance.now() - since;
-    const add = (texts: string[]): void => {
-      due.value = new Set([...due.value, ...texts]);
+    const add = (now: StageLine[]): void => {
+      const fresh = now.filter(({ text }) => !due.value.has(text));
+      due.value = new Set([...due.value, ...fresh.map(({ text }) => text)]);
+      if (ask.isBusy) return;
+      for (const { isTalk, text } of fresh) if (isTalk) np.draft.talk = DraftTalk.opened(np.draft.talk, text);
     };
     const later = list.filter(({ at }) => at * 1000 > passed);
-    add(list.filter((one) => !later.includes(one)).map(({ text }) => text));
-    timers = later.map(({ at, text }) => setTimeout(() => add([text]), at * 1000 - passed));
+    add(list.filter((one) => !later.includes(one)));
+    timers = later.map((one) => setTimeout(() => add([one]), one.at * 1000 - passed));
   };
 
   watch(
