@@ -20,9 +20,10 @@ const items = computed(() => ToolGroup.itemsOf(turns));
         v-else-if="item.kind === 'said'"
         can-run
         class="said"
+        :data-kind="item.turn.kind"
         :conversation="conversation"
         :turn="item.turn.id"
-        :value="item.turn.text"
+        :value="item.turn.isWriting ? Written.soFar(item.turn.text) : item.turn.text"
       />
       <ConversationBlockReport v-else-if="item.turn.out" :label="item.turn.text" :report="item.turn.out" />
       <Message v-else from="event">{{ item.turn.text }}</Message>
@@ -37,5 +38,9 @@ const items = computed(() => ToolGroup.itemsOf(turns));
 
 .said {
   @apply ink-text-small text-ink-secondary;
+}
+
+.said[data-kind="thinking"] {
+  @apply text-ink-tertiary;
 }
 </style>

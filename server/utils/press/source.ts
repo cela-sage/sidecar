@@ -25,7 +25,7 @@ type PostEntry = Extract<ChannelEntry, { kind: "post" }>;
 
 const parse = MarkdownTree.parser({ surface: "chat" });
 
-const WORDS = new Set(["narration", "answer"]);
+const WORDS = new Set(["narration", "answer", "message"]);
 
 const sayingOf = (entry: Record<string, unknown>): string | undefined => {
   if (entry.type !== "assistant") return undefined;

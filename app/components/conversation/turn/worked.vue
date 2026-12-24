@@ -1,20 +1,73 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Icon, Tooltip } from "@cela/design";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { WorkedTurn } from "~~/shared/types/board";
 
-const { worked } = defineProps<{ worked: WorkedTurn }>();
+const {
+  conversation,
+  results,
+  work = [],
+  worked,
+} = defineProps<{
+  conversation: string;
+  results: Map<string, ConversationTurn>;
+  work?: ConversationTurn[];
+  worked?: WorkedTurn;
+}>();
 
-const tip = computed(() => TurnFigures.workedTip(worked).split("\n").filter(Boolean).join(" · "));
+const isOpen = defineModel<boolean>("open", { default: false });
+
+const line = computed(() => TurnFigures.workedFor({ results, work, worked }));
+const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
 </script>
 
 <template>
-  <Tooltip :label="tip">
-    <span class="worked" data-region="turn-worked" tabindex="0">{{ TurnFigures.workedLine(worked) }}</span>
-  </Tooltip>
+  <div class="worked" data-region="turn-worked">
+    <Tooltip :label="cost" :open="cost ? undefined : false">
+      <button
+        class="line plain-button focusable"
+        :aria-expanded="work.length ? isOpen : undefined"
+        :disabled="!work.length"
+        type="button"
+        @click="isOpen = !isOpen"
+      >
+        {{ line }}<Icon v-if="work.length" class="chevron" name="chevronDown" :size="14" />
+      </button>
+    </Tooltip>
+    <ConversationBlockWork
+      v-if="isOpen && work.length"
+      class="work"
+      :conversation="conversation"
+      :is-live="false"
+      :results="results"
+      :turns="work"
+    />
+  </div>
 </template>
 
 <style scoped>
 .worked {
-  @apply w-max max-w-full cursor-default self-center ink-text-small text-ink-tertiary tabular-nums;
+  @apply -mt-1.5 flex w-full min-w-0 flex-col items-start gap-1.5;
+}
+
+.line {
+  @apply flex h-7 max-w-full items-center gap-1.5 rounded-full border-0 bg-transparent px-4 ink-text-small text-ink-tertiary tabular-nums transition-colors duration-quick ease-out;
+}
+
+.line:enabled:hover {
+  @apply bg-surface-raised text-ink-secondary;
+}
+
+.chevron {
+  @apply flex-none transition-transform duration-slow ease-out;
+}
+
+.line[aria-expanded="true"] .chevron {
+  @apply rotate-180;
+}
+
+.work {
+  @apply box-border max-w-170 rounded-xl bg-surface-raised px-4 py-3 [--ink-fill:var(--surface)];
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

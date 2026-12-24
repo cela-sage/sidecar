@@ -1,3 +1,4 @@
+import type { WorkedTurn } from "~~/shared/types/board";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { Asides } from "./aside.ts";
 import type { ConversationBlock } from "./blocks.ts";
@@ -9,12 +10,12 @@ export interface FoldOptions {
 
 export interface FoldedBlocks {
   blocks: ConversationBlock[];
-  doing: ConversationTurn[];
+  /** What the running turn has done so far, under the name its line keeps once the turn is over. */
+  doing: { key?: string; turns: ConversationTurn[] };
 }
 
 type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
 
-const REMARK_CHARS = 320;
 const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
 
 const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
@@ -24,55 +25,77 @@ const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
 
 const isSaid = (block: ConversationBlock): block is SaidBlock => block.kind === "said";
 
-// A turn reads as its last answer, which carries the work behind it.
-const foldRun = (run: ConversationBlock[]): ConversationBlock[] => {
-  const answer = run.findLast(isSaid);
-  const work = run.filter((block) => block !== answer).flatMap(turnsOf);
-  if (!answer || !work.some((turn) => turn.kind === "acting")) return run;
-  return [{ ...answer, work }];
+const isAnswer = (block: ConversationBlock): boolean => isSaid(block) && block.turn.kind === "answer";
+
+const isSpoken = (block: ConversationBlock): boolean =>
+  isAnswer(block) || (isSaid(block) && block.turn.kind === "message");
+
+// Someone who writes into a running turn joins it, and a note from another agent waits for the answer it leads to.
+const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
+  if (block.kind === "you") return !block.turn.joined && !block.turn.queued;
+  return block.kind === "aside" && hasSpoken && !block.isJoined;
 };
 
-const isAnswer = (block?: ConversationBlock): block is SaidBlock =>
-  !!block && isSaid(block) && block.turn.kind === "answer";
+const keyOf = (work: ConversationBlock[]): string | undefined => work[0] && `work-${work[0].key}`;
 
-// More than a remark on the way to the next step, so it is worth a bubble before the turn ends.
-const isLong = (block?: ConversationBlock): block is SaidBlock =>
-  !!block && isSaid(block) && (block.turn.text.length > REMARK_CHARS || /\n\s*\n\s*\S/.test(block.turn.text));
+// Beside a message, words with no step among them are a sign-off, which nobody opens a line for.
+const isWork = ({ turns, hasSpoken }: { turns: ConversationTurn[]; hasSpoken: boolean }): boolean =>
+  turns.some(({ kind }) => kind === "acting" || (kind === "narration" && !hasSpoken));
 
-// What a running turn says before its answer may still be thinking out loud, so it stays with the work until the turn ends or the words outgrow a remark.
-// A note from another agent cuts into a turn, so the work before it waits for the answer it leads to.
+/** A chat as what was said in it, with everything an agent did for a turn behind one line at its end. */
 export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
-  let run: ConversationBlock[] = [];
+  let work: ConversationBlock[] = [];
+  let hasSpoken = false;
+  let hasAnswered = false;
+
+  const close = (worked?: WorkedTurn): void => {
+    const last = hasSpoken ? undefined : work.findLast((block) => isSaid(block) && block.turn.kind === "narration");
+    if (last) out.push(last);
+    const turns = work.filter((block) => block !== last).flatMap(turnsOf);
+    const key = keyOf(work) ?? `worked-${worked?.at}`;
+    const isWorth = isWork({ turns, hasSpoken });
+    if (isWorth || worked)
+      out.push({ kind: "worked", key, ...(worked ? { worked } : {}), ...(isWorth ? { work: turns } : {}) });
+    work = [];
+    hasSpoken = false;
+    hasAnswered = false;
+  };
+
   for (const [at, block] of blocks.entries()) {
-    if (WORK.has(block.kind)) {
-      run.push(block);
+    if (block.kind === "worked") {
+      if (hasSpoken || blocks[at + 1]?.kind !== "aside") close(block.worked);
       continue;
     }
-    const isCutShort = block.kind === "worked" && blocks[at + 1]?.kind === "aside";
-    if ((block.kind === "aside" || isCutShort) && !run.some(isAnswer)) {
-      if (!isCutShort) out.push(block);
-      continue;
-    }
-    out.push(...foldRun(run), block);
-    run = [];
+    if (hasAnswered || isOpening(block, hasSpoken)) close();
+    if (isSpoken(block)) {
+      out.push(block);
+      hasSpoken = true;
+      hasAnswered = isAnswer(block);
+    } else if (WORK.has(block.kind)) work.push(block);
+    else out.push(block);
   }
-  if (!isLive) return { blocks: [...out, ...foldRun(run)], doing: [] };
-  const settled = run.findLastIndex(isAnswer) + 1;
-  const last = run.at(-1);
-  const answer = run.length > settled && isLong(last) ? [last] : [];
-  const work = run.slice(settled, run.length - answer.length);
-  return { blocks: [...out, ...foldRun(run.slice(0, settled)), ...answer], doing: work.flatMap(turnsOf) };
+  if (isLive && !hasAnswered) {
+    const key = keyOf(work);
+    return { blocks: out, doing: { turns: work.flatMap(turnsOf), ...(key ? { key } : {}) } };
+  }
+  close();
+  return { blocks: out, doing: { turns: [] } };
 };
 
-// What a turn cost belongs to the answer it ended in, and only a turn with no answer keeps a line of its own.
+// The emoji of a message that only reacts stands on the user's own words.
+const isReaction = (block?: ConversationBlock): boolean =>
+  !!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length;
+
+// What a turn cost belongs to the last words it ended in, where no work of its own holds a line for it.
 // Asides of one talk in a row read as one line.
 export const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
-  for (const block of blocks) {
+  for (const [at, block] of blocks.entries()) {
+    if (isReaction(block) || (block.kind === "worked" && !block.work && isReaction(blocks[at - 1]))) continue;
     const last = out.at(-1);
     const aside = block.kind === "aside" && last?.kind === "aside" && Asides.joined(last.aside, block.aside);
-    if (block.kind === "worked" && last && isSaid(last) && !last.worked)
+    if (block.kind === "worked" && !block.work && last && isSaid(last) && !last.worked)
       out.splice(-1, 1, { ...last, worked: block.worked });
     else if (aside && last) out.splice(-1, 1, { ...last, ...block, key: last.key, aside });
     else out.push(block);

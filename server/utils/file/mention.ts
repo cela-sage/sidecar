@@ -16,6 +16,9 @@ const kept = new Map<string, Said>();
 const isSaid = ({ role, kind }: ConversationTurn): boolean =>
   (role === "user" || role === "assistant") && kind !== "acting" && kind !== "thinking";
 
+const wordsOf = ({ attached = [], text }: ConversationTurn): string =>
+  [text, ...attached.flatMap((one) => (one.kind === "file" ? [one.path] : []))].join("\n");
+
 // Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each, and what was just said is not in it yet.
 const saidIn = (key: string): string => {
   let known = kept.get(key) ?? { offset: 0, text: "" };
@@ -24,18 +27,13 @@ const saidIn = (key: string): string => {
     known = { offset: 0, text: "" };
     grown = conversationOf({ key });
   }
-  const said = grown.turns.filter(isSaid).map((turn) => turn.text);
+  const said = grown.turns.filter(isSaid).map(wordsOf);
   const next = { offset: grown.offset, text: [known.text, ...said].join("\n") };
   kept.delete(key);
   kept.set(key, next);
   const [oldest] = kept.keys();
   if (oldest && kept.size > KEPT_MAX) kept.delete(oldest);
-  return [
-    next.text,
-    ...LiveTurns.recent(key)
-      .filter(isSaid)
-      .map((turn) => turn.text),
-  ].join("\n");
+  return [next.text, ...LiveTurns.recent(key).filter(isSaid).map(wordsOf)].join("\n");
 };
 
 // A longer path or a file of the same name with a suffix must not name this one, while a sentence's full stop may follow it.

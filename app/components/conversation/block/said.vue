@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ErrorLine, Tooltip } from "@cela/design";
-import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const {
   block,
@@ -8,44 +7,32 @@ const {
   hasAbove = false,
   hasBelow = false,
   isArriving = false,
-  results,
 } = defineProps<{
   block: Extract<ConversationBlock, { kind: "said" }>;
   conversation: string;
   hasAbove?: boolean;
   hasBelow?: boolean;
   isArriving?: boolean;
-  results: Map<string, ConversationTurn>;
 }>();
 
 const chrome = useChrome();
 const spots = useChatSpots();
 const isOpen = ref(false);
-// Whoever read it as it was written keeps it whole.
-const isWhole = ref(!!block.turn.isWriting);
 
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
 const tell = computed(() => `About ${said.value}:`);
-const words = computed(() => (block.turn.isWriting ? Written.soFar(block.turn.text) : block.turn.text));
 const bubbles = computed(() =>
-  Bubbles.of(words.value).map((bubble, at) => {
+  Bubbles.ofTurn(block.turn).map((bubble, at) => {
     const spot = ChatSpot.of(block.turn, at);
     return { ...bubble, message: said.value, reactions: spots?.reactionsOf(spot) ?? [], source: tell.value, spot };
   }),
 );
 const last = computed(() => bubbles.value.length - 1);
-const isCut = computed(() => !isWhole.value && bubbles.value.some(({ shown }) => shown));
-const foldLabel = computed(() => {
-  if (!isCut.value) return "How it went";
-  return isOpen.value ? "Less" : "More";
-});
+const attached = computed(() => block.turn.attached ?? []);
+const isCut = computed(() => bubbles.value.some(({ shown }) => shown));
 const failures = computed(() => bubbles.value.flatMap(({ spot }) => spots?.failureOf(spot) ?? []));
-const cost = computed(() => {
-  if (!block.worked) return "";
-  const tip = TurnFigures.workedTip(block.worked).split("\n").filter(Boolean).join(" · ");
-  return `${TurnFigures.workedLine(block.worked)} · ${tip}`;
-});
+const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked) : ""));
 </script>
 
 <template>
@@ -62,7 +49,7 @@ const cost = computed(() => {
       <ConversationBubble
         class="bubble"
         :has-above="at > 0 || hasAbove"
-        :has-below="at < last || hasBelow"
+        :has-below="at < last || attached.length > 0 || hasBelow"
         :is-marked="spots?.isMarked(bubble.spot)"
         :is-rich="bubble.isRich"
         :reactions="bubble.reactions"
@@ -73,22 +60,17 @@ const cost = computed(() => {
       >
         <ConversationWords
           :conversation="conversation"
-          :shown="isOpen || isWhole ? undefined : bubble.shown"
+          :shown="isOpen ? undefined : bubble.shown"
           :turn="block.turn.id"
           :value="bubble.text"
         />
-        <div v-if="at === last && !block.turn.isWriting && (isCut || block.work)" class="fold" :data-cut="isCut">
-          <ConversationReveal v-model:open="isOpen" class="more" :label="foldLabel" />
-          <ConversationBlockWork
-            v-if="isOpen && block.work"
-            class="work"
-            :conversation="conversation"
-            :is-live="false"
-            :results="results"
-            :turns="block.work"
-          />
-        </div>
-        <template v-if="!block.turn.isWriting" #aside>
+        <ConversationReveal
+          v-if="at === last && isCut"
+          v-model:open="isOpen"
+          class="more"
+          :label="isOpen ? 'Less' : 'More'"
+        />
+        <template #aside>
           <ConversationTools
             :can-react="!!spots"
             :can-reply="!!spots"
@@ -107,6 +89,7 @@ const cost = computed(() => {
       </ConversationBubble>
       <ConversationNote :spot="bubble.spot" />
     </template>
+    <ConversationAttached v-if="attached.length" class="attached" :attached="attached" :conversation="conversation" />
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>
 </template>
@@ -125,19 +108,6 @@ const cost = computed(() => {
   @apply mt-1 -mb-0.5;
 }
 
-.work {
-  @apply mt-2;
-}
-
-.fold {
-  @apply flex flex-col;
-}
-
-/* The rest of a cut answer opens above its button, so the work behind it does too and Less stays last. */
-.fold[data-cut="true"] .work {
-  @apply order-first;
-}
-
 .time {
   @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
 }
@@ -148,7 +118,7 @@ const cost = computed(() => {
   }
 }
 
-.said[data-arrives="true"] .bubble {
+.said[data-arrives="true"] :is(.bubble, .attached) {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
   animation-delay: calc(var(--nth) * var(--duration-instant));
 }

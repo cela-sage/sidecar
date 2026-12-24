@@ -7,13 +7,7 @@ const { slug: given } = defineProps<{ slug: string }>();
 const sc = useSidecar();
 const nav = $nav();
 
-const meta = computed(() =>
-  sc.catalogue.value
-    .filter(TicketBoard.isTicket)
-    .find((one) =>
-      [one.slug, one.task.id, ...(one.task.was ?? [])].some((name) => name?.toLowerCase() === given.toLowerCase()),
-    ),
-);
+const meta = computed(() => TicketBoard.named(sc.catalogue.value, given));
 
 const open = (): void => {
   if (meta.value) nav.go({ kind: "ticket", slug: meta.value.slug });

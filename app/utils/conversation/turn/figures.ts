@@ -1,4 +1,11 @@
 import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/board";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+
+export interface WorkedFor {
+  results: Map<string, ConversationTurn>;
+  work: ConversationTurn[];
+  worked?: WorkedTurn;
+}
 
 const THOUSAND = 1000;
 const MILLION = 1_000_000;
@@ -9,6 +16,11 @@ const span = (ms: number): string => {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} min ${seconds % 60} s`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+};
+
+const roughly = (ms: number): string => {
+  const minutes = Math.round(ms / 60_000);
+  return minutes && minutes < 60 ? `${minutes} min` : span(ms);
 };
 
 const tenth = (value: number): string => String(Math.round(value * 10) / 10);
@@ -35,6 +47,14 @@ const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): st
   return `Worked ${span(ms)}${total ? ` · ↓ ${tokens(total)}` : ""}${withAgents(agents)}`;
 };
 
+/** How long a turn took, from its own figures or from the steps it left. */
+const workedFor = ({ results, work, worked }: WorkedFor): string => {
+  if (worked) return `${worked.isStopped ? "Stopped after" : "Worked for"} ${roughly(worked.ms)}`;
+  const from = work[0]?.at ?? 0;
+  const until = Math.max(from, ...work.map(({ at, ref }) => (ref ? results.get(ref)?.at : undefined) ?? at));
+  return `Worked for ${roughly(Math.max(until - from, 1000))}`;
+};
+
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
 
 const workedTip = ({
@@ -56,6 +76,9 @@ const workedTip = ({
   return `${split}New input ${tokens(newInput)} · Cache reads ${tokens(cacheReads)}${cost}`;
 };
 
+const workedWhole = (worked: WorkedTurn): string =>
+  [workedLine(worked), ...workedTip(worked).split("\n")].filter(Boolean).join(" · ");
+
 const liveTip = (live: TurnLive): string => {
   const split = live.agents ? ` · ${plural(live.agents, "agent")} ↓ ${tokens(live.agentTokens)}` : "";
   return `This conversation ↓ ${tokens(live.own)}${split}. An estimate until each step ends`;
@@ -72,6 +95,6 @@ export const TurnFigures = {
   rowMeta,
   span,
   tokens,
-  workedLine,
-  workedTip,
+  workedFor,
+  workedWhole,
 };
