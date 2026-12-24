@@ -86,8 +86,9 @@ useResizeObserver(column, ([entry]) => {
       <template #plus="{ attach, shelf, signs, start }">
         <ConversationPlus :mode="mode" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
-      <template #model>
+      <template #model="{ isOpen, shelf, show }">
         <ModelPicker
+          :open="isOpen"
           :effort="effort"
           :has-history="!!talk.blocks.value.length"
           :is-held="!!prompt.holding[key]"
@@ -95,6 +96,8 @@ useResizeObserver(column, ([entry]) => {
           :is-waiting="isWaiting"
           :model="model"
           :scope="talker.name"
+          :shelf="shelf"
+          @update:open="show"
         />
       </template>
     </ConversationPrompt>

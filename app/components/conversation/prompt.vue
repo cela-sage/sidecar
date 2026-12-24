@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
+import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import { TicketBoard } from "~/utils/ticket/board";
@@ -9,6 +10,8 @@ const { isQuiet = false } = defineProps<{
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
 }>();
+
+type Panel = "context" | "model";
 
 const prompt = $prompt();
 const chief = $chief();
@@ -35,9 +38,22 @@ const project = computed(
 const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : []));
 
 const above = useTemplateRef<HTMLElement>("above");
-const isContextOpen = ref(false);
+const panel = ref<Panel>();
+// One at a time, since two of them push the prompt out of a small window.
+const isShown = (name: Panel): WritableComputedRef<boolean> =>
+  computed({
+    get: () => panel.value === name,
+    set: (open) => {
+      if (open || panel.value === name) panel.value = open ? name : undefined;
+    },
+  });
+const isContextOpen = isShown("context");
+const isModelOpen = isShown("model");
+const showModel = (open: boolean): void => {
+  isModelOpen.value = open;
+};
 
-watch([key, () => chief.isHearing], () => (isContextOpen.value = false));
+watch([key, () => chief.isHearing], () => (panel.value = undefined));
 watchEffect(() => {
   if (!forms.contextAsked || forms.contextAsked !== sc.sessionKey.value) return;
   forms.contextAsked = undefined;
@@ -139,8 +155,8 @@ onMounted(settle);
         <ComposerPlus v-if="chief.isHearing" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
         <slot v-else name="plus" :attach="attach" :shelf="shelf" :signs="signs" :start="start" />
       </template>
-      <template v-if="!chief.isHearing" #foot>
-        <slot name="model" />
+      <template v-if="!chief.isHearing" #foot="{ shelf }">
+        <slot name="model" :is-open="isModelOpen" :shelf="shelf" :show="showModel" />
         <UsageContextRing v-model:open="isContextOpen" />
       </template>
     </ComposerDock>

@@ -50,7 +50,7 @@ const pickLevel = (level: string): void => {
       <Button size="sm" variant="primary" @click="confirm">Switch</Button>
     </span>
   </div>
-  <MenuList v-else label="Model and effort">
+  <MenuList v-else flat label="Model and effort">
     <MenuLabel>Model for {{ scope }}</MenuLabel>
     <MenuItem
       v-for="one in models.list.current"

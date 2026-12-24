@@ -21,7 +21,7 @@ const {
 
 <style scoped>
 .shelf {
-  @apply max-h-88 overflow-y-auto;
+  @apply max-h-[min(--spacing(120),60dvh)] overflow-y-auto;
 }
 
 .shelf[data-whole="true"] {

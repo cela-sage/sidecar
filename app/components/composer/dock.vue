@@ -39,7 +39,7 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
         </Tooltip>
       </template>
     </Composer>
-    <div class="foot"><slot name="foot" /></div>
+    <div class="foot"><slot name="foot" :shelf="shelf ?? undefined" /></div>
   </div>
 </template>
 
