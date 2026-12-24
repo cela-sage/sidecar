@@ -17,9 +17,11 @@ const {
   tint?: string;
 }>();
 
+const icons = $projectIcon();
+const id = computed(() => project ?? ProjectDrafts.PROJECT);
 const isBroken = ref(false);
 const source = computed(() => {
-  if (!image) return undefined;
+  if (!image || icons.sketchOf(id.value)) return undefined;
   if (project) return `/api/projects/${encodeURIComponent(project)}/image`;
   return `/api/projects/face?path=${encodeURIComponent(image)}`;
 });
@@ -30,15 +32,15 @@ watch(source, () => (isBroken.value = false));
 <!-- A project is drawn one way everywhere: the user's own picture, else an Ink icon. -->
 <template>
   <span class="face" aria-hidden="true" :data-size="size" :data-tint="tint">
-    <img v-if="source && !isBroken" alt="" class="image" :src="source" @error="isBroken = true" />
-    <ProjectFaceIcon
-      v-else
-      :id="project ?? ProjectDrafts.PROJECT"
-      class="icon"
-      :icon="icon"
-      :name="name"
-      :size="size === 'lg' ? 40 : 14"
+    <img
+      v-if="source && !isBroken"
+      alt=""
+      class="image"
+      :class="{ breathe: icons.isDrawing(id) }"
+      :src="source"
+      @error="isBroken = true"
     />
+    <ProjectFaceIcon v-else :id="id" class="icon" :icon="icon" :name="name" :size="size === 'lg' ? 40 : 14" />
   </span>
 </template>
 

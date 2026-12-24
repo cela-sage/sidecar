@@ -32,28 +32,29 @@ watch(isOpen, (open) => {
   if (!open) isPickingIcon.value = false;
 });
 
+const put = async (slug: string, icon: string): Promise<void> => {
+  await $fetch(`/api/domains/${encodeURIComponent(slug)}/icon`, { body: { icon }, method: "PUT" });
+  await task.readTasks();
+};
+
 // The menu closes at once, and the icon it was opened on shows what comes of it.
-const change = async (close: () => void, iconFor: (domain: PlaceDomain) => Promise<string> | string): Promise<void> => {
+const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<void>): Promise<void> => {
   const domain = target.value?.domain;
   close();
   if (!domain) return;
-  const put = async (): Promise<unknown> =>
-    $fetch(`/api/domains/${encodeURIComponent(domain.slug)}/icon`, {
-      body: { icon: await iconFor(domain) },
-      method: "PUT",
-    });
-  await put().catch((error: unknown) =>
+  await run(domain).catch((error: unknown) =>
     chrome.toast(
       withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
       "destructive",
     ),
   );
-  await task.readTasks();
 };
 
 const drawIcon = (close: () => void, told: string): Promise<void> => {
   const now = storedIcon.value;
-  return change(close, ({ slug, word }) => icons.draw({ id: slug, name: word, told, ...(now ? { now } : {}) }));
+  return change(close, ({ slug, word }) =>
+    icons.draw({ id: slug, name: word, put: (icon) => put(slug, icon), told, ...(now ? { now } : {}) }),
+  );
 };
 const canPick = ShellPicks.canPick();
 
@@ -83,7 +84,7 @@ defineExpose({ openFor });
         :icon="storedIcon"
         @back="isPickingIcon = false"
         @draw="drawIcon(close, $event)"
-        @pick="change(close, () => $event)"
+        @pick="change(close, ({ slug }) => put(slug, $event))"
       />
       <MenuList v-else :label="target?.domain ? 'Domain' : 'Project'">
         <template v-if="target?.domain">
