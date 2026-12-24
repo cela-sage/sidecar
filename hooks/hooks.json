@@ -12,16 +12,6 @@
           { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin layer profile" }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin title"
-          }
-        ]
-      }
     ]
   }
 }
