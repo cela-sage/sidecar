@@ -1,9 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import z from "zod";
-import { readTextSafe } from "../../../../lib/file.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
-import { Json } from "../../../../lib/json.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../../shared/types/conversation/relay.ts";
 import type { Delivery, Seat } from "../../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
@@ -17,7 +13,7 @@ import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
-import { isKey, keyOf, registryHome } from "../list/paths.ts";
+import { isKey, keyOf } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
@@ -70,14 +66,9 @@ interface Raised {
 }
 
 const REFUSED: SendResult = { ok: false, reason: "refused-by-inbox" };
-const Registry = z.object({ waitingFor: z.string().optional(), status: z.string().optional() });
 
-// The parser drops waiting, the one status that changes how a message should read, so it comes from the file.
-const statusOf = (entry: RegistryEntry): string => {
-  const raw = Json.parse(Registry, readTextSafe(join(registryHome(), `${entry.pid}.json`)));
-  if (!raw) return entry.status || "?";
-  return raw.waitingFor ? `waiting (${raw.waitingFor})` : raw.status || "?";
-};
+const statusOf = ({ status, waitingFor }: RegistryEntry): string =>
+  waitingFor ? `waiting (${waitingFor})` : (status ?? "?");
 
 const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
   key: keyOf(entry.id),
