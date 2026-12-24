@@ -11,7 +11,7 @@ export const face = ({ screen, id, state, path, steps = [] }: ShotState): ShotSt
 });
 
 export const openGit: Step[] = [
-  { do: "click", at: '[data-region="face-name"]' },
+  { do: "click", at: '[data-region="pane-name"]' },
   { do: "click", at: '[role="menuitem"]', text: "Git" },
   { do: "wait", ms: 1_500 },
 ];

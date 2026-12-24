@@ -15,7 +15,7 @@ export const At = {
   board: '[data-region="board-place"] .open',
   made: 'button[aria-label="What they made"]',
   closePane: '[data-region="face-head"] button[aria-label="Close"]',
-  paneName: '[data-region="face-name"]',
+  paneName: '[data-region="pane-name"]',
   historyList: '[data-fold="history-turns"] button',
   settings: '[data-region="side-top"] button[aria-label="Settings"]',
   treeResizer: '[aria-label="Resize the sidebar"]',

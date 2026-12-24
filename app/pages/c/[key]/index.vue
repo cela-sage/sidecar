@@ -78,11 +78,8 @@ watch(
 );
 
 const drawer = useTemplateRef<HTMLElement>("drawer");
-// The gaps beside the sidebar and between the two cards are room neither card gets.
-const GAPS = 16;
-// Worked out rather than measured, so the drawer opens to the width it keeps while the sidebar is still folding.
 watch(
-  () => layout.width - layout.side - GAPS,
+  () => layout.room,
   (room) => (sidebar.room = room),
   { flush: "sync", immediate: true },
 );

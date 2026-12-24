@@ -43,7 +43,7 @@ const openBoard: Step[] = [
 
 const openGit: Step[] = [
   { do: "wait", ms: 2_500 },
-  { do: "click", at: '[data-region="face-name"]' },
+  { do: "click", at: '[data-region="pane-name"]' },
   { do: "click", at: '[role="menuitem"]', text: "Git" },
   { do: "wait", ms: 1_500 },
 ];

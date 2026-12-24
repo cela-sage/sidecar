@@ -10,7 +10,6 @@ const { conversation, kind, path, slug } = defineProps<{
 }>();
 
 const sc = useSidecar();
-const stage = $face();
 const artifact = $artifact();
 const find = $find();
 const web = $web();
@@ -24,9 +23,10 @@ const { isExpanded, isGrown } = useSheetFullscreen({
   preview,
   slot,
 });
+const around = useFaceActions();
 provide(
   FACE_ACTIONS,
-  computed(() => (isGrown.value ? (actions.value ?? undefined) : stage.actions)),
+  computed(() => (isGrown.value ? (actions.value ?? undefined) : around.value)),
 );
 const outside = useArtifactAddress({ focus: () => undefined, slug: () => slug ?? "" });
 const isWeb = computed(() => kind === "web");

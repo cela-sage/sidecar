@@ -5,8 +5,10 @@ const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditabl
 
 const chrome = useChrome();
 const task = $task();
+const ticket = $ticket();
 const stage = $face();
-const shown = computed(() => !task.slug && (face ? chrome.view.current.value === face : !stage.isFolded));
+const isCovered = computed(() => !!task.slug || !!ticket.project);
+const shown = computed(() => !isCovered.value && (face ? chrome.view.current.value === face : !stage.isFolded));
 const isUp = computed(() => (face ? chrome.view.last.value === face : shown.value));
 const root = useTemplateRef<HTMLElement>("root");
 provide(FACE_SHOWN, shown);

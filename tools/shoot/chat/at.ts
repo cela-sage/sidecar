@@ -30,7 +30,7 @@ export const At = {
   menuRow: '[role="menuitem"], .ink-menu__item',
   conversationMenu: '[data-region="conversation"] button[aria-label="More"]',
   beside: 'button[aria-label="What they made"]',
-  name: '[data-region="face-name"]',
+  name: '[data-region="pane-name"]',
   sheetMenu: '[data-region="face-head"] button[aria-label="Open, copy or remove"]',
   fullscreen: '[data-region="face-head"] button[aria-label="Fullscreen"]',
   closeSheet: '[data-region="face-head"] button[aria-label="Close"]',

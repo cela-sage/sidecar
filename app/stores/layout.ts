@@ -1,4 +1,7 @@
-// The window's own width stands in until the shell is measured, so nothing slides into place on the first frame.
+// The gaps beside the sidebar and between two cards are room neither card gets.
+const GAPS = 16;
+
+// The window's own width stands in until the shell is measured, and the room beside the sidebar is worked out, so a pane opens to the width it keeps.
 export const $layout = defineStore(() => {
   const width = ref(window.innerWidth);
   const height = ref(window.innerHeight);
@@ -11,5 +14,7 @@ export const $layout = defineStore(() => {
     return undefined;
   });
 
-  return { height, isFullScreen, side, sideCap, width };
+  const room = computed(() => width.value - side.value - GAPS);
+
+  return { height, isFullScreen, room, side, sideCap, width };
 });
