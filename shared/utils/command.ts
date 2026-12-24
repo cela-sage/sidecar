@@ -88,6 +88,9 @@ const typing = (text: string): { query: string } | undefined => {
   return hit ? { query: hit[1] ?? "" } : undefined;
 };
 
+/** A whole command or the start of one, where a path is neither. */
+const isCall = (text: string): boolean => !!typing(text) || !!parse(text);
+
 const MATCHES_MAX = 30;
 
 // The best match leads: the exact name, then names that start with what is typed, then names that hold it, each by name.
@@ -144,6 +147,7 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
 export const SlashCommand = {
   described,
   isAccountWide,
+  isCall,
   isEngines,
   isName,
   line,

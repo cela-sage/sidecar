@@ -135,8 +135,8 @@ connection error stopped. `GET /api/notices` answers the open asks and the ones 
 count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, whose newest messages are what
 needs you. One says how many, one names who got it done, with each finished ticket a face to press, and then the asks come
 one at a time, each in a bubble with the asker's colour, its face, where it asks from, one question and its answers as
-buttons. The prompt answers it too, in your own words, and `/skip`, or a press on the count of what is left, moves on to the
-next. An answer goes 4 seconds after the press, with Undo until then, and the next question follows it. A post raised with
+buttons. The prompt answers it too, in your own words, while a line that starts a command goes to Chief of Staff, whose
+model and context stay under it. A press on the count of what is left moves on to the next. An answer goes 4 seconds after the press, with Undo until then, and the next question follows it. A post raised with
 `--options` shows those as its answers, one without them Reply, and a ticket that waits for you Sign it off, where words sent instead
 are the note that sends it back. A question an agent asked in its chat, a plan or a
 permission prompt can still be answered there. An ask leaves the moment it is

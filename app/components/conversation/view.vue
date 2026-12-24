@@ -81,8 +81,7 @@ useResizeObserver(column, ([entry]) => {
         </ConversationStream>
       </div>
     </div>
-    <ChiefAnswer v-if="asked" :card="asked" />
-    <ConversationPrompt v-else>
+    <ConversationPrompt :asked="asked">
       <template #plus="{ attach, isOpen, shelf, show, signs, start }">
         <ConversationPlus
           :mode="mode"
