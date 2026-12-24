@@ -91,7 +91,7 @@ export default defineNuxtConfig({
       script: [
         {
           // Stamped before Vue mounts so a window never flashes the other theme first.
-          innerHTML: `(function(){try{var t=localStorage.getItem("cela-theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();`,
+          innerHTML: `(function(){try{var t=localStorage.getItem("cela-theme");var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();`,
         },
       ],
     },

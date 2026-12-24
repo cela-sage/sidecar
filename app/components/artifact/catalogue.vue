@@ -123,12 +123,7 @@ const openUrl = async (): Promise<void> => {
       <template #lead>
         <Tabs v-if="tabs.length" v-model="selected" class="tabs" label="Artifacts of this conversation" :tabs="tabs" />
       </template>
-      <template #end>
-        <Tooltip label="Close the artifact">
-          <IconButton icon="x" label="Close the artifact" size="sm" @click="chrome.view.close()" />
-        </Tooltip>
-      </template>
-      <p class="centered">Pick a page or a plan to open it here.</p>
+      <p class="centered">Nothing made yet</p>
     </ArtifactSheet>
 
     <aside v-if="artifact.isListed" class="list" aria-label="Artifacts" data-region="artifacts-list">

@@ -7,12 +7,14 @@ const route = useRoute();
 const artifact = $artifact();
 const task = $task();
 const ticket = $ticket();
-const dock = $dock();
 const layout = $layout();
+const settings = $settings();
 const stage = $face();
 
-const TREE_W = 264;
+const TREE_W = 288;
 const TREE_MIN = 256;
+const STRIP_W = 76;
+const NARROW = { alone: 820, split: 1240 };
 const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
@@ -23,6 +25,8 @@ const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
 // An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
+// With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
+const isNarrow = computed(() => !!layout.width && layout.width < (isSplit.value ? NARROW.split : NARROW.alone));
 const isFullScreen = ref(false);
 const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
 onMounted(() => {
@@ -82,35 +86,33 @@ useResizeObserver(boardEl, ([entry]) => {
     :data-drags="frame.drags"
     :data-full="artifact.isFull"
     :data-lights="frame.hasLights"
-    :style="{ '--side-w': `${side}px`, ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}) }"
+    :data-narrow="isNarrow"
+    :style="{
+      '--side-w': `${isNarrow ? STRIP_W : side}px`,
+      '--side-open': `${side}px`,
+      ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
+    }"
   >
-    <ChromeBar :inert="isDown">
-      <RunWidget v-if="dock.home.project" :project="dock.home" />
-    </ChromeBar>
+    <aside
+      class="side ink-pane"
+      aria-label="Every team and conversation"
+      data-region="workspace-tree"
+      :data-listed="artifact.isFull && artifact.isListed"
+      :inert="isDown"
+    >
+      <ChromeSide />
+    </aside>
 
-    <ChromeShellViews :inert="isDown" />
+    <PaneResizer
+      v-if="!isNarrow"
+      v-model="tree"
+      :initial="TREE_W"
+      label="Resize the sidebar"
+      :max="480"
+      :min="TREE_MIN"
+    />
 
     <div class="panes">
-      <aside
-        v-show="!ticket.project"
-        class="side ink-pane"
-        aria-label="Every workstream and conversation"
-        data-region="workspace-tree"
-        :data-listed="artifact.isFull && artifact.isListed"
-        :inert="isDown"
-      >
-        <OrgTree />
-      </aside>
-
-      <PaneResizer
-        v-show="!ticket.project"
-        v-model="tree"
-        :initial="TREE_W"
-        label="Resize the tree"
-        :max="480"
-        :min="TREE_MIN"
-      />
-
       <div
         v-show="!ticket.project"
         class="column"
@@ -141,18 +143,21 @@ useResizeObserver(boardEl, ([entry]) => {
         <ProjectOver :inert="isDown" />
       </div>
 
-      <!-- The tree and the column stay mounted under it, so the conversation, its draft and its place are as they were. -->
+      <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
       <div v-if="ticket.project" class="desk ink-pane">
         <TicketBoardFront :inert="isDown" />
       </div>
+
+      <Transition name="settings">
+        <div v-if="settings.isOpen" class="cover ink-pane">
+          <SettingsScreen :inert="isDown" />
+        </div>
+      </Transition>
 
       <div id="tool-window" class="low" :inert="isDown" />
       <DockPanel />
       <DoorAsk v-if="!isDown" />
     </div>
-
-    <ChromeShellSides :inert="isDown" />
-    <ChromeShellStatus :inert="isDown" />
 
     <ListeningScreen v-if="isDown" class="down" state="reconnecting" />
   </div>
@@ -160,19 +165,27 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-[--spacing(12)_minmax(0,1fr)_--spacing(12)] grid-rows-[--spacing(11.5)_minmax(0,1fr)_--spacing(7.5)] overflow-hidden bg-canvas;
-}
-
-.panes {
-  @apply relative grid min-h-0 min-w-0 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] gap-x-1;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane gap-x-1 overflow-hidden bg-canvas p-2;
 }
 
 .side {
-  @apply col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden;
+  @apply col-start-1 col-end-2 row-start-1 row-end-2 flex min-h-0 flex-col overflow-hidden;
+}
+
+.panes {
+  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto];
 }
 
 .low {
-  @apply col-span-full row-start-2 min-w-0;
+  @apply row-start-2 min-w-0;
+}
+
+.shell[data-narrow="true"] .side {
+  @apply absolute inset-y-0 left-0 z-24 w-(--side-w) transition-[width,box-shadow] duration-slow ease-out;
+}
+
+.shell[data-narrow="true"] .side:is(:hover, :has(:focus-visible), :has([aria-expanded="true"][aria-haspopup])) {
+  @apply w-(--side-open) shadow-float delay-150;
 }
 
 /* Over a grown sheet the tree floats at its left edge, so another task opens without leaving fullscreen. */
@@ -181,8 +194,24 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .desk {
-  @apply relative col-span-full row-start-1 min-h-0 min-w-0;
+  @apply relative col-start-1 row-start-1 min-h-0 min-w-0;
   --float-clear: --spacing(4);
+}
+
+.cover {
+  @apply relative z-22 col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden;
+}
+
+.settings-enter-active,
+.settings-leave-active {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.settings-enter-from,
+.settings-leave-to {
+  @apply scale-98 opacity-0;
 }
 
 /* Placed by track, since the floating tree leaves the grid and auto-placement would slide both into its column. */
@@ -197,7 +226,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-3 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden;
+  @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 
@@ -240,7 +269,10 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .foot {
+  .foot,
+  .shell[data-narrow="true"] .side,
+  .settings-enter-active,
+  .settings-leave-active {
     @apply transition-none;
   }
 }

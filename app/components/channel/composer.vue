@@ -161,7 +161,7 @@ defineExpose({ focus: () => input.value?.focus() });
 }
 
 .composer :deep(.ink-composer) {
-  @apply items-center;
+  @apply max-w-none items-center;
 }
 
 .input {

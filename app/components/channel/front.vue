@@ -57,7 +57,7 @@ const openBoard = (): void => {
     :aria-label="task.slug ? Tasks.saidOf(sc.catalogue.value, task.slug) : 'Channel'"
     data-region="channel-front"
   >
-    <header class="top">
+    <header class="top window-head">
       <ChannelTitle />
       <div class="views">
         <Tabs label="Channel views" :model-value="channel.tab" :tabs="tabs" @update:model-value="pickTab" />

@@ -100,7 +100,7 @@ follow.listen();
         :data-split="sidebar.isOpen"
       >
         <div v-show="!sidebar.isFolded" class="chat" :class="{ 'ink-pane': sidebar.isOpen }">
-          <ConversationFaces v-if="session && !sidebar.isFolded" :session="session" />
+          <ConversationHead v-if="session && !sidebar.isFolded" :session="session" />
           <div class="talk">
             <FaceHost class="turns">
               <ConversationView />
@@ -121,11 +121,14 @@ follow.listen();
         />
         <aside ref="drawer" class="sidebar" aria-label="Sidebar" :data-open="sidebar.isOpen" :inert="!sidebar.isOpen">
           <div class="panes ink-pane" :style="{ width: `${sidebar.width}px` }">
-            <template v-for="one in opened" :key="one">
-              <FaceHost v-if="built[one]" :face="one">
-                <component :is="built[one]" />
-              </FaceHost>
-            </template>
+            <FaceHead />
+            <div class="shown">
+              <template v-for="one in opened" :key="one">
+                <FaceHost v-if="built[one]" :face="one">
+                  <component :is="built[one]" />
+                </FaceHost>
+              </template>
+            </div>
           </div>
         </aside>
       </div>
@@ -178,11 +181,16 @@ follow.listen();
 
 /* The face's own box draws the pane, because the drawer's width is set from outside and a border on it would clip the face. */
 .panes {
-  @apply h-full overflow-hidden;
+  @apply flex h-full flex-col overflow-hidden;
+}
+
+.shown {
+  @apply relative min-h-0 flex-1;
 }
 
 /* Inside the main panel a face's panes are its columns, split by the resizer, rather than cards of their own. */
 .stage :deep(.face > .split > .content > [data-surface="raised"]),
+.stage :deep(.face > .artifacts > .slot > [data-surface="raised"]:not([data-expanded="true"])),
 .stage :deep(.face > .split > .content > .slot > [data-surface="raised"]:not([data-expanded="true"])) {
   @apply rounded-none border-0 bg-transparent shadow-none;
 }

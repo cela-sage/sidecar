@@ -12,11 +12,12 @@ const MARGIN = 16;
 const inputEl = useTemplateRef<HTMLInputElement>("input");
 watch(inputEl, (el) => (search.inputEl = el ?? undefined), { immediate: true });
 
-const left = computed(() => {
-  const bar = artifact.isFull ? undefined : document.querySelector(".ink-titlebar__search");
-  const box = bar?.getBoundingClientRect();
-  const centre = box ? box.left + box.width / 2 : layout.width / 2;
-  return Math.max(MARGIN, Math.min(layout.width - PANEL_W - MARGIN, centre - PANEL_W / 2));
+// It opens over the sidebar's own field, so the field grows into it.
+const at = computed(() => {
+  const field = artifact.isFull ? undefined : document.querySelector('[data-region="side-find"]');
+  const box = field?.getBoundingClientRect();
+  if (!box) return { left: `${Math.max(MARGIN, (layout.width - PANEL_W) / 2)}px`, top: `${MARGIN}px` };
+  return { left: `${box.left}px`, top: `${box.top}px` };
 });
 
 const state = computed(() => search.answer?.state);
@@ -121,14 +122,7 @@ const onKey = (event: KeyboardEvent): void => {
 <template>
   <Teleport to="body">
     <div aria-hidden="true" class="layer scrim" @click="search.close()" />
-    <div
-      aria-label="Search"
-      class="panel"
-      data-region="search-panel"
-      role="dialog"
-      :style="{ left: `${left}px` }"
-      @keydown="onKey"
-    >
+    <div aria-label="Search" class="panel" data-region="search-panel" role="dialog" :style="at" @keydown="onKey">
       <div class="input-row">
         <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
@@ -199,8 +193,8 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed top-1.5 z-41 flex w-160 flex-col overflow-hidden bg-surface-raised shadow-float [--ink-fill:var(--surface)];
-  max-height: min(45rem, calc(100vh - --spacing(7)));
+  @apply fixed z-41 flex w-160 flex-col overflow-hidden rounded-lg bg-surface-raised shadow-float [--ink-fill:var(--surface)];
+  max-height: min(45rem, calc(100vh - --spacing(20)));
 }
 
 .input-row {

@@ -11,6 +11,8 @@ const flow = $projectFlow();
 const quick = $quickPrompt();
 const bar = $frontProject();
 const stack = $noticeStack();
+const dock = $dock();
+const { config, isRunning, run, stop } = useFrontRun();
 const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
 const keys = computed(() => task.projects.map((one) => one.key));
@@ -26,10 +28,15 @@ const openNew = (): void => {
   flow.openNew();
 };
 
-const act = (run: (project: Project) => unknown): void => {
+const act = (change: (project: Project) => unknown): void => {
   const open = bar.project;
   emit("close");
-  if (open) void run(open);
+  if (open) void change(open);
+};
+
+const press = (work: () => unknown): void => {
+  emit("close");
+  void work();
 };
 </script>
 
@@ -55,6 +62,10 @@ const act = (run: (project: Project) => unknown): void => {
       </span>
     </MenuItem>
     <template v-if="bar.project">
+      <MenuSeparator />
+      <MenuItem v-if="config && isRunning" kbd="⌘F2" @click="press(stop)">Stop {{ config.name }}</MenuItem>
+      <MenuItem v-else-if="config" kbd="⌃R" @click="press(() => run())">Run {{ config.name }}</MenuItem>
+      <MenuItem kbd="⌥F12" @click="press(() => dock.toggle())">Terminal</MenuItem>
       <MenuSeparator />
       <MenuLabel>{{ bar.project.name }}</MenuLabel>
       <Tooltip label="Tell Chief of Staff what to change" side="bottom">

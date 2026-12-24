@@ -27,6 +27,7 @@ const emit = defineEmits<{
 
 const sc = useSidecar();
 const task = $task();
+const nav = $nav();
 const desk = $desk();
 const folds = useOrgFolds();
 // A rename or a Restore pressed on this row fails under it, and a drop on it fails from the stream that took the drop.
@@ -42,6 +43,7 @@ const conversationMenu = $conversationMenu();
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
+const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation", key: row.key });
 
 // Unread news never keeps a sleeper out, since nearly every one goes offline on a last turn nobody opens.
 const asleepKey = computed(() => `asleep:${one.meta.slug}`);
@@ -117,7 +119,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
         :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
         :color="color"
         :has-chevron="false"
-        :is-front="one.meta.slug === task.slug"
+        :is-front="nav.isAt({ kind: 'channel', slug: one.meta.slug })"
         :mark="one.own"
         :mark-label="markLabel"
         :name="one.meta.title || deslug(one.meta.slug)"
@@ -129,9 +131,9 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
         @dragover="emit('over', $event)"
         @dragstart="lift"
         @drop="emit('drop', $event)"
-        @name="task.show({ slug: one.meta.slug })"
+        @name="nav.go({ kind: 'channel', slug: one.meta.slug })"
       >
-        <template #lead><Icon name="hash" :size="12" /></template>
+        <template #lead><Icon name="hash" /></template>
         <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
         <Tooltip v-if="sleepers.length" :label="sleepTip">
           <button
@@ -149,7 +151,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
               :name="row.agent?.name ?? row.name"
               presence="offline"
               :role="row.role"
-              :size="12"
+              :size="16"
             />
             <span v-if="sleepers.length > SLEEPERS_SHOWN" class="more mono-meta">
               +{{ sleepers.length - SLEEPERS_SHOWN }}
@@ -169,7 +171,8 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
       :agent="row.agent"
       :conversation="row.key"
       :depth="rowDepth"
-      :is-front="front(row)"
+      :is-front="isAt(row)"
+      :latest="row.latest"
       :mark="row.mark"
       :name="row.name"
       :presence="row.presence"
@@ -221,7 +224,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 
 /* Up to three sleeping faces in a pill on the channel row: a quiet step up from the row, a step more while open. */
 .sleepers {
-  @apply inline-flex h-5.5 flex-none items-center gap-0.5 rounded-full border-0 bg-surface-raised px-1.5 transition-colors duration-quick ease-out;
+  @apply inline-flex h-6 flex-none items-center gap-0.5 rounded-full border-0 bg-surface-raised px-1.5 transition-colors duration-quick ease-out;
 }
 
 .sleepers[data-open="true"],
@@ -234,19 +237,15 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
 }
 
 .hired {
-  @apply relative flex flex-none flex-wrap items-center gap-1 pt-0.5 pr-1 pb-1 pl-12;
+  @apply relative flex flex-none flex-wrap items-center gap-1 pt-0.5 pr-1 pb-1 pl-12.5;
 }
 
 .hired[data-depth="2"] {
-  @apply pl-16;
+  @apply pl-17.5;
 }
 
 .hired[data-depth="3"] {
-  @apply pl-20;
-}
-
-.hired[data-depth="4"] {
-  @apply pl-24;
+  @apply pl-21.5;
 }
 
 .hire {

@@ -15,14 +15,14 @@ const { depth = 0, text } = defineProps<{ depth?: number; text: string }>();
 }
 
 .failure[data-depth="1"] {
-  @apply pl-6;
+  @apply pl-3;
 }
 
 .failure[data-depth="2"] {
-  @apply pl-10;
+  @apply pl-8;
 }
 
 .failure[data-depth="3"] {
-  @apply pl-14;
+  @apply pl-12;
 }
 </style>

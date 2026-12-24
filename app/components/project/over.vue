@@ -101,7 +101,7 @@ onMounted(async () => {
 }
 
 .over[data-covers="true"] {
-  @apply fixed top-11.5 right-12 bottom-7.5 left-12;
+  @apply fixed inset-2;
 }
 
 .over[data-first="true"] {

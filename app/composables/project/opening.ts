@@ -27,7 +27,7 @@ const every = (root: ParentNode, selector: string): HTMLElement[] => [...root.qu
 const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
 
 const DOOR = '[data-region="ask-door"]';
-const BAR = '[data-region="item-bar"]';
+const BAR = '[data-region="side-top"]';
 const TREE = '[data-region="org-tree"]';
 
 /** The last screen opens into the window: its button becomes the prompt, its panel parts, and everyone jumps to the seat they keep. */
@@ -141,7 +141,7 @@ export const useProjectOpening = (): ProjectOpening => {
   // The name goes up to where the window keeps it, and the rest of the sentence drops through its masks.
   const sendName = (stage: HTMLElement, air: HTMLElement): void => {
     const words = every(stage, ".title .word");
-    const seat = one(document, `${BAR} .ink-chip__value`);
+    const seat = one(document, `${BAR} .name`);
     const count = np.draft.name.trim().split(/\s+/).length;
     for (const [at, word] of words.slice(count).entries())
       runs.push(Opening.move(word, { at: at * 40, ease: "in", frames: [{ offset: 1, translate: "0 115%" }], ms: 240 }));
@@ -175,8 +175,7 @@ export const useProjectOpening = (): ProjectOpening => {
     const landAt = (at: number): number => LEAD.first + at * LEAD.gap + FLIGHT;
     if (flow.isFirst) {
       shell(`${BAR} > *`, 200);
-      shell(".ink-rail", 300);
-      shell(".ink-statusbar > *", 400);
+      shell('[data-region="side-find"]', 300);
     }
     const homes = new Map(leads.map(({ seat }, at) => [seat.closest("[role='treeitem']"), landAt(at)]));
     const rows = every(document, `${TREE} [role="treeitem"]`);

@@ -83,6 +83,8 @@ export interface Chrome {
     close: () => void;
     current: MaybeComputed<Face>;
     faces: Ref<Face[]>;
+    /** Opens the face that was last open. */
+    open: () => void;
     set: (face: Face) => void;
     toggle: (face: Face) => void;
     width: RemovableRef<number>;
@@ -101,6 +103,7 @@ let toastSeq = 0;
 
 const useSidebar = createSharedComposable(() => ({
   face: useLocalStorage("sc:sidebar-face", ""),
+  last: useLocalStorage<Face>("sc:sidebar-last", "artifacts"),
   width: useLocalStorage("sc:sidebar", Pane.sidebar.initial),
 }));
 
@@ -121,8 +124,9 @@ export const useChrome = (): Chrome => {
 
   watch(
     current,
-    () => {
+    (face) => {
       shelved.value = true;
+      if (face) sidebar.last.value = face;
     },
     { immediate: true },
   );
@@ -169,6 +173,9 @@ export const useChrome = (): Chrome => {
       },
       current,
       faces,
+      open: () => {
+        sidebar.face.value = faces.value.find((face) => face === sidebar.last.value) ?? faces.value[0] ?? "";
+      },
       set: (face) => {
         sidebar.face.value = face;
       },

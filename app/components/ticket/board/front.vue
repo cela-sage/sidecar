@@ -79,7 +79,7 @@ void task.loadProjects();
 
 <template>
   <section class="board" data-region="board" :aria-label="`Board of ${project?.name ?? ticket.project}`">
-    <header class="bar">
+    <header class="bar window-head">
       <div class="heading">
         <h1 class="name">Board</h1>
         <p class="sub">{{ subtitle }}</p>

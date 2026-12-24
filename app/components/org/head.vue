@@ -51,19 +51,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     :data-kind="kind"
     :data-mark="mark"
   >
-    <span class="lead" :data-bare="!$slots.lead">
-      <span class="glyph" aria-hidden="true"><slot name="lead" /></span>
-      <Tooltip v-if="hasChevron" :label="isOpen ? 'Fold' : 'Open'">
-        <IconButton
-          class="chevron"
-          :data-open="isOpen"
-          icon="chevronRight"
-          :label="isOpen ? 'Fold' : 'Open'"
-          size="sm"
-          @click.stop="emit('fold')"
-        />
-      </Tooltip>
-    </span>
+    <span v-if="$slots.lead" class="lead" aria-hidden="true"><slot name="lead" /></span>
     <Tooltip class="fill" :label="tip ?? ''" :open="tip ? undefined : false">
       <button class="name plain-button focusable" type="button" @click="emit('name')">{{ name }}</button>
     </Tooltip>
@@ -72,7 +60,19 @@ const emit = defineEmits<{ fold: []; name: [] }>();
       <span class="tag">{{ tag }}</span>
     </Tooltip>
     <OrgFaces v-if="faces.length" :rows="faces" />
-    <span v-if="mark" class="end"><OrgMarkPress :aim="aim" :color="color" :label="markLabel" :mark="mark" /></span>
+    <Tooltip v-if="hasChevron" :label="isOpen ? 'Fold' : 'Open'">
+      <IconButton
+        class="chevron"
+        :data-open="isOpen"
+        icon="chevronRight"
+        :label="isOpen ? 'Fold' : 'Open'"
+        size="sm"
+        @click.stop="emit('fold')"
+      />
+    </Tooltip>
+    <span v-if="mark && mark !== 'idle'" class="end">
+      <OrgMarkPress :aim="aim" :color="color" :label="markLabel" :mark="mark" />
+    </span>
   </div>
 </template>
 
@@ -82,19 +82,19 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head {
-  @apply relative box-border flex h-7.5 flex-none items-center gap-2 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
+  @apply relative box-border flex min-h-9 flex-none items-center gap-2.5 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .head[data-depth="1"] {
-  @apply pl-6;
+  @apply pl-3;
 }
 
 .head[data-depth="2"] {
-  @apply pl-10;
+  @apply pl-8;
 }
 
 .head[data-depth="3"] {
-  @apply pl-14;
+  @apply pl-12;
 }
 
 .head[data-draft="true"] {
@@ -106,27 +106,18 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .lead {
-  @apply grid size-4 flex-none grid-cols-1 grid-rows-1 place-items-center text-ink-secondary;
-}
-
-.lead > * {
-  @apply col-start-1 row-start-1 transition-opacity duration-instant ease-out;
-}
-
-.glyph {
-  @apply inline-grid place-items-center ink-text-caption;
+  @apply grid size-4 flex-none place-items-center text-ink-tertiary;
 }
 
 .chevron {
-  @apply opacity-0;
+  @apply opacity-0 transition-opacity duration-instant ease-out;
 }
 
 .chevron[data-open="true"] :deep(svg) {
   @apply rotate-90;
 }
 
-.chevron:focus-visible,
-.lead[data-bare="true"] .chevron {
+.chevron:is([data-open="false"], :focus-visible) {
   @apply opacity-100;
 }
 
@@ -135,30 +126,24 @@ const emit = defineEmits<{ fold: []; name: [] }>();
     @apply bg-surface-raised text-ink;
   }
 
-  /* A hidden glyph still paints over the chevron, so it would take the chevron's click. */
-  .head[data-folds="true"]:hover .glyph {
-    @apply pointer-events-none opacity-0;
-  }
-
-  .head[data-folds="true"]:hover .chevron {
+  .head:hover .chevron {
     @apply opacity-100;
   }
 }
 
 .name {
-  @apply h-7.5 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-small text-inherit;
+  @apply h-9 min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left ink-text-body text-inherit;
 }
 
 .head[data-kind="domain"] {
-  @apply mt-2.5 h-7 text-ink-tertiary;
+  @apply mt-3 text-ink-tertiary;
 }
 
-.head[data-kind="domain"] .name {
-  @apply h-7 ink-text-caption;
+.head[data-kind="domain"]:is([data-front="true"], :hover) {
+  @apply text-ink;
 }
 
-.head[data-kind="project"] .name,
-.head[data-front="true"] .name {
+.head[data-kind="project"] .name {
   @apply font-medium;
 }
 
@@ -175,7 +160,26 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   @apply inline-flex size-3 flex-none items-center justify-center;
 }
 
-.head[data-mark="idle"] .end {
-  @apply invisible;
+@container side (max-width: 9rem) {
+  .head[data-depth] {
+    @apply justify-center px-0;
+  }
+
+  .head > :not(.lead, .end) {
+    @apply hidden;
+  }
+
+  .end {
+    @apply absolute top-1.5 right-2;
+  }
+
+  .head[data-kind="domain"] {
+    @apply mt-0 h-3 min-h-0;
+  }
+
+  /* A team is only its name, so among faces it shows while something in it waits or it is the one open. */
+  .head[data-kind="team"]:not([data-front="true"], :has(.end)) {
+    @apply hidden;
+  }
 }
 </style>

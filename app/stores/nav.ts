@@ -9,6 +9,7 @@ export const $nav = defineStore(() => {
   const task = $task();
   const channel = $channel();
   const ticket = $ticket();
+  const settings = $settings();
   const history = ref<NavHistory>(Nav.empty);
 
   const here = computed((): Place | undefined => {
@@ -17,6 +18,8 @@ export const $nav = defineStore(() => {
     if (task.slug) return { kind: "channel", slug: task.slug, ...(channel.thread ? { thread: channel.thread } : {}) };
     return sc.sessionKey.value ? { kind: "conversation", key: sc.sessionKey.value } : undefined;
   });
+
+  const isAt = (place: Place): boolean => !settings.isOpen && Nav.sameAs(here.value, place);
 
   const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
     conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),
@@ -88,5 +91,5 @@ export const $nav = defineStore(() => {
     { immediate: true },
   );
 
-  return { back, forward, go, here, labelOf, move, recent };
+  return { back, forward, go, here, isAt, labelOf, move, recent };
 });
