@@ -43,6 +43,15 @@ a filter, so `hooks/conversation/live/register.ts` keeps `session.append` and `t
 `session.start`, `turn.step`, `turn.complete` and `session.compact` call into it. With Sidecar down the rows wait in the
 mod and go out in order once it answers, up to 1,000 of them, past which the chat reads the transcript again.
 
+The mod gives every conversation that is open to you a tool named `message`, `hooks/message.ts`, and an agent texts you with
+it: words, what stands under them, and emojis for your newest message. Its description says that you read these messages and
+nothing else, and what each part takes. A call runs without asking, checks its attachments and emojis at
+`POST /api/sessions/<key>/said`, and comes back with what to put right when one does not hold, while with Sidecar down it
+only skips that check. A turn your words started can't end before you got a message or a reaction for them: at its stop the
+mod asks `POST /api/sessions/<key>/owed`, and an agent that said nothing is told so and goes on, up to three times, after
+which its last words stand as the answer. What you write in a channel or on a ticket is answered there. A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
+the terminal gets one line of context that you read the plain reply there.
+
 A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
 `POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up. Claude Code drops a message
 that repeats the last one its sender sent within half a minute, and names only the first drop of a run in a notice, so

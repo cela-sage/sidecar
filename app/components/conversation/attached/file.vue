@@ -1,0 +1,14 @@
+<script lang="ts" setup>
+import { Icon } from "@cela/design";
+
+const { path } = defineProps<{ path: string }>();
+
+const links = useLinks();
+const folder = computed(() => homePath(path.slice(0, Math.max(path.lastIndexOf("/"), 1))));
+</script>
+
+<template>
+  <ConversationAttachedRow :detail="folder" :title="basename(path)" @open="links.open(path)">
+    <Icon name="fileText" />
+  </ConversationAttachedRow>
+</template>

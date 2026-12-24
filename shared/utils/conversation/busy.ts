@@ -20,6 +20,7 @@ export interface Edges {
 }
 
 const IDLE: Busy = { doing: false, asking: false };
+const SPEAKING = new Set(["message", "narration", "thinking"]);
 const CALM: Edges = { turn: false, compact: false };
 
 // An interrupted turn rarely writes its turn_duration line, so the interruption itself ends it.
@@ -34,7 +35,7 @@ const next = (was: Busy, turn: BusyTurn): Busy => {
     const asking = turn.tool === "AskUserQuestion";
     return { doing: true, asking, ...(asking ? {} : { acting: true as const }) };
   }
-  return turn.kind === "narration" || turn.kind === "thinking" ? { doing: true, asking: false } : IDLE;
+  return SPEAKING.has(turn.kind ?? "") ? { doing: true, asking: false } : IDLE;
 };
 
 // A mod that reports its turns is the only thing that starts one, so a transcript row can only say a question is open

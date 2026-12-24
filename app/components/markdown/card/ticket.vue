@@ -6,13 +6,7 @@ const { id } = defineProps<{ id: string }>();
 const sc = useSidecar();
 const nav = $nav();
 
-const meta = computed(() =>
-  sc.catalogue.value
-    .filter(TicketBoard.isTicket)
-    .find((one) =>
-      [one.slug, one.task.id, ...(one.task.was ?? [])].some((name) => name?.toLowerCase() === id.toLowerCase()),
-    ),
-);
+const meta = computed(() => TicketBoard.named(sc.catalogue.value, id));
 </script>
 
 <template>

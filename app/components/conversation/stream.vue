@@ -36,6 +36,14 @@ const youIds = computed(() =>
   blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
 );
 
+// A line opened while its turn runs stays open once the turn is over.
+const opened = ref(new Set<string>());
+const setOpen = (isOpen: boolean, key?: string): void => {
+  if (!key) return;
+  if (isOpen) opened.value.add(key);
+  else opened.value.delete(key);
+};
+
 const { isArriving } = useArrivals({
   blocks,
   isAtEnd,
@@ -53,7 +61,17 @@ provide(
   <template v-for="(block, place) in blocks" :key="block.key">
     <slot v-if="place === newsPlace" name="news" />
     <time v-if="timeOf(block)" class="stamp">{{ timeOf(block) }}</time>
+    <ConversationTurnWorked
+      v-if="block.kind === 'worked'"
+      :conversation="talk.key.value"
+      :open="opened.has(block.key)"
+      :results="talk.live.results.value"
+      :work="block.work"
+      :worked="block.worked"
+      @update:open="setOpen($event, block.key)"
+    />
     <ConversationBlock
+      v-else
       :block="block"
       :cast="cast"
       :conversation="talk.key.value"
@@ -73,11 +91,12 @@ provide(
     v-if="talk.isTyping.value"
     :agent="talk.agent.value"
     :conversation="talk.key.value"
-    :is-thought="talk.isThought.value"
     :line="talk.line.value"
+    :open="opened.has(talk.doing.value.key ?? '')"
     :results="talk.live.results.value"
     :tip="talk.tip.value"
-    :turns="talk.doing.value"
+    :turns="talk.doing.value.turns"
+    @update:open="setOpen($event, talk.doing.value.key)"
   />
 </template>
 

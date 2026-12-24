@@ -1,9 +1,11 @@
 import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
+import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
 import type { PickedElement, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import type { Question } from "../../../../shared/types/question.ts";
 import type { Fault } from "../../../../shared/types/conversation/stopped.ts";
 import type { ShellSaved } from "../../../../shared/utils/shell.ts";
+import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
 import { readRange, transcriptOf } from "../list/transcripts.ts";
@@ -13,6 +15,7 @@ export type TurnKind =
   | "thinking"
   | "narration"
   | "answer"
+  | "message"
   | "acting"
   | "note"
   | "summary"
@@ -52,6 +55,8 @@ export interface ConversationTurn {
   call?: ToolCall;
   /** AskUserQuestion only, so the chat can offer the options instead of an opaque tool row. */
   ask?: Question[];
+  /** What a message the agent sent carries with its words. */
+  attached?: MessageAttachment[];
   /** The provider's tool_use id, so a result pairs back to its call. */
   ref?: string;
   /** Started with run_in_background, so it is long-running by construction. */
@@ -133,15 +138,20 @@ export const conversationOf = ({
   return { turns, offset: read.end };
 };
 
+const isOver = ({ role, kind, queued, joined }: ConversationTurn): boolean =>
+  kind === "end" || (role === "user" && !queued && !joined);
+
 // Nothing marks an answer at the time it is written; it is the last thing said before the turn ends or the user speaks.
-export const settle = (turns: ConversationTurn[]): void => {
-  let latest: ConversationTurn | undefined;
+export const settle = (
+  turns: ConversationTurn[],
+  closing: Closing<ConversationTurn> = createClosing<ConversationTurn>(),
+): void => {
   for (const turn of turns) {
-    if ((turn.role === "user" && !turn.queued && !turn.joined) || turn.kind === "end") {
-      if (latest) latest.kind = "answer";
-      latest = undefined;
-    } else if (turn.kind === "narration") {
-      latest = turn;
+    if (!isOver(turn)) {
+      closing.hear(turn);
+      continue;
     }
+    const answer = closing.take();
+    if (answer) answer.kind = "answer";
   }
 };

@@ -1,11 +1,13 @@
 import z from "zod";
 import { Json } from "~~/lib/json";
+import { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
 import { StoppedCause } from "../../../../shared/types/conversation/stopped.ts";
 
 const Kind = z.enum([
   "thinking",
   "narration",
   "answer",
+  "message",
   "acting",
   "note",
   "summary",
@@ -51,6 +53,7 @@ const Turn = z.object({
   joined: z.literal(true).optional().catch(undefined),
   out: z.string().optional().catch(undefined),
   diff: Diff.optional().catch(undefined),
+  attached: z.array(MessageAttachment).optional().catch(undefined),
   failed: z.literal(true).optional().catch(undefined),
   via: z.enum(["terminal", "channel"]).optional().catch(undefined),
   picked: z

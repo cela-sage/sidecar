@@ -15,7 +15,7 @@ const {
   isLast = false,
   results,
 } = defineProps<{
-  block: ConversationBlock;
+  block: Exclude<ConversationBlock, { kind: "worked" }>;
   cast: Cast;
   conversation: string;
   hasAbove?: boolean;
@@ -46,7 +46,6 @@ const usage = $usage();
     :has-above="hasAbove"
     :has-below="hasBelow"
     :is-arriving="isArriving"
-    :results="results"
   />
   <ConversationBlockAside
     v-else-if="block.kind === 'aside'"
@@ -90,7 +89,6 @@ const usage = $usage();
     :results="results"
     :turns="block.turns"
   />
-  <ConversationTurnWorked v-else-if="block.kind === 'worked'" :worked="block.worked" />
   <ConversationBlockShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
   <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
   <ConversationBlockTools

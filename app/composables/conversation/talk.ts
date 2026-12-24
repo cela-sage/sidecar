@@ -1,9 +1,10 @@
 import type { Agent } from "@cela/design";
-import type { ComputedRef } from "vue";
+import { refThrottled } from "@vueuse/core";
+import type { ComputedRef, Ref } from "vue";
 import type { PromptSent } from "~/stores/composer/prompt";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
-import { Plain } from "~~/shared/utils/plain";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
@@ -15,14 +16,13 @@ export interface TalkOptions {
 export interface Talk {
   agent: ComputedRef<Agent | undefined>;
   blocks: ComputedRef<ConversationBlock[]>;
-  /** The steps of the turn that is running, which its live line opens. */
-  doing: ComputedRef<ConversationTurn[]>;
+  /** What the running turn has done so far, which its live line opens. */
+  doing: ComputedRef<FoldedBlocks["doing"]>;
   isBusy: ComputedRef<boolean>;
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
-  line: ComputedRef<string>;
-  /** The line is a thought as it comes, words to read and not a state. */
-  isThought: ComputedRef<boolean>;
+  /** What the agent is doing, in words. */
+  line: Readonly<Ref<string>>;
   live: Conversation;
   pending: ComputedRef<PromptSent[]>;
   tip: ComputedRef<string>;
@@ -30,6 +30,8 @@ export interface Talk {
 
 // The transcript can stamp a message a moment before the page did.
 const EARLY_MS = 5000;
+// A run of quick calls changes the line faster than anyone reads it.
+const LINE_MS = 900;
 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const sc = useSidecar();
@@ -64,42 +66,36 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
 
   const folded = computed(() => {
     const from = since();
-    const all = ConversationBlocks.of({
+    const said = {
       key: key.value,
       stream: heard(),
-      detail: detail.detail.value,
       open: questions.open,
       runs: isFront.value ? shell.of(key.value).filter((one) => one.startedAt >= from) : [],
       inBlocks: shell.inBlocks,
       worked: isFront.value ? turn.shownWorked.filter((one) => one.at >= from) : [],
       hasOlder: live.hasOlder.value,
-    });
-    if (detail.detail.value !== "default") return { blocks: ConversationBlocks.join(all), doing: [] };
+    };
+    const all = ConversationBlocks.of({ ...said, detail: "default" });
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
-    return { blocks: ConversationBlocks.join(blocks), doing };
+    if (detail.detail.value === "default") return { blocks: ConversationBlocks.join(blocks), doing, work: doing.turns };
+    const shown = ConversationBlocks.of({ ...said, detail: detail.detail.value });
+    return { blocks: ConversationBlocks.join(shown), doing: { turns: [] }, work: doing.turns };
   });
   const blocks = computed(() => folded.value.blocks);
   const doing = computed(() => folded.value.doing);
+  const work = computed(() => folded.value.work);
 
-  const thought = computed(() => {
-    const now = live.writing.value.at(-1);
-    return now?.kind === "thinking" ? thoughtOf(now.text) : "";
-  });
-  const line = computed(() => {
+  const saying = computed(() => {
     if (isWaking.value) return "Waking up";
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
-    if (detail.detail.value === "verbose" && live.step.value) return live.step.value;
-    if (blocks.value.some((block) => block.kind === "said" && block.turn.isWriting)) return "Writing";
-    if (thought.value) return thought.value;
-    const step = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
-    if (step) return step;
-    const said = doing.value.findLast((one) => one.kind === "narration");
-    const isPast = !!said && blocks.value.some((block) => block.kind === "said" && block.turn.at > said.at);
-    return (said && !isPast && Plain.of(said.text).split("\n")[0]) || live.phase.value;
+    if (live.isAwaiting.value) return "Reading your message";
+    const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
+    const calling = live.writing.value.filter(({ kind }) => kind === "acting");
+    return Activity.lineOf({ turns: [...work.value, ...calling], ...(planned ? { planned } : {}) }) ?? "Thinking";
   });
 
-  const isThought = computed(() => !!thought.value && line.value === thought.value);
+  const line = refThrottled(saying, LINE_MS, true);
 
   const startedAt = computed(
     () =>
@@ -132,5 +128,5 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     for (const one of prompt.sent) if (one.key === key.value && landedOf(one)) prompt.landed(one);
   });
 
-  return { agent, blocks, doing, isBusy, isThought, isTyping, key, line, live, pending, tip };
+  return { agent, blocks, doing, isBusy, isTyping, key, line, live, pending, tip };
 };

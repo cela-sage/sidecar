@@ -37,6 +37,19 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 
+## 0.295.0
+
+### Added
+
+- **Agents text you.** An agent sends you messages when it has something to say, each one a bubble, with a picture, a file, a thread, a ticket, an agent or a link under its words.
+- **The line under a chat says what the agent is doing**, such as "Checking how the labels are placed" or "Editing labels.ts". Press it for everything the agent did, now or once it is done.
+- **An agent can react to your message with several emojis at once.**
+- **You never write into silence.** Whatever you write, in a chat, a channel or on a ticket, gets a message or a reaction back before the agent's turn can end.
+
+### Changed
+
+- **A chat holds only what was said.** What an agent writes to itself, its thinking and its steps stay behind that one line, which reads "Worked for 2 min" when the turn is over.
+
 ## 0.294.1
 
 ### Changed
