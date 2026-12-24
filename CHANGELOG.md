@@ -27,6 +27,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **Your plan's limits are back along the bottom of the window**, the 5-hour one beside the weekly one. Hover one for when it resets, and when it runs out if you go on at this pace.
 
+### Fixed
+
+- A question you answered stays away once your answer is sent, and when somebody answered first, Chief of Staff says yours wasn't sent.
+- A press that fails says what failed and why in one sentence, where it could start in the middle of one.
+
 ## 0.292.0
 
 ### Added

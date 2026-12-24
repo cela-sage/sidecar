@@ -150,7 +150,7 @@ export const $needs = defineStore(() => {
 
   const dismiss = (card: DismissCard, pick: string): Promise<void> =>
     settle({
-      fallback: "It did not go through, so try again",
+      fallback: "It did not go through",
       id: card.id,
       run: async () => {
         await notices.answerFor({ id: card.id, reply: { pick }, schema: Closed });

@@ -20,7 +20,11 @@ export const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line 
 export const failSentence = (head: string, reason: string): string =>
   asSentence(`${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`);
 
-export const failLine = (error: unknown, fallback: string): string => asSentence(failReason(error) ?? fallback);
+/** What a failed press says: the server's own words, or what failed and why where those words only give the reason. */
+export const failLine = (error: unknown, what: string): string => {
+  const reason = failReason(error) ?? what;
+  return OwnerAsks.saying(what.replace(/\.$/, ""), reason) ?? asSentence(reason);
+};
 
 export const withNextStep = (line: string, next: string): string => `${asSentence(line)} ${next}`;
 
