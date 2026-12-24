@@ -1,3 +1,4 @@
+import type { ReactionItem } from "~/types/reaction";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
@@ -13,15 +14,6 @@ export interface ThreadSummary {
   peek?: string;
   who: Speaker[];
   isWaiting: boolean;
-}
-
-export interface ReactionItem {
-  emoji: string;
-  code?: string;
-  count: number;
-  own: boolean;
-  names: string;
-  gone: boolean;
 }
 
 export interface PostItem {

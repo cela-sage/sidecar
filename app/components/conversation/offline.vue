@@ -17,7 +17,7 @@ const presence = $presence();
       variant="primary"
       @click="sc.sessionKey.value && presence.resume(sc.sessionKey.value)"
     >
-      {{ presence.isResuming ? "Resuming" : "Resume" }}
+      {{ presence.isResuming ? "Waking up" : "Wake up" }}
     </Button>
   </div>
 </template>

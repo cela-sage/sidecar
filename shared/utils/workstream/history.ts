@@ -132,7 +132,7 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     lead: "",
     text: stopped.length ? `Removed it, and stopped ${listed(stopped)}.` : "Removed it.",
   }),
-  offline: ({ name }) => ({ lead: "", text: `Took ${name} offline.` }),
+  offline: ({ name }) => ({ lead: "", text: `Put ${name} to sleep.` }),
   mention: ({ where, who }) => ({
     lead: "",
     text: `${mentioner(who)} mentioned it ${placed(where)}.`,

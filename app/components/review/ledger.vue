@@ -260,7 +260,7 @@ const rejectFile = (): void => {
         </header>
 
         <p v-if="!isLive" class="notice" role="status">
-          This conversation isn't running, so nothing here can be applied. Resume it to act on the review.
+          This conversation isn't running, so nothing here can be applied. Wake it up to act on the review.
         </p>
 
         <div class="heads mono-meta" :data-preview="isPreviewing">

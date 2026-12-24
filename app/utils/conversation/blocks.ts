@@ -6,6 +6,7 @@ import type { ShellRun } from "~~/shared/types/shell";
 import type { WorkedTurn } from "~~/shared/types/board";
 import type { NoteHint } from "~~/shared/utils/channel";
 import { SignedRelay } from "~~/shared/utils/conversation/relay";
+import { QuoteReactions } from "~~/shared/utils/quote";
 
 export type ConversationBlock =
   | { kind: "said"; key: string; turn: ConversationTurn; work?: ConversationTurn[]; worked?: WorkedTurn }
@@ -171,8 +172,9 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
           (turn.picked ?? []).flatMap((one) => one.picture ?? []),
         ),
       );
+      const text = QuoteReactions.without(attached.text).trim();
       if (pasted.length && last?.kind === "you") last.images.push(...pasted);
-      if (!pasted.length && attached.text) out.push({ kind: "you", key: id, turn, text: attached.text, images: [] });
+      if (!pasted.length && text) out.push({ kind: "you", key: id, turn, text, images: [] });
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });

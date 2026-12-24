@@ -5,7 +5,8 @@ export const usePromptPieces = (): ComputedRef<ComposerPieceItem[]> => {
   const prompt = $prompt();
 
   return computed(() => [
-    ...prompt.blocks.map(({ id, label, pick, remark, text }): ComposerPieceItem => {
+    ...prompt.blocks.map(({ id, isReply, label, pick, remark, text }): ComposerPieceItem => {
+      if (isReply) return { icon: "textQuote", id, label, tip: remark?.message };
       if (remark) return { canOpen: true, icon: "message", id, label, tip: text.slice(0, 400) };
       if (!pick) return { id, icon: "textQuote", label, tip: text.slice(0, 400) };
       return {

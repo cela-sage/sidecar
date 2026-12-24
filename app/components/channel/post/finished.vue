@@ -38,11 +38,11 @@ const canPress = computed(
 );
 
 const title = computed(() => {
-  if (isOffline.value) return "Finished and Offline";
-  if (isHeld.value) return "Goes offline when its terminal closes";
-  if (isGoing.value) return `Going offline. ${item.speaker.name} is reading your confirmation`;
-  if (stays.value) return `${item.speaker.name} stays online. ${stays.value}`;
-  if (open.value.length) return `${item.speaker.name} stays online, and nothing was stopped`;
+  if (isOffline.value) return "Finished and asleep";
+  if (isHeld.value) return "Goes to sleep when its terminal closes";
+  if (isGoing.value) return `Going to sleep. ${item.speaker.name} is reading your confirmation`;
+  if (stays.value) return `${item.speaker.name} stays awake. ${stays.value}`;
+  if (open.value.length) return `${item.speaker.name} stays awake, and nothing was stopped`;
   return "Finished";
 });
 
@@ -67,12 +67,12 @@ watch(hasCheck, (on) => {
       <span class="title">{{ title }}</span>
       <Tooltip
         v-if="canPress"
-        label="Takes it offline once nothing is open on it, and it hears your confirmation as its last turn"
+        label="Puts it to sleep once nothing is open on it, and it hears your confirmation as its last turn"
       >
-        <Button size="sm" variant="secondary" @click="placeFailure(offline.press(slug, key))">Take offline</Button>
+        <Button size="sm" variant="secondary" @click="placeFailure(offline.press(slug, key))">Put to sleep</Button>
       </Tooltip>
-      <Tooltip v-if="isHeld" label="Leaves it online, and its terminal stays as it is">
-        <Button size="sm" variant="secondary" @click="placeFailure(offline.keepOnline(slug, key))">Keep online</Button>
+      <Tooltip v-if="isHeld" label="Leaves it awake, and its terminal stays as it is">
+        <Button size="sm" variant="secondary" @click="placeFailure(offline.keepOnline(slug, key))">Keep awake</Button>
       </Tooltip>
     </p>
     <ul v-if="open.length" class="open" aria-label="What is still open">

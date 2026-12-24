@@ -100,8 +100,8 @@ const matching = (list: SessionCommand[], query: string): SessionCommand[] => {
 
 const SIDECAR = {
   spawn: "Start an agent here: /spawn [opus|sl|al] <prompt>",
-  offline: "Take an agent offline: /offline @name",
-  online: "Bring an agent back online: /online @name",
+  offline: "Put an agent to sleep: /offline @name",
+  online: "Wake an agent up: /online @name",
   invite: "Make an agent a guest of this channel, keeping its own workstream: /invite @name",
   uninvite: "Take a guest out of this channel: /uninvite @name",
   respawn: "Clear an agent's context in a new process, keeping who it is: /respawn [@name]",

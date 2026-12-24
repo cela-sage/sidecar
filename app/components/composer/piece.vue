@@ -72,6 +72,11 @@ const press = (): void => {
   @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md bg-[var(--ink-fill,var(--surface-raised))] pr-0.5 pl-2.25;
 }
 
+/* The tooltip around the label is its flex item, so the cut starts there. */
+.piece > :deep(:first-child) {
+  @apply min-w-0;
+}
+
 .piece[data-image="true"] {
   @apply pl-1;
 }

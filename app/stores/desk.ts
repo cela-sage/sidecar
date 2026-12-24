@@ -116,7 +116,7 @@ export const $desk = defineStore(() => {
     const back = Tasks.stateBeforeArchive(entries);
     const failure = await shelve({ meta, state: back, what: `Could not restore ${titleOf(meta)}` });
     if (failure) return failure;
-    offer(`${titleOf(meta)} is back, with its channel. Its agents stay offline.`, async () => {
+    offer(`${titleOf(meta)} is back, with its channel. Its agents stay asleep.`, async () => {
       const again = await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)} again` });
       if (again) chrome.toast(again, "destructive");
     });
@@ -138,10 +138,10 @@ export const $desk = defineStore(() => {
     );
 
   const takeOffline = async (meta: TaskMeta): Promise<void> => {
-    const again = "Take them offline again from the team's menu.";
+    const again = "Put them to sleep again from the team's menu.";
     const done = await killWorkstream(meta.slug).catch((error: unknown) => {
       chrome.toast(
-        withNextStep(failLine(error, `Could not take ${titleOf(meta)}'s agents offline`), again),
+        withNextStep(failLine(error, `Could not put ${titleOf(meta)}'s agents to sleep`), again),
         "destructive",
       );
       return undefined;
@@ -151,14 +151,14 @@ export const $desk = defineStore(() => {
       chrome.toast(withNextStep(`Could not stop ${refusedLine(done.refused)}`, again), "destructive");
     if (done.stopping.length)
       chrome.toast(
-        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes offline when it ends.`,
+        `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes to sleep when it ends.`,
         "warning",
       );
     if (!done.killed.length) return;
     offer(
-      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} offline. The Domain Lead, the Solution Lead and your Chief of Staff stay.`,
+      `${plural(done.killed.length, "agent")} on ${titleOf(meta)} asleep. The Domain Lead, the Solution Lead and your Chief of Staff stay.`,
       async () => {
-        const each = "Resume each one from its row.";
+        const each = "Wake each one from its row.";
         const back = await unkillWorkstream(meta.slug, done.killed).catch((error: unknown) => {
           chrome.toast(
             withNextStep(failLine(error, `Could not bring ${titleOf(meta)}'s agents back`), each),
@@ -167,7 +167,7 @@ export const $desk = defineStore(() => {
           return undefined;
         });
         if (back?.refused.length)
-          chrome.toast(withNextStep(`Could not resume ${refusedLine(back.refused)}`, each), "destructive");
+          chrome.toast(withNextStep(`Could not wake ${refusedLine(back.refused)}`, each), "destructive");
       },
     );
   };

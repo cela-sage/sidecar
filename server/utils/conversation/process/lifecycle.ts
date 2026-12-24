@@ -60,7 +60,7 @@ const respawning = new Map<string, Promise<Moved>>();
 
 const checked = (key: string, from: Presence): void => {
   if (!isKey(key)) throw new Refusal("not a session key");
-  if (Presences.ofKey(key) !== from) throw new Refusal(from === "online" ? "already offline" : "already online");
+  if (Presences.ofKey(key) !== from) throw new Refusal(from === "online" ? "already asleep" : "already awake");
 };
 
 const gone = (key: string, within = GONE_DEADLINE_MS): Promise<boolean> =>
@@ -88,8 +88,8 @@ const kill = async (given: string): Promise<PresenceChange> => {
 
 const resume = async (key: string): Promise<PresenceChange> => {
   checked(key, "offline");
-  if (!canWake(Moves.latest(key))) throw new Refusal("no job holds it and it has no conversation to resume");
-  if (!(await wake(key))) throw new Refusal("the conversation did not resume");
+  if (!canWake(Moves.latest(key))) throw new Refusal("no job holds it and it has no conversation to wake");
+  if (!(await wake(key))) throw new Refusal("the conversation did not wake up");
   return { key, presence: "online" };
 };
 

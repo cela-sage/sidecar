@@ -20,6 +20,11 @@ const SEATS: Record<LeadRole, string> = {
   AL: "the Accountable Lead",
 };
 
+const MOVES = {
+  kill: { act: "go to sleep", done: "asleep" },
+  resume: { act: "wake up", done: "awake" },
+} as const;
+
 const spawnedText = ({ role, note, landed }: Spawned): string => {
   const said = landed ? "It landed on the Domain Lead" : `Started ${role ? SEATS[role] : "a conversation"}`;
   return note ? `${said}. ${note}` : said;
@@ -54,7 +59,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   };
 
   const move =
-    (route: "kill" | "resume", state: "offline" | "online"): Runner =>
+    (route: keyof typeof MOVES): Runner =>
     async ({ name, args }, where) => {
       const aim = ChannelCast.aimOf(args, castOf(where.slug));
       if (!aim) {
@@ -62,14 +67,14 @@ export const useSidecarCommand = (): SidecarCommand => {
         return false;
       }
       if (aim.presence === "removed") {
-        failure.value = `${aim.name} was removed, so it can't go ${state}.`;
+        failure.value = `${aim.name} was removed, so it can't ${MOVES[route].act}.`;
         return false;
       }
       const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
         method: "POST",
-      }).catch(fail(`${aim.name} did not go ${state}`));
-      if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes offline when it ends`, "warning");
-      else if (changed) chrome.toast(`${aim.name} is ${state}`, "success");
+      }).catch(fail(`${aim.name} did not ${MOVES[route].act}`));
+      if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
+      else if (changed) chrome.toast(`${aim.name} is ${MOVES[route].done}`, "success");
       return !!changed;
     };
 
@@ -116,8 +121,8 @@ export const useSidecarCommand = (): SidecarCommand => {
 
   const RUN: Record<SidecarName, Runner> = {
     spawn,
-    offline: move("kill", "offline"),
-    online: move("resume", "online"),
+    offline: move("kill"),
+    online: move("resume"),
     invite: guest("invite"),
     uninvite: guest("uninvite"),
     respawn,

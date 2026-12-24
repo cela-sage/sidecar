@@ -132,7 +132,7 @@ const reload = async (id: string): Promise<void> => {
   else
     refused.value = {
       ...refused.value,
-      [id]: "The reload did not reach this conversation. Resume it and press Reload again.",
+      [id]: "The reload did not reach this conversation. Wake it up and press Reload again.",
     };
 };
 </script>

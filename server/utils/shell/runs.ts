@@ -158,8 +158,8 @@ const press = async ({ key, command, cols }: ShellPress): Promise<ShellRun> => {
   if (!answer) {
     ShellLedger.drop(run.id);
     const statusMessage = isReached
-      ? "This conversation started before Run, so resume it first"
-      : "Resume this conversation first";
+      ? "This conversation started before Run, so put it to sleep and wake it up first"
+      : "Wake this conversation up first";
     throw createError({ statusCode: 409, statusMessage });
   }
   holdings.set(run.id, { cols, maxChars: answer.maxChars ?? OUTPUT_CHARS.default });

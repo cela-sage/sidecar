@@ -10,6 +10,7 @@ import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyO
 import { Faces } from "../list/avatar.ts";
 import { Links } from "../../link/scan.ts";
 import { People } from "../../person/people.ts";
+import { Reactions } from "../turn/reactions.ts";
 import { isAlive, liveEntries } from "../list/registry.ts";
 import { jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Host } from "../../../../lib/claude.ts";
@@ -154,6 +155,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   Links.forget(key);
   Faces.free(key);
   People.archive(key);
+  Reactions.forget(key);
   await forgetMode(key);
   return { key, removed, killed };
 };

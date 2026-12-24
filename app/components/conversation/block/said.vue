@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { ErrorLine, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const {
@@ -19,13 +19,21 @@ const {
 }>();
 
 const chrome = useChrome();
+const spots = useChatSpots();
 const isWhole = ref(false);
 const isHowOpen = ref(false);
 
-const bubbles = computed(() => Bubbles.of(block.turn.text));
-const last = computed(() => bubbles.value.length - 1);
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
+const tell = computed(() => `About ${said.value}:`);
+const bubbles = computed(() =>
+  Bubbles.of(block.turn.text).map((bubble, at) => {
+    const spot = ChatSpot.of(block.turn, at);
+    return { ...bubble, message: said.value, reactions: spots?.reactionsOf(spot) ?? [], source: tell.value, spot };
+  }),
+);
+const last = computed(() => bubbles.value.length - 1);
+const failures = computed(() => bubbles.value.flatMap(({ spot }) => spots?.failureOf(spot) ?? []));
 const cost = computed(() => {
   if (!block.worked) return "";
   const tip = TurnFigures.workedTip(block.worked).split("\n").filter(Boolean).join(" · ");
@@ -41,7 +49,7 @@ const cost = computed(() => {
     :data-armed="chrome.comment.armed.value"
     :data-arrives="isArriving"
     :data-cmt-label="said"
-    :data-cmt-tell="`About ${said}:`"
+    :data-cmt-tell="tell"
   >
     <ConversationBubble
       v-for="(bubble, at) in bubbles"
@@ -49,9 +57,13 @@ const cost = computed(() => {
       class="bubble"
       :has-above="at > 0 || hasAbove"
       :has-below="at < last || hasBelow"
+      :is-marked="spots?.isMarked(bubble.spot)"
       :is-rich="bubble.isRich || (isHowOpen && at === last)"
+      :reactions="bubble.reactions"
       side="theirs"
+      :spot="bubble.spot"
       :style="{ '--nth': at }"
+      @react="spots?.react(bubble, $event)"
     >
       <MarkdownMessage
         can-run
@@ -73,13 +85,24 @@ const cost = computed(() => {
           :turns="block.work"
         />
       </template>
-      <template v-if="at === last" #aside>
-        <ConversationBlockCopy :text="block.turn.text" />
-        <Tooltip :label="cost" :open="cost ? undefined : false">
-          <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
-        </Tooltip>
+      <template #aside>
+        <ConversationTools
+          v-if="spots"
+          can-react
+          can-reply
+          :reactions="bubble.reactions"
+          @react="spots.react(bubble, $event)"
+          @reply="spots.reply(bubble)"
+        />
+        <template v-if="at === last">
+          <ConversationBlockCopy :text="block.turn.text" />
+          <Tooltip :label="cost" :open="cost ? undefined : false">
+            <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
+          </Tooltip>
+        </template>
       </template>
     </ConversationBubble>
+    <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>
 </template>
 

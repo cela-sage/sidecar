@@ -140,22 +140,22 @@ Inside `sessions/`:
 
 One folder per surface, plus `prose.vue` and 15 `prose-*.vue` at the root, where `prose.vue` maps each Comark Markdown node to its component.
 
-| Folder                                                                             | What it draws                                                                                         | Open first                            |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `conversation/`                                                                    | the chat: its head, your messages under `you/`, turns, tools, the plan under `turn/`                  | `conversation/view.vue`               |
-| `org/`                                                                             | the tree of projects, domains, teams and conversations                                                | `org/tree.vue`                        |
-| `channel/`                                                                         | a team's or a domain's channel: its threads, one thread, what they made and what they told each other | `channel/front.vue`                   |
-| `ticket/`, `workstream/`                                                           | the board and a ticket's thread, and a workstream's document with its history                         | `ticket/front.vue`                    |
-| `artifact/`, `artifacts/`                                                          | one open page with its threads and versions, and the catalogue                                        | `artifact/sheet.vue`                  |
-| `web/`                                                                             | a Web artifact: the `<webview>` and its popups                                                        | `web/frame.vue`                       |
-| `composer/`                                                                        | the prompt and the lists that open inside it                                                          | `composer/dock.vue`                   |
-| `chrome/`                                                                          | the window frame: sidebar, comment mode, toasts                                                       | `chrome/side/index.vue`               |
-| `chief/`                                                                           | Chief of Staff's chat before its first message, and what needs you in it                              | `chief/news.vue`                      |
-| `review/`                                                                          | the review ledger and the Git tab under `git/`                                                        | `review/view.vue`                     |
-| `project/`                                                                         | a project's rules, and New project: `step/`, `chart/`, the first run                                  | `project/flow.vue`                    |
-| `question/`, `side-question/`                                                      | an AskUserQuestion, a side question card                                                              | `question/ask.vue`                    |
-| `dock/`, `run/`, `preview/`, `history/`, `files/`, `file/`, `search/`, `notebook/` | one surface each                                                                                      | the folder's `view.vue` or first file |
-| `comment/`, `face/`, `claude/`, `diff/`, `pane/`, `settings/`, `usage/`            | one or two pieces each                                                                                | the one file                          |
+| Folder                                                                               | What it draws                                                                                         | Open first                            |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `conversation/`                                                                      | the chat: its head, your messages under `you/`, turns, tools, the plan under `turn/`                  | `conversation/view.vue`               |
+| `org/`                                                                               | the tree of projects, domains, teams and conversations                                                | `org/tree.vue`                        |
+| `channel/`                                                                           | a team's or a domain's channel: its threads, one thread, what they made and what they told each other | `channel/front.vue`                   |
+| `ticket/`, `workstream/`                                                             | the board and a ticket's thread, and a workstream's document with its history                         | `ticket/front.vue`                    |
+| `artifact/`, `artifacts/`                                                            | one open page with its threads and versions, and the catalogue                                        | `artifact/sheet.vue`                  |
+| `web/`                                                                               | a Web artifact: the `<webview>` and its popups                                                        | `web/frame.vue`                       |
+| `composer/`                                                                          | the prompt and the lists that open inside it                                                          | `composer/dock.vue`                   |
+| `chrome/`                                                                            | the window frame: sidebar, comment mode, toasts                                                       | `chrome/side/index.vue`               |
+| `chief/`                                                                             | Chief of Staff's chat before its first message, and what needs you in it                              | `chief/news.vue`                      |
+| `review/`                                                                            | the review ledger and the Git tab under `git/`                                                        | `review/view.vue`                     |
+| `project/`                                                                           | a project's rules, and New project: `step/`, `chart/`, the first run                                  | `project/flow.vue`                    |
+| `question/`, `side-question/`                                                        | an AskUserQuestion, a side question card                                                              | `question/ask.vue`                    |
+| `dock/`, `run/`, `preview/`, `history/`, `files/`, `file/`, `search/`, `notebook/`   | one surface each                                                                                      | the folder's `view.vue` or first file |
+| `comment/`, `face/`, `claude/`, `diff/`, `pane/`, `reaction/`, `settings/`, `usage/` | one or two pieces each                                                                                | the one file                          |
 
 ### app/stores
 

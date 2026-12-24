@@ -44,7 +44,7 @@ const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
     .filter((key) => !able.includes(key))
     .map((key) => ({
       key,
-      reason: crew.has(key) ? "already online" : `not an Individual Contributor of ${file.slug}`,
+      reason: crew.has(key) ? "already awake" : `not an Individual Contributor of ${file.slug}`,
     }));
   const { done, refused } = await ChannelSync.settled({
     keys: able,

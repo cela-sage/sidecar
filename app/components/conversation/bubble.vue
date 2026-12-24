@@ -1,20 +1,44 @@
 <script lang="ts" setup>
+import type { ReactionItem } from "~/types/reaction";
+
 const {
   hasAbove = false,
   hasBelow = false,
+  isMarked = false,
   isRich = false,
+  reactions = [],
   side,
+  spot,
 } = defineProps<{
   hasAbove?: boolean;
   hasBelow?: boolean;
+  isMarked?: boolean;
   isRich?: boolean;
+  reactions?: ReactionItem[];
   side: "mine" | "theirs";
+  /** Its name in the chat, which a press on a quote of it scrolls to. */
+  spot?: string;
 }>();
+const emit = defineEmits<{ react: [emoji: string] }>();
 </script>
 
 <template>
-  <div class="bubble" :data-above="hasAbove" :data-below="hasBelow" :data-rich="isRich" :data-side="side">
+  <div
+    class="bubble"
+    :data-above="hasAbove"
+    :data-below="hasBelow"
+    :data-marked="isMarked"
+    :data-reacted="!!reactions.length"
+    :data-rich="isRich"
+    :data-side="side"
+    :data-spot="spot"
+  >
     <slot />
+    <TransitionGroup class="reactions" name="reaction" tag="span">
+      <span v-for="one in reactions" :key="one.emoji" class="reaction">
+        <ReactionPill :is-locked="side === 'mine'" :reaction="one" @toggle="emit('react', one.emoji)" />
+      </span>
+    </TransitionGroup>
     <span v-if="$slots.aside" class="aside"><slot name="aside" /></span>
   </div>
 </template>
@@ -50,6 +74,44 @@ const {
   @apply rounded-br-sm;
 }
 
+.bubble[data-marked="true"] {
+  @apply ring-2 ring-line-strong;
+}
+
+/* A reaction sits on the corner away from the side its bubble hangs on, over the edge of the one above. */
+.bubble[data-reacted="true"] {
+  @apply mt-4.5;
+}
+
+.reactions {
+  @apply absolute -top-5.5 -right-3 z-1 flex gap-1 [--ink-fill:var(--surface-raised)];
+}
+
+.reactions:empty {
+  @apply hidden;
+}
+
+.bubble[data-side="mine"] .reactions {
+  @apply right-auto -left-3;
+}
+
+.reaction {
+  @apply inline-flex rounded-full bg-surface p-0.5;
+}
+
+.reaction-enter-active {
+  @apply transition-[opacity,scale] duration-slow ease-out;
+}
+
+.reaction-leave-active {
+  @apply absolute transition-[opacity,scale] duration-quick ease-out;
+}
+
+.reaction-enter-from,
+.reaction-leave-to {
+  @apply scale-50 opacity-0;
+}
+
 .aside {
   @apply absolute top-1 left-full flex h-8.5 items-center gap-0.5 pl-2 whitespace-nowrap opacity-0 transition-opacity duration-instant ease-out;
 }
@@ -64,7 +126,7 @@ const {
 }
 
 .bubble[data-rich="true"] > .aside {
-  @apply top-auto bottom-full left-0 pl-0;
+  @apply top-auto bottom-full left-0 rounded-full bg-surface-raised px-0.5 ring-2 ring-surface;
 }
 
 @container conversation (max-width: 36rem) {
@@ -73,11 +135,11 @@ const {
   }
 
   .bubble > .aside {
-    @apply top-auto bottom-full left-0 pl-0;
+    @apply top-auto bottom-full left-0 rounded-full bg-surface-raised px-0.5 ring-2 ring-surface;
   }
 
   .bubble[data-side="mine"] > .aside {
-    @apply right-0 left-auto pr-0;
+    @apply right-0 left-auto px-0.5;
   }
 }
 </style>

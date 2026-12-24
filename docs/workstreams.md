@@ -30,6 +30,8 @@ The window opens on what was in front when it last closed, kept in the browser a
 
 A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite, with one tick once Sidecar has yours and two once the agent has read it. A short answer of a few paragraphs lands as one bubble each, and a long one shows its first part with More under it. While an agent works, one line at the foot says what it is doing and opens to the whole log, and once it has answered, How under the answer opens the same log. The time beside a bubble says how long the turn took and what it cost when hovered. The one prompt sits at the foot, its face says who hears you, and `+` holds files, the model and the mode. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
 
+Pointing at an agent's bubble shows five quick reactions, 👍 ❤️ 😂 🔥 👀, Reply and Copy beside it, and at yours Reply, Edit and Copy. A press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message with `sidecar react <emoji>`. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
+
 What an agent made, its changes, its files and its history open beside the chat, from the button in the chat's head, as four tabs of one pane, and the head's last button goes back to the chat. The pane is one width for every tab, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. The plan of a turn, a team or a domain opens from the chat's head too. The list of a tab, the artifacts, the files to review, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a tab and `?task=<slug>` opens a workstream.
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1240px with a pane open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, and a tab's list folds to a 36px stripe with its icon, its name and its count while the pane is under 840px, which opens it over the pane until a click outside or esc.
@@ -60,7 +62,7 @@ or icon, and each row carries its mark: a
 breathing dot while it works, red when a workstream or
 its Individual Contributor waits on you, amber when a conversation outside a workstream does, a clock while it waits on someone
 else, a small dot once its turn ended until you open it, then a check that reads Idle, and a gray ring once its process is gone,
-which reads Offline and wins over every other mark until it resumes, left out on a row whose icon already carries the
+which reads Asleep and wins over every other mark until it resumes, left out on a row whose icon already carries the
 ring, and a red @ with a red name on a workstream whose
 channel holds an `@boss` waiting on you, which wins over every mark but a turn open, counts for its project's row too
 and goes back to the workstream's own mark once you answer. A conversation works only while the turn bus says it has a
@@ -90,7 +92,7 @@ its bar, and esc closes it back to the channel. The document renders like any `.
 Backlog, Todo, In progress and Archived, where clicking a step moves the workstream there through the same lane once
 it is on a project, and an escalation that settles puts a blocked workstream back in progress. A finished workstream shows a red
 Finished step before Archived, and clicking Archived there is your mark, filed in the history as your decision, which
-the strip holds off with "Take its agents offline first" while any of its Individual Contributors is online. The conversations on
+the strip holds off with "Put its agents to sleep first" while any of its Individual Contributors is online. The conversations on
 the workstream sit in a rail on the right that the toggle hides, remembered as `sc:task-rail`.
 Agents move the same states through the lane's verbs. An unassigned ticket is routed only from Chief of Staff's route
 ask, which sends nothing before your press and offers only its own project's domains, teams and agents as places. A ticket `sidecar task new` files outside a domain gets its domain from the
@@ -107,9 +109,9 @@ for any role.
 
 Put everyone to sleep, in Settings, reads who is online from `GET /api/sessions/stop-all`, and it asks first,
 with the count and Cancel beside it. `POST /api/sessions/stop-all` runs `claude daemon stop --any` once, from the server, and
-answers who went offline and who did not, which every row and a toast show at once. That ends every background conversation
+answers who went to sleep and who did not, which every row and a toast show at once. That ends every background conversation
 on the Mac, in every project, the Chiefs of Staff and the leads included, and a turn in progress stops where it is, while terminal
-sessions stay. The server stays up, and an @ or Resume brings a conversation back.
+sessions stay. The server stays up, and an @ or Wake up brings a conversation back.
 
 Settings shows the Claude Code version the server runs, read from `claude --version`, with the day its link
 was last repointed. The server asks the registry for `@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`,
@@ -186,12 +188,12 @@ title and the heading and keeps the file name, so every link by slug holds. Desc
 workstream's optional one-line description, through `PUT /api/tasks/:slug/description`, where an empty answer clears it. It
 lands in the stamp as `description:`, at most 140 characters with no line break or `-->`, and the channel's topic and the
 row's tip show it. Mode's `artifact stamp` keeps the same line, since each stamp writer drops a field it does not list. Under a project, closing a workstream takes two
-steps. Take its N agents offline, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
+steps. Put its N agents to sleep, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
 the workstream's Individual Contributors alone and names them in its tip, and the toast's Undo, or ⌘Z, runs
-`POST /api/tasks/:slug/resume` with exactly the keys it took offline, while a conversation that would not stop or start is
+`POST /api/tasks/:slug/resume` with exactly the keys it put to sleep, while a conversation that would not stop or start is
 named in a toast with its reason, and then the strip's Archived step archives it. On an archived row Restore, in
 its menu and as a button on the row, moves it back to the state its history says it left, finished when the history
-never recorded it, with an Undo that archives it again, and its agents stay offline. A workstream's menu has no Mark done and
+never recorded it, with an Undo that archives it again, and its agents stay asleep. A workstream's menu has no Mark done and
 no Remove. A backlog row's trash goes through
 `DELETE /api/tasks/:slug`: it stops every live conversation titled as one of the workstream's Individual Contributors,
 the way a conversation's own delete does, writes one history entry naming them, and moves the `.md` and its
@@ -209,20 +211,20 @@ through `claude stop` and then `claude rm` on the job's own id, because the daem
 and the row goes once `claude agents` no longer lists it. Any other process still gets SIGTERM.
 
 Every session carries `presence`, `online` or `offline`, read from the registry's process in
-`server/utils/sessions/presence.ts`, with a job's pid covering the moment before its registry file is written. Take
-offline, on the row's menu and on the menu behind the ellipsis beside the conversation's faces, runs
+`server/utils/sessions/presence.ts`, with a job's pid covering the moment before its registry file is written. Put
+to sleep, on the row's menu and on the menu behind the ellipsis beside the conversation's faces, runs
 `POST /api/sessions/<key>/kill`, which is Remove's first half: `claude stop`, with the transcript, the job and the
-title staying. Resume, in the same two menus and beside the Offline note at the right of the faces, runs
+title staying. Wake up, in the same two menus and beside the faces, runs
 `POST /api/sessions/<key>/resume`, the wake below without a message, answering once the inbox is up. Both answer
 `{ key, presence }`, or 409 with a reason when the state already holds. Both, Remove's `DELETE /api/sessions/<key>` and
 `POST /api/sessions/stop-all` take only Sidecar's own page, so a process that sends no Origin is refused with 403. A stop on a key a move left stops the process where
 it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
 stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
-resume while every word you read says offline and online. A kill or a wake announces itself as `conversation.changed`
+resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
 A conversation removed with Remove has no session left, so it leaves the tree, and wherever it still shows, in a
 channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its context
-meter, model picker and permission mode picker open on a one-line reason and a Resume instead of asking a process
+meter, model picker and permission mode picker open on a one-line reason and a Wake up instead of asking a process
 that is gone, and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
 message resumes it.
 
@@ -344,7 +346,7 @@ takes the message (`POST /api/sessions/:key/landed`, published as `message.lande
 draws it gray at its end, captioned queued, until the transcript's row lands and takes its place in full colour where
 the turn read it. When the turn ends first, because Claude Code ran the message as a fresh turn, it takes its full
 colour where it stands. A queued copy never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
-by `QuoteNotes.parse` in `app/utils/composer.ts`, draws each quote as muted words on a bar with its note under it, the
+by `QuoteNotes.parse` in `shared/utils/quote/notes.ts`, draws each quote as muted words on a bar with its note under it, the
 first two pairs with Show more for the rest, and the words after its last `---` line below them, never folded, in the
 sent bubble and its queued copy alike. The chat is Simple unless you switch it, and Simple shows only words: your
 messages, your commands with what they printed, the Compacted note with its summary and Claude's answer. The answer is
@@ -562,7 +564,7 @@ its channel. Outside a workstream, from a loose conversation, it starts a plain 
 conversation's project, or its Chief of Staff's, and `sl` is refused there. The project's live Domain Lead gets a note that
 asks nothing of it.
 
-`/offline @name` and `/online @name` take an agent offline or back online through `POST /api/sessions/<key>/kill` and
+`/offline @name` and `/online @name` put an agent to sleep or wake it up through `POST /api/sessions/<key>/kill` and
 `/resume`. In the channel's composer every Claude Code command takes an `@name` and runs in that agent, as a prompt
 would, so `/compact @Eva focus on the tests` compacts Eva and `/clear @Eva` clears her context. Without an `@name` it
 says to name one, and a command that is not in the menu posts as the message it is.
@@ -671,7 +673,7 @@ Each window follows on its own, so the desktop app and Chrome keep separate tabs
 opened, as it moves, hides the dock or closes, and shows another window's tab only on the conversation they share. A
 reload attaches anew. A move keeps the keyboard where it is, so what you type in the composer never lands in an agent. A
 conversation going online or offline moves nothing, not the tool, the tab or the keyboard, so Claude offers instead: Attach
-for an online conversation with no tab here, and Wake for an offline one, which is not woken by looking at it because
+for an online conversation with no tab here, and Wake up for an offline one, which is not woken by looking at it because
 `claude attach` starts a stopped session, and the server refuses that attach whatever the page believes. One that runs in
 your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
@@ -710,7 +712,7 @@ A browser lets any site post JSON or open a websocket to `localhost`, and these 
 one of them refuses an origin that is not Sidecar's own. The websocket replays the tab's last 256 KB first,
 and closing it leaves the shell running.
 
-## Taking an agent offline
+## Putting an agent to sleep
 
 An Individual Contributor or Solution Lead that is done reports it with `sidecar task <slug> post "<what you did>" --finished`,
 which marks that post as its report, and waits. Its Domain Lead, a Chief of Staff or you read it and confirm with
@@ -720,20 +722,20 @@ It refuses, and stops nothing, unless the agent's last post in the channel is a 
 running, a command row running or landing, a background task, a workflow, a question or permission card, a raise still waiting
 for you, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
 confirmation and asks it to keep what lasts with `sidecar remember` first, then for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
-confirmed in the channel and `Took Pip offline` in the workstream's history. The turn is read off the transcript, because a quick
+confirmed in the channel and `Put Pip to sleep` in the workstream's history. The turn is read off the transcript, because a quick
 answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
 online and `GET /api/tasks/:slug/offline` says why. A conversation with a terminal attached, a dock session tab or a
 `claude attach` process is held, and goes offline when the terminal lets go. Offline is not finished: the transcript, the title
 and the place in the channel stay, the workstream's state does not move and an @ wakes the agent.
 
 In the channel a finished report carries a Finished line under its text. On the agent's last post, while it is online, you get
-Take offline there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going offline
-and who is reading the confirmation, then Finished and Offline once the stop lands. A refusal says the agent stays online and
+Put to sleep there, and a later post of the agent takes the press away and leaves the mark. Pressed, the line reads Going to sleep
+and who is reading the confirmation, then Finished and asleep once the stop lands. A refusal says the agent stays awake and
 nothing was stopped, with a row for each open thing and an Open that goes to its chat or its post, a terminal hold reads Goes
-offline when its terminal closes with Keep online beside it, and a stop that did not happen says why.
+to sleep when its terminal closes with Keep awake beside it, and a stop that did not happen says why.
 
 Only ✅ confirms, and 👍 stays a plain yes. A finished report that is also raised to you is a card tagged Finished with
-Take offline beside Open and Reply, which says Going offline while the agent reads its confirmation and goes once it is stopped,
+Put to sleep beside Open and Reply, which says Going to sleep while the agent reads its confirmation and goes once it is stopped,
 because the stop marks that raise read.
 
 ## Stopped on a connection error

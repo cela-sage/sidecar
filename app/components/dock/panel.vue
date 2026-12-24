@@ -16,7 +16,7 @@ interface Kept {
 const NAMES: Record<DockTool, string> = { terminal: "Terminal", run: "Run", claude: "Claude" };
 const HOLDS: Record<DockTool, string> = { terminal: "terminals", run: "runs", claude: "conversations" };
 const OFFERS: Record<DockOffer, { label: string; tip: string }> = {
-  wake: { label: "Wake", tip: "Wakes this conversation and attaches it here" },
+  wake: { label: "Wake up", tip: "Wakes this conversation and attaches it here" },
   attach: { label: "Attach", tip: "Attaches this conversation here" },
 };
 const HEIGHT = 224;
@@ -97,7 +97,7 @@ const claudeLine = (): string => {
   if (isAttaching.value) return "Attaching…";
   if (!one) return "No conversation in front, so there is nothing to attach";
   if (one.archived) return `${nameOf(one)} has no background job to attach`;
-  return one.presence === "offline" ? `${nameOf(one)} is offline` : `${nameOf(one)} is not attached here`;
+  return one.presence === "offline" ? `${nameOf(one)} is asleep` : `${nameOf(one)} is not attached here`;
 };
 
 const EMPTY: Record<DockTool, () => string> = {

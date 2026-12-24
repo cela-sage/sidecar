@@ -144,7 +144,7 @@ onBeforeUnmount(() => clearTimeout(savedTimer));
       v-if="list?.state === 'offline'"
       class="fill"
       is-stacked
-      reason="Offline, so it can't read your config"
+      reason="Asleep, so it can't read your config"
     />
     <CommandSheetNote v-else-if="list?.state === 'older'">
       <span>This conversation started before this screen, so its config opens in the terminal.</span>

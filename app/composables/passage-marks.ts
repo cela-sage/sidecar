@@ -1,5 +1,5 @@
 import { type MaybeComputedElementRef, unrefElement, useMutationObserver } from "@vueuse/core";
-import type { PromptRemark } from "~/stores/composer/prompt";
+import type { PromptRemark } from "~/utils/composer";
 
 const HIGHLIGHT = "sidecar-passage";
 
@@ -52,7 +52,7 @@ const rangeOf = (column: Element, { message, quote }: PromptRemark): Range | und
 export const usePassageMarks = (column: MaybeComputedElementRef): void => {
   const prompt = $prompt();
   const remarks = computed(() => [
-    ...prompt.blocks.flatMap((one) => (one.remark ? [one.remark] : [])),
+    ...prompt.blocks.flatMap(({ isReply, remark }) => (remark && !isReply ? [remark] : [])),
     ...(prompt.remarking ? [prompt.remarking.remark] : []),
   ]);
   let frame = 0;

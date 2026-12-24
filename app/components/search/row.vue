@@ -98,7 +98,7 @@ const pick = (): void => search.pick(row);
     <span class="line">
       <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
       <template v-if="row.result.knows">
-        · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went offline" : "" }}</template
+        · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went to sleep" : "" }}</template
       >
     </span>
     <template v-if="!row.result.knows">

@@ -23,7 +23,7 @@ const canMove = (step: TaskStep): step is TaskStep & { state: TaskState } =>
   !!step.state && step.state !== meta.task.state && step.state !== "unassigned" && !!meta.task.project && !isHeld(step);
 
 const tipOf = (step: TaskStep): string => {
-  if (isHeld(step) && step.state !== meta.task.state) return "Take its agents offline first";
+  if (isHeld(step) && step.state !== meta.task.state) return "Put its agents to sleep first";
   if (canMove(step)) return `Move it to ${step.label} · ${step.tip}`;
   if (step.state && step.state !== meta.task.state && !meta.task.project)
     return `${step.tip}. Drag it onto a project in the tree first`;
