@@ -30,6 +30,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
+- **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
 
 ### Fixed
 

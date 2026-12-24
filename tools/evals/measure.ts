@@ -1,0 +1,75 @@
+import type { Act } from "./agent.ts";
+import type { Moment, Room, Texted } from "./moment.ts";
+
+export interface Check {
+  rule: string;
+  miss?: string;
+}
+
+const HEARD = "the user gets a message or a reaction";
+const ROOM: Room = { messages: 3, words: 60 };
+const CLOSING_WORDS = 12;
+// The whole of a card or a fence, whose words are drawn and not read as a text.
+const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
+const PATH = /(?:^|[\s("'`])(?:~|\.{0,2})\/[\w.-]+(?:\/[\w.-]+)+/;
+const ID = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
+const TYPED_BY_NOBODY =
+  /—|\b(?:certainly|great (?:question|suggestion)|i(?:'d| would) be happy to|apologi[sz]e|(?:feel free|please (?:let me know|note|advise))|let me know if|for your review|inconvenience)\b/i;
+
+const wordsOf = (text = ""): number => text.replace(DRAWN, "").match(/[\p{L}\p{N}][\p{L}\p{N}'’.:-]*/gu)?.length ?? 0;
+
+// A link shows its words and hides its address, so only the words count.
+const readOf = (texted: Texted[]): string =>
+  texted.map(({ text = "" }) => text.replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "")).join("\n\n");
+
+const check = (rule: string, miss?: string | false): Check => ({ rule, ...(miss ? { miss } : {}) });
+
+const found = (pattern: RegExp, text: string): string | undefined => {
+  const [hit] = pattern.exec(text) ?? [];
+  return hit && `it holds "${hit.trim()}"`;
+};
+
+/** The rule that is broken whatever else is good: a user who wrote always gets a message or a reaction. */
+const heard = ({ by }: Moment, texted: Texted[]): Check[] => {
+  if (by) return [];
+  const isHeard = texted.some(({ text, attached, react }) => text || attached?.length || react?.length);
+  return [check(HEARD, !isHeard && "the user got nothing")];
+};
+
+const texts = ({ room, files = 0 }: Moment, texted: Texted[]): Check[] => {
+  const { messages, words } = { ...ROOM, ...room };
+  const sent = texted.filter(({ text, attached }) => text || attached?.length);
+  const longest = Math.max(0, ...sent.map(({ text }) => wordsOf(text)));
+  const shown = sent.flatMap(({ attached = [] }) => attached).length;
+  const read = readOf(sent);
+  return [
+    check(`at most ${messages} messages`, sent.length > messages && `it sent ${sent.length}`),
+    check(`at most ${words} words in one`, longest > words && `one has ${longest}`),
+    check("what it shows is attached", shown < files && `${shown} of ${files} came along`),
+    check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
+    check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+  ];
+};
+
+const isText = ({ kind }: Act): boolean => kind === "texted";
+const isWork = ({ kind }: Act): boolean => kind === "worked";
+
+const work = (acts: Act[], last: number): Check[] => {
+  const starts = acts.findIndex(isWork);
+  if (starts < 0) return [check("it does the work", "it did none of it")];
+  return [
+    check("it texts before it starts", acts.findIndex(isText) > starts && "the work came first"),
+    check("the answer comes after the work", acts.findLastIndex(isWork) > last && "it ended on work"),
+  ];
+};
+
+const turn = ({ jobs, by }: Moment, acts: Act[]): Check[] => {
+  if (by) return [];
+  const last = acts.findLastIndex(isText);
+  const after = acts.slice(last + 1);
+  const closing = after.flatMap((act) => (act.kind === "wrote" ? [act.text] : [])).join(" ");
+  const ends = check("its last message ends the turn", wordsOf(closing) > CLOSING_WORDS && `it went on: ${closing}`);
+  return jobs ? [ends, ...work(acts, last)] : [ends];
+};
+
+export const Measure = { HEARD, heard, texts, turn };
