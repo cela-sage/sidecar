@@ -4,7 +4,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "../project/index.ts";
-import { ChiefOfStaff } from "../door/chief.ts";
+import { ChiefOfStaff } from "../chief.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { BriefCards } from "./cards.ts";

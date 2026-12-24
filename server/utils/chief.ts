@@ -1,15 +1,15 @@
 import { homedir } from "node:os";
 import z from "zod";
-import { SidecarConfig } from "../../../lib/config.ts";
-import type { Started } from "../../../shared/types/conversation/spawn.ts";
-import type { LiveSession } from "../../../shared/types/conversation/status.ts";
-import type { Project } from "../../../shared/types/workstream/state.ts";
-import { Projects } from "../project/index.ts";
-import { TaskLane } from "../workstream/lane.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
-import { OwnPage } from "../artifact/own-page.ts";
-import { liveSessions } from "../conversation/list/index.ts";
-import { Roles } from "../conversation/process/role.ts";
+import { SidecarConfig } from "../../lib/config.ts";
+import type { Started } from "../../shared/types/conversation/spawn.ts";
+import type { LiveSession } from "../../shared/types/conversation/status.ts";
+import type { Project } from "../../shared/types/workstream/state.ts";
+import { Projects } from "./project/index.ts";
+import { TaskLane } from "./workstream/lane.ts";
+import { deliver } from "./conversation/reach/inbox.ts";
+import { OwnPage } from "./artifact/own-page.ts";
+import { liveSessions } from "./conversation/list/index.ts";
+import { Roles } from "./conversation/process/role.ts";
 
 export interface StartInput {
   text: string;

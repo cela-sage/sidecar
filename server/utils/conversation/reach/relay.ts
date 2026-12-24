@@ -19,7 +19,7 @@ import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
 import { isKey, keyOf, registryHome } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
-import { Door, type Where } from "../../door/place.ts";
+import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
 import { Seating } from "../../team/seating.ts";
@@ -152,9 +152,9 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
 };
 
 const seated = (asked: RelayStart): Seated => {
-  const where = Door.workstreamOf(asked);
-  const agent = asked.agent ?? Door.builderAt(where);
-  const seat = Door.seatOf({ where, ...(agent ? { agent } : {}) });
+  const where = Places.workstreamOf(asked);
+  const agent = asked.agent ?? Places.builderAt(where);
+  const seat = Places.seatOf({ where, ...(agent ? { agent } : {}) });
   const home = seat.project ? Projects.find(seat.project) : undefined;
   const probe = Probes.ownerOf(asked);
   const cwd = asked.cwd ?? probe ?? home?.folder;

@@ -7,7 +7,7 @@ import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { People } from "../person/people.ts";
 import { Roles } from "../conversation/process/role.ts";
-import { Seating } from "../team/seating.ts";
+import { Seating } from "./seating.ts";
 
 export interface Where {
   team?: string;
@@ -44,7 +44,7 @@ const FITS: Record<Role, (where: TaskFile) => boolean> = {
 };
 
 const REFUSED: Record<Role, string> = {
-  EA: "the door starts a project's Chief of Staff, so nothing else seats one",
+  EA: "a project's Chief of Staff starts with your first message to it, so nothing else seats one",
   DL: "a Domain Lead sits on its domain, so it takes --domain <project>-<domain>",
   SL: "a Solution Lead sits on its domain, so it takes --domain <project>-<domain>, or --ticket for one workstream",
   AL: "an Accountable Lead runs its team, so it takes --team <slug>",
@@ -98,4 +98,4 @@ const placed = ({ key, agent, ...given }: Moving): Seat => {
   return seatOf({ where, ...(held ? { agent: held } : {}) });
 };
 
-export const Door = { builderAt, placed, seatOf, sit, workstreamOf };
+export const Places = { builderAt, placed, seatOf, sit, workstreamOf };

@@ -2,7 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
-import { Door, type Moving } from "../door/place.ts";
+import { Places, type Moving } from "../team/place.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Seating } from "../team/seating.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
@@ -54,9 +54,9 @@ export interface SeatMoving extends Moving {
 const run = ({ session, ...moving }: SeatMoving): Seat => {
   const caller = TaskCaller.of(session);
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("moving a seat");
-  const seat = Door.placed(moving);
+  const seat = Places.placed(moving);
   if (caller.who !== "YOU") gate({ caller, key: moving.key, seat });
-  Door.sit({ key: moving.key, seat });
+  Places.sit({ key: moving.key, seat });
   return seat;
 };
 

@@ -5,7 +5,6 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
-import { NoticeHidden } from "../notice/hidden.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
 import { TaskFiles } from "../workstream/file.ts";
@@ -54,7 +53,6 @@ const carry = (file: TaskFile, title: string): TaskFile => {
   TaskHistory.carry(slug);
   ChannelStore.carry(slug);
   Asks.carry(slug);
-  NoticeHidden.carry(slug);
   HeldChanges.carry(slug);
   for (const one of [slug.from, slug.to]) ChannelSync.changed(one);
   return TaskFiles.open(to);

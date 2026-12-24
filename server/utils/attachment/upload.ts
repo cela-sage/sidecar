@@ -15,7 +15,7 @@ const EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 const LINK = "../uploads/";
-const DOOR = "door";
+const PROMPT = "prompt";
 const NAME_MAX = 120;
 
 const maxBytes = 20 * 1024 * 1024;
@@ -75,7 +75,7 @@ const save = async ({ bytes, extension, now = new Date(), slug }: Uploads.Save):
 };
 
 const attach = async ({ bytes, name }: Uploads.Attach): Promise<AttachedFile> => {
-  const path = await claim({ dir: join(Sidecar.uploads(), DOOR), name: safeNameOf(name), bytes });
+  const path = await claim({ dir: join(Sidecar.uploads(), PROMPT), name: safeNameOf(name), bytes });
   return { name: basename(path), path };
 };
 

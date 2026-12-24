@@ -12,8 +12,8 @@ import { Domains } from "../../project/domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
-import { ChiefOfStaff } from "../../door/chief.ts";
-import { Door } from "../../door/place.ts";
+import { ChiefOfStaff } from "../../chief.ts";
+import { Places } from "../../team/place.ts";
 import { liveSessions } from "../list/index.ts";
 import { refreshJobs } from "../list/jobs.ts";
 import { deliver } from "../reach/inbox.ts";
@@ -134,7 +134,7 @@ const start = async ({ text, slug, project, name }: SpawnRequest): Promise<Spawn
   const home = key ? Projects.find(key) : ChiefOfStaff.home();
   if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
 
-  const seat = file ? Door.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };
+  const seat = file ? Places.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };
   const { team } = seat;
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
