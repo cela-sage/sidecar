@@ -3,15 +3,15 @@ import { ModelIds } from "./model.ts";
 export interface SessionEffort {
   id: string;
   name: string;
-  tip: string;
+  note?: string;
 }
 
 const EFFORTS: SessionEffort[] = [
-  { id: "low", name: "Low", tip: "Low" },
-  { id: "medium", name: "Medium", tip: "Medium" },
-  { id: "high", name: "High", tip: "High" },
-  { id: "xhigh", name: "Extra high", tip: "Extra high" },
-  { id: "max", name: "Max", tip: "Max · deepest reasoning, on supported models" },
+  { id: "low", name: "Low" },
+  { id: "medium", name: "Medium" },
+  { id: "high", name: "High" },
+  { id: "xhigh", name: "Extra high" },
+  { id: "max", name: "Max", note: "Deepest reasoning" },
 ];
 
 const NO_EFFORT = "claude-haiku-4-5";
@@ -26,9 +26,9 @@ const takesEffort = (model?: string): boolean => model !== NO_EFFORT;
 const lacks = (level: string, model?: string): boolean =>
   !takesEffort(model) || (model === LACKS.model && level === LACKS.level);
 
-const tipOf = ({ id, tip }: SessionEffort, model?: string): string => {
-  if (!takesEffort(model)) return `${nameOf(NO_EFFORT)} takes no effort`;
-  return lacks(id, model) ? `Runs as High on ${nameOf(LACKS.model)}` : tip;
+const noteOf = ({ id, note }: SessionEffort, model?: string): string | undefined => {
+  if (!takesEffort(model)) return undefined;
+  return lacks(id, model) ? `Runs as High on ${nameOf(LACKS.model)}` : note;
 };
 
 // Claude Code lowers a level the model lacks without a word, so the pill reads what will run.
@@ -41,6 +41,6 @@ export const SessionModels = {
   lacks,
   levelOn,
   nameOf,
+  noteOf,
   takesEffort,
-  tipOf,
 };
