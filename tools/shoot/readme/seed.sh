@@ -209,6 +209,9 @@ for key, seat, name, icon in PEOPLE:
     doc("seat", key, seat | {"project": "fernway"})
     doc("face", key, {"key": key, "project": "fernway", "name": name, "icon": icon, "removed": False})
 doc("ticket-counter", "FW", 13)
+doc("usage", "fe110001", {"at": NOW, "usage": {"context": {"window": 200_000}, "rateLimits": [
+    {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
+    {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]}})
 
 def entry(stream, body, at):
     db.execute("insert into entries (stream, at, body) values (?, ?, ?)", (stream, iso(at), json.dumps({"at": iso(at)} | body)))
@@ -247,7 +250,8 @@ post(product, "b010", "fe110005", "Regions download in the background now and re
 raise_text = "@boss Yes or no: may an offline download use mobile data when the hiker turns that on? Kai's build allows Wi-Fi only, which is safe, but people at a trailhead often have no Wi-Fi."
 post(product, "b011", "fe110002", raise_text, start + 5_400_000, boss=True)
 ask = {"id": "raise:fe11b011", "kind": "mention", "from": "fe110002", "slug": "fernway-product", "source": "fe11b011", "what": raise_text[6:],
-       "detail": {"slug": "fernway-product", "title": "Product", "post": "fe11b011", "from": "fe110002", "text": raise_text}}
+       "detail": {"slug": "fernway-product", "title": "Product", "post": "fe11b011", "from": "fe110002", "text": raise_text, "at": iso(start + 5_400_000)},
+       "at": iso(start + 5_400_000), "state": "open"}
 db.execute("insert into asks (id, kind, slug, state, at, closed, body) values (?, ?, ?, ?, ?, ?, ?)", (ask["id"], "mention", "fernway-product", "open", iso(start + 5_400_000), None, json.dumps(ask)))
 
 sync = "channel:sync"
