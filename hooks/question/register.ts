@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { askOwed } from "../conversation/owed";
 import { fallbackLine, tellBlocked } from "../permission/blocked";
 import { LongPoll } from "./long-poll";
 import { OWN_FLOW, Permission } from "../permission/dialog";
@@ -75,6 +76,8 @@ export const registerAsks = (on: On, api: string): void => {
   on("classic.Stop", async ($, e, next) => {
     Permission.turnEnded();
     void tell($, { api, path: "background", body: { tasks: e.background_tasks ?? [] } }).catch(() => undefined);
-    return next(e);
+    const done = await next(e);
+    const ask = await askOwed($, api).catch(() => undefined);
+    return ask ? { ...done, block: [ask, done.block].filter(Boolean).join("\n\n") } : done;
   });
 };

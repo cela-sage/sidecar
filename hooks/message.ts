@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 import type { MessageTaken } from "../shared/types/conversation/turn/message";
 
 import { MessageTool } from "../shared/utils/conversation/message/tool";
+import { settleOwed } from "./conversation/owed";
 
 type On = Parameters<Register>[0];
 type ToolSpec = Parameters<EngineInterface["tool"]["register"]>[0];
@@ -16,6 +17,8 @@ export const TYPED = "Typed in the terminal, where your plain reply is what they
 
 const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line they can open. So an answer, a question, a result and what blocks you all go through this tool, and where a rule speaks of your reply or your answer, it means the message you send.
 
+Never leave them without an answer. Every turn they start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that.
+
 Text the way a person does. Before work that takes more than a moment, say in one line what you will do. After that, send a message when there is something for them: a result, a picture worth a look, a choice only they can make, a blocker. One message holds one thought, so two short ones read better than one long one, and none only says that you are still working.
 
 Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
@@ -24,7 +27,7 @@ Between steps, write one short line on what you are doing, such as "Checking how
 
 The last message of a turn is its answer, so end the turn right after it with nothing more to say.
 
-This is for the user alone. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
+This is for the user alone. What they write in a channel or on a ticket you answer there, with the command their note carries. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
 
 interface AttachmentOf {
   kind: string;
@@ -80,6 +83,10 @@ const SPEC: ToolSpec = {
 const isTaken = (value: unknown): value is MessageTaken =>
   !!value && typeof value === "object" && (!("refused" in value) || typeof value.refused === "string");
 
+// An emoji lands on their newest message in this chat, so whether it answers them is Sidecar's to tell.
+const hasWords = ({ text, attach }: { text: unknown; attach: unknown }): boolean =>
+  (typeof text === "string" && !!text.trim()) || (Array.isArray(attach) && !!attach.length);
+
 let isJustSent = false;
 
 // A server that is down costs only the check, since the transcript holds the message either way.
@@ -127,6 +134,7 @@ export const registerMessage = (on: On, api: string): void => {
     const refused = await refusalOf($, { api, input: { text, attach, react } }).catch(() => undefined);
     if (refused) return { deny: refused };
     isJustSent = true;
+    if (hasWords({ text, attach })) await settleOwed($).catch(() => undefined);
     return { result: "Sent" };
   });
 };
