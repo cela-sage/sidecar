@@ -26,7 +26,7 @@ const {
   threads: ReviewThread[];
 }>();
 
-const emit = defineEmits<{ reload: []; notes: [count: number] }>();
+const emit = defineEmits<{ notes: [count: number] }>();
 
 const CLEAR = 8;
 const TETHER = 56;
@@ -115,13 +115,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
   >
     <div v-for="row in pageCards" :key="`thread:${row.thread.id}`" class="perch perch-note" :style="perchOf(row)">
       <span v-if="isFloating && row.mark" class="tether" aria-hidden="true" />
-      <ArtifactNote
-        :live="live"
-        :notice="notices[row.thread.id]"
-        :slug="slug ?? ''"
-        :thread="row.thread"
-        @reload="emit('reload')"
-      />
+      <ArtifactNote :live="live" :notice="notices[row.thread.id]" :slug="slug ?? ''" :thread="row.thread" />
     </div>
 
     <div v-if="adrift" key="adrift" class="perch perch-foot">

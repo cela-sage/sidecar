@@ -48,4 +48,4 @@ const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =
     return [[tag, attrs, ...withRefs(children, titles)]];
   });
 
-export const ConversationRefs = { of, withRefs };
+export const ConversationRefs = { withRefs };

@@ -109,4 +109,4 @@ const layer = ({ seat }: ProfileLayerAsk): Layer | undefined => {
   };
 };
 
-export const Profile = { MAX_CHARS, add, check, drop, layer, read };
+export const Profile = { add, check, drop, layer, read };

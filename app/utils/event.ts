@@ -20,4 +20,4 @@ const urlOf = ({ path, here, id }: StreamUrlOptions): string => {
 const open = (path: string): EventSource =>
   new EventSource(urlOf({ path, here: window.location, id: crypto.randomUUID().slice(0, 8) }));
 
-export const Stream = { open, urlOf };
+export const Stream = { open };

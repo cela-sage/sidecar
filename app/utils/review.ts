@@ -1,11 +1,5 @@
 import type { ReviewFile } from "~~/shared/types/review";
 
-// A side with no line on that row holds -1, because 0 is a real line.
-export type ReviewRow =
-  | { kind: "same"; key: string; old: number; new: number }
-  | { kind: "change"; key: string; change: number; old: number; new: number; isFirst: boolean }
-  | { kind: "fold"; key: string; count: number };
-
 // 1-based, as Sidecar's mod takes them.
 export interface ReviewPicks {
   old: number[];

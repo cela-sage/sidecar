@@ -29,4 +29,4 @@ const slashOf = (surface: InkSurface): { name: InkName; slash: InkSlash }[] =>
     return entry.slash && entry.where.includes(surface) ? [{ name, slash: entry.slash }] : [];
   });
 
-export const InkRegistry = { entries, isName, isWritten, names, of, slashOf };
+export const InkRegistry = { entries, isWritten, names, of, slashOf };

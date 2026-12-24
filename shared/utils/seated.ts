@@ -46,4 +46,4 @@ const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket 
 
 const tagOf = (role?: Role): Role | undefined => (role === "EA" ? undefined : role);
 
-export const Seated = { domainOf, isLead, isOnDomain, isQa, isTeamRole, leadDomainOf, tagOf, testsOf, worksOn };
+export const Seated = { domainOf, isOnDomain, isTeamRole, leadDomainOf, tagOf, testsOf, worksOn };

@@ -39,4 +39,4 @@ const ensure = async (): Promise<string> => {
   return building;
 };
 
-export const NotebookPython = { ensure, path };
+export const NotebookPython = { ensure };

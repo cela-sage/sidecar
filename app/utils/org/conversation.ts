@@ -192,7 +192,6 @@ const rowsOf = (group: OrgProject): OrgConversation[] => [
 export const Rows = {
   byCrew,
   byLead,
-  byName,
   conversationOf,
   isActNow,
   isForYou,

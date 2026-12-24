@@ -137,4 +137,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tipOf, tonesOf, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tonesOf, you: YOU };

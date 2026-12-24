@@ -1,20 +1,16 @@
 <script lang="ts" setup>
 import type { TaskLook } from "~/utils/workstream/look";
 
-const { look, size = "md" } = defineProps<{ look: TaskLook; size?: "sm" | "md" }>();
+const { look } = defineProps<{ look: TaskLook }>();
 </script>
 
 <template>
-  <span class="task-dot dot" aria-hidden="true" :data-look="look" :data-size="size" />
+  <span class="task-dot dot" aria-hidden="true" :data-look="look" />
 </template>
 
 <style scoped>
 .task-dot {
   @apply box-border;
-}
-
-.task-dot[data-size="sm"] {
-  @apply size-1.5;
 }
 
 .task-dot[data-look="running"] {

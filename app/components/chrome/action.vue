@@ -6,23 +6,12 @@ export type ActionShape = "inset" | "island" | "pill";
 
 const KEYCAP: Record<string, string> = { alt: "⌥", cmd: "⌘", ctrl: "⌃", enter: "↵", esc: "esc", opt: "⌥", shift: "⇧" };
 
-const {
-  icon,
-  isDisabled,
-  isOn,
-  isPressed,
-  label,
-  shape,
-  size = "md",
-  tip,
-} = defineProps<{
+const { icon, isOn, isPressed, label, shape, tip } = defineProps<{
   icon: IconName;
-  isDisabled?: boolean;
   isOn?: boolean;
   isPressed?: boolean;
   label?: string;
   shape: ActionShape;
-  size?: "sm" | "md";
   tip: string;
 }>();
 
@@ -50,7 +39,6 @@ const words = computed(() =>
       v-if="label || shape === 'pill'"
       :aria-label="label ? undefined : words"
       :class="shape"
-      :disabled="isDisabled"
       :icon="icon"
       :pressed="isOn || isPressed"
       :value="label"
@@ -59,11 +47,10 @@ const words = computed(() =>
     <IconButton
       v-else
       :class="shape"
-      :disabled="isDisabled"
       :icon="icon"
       :label="words"
       :pressed="isOn || isPressed"
-      :size="size === 'sm' || shape === 'inset' ? 'sm' : 'md'"
+      :size="shape === 'inset' ? 'sm' : 'md'"
       @click="emit('click', $event)"
     />
   </Tooltip>

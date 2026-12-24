@@ -10,7 +10,6 @@ export type PressSend = Omit<PressRequest, "conversation" | "turn" | "channel" |
 export type PressShown = "asked" | "failed" | "pressing" | "returned" | "sent" | "replaced";
 
 export interface PressCardState {
-  canAct: ComputedRef<boolean>;
   record: ComputedRef<PressRecord>;
   face: ComputedRef<Agent | undefined>;
   seat: ComputedRef<Seat | undefined>;
@@ -72,7 +71,6 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     return shown !== "sent" && isReplaced.value ? "replaced" : shown;
   };
   return {
-    canAct: computed(() => !!spot.value),
     record: computed(() => {
       const got = spot.value ? press.of(spot.value) : { rows: {} };
       return refused.value ? { ...got, card: refused.value } : got;

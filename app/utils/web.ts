@@ -60,7 +60,6 @@ export const Web = {
   addressOf,
   elsewhere,
   isLocal,
-  pageOf,
   shortOf,
   threadsOn,
   typed,

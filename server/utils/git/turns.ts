@@ -101,4 +101,4 @@ const of = async ({ root, turns, work }: GitTurnsOptions): Promise<GitTurnGroup[
     .map(([turn, files]) => ({ box: boxOfFiles(files), files, label: labelOf(turns, turn), turn }));
 };
 
-export const TurnGroups = { OUTSIDE, of };
+export const TurnGroups = { of };

@@ -205,7 +205,6 @@ onScopeDispose(() => {
         scrolls
         :slug="slug"
         :threads="threads"
-        @reload="web.reload()"
       >
         <div class="live">
           <p v-if="unread" class="unread" role="alert">

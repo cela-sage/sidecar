@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { readTextSafe } from "../file.ts";
@@ -70,19 +70,12 @@ const install = async (job: LaunchJob): Promise<boolean> => {
   return launchctl("bootstrap", domain(), file()) === 0;
 };
 
-const remove = async (): Promise<void> => {
-  if (isReachable()) await unload();
-  rmSync(file(), { force: true });
-};
-
 export const LaunchAgent = {
-  file,
   install,
   isCurrent,
   isInstalled,
   isReachable,
   label: LABEL,
-  remove,
   restart,
   root,
   start,

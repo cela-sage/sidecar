@@ -208,4 +208,4 @@ const sweep = async (): Promise<void> => {
   await tidyAll().finally(() => (isSweeping = false));
 };
 
-export const TicketWorktrees = { demandIn, demandLanded, reopenOf, sweep };
+export const TicketWorktrees = { demandLanded, reopenOf, sweep };

@@ -39,8 +39,6 @@ export const keysWithArtifacts = (): string[] => {
 };
 
 export const Documents = {
-  slug: documentSlug,
-
   // Only a path some conversation recorded is served, so Sidecar never reads an arbitrary .md by name.
   paths(): Map<string, string> {
     const out = new Map<string, string>();

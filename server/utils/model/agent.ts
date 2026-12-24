@@ -5,7 +5,6 @@ import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
-import { FreeWork } from "../board/free-work.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -211,14 +210,8 @@ const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Pr
 };
 
 export const Agent = {
-  haiku: (input: AgentRun): Promise<string> => {
-    FreeWork.add(FreeWork.JOBS);
-    return run({ effort: "medium", ...input, model: "haiku" });
-  },
-  haikuShaped: <T>(input: AgentShaped<T>): Promise<T> => {
-    FreeWork.add(FreeWork.JOBS);
-    return shaped({ effort: "medium", ...input, model: "haiku" });
-  },
+  haiku: (input: AgentRun): Promise<string> => run({ effort: "medium", ...input, model: "haiku" }),
+  haikuShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ effort: "medium", ...input, model: "haiku" }),
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
   sonnetShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ ...input, model: "sonnet" }),
   talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),

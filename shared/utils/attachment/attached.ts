@@ -36,4 +36,4 @@ const without = (text: string, paths: string[]): string => {
     .join("\n");
 };
 
-export const AttachedFiles = { append, line, mediaOf, without };
+export const AttachedFiles = { append, mediaOf, without };
