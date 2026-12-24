@@ -27,6 +27,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **You pick how each lead texts, before they start.** Every lead texts you one line about your project, already in a voice that suits them. Press one to read the same line in all five, Real one, Hype, No fluff, Nerdy and Cheeky, or say how you want it in the prompt. They keep that voice in every chat after.
 - **What you texted a lead to change stands in green in their rules** until you keep it or drop it.
+- **`pnpm try 17` opens a pull request as a second Sidecar beside yours.** It takes a branch too, and `--chats` fills it with a made-up project. It has its own window and data, agents in it only look awake, and quitting the window stops it.
 
 ### Changed
 

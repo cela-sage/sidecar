@@ -164,7 +164,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm check` runs lint, the name rules, Prettier, every typecheck and knip, and it has to pass before every push. [docs/develop.md](docs/develop.md) has the rest, and [docs/throwaway-server.md](docs/throwaway-server.md) says how to try a change while your own Sidecar keeps running.
+`pnpm check` runs lint, the name rules, Prettier, every typecheck and knip, and it has to pass before every push. [docs/develop.md](docs/develop.md) has the rest, and `pnpm try 17` opens a pull request as a second Sidecar while your own keeps running, as [docs/throwaway-server.md](docs/throwaway-server.md) says.
 
 ## Licence
 
