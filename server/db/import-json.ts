@@ -174,7 +174,6 @@ const importEvents = (db: NodeSQLiteDatabase): void => {
 const importStores = (db: NodeSQLiteDatabase): void => {
   const found = [
     keyedFile("notices-done.json", "notice.done"),
-    keyedFile("notices-hidden.json", "notice.hidden"),
     keyedFile("notices-read.json", "notice.read"),
     keyedFile("seen.json", "seen"),
     keyedFile("runs.json", "run-configs"),

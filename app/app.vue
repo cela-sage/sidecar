@@ -2,7 +2,7 @@
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
-const quickPrompt = $quickPrompt();
+const chief = $chief();
 const chrome = useChrome();
 const follow = $follow();
 const task = $task();
@@ -14,7 +14,6 @@ const logins = $logins();
 const seen = $seen();
 const raised = $raised();
 const channel = $channel();
-const stack = $noticeStack();
 const notices = $notices();
 const dock = $dock();
 const runs = $runs();
@@ -105,7 +104,7 @@ const onPromptKey = (event: KeyboardEvent): void => {
   if (kOf(event) !== "prompt") return;
   event.preventDefault();
   event.stopPropagation();
-  quickPrompt.open();
+  chief.call();
 };
 
 const onKeyUp = (event: KeyboardEvent): void => {
@@ -149,6 +148,7 @@ watch(
   { immediate: true },
 );
 
+follow.listen();
 const events = useEvents();
 events.on("terminal.changed", ({ data }) => terminal.heard(data));
 events.on("conversation.changed", ({ data }) => {
@@ -159,7 +159,7 @@ events.on("conversation.unseen", ({ data }) => seen.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));
 events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
-events.on("channel.raised", (event) => void stack.hear(event));
+events.on("channel.raised", () => void notices.load());
 events.on("channel.changed", ({ data }) => notices.heard(data));
 events.on("task.changed", () => void notices.load());
 events.on("task.escalated", () => void notices.load());
@@ -227,5 +227,4 @@ onMounted(() => {
   <ChromeToaster />
   <PreviewOverlay />
   <SearchPanel v-if="search.isOpen" />
-  <QuickPromptPanel v-if="quickPrompt.isOpen" />
 </template>

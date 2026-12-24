@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import * as Events from "../../db/events.ts";
 import { db } from "../../db/index.ts";
 import { asks } from "../../db/schema.ts";
@@ -33,15 +33,6 @@ const get = (id: string): Ask | undefined => {
 
 const open = (): Ask[] => bodies(db().select({ body: asks.body }).from(asks).where(eq(asks.state, "open")).all());
 
-const earlier = (now = Date.now()): Ask[] =>
-  bodies(
-    db()
-      .select({ body: asks.body })
-      .from(asks)
-      .where(and(eq(asks.state, "answered"), gte(asks.closed, new Date(now - EARLIER_MS).toISOString())))
-      .all(),
-  );
-
 const settledPosts = (): Set<string> =>
   new Set(
     db()
@@ -55,12 +46,6 @@ const settledPosts = (): Set<string> =>
 const put = (ask: Ask): void => {
   write(ask);
   changed();
-};
-
-const file = (seed: AskSeed): Ask => {
-  const ask: Ask = { ...seed, state: "open" };
-  put(ask);
-  return ask;
 };
 
 export interface AskCloseOptions {
@@ -147,4 +132,4 @@ const carry = (renamed: Renamed): void => {
   }
 };
 
-export const Asks = { carry, changed, close, earlier, file, get, open, prune, put, settledPosts, sync };
+export const Asks = { carry, changed, close, get, open, prune, put, settledPosts, sync };
