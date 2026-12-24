@@ -37,6 +37,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 
+## 0.295.1
+
+### Changed
+
+- **An agent that wakes up gets a rule that changed while it slept.** Its project's, domain's or team's rule reached it again only after a `/clear` or a `/compact`.
+- **An agent that starts while Sidecar is down still gets its rules**, with the first prompt after Sidecar is back.
+
 ## 0.295.0
 
 ### Added
