@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { Json } from "../../../lib/json.ts";
 import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
 import { PressCards } from "../../../shared/utils/press/index.ts";
-import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { Replies } from "./source.ts";
 import { PressStore } from "./store.ts";
@@ -59,7 +59,7 @@ const writtenIn = async (line: string, author: Caller): Promise<Written[]> => {
 };
 
 const cardsOf = async (conversation: string): Promise<Written[]> => {
-  const ref = transcriptIndex().get(conversation);
+  const ref = transcriptOf(conversation);
   if (!ref) return [];
   const size = statSync(ref.path).size;
   const was = kept.get(conversation);

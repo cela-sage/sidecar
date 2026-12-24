@@ -13,7 +13,7 @@ import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
 import { Roles } from "../process/role.ts";
 import { Seating } from "../../team/seating.ts";
-import { hasTurn, transcriptIndex } from "../list/transcripts.ts";
+import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
 
 const START_MS = 30_000;
@@ -34,7 +34,7 @@ const jobHolding = (key: string): string | undefined => jobs().find((one) => one
 export const canWake = (key: string): boolean => {
   if (jobHolding(key)) return true;
   if (jobStateOf(key)) return false;
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   return !!ref && hasTurn(ref);
 };
 

@@ -160,7 +160,7 @@ const inMode =
     mode ? { ...turn, mode } : turn;
 
 // The 28KB summary body stays on disk for `summaryOf`, and a tool result is read before `saidOf`, which would drop a result-only entry.
-export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
+const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
   if (entry.type === "attachment") return [...joinedOf(entry), ...heldOf(entry)];
   if (entry.isSidechain) return [];
@@ -216,4 +216,11 @@ export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] =
       ...(effort ? { effort } : {}),
     },
   ];
+};
+
+/** What a transcript row says, whether the file holds it or the mod just heard it. */
+export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
+  const row = Json.text(entry.uuid);
+  const turns = readRow(entry);
+  return row ? turns.map((turn, nth) => ({ ...turn, row: nth ? `${row}.${nth}` : row })) : turns;
 };

@@ -1,4 +1,5 @@
 import type { EngineInterface, On, SessionContextBreakdown, SessionUsage } from "claude-code";
+import { compactedLive } from "./conversation/live/register";
 import { tellRunning } from "./conversation/running";
 import { tell } from "./tell";
 
@@ -147,6 +148,7 @@ export const registerUsage = (on: On, api: string): void => {
     let compacted: Awaited<ReturnType<typeof next>> | undefined;
     try {
       compacted = await next(e);
+      if (compacted.messages) compactedLive({ before: compacted.tokensBefore ?? 0, after: compacted.tokensAfter ?? 0 });
       return compacted;
     } finally {
       isCompacting = false;

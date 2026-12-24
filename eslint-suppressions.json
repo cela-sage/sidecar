@@ -159,11 +159,6 @@
       "count": 1
     }
   },
-  "server/utils/conversation/turn/chat.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "server/utils/conversation/turn/receipts.ts": {
     "max-lines": {
       "count": 1

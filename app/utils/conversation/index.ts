@@ -24,5 +24,14 @@ export {
   type TurnState,
   type TurnsInput,
 } from "./turn/list.ts";
-export { asTurn, parseTurn, type ConversationTurn } from "./turn/parse.ts";
-export { MASCOT_STATE, doingOf, phaseOf, stepOf, wroteIn, type Doing, type MascotState } from "./turn/phase.ts";
+export { asTurn, turnsIn, type ConversationTurn } from "./turn/parse.ts";
+export {
+  MASCOT_STATE,
+  doingOf,
+  phaseOf,
+  stepOf,
+  thoughtOf,
+  wroteIn,
+  type Doing,
+  type MascotState,
+} from "./turn/phase.ts";

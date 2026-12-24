@@ -5,7 +5,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { PressGates } from "../../../shared/utils/press/index.ts";
 import { entryTurns } from "../conversation/row/entry.ts";
-import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { PressPlaces } from "./places.ts";
@@ -55,7 +55,7 @@ const entryOf = (path: string, turn: string): Record<string, unknown> | undefine
 };
 
 const replyText = ({ conversation, turn }: ReplyOptions): string | undefined => {
-  const ref = transcriptIndex().get(conversation);
+  const ref = transcriptOf(conversation);
   const entry = ref && entryOf(ref.path, turn);
   return entry && sayingOf(entry);
 };

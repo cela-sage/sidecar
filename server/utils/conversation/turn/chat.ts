@@ -6,7 +6,7 @@ import type { Fault } from "../../../../shared/types/conversation/stopped.ts";
 import type { ShellSaved } from "../../../../shared/utils/shell.ts";
 import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
-import { readRange, transcriptIndex, type TranscriptGrowth } from "../list/transcripts.ts";
+import { readRange, transcriptOf } from "../list/transcripts.ts";
 
 // Narration and answer share the provider's `text` block, told apart only by position.
 export type TurnKind =
@@ -44,6 +44,8 @@ export interface ConversationTurn {
   at: number;
   /** The transcript record a message of his was written as, which is what a rewind names. */
   id?: string;
+  /** The transcript row it stands in and its place there, the same whether it was heard live or read. */
+  row?: string;
   kind?: TurnKind;
   tool?: string;
   arg?: string;
@@ -77,8 +79,6 @@ export interface ConversationSlice {
   offset: number;
 }
 
-export type ConversationGrowth = TranscriptGrowth & ConversationSlice;
-
 export interface ConversationQuery {
   key: string;
   /** The transcript a caller already found, which spares a read of every transcript on disk. */
@@ -89,48 +89,52 @@ export interface ConversationQuery {
 
 export const QUEUE_ECHO_MS = 60_000;
 
+export type TurnReader = (entry: Record<string, unknown>) => ConversationTurn[];
+
 // A delivered message is written twice and only an unqueued copy hides its echo, while a compaction's sizes sit one row above its summary.
-export const conversationOf = ({
-  key,
-  path = transcriptIndex().get(key)?.path,
-  since = 0,
-  until = Number.POSITIVE_INFINITY,
-}: ConversationQuery): ConversationSlice => {
-  const start = Math.max(0, since);
-  const read = path ? readRange({ path, from: start, to: until }) : undefined;
-  if (!read) return { turns: [], offset: path ? start : 0 };
-  const turns: ConversationTurn[] = [];
+export const createTurnReader = (): TurnReader => {
   const echo = new Map<string, number>();
   const toolByRef = new Map<string, string>();
   let compacted: CompactSizes | undefined;
-  for (const line of splitLines(read.text)) {
-    compacted = sizesOf(line) ?? compacted;
-    for (const turn of turnOf(line)) {
+  return (entry) => {
+    compacted = sizesOf(entry) ?? compacted;
+    return entryTurns(entry).filter((turn) => {
       if (turn.kind === "summary" && compacted) {
         turn.sizes = compacted;
         compacted = undefined;
       }
       if (turn.role === "user" && !turn.queued) {
         const said = echo.get(turn.text);
-        if (said && turn.at - said < QUEUE_ECHO_MS) continue;
+        if (said && turn.at - said < QUEUE_ECHO_MS) return false;
         echo.set(turn.text, turn.at);
       }
       if (turn.kind === "acting" && turn.ref && turn.tool) toolByRef.set(turn.ref, turn.tool);
       else if (turn.kind === "done" && turn.ref) turn.tool = toolByRef.get(turn.ref);
-      turns.push(turn);
-    }
-  }
+      return true;
+    });
+  };
+};
+
+export const conversationOf = ({
+  key,
+  path = transcriptOf(key)?.path,
+  since = 0,
+  until = Number.POSITIVE_INFINITY,
+}: ConversationQuery): ConversationSlice => {
+  const start = Math.max(0, since);
+  const read = path ? readRange({ path, from: start, to: until }) : undefined;
+  if (!read) return { turns: [], offset: path ? start : 0 };
+  const turnsOf = createTurnReader();
+  const turns = splitLines(read.text).flatMap((line) => {
+    const entry = Json.recordOf(line);
+    return entry ? turnsOf(entry) : [];
+  });
   settle(turns);
   return { turns, offset: read.end };
 };
 
-const turnOf = (line: string): ConversationTurn[] => {
-  const entry = Json.recordOf(line);
-  return entry ? entryTurns(entry) : [];
-};
-
 // Nothing marks an answer at the time it is written; it is the last thing said before the turn ends or the user speaks.
-const settle = (turns: ConversationTurn[]): void => {
+export const settle = (turns: ConversationTurn[]): void => {
   let latest: ConversationTurn | undefined;
   for (const turn of turns) {
     if ((turn.role === "user" && !turn.queued && !turn.joined) || turn.kind === "end") {

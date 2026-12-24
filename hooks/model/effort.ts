@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { writtenStep } from "../conversation/live/register";
 import { countedStep } from "../conversation/turn";
 
 type On = Parameters<Register>[0];
@@ -41,11 +42,12 @@ export async function answerEffort($: EngineInterface, args: string): Promise<st
 export const registerEffort = (on: On, api: string): void => {
   on("turn.step", async function* ($, e, next) {
     const level = e.effort && !e.agentId ? await heldLevel($) : undefined;
+    const step = level ? { ...e, effort: level } : e;
     yield* countedStep($, {
       api,
       turnId: e.turnId,
       agentId: e.agentId,
-      chunks: next(level ? { ...e, effort: level } : e),
+      chunks: writtenStep($, { api, step, chunks: next(step) }),
     });
   });
 

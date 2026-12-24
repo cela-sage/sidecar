@@ -7,7 +7,7 @@ import type { TurnRequest, WorkedTurn } from "../../../../shared/types/board.ts"
 import { QUEUE_ECHO_MS } from "./chat.ts";
 import { entryTurns } from "../row/entry.ts";
 import { Prices } from "../../usage/price.ts";
-import { readRange, transcriptIndex, type TranscriptRef } from "../list/transcripts.ts";
+import { readRange, transcriptOf, type TranscriptRef } from "../list/transcripts.ts";
 
 interface Figures {
   output: number;
@@ -295,7 +295,7 @@ const agentsOf = (ref: TranscriptRef): AgentUse[] => {
 
 // A background agent can outlast its turn, and what it spends still belongs to the turn that started it.
 const of = (key: string): WorkedTurn[] => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   if (!ref) return [];
   const fold = foldOf(ref);
   const open = fold.open?.messages.size ? fold.open : undefined;
@@ -337,7 +337,7 @@ const totalOf = (key: string): number => {
 };
 
 const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   if (!ref) return {};
   const { branch, request } = foldOf(ref);
   const isItsBranch = !!request && request.branch === branch;
@@ -348,12 +348,12 @@ const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
 };
 
 const spentBy = (key: string): Map<string, number> => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   return new Map(ref ? agentsOf(ref).map((one) => [one.id, one.output]) : []);
 };
 
 const metaOf = (key: string, id: string): { agentType?: string; description?: string } => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   if (!ref) return {};
   try {
     return JSON.parse(readTextSafe(join(agentDir(ref), `agent-${id}.meta.json`)) ?? "{}");
@@ -362,6 +362,6 @@ const metaOf = (key: string, id: string): { agentType?: string; description?: st
   }
 };
 
-const sessionIdOf = (key: string): string | undefined => transcriptIndex().get(key)?.id;
+const sessionIdOf = (key: string): string | undefined => transcriptOf(key)?.id;
 
 export const Worked = { metaOf, of, placeOf, sessionIdOf, spentBy, totalOf };

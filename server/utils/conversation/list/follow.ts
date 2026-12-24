@@ -17,7 +17,7 @@ import { conversationsHome, keyOf } from "./paths.ts";
 import { Moves, type Hold } from "./move.ts";
 import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
 import { customTitleOf, retitle, titleBefore } from "./title.ts";
-import { forkedFromOf, hasTurn, transcriptIndex } from "./transcripts.ts";
+import { forkedFromOf, hasTurn, transcriptOf } from "./transcripts.ts";
 
 export type Cause = "clear" | "undo" | "move";
 
@@ -93,7 +93,7 @@ const remark = ({ from, to }: Moved): void => {
 // Read off the transcript, since a move made during a restart reaches the server long after it happened.
 const kindOf = ({ to }: Moved, { cause, seen }: Watch): MoveInput["kind"] => {
   if (cause === "undo" || Moves.left().has(to)) return "unclear";
-  const ref = transcriptIndex().get(to);
+  const ref = transcriptOf(to);
   if (cause === "clear" || !ref || !hasTurn(ref)) return "clear";
   return seen.includes(forkedFromOf(ref) ?? "") ? "branch" : "move";
 };
@@ -134,14 +134,14 @@ const moved = ({ from, to, kind, by }: MoveInput): void => {
 };
 
 const titleOf = (key: string): string | undefined => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   return ref && customTitleOf(ref);
 };
 
 // Claude Code renames a branch and writes the mover's title over a conversation it resumes, so each title is put back.
 const titleAfter = async ({ from, to }: Moved, isApart: boolean): Promise<void> => {
   const was = titleOf(from);
-  const ref = transcriptIndex().get(to);
+  const ref = transcriptOf(to);
   if (!was || !ref) return;
   const title = isApart ? titleOf(to) === was && titleBefore(ref, was) : Faces.all().has(from) && was;
   if (title && title !== titleOf(to)) await retitle({ key: to, title });

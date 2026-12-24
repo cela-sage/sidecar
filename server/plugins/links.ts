@@ -1,18 +1,14 @@
 import { Links } from "~~/server/utils/link/scan";
-import { transcriptIndex, transcripts } from "~~/server/utils/conversation/list/transcripts";
+import { allTranscripts } from "~~/server/utils/conversation/list/transcripts";
+import { LiveTurns } from "~~/server/utils/conversation/turn/live";
 
+// What was said while Sidecar was closed is in the transcript alone, so it is caught up on once, here or when the conversation next speaks.
 export default defineNitroPlugin(() => {
-  const before = new Map<string, number>();
-  for (const [key, { path, size }] of transcriptIndex()) {
-    if (Links.isKept(key)) Links.catchUp({ key, path });
-    else before.set(key, size);
-  }
+  for (const [key, { path }] of allTranscripts()) if (Links.isKept(key)) Links.catchUp({ key, path });
 
-  transcripts.on("turned", (grown) => {
-    if (before.has(grown.key)) {
-      Links.catchUp({ key: grown.key, path: grown.path, until: before.get(grown.key) });
-      before.delete(grown.key);
-    }
-    Links.adopt({ ...grown, isLive: true });
+  LiveTurns.heard.on("missed", Links.catchUp);
+  LiveTurns.heard.on("turned", ({ key, path, turns }) => {
+    if (!Links.isKept(key)) Links.catchUp({ key, path });
+    Links.adopt({ key, turns });
   });
 });

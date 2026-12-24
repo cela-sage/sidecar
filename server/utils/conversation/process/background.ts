@@ -13,7 +13,6 @@ import type { RunningKind, RunningRow } from "../../../../shared/types/board.ts"
 import { Asked } from "../../question/record.ts";
 import { EndedShells } from "./ended-shell.ts";
 import { jobStateOfKey } from "../list/jobs.ts";
-import type { TranscriptRef } from "../list/transcripts.ts";
 import { WorkflowRuns } from "./workflow-run.ts";
 
 const STOPS_MS = 15_000;
@@ -66,15 +65,11 @@ const spanOf = (rows: Fan[], now: number): number => {
 
 const isStopped = (key: string, id: string): boolean => !!stopped.get(key)?.has(id);
 
-export interface BackgroundTasksOptions {
-  index?: ReadonlyMap<string, TranscriptRef>;
-  now?: number;
-}
-
-const tasksOf = (key: string, { index, now = Date.now() }: BackgroundTasksOptions = {}): TaskRow[] => {
+const tasksOf = (key: string): TaskRow[] => {
+  const now = Date.now();
   const known = told.get(key) ?? [];
   const rows = new Map<string, Omit<TaskRow, "isStopped">>();
-  const launched = EndedShells.of(key, index);
+  const launched = EndedShells.of(key);
   for (const one of launched) {
     const { id, command, description, startedAt, doneAt } = one;
     rows.set(id, { id, command, description, isRunning: false, ms: doneAt ? doneAt - startedAt : 0 });

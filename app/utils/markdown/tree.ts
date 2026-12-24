@@ -7,7 +7,6 @@ type Element = Exclude<Node, string>;
 const parser = MarkdownTree.parser({ surface: "chat" });
 
 const PROBE = "sidecar:open-fence";
-const DRAWN = new Set<unknown>(["html", "mermaid", "svg"]);
 // A fence is matched first so an <svg> written inside one stays its text, and one left open runs to the end.
 const SVG_OR_FENCE =
   /(?<=^|\n) {0,3}(`{3,}|~{3,})[^\n]*[\s\S]*?(?:\n {0,3}\1[`~]*[ \t]*(?=\n|$)|$)|(?<=^|\n[ \t]*\n) {0,3}(<svg[\s>][\s\S]*?<\/svg>)[ \t]*(?=\n[ \t]*\n|\n?$)/gi;
@@ -37,8 +36,7 @@ const parse = async (value: string): Promise<MarkdownDocument> => {
   const source = withSvgFences(value);
   const tree = await parser(source);
   const fence = lastFenceOf(tree.nodes);
-  const language = fence?.[1].language;
-  if (!fence || !DRAWN.has(language)) return tree;
+  if (!fence) return tree;
   const probed = await parser(`${source}\n\n${PROBE}`);
   if (JSON.stringify(lastFenceOf(probed.nodes)).includes(PROBE)) fence[1].isOpen = true;
   return tree;

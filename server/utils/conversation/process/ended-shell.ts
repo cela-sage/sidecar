@@ -3,7 +3,7 @@ import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import { splitLines } from "../../../../lib/text.ts";
 import { Moves } from "../list/move.ts";
-import { transcriptIndex, type TranscriptRef } from "../list/transcripts.ts";
+import { transcriptOf, type TranscriptRef } from "../list/transcripts.ts";
 
 const Use = z.object({
   message: z.object({
@@ -110,18 +110,17 @@ const sync = (ref: TranscriptRef): Scan => {
   return seen;
 };
 
-const refsOf = (key: string, index: ReadonlyMap<string, TranscriptRef>): TranscriptRef[] =>
-  Moves.before(key).flatMap((one) => index.get(one) ?? []);
+const refsOf = (key: string): TranscriptRef[] => Moves.before(key).flatMap((one) => transcriptOf(one) ?? []);
 
 // A first read of every transcript takes seconds, so a poll answers with what is scanned so far and the next one has the rest.
-const of = (key: string, index = transcriptIndex()): EndedShell[] =>
-  refsOf(key, index).flatMap((ref) => {
+const of = (key: string): EndedShell[] =>
+  refsOf(key).flatMap((ref) => {
     const { shells, doneAt } = sync(ref);
     return [...shells].map(([id, launch]) => ({ ...launch, id, doneAt: doneAt.get(id) }));
   });
 
 const settled = async (key: string): Promise<void> => {
-  const refs = refsOf(key, transcriptIndex());
+  const refs = refsOf(key);
   for (const ref of refs) sync(ref);
   await Promise.all(refs.map((ref) => reading.get(ref.path)));
 };

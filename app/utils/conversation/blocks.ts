@@ -102,11 +102,16 @@ const place = (out: ConversationBlock[], one: Placed): void => {
 
 const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", key: `worked-${one.at}`, worked: one });
 
+const keyOf = ({ at, begunAt, isWriting, row }: ConversationTurn, nth: number): string => {
+  if (begunAt || isWriting) return `written-${begunAt ?? at}`;
+  return row ?? `${at}-${nth}`;
+};
+
 const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
   turn.role === "system" ? { kind: "note", key, turn } : { kind: "said", key, turn };
 
 // While a page before is unloaded, a Worked row or shell run older than the first loaded turn waits for its own page, so it goes in above with that page instead of under it.
-// A row's key is its time and its place among turns of that time, so an older page going in keeps every row's key and element.
+// A block is known by the transcript row it stands in, and one the chat saw being written by when it began, so nothing that goes in above or takes its place moves it.
 const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   const from = (hasOlder && stream[0]?.at) || 0;
@@ -129,7 +134,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     sameAt.set(turn.at, nth + 1);
     if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
     if (detail !== "verbose" && turn.kind === "note" && ENGINE.test(turn.text)) continue;
-    const id = `${turn.at}-${nth}`;
+    const id = keyOf(turn, nth);
     while (placed[0] && placed[0].startedAt < turn.at) {
       const one = placed.shift();
       endGroup();
@@ -204,6 +209,7 @@ export interface FoldedBlocks {
 
 type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
 
+const REMARK_CHARS = 320;
 const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
 
 const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
@@ -221,7 +227,10 @@ const foldRun = (run: ConversationBlock[]): ConversationBlock[] => {
   return [{ ...answer, work }];
 };
 
-// What a running turn says before its answer may still be thinking out loud, so it stays with the work until the turn ends.
+// More than a remark on the way to the next step, so it is worth a bubble before the turn ends.
+const isAnswer = ({ text }: ConversationTurn): boolean => text.length > REMARK_CHARS || /\n\s*\n\s*\S/.test(text);
+
+// What a running turn says before its answer may still be thinking out loud, so it stays with the work until the turn ends or the words outgrow a remark.
 const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
   let run: ConversationBlock[] = [];
@@ -235,7 +244,10 @@ const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   }
   if (!isLive) return { blocks: [...out, ...foldRun(run)], doing: [] };
   const settled = run.findLastIndex((block) => isSaid(block) && block.turn.kind === "answer") + 1;
-  return { blocks: [...out, ...foldRun(run.slice(0, settled))], doing: run.slice(settled).flatMap(turnsOf) };
+  const last = run.at(-1);
+  const answer = run.length > settled && last && isSaid(last) && isAnswer(last.turn) ? [last] : [];
+  const work = run.slice(settled, run.length - answer.length);
+  return { blocks: [...out, ...foldRun(run.slice(0, settled)), ...answer], doing: work.flatMap(turnsOf) };
 };
 
 // What a turn cost belongs to the answer it ended in, and only a turn with no answer keeps a line of its own.

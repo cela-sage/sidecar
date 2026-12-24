@@ -5,7 +5,7 @@ import { Json } from "../../../../lib/json.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
-import { transcriptIndex } from "../list/transcripts.ts";
+import { transcriptOf } from "../list/transcripts.ts";
 import { Holds } from "../reach/hold.ts";
 import { isIdle } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
@@ -181,7 +181,7 @@ export const Compaction = { after, clear, next, retire, sweep, turnEnded };
 
 const Row = z.object({
   isCompactSummary: z.literal(true),
-  timestamp: z.string().transform((stamp) => Date.parse(stamp)),
+  uuid: z.string(),
   message: z.object({
     content: z.union([z.string(), z.array(z.object({ text: z.string().optional() }))]),
   }),
@@ -197,23 +197,23 @@ export interface CompactSizes {
   after: number;
 }
 
-export const sizesOf = (line: string): CompactSizes | undefined => {
-  if (!line.includes('"compact_boundary"')) return undefined;
-  const row = Json.parse(Boundary, line);
-  return row && { before: row.compactMetadata.preTokens, after: row.compactMetadata.postTokens };
+export const sizesOf = (entry: Record<string, unknown>): CompactSizes | undefined => {
+  if (entry.subtype !== "compact_boundary") return undefined;
+  const { data } = Boundary.safeParse(entry);
+  return data && { before: data.compactMetadata.preTokens, after: data.compactMetadata.postTokens };
 };
 
-// A transcript runs to hundreds of megabytes, so it is streamed and only the lines that name a summary are parsed.
-export const summaryOf = async ({ key, at }: { key: string; at: number }): Promise<string | undefined> => {
-  const path = transcriptIndex().get(key)?.path;
+// A transcript runs to hundreds of megabytes, so it is streamed and only the summary's own line is parsed.
+export const summaryOf = async ({ key, row }: { key: string; row: string }): Promise<string | undefined> => {
+  const path = transcriptOf(key)?.path;
   if (!path) return undefined;
   const input = createReadStream(path);
   try {
     for await (const line of createInterface({ input, crlfDelay: Infinity })) {
-      if (!line.includes('"isCompactSummary":true')) continue;
-      const row = Json.parse(Row, line);
-      if (row?.timestamp !== at) continue;
-      const { content } = row.message;
+      if (!line.includes('"isCompactSummary":true') || !line.includes(row)) continue;
+      const summary = Json.parse(Row, line);
+      if (summary?.uuid !== row) continue;
+      const { content } = summary.message;
       return Reminder.strip(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
     }
     return undefined;

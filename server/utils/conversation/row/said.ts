@@ -4,7 +4,7 @@ import type { Question, QuestionOption } from "../../../../shared/types/question
 import type { TurnKind } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
 
-export interface Said {
+export interface RowWords {
   text: string;
   kind: TurnKind;
   tool?: string;
@@ -43,7 +43,7 @@ const asksOf = (input: unknown): Question[] | undefined => {
 };
 
 // An assistant turn carries one block type at a time, so the first kind present decides the turn.
-export const saidOf = (content: unknown): Said | undefined => {
+export const saidOf = (content: unknown): RowWords | undefined => {
   if (typeof content === "string") return content.trim() ? { text: content, kind: "narration" } : undefined;
   if (!Array.isArray(content)) return undefined;
   const spoken: string[] = [];

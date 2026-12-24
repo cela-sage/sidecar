@@ -46,7 +46,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.
   const heard = (): ConversationTurn[] => {
     const from = since();
-    return from ? live.stream.value.filter(({ at }) => at >= from) : live.stream.value;
+    const all = [...live.stream.value, ...live.writing.value.filter(({ kind }) => kind === "narration")];
+    return from ? all.filter(({ at }) => at >= from) : all;
   };
   const isBusy = computed(() => !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing);
   const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
@@ -83,10 +84,15 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
     if (detail.detail.value === "verbose" && live.step.value) return live.step.value;
+    if (blocks.value.some((block) => block.kind === "said" && block.turn.isWriting)) return "Writing";
+    const now = live.writing.value.at(-1);
+    const thought = now?.kind === "thinking" ? thoughtOf(now.text) : "";
+    if (thought) return thought;
     const step = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     if (step) return step;
     const said = doing.value.findLast((one) => one.kind === "narration");
-    return (said && Plain.of(said.text).split("\n")[0]) || live.phase.value;
+    const isPast = !!said && blocks.value.some((block) => block.kind === "said" && block.turn.at > said.at);
+    return (said && !isPast && Plain.of(said.text).split("\n")[0]) || live.phase.value;
   });
 
   const startedAt = computed(

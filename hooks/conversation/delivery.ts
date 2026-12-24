@@ -10,6 +10,7 @@ import { Commands } from "../command/list";
 import { Control } from "./control";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
+import { arriveLive } from "./live/register";
 import { registerWords, spent, submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
@@ -58,7 +59,10 @@ export const registerDelivery = (on: On, api: string): void => {
   registerWords(on);
   on("session.receive", async ($, e, next) => {
     const body = Relay.unwrap(e.text);
-    if (!body) return next(e);
+    if (!body) {
+      arriveLive({ at: await $.clock.now(), text: e.text });
+      return next(e);
+    }
     const sent = await sentOf($, { api, text: body }).catch((): SentAnswer => ({ isSent: false }));
     const control = Control.parse(body);
     if (!sent.isSent)
@@ -134,6 +138,7 @@ export const registerDelivery = (on: On, api: string): void => {
     if (sent.isHis && (await submitWords($, { text: body, isNote: sent.isNote })))
       return { consumed: "sidecar words of the user" };
     await update($, relayed, (list) => [...list, body]);
+    arriveLive({ at: await $.clock.now(), text: body });
     return next({ ...e, text: body });
   });
 

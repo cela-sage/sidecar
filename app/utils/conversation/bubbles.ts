@@ -14,6 +14,8 @@ const FENCE = /^\s{0,3}(?:```|~~~)/;
 const RICH =
   /^\s{0,3}(?:[-*+] |\d+[.)] |#{1,6} |>|\||:{2,}|<|!\[|\[[^\]]+\]:|(?:-{3,}|\*{3,}|_{3,})\s*$)|^\s{4,}\S|^\s*\|.*\|\s*$/m;
 const COMPONENT = /^\s*:{2,}[a-z]/m;
+const OPENS = /^\s*:{2,}[a-z]/;
+const CLOSES = /^\s*:{2,}\s*$/;
 const HEADING = /^\s{0,3}#{1,6} [^\n]*$/;
 
 const chunksOf = (text: string): string[] => {
@@ -48,6 +50,20 @@ const leadOf = (chunks: string[]): number => {
   return count;
 };
 
+/** A message as far as it is written, up to a card whose last line is still to come, which would show as its source. */
+const soFar = (text: string): string => {
+  const lines = text.split("\n");
+  const open: number[] = [];
+  let isFenced = false;
+  for (const [at, line] of lines.entries()) {
+    if (FENCE.test(line)) isFenced = !isFenced;
+    if (isFenced) continue;
+    if (OPENS.test(line) || (!open.length && at === lines.length - 1 && CLOSES.test(line))) open.push(at);
+    else if (CLOSES.test(line)) open.pop();
+  }
+  return lines.slice(0, open[0]).join("\n");
+};
+
 /** An answer as the messages it reads as: short paragraphs one by one, anything richer in one piece. */
 const of = (text: string): Bubble[] => {
   const chunks = chunksOf(text);
@@ -58,4 +74,4 @@ const of = (text: string): Bubble[] => {
   return [{ text, isRich: !arePlain, ...(lead && lead < chunks.length ? { shown: lead } : {}) }];
 };
 
-export const Bubbles = { of };
+export const Bubbles = { of, soFar };

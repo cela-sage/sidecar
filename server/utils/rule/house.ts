@@ -4,7 +4,7 @@ import { join } from "node:path";
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { Copies, type CopyNote } from "./copy.ts";
 
 const KIND = "house-rule" as const;
@@ -20,7 +20,7 @@ const hashOf = (text: string): string => createHash("sha256").update(text.trim()
 const lineOf = (): string => `Sidecar's house rule changed since your copy. Read ${path()} before you answer.`;
 
 const heldInTranscript = (key: string): string | undefined => {
-  const transcript = transcriptIndex().get(key)?.path;
+  const transcript = transcriptOf(key)?.path;
   const size = transcript && statSync(transcript, { throwIfNoEntry: false })?.size;
   if (!transcript || !size) return undefined;
   let held: string | undefined;
