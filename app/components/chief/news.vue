@@ -28,7 +28,6 @@ watch(
 
 <template>
   <div ref="el" class="news" data-region="chief-news">
-    <ChiefWelcome v-if="chief.firstStatus" :status="chief.firstStatus" />
     <ConversationBubble v-if="round.total" :has-below="!!needs.here.finished.length" side="theirs">
       {{ hello }}{{ line }}
     </ConversationBubble>

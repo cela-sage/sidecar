@@ -60,7 +60,7 @@ type NewTeam = z.infer<typeof NewTeam>;
 const OWNER: Caller = { who: "YOU" };
 
 export interface ProjectCreated extends Project {
-  domains: { slug: string; title: string }[];
+  domains: { slug: string; title: string; teams: string[] }[];
 }
 
 // Any page on Sidecar's origin can load a project's picture, so it is never a file Sidecar keeps for itself.
@@ -116,11 +116,12 @@ export interface TeamOpening {
   team: NewTeam;
 }
 
-const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): void => {
+const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): string => {
   const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
   TaskLane.assign({ given: slug, caller: OWNER, project });
   TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
   if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
+  return slug;
 };
 
 const create = ({ rule, token, domains: given = [], ...fields }: Created): ProjectCreated => {
@@ -133,9 +134,13 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
   RuleStore.create({ project: key });
   if (rule) RuleStore.write({ address: { project: key }, ...rule });
   else void RuleDraft.start({ project });
-  const made = domains.map((one) => opened(key, one));
-  for (const { name, teams } of domains) for (const team of teams) teamOpened({ project: key, domain: name, team });
-  return changed({ ...project, domains: made.map(({ slug, title }) => ({ slug, title })) });
+  const files = domains.map((one) => ({ ...one, file: opened(key, one) }));
+  const made = files.map(({ file: { slug, title }, name, teams }) => ({
+    slug,
+    teams: teams.map((team) => teamOpened({ domain: name, project: key, team })),
+    title,
+  }));
+  return changed({ ...project, domains: made });
 };
 
 const replace = (key: string, fields: Whole): Project => {

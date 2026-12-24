@@ -23,6 +23,15 @@ const openWindow = async (code: string): Promise<void> => {
   await new Promise((done, failed) => shell.on("close", done).on("error", failed));
 };
 
+/** Opens a fetched branch with its own tools, so a change to the test copy itself can be tried too. */
+const handOver = async (code: string, flags: string[]): Promise<void> => {
+  const tool = join(code, "tools", "try", "run.ts");
+  const own = spawn(process.execPath, [...process.execArgv, tool, ...flags], { stdio: "inherit" });
+  process.exitCode = await new Promise<number>((done, failed) =>
+    own.on("close", (status) => done(status ?? 1)).on("error", failed),
+  );
+};
+
 const run = async (): Promise<void> => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -32,9 +41,9 @@ const run = async (): Promise<void> => {
   if (SidecarServer.listeners().length)
     throw new Error(`port ${SidecarServer.port} is taken, most likely by a test copy that is still open`);
   const code = asked ? Branch.fetch(ROOT, asked) : ROOT;
+  Branch.build(code);
+  if (asked) return handOver(code, values.chats ? ["--chats"] : []);
   console.info(`trying ${Branch.subjectOf(code)}`);
-  if (asked) Branch.buildOnce(code);
-  else Branch.build(code);
 
   rmSync(COPY, { force: true, recursive: true });
   mkdirSync(COPY, { recursive: true });

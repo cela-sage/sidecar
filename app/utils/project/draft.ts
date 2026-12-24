@@ -1,8 +1,9 @@
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
-import type { VoiceName, VoicePick } from "~~/shared/utils/project";
+import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
+import type { DraftText } from "./talk";
 
 export type FlowStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
 
@@ -18,8 +19,8 @@ export interface DraftTeam {
 export interface DraftTexts {
   takes: Record<VoiceName, string>;
   voice: VoicePick["name"];
-  /** The user's own words for how it texts, standing where the voice it had before stood. */
-  own?: { from: VoiceName; line: string; told: string };
+  /** The voice the user described, with their own words for it. */
+  own?: { label: string; line: string; told: string };
   /** They speak of something that left the chart, so they are written again. */
   isDue?: boolean;
 }
@@ -51,13 +52,17 @@ export interface ProjectDraft {
   cut: string[];
   /** The folders are being read, so what is proposed next replaces the domains. */
   isAwaiting: boolean;
-  /** What Chief of Staff would call it, which holds until the user types a name or a tag. */
-  proposed: Omit<ProposedFace, "icon">;
+  /** What Chief of Staff would call it and show it as, which holds until the user chooses. */
+  proposed: ProposedFace;
   /** Where the user was, which a reload goes back to. */
   step: FlowStep;
   summary: string;
   rule: string;
   isRuleTyped: boolean;
+  /** What the folders give a reason to change on the chart. */
+  suggestions: ChartSuggestion[];
+  /** What Chief of Staff and the user said on the way, which their chat starts with. */
+  talk: DraftText[];
 }
 
 const EMPTY: ProjectDraft = {
@@ -75,6 +80,8 @@ const EMPTY: ProjectDraft = {
   summary: "",
   rule: "",
   isRuleTyped: false,
+  suggestions: [],
+  talk: [],
 };
 
 const wordsOf = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

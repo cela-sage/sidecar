@@ -14,6 +14,7 @@ const voices = $projectVoices();
 const creation = $projectCreation();
 const replies = $projectReplies();
 const ask = $projectAsk();
+const hand = $projectTeam();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 
 const offered = computed(() => (ask.isBusy || flow.filming ? [] : replies.list));
@@ -27,7 +28,7 @@ const face = computed(() =>
   lead.value ? faceOf({ name: lead.value, role: "DL" }) : faceOf({ name: "Chief of Staff", role: "EA" }),
 );
 const hint = computed(() => {
-  if (!lead.value) return "Message Chief of Staff";
+  if (!lead.value) return "Ask Chief of Staff";
   return `Tell ${lead.value} ${rules.open ? "what to change" : "how to text"}`;
 });
 
@@ -54,14 +55,16 @@ const goBack = (): void => {
   else if (canGoBack.value) void flow.goBack();
 };
 
+const isTyping = computed(() => rules.isTyping || !!hand.typing);
 const isPressed = (): boolean => !!document.activeElement?.closest(PRESSED);
 useShortcuts(
   {
-    Enter: () => !isPressed() && !rules.isTyping && answerFirst(),
+    Enter: () => !isPressed() && !isTyping.value && answerFirst(),
     "Mod+Enter": { inInput: true, run: () => (creation.made ? false : answerFirst()) },
     "Mod+Z": {
       inInput: true,
-      run: () => (flow.step === "chart" && !rules.open && !ask.text && np.isEdited ? ask.undo() : false),
+      run: () =>
+        flow.step === "chart" && !rules.open && !hand.typing && !ask.text && np.isEdited ? ask.undo() : false,
     },
   },
   { dismiss: goBack, layer: Layer.Surface },
@@ -78,8 +81,8 @@ watch(
     ask.caret = undefined;
   },
 );
-watch([() => flow.step, () => rules.open, () => voices.open], ([, ruled]) => {
-  if (!ruled) void nextTick(focus);
+watch([() => flow.step, () => rules.open, () => voices.open, () => hand.typing], ([, ruled, , typing]) => {
+  if (!ruled && !typing) void nextTick(focus);
 });
 onMounted(focus);
 defineExpose({ answerFirst });
@@ -103,7 +106,7 @@ defineExpose({ answerFirst });
           <Button
             v-for="(one, at) in shown"
             :key="one.say"
-            :kbd="at ? undefined : rules.isTyping ? '⌘↵' : '↵'"
+            :kbd="at ? undefined : isTyping ? '⌘↵' : '↵'"
             :variant="at ? 'secondary' : 'primary'"
             @click="ask.answer(one)"
           >
