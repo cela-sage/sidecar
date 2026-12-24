@@ -7,17 +7,19 @@ import { liveEntries } from "../list/registry.ts";
 import { deliver } from "../reach/inbox.ts";
 
 const KIND = "live-mod";
-const Begun = z.object({ at: z.number() });
+// One more each time running agents have to load the mod again, since a kept record of a lower one no longer reads.
+const MOD = 2;
+const Begun = z.object({ at: z.number(), mod: z.literal(MOD) });
 
 const begin = (key: string): void => {
   const at = Date.now();
-  Documents.put({ kind: KIND, key, value: { at }, at });
+  Documents.put({ kind: KIND, key, value: { at, mod: MOD }, at });
 };
 
 const begunAt = (key: string): number =>
   Math.max(...Moves.before(key).map((one) => Documents.get({ kind: KIND, key: one, schema: Begun })?.at ?? 0));
 
-// An agent keeps the mod it started with, so one from before the mod told its rows loads the new one as soon as it is idle.
+// An agent keeps the mod it started with, so one from before this one loads it as soon as it is idle.
 const refresh = async (): Promise<void> => {
   for (const { id, startedAt = 0 } of liveEntries()) {
     const key = keyOf(id);

@@ -13,16 +13,6 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "SIDECAR_WAIT_MS=3000 sh \"${CLAUDE_PLUGIN_ROOT}/bin/sidecar\" claude plugin note"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [

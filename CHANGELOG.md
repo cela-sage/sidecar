@@ -37,6 +37,12 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 
+## 0.294.1
+
+### Changed
+
+- **An agent's edits, turns and prompts reach Sidecar straight from the mod.** Each one started a program first, twice for every edit, so an agent now waits less around each edit and each prompt. Agents that are running load the new mod by themselves the next time they are idle.
+
 ## 0.294.0
 
 ### Changed
