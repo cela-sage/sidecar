@@ -40,6 +40,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **The board has four columns, Next, Doing, Needs you and Done.** + or N files a ticket from one line, and its lead starts writing it up. Tickets, in a channel's More menu, shows that team's or domain's alone.
 - **A ticket opens as its thread.** What was said, what moved it and its description read in one place, the presses that move it stand over the prompt, and team, priority, testers and Delete are in its More menu. Delete has an Undo.
 - **The @, #, !, / and + lists open inside the prompt**, which grows to hold them.
+- **Rules are lines you click and type in, on a screen of their own.** A lead says what they take care of, what they leave to whom, and their rules. Lines save as they change, undo takes them back, and Chief of Staff changes them when you ask in the prompt there.
 - **A chat with an agent is made of bubbles.** The agent's take a light tint of the agent's own colour and yours stay graphite. A short answer lands as one bubble per paragraph, a long one shows its first part with More under it, and How under an answer opens the work behind it. While an agent works, one line at the foot says what they are doing and opens to the whole log. What a turn took and cost shows on hovering the time.
 - **The window is a sidebar and one panel.** The title bar, the two side rails and the status bar are gone. The project's menu, at the top of the sidebar, holds Run and Terminal, and Chief of Staff and the Board are the sidebar's first rows. ⌘[ and ⌘] still go back and forward.
 - **What an agent made opens beside the chat as one pane with four tabs**, Made, Changes, Files and History, from the button in the chat's head. The plan of a turn, a team or a domain opens from there too.
@@ -49,10 +50,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Removed
 
-- The waiting screen, Chief of Staff's side panel, the ⌘K panel, the cards over the window and hiding them, the channel's tabs and members panel, and the ticket's tabs and full page.
+- The waiting screen, Chief of Staff's side panel, the ⌘K panel, the cards over the window and hiding them, the channel's tabs and members panel, the ticket's tabs and full page, and the rules' list of layers with its own question field.
 
 ### Fixed
 
+- Pressing where you already are in the sidebar closes Settings.
 - The last screen's error and Try again no longer stay on screen after Open in the first run.
 
 ## 0.285.0
