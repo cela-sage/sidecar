@@ -64,28 +64,6 @@ export const orgTree: ShotState[] = [
       { do: "type", text: "code" },
     ],
   }),
-  tree({ id: "tree-fold-hover", state: "A domain's fold chevron hovered", steps: [{ do: "hover", at: At.fold }] }),
-  tree({
-    id: "tree-folded",
-    state: "A domain folded",
-    steps: [
-      { do: "click", at: At.fold },
-      { do: "wait", ms: 600 },
-    ],
-  }),
-  tree({
-    id: "tree-raised-hover",
-    state: "A raised mark hovered, its tooltip",
-    steps: [{ do: "hover", at: At.raised }],
-  }),
-  tree({
-    id: "tree-raised-bell",
-    state: "A raised mark pressed, the bell on it",
-    steps: [
-      { do: "click", at: At.raised },
-      { do: "wait", ms: 800 },
-    ],
-  }),
   tree({
     id: "tree-domain-menu",
     state: "A domain's context menu",
@@ -150,11 +128,6 @@ export const orgTree: ShotState[] = [
     steps: [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0002"]` }],
   }),
   tree({
-    id: "tree-agent-face-hover",
-    state: "An agent's face hovered, its card",
-    steps: [{ do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"] .lead` }],
-  }),
-  tree({
     id: "tree-agent-menu",
     state: "A seated agent's context menu",
     steps: [
@@ -206,21 +179,6 @@ export const orgTree: ShotState[] = [
     ],
   }),
   {
-    id: "tree-team-board",
-    screen: "Tree",
-    seed: "write",
-    state: "A team's hover card, then Domain board, which opens its Domain Lead's conversation on the board",
-    path: `/c/${SeedWrite.chief}`,
-    steps: [
-      { do: "click", at: `${At.domainHead} .chevron` },
-      { do: "wait", ms: 800 },
-      { do: "hover", at: At.teamHead, text: "Notes" },
-      { do: "wait", ms: 900 },
-      { do: "click", at: ".ink-btn", text: "Domain board" },
-      { do: "wait", ms: 2_000 },
-    ],
-  },
-  {
     id: "turn-team-board",
     screen: "Conversation",
     seed: "write",
@@ -231,14 +189,4 @@ export const orgTree: ShotState[] = [
       { do: "wait", ms: 2_000 },
     ],
   },
-  tree({
-    id: "tree-agent-open",
-    state: "An agent's card, then Open conversation",
-    steps: [
-      { do: "hover", at: `${At.tree} .row[data-conversation="5eed0001"] .lead` },
-      { do: "wait", ms: 900 },
-      { do: "click", at: ".ink-btn", text: "Open conversation" },
-      { do: "wait", ms: 1_500 },
-    ],
-  }),
 ];

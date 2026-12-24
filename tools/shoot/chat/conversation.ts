@@ -120,7 +120,7 @@ export const conversation: ShotState[] = [
   {
     id: "agent-tag-hover",
     screen: SCREEN,
-    state: "A conversation's tag hovered, Tess in Mira's reply, her row lit in the tree",
+    state: "A conversation's tag hovered, Tess in Mira's reply, with her seat",
     path: Path.online,
     steps: [{ do: "hover", at: At.agentTag, nth: 0 }],
   },

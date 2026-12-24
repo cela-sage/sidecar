@@ -2,7 +2,7 @@ import type { ShotState } from "../state.ts";
 import { At, openDock, Path } from "./at.ts";
 
 export const sidebar: ShotState[] = [
-  { id: "listening", screen: "Frame", state: "Listening, no conversation open", path: "/" },
+  { id: "home", screen: "Frame", state: "The window as it opens, on Chief of Staff's chat", path: "/" },
   { id: "conversation", screen: "Frame", state: "A conversation open, at rest", path: Path.chat },
   {
     id: "conversation-full-screen",
@@ -34,8 +34,8 @@ export const sidebar: ShotState[] = [
   },
   {
     id: "project-change",
-    screen: "Quick prompt",
-    state: "Change picked in the project menu, so the quick prompt asks Chief of Staff with the change begun",
+    screen: "Chief of Staff",
+    state: "Change picked in the project menu, so the prompt is Chief of Staff's with the change begun",
     path: Path.chat,
     steps: [
       { do: "click", at: At.project },
@@ -45,8 +45,8 @@ export const sidebar: ShotState[] = [
   },
   {
     id: "project-remove",
-    screen: "Quick prompt",
-    state: "Remove project picked in the project menu, so the quick prompt asks Chief of Staff to remove it",
+    screen: "Chief of Staff",
+    state: "Remove project picked in the project menu, so the prompt asks Chief of Staff to remove it",
     path: Path.chat,
     steps: [
       { do: "click", at: At.project },
@@ -116,7 +116,7 @@ export const sidebar: ShotState[] = [
   {
     id: "chief-hover",
     screen: "Sidebar",
-    state: "The count of what needs you, hovered",
+    state: "Chief of Staff's row and its count of what needs you, hovered",
     path: Path.chat,
     steps: [{ do: "hover", at: At.chief }],
   },
