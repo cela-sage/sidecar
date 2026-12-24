@@ -27,6 +27,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
 
+### Fixed
+
+- **A new window opens where you left off.** It went to Chief of Staff's, even when you left a ticket, the board or another chat.
+
 ## 0.295.1
 
 ### Changed
