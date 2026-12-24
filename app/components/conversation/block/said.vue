@@ -71,9 +71,7 @@ const cost = computed(() => {
         :style="{ '--nth': at }"
         @react="spots?.react(bubble, $event)"
       >
-        <MarkdownMessage
-          can-run
-          class="words"
+        <ConversationWords
           :conversation="conversation"
           :shown="isOpen || isWhole ? undefined : bubble.shown"
           :turn="block.turn.id"
@@ -121,28 +119,6 @@ const cost = computed(() => {
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .said[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
-}
-
-.bubble .words {
-  --prose-gap: --spacing(2.5);
-  @apply ink-text-body-lg;
-}
-
-/* What an answer carries sits in the bubble edge to edge, a step under it. */
-.words :deep(:is(figure, .ink-table, .prose > * > pre)) {
-  @apply -mx-2.5 rounded-xl border-0 bg-surface;
-}
-
-.words :deep(.ink-table) {
-  @apply max-w-none px-3.5 py-1 ink-text-body;
-}
-
-.words :deep(.ink-table__grid :is(td, th)) {
-  @apply py-2;
-}
-
-.words :deep(.comark-content > :is(figure, .ink-table, pre):last-child) {
-  @apply -mb-0.5;
 }
 
 .more {

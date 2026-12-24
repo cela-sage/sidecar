@@ -2,6 +2,7 @@ import type { FileContent, FileSave } from "~~/shared/types/file";
 import type { TicketChat, TicketComment, TicketCommented } from "~~/shared/types/ticket";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
 import { TicketSource } from "~~/shared/utils/ticket/source";
+import { TicketBody } from "~/utils/ticket/body";
 
 const NOTHING: TicketChat = { isLive: false, turns: [] };
 
@@ -13,27 +14,33 @@ export const $ticketTalk = defineStore(() => {
   const comments = ref<TicketComment[]>([]);
   const entries = ref<HistoryEntry[]>([]);
   const held = ref<TicketComment[]>([]);
+  const source = ref<FileContent>();
   const draft = ref("");
   const failure = ref<string>();
   const isRead = ref(false);
 
   const pathOf = (at: string, what: string): string => `/api/tasks/${encodeURIComponent(at)}/${what}`;
+  const sourceOf = (at: string): string => `/api/artifacts/${encodeURIComponent(at)}/source`;
   const isDrafting = computed(() => ticket.meta?.task.state === "backlog");
+  const isSending = computed(() => held.value.length > 0);
   const isWriting = computed(() => chat.value.isLive);
+  const page = computed(() => TicketBody.of(source.value));
   const said = computed(() => [...comments.value, ...held.value]);
 
   const read = async (): Promise<void> => {
     const at = ticket.slug;
     if (!at) return;
-    const [history, notes, turns] = await Promise.all([
+    const [history, notes, turns, content] = await Promise.all([
       $fetch<{ entries: HistoryEntry[] }>(pathOf(at, "history")).catch(() => undefined),
       $fetch<TicketComment[]>(pathOf(at, "comments")).catch(() => undefined),
       $fetch<TicketChat>(pathOf(at, "chat")).catch(() => undefined),
+      $fetch<FileContent>(sourceOf(at)).catch(() => undefined),
     ]);
     if (ticket.slug !== at) return;
     entries.value = history?.entries ?? entries.value;
     comments.value = notes ?? comments.value;
     chat.value = turns ?? chat.value;
+    source.value = content ?? source.value;
     isRead.value = true;
   };
 
@@ -80,17 +87,17 @@ export const $ticketTalk = defineStore(() => {
   const take = async (proposal: string): Promise<void> => {
     const at = ticket.slug;
     if (!at) return;
-    const base = `/api/artifacts/${encodeURIComponent(at)}/source`;
+    const base = sourceOf(at);
     failure.value = undefined;
-    const source = await $fetch<FileContent>(base).catch(() => undefined);
+    const now = await $fetch<FileContent>(base).catch(() => undefined);
     const saved =
-      source && "text" in source
+      now && "text" in now
         ? await $fetch<FileSave>(base, {
             method: "PUT",
-            body: { base: source.hash, text: TicketSource.withBody(source.text, proposal) },
+            body: { base: now.hash, text: TicketSource.withBody(now.text, proposal) },
           }).catch(() => undefined)
         : undefined;
-    if (!saved?.saved) failure.value = "The description did not change";
+    if (!saved?.saved) failure.value = "The page did not change";
   };
 
   watch(
@@ -102,6 +109,7 @@ export const $ticketTalk = defineStore(() => {
       held.value = [];
       draft.value = "";
       failure.value = undefined;
+      source.value = undefined;
       isRead.value = false;
       void read();
     },
@@ -114,6 +122,10 @@ export const $ticketTalk = defineStore(() => {
   events.on("task.changed", heard);
   events.on("ticket.chat", heard);
   events.onReady(() => void read());
+  useArtifactChanges(
+    () => ticket.slug,
+    () => void read(),
+  );
 
-  return { again, chat, draft, entries, failure, isDrafting, isRead, isWriting, said, say, take };
+  return { again, chat, draft, entries, failure, isDrafting, isRead, isSending, isWriting, page, said, say, take };
 });

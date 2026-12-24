@@ -30,7 +30,9 @@ const isUnder = computed(() => isDown.value || flow.covers);
 // An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
-const isHalved = computed(() => isSplit.value || (!!task.slug && (!!channel.beside || !!channel.page)));
+const isHalved = computed(
+  () => isSplit.value || (!!ticket.project && !!ticket.beside) || (!!task.slug && (!!channel.beside || !!channel.page)),
+);
 const isNarrow = computed(() => !!layout.width && layout.width < (isHalved.value ? NARROW.split : NARROW.alone));
 watch(
   () => (isNarrow.value ? STRIP_W : side.value),
@@ -151,7 +153,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </div>
 
       <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
-      <div v-if="ticket.project" class="desk ink-pane">
+      <div v-if="ticket.project" class="desk">
         <TicketBoardFront :inert="isDown" />
       </div>
 

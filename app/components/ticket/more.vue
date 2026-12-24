@@ -47,6 +47,12 @@ const set = async (fields: TicketSet): Promise<void> => {
   if (failure) chrome.toast(withNextStep(failure, "Set it again from the ticket's menu."), "destructive");
 };
 
+const start = async (): Promise<void> => {
+  emit("close");
+  const failure = await ticket.start(meta);
+  if (failure) chrome.toast(failure, "destructive");
+};
+
 const setFirst = (): void => {
   const first = groups.value[0]?.teams[0];
   if (first) void set({ team: first.slug });
@@ -103,6 +109,7 @@ const act = (run: () => void): void => {
     <MenuItem v-if="meta.task.parent" @click="act(() => nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' }))">
       Open the ticket it is part of
     </MenuItem>
+    <MenuItem v-if="isNext && meta.task.team" @click="start">Start</MenuItem>
     <MenuItem opens @click="pick('team')">
       Team<template #end
         ><span class="value">{{ team }}</span></template
