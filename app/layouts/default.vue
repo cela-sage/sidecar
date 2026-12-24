@@ -27,7 +27,6 @@ const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
 // Onboarding has the keyboard while it is up, even as the chats it makes open under it.
 const isUnder = computed(() => isDown.value || flow.covers);
-// An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
@@ -104,7 +103,7 @@ useResizeObserver(boardEl, ([entry]) => {
     }"
   >
     <aside
-      class="side ink-pane"
+      class="side"
       aria-label="Every team and conversation"
       data-region="workspace-tree"
       :inert="isDown || (flow.covers && flow.coversTree)"
@@ -121,14 +120,10 @@ useResizeObserver(boardEl, ([entry]) => {
       :min="TREE_MIN"
     />
 
+    <ChromeLimits class="limits" />
+
     <div class="panes">
-      <div
-        v-show="!ticket.project"
-        class="column"
-        :class="{ 'ink-pane': !isSplit }"
-        :data-split="isSplit"
-        :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
-      >
+      <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
           <div v-show="!task.slug && !ticket.project" class="page" :inert="isUnder">
@@ -158,7 +153,7 @@ useResizeObserver(boardEl, ([entry]) => {
       </div>
 
       <Transition name="cover">
-        <div v-if="cover.isOpen" class="cover ink-pane">
+        <div v-if="cover.isOpen" class="cover">
           <SettingsScreen v-if="cover.isSettings" :inert="isDown" />
           <RuleScreen v-else-if="cover.rules" :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
         </div>
@@ -174,21 +169,31 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane gap-x-1 overflow-hidden bg-canvas p-2 transition-[grid-template-columns] duration-base ease-out;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out;
+}
+
+.limits {
+  @apply col-start-3 row-start-2;
 }
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
 .side {
-  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-2 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden transition-[width,box-shadow] duration-base ease-out;
+  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out;
 }
 
-/* A sheet that fills the window covers the sidebar too. */
-.shell[data-full="true"] .side {
+/* A sheet that fills the window covers the sidebar and the limits too. */
+.shell[data-full="true"] :is(.side, .limits) {
   @apply invisible;
 }
 
+/* The work stands on the window's darker ground, which holds the sidebar and the limits, so its corner turns only where the limits run under it. */
 .panes {
-  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto];
+  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-l border-l-line bg-surface;
+}
+
+.shell:has(> .limits) .panes {
+  @apply border-b border-b-line;
+  --corner: var(--radius-lg);
 }
 
 .low {
@@ -200,12 +205,12 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .desk {
-  @apply relative col-start-1 row-start-1 min-h-0 min-w-0;
+  @apply relative col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden rounded-bl-(--corner);
   --float-clear: --spacing(4);
 }
 
 .cover {
-  @apply relative z-22 col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden;
+  @apply relative z-22 col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden rounded-bl-(--corner);
 }
 
 .cover-enter-active,
@@ -232,7 +237,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* The notes float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
-  @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden;
+  @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-bl-(--corner) bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
 }
 

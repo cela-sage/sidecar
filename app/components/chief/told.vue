@@ -13,7 +13,7 @@ const face = computed(() => told.card.speaker && agentOf(told.card.speaker));
   <p class="told">
     <AgentAvatar v-if="face" :size="20" v-bind="face" />
     <span class="line">{{ told.line }}</span>
-    <Icon class="check" name="check" :size="14" />
+    <Icon v-if="!told.isLate" class="check" name="check" :size="14" />
     <Button v-if="told.send" class="undo" size="sm" variant="ghost" @click="round.undo">Undo</Button>
   </p>
 </template>

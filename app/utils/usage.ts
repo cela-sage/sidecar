@@ -7,24 +7,18 @@ const DAY = 24 * HOUR;
 const PACE_AFTER = 0.1;
 
 const WINDOWS = {
-  five_hour: { label: "5h", name: "5-hour", ms: 5 * HOUR, isPaced: true, hasFable: false },
-  seven_day: { label: "7d", name: "7-day", ms: 7 * DAY, isPaced: false, hasFable: true },
+  five_hour: { name: "5-hour limit", ms: 5 * HOUR, isPaced: true, hasFable: false },
+  seven_day: { name: "Weekly limit", ms: 7 * DAY, isPaced: false, hasFable: true },
 } as const;
 
 export interface PlanRow {
   kind: keyof typeof WINDOWS;
-  label: string;
   name: string;
   percent: number;
   resetsAt: number;
   hitsAt?: number;
   hasFable: boolean;
   fable: number;
-}
-
-export interface PlanNote {
-  text: string;
-  isPace: boolean;
 }
 
 const isKnown = (kind: string): kind is PlanRow["kind"] => Object.hasOwn(WINDOWS, kind);
@@ -50,23 +44,27 @@ const hitOf = ({ percent, resetsAt, ms, now }: { percent: number; resetsAt: numb
 // Fable draws half of what the week has used, and its allowance stops at half of the week.
 const fableOf = (percentUsed: number): number => Math.round(Math.min(percentUsed / 2, 50));
 
+/** The plan's limits, where one that has reset since it was read counts from nothing until the next reading. */
 const rows = (limits: RateLimit[], now: number): PlanRow[] =>
   limits.flatMap(({ kind, percentUsed, resetsAt }) => {
     const reset = Date.parse(resetsAt ?? "");
-    if (!isKnown(kind) || !(reset > now)) return [];
-    const { label, name, ms, isPaced, hasFable } = WINDOWS[kind];
-    const percent = Math.round(percentUsed);
-    const hitsAt = isPaced ? hitOf({ percent: percentUsed, resetsAt: reset, ms, now }) : undefined;
-    return [{ kind, label, name, percent, resetsAt: reset, hitsAt, hasFable, fable: fableOf(percentUsed) }];
+    if (!isKnown(kind) || Number.isNaN(reset)) return [];
+    const { name, ms, isPaced, hasFable } = WINDOWS[kind];
+    const used = reset > now ? percentUsed : 0;
+    const hitsAt = isPaced ? hitOf({ percent: used, resetsAt: reset, ms, now }) : undefined;
+    return [{ kind, name, percent: Math.round(used), resetsAt: reset, hitsAt, hasFable, fable: fableOf(used) }];
   });
 
-const tip = ({ name, percent, hasFable, fable }: PlanRow): string =>
-  hasFable
-    ? `${name} window, every project · Weekly ${percent}% · Fable ${fable}% of its 50% cap`
-    : `${name} window, every project`;
+const resetAt = ({ resetsAt }: PlanRow, now: number): string =>
+  `${resetsAt > now ? "Resets" : "Reset"} ${When.stamp(resetsAt, now)}`;
 
-const reset = ({ resetsAt }: PlanRow, now: number): string =>
-  `Resets ${When.stamp(resetsAt, now)} · ${until(resetsAt - now)}`;
+const reset = (row: PlanRow, now: number): string =>
+  row.resetsAt > now ? `${resetAt(row, now)} · ${until(row.resetsAt - now)}` : resetAt(row, now);
+
+const tip = (row: PlanRow, now: number): string => {
+  if (row.hitsAt) return `${resetAt(row, now)} · runs out ${When.clock(row.hitsAt)} at this pace`;
+  return row.hasFable && row.fable ? `${resetAt(row, now)} · Fable ${row.fable}% of 50%` : reset(row, now);
+};
 
 const kilo = (tokens: number): string => {
   if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;

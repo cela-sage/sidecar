@@ -96,11 +96,11 @@ onMounted(async () => {
 }
 
 .over[data-covers="true"] {
-  @apply fixed inset-2;
+  @apply fixed inset-0;
 }
 
 .over[data-first="true"] {
-  @apply inset-0 bg-canvas p-2;
+  @apply inset-0;
 }
 
 /* The window it opens into waits under it until everything is in its place. */
@@ -112,13 +112,9 @@ onMounted(async () => {
   @apply relative size-full overflow-hidden bg-surface;
 }
 
-.over[data-covers="true"] .panel {
-  @apply box-border rounded-lg border border-line;
-}
-
 .over[data-phase="opening"],
 .over[data-phase="opening"] .panel {
-  @apply pointer-events-none overflow-visible border-transparent bg-transparent;
+  @apply pointer-events-none overflow-visible bg-transparent;
 }
 
 .bar {

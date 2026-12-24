@@ -1,4 +1,4 @@
-import { useEventListener } from "@vueuse/core";
+import { until, useEventListener } from "@vueuse/core";
 import type { LoginMethod } from "~~/shared/types/account";
 import type { AskReply } from "~~/shared/types/asks";
 import type { QuestionOption } from "~~/shared/types/question";
@@ -31,12 +31,15 @@ export interface Told {
   line: string;
   /** Sends the answer, which waits a moment so that Undo takes it back before anyone reads it. */
   send?: () => Promise<void>;
+  /** Somebody answered first, so the line says that and takes no tick. */
+  isLate?: boolean;
 }
 
 type Voice = "auto" | "asker" | "chief";
 
 const UNDO_MS = 4000;
 const LOADING_MS = 1000;
+const LEAVING_MS = 3000;
 const METHODS: { label: string; method: LoginMethod }[] = [
   { label: "Claude account", method: "claudeai" },
   { label: "Console", method: "console" },
@@ -86,14 +89,20 @@ export const $round = defineStore(() => {
     const { card, line, send } = told.value;
     told.value = { card, line };
     await send();
+    const isRefused = !!needs.failures[card.id];
+    const isListed = (): boolean => needs.here.cards.some(({ id }) => id === card.id);
+    if (!isRefused) await until(isListed).toBe(false, { timeout: LEAVING_MS });
     gone.value = gone.value.filter((id) => id !== card.id);
-    if (!needs.failures[card.id]) return;
-    if (told.value.card.id === card.id) told.value = undefined;
+    if (!isRefused) return;
+    const isLate = !isListed();
+    const late = { card, isLate, line: `${card.name} already had an answer, so yours wasn't sent` };
+    if (told.value?.card.id === card.id) told.value = isLate ? late : undefined;
+    if (isLate) return;
     answered.value = Math.max(answered.value - 1, 0);
     ask(card.id);
   };
 
-  const tell = (next: Required<Told>): void => {
+  const tell = (next: Told & Required<Pick<Told, "send">>): void => {
     void flush();
     const following = rest.value[0]?.id;
     gone.value = [...gone.value, next.card.id];
