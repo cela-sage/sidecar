@@ -1,5 +1,5 @@
 {
-  "version": "0.295.0",
+  "version": "0.295.1",
   "name": "sidecar",
   "description": "A local app beside the conversation where you read what Claude makes, comment on any block of it and send the notes back. Every file Claude changes is kept for its Review to approve, reject, undo and redo",
   "author": {
