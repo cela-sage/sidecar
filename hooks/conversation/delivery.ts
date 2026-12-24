@@ -10,7 +10,7 @@ import { Commands } from "../command/list";
 import { Control } from "./control";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
-import { arriveLive } from "./live/register";
+import { appendLive, arriveLive } from "./live/register";
 import { registerWords, spent, submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
@@ -116,8 +116,7 @@ export const registerDelivery = (on: On, api: string): void => {
         return { consumed: "sidecar shell" };
       }
       const print = async (rows: string[]): Promise<void> => {
-        for (const text of rows)
-          await $.session.append({ message: { type: "system", content: [{ type: "text", text }] } });
+        for (const text of rows) await appendLive($, { api, text });
       };
       const run = async (): Promise<unknown> => {
         const said = await answerOf($, { api, name, args });

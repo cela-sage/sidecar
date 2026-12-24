@@ -34,6 +34,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Fixed
 
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
+- What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 
 ## 0.294.0
 

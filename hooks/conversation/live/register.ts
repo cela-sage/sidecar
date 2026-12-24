@@ -115,6 +115,23 @@ export const compactedLive = (measured: HeardRow["sizes"]): void => {
   sizes = measured;
 };
 
+/** Adds a notice of the mod's own and tells it too, because Claude Code never runs a mod's hooks on the mod's own calls. */
+export async function appendLive($: EngineInterface, { api, text }: { api: string; text: string }): Promise<void> {
+  const [at, path] = await Promise.all([$.clock.now(), transcriptOf($)]);
+  const kept = await $.session.append({ message: { type: "system", content: [{ type: "text", text }] } });
+  if (!kept.message) return;
+  const { message, uuid } = kept;
+  const entry = entryOf({
+    at,
+    parent,
+    row: { message, uuid, door: "note", origin: { kind: "plugin", name: "sidecar" } },
+  });
+  parent = uuid;
+  if (!entry) return;
+  Outbox.add({ path, entry });
+  void flush($, api);
+}
+
 /** Tells Sidecar's server every row the conversation keeps, as it is kept. */
 export const registerLive = (on: On, api: string): void => {
   on("session.append", async ($, e, next) => {
