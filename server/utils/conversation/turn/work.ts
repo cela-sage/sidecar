@@ -4,7 +4,8 @@ import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import type { TurnRequest, WorkedTurn } from "../../../../shared/types/board.ts";
-import { entryTurns, QUEUE_ECHO_MS } from "./chat.ts";
+import { QUEUE_ECHO_MS } from "./chat.ts";
+import { entryTurns } from "../row/entry.ts";
 import { Prices } from "../../usage/price.ts";
 import { readRange, transcriptIndex, type TranscriptRef } from "../list/transcripts.ts";
 

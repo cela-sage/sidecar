@@ -1,5 +1,6 @@
 import { Json } from "../../../../lib/json.ts";
-import { conversationOf, entryTurns, QUEUE_ECHO_MS, type ConversationSlice, type ConversationTurn } from "./chat.ts";
+import { conversationOf, QUEUE_ECHO_MS, type ConversationSlice, type ConversationTurn } from "./chat.ts";
+import { entryTurns } from "../row/entry.ts";
 import { readBack, transcriptIndex } from "../list/transcripts.ts";
 
 const PAGE_EXCHANGES = 10;

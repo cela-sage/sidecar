@@ -4,7 +4,7 @@ import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { PressGates } from "../../../shared/utils/press/index.ts";
-import { entryTurns } from "../conversation/turn/chat.ts";
+import { entryTurns } from "../conversation/row/entry.ts";
 import { readBack, transcriptIndex } from "../conversation/list/transcripts.ts";
 import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
