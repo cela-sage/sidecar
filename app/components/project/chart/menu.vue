@@ -3,6 +3,7 @@ import { MenuBack, MenuItem, MenuList } from "@cela/design";
 
 type Page = "icon" | "into" | "root";
 
+const ask = $projectAsk();
 const chart = $projectChart();
 const { isOpen, openAt, point } = useMenuAt();
 const id = ref("");
@@ -40,6 +41,7 @@ defineExpose({ openFor });
         has-back
         :icon="found?.domain.icon"
         @back="page = 'root'"
+        @draw="act(close, () => ask.draw(id, $event))"
         @pick="act(close, () => chart.setIcon(id, $event))"
       />
       <MenuList v-else-if="page === 'into'" :label="into">

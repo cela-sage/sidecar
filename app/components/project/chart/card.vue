@@ -40,7 +40,6 @@ const NAME = {
 const chart = $projectChart();
 const isNaming = computed(() => chart.naming?.id === domain.id);
 const isTwin = computed(() => chart.twinId === domain.id);
-const icon = computed(() => NameIcon.pick({ icon: domain.icon, name: domain.name }));
 
 // A card too narrow for its name beside the face has it under the face.
 const form = computed(() => (shape === "row" && density !== "wide" ? "under" : shape));
@@ -94,9 +93,10 @@ const open = (): void => {
           ><ProjectChartField label="The domain's name" @done="emit('named')"
         /></span>
         <template v-else>
-          <span class="name"
-            ><Icon v-if="hasIcon" :name="icon" :size="20" /><span class="word">{{ domain.name }}</span></span
-          >
+          <span class="name">
+            <ProjectFaceIcon v-if="hasIcon" :id="domain.id" :icon="domain.icon" :name="domain.name" :size="20" />
+            <span class="word">{{ domain.name }}</span>
+          </span>
           <span class="lead" :data-coming="isComing">{{ domain.lead }}<span class="leads"> leads</span></span>
           <span class="sub" :class="{ breathe: isWriting && !domain.note }" role="status">{{ sub }}</span>
           <Icon v-if="isWriting" class="rules breathe" name="scroll" />

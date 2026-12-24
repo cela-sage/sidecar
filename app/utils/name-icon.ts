@@ -1,4 +1,5 @@
-import { ICONS, type IconName } from "@cela/design";
+import { ICONS, type IconName, type IconPath } from "@cela/design";
+import { FaceIcon } from "~~/shared/utils/project";
 
 export interface NameIconOptions {
   /** A stored emoji, read as a hint to Ink's icon of the same meaning. A project keeps its emoji in icon. */
@@ -75,9 +76,9 @@ const of = (name: string): IconName => {
   return BY_WORDS.find(([pattern]) => pattern.test(words))?.[1] ?? FALLBACK;
 };
 
-// The user's pick when Ink has it, else the stored emoji's meaning, else the default the name picks.
-const pick = ({ emoji, icon, name }: NameIconOptions): IconName => {
-  if (icon && isIcon(icon)) return icon;
+// The user's pick when Ink has it or it was drawn for them, else the stored emoji's meaning, else the default the name picks.
+const pick = ({ emoji, icon, name }: NameIconOptions): IconName | IconPath => {
+  if (icon && (isIcon(icon) || FaceIcon.isDrawn(icon))) return icon;
   const hint = emoji || icon;
   return (hint && ofEmoji(hint)) || of(name);
 };

@@ -2,14 +2,20 @@
 import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/workstream/state";
 
+interface PlaceDomain {
+  slug: string;
+  word: string;
+}
+
 export interface ProjectMenuTarget {
   project: Project;
-  domain?: { slug: string; word: string };
+  domain?: PlaceDomain;
 }
 
 const flow = $projectFlow();
 const quick = $quickPrompt();
 const chrome = useChrome();
+const icons = $projectIcon();
 const sc = useSidecar();
 const task = $task();
 const { isOpen, point, openAt } = useMenuAt();
@@ -25,18 +31,28 @@ watch(isOpen, (open) => {
   if (!open) isPickingIcon.value = false;
 });
 
-const setIcon = async (close: () => void, icon: string): Promise<void> => {
+// The menu closes at once, and the icon it was opened on shows what comes of it.
+const change = async (close: () => void, iconFor: (domain: PlaceDomain) => Promise<string> | string): Promise<void> => {
   const domain = target.value?.domain;
   close();
   if (!domain) return;
-  await $fetch(`/api/domains/${encodeURIComponent(domain.slug)}/icon`, { body: { icon }, method: "PUT" }).catch(
-    (error: unknown) =>
-      chrome.toast(
-        withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
-        "destructive",
-      ),
+  const put = async (): Promise<unknown> =>
+    $fetch(`/api/domains/${encodeURIComponent(domain.slug)}/icon`, {
+      body: { icon: await iconFor(domain) },
+      method: "PUT",
+    });
+  await put().catch((error: unknown) =>
+    chrome.toast(
+      withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
+      "destructive",
+    ),
   );
   await task.readTasks();
+};
+
+const drawIcon = (close: () => void, told: string): Promise<void> => {
+  const now = storedIcon.value;
+  return change(close, ({ slug, word }) => icons.draw({ id: slug, name: word, told, ...(now ? { now } : {}) }));
 };
 const canPick = ShellPicks.canPick();
 
@@ -65,7 +81,8 @@ defineExpose({ openFor });
         has-back
         :icon="storedIcon"
         @back="isPickingIcon = false"
-        @pick="setIcon(close, $event)"
+        @draw="drawIcon(close, $event)"
+        @pick="change(close, () => $event)"
       />
       <MenuList v-else :label="target?.domain ? 'Domain' : 'Project'">
         <template v-if="target?.domain">

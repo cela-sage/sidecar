@@ -18,8 +18,9 @@ const Act = z.discriminatedUnion("kind", [
     kind: z.literal("project"),
     name: Name.optional(),
     tag: z.string().trim().min(1).max(12).optional(),
-    icon: z.string().optional(),
   }),
+  z.object({ kind: z.literal("icon"), name: Name, icon: z.string() }),
+  z.object({ kind: z.literal("draw"), name: Name, told: z.string().trim().min(1).max(1000) }),
   z.object({ kind: z.literal("rule"), name: Name, told: z.string().trim().min(1) }),
   z.object({ kind: z.literal("say"), text: z.string().trim().min(1) }),
 ]);

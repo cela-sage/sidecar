@@ -1,4 +1,5 @@
 import { Chief, type ChiefAct, type ChiefLine } from "~~/shared/utils/project";
+import type { IconDraft } from "~/stores/project/icon";
 import type { FlowStep } from "~/utils/project";
 
 /** What the user said to Chief of Staff, and what it answered once it has. */
@@ -12,7 +13,7 @@ type Of<K extends ChiefAct["kind"]> = Extract<ChiefAct, { kind: K }>;
 const HINTS: Partial<Record<FlowStep, string>> = {
   domains: "Ask Chief of Staff anything, or to change a domain",
   folders: "Ask Chief of Staff anything, or to find a folder",
-  name: "Ask Chief of Staff for another name or icon",
+  name: "Ask Chief of Staff for another name, or to draw an icon",
   reading: "Ask Chief of Staff anything while it reads",
   teams: "Ask Chief of Staff anything, or to change a team",
 };
@@ -29,6 +30,7 @@ export const $projectAsk = defineStore(() => {
   const np = $newProject();
   const flow = $projectFlow();
   const chart = $projectChart();
+  const icons = $projectIcon();
   const rules = $projectRule();
   const text = ref("");
   const refusal = ref<string>();
@@ -84,11 +86,14 @@ export const $projectAsk = defineStore(() => {
     return true;
   };
 
-  const face = ({ icon, name, tag }: Of<"project">): void => {
+  const face = ({ name, tag }: Of<"project">): void => {
     if (name) np.setName(name);
     if (tag) np.setToken(tag);
-    if (icon && NameIcon.isIcon(icon)) np.setFace({ icon });
   };
+
+  const drawFor = async (draft: IconDraft): Promise<void> => icons.setDraft(draft.id, await icons.drawDraft(draft));
+
+  const iconOf = (name: string): string => rules.named(name) ?? ProjectDrafts.PROJECT;
 
   const changeRule = async ({ name, told }: Of<"rule">): Promise<void> => {
     const id = rules.named(name) ?? openRule.value?.id;
@@ -97,7 +102,7 @@ export const $projectAsk = defineStore(() => {
     await rules.change(id, told);
   };
 
-  const act = async (line: ChiefAct, ask: symbol): Promise<void> => {
+  const act = async (line: ChiefAct, { ask, signal }: { ask: symbol; signal: AbortSignal }): Promise<void> => {
     const { step } = flow;
     if (line.kind === "say") {
       if (exchange.value) exchange.value = { ...exchange.value, said: line.text };
@@ -106,6 +111,11 @@ export const $projectAsk = defineStore(() => {
     if (line.kind === "folder") return findFolder(line.name);
     if (line.kind === "project") return face(line);
     if (line.kind === "rule") return changeRule(line);
+    if (line.kind === "draw") return drawFor({ id: iconOf(line.name), signal, told: line.told });
+    if (line.kind === "icon") {
+      const { icon, name } = line;
+      return NameIcon.isIcon(icon) ? np.editFor(ask, () => icons.setDraft(iconOf(name), icon)) : undefined;
+    }
     if (line.kind === "leave") {
       const path = folderNamed(line.name);
       return path ? leaveFolder(path) : undefined;
@@ -139,7 +149,7 @@ export const $projectAsk = defineStore(() => {
     const ask = Symbol(told);
     const onLine = async (line: ChiefLine): Promise<void> => {
       if (line.kind === "failed") return failWith(line.failure);
-      if (line.kind !== "done" && !signal.aborted) await act(line, ask);
+      if (line.kind !== "done" && !signal.aborted) await act(line, { ask, signal });
     };
     await jsonLines(stream, { onLine, shape: Chief.Line, signal });
   };
@@ -164,22 +174,33 @@ export const $projectAsk = defineStore(() => {
     np.undo();
   };
 
-  const send = async (told: string): Promise<void> => {
-    hush();
-    if (await isPlain(told)) return;
+  const have = async (told: string, answer: (signal: AbortSignal) => Promise<void>): Promise<void> => {
     stopper = new AbortController();
     const { signal } = stopper;
     exchange.value = { told };
     isBusy.value = true;
-    await askChief(told, signal).catch((failure: unknown) => {
+    await answer(signal).catch((failure: unknown) => {
       if (signal.aborted) return;
       exchange.value = undefined;
-      refusal.value = failReason(failure) ?? "Chief of Staff did not get it. Send it again.";
+      refusal.value = capital(failReason(failure) ?? "Chief of Staff did not get it. Send it again.");
       text.value ||= told;
     });
     if (signal.aborted) return;
     remember();
     isBusy.value = false;
+  };
+
+  const send = async (told: string): Promise<void> => {
+    hush();
+    if (await isPlain(told)) return;
+    await have(told, (signal) => askChief(told, signal));
+  };
+
+  /** Draws the icon the user looked for and did not find, which needs no words once it is there. */
+  const draw = async (id: string, told: string): Promise<void> => {
+    hush();
+    await have(`Draw ${told}`, (signal) => drawFor({ id, signal, told }));
+    if (!isBusy.value) exchange.value = undefined;
   };
 
   // What was said belongs to the step it was said on, and Reading goes on to Domains by itself.
@@ -194,5 +215,5 @@ export const $projectAsk = defineStore(() => {
   };
   watch(() => rules.open?.id, onRule);
 
-  return { error, exchange, hush, isBusy, placeholder, send, text, undo };
+  return { draw, error, exchange, hush, isBusy, placeholder, send, text, undo };
 });

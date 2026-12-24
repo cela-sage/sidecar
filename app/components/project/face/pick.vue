@@ -4,6 +4,7 @@ import { MenuItem, Tooltip } from "@cela/design";
 const { icon, image, name } = defineProps<{ name: string; icon?: string; image?: string }>();
 const emit = defineEmits<{ face: [face: { icon?: string; image?: string }] }>();
 
+const ask = $projectAsk();
 const flow = $projectFlow();
 const canPick = ShellPicks.canPick();
 const isOver = ref(false);
@@ -21,6 +22,11 @@ const chooseImage = async (close: () => void): Promise<void> => {
 const pickIcon = (close: () => void, next: string): void => {
   close();
   emit("face", next ? { icon: next } : {});
+};
+
+const drawIcon = (close: () => void, told: string): void => {
+  close();
+  void ask.draw(ProjectDrafts.PROJECT, told);
 };
 
 const drop = (event: DragEvent): void => {
@@ -49,7 +55,7 @@ const drop = (event: DragEvent): void => {
       </Tooltip>
     </template>
     <template #default="{ close }">
-      <ProjectIconPick :icon="icon" @pick="pickIcon(close, $event)">
+      <ProjectIconPick :icon="icon" @draw="drawIcon(close, $event)" @pick="pickIcon(close, $event)">
         <MenuItem :disabled="!canPick" icon="imagePlus" @click="chooseImage(close)">Use your own image</MenuItem>
       </ProjectIconPick>
     </template>

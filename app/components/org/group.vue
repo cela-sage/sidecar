@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { NoticeAim } from "~/stores/notice/bell";
 import type { OrgMoving } from "~/stores/org";
@@ -158,7 +157,14 @@ const drop = (event: DragEvent): void => {
           @name="task.show({ slug: domain.meta.slug })"
         >
           <template #lead>
-            <Icon class="domain-icon" :name="NameIcon.pick({ emoji: domain.meta.task.emoji, icon: domain.meta.task.icon, name: domain.meta.title })" :size="14" />
+            <ProjectFaceIcon
+              :id="domain.meta.slug"
+              class="domain-icon"
+              :emoji="domain.meta.task.emoji"
+              :icon="domain.meta.task.icon"
+              :name="domain.meta.title"
+              :size="14"
+            />
           </template>
         </OrgHead>
         <OrgFailure v-if="renameFailure?.slug === domain.meta.slug" :depth="base" :text="renameFailure.text" />

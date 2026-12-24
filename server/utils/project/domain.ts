@@ -2,6 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleWrite } from "../../../lib/rule/store.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "./index.ts";
@@ -108,10 +109,10 @@ const setEmoji = ({ slug, emoji }: DomainEmoji): TaskFile => {
   return TaskFiles.reemoji(bySlug(slug), chosen);
 };
 
-// The server cannot read Ink's set, so it takes any icon name's shape and the app draws the default for a name Ink lacks.
+// The server cannot read Ink's set, so it takes any icon name's shape or a drawing, and the app draws the default for a name Ink lacks.
 const setIcon = ({ slug, icon }: DomainIcon): TaskFile => {
   const chosen = icon.trim();
-  if (chosen && !/^[a-z][a-zA-Z0-9]*$/.test(chosen))
+  if (chosen && !FaceIcon.isIcon(chosen))
     throw new Refusal(`'${icon}' is not an Ink icon's name, such as code or spark, so the domain keeps what it had`, 2);
   return TaskFiles.reicon(bySlug(slug), chosen);
 };

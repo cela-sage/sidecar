@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
 import { errorText } from "../../../lib/text.ts";
-import { Chief, PROJECT_ICONS, type ChiefLine } from "../../../shared/utils/project/index.ts";
+import { Chief, FaceIcon, PROJECT_ICONS, type ChiefLine } from "../../../shared/utils/project/index.ts";
 import { Agent } from "../model/agent.ts";
 import { ProjectEdit } from "./edit.ts";
 import { ProjectFind } from "./find.ts";
@@ -44,12 +44,16 @@ They write to you from a prompt under the step they are on, and they may know no
 {"kind":"undo"}
 {"kind":"folder","name":"<one of the folders beside the picked ones, exactly as listed>"}
 {"kind":"leave","name":"<a picked folder that goes>"}
-{"kind":"project","name":"<another name>","tag":"<another tag, two to five capital letters>","icon":"<another icon>"}
+{"kind":"project","name":"<another name>","tag":"<another tag, two to five capital letters>"}
+{"kind":"icon","name":"<the project or a domain>","icon":"<another icon, one of Ink's>"}
+{"kind":"draw","name":"<the project or a domain>","told":"<what its new icon shows, in full>"}
 {"kind":"rule","name":"<the project, domain or team>","told":"<what to change in its rules, in full>"}
 
-Name a domain or a team exactly as the chart does. A domain is named with the formal word a company uses for that function, such as Engineering or Customer Success, a project has at most eight, and no two teams share a name. A project line holds only what they ask to change, and its icon is one of: ${PROJECT_ICONS.join(", ")}.
+Name a domain or a team exactly as the chart does. A domain is named with the formal word a company uses for that function, such as Engineering or Customer Success, a project has at most eight, and no two teams share a name. A project line holds only what they ask to change.
 
-The last line is always {"kind":"say","text":"<your answer>"}, at most two short sentences, in the plain words of a colleague, in the language they write in. After a change it says what changed. A greeting or a question changes nothing, so it gets this line alone, answered from what was read in the folders. When their words can mean two things, do the likelier one and say which. When it is nothing you can do here, say so and say what they can do instead. Never say that you will do something, because the lines above already did it.`;
+Ink is Sidecar's design system, and its icons are: ${PROJECT_ICONS.join(", ")}. When they ask for an icon and one of these shows it, use an icon line. When they ask you to draw, or for a picture that none of these shows, use a draw line, which draws a new icon in Ink's style, a few thin lines in one colour, and puts it in place before they read your answer. Anything can be drawn that can be shown that small: a person, an animal, a thing, a place, a symbol. An icon you drew is changed with another draw line that says what stays and what changes. Without a domain's name in their words, it is the project's icon.
+
+The last line is always {"kind":"say","text":"<your answer>"}, at most two short sentences, in the plain words of a colleague with no emoji, in the language they write in. After a change it says what changed. A greeting or a question changes nothing, so it gets this line alone, answered from what was read in the folders. When their words can mean two things, do the likelier one and say which. When it is nothing you can do here, say so and say what they can do instead. Never say that you will do something, because the lines above already did it.`;
 
 const PLACES: Record<Step, string> = {
   folders: "Folders: they pick the project's folders. Nothing is read yet.",
@@ -59,6 +63,8 @@ const PLACES: Record<Step, string> = {
   name: "Name: they name the project and pick its icon, and Create is next.",
 };
 
+const iconOf = (icon = "none"): string => (FaceIcon.isDrawn(icon) ? "one you drew for it" : icon);
+
 const promptOf = (asked: Asked): string => {
   const { current, folders, icon, name, proposal, rule, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
@@ -67,7 +73,7 @@ const promptOf = (asked: Asked): string => {
     ...ProposalPrompt.read(proposal ? ProjectProposals.readsOf(proposal) : []),
     ...section("The picked folders", folders.map(ProposalPrompt.folderOf)),
     ...section("The folders beside them", step === "folders" ? beside.map((path) => basename(path)) : []),
-    ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${icon ?? "none"}. ${summary}`]),
+    ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(icon)}. ${summary}`]),
     ...section("The domains, each with its teams", ProposalPrompt.chart(current)),
     ...section("The step they are on", [PLACES[step]]),
     ...(rule ? section(`The rules open in front of them, of ${rule.name}`, [rule.text]) : []),

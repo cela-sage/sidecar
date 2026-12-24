@@ -199,7 +199,11 @@ const namesOf = (domains: DraftDomain[]): ChartNames =>
     teams: teams.map((one) => ({ name: one.name, note: one.note })),
   }));
 
+/** The id a project goes by while it is being set up, beside the ids of its domains and teams. */
+const PROJECT = "project";
+
 export const ProjectDrafts = {
+  PROJECT,
   EMPTY,
   adopted,
   amended,

@@ -12,8 +12,14 @@ export interface UndoSpot {
   domainId?: string;
 }
 
+interface Face {
+  icon?: string;
+  image?: string;
+}
+
 interface Past {
   domains: DraftDomain[];
+  face: Face;
   /** Everything that one ask changed comes back with one undo. */
   ask?: symbol;
   spot?: UndoSpot;
@@ -98,7 +104,15 @@ export const $newProject = defineStore(() => {
     draft.value.isTokened = true;
   };
 
-  const setFace = ({ icon, image }: { icon?: string; image?: string }): void => {
+  const keep = (spot?: UndoSpot): void => {
+    if (asking && past.value.at(-1)?.ask === asking) return;
+    const { domains, icon, image } = draft.value;
+    const more = { ...(asking ? { ask: asking } : {}), ...(spot ? { spot } : {}) };
+    past.value = [...past.value, { domains, face: { icon, image }, ...more }];
+  };
+
+  const setFace = ({ icon, image }: Face): void => {
+    keep();
     draft.value.icon = icon;
     draft.value.image = image;
   };
@@ -112,13 +126,7 @@ export const $newProject = defineStore(() => {
   };
 
   const edit = (domains: DraftDomain[], spot?: UndoSpot): void => {
-    const last = past.value.at(-1);
-    const isSameAsk = !!asking && last?.ask === asking;
-    if (!isSameAsk)
-      past.value = [
-        ...past.value,
-        { domains: draft.value.domains, ...(asking ? { ask: asking } : {}), ...(spot ? { spot } : {}) },
-      ];
+    keep(spot);
     draft.value.domains = domains;
   };
 
@@ -139,6 +147,8 @@ export const $newProject = defineStore(() => {
     if (!last) return false;
     past.value = past.value.slice(0, -1);
     draft.value.domains = ProjectDrafts.restored(last.domains, draft.value.domains);
+    draft.value.icon = last.face.icon;
+    draft.value.image = last.face.image;
     return true;
   };
 

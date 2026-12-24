@@ -6,6 +6,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { Project, ProjectRow, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
+import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { Projects } from "./index.ts";
@@ -30,10 +31,7 @@ const Fields = z.object({
     .array(Path)
     .min(1)
     .transform((list) => [...new Set(list)]),
-  icon: z
-    .string()
-    .regex(/^(\p{RGI_Emoji}|[a-z][a-zA-Z0-9]*)$/v)
-    .optional(),
+  icon: z.union([z.string().regex(/^\p{RGI_Emoji}$/v), FaceIcon.Shape]).optional(),
   image: Path.optional(),
 });
 const NewTeam = z.object({
@@ -43,10 +41,7 @@ const NewTeam = z.object({
 const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
-  icon: z
-    .string()
-    .regex(/^[a-z][a-zA-Z0-9]*$/)
-    .optional(),
+  icon: FaceIcon.Shape.optional(),
   rule: z.string(),
   teams: z.array(NewTeam).max(24).default([]),
 });

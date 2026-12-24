@@ -30,7 +30,6 @@ interface Writing {
   told?: string;
 }
 
-const PROJECT = "project";
 const MOST_AT_ONCE = 4;
 const UNWRITTEN = "The rules were not written";
 
@@ -48,7 +47,12 @@ export const $projectRule = defineStore(() => {
   const jobs = ref<Record<string, RuleJob>>({});
   const stoppers = new Map<string, AbortController>();
 
-  const project = computed((): Target => ({ id: PROJECT, level: "project", name: np.draft.name, text: np.draft.rule }));
+  const project = computed((): Target => ({
+    id: ProjectDrafts.PROJECT,
+    level: "project",
+    name: np.draft.name,
+    text: np.draft.rule,
+  }));
   const targets = computed((): Target[] => {
     const { domains } = np.draft;
     const teams = domains.flatMap((home) =>
@@ -79,7 +83,7 @@ export const $projectRule = defineStore(() => {
   const miss = computed(() => targets.value.map(({ id }) => missOf(id)).find(Boolean));
 
   const store = (id: string, { isTyped, rule }: { isTyped: boolean; rule: string }): void => {
-    if (id === PROJECT) np.setRule(rule, isTyped);
+    if (id === ProjectDrafts.PROJECT) np.setRule(rule, isTyped);
     else np.amend(id, { isRuleTyped: isTyped, rule });
   };
 
@@ -187,7 +191,7 @@ export const $projectRule = defineStore(() => {
   };
 
   const showProject = (): void => {
-    open.value = { id: PROJECT };
+    open.value = { id: ProjectDrafts.PROJECT };
   };
 
   /** The rule of what the user or Chief of Staff names, by its id. */
@@ -195,7 +199,7 @@ export const $projectRule = defineStore(() => {
     targets.value.find((one) => ProjectDrafts.isSame(one.name, name))?.id;
 
   const show = (id: string): void => {
-    if (id === PROJECT) return showProject();
+    if (id === ProjectDrafts.PROJECT) return showProject();
     const found = chart.find(id);
     if (!found) return;
     chart.drop();

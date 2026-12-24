@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
-
 const {
   icon,
   image,
@@ -9,7 +7,7 @@ const {
   size = "sm",
   tint,
 } = defineProps<{
-  /** The stored pick, an Ink icon by its name; an older emoji draws the name's default, as a domain's does. */
+  /** The stored pick, an Ink icon by its name or one drawn for it; an older emoji draws the name's default, as a domain's does. */
   icon?: string;
   /** The picture's path, which the server serves by the project's key, or by the path while the project is a draft. */
   image?: string;
@@ -33,7 +31,14 @@ watch(source, () => (isBroken.value = false));
 <template>
   <span class="face" aria-hidden="true" :data-size="size" :data-tint="tint">
     <img v-if="source && !isBroken" alt="" class="image" :src="source" @error="isBroken = true" />
-    <Icon v-else class="icon" :name="NameIcon.pick({ icon, name })" :size="size === 'lg' ? 40 : 14" />
+    <ProjectFaceIcon
+      v-else
+      :id="project ?? ProjectDrafts.PROJECT"
+      class="icon"
+      :icon="icon"
+      :name="name"
+      :size="size === 'lg' ? 40 : 14"
+    />
   </span>
 </template>
 

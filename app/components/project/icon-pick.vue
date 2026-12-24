@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { Icon, MenuBack, MenuField, MenuHead, MenuItem, MenuList, Tooltip } from "@cela/design";
-import { PROJECT_ICONS } from "~~/shared/utils/project";
+import { FaceIcon, PROJECT_ICONS } from "~~/shared/utils/project";
 
 const { hasBack = false, icon } = defineProps<{ hasBack?: boolean; icon?: string }>();
-const emit = defineEmits<{ back: []; pick: [icon: string] }>();
+const emit = defineEmits<{ back: []; draw: [told: string]; pick: [icon: string] }>();
 
 const COLUMNS = 6;
 const MOVES: Record<string, number> = { ArrowDown: COLUMNS, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS };
@@ -13,11 +13,19 @@ const grid = useTemplateRef<HTMLElement>("grid");
 
 const spacedOf = (name: string): string => name.replace(/([A-Z0-9])/g, " $1").toLowerCase();
 // The ones that only work a control, such as an arrow, are found by their name and never offered.
+const words = computed(() => query.value.trim());
 const icons = computed(() => {
-  const words = query.value.trim().toLowerCase();
-  const names = words ? NameIcon.names().filter((name) => spacedOf(name).includes(words)) : PROJECT_ICONS;
-  return names.map((name) => ({ label: capital(spacedOf(name)), name }));
+  const asked = words.value.toLowerCase();
+  const names = asked ? NameIcon.names().filter((name) => spacedOf(name).includes(asked)) : PROJECT_ICONS;
+  const own = icon && !asked && FaceIcon.isDrawn(icon) ? [{ label: "Drawn for it", name: icon }] : [];
+  return [...own, ...names.map((name) => ({ label: capital(spacedOf(name)), name }))];
 });
+
+const enter = (): void => {
+  const [first] = icons.value;
+  if (first) emit("pick", first.name);
+  else if (words.value) emit("draw", words.value);
+};
 
 // The menu steps through its rows, so the arrows move by a row or a column only while they stay in the grid.
 const step = (event: KeyboardEvent): void => {
@@ -36,14 +44,14 @@ const step = (event: KeyboardEvent): void => {
     <component :is="hasBack ? MenuBack : MenuHead" @back="emit('back')">
       <MenuField
         v-model="query"
-        label="Find an icon"
-        placeholder="Find an icon"
-        @enter="icons[0] && emit('pick', icons[0].name)"
+        label="Find an icon, or say what to draw"
+        placeholder="Find or draw an icon"
+        @enter="enter"
       />
     </component>
-    <slot v-if="!query.trim()" />
-    <MenuItem v-if="!query.trim()" :checked="!icon" radio @click="emit('pick', '')">From its name</MenuItem>
-    <div ref="grid" class="grid" role="group" aria-label="Icons" @keydown="step">
+    <slot v-if="!words" />
+    <MenuItem v-if="!words" :checked="!icon" radio @click="emit('pick', '')">From its name</MenuItem>
+    <div v-if="icons.length" ref="grid" class="grid" role="group" aria-label="Icons" @keydown="step">
       <Tooltip v-for="one in icons" :key="one.name" :label="one.label">
         <button
           class="ink-menu__item tile"
@@ -58,7 +66,7 @@ const step = (event: KeyboardEvent): void => {
         </button>
       </Tooltip>
     </div>
-    <p v-if="!icons.length" class="state-list">No icon matches {{ query.trim() }}</p>
+    <MenuItem v-if="words" @click="emit('draw', words)">Draw “{{ words }}”</MenuItem>
   </MenuList>
 </template>
 

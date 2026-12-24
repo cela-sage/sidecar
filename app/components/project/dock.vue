@@ -8,6 +8,7 @@ const { hasFace = false } = defineProps<{
 }>();
 
 const ask = $projectAsk();
+const icons = $projectIcon();
 const rules = $projectRule();
 const state = computed(() => (ask.isBusy ? "working" : "idle"));
 
@@ -35,7 +36,9 @@ watch(
         <div class="talk" :data-beside="hasFace">
           <div class="words" role="log">
             <p class="told">{{ shown?.told }}</p>
-            <Fold :open="!shown?.said"><p class="said breathe">Chief of Staff is thinking</p></Fold>
+            <Fold :open="!shown?.said"
+              ><p class="said breathe">Chief of Staff is {{ icons.isBusy ? "drawing" : "thinking" }}</p></Fold
+            >
             <Fold :open="!!shown?.said"
               ><p class="said">{{ shown?.said }}</p></Fold
             >
