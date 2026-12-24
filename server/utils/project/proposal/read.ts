@@ -13,7 +13,7 @@ const run = promisify(execFile);
 const FILE_CHARS = 12_000;
 const LOG_COMMITS = 30;
 const GIT_MS = 5_000;
-const HAIKU_MS = 90_000;
+const READ_MS = 90_000;
 const MANIFESTS = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Package.swift"];
 const DOCS = /^(readme(\..+)?|claude\.md)$/i;
 const SYSTEM =
@@ -74,12 +74,12 @@ const filesOf = (folders: string[]): string[] =>
   folders.flatMap((path) => [...RuleDraft.sourceOf(path), ...readmeOf(path)]);
 
 const digestOf = async (sources: FolderSource[], signal: AbortSignal): Promise<FolderDigest> => {
-  const reply = await Agent.haiku({
+  const reply = await Agent.opus({
     effort: "low",
     prompt: sources.map(({ file, text }) => `# ${file}\n\n${text}`).join("\n\n"),
     signal,
     system: SYSTEM,
-    timeoutMs: HAIKU_MS,
+    timeoutMs: READ_MS,
   });
   const [digest = "", ...notes] = reply.trim().split("\n");
   return { digest: digest.trim(), notes: notes.join("\n").trim() };

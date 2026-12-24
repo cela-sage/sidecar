@@ -220,7 +220,6 @@ export const Agent = {
     return shaped({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
-  sonnetLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "sonnet" }),
   sonnetShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ ...input, model: "sonnet" }),
   talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),
   opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),
