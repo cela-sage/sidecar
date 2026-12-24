@@ -48,6 +48,7 @@ const bubble = computed(() => ({
         <ConversationBlockCopy :text="block.text" />
       </template>
     </ConversationYouSent>
+    <ConversationNote :spot="bubble.spot" />
   </div>
 </template>
 
@@ -58,6 +59,12 @@ const bubble = computed(() => ({
 
 .time {
   @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
+}
+
+@container conversation (max-width: 36rem) {
+  .time {
+    @apply hidden;
+  }
 }
 
 .you[data-arrives="true"] .sent {

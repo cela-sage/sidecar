@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { CommentOffer, CommentTarget } from "~/composables/chrome/state";
+import type { CommentBubble, CommentOffer, CommentTarget } from "~/composables/chrome/state";
 import { blockAt, type PageBox, selectionIn } from "~~/lib/web/page/blocks";
 
 const BLOCKS = "blockquote, figure, h1, h2, h3, h4, h5, h6, img, li, ol, p, pre, table, tr, ul";
@@ -139,6 +139,16 @@ const passageOf = (text: string): string =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+const bubbleOf = (box: HTMLElement, end: PageBox): CommentBubble | undefined => {
+  for (const one of [box, ...box.querySelectorAll<HTMLElement>("[data-spot]")]) {
+    const { bottom, left, right, top } = one.getBoundingClientRect();
+    const { side, spot } = one.dataset;
+    if (spot && end.top >= top && end.top < bottom)
+      return { left, right, side: side === "mine" ? "mine" : "theirs", spot };
+  }
+  return undefined;
+};
+
 const offerSelection = (): void => {
   withdraw();
   const selection = selectionIn(document);
@@ -147,7 +157,7 @@ const offerSelection = (): void => {
   if (!selection || !box || !found || !isShown(box, selection.end)) return;
   const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
   const spot = { ...found, excerpt: selection.quote, kind: "selection", message: box.dataset.cmtLabel, quote };
-  offered = { end: selection.end, spot };
+  offered = { bubble: bubbleOf(box, selection.end), end: selection.end, spot };
   chrome.comment.offer(offered);
 };
 
@@ -235,7 +245,7 @@ onMounted(() => {
   <ChromeRings />
   <CommentChip v-if="chrome.comment.offered.value" :offer="chrome.comment.offered.value" />
   <ChromeNoteBox
-    v-if="prompt.remarking"
+    v-if="prompt.remarking?.at"
     :key="prompt.remarking.id ?? prompt.remarking.remark.quote"
     :remarking="prompt.remarking"
   />

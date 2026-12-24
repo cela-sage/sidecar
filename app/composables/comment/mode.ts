@@ -66,8 +66,9 @@ export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
     offered.value = undefined;
     const key = sc.sessionKey.value;
     const { ask, message, quote = "", tell } = at.spot;
+    const { spot } = at.bubble ?? {};
     if (ask && key) sides.open({ anchor: ask, key });
-    else if (message) $prompt().remark({ at: at.end, remark: { message, note: "", quote, source: tell } });
+    else if (message && spot) $prompt().remark({ remark: { message, note: "", quote, source: tell }, spot });
     else take(at.spot);
     return true;
   };

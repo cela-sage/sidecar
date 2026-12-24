@@ -10,9 +10,12 @@ import type { PickThreadRef } from "~~/shared/utils/pick-block";
 import type { CommandCall } from "~~/shared/utils/command";
 
 export interface PromptRemarking {
-  at: ViewBox;
+  /** The piece in the composer it was opened again from, which it stands over. */
+  at?: ViewBox;
   id?: string;
   remark: PromptRemark;
+  /** The bubble it is written under. */
+  spot?: string;
 }
 
 export interface PromptAttach {

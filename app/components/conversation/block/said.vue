@@ -51,57 +51,63 @@ const cost = computed(() => {
     :data-cmt-label="said"
     :data-cmt-tell="tell"
   >
-    <ConversationBubble
-      v-for="(bubble, at) in bubbles"
-      :key="at"
-      class="bubble"
-      :has-above="at > 0 || hasAbove"
-      :has-below="at < last || hasBelow"
-      :is-marked="spots?.isMarked(bubble.spot)"
-      :is-rich="bubble.isRich || (isHowOpen && at === last)"
-      :reactions="bubble.reactions"
-      side="theirs"
-      :spot="bubble.spot"
-      :style="{ '--nth': at }"
-      @react="spots?.react(bubble, $event)"
-    >
-      <MarkdownMessage
-        can-run
-        class="words"
-        :conversation="conversation"
-        :shown="isWhole ? undefined : bubble.shown"
-        :turn="block.turn.id"
-        :value="bubble.text"
-      />
-      <ConversationReveal v-if="bubble.shown" v-model:open="isWhole" class="more" :label="isWhole ? 'Less' : 'More'" />
-      <template v-if="block.work && at === last">
-        <ConversationReveal v-model:open="isHowOpen" class="more" label="How" />
-        <ConversationBlockWork
-          v-if="isHowOpen"
-          class="work"
+    <template v-for="(bubble, at) in bubbles" :key="at">
+      <ConversationBubble
+        class="bubble"
+        :has-above="at > 0 || hasAbove"
+        :has-below="at < last || hasBelow"
+        :is-marked="spots?.isMarked(bubble.spot)"
+        :is-rich="bubble.isRich"
+        :reactions="bubble.reactions"
+        side="theirs"
+        :spot="bubble.spot"
+        :style="{ '--nth': at }"
+        @react="spots?.react(bubble, $event)"
+      >
+        <MarkdownMessage
+          can-run
+          class="words"
           :conversation="conversation"
-          :is-live="false"
-          :results="results"
-          :turns="block.work"
+          :shown="isWhole ? undefined : bubble.shown"
+          :turn="block.turn.id"
+          :value="bubble.text"
         />
-      </template>
-      <template #aside>
-        <ConversationTools
-          v-if="spots"
-          can-react
-          can-reply
-          :reactions="bubble.reactions"
-          @react="spots.react(bubble, $event)"
-          @reply="spots.reply(bubble)"
+        <ConversationReveal
+          v-if="bubble.shown"
+          v-model:open="isWhole"
+          class="more"
+          :label="isWhole ? 'Less' : 'More'"
         />
-        <template v-if="at === last">
-          <ConversationBlockCopy :text="block.turn.text" />
-          <Tooltip :label="cost" :open="cost ? undefined : false">
-            <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
-          </Tooltip>
+        <template v-if="block.work && at === last">
+          <ConversationReveal v-model:open="isHowOpen" class="more" label="How" />
+          <ConversationBlockWork
+            v-if="isHowOpen"
+            class="work"
+            :conversation="conversation"
+            :is-live="false"
+            :results="results"
+            :turns="block.work"
+          />
         </template>
-      </template>
-    </ConversationBubble>
+        <template #aside>
+          <ConversationTools
+            :can-react="!!spots"
+            :can-reply="!!spots"
+            :reactions="bubble.reactions"
+            @react="spots?.react(bubble, $event)"
+            @reply="spots?.reply(bubble)"
+          >
+            <template v-if="at === last">
+              <ConversationBlockCopy :text="block.turn.text" />
+              <Tooltip :label="cost" :open="cost ? undefined : false">
+                <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
+              </Tooltip>
+            </template>
+          </ConversationTools>
+        </template>
+      </ConversationBubble>
+      <ConversationNote :spot="bubble.spot" />
+    </template>
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>
 </template>
@@ -127,7 +133,7 @@ const cost = computed(() => {
 }
 
 .words :deep(.ink-table) {
-  @apply px-3.5 py-1 ink-text-body;
+  @apply max-w-none px-3.5 py-1 ink-text-body;
 }
 
 .words :deep(.ink-table__grid :is(td, th)) {
@@ -148,6 +154,12 @@ const cost = computed(() => {
 
 .time {
   @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
+}
+
+@container conversation (max-width: 36rem) {
+  .time {
+    @apply hidden;
+  }
 }
 
 .said[data-arrives="true"] .bubble {
