@@ -28,4 +28,17 @@ export const failLine = (error: unknown, what: string): string => {
 
 export const withNextStep = (line: string, next: string): string => `${asSentence(line)} ${next}`;
 
+/** Runs what a press asks for, and hands back the sentence for a failure, for the place that was pressed to show. */
+export const failureOf = async (
+  run: () => Promise<unknown>,
+  say: (error: unknown) => string,
+): Promise<string | undefined> => {
+  try {
+    await run();
+    return undefined;
+  } catch (error) {
+    return say(error);
+  }
+};
+
 export const isNotFound = (error: unknown): boolean => isRecord(error) && (error.statusCode ?? error.status) === 404;

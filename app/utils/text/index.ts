@@ -1,4 +1,13 @@
-export { asSentence, failLine, failReason, failSentence, failWith, isNotFound, withNextStep } from "./error.ts";
+export {
+  asSentence,
+  failLine,
+  failReason,
+  failSentence,
+  failureOf,
+  failWith,
+  isNotFound,
+  withNextStep,
+} from "./error.ts";
 export {
   authorOf,
   basename,
