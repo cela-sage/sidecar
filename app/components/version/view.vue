@@ -24,7 +24,8 @@ const session = computed(() => sc.sessions.value.find((one) => one.key === sc.se
 const cwd = computed(() => session.value?.cwd);
 const face = computed(() =>
   faceOf({
-    name: session.value?.agent?.name ?? "Claude",
+    name: "Claude",
+    ...session.value?.agent,
     role: session.value?.seat?.role,
   }),
 );

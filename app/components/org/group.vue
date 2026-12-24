@@ -46,7 +46,7 @@ const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation",
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
+  conversationMenu.openFor(event, { key: row.key, title: row.title, isInTree: true });
 
 const flow = $projectFlow();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");

@@ -13,7 +13,7 @@ const { beside, doc, failure, isDrafting, isRead, isSaved } = rules;
 const isAsking = ref(false);
 
 const lead = computed(() => place.lead?.agent);
-const face = computed(() => lead.value && faceOf({ name: lead.value.name, role: place.lead?.role }));
+const face = computed(() => lead.value && faceOf({ ...lead.value, role: place.lead?.role }));
 const parts = computed(() =>
   RuleParts.of({
     hasTakers: !!place.takers.length,

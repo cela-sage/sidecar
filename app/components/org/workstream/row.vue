@@ -136,7 +136,6 @@ const said = computed((): LatestMessage | undefined => {
       conversationMenu.openFor($event, {
         key: row.key,
         title: row.title,
-        open: () => emit('open', row),
         isInTree: true,
       })
     "

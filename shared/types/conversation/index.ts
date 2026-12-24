@@ -54,6 +54,7 @@ export {
   type Place,
   type PresenceChange,
   type Recalled,
+  type Renamed,
   type Retitled,
   type Seat,
   type SessionAgent,

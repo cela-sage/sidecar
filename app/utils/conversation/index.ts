@@ -1,14 +1,14 @@
+export { Asides, type Aside, type AsideNote } from "./aside.ts";
 export {
   ConversationBlocks,
   type BlocksOf,
   type ConversationBlock,
   type ConversationBlocksShellOptions,
-  type FoldedBlocks,
-  type FoldOptions,
 } from "./blocks.ts";
 export { Bubbles, type Bubble } from "./bubbles.ts";
 export { SessionModes, type SessionMode } from "./config/mode.ts";
 export { SessionConfig, type ConfigGroup } from "./config/option.ts";
+export type { FoldedBlocks, FoldOptions } from "./fold.ts";
 export { SpawnPlace } from "./spawn-place.ts";
 export { ToolGroup, type GroupItem } from "./tool/group.ts";
 export { ToolRows, type ReadFile, type ToolRow, type ToolRowsInput, type ToolStatus } from "./tool/rows.ts";

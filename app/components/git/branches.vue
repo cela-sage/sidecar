@@ -140,6 +140,7 @@ const onEscape = (event: KeyboardEvent): void => {
               <template #end>
                 <OrgAgentIcon
                   v-if="typeof row.row.holder?.person?.icon === 'number'"
+                  :born="row.row.holder.person.born"
                   :icon="row.row.holder.person.icon"
                   :name="row.row.holder.person.name"
                   :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"

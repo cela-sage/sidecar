@@ -10,7 +10,7 @@ const tree = useOrgTree();
 const place = computed(() => Org.placeOf(tree.value, conversation));
 const agent = computed((): Agent | undefined => {
   const row = place.value?.row;
-  return row?.agent ? faceOf({ name: row.agent.name, role: row.role }) : undefined;
+  return row?.agent ? faceOf({ ...row.agent, role: row.role }) : undefined;
 });
 
 const seat = computed(() => Org.seatOf(tree.value, conversation));

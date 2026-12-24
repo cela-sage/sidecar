@@ -26,8 +26,8 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     const name = agent?.name ?? row?.name ?? (session ? nameOf(session) : "");
     if (!agent) return { name, role };
     return {
-      color: Agent.hue(faceColorOf({ name, role })),
-      face: faceOf({ name, role }),
+      color: Agent.hue(faceColorOf({ name, born: agent.born, role })),
+      face: faceOf({ name, born: agent.born, role }),
       isAsleep: isOffline(sc.sessions.value, key),
       name,
       role,

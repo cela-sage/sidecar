@@ -6,7 +6,12 @@ import type { Speaker } from "~/utils/channel/cast";
 const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
 export const agentOf = (one: Speaker): Agent =>
-  faceOf({ name: one.name, role: roleOf(one), state: one.presence === "online" ? "idle" : "blocked" });
+  faceOf({
+    name: one.name,
+    born: one.face?.born,
+    role: roleOf(one),
+    state: one.presence === "online" ? "idle" : "blocked",
+  });
 </script>
 
 <script lang="ts" setup>
@@ -42,6 +47,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     @click="open"
   >
     <OrgAgentIcon
+      :born="speaker.face.born"
       :icon="speaker.face.icon"
       :is-faded="isFaded"
       :is-stacked="isStacked"
@@ -53,6 +59,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   </button>
   <OrgAgentIcon
     v-else-if="speaker.face"
+    :born="speaker.face.born"
     :icon="speaker.face.icon"
     :is-faded="isFaded"
     :is-stacked="isStacked"
