@@ -343,18 +343,19 @@ it only when the turn next reads its inbox, after the tool result it reads it wi
 from Sidecar into the reminder Claude Code gives a message typed at the terminal, so the server keeps only the words
 inside that reminder and drops every other reminder, with or without an id. The mod also tells Sidecar the moment it
 takes the message (`POST /api/sessions/:key/landed`, published as `message.landed`), and while a turn runs the chat
-draws it gray at its end, captioned queued, until the transcript's row lands and takes its place in full colour where
+draws it gray at its end, captioned queued, until the row lands and takes its place in full colour where
 the turn read it. When the turn ends first, because Claude Code ran the message as a fresh turn, it takes its full
 colour where it stands. A queued copy never hides the row that delivers it, and the two compare trimmed, as the transcript keeps it. A message of notes, read
 by `QuoteNotes.parse` in `shared/utils/quote/notes.ts`, draws each quote as muted words on a bar with its note under it, the
 first two pairs with Show more for the rest, and the words after its last `---` line below them, never folded, in the
 sent bubble and its queued copy alike. The chat is Simple unless you switch it, and Simple shows only words: your
 messages, your commands with what they printed, the Compacted note with its summary and Claude's answer. The answer is
-the last text of a turn, and the chat tells it from the narration before it only once the turn has ended, on its `end`
-turn or when the registry stops calling the session busy, so a reply lands whole. Narration, tool calls and their
+the last text of a turn, and it draws as it is written: a text of more than 320 characters or of more than one
+paragraph takes its bubble while the words are still coming, and a shorter one waits in the live
+line until the turn has ended, on its `end` turn, since it can still be a remark before the next tool call. Narration, tool calls and their
 results, and notes such as a task notification, a hook receipt or the interruption mark stay out, and a running turn
 is only the agent's face, how long it has run and one phase word that names nothing of its content: Reading your message while it starts,
-Thinking while it thinks and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default folds
+Thinking while it thinks, with the thought it is on, and Working otherwise. That is Answers, one of three views. Verbose brings every run back, and Default folds
 what lies between two answers, the tool calls and the narration between them, into one line that counts what Claude did
 the way the Claude Code terminal reads, Read 2 files, ran 1 shell command, edited 1 file, with the step that runs in a
 shimmer beside it while the turn goes. A click on the line opens the group with its narration as prose and its calls
@@ -617,7 +618,7 @@ context before and after, `Compacted · 124k → 32k · 10:52`, as the meter mea
 compaction the mod did not record, from a conversation whose mod is older than 0.60.1, reads the transcript's
 `compact_boundary` row instead, which the transcript writes just ahead of the summary's and which counts the messages
 the compaction kept alone, so its second figure is lower than the meter's. Click that note and the chat reads the summary from
-its transcript row, as markdown, through `GET /api/sessions/:key/summary?at=<ms>`, with `at` the note's own time.
+its transcript row, as markdown, through `GET /api/sessions/:key/summary?row=<uuid>`, with `row` the id of that row.
 
 A message to a conversation the tree knows but no process runs wakes it first. `deliver` in
 `server/utils/sessions/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
@@ -722,7 +723,7 @@ It refuses, and stops nothing, unless the agent's last post in the channel is a 
 running, a command row running or landing, a background task, a workflow, a question or permission card, a raise still waiting
 for you, or an escalation. A finished report's own raise does not count. Past that the agent gets one last turn, which says the
 confirmation and asks it to keep what lasts with `sidecar remember` first, then for one line and nothing new, and when that turn ends the server stops it, writes an offline line marked
-confirmed in the channel and `Put Pip to sleep` in the workstream's history. The turn is read off the transcript, because a quick
+confirmed in the channel and `Put Pip to sleep` in the workstream's history. The turn is read off the rows the mod tells, because a quick
 answer ends faster than the busy bus can be polled. A last turn past 2 minutes, or one that opens something, keeps the agent
 online and `GET /api/tasks/:slug/offline` says why. A conversation with a terminal attached, a dock session tab or a
 `claude attach` process is held, and goes offline when the terminal lets go. Offline is not finished: the transcript, the title

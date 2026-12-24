@@ -37,14 +37,18 @@ Neither ask needs a terminal. In a `claude --bg` conversation with nothing attac
 own background screen and the registry says `waiting`, the same two hooks run, and a pick from the chat
 settles the call and the turn goes on, however long the ask has waited.
 
+Every row the main conversation keeps, and the reply while it is being written, goes to Sidecar as it happens through
+`POST /api/sessions/<key>/live`, which walk 6 in `ARCHITECTURE.md` follows. A hooks module takes one hook per event without
+a filter, so `hooks/conversation/live/register.ts` keeps `session.append` and `tool.call` and the hooks that own
+`session.start`, `turn.step`, `turn.complete` and `session.compact` call into it. With Sidecar down the rows wait in the
+mod and go out in order once it answers, up to 1,000 of them, past which the chat reads the transcript again.
+
 A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
-`POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up, and with Sidecar down
-the chat falls back to the transcript. Claude Code drops a message that repeats the last one its sender sent that
-session, and its notice of the drop is throttled, so most drops leave one trace only: Claude Code writes a
-`queue-operation` enqueue record to the transcript for every message it keeps, and none for one it drops. The delivery
-waits for the landed answer, up to `SIDECAR_VERDICT_MS` (three seconds by default), and then for the enqueue record,
-up to five seconds, since under load the record can come seconds late. A kept message returns as soon as its record
-is written, so only a real drop waits the full five. A message that landed with no record after it comes back as
+`POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up. Claude Code drops a message
+that repeats the last one its sender sent within half a minute, and names only the first drop of a run in a notice, so
+the mod counts a repeat itself and listens for that notice for the other reasons a message is dropped. The words you
+send enter as your own prompt, which Claude Code never drops as a repeat. The delivery waits for the mod's word up to
+`SIDECAR_VERDICT_MS`, three seconds by default. A dropped message comes back as
 `{ delivered: false, reason: "dropped-as-repeat" }`: the prompt and a workstream's message box
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
