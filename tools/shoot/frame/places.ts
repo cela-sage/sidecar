@@ -77,21 +77,22 @@ export const places: ShotState[] = [
   {
     id: "made-close",
     screen: "Side pane",
-    state: "The pane open, then Back to the chat pressed",
+    state: "The pane open, then closed",
     path: `${Path.chat}?face=artifacts`,
     steps: [
       { do: "wait", ms: 1_500 },
-      { do: "click", at: At.toChat },
+      { do: "click", at: At.closePane },
     ],
   },
   {
     id: "face-review-git-branches",
     screen: "Side pane",
-    state: "Review beside the conversation, its Git tab, then B for the branches",
+    state: "Git beside the conversation, then B for the branches",
     path: `${Path.chat}?face=review`,
     steps: [
       { do: "wait", ms: 1_500 },
-      { do: "click", at: '[data-region="review"] [role="tab"]', text: "Git" },
+      { do: "click", at: At.paneName },
+      { do: "click", at: At.menuRow, text: "Git" },
       { do: "wait", ms: 1_500 },
       { do: "press", key: "b" },
       { do: "wait", ms: 800 },

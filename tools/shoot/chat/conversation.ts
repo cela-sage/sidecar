@@ -68,16 +68,16 @@ export const conversation: ShotState[] = [
   {
     id: "mention",
     screen: SCREEN,
-    state: "A mention card from a channel, with its thread button",
+    state: "What a channel said to the agent, one quiet line",
     path: Path.chat,
     steps: [{ do: "scroll", at: At.mention, to: 0 }],
   },
   {
-    id: "mention-thread-hover",
+    id: "mention-open",
     screen: SCREEN,
-    state: "A mention card's Open thread hovered",
+    state: "The quiet line pressed",
     path: Path.chat,
-    steps: [{ do: "hover", at: At.openThread, nth: 0 }],
+    steps: [{ do: "click", at: At.mention, nth: 0 }],
   },
   {
     id: "worked-hover",
@@ -177,13 +177,13 @@ export const conversation: ShotState[] = [
     ],
   },
   {
-    id: "chat-menu-context-offline",
+    id: "chat-menu-details-offline",
     screen: SCREEN,
-    state: "The conversation menu offline, its Context row hovered and the reason beside the menu",
+    state: "The conversation menu of an agent that sleeps, its Details open",
     path: Path.chat,
     steps: [
       { do: "click", at: At.conversationMenu },
-      { do: "hover", at: At.menuRow, text: "Context" },
+      { do: "click", at: At.menuRow, text: "Details" },
     ],
   },
   {
@@ -194,13 +194,13 @@ export const conversation: ShotState[] = [
     steps: [{ do: "click", at: At.conversationMenu }],
   },
   {
-    id: "chat-menu-context",
+    id: "chat-menu-details",
     screen: SCREEN,
-    state: "The conversation menu showing the context panel in place",
+    state: "The conversation menu showing Details in place",
     path: Path.online,
     steps: [
       { do: "click", at: At.conversationMenu },
-      { do: "click", at: At.menuRow, text: "Context" },
+      { do: "click", at: At.menuRow, text: "Details" },
     ],
   },
 ];

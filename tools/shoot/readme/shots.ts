@@ -42,8 +42,7 @@ export const readme: ShotState[] = [
     state: "A ticket's page open with its comment threads",
     path: `${LEAD}?artifact=snap-a-drawn-route-to-the-trail`,
     steps: [
-      { do: "click", at: '[data-region="artifact-sheet"] button[aria-label="Open, copy and fullscreen"]' },
-      { do: "click", at: '[role="menuitem"], .ink-menu__item', text: "Fullscreen" },
+      { do: "click", at: '[data-region="face-head"] button[aria-label="Fullscreen"]' },
       { do: "wait", ms: 2_000 },
     ],
   }),

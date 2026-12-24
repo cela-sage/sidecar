@@ -1,6 +1,6 @@
 import { SeedWrite, type ShotState } from "../state.ts";
 import { Path } from "./at.ts";
-import { face } from "./faces.ts";
+import { face, openGit } from "./faces.ts";
 
 // Presses on the faces that only open, pick, filter or switch a view, so the run sees each control still work.
 export const faceActs: ShotState[] = [
@@ -50,38 +50,23 @@ export const faceActs: ShotState[] = [
   face({
     screen: "Review",
     id: "review-git-hide-unchanged",
-    state: "The Git tab, Hide unchanged lines pressed",
+    state: "Git, Hide unchanged lines pressed",
     path: Path.review,
-    steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
-      { do: "click", at: 'button[aria-label="Hide unchanged lines"]' },
-      { do: "wait", ms: 800 },
-    ],
+    steps: [...openGit, { do: "click", at: 'button[aria-label="Hide unchanged lines"]' }, { do: "wait", ms: 800 }],
   }),
   face({
     screen: "Review",
     id: "review-git-wrap",
-    state: "The Git tab, Wrap long lines pressed",
+    state: "Git, Wrap long lines pressed",
     path: Path.review,
-    steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
-      { do: "click", at: 'button[aria-label="Wrap long lines"]' },
-      { do: "wait", ms: 800 },
-    ],
+    steps: [...openGit, { do: "click", at: 'button[aria-label="Wrap long lines"]' }, { do: "wait", ms: 800 }],
   }),
   face({
     screen: "Review",
     id: "review-git-blame",
-    state: "The Git tab, Blame pressed",
+    state: "Git, Blame pressed",
     path: Path.review,
-    steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
-      { do: "click", at: 'button[aria-label^="Blame"]' },
-      { do: "wait", ms: 1_500 },
-    ],
+    steps: [...openGit, { do: "click", at: 'button[aria-label^="Blame"]' }, { do: "wait", ms: 1_500 }],
   }),
   face({
     screen: "Review",
@@ -89,8 +74,7 @@ export const faceActs: ShotState[] = [
     state: "The Git log, its branch filter open",
     path: Path.review,
     steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
+      ...openGit,
       { do: "click", at: 'button[aria-label="Show the git list"]' },
       { do: "wait", ms: 800 },
       { do: "click", at: ".ink-chip", text: "Log" },
@@ -105,8 +89,7 @@ export const faceActs: ShotState[] = [
     state: "The Git log filtered by an author",
     path: Path.review,
     steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
+      ...openGit,
       { do: "click", at: 'button[aria-label="Show the git list"]' },
       { do: "wait", ms: 800 },
       { do: "click", at: ".ink-chip", text: "Log" },
@@ -123,8 +106,7 @@ export const faceActs: ShotState[] = [
     state: "The branches popover, two rows down, then its side menu",
     path: Path.review,
     steps: [
-      { do: "click", at: '[data-region="review-files"] [role="tab"]', text: "Git" },
-      { do: "wait", ms: 1_500 },
+      ...openGit,
       { do: "press", key: "b" },
       { do: "wait", ms: 800 },
       { do: "press", key: "ArrowDown" },
