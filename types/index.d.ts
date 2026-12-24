@@ -25,6 +25,7 @@ declare module "claude-code" {
   interface PluginState {
     sidecar: {
       relayed: string[];
+      lastRelay: { text: string; at: number };
       queued: string[];
       notes: string[];
       running: RunningTurn;

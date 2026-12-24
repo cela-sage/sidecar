@@ -23,6 +23,14 @@ type On = Parameters<Register>[0];
 
 // Held by the host rather than the module, since a reload between a delivery and its row resets module variables.
 const relayed = atom({ plugin: "sidecar", key: "relayed" }, []);
+const lastRelay = atom({ plugin: "sidecar", key: "lastRelay" }, { text: "", at: 0 });
+
+const DROPPED = "Dropped a peer message";
+// Claude Code drops a sender's words that repeat the ones before within half a minute, and names only the first drop of a run.
+const REPEAT_MS = 30_000;
+const DROP_NOTICE_MS = 50;
+
+let drops = 0;
 
 const tellVerdict = async ($: EngineInterface, { api, args }: { api: string; args: string }): Promise<void> => {
   const [, id, command = ""] = /^(\S+) ([\s\S]*)$/.exec(args) ?? [];
@@ -134,12 +142,30 @@ export const registerDelivery = (on: On, api: string): void => {
     }
     if (await receiveReview($, body)) return { consumed: "sidecar review action" };
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
-    void tell($, { api, path: "landed", body: { text: body, ...(plugin ? { plugin } : {}) } }).catch(() => undefined);
+    const landed = { text: body, ...(plugin ? { plugin } : {}) };
+    if (sent.isHis) void tell($, { api, path: "landed", body: landed }).catch(() => undefined);
     if (sent.isHis && (await submitWords($, { text: body, isNote: sent.isNote })))
       return { consumed: "sidecar words of the user" };
+    const last = await read($, lastRelay);
+    const at = await $.clock.now();
+    const isRepeat = last.text === body && at - last.at < REPEAT_MS;
+    const dropsBefore = drops;
+    if (!isRepeat) await update($, lastRelay, () => ({ text: body, at }));
     await update($, relayed, (list) => [...list, body]);
-    arriveLive({ at: await $.clock.now(), text: body });
-    return next({ ...e, text: body });
+    if (!isRepeat) arriveLive({ at, text: body });
+    const queued = await next({ ...e, text: body });
+    $.clock.after(DROP_NOTICE_MS, () => {
+      const isDropped = isRepeat || drops > dropsBefore;
+      if (isDropped) void update($, relayed, spent(body));
+      if (!sent.isHis) void tell($, { api, path: "landed", body: { ...landed, isDropped } }).catch(() => undefined);
+    });
+    return queued;
+  });
+
+  on("session.append", { door: "notice" }, async ($, e, next) => {
+    const [block] = e.message.content;
+    if (typeof block?.text === "string" && block.text.startsWith(DROPPED)) drops += 1;
+    return next(e);
   });
 
   on("session.append", { door: "prompt", origin: { kind: "peer" } }, async ($, e, next) => {

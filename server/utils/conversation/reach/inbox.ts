@@ -1,16 +1,13 @@
-import { statSync } from "node:fs";
 import { createConnection } from "node:net";
-import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
-import { isFile, listDir, readFrom, readTextSafe } from "../../../../lib/file.ts";
+import { readTextSafe } from "../../../../lib/file.ts";
 import { until } from "../../../../lib/polling.ts";
-import * as Events from "../../../db/events.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { SessionCommands } from "../../command.ts";
 import { Holds } from "./hold.ts";
-import { keyOf, projectsHome } from "../list/paths.ts";
+import { keyOf } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
+import { Landings } from "./landing.ts";
 import { bySidecar, claimsMarker, marked, recorded, signed } from "./marker.ts";
 import { Sent } from "./sent.ts";
 import { wake } from "./wake.ts";
@@ -18,22 +15,8 @@ import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 
 const HANG_BUDGET_MS = 2000;
-const VERDICT_POLL_MS = 25;
-const ENQUEUE_GRACE_MS = 5000;
 const MOD_MS = 60_000;
 const MOD_POLL_MS = 100;
-
-interface Mark {
-  path: string;
-  size: number;
-}
-
-interface Verdict {
-  key: string;
-  text: string;
-  since: number;
-  transcript: Mark;
-}
 
 export interface SendOptions {
   socketPath: string;
@@ -91,49 +74,21 @@ const isControl = (text: string): boolean => {
   return isObject(value) && "do" in value && typeof value.do === "string";
 };
 
-const markOf = (id: string): Mark | undefined => {
-  const path = listDir(projectsHome())
-    .map((project) => join(projectsHome(), project, `${id}.jsonl`))
-    .find(isFile);
-  return path ? { path, size: statSync(path).size } : undefined;
-};
-
-const isEnqueue = (line: string): boolean => {
-  const row = Json.of(line);
-  return isObject(row) && "operation" in row && row.operation === "enqueue";
-};
-
-const hasLanded = ({ key, text, since }: Omit<Verdict, "transcript">): boolean =>
-  Events.read(since).events.some(
-    (one) => one.topic === "message.landed" && one.data.key === key && one.data.text === text,
-  );
-
-// Claude Code's drop notice is throttled, but it never writes an enqueue record for a repeat it drops.
-const verdictOf = async ({ transcript, ...said }: Verdict): Promise<SendResult> => {
-  const within = z.coerce.number().nonnegative().catch(3000).parse(process.env.SIDECAR_VERDICT_MS);
-  const landedBy = Date.now() + within;
-  let keptBy: number | undefined;
-  while (Date.now() < (keptBy ?? landedBy)) {
-    keptBy ??= hasLanded(said) ? Date.now() + ENQUEUE_GRACE_MS : undefined;
-    if (keptBy && readFrom(transcript.path, transcript.size).split("\n").some(isEnqueue)) return { ok: true };
-    await sleep(VERDICT_POLL_MS);
-  }
-  return keptBy ? { ok: false, reason: "dropped-as-repeat" } : { ok: true };
-};
-
 // Nitro auto-imports every server util, so a bare `send` would shadow h3's own response helper.
 export const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
   const { text, slug, from, isRelay = true } = options;
   if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
-  const since = Events.end();
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;
-  const transcript = to && !isControl(said) ? markOf(to.id) : undefined;
-  if (to && options.isMarked !== false) Sent.record({ key: keyOf(to.id), text: said, fromPlugin: options.fromPlugin });
+  const isHeard = !!to && options.isMarked !== false;
+  if (isHeard) Sent.record({ key: keyOf(to.id), text: said, fromPlugin: options.fromPlugin });
+  const within = z.coerce.number().nonnegative().catch(3000).parse(process.env.SIDECAR_VERDICT_MS);
+  const landing =
+    isHeard && !isControl(said) ? Landings.after({ key: keyOf(to.id), text: said.trim(), within }) : undefined;
   const written = await write({ ...options, text: said });
   if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
-  if (!written.ok || !to || !transcript) return written;
-  return verdictOf({ key: keyOf(to.id), text: said.trim(), since, transcript });
+  if (!written.ok) return written;
+  return (await landing)?.isDropped ? { ok: false, reason: "dropped-as-repeat" } : written;
 };
 
 // With no marker the mod leaves a delivery alone so it never runs as a control, and a vanished listener's leftover socket gets the hang budget.
