@@ -70,7 +70,6 @@ export interface TurnState {
   board: BoardItem[];
   running: RunningRow[];
   usd: number;
-  branch?: string;
   request?: TurnRequest;
   live?: TurnLive;
   endedAt?: number;
