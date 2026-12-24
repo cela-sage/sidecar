@@ -1,5 +1,6 @@
 import type { EngineInterface } from "claude-code";
 
+import { configFolder } from "../config-folder";
 import { answerEffort } from "../model/effort";
 import { Usage } from "../usage";
 
@@ -38,10 +39,6 @@ async function status($: EngineInterface): Promise<string> {
     `Folder: ${await $.session.cwd()}`,
     `Session: ${await $.session.id()}`,
   ].join("\n");
-}
-
-async function configFolder($: EngineInterface): Promise<string> {
-  return (await $.env.get("CLAUDE_CONFIG_DIR")) ?? `${await $.env.get("HOME")}/.claude`;
 }
 
 async function releaseNotes($: EngineInterface): Promise<string> {

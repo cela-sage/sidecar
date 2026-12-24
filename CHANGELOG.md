@@ -31,6 +31,12 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - `node tools/editor/save.ts`, the check that a page edited in Sidecar keeps its bytes, starts again.
 
+## 0.294.1
+
+### Changed
+
+- **An agent's edits, turns and prompts reach Sidecar straight from the mod.** Each one started a program first, twice for every edit, so an agent now waits less around each edit and each prompt. Agents that are running load the new mod by themselves the next time they are idle.
+
 ## 0.294.0
 
 ### Changed

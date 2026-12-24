@@ -39,9 +39,9 @@ sidecar project folder <key> --add|--remove <path>  # add or remove one of a pro
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project with one Touch ID: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
-sidecar claude plugin config  # the events the mod forwards to the CLI, which the mod reads at every session start
-sidecar claude plugin heard turn|message  # the mod's forward of a turn or a prompt, its text on stdin
-sidecar claude plugin review  # the mod's forward of an edit, a turn or a Review action, as JSON on stdin
+sidecar claude plugin config  # the events an agent that still runs an older mod sends through the CLI
+sidecar claude plugin heard turn|message  # a turn or a prompt from an older mod, its text on stdin
+sidecar claude plugin review  # an edit, a turn or a Review action from an older mod, as JSON on stdin
 ```
 
 Working on Sidecar from a checkout, the server and the app have their own scripts:
