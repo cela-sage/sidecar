@@ -21,6 +21,7 @@ const Asked = z.object({
   name: z.string().default(""),
   tag: z.string().default(""),
   icon: z.string().optional(),
+  image: z.string().optional(),
   summary: z.string().default(""),
   proposal: z.string().optional(),
   leads: z
@@ -63,7 +64,7 @@ Name a domain or a team exactly as the chart does. A domain is named with the fo
 
 Ink is Sidecar's design system, and its icons are: ${PROJECT_ICONS.join(", ")}. When they ask for an icon and one of these shows it, use an icon line. When they ask you to draw, or for a picture that none of these shows, use a draw line, which draws a new icon in Ink's style, a few thin lines in one colour, and puts it in place before they read your answer. Anything can be drawn that can be shown that small: a person, an animal, a thing, a place, a symbol. It is shown 14 pixels wide, so choose one simple thing that is known at a glance, and never a letter inside something. They read says while you draw, at most six lowercase words. When it is drawn they can press to keep it or to have you try again, so your answer asks nothing. An icon you drew is changed with another draw line that says what stays and what changes. Without a domain's name in their words, it is the project's icon.
 
-The project can have a picture in place of an icon. When they want the favicon, the logo or the picture it already has, use a logo line, which looks for it in the folders and puts it up. When they want to use an image or a file of their own, use an image line, which gives them a button to choose one, and tell them to pick it. You cannot make a picture yourself.
+The project can have a picture in place of an icon, and it starts with its own when the folders hold one that is surely its own. When they want the favicon, the logo or the picture it already has, use a logo line, which looks for it in the folders and puts it up. When they want to use an image or a file of their own, use an image line, which gives them a button to choose one, and tell them to pick it. You cannot make a picture yourself.
 
 Each lead has a text ready in five voices, which they see as ${VOICES}. When they name one of these, or what they ask for is one of these, use a pick line, which changes it at once. A voice line has a new text written, for a way of texting that none of the five is.
 
@@ -80,17 +81,20 @@ const PLACES: Record<Step, string> = {
   running: "Running: Sidecar is creating the project and starting its leads.",
 };
 
-const iconOf = (icon = "none"): string => (FaceIcon.isDrawn(icon) ? "one you drew for it" : icon);
+const iconOf = ({ icon = "none", image }: Pick<Asked, "icon" | "image">): string => {
+  if (image) return `the picture ${basename(image)}`;
+  return FaceIcon.isDrawn(icon) ? "one you drew for it" : icon;
+};
 
 const promptOf = (asked: Asked): string => {
-  const { current, folders, gone, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
+  const { current, folders, gone, leads, name, proposal, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
   const beside = ProjectFind.beside(folders).slice(0, BESIDE);
   return [
     ...ProposalPrompt.read(proposal ? ProjectProposals.readsOf(proposal) : []),
     ...section("The picked folders", folders.map(ProposalPrompt.folderOf)),
     ...section("The folders beside them", step === "folders" ? beside.map((path) => basename(path)) : []),
-    ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(icon)}. ${summary}`]),
+    ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(asked)}. ${summary}`]),
     ...section("The domains, each with its teams", ProposalPrompt.chart(current)),
     ...ProposalPrompt.gone(gone),
     ...section(

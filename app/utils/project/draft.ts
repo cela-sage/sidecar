@@ -52,8 +52,8 @@ export interface ProjectDraft {
   cut: string[];
   /** The folders are being read, so what is proposed next replaces the domains. */
   isAwaiting: boolean;
-  /** What Chief of Staff would call it, which holds until the user types a name or a tag. */
-  proposed: Omit<ProposedFace, "icon">;
+  /** What Chief of Staff would call it and show it as, which holds until the user chooses. */
+  proposed: ProposedFace;
   /** Where the user was, which a reload goes back to. */
   step: FlowStep;
   summary: string;

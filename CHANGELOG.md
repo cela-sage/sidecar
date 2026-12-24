@@ -27,6 +27,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **A team changes right where it stands on the chart.** Press its name to type another one, press the x to take it out, or drag it to another lead.
 - **The talk that sets a project up comes along into the app.** Chief of Staff's chat starts with what you two said on the way, and "and we're live" is said once, by the same bubble.
+- **A new project starts with its own icon.** The favicon, app icon or logo in your folders is there when you reach the name. With none, or when it's unsure which one is yours, Chief of Staff picks one as before.
 - **What Chief of Staff suggests comes from your folders.** It used to offer "Add marketing" on every project. Each suggestion now rests on something that was read, comes with its teams, and leaves once the chart covers it.
 - **"Use our favicon" finds it in your folders.** With none there, Chief of Staff gives you a Choose an image button.
 - **You see an icon being drawn, line by line**, after Chief of Staff says what it draws. The shapes are big and few, so it still reads at the size of a sidebar row, and Keep it and Try again are buttons.

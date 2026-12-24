@@ -37,7 +37,7 @@ export const $projectChief = defineStore(() => {
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
   const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
-    const { domains, folders, icon, name, proposalId, summary, token } = np.draft;
+    const { domains, folders, icon, image, name, proposalId, summary, token } = np.draft;
     const body = {
       current: ProjectDrafts.namesOf(domains),
       folders,
@@ -54,6 +54,7 @@ export const $projectChief = defineStore(() => {
       talk,
       told,
       ...(icon ? { icon } : {}),
+      ...(image ? { image } : {}),
       ...(proposalId ? { proposal: proposalId } : {}),
     };
     const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/ask", {

@@ -115,10 +115,16 @@ export const $newProject = defineStore(() => {
   };
 
   /** Takes what Chief of Staff would call it and draw it as, where the user has not chosen. */
-  const adoptFace = ({ icon, name, tag }: ProposedFace): void => {
+  const adoptFace = ({ icon, image, name, tag }: ProposedFace): void => {
     const held = draft.value;
-    held.proposed = { ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
-    if (icon && NameIcon.isIcon(icon) && !held.icon && !held.image) held.icon = icon;
+    const isChosen = held.icon !== held.proposed.icon || held.image !== held.proposed.image;
+    const drawn: Face = icon && NameIcon.isIcon(icon) ? { icon } : {};
+    const face = image ? { image } : drawn;
+    held.proposed = { ...face, ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+    if (!isChosen) {
+      held.icon = face.icon;
+      held.image = face.image;
+    }
     nameDraft();
   };
 

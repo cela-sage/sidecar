@@ -40,6 +40,8 @@ export type ChartNames = { name: string; note: string; teams: { name: string; no
 
 export interface ProposedFace {
   icon?: string;
+  /** The path of the project's own icon in its folders, which stands in place of `icon`. */
+  image?: string;
   name?: string;
   tag?: string;
 }

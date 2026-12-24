@@ -18,6 +18,10 @@ const landProject = (job: ProjectProposal, { icon, name, scope, summary, tag }: 
   job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
 };
 
+const landLogo = (job: ProjectProposal, image: string): void => {
+  job.face = { ...job.face, image };
+};
+
 const landDomain = (job: ProjectProposal, { domain: name, emoji, icon, note, folders, scope }: DomainLine): void => {
   const known = job.domains.find((one) => isSameName(one.name, name));
   const isOpen = !job.domains.some((one) => one.word);
@@ -66,6 +70,7 @@ export const ProposalLines = {
   domain: landDomain,
   keptDomain,
   keptTeam,
+  logo: landLogo,
   project: landProject,
   suggestion: landSuggestion,
   team: landTeam,
