@@ -21,7 +21,7 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.298.0
+## Unreleased
 
 ### Added
 
@@ -30,14 +30,19 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
-- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
-- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
 
 ### Fixed
 
 - While a question waits in Chief of Staff's chat, `/` opens the commands and runs them there, and the model and the ring stay under the prompt. Other words still answer the question.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
+
+## 0.298.0
+
+### Changed
+
+- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
+- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
 
 ## 0.297.0
 
