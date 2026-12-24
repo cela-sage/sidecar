@@ -1,12 +1,12 @@
 import type { ShotState } from "../state.ts";
-import { At, Path, type StateOf } from "./at.ts";
+import { Path, type StateOf } from "./at.ts";
 
 const dock = ({ id, state, steps = [] }: StateOf): ShotState => ({
   id,
   screen: "Terminal dock",
   state,
   path: Path.chat,
-  steps: [{ do: "click", at: At.terminal }, { do: "wait", ms: 2_000 }, ...steps],
+  steps: [{ do: "press", key: "Alt+F12" }, { do: "wait", ms: 2_000 }, ...steps],
 });
 
 export const terminal: ShotState[] = [

@@ -34,7 +34,7 @@ export const readme: ShotState[] = [
     state: "Fernway's ticket board",
     path: LEAD,
     steps: [
-      { do: "click", at: 'nav[aria-label="Views"] button[aria-label="Board"]' },
+      { do: "click", at: '[data-region="board-place"] .open' },
       { do: "wait", ms: 1_500 },
     ],
   }),
@@ -53,7 +53,7 @@ export const readme: ShotState[] = [
     state: "The Chief of Staff's panel with Nora's @boss raise",
     path: LEAD,
     steps: [
-      { do: "click", at: ".ink-titlebar__chief" },
+      { do: "click", at: '[data-region="workspace-tree"] .needs' },
       { do: "wait", ms: 1_000 },
     ],
   }),

@@ -1,8 +1,5 @@
 import { Seed } from "../state.ts";
 
-const WORKED = '[data-region="turn-worked"]';
-const LAST_SAID = `.answer:has(+ ${WORKED}):not(:has(~ .answer + ${WORKED}))`;
-
 export const Path = {
   chat: `/c/${Seed.conversation}`,
   edits: `/c/${Seed.edits}`,
@@ -15,8 +12,9 @@ export const Path = {
 
 export const At = {
   scroll: '[data-region="conversation"] .scroll',
-  reply: `[data-region="conversation"] ${LAST_SAID}`,
-  copy: `${LAST_SAID} button[aria-label="Copy"], ${LAST_SAID} + ${WORKED} button[aria-label="Copy"]`,
+  reply: '[data-region="conversation"] .said .bubble',
+  copy: '[data-region="conversation"] .said button[aria-label="Copy"]',
+  how: '[data-region="conversation"] .said .reveal',
   tools: '[data-region="conversation"] .ink-trace__row',
   mention: '[data-region="conversation"] .mention',
   openThread: '[data-region="conversation"] .mention .foot button',
@@ -25,13 +23,13 @@ export const At = {
   fileTag: '[data-region="conversation"] .ink-tag--file',
   agentTag: '[data-region="conversation"] .ink-tag--agent',
   localLink: '[data-region="conversation"] a[href^="http://localhost"]',
-  worked: '[data-region="turn-worked"] .line',
+  worked: '[data-region="turn-worked"]',
   box: '[data-region="conversation-prompt"] textarea',
   plus: '[data-region="conversation-prompt"] button[aria-label="Attach, model and mode"]',
   send: '[data-region="conversation-prompt"] button[aria-label="Send"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
   conversationMenu: 'button[aria-label="Branch, cost, context and more"]',
-  beside: 'nav[aria-label="Beside"] button[aria-label="Artifacts"]',
+  beside: 'button[aria-label="What they made"]',
   tab: '[data-region="artifacts"] [role="tab"]',
   sheetMenu: '[data-region="artifact-sheet"] button[aria-label="Open, copy and fullscreen"]',
   closeSheet: '[data-region="artifact-sheet"] button[aria-label="Close the artifact"]',

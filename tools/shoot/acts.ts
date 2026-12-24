@@ -38,7 +38,7 @@ const openProduct: Step[] = [
 ];
 
 const openBoard: Step[] = [
-  { do: "click", at: 'nav[aria-label="Views"] button[aria-label="Board"]' },
+  { do: "click", at: '[data-region="board-place"] .open' },
   { do: "wait", ms: 1_500 },
 ];
 
@@ -125,7 +125,7 @@ export const ACTS: Act[] = [
     path: CHIEF,
     steps: [
       { do: "wait", ms: 1_000 },
-      { do: "click", at: ".ink-titlebar__chief" },
+      { do: "click", at: '[data-region="workspace-tree"] .needs' },
       { do: "wait", ms: 1_500 },
       { do: "click", at: '[data-region="notice-card"] .ink-question__option', nth: 0 },
       { do: "wait", ms: 1_500 },
@@ -175,12 +175,12 @@ export const ACTS: Act[] = [
   act({
     act: "Add a folder",
     id: "add-folder",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "The projects menu, then Add a folder, with the picker handing back one folder",
     path: CHIEF,
     steps: [
       { do: "wait", ms: 1_000 },
-      { do: "click", at: '.ink-titlebar [aria-haspopup="menu"][aria-label^="Switch project"]' },
+      { do: "click", at: '[data-region="side-top"] [aria-haspopup="menu"]' },
       { do: "wait", ms: 600 },
       { do: "click", at: '[role="menuitem"], .ink-menu__item', text: "Add a folder" },
       { do: "wait", ms: 1_500 },

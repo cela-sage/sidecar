@@ -1,7 +1,10 @@
 import type { ShotState } from "../state.ts";
+import type { Step } from "../step.ts";
 import { At, Path } from "./at.ts";
 
 const SCREEN = "Conversation";
+
+const how: Step[] = [{ do: "click", at: At.how, text: "How" }];
 
 export const conversation: ShotState[] = [
   { id: "edits", screen: SCREEN, state: "A conversation with edits, at rest", path: Path.edits },
@@ -44,23 +47,23 @@ export const conversation: ShotState[] = [
   {
     id: "tool-hover",
     screen: SCREEN,
-    state: "A finished tool row hovered",
+    state: "How opened under a reply, a finished tool row hovered",
     path: Path.chat,
-    steps: [{ do: "hover", at: At.tools, nth: 0 }],
+    steps: [...how, { do: "hover", at: At.tools, nth: 0 }],
   },
   {
     id: "tool-open",
     screen: SCREEN,
-    state: "A finished tool row opened",
+    state: "How opened under a reply, a finished tool row opened",
     path: Path.chat,
-    steps: [{ do: "click", at: At.tools, nth: 0 }],
+    steps: [...how, { do: "click", at: At.tools, nth: 0 }],
   },
   {
     id: "tool-key",
     screen: SCREEN,
-    state: "A finished tool row focused from the keyboard",
+    state: "How opened under a reply, a finished tool row focused from the keyboard",
     path: Path.chat,
-    steps: [{ do: "focus", at: At.tools, nth: 0 }],
+    steps: [...how, { do: "focus", at: At.tools, nth: 0 }],
   },
   {
     id: "mention",
@@ -79,9 +82,12 @@ export const conversation: ShotState[] = [
   {
     id: "worked-hover",
     screen: SCREEN,
-    state: "A turn's worked line hovered",
+    state: "A reply's time hovered, how long the turn took and what it cost",
     path: Path.chat,
-    steps: [{ do: "hover", at: At.worked, nth: 0 }],
+    steps: [
+      { do: "hover", at: At.reply, nth: 0 },
+      { do: "hover", at: At.worked, nth: 0 },
+    ],
   },
   {
     id: "ticket-tag",

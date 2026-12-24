@@ -3,35 +3,6 @@ import { At, Path } from "./at.ts";
 
 export const menu: ShotState[] = [
   {
-    id: "more-menu",
-    screen: "Menus",
-    state: "More menu open",
-    path: Path.chat,
-    steps: [{ do: "click", at: At.more }],
-  },
-  {
-    id: "more-menu-row-hover",
-    screen: "Menus",
-    state: "More menu open, a row hovered",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.more },
-      { do: "hover", at: At.menuRow, text: "Check for a Claude Code update" },
-    ],
-  },
-  {
-    id: "more-menu-key",
-    screen: "Menus",
-    state: "More menu opened from the keyboard, the second row reached with the arrow key",
-    path: Path.chat,
-    steps: [
-      { do: "focus", at: At.more },
-      { do: "press", key: "Enter" },
-      { do: "press", key: "ArrowDown" },
-      { do: "press", key: "ArrowDown" },
-    ],
-  },
-  {
     id: "tree-domain-menu",
     screen: "Menus",
     state: "A domain's context menu in the tree",
@@ -64,17 +35,6 @@ export const menu: ShotState[] = [
     steps: [
       { do: "click", at: `${At.tree} *`, text: "Sweep", button: "right" },
       { do: "hover", at: At.menuRow, nth: 1 },
-    ],
-  },
-  {
-    id: "more-menu-key-pointer",
-    screen: "Menus",
-    state: "More menu open, the pointer resting on a row while the arrow key moves on",
-    path: Path.chat,
-    steps: [
-      { do: "click", at: At.more },
-      { do: "hover", at: At.menuRow, text: "Check for a Claude Code update" },
-      { do: "press", key: "ArrowDown" },
     ],
   },
   {

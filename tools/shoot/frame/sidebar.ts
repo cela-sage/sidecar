@@ -1,7 +1,7 @@
 import type { ShotState } from "../state.ts";
-import { At, Path } from "./at.ts";
+import { At, openDock, Path } from "./at.ts";
 
-export const titleBar: ShotState[] = [
+export const sidebar: ShotState[] = [
   { id: "listening", screen: "Frame", state: "Listening, no conversation open", path: "/" },
   { id: "conversation", screen: "Frame", state: "A conversation open, at rest", path: Path.chat },
   {
@@ -12,29 +12,22 @@ export const titleBar: ShotState[] = [
     fullScreen: true,
   },
   {
-    id: "back-hover",
-    screen: "Title bar",
-    state: "Back hovered, its tooltip",
-    path: Path.chat,
-    steps: [{ do: "hover", at: At.back }],
-  },
-  {
     id: "project-hover",
-    screen: "Title bar",
-    state: "Project chip hovered",
+    screen: "Sidebar",
+    state: "Project's name hovered",
     path: Path.chat,
     steps: [{ do: "hover", at: At.project }],
   },
   {
     id: "project-focus",
-    screen: "Title bar",
-    state: "Project chip focused from the keyboard",
+    screen: "Sidebar",
+    state: "Project's name focused from the keyboard",
     path: Path.chat,
     steps: [{ do: "focus", at: At.project }],
   },
   {
     id: "project-menu",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Project menu open",
     path: Path.chat,
     steps: [{ do: "click", at: At.project }],
@@ -63,7 +56,7 @@ export const titleBar: ShotState[] = [
   },
   {
     id: "project-menu-row-hover",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Project menu open, a row hovered",
     path: Path.chat,
     steps: [
@@ -73,7 +66,7 @@ export const titleBar: ShotState[] = [
   },
   {
     id: "project-menu-key",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Project menu opened from the keyboard, the next row reached with the arrow key",
     path: Path.chat,
     steps: [
@@ -84,7 +77,7 @@ export const titleBar: ShotState[] = [
   },
   {
     id: "project-menu-new-hover",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Project menu open, New project hovered with its tooltip",
     path: Path.chat,
     steps: [
@@ -94,36 +87,36 @@ export const titleBar: ShotState[] = [
   },
   {
     id: "search-hover",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Search field hovered",
     path: Path.chat,
     steps: [{ do: "hover", at: At.search }],
   },
   {
     id: "search-focus",
-    screen: "Title bar",
+    screen: "Sidebar",
     state: "Search field focused from the keyboard",
     path: Path.chat,
     steps: [{ do: "focus", at: At.search }],
   },
   {
     id: "run-go-hover",
-    screen: "Title bar",
+    screen: "Dock",
     state: "Run's play button hovered",
     path: Path.chat,
-    steps: [{ do: "hover", at: At.runGo }],
+    steps: [...openDock, { do: "hover", at: At.runGo }],
   },
   {
     id: "run-pick-hover",
-    screen: "Title bar",
+    screen: "Dock",
     state: "Run's configuration pill hovered",
     path: Path.chat,
-    steps: [{ do: "hover", at: At.runPick }],
+    steps: [...openDock, { do: "hover", at: At.runPick }],
   },
   {
     id: "chief-hover",
-    screen: "Title bar",
-    state: "Need-you button hovered",
+    screen: "Sidebar",
+    state: "The count of what needs you, hovered",
     path: Path.chat,
     steps: [{ do: "hover", at: At.chief }],
   },

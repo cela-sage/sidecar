@@ -12,7 +12,7 @@ export const Path = {
 } as const;
 
 export const At = {
-  board: 'nav[aria-label="Views"] button[aria-label="Board"]',
+  board: '[data-region="board-place"] .open',
   boardRoot: '[data-region="board"]',
   card: '[data-region="board"] .ink-card',
   backlogCard: '[data-region="board"] .column[aria-label="Backlog"] .ink-card',
@@ -26,12 +26,11 @@ export const At = {
   teamHead: '[data-region="workspace-tree"] .head.landing',
   fold: '[data-region="workspace-tree"] button[aria-label="Fold"]',
   raised: '[data-region="workspace-tree"] button[aria-label^="Raised to you"]',
-  projectChip: '.ink-titlebar [aria-haspopup="menu"][aria-label^="Switch project"]',
+  projectChip: '[data-region="side-top"] [aria-haspopup="menu"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
   channel: '[data-region="channel-front"]',
   channelTab: '[data-region="channel-front"] [role="tab"]',
   post: '[data-region="channel-front"] .post',
-  terminal: 'nav[aria-label="Views"] button[aria-label="Terminal"]',
 } as const;
 
 export const openBoard: Step[] = [

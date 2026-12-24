@@ -1,26 +1,29 @@
 import { Seed } from "../state.ts";
+import type { Step } from "../step.ts";
 
 export const Path = {
   chat: `/c/${Seed.conversation}`,
 } as const;
 
 export const At = {
-  back: '.ink-titlebar button[aria-label="Back"]',
-  project: '.ink-titlebar [aria-haspopup="menu"][aria-label^="Switch project"]',
-  search: ".ink-titlebar__search",
+  project: '[data-region="side-top"] [aria-haspopup="menu"]',
+  search: '[data-region="side-find"]',
   runPick: '[data-region="run"] .pick',
   runGo: '[data-region="run"] .go',
-  chief: ".ink-titlebar__chief",
-  org: 'nav[aria-label="Views"] button[aria-label="Org"]',
-  board: 'nav[aria-label="Views"] button[aria-label="Board"]',
-  terminal: 'nav[aria-label="Views"] button[aria-label="Terminal"]',
-  artifacts: 'nav[aria-label="Beside"] button[aria-label="Artifacts"]',
-  conversation: 'nav[aria-label="Beside"] button[aria-label="Conversation"]',
+  chief: '[data-region="workspace-tree"] .needs',
+  board: '[data-region="board-place"] .open',
+  made: 'button[aria-label="What they made"]',
+  toChat: 'button[aria-label="Back to the chat"]',
   historyList: '[data-fold="history-turns"] button',
-  more: '[data-region="org-more"]',
-  usage: ".ink-statusbar__usage",
-  treeResizer: '[aria-label="Resize the tree"]',
+  settings: '[data-region="side-top"] button[aria-label="Settings"]',
+  treeResizer: '[aria-label="Resize the sidebar"]',
   menuRow: '[role="menuitem"], .ink-menu__item',
   tree: '[data-region="workspace-tree"]',
   pageBlock: '[data-region="artifact-page"] .ProseMirror > p',
 } as const;
+
+/** The dock holds Run, and opens with its key. */
+export const openDock: Step[] = [
+  { do: "press", key: "Alt+F12" },
+  { do: "wait", ms: 1_000 },
+];
