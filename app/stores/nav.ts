@@ -1,5 +1,6 @@
 import { StorageSerializers, useLocalStorage } from "@vueuse/core";
-import type { NavHistory, Place } from "~/utils/nav";
+import type { Place } from "~~/shared/types/place";
+import type { NavHistory } from "~/utils/nav";
 
 type Kind = Place["kind"];
 type PlaceOf<K extends Kind> = Extract<Place, { kind: K }>;
@@ -15,6 +16,7 @@ export const $nav = defineStore(() => {
   const history = ref<NavHistory>(Nav.empty);
   const last = useLocalStorage<Place | undefined>("sc:place", undefined, { serializer: StorageSerializers.object });
   const hasLanded = ref(false);
+  let bound: Place | undefined;
 
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
@@ -87,22 +89,34 @@ export const $nav = defineStore(() => {
     go(stop.place);
   };
 
+  // The chat a window opens over on its way to a place is not one the user went to.
+  const isOnItsWay = (): boolean => !!bound && !hasLanded.value;
+
   watch(
-    here,
-    (place) => {
-      if (!place) return;
+    [here, hasLanded],
+    ([place]) => {
+      if (!place || isOnItsWay()) return;
       history.value = Nav.visit(history.value, place);
       last.value = place;
     },
     { immediate: true },
   );
 
-  /** Where a window that just opened goes: what was in front when the last one closed, once. */
-  const land = (): void => {
+  /** Goes to what was in front when the last window closed, once. Home comes first, since a new chat beneath a ticket closes it. */
+  const land = async (home?: string): Promise<void> => {
     if (hasLanded.value) return;
+    bound ??= last.value;
+    const key = bound?.kind === "conversation" && exists(bound) ? bound.key : home;
+    if (key) await navigateTo(`/c/${key}`, { replace: true });
     hasLanded.value = true;
-    if (last.value && exists(last.value)) go(last.value);
+    if (bound && exists(bound)) go(bound);
   };
 
-  return { back, go, hasLanded, here, isAt, labelOf, land, move, recent };
+  /** Goes there, or first thing in a window that is still opening. */
+  const arrive = (place: Place): void => {
+    if (router.currentRoute.value.path === "/" && !hasLanded.value) bound = place;
+    else go(place);
+  };
+
+  return { arrive, back, go, hasLanded, here, isAt, labelOf, land, move, recent };
 });

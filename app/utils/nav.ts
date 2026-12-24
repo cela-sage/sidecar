@@ -1,8 +1,4 @@
-export type Place =
-  | { kind: "conversation"; key: string }
-  | { kind: "channel"; slug: string; thread?: string }
-  | { kind: "board"; project: string }
-  | { kind: "ticket"; slug: string };
+import type { Place } from "~~/shared/types/place";
 
 export interface NavHistory {
   places: Place[];

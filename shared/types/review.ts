@@ -1,4 +1,5 @@
 import z from "zod";
+import { Place } from "./place.ts";
 
 /** A file's two sides, for a diff. */
 export interface ReviewFile {
@@ -116,8 +117,8 @@ export interface ReviewRefusal {
 /** `mixed` names the files an undo left alone, because someone else changed the same lines. */
 export type ReviewReply = { mixed: string[] } | { refused: ReviewRefusal };
 
-// `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt.
-export const FollowSource = z.enum(["claude", "prompt", "none"]);
+// `claude` is an explicit `sidecar open`, `prompt` someone typing in that session's prompt, `notice` a Mac notification clicked.
+export const FollowSource = z.enum(["claude", "prompt", "notice", "none"]);
 export type FollowSource = z.infer<typeof FollowSource>;
 
 export const FollowTarget = z.object({
@@ -127,6 +128,8 @@ export const FollowTarget = z.object({
   face: z.string().optional(),
   key: z.string().optional(),
   name: z.string().optional(),
+  /** Where a notification's click goes, which may be no conversation. */
+  place: Place.optional(),
   /** An artifact to open there, which always shows in Artifacts. */
   slug: z.string().optional(),
   source: FollowSource,

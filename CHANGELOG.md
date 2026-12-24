@@ -26,8 +26,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
-
 - **Review what an agent changed, from the prompt.** Under the prompt stand the branch or the worktree the agent works in, and the lines it changed that you haven't kept. Press the lines and its files open above the prompt, with Undo and Keep on each and for all of them, and Review goes through them one by one beside the chat, down to a single change. An undone file waits with Put back until the agent's next turn, and `⌘Z` steps back.
+- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. It rings with the window closed too. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
 
 ### Changed
 
@@ -42,6 +42,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 - Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
+- **A new window opens where you left off.** It went to Chief of Staff's, even when you left a ticket, the board or another chat.
+- The sidebar says "Sent a file" when an agent answers with only that, where it kept showing your own message.
 
 ## 0.295.1
 

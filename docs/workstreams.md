@@ -1144,9 +1144,7 @@ lane in its own process. The mod pipes each Individual Contributor's turn and wh
 prompt awaits, so a server that is down costs the turn nothing. It waits in the background and lands when the server is back, and
 a turn is lost only when the server stays down past that wait.
 
-Escalate and hire notify you. When a Sidecar page is open, the one holding the `sidecar:task-notices` lock
-raises a notification whose click opens the workstream's document in the main panel; with no page open, or without notification permission,
-it is `osascript display notification`, whose click can only open Script Editor, since macOS ties it to that app.
+Escalate and hire notify you, the way everything that waits on you does.
 
 ## The channel
 
@@ -1333,9 +1331,17 @@ about the pointer. A diagram has no file, so it has no Open. Esc and a click on 
 behind it, and Open closes it and lands on the pane, leaving the channel if that is where
 it was opened. Reduced motion keeps the fade and drops the scale.
 
-An `@boss` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you. With the app in the
-background a system notification fires too, and its click opens the thread. It reads the channel before it shows, so a
-raise the bus replays after a reconnect stays quiet once it is answered.
+An `@boss` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you.
+
+With another app in front, the Mac notifies you of what is done or needs you: a card that joins Chief of Staff's chat, a
+ticket that comes up for your sign-off, and the end of a turn you asked for in Sidecar. Its title is who speaks and its body
+is what they say, and a click opens that thread, ticket or chat. An agent that asks as it stops is told once, by its card.
+Any other message waits in the sidebar with its dot, and Mac notifications in Settings turns them off.
+
+Sidecar's server decides all of it, in `server/utils/notice/ring.ts`, so it rings with the window closed. The Mac app holds
+`/api/desktop/notices` open for as long as it runs, shows each one unless a Sidecar window is in front, and hands a click's
+place to `/api/follow`, which moves the page there. With the app quit it is `osascript display notification`, whose click can
+only open Script Editor, since macOS ties it to that app.
 
 ⌘[ and ⌘] walk the conversations, channels, boards and tickets you opened, a channel with the thread it had open, skip
 one that is gone, and keep the last 50. A web page in front keeps ⌘[ for its own history, and the editor keeps it for
