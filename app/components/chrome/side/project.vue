@@ -60,7 +60,7 @@ const press = (work: () => unknown): void => {
           :tint="Tasks.tintOf(one.key, keys)"
         />
         <span class="name">{{ one.name }}</span>
-        <Badge v-if="needs.needsIn(one.key).count">{{ needs.needsIn(one.key).count }}</Badge>
+        <Badge v-if="needs.needsIn(one.key).cards.length">{{ needs.needsIn(one.key).cards.length }}</Badge>
       </span>
     </MenuItem>
     <template v-if="bar.project">

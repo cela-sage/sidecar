@@ -87,6 +87,8 @@ export type StoppedCard = Base & {
   pressable: StoppedRow[];
 };
 
+export type SignOffCard = Base & { kind: "signOff"; slug: string };
+
 export type StackCard =
   | MentionCard
   | QuestionCard
@@ -96,7 +98,8 @@ export type StackCard =
   | WaitsCard
   | LoginCard
   | StoppedCard
-  | DismissCard;
+  | DismissCard
+  | SignOffCard;
 
 const EXPLAINS_MS = 5000;
 const BLOCK_RAISED_MS = 60 * 60 * 1000;

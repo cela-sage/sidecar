@@ -20,7 +20,7 @@ const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const chief = $chief();
-const needs = $needs();
+const round = $round();
 const cover = $cover();
 const ticket = $ticket();
 
@@ -73,22 +73,22 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
           :conversation="room.key"
           :is-front="isAtRoom"
           :latest="room.latest"
-          :mark="needs.here.count ? 'idle' : room.mark"
+          :mark="round.left ? 'idle' : room.mark"
           :name="ROLE_NAME.EA"
           :presence="room.presence"
           data-region="chief-place"
           role="EA"
           @open="chief.open"
         >
-          <template v-if="needs.here.count" #after>
-            <Badge class="count">{{ needs.here.count }}</Badge>
+          <template v-if="round.left" #after>
+            <Badge class="count">{{ round.left }}</Badge>
           </template>
         </OrgRow>
         <OrgPlace v-else data-region="chief-place" :is-front="isAtRoom" :name="ROLE_NAME.EA" @open="chief.open">
           <template #lead>
             <AgentAvatar :animated="false" :size="28" v-bind="faceOf({ name: ROLE_NAME.EA, role: 'EA' })" />
           </template>
-          <Badge v-if="needs.here.count" class="count">{{ needs.here.count }}</Badge>
+          <Badge v-if="round.left" class="count">{{ round.left }}</Badge>
         </OrgPlace>
         <OrgPlace data-region="board-place" :is-front="isAtBoard" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
