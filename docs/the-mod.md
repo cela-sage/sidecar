@@ -47,7 +47,9 @@ The mod gives every conversation that is open to you a tool named `message`, `ho
 it: words, what stands under them, and emojis for your newest message. Its description says that you read these messages and
 nothing else, and what each part takes. A call runs without asking, checks its attachments and emojis at
 `POST /api/sessions/<key>/said`, and comes back with what to put right when one does not hold, while with Sidecar down it
-only skips that check. A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
+only skips that check. A turn your words started can't end before you got a message or a reaction for them: at its stop the
+mod asks `POST /api/sessions/<key>/owed`, and an agent that said nothing is told so and goes on, up to three times, after
+which its last words stand as the answer. What you write in a channel or on a ticket is answered there. A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
 the terminal gets one line of context that you read the plain reply there.
 
 A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
