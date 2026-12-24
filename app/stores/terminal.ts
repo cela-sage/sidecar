@@ -7,13 +7,13 @@ export const $terminal = defineStore(() => {
   const chrome = useChrome();
   const copyText = useCopy();
   const dock = $dock();
-  const state = ref<TerminalState>({ following: false });
+  const { data: state, refresh: load } = useApi(api.terminal.state, {
+    default: () => ({ following: false }),
+    immediate: false,
+  });
+  const { run: follow } = useAction(api.terminal.attach);
   const switching = ref<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const load = async (): Promise<void> => {
-    state.value = await $fetch<TerminalState>("/api/attach").catch(() => state.value);
-  };
 
   const heard = (next: TerminalState): void => {
     state.value = next;
@@ -46,7 +46,7 @@ export const $terminal = defineStore(() => {
       chrome.toast("sidecar terminal didn't attach it. Check the terminal it runs in.", "destructive");
     }, SWITCH_MS);
     try {
-      await $fetch("/api/attach", { method: "POST", body: { key } });
+      await follow(key);
     } catch {
       switching.value = undefined;
       await load();

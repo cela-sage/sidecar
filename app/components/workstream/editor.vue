@@ -4,9 +4,7 @@ import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core
 import type * as MonacoApi from "monaco-editor";
 import type { TunePhase } from "~/components/workstream/tune.vue";
 import { SideZones } from "~/utils/monaco/side-zones";
-import type { ArtifactEditReply, ArtifactUpload } from "~~/shared/types/artifact";
-import type { FileContent, FileSave } from "~~/shared/types/file";
-import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
+import type { FileContent } from "~~/shared/types/file";
 import { Button, ErrorLine } from "@cela/design";
 
 const { slug } = defineProps<{ slug: string }>();
@@ -57,30 +55,30 @@ const failure = ref<string>();
 const tune = ref<Tune>();
 
 let editor: MonacoApi.editor.IStandaloneCodeEditor | undefined;
-let api: typeof MonacoApi | undefined;
+let monaco: typeof MonacoApi | undefined;
 let zones: ReturnType<typeof SideZones.attach> | undefined;
 let marks: MonacoApi.editor.IEditorDecorationsCollection | undefined;
 let asking: AbortController | undefined;
 let saving: Promise<boolean> = Promise.resolve(true);
 
-const base = computed(() => `/api/artifacts/${encodeURIComponent(slug)}`);
+const { run: readSource } = useAction(api.artifact.source);
+const { run: saveSource } = useAction(api.artifact.save);
+const { run: edit } = useAction(api.artifact.edit);
+const { run: uploadImage } = useAction(api.artifact.upload);
+const { run: askModel } = useAction(api.model.fast);
 const words = computed<[number, number] | undefined>(() =>
   tune.value?.proposal
     ? [Paragraphs.wordsIn(tune.value.paragraph), Paragraphs.wordsIn(tune.value.proposal)]
     : undefined,
 );
 
-const read = (): Promise<FileContent> =>
-  $fetch<FileContent>(`${base.value}/source`).catch((): FileContent => ({ path: slug, reason: "missing" }));
+const read = (): Promise<FileContent> => readSource(slug).catch((): FileContent => ({ path: slug, reason: "missing" }));
 
 const write = async (text: string): Promise<boolean> => {
   const opened = disk.value;
   if (!opened || text === opened.text) return true;
   failure.value = undefined;
-  const reply = await $fetch<FileSave>(`${base.value}/source`, {
-    body: { base: opened.hash, text },
-    method: "PUT",
-  }).catch(() => undefined);
+  const reply = await saveSource(slug, { base: opened.hash, text }).catch(() => undefined);
   if (!reply) {
     failure.value = "The save never reached Sidecar. Save again once Sidecar is back.";
     return false;
@@ -127,7 +125,7 @@ const discard = async (): Promise<void> => {
 
 const rangeOf = (first: number, last: number): MonacoApi.Range | undefined => {
   const model = editor?.getModel();
-  return api && model ? new api.Range(first, 1, last, model.getLineMaxColumn(last)) : undefined;
+  return monaco && model ? new monaco.Range(first, 1, last, model.getLineMaxColumn(last)) : undefined;
 };
 
 const mark = (className?: string): void => {
@@ -195,30 +193,21 @@ const runTune = async (): Promise<void> => {
   if (!(await save())) return back();
   const controller = new AbortController();
   asking = controller;
-  const request = {
-    context: held.paragraph,
-    instruction: held.instruction,
-    selection: held.selection,
-    task: "tune",
-  } satisfies FastModelRequest;
-  const reply = await $fetch<FastModelReply>("/api/models/fast", {
-    body: request,
-    method: "POST",
-    signal: controller.signal,
-  }).catch((error: unknown) => {
+  const { instruction, paragraph: context, selection } = held;
+  const asked = askModel({ context, instruction, selection, task: "tune" }, controller.signal);
+  const reply = await asked.catch((error: unknown) => {
     if (!controller.signal.aborted) back(failLine(error, "The assistant could not tune that."));
     return undefined;
   });
   if (tune.value !== held || held.phase !== "tuning" || !reply) return;
   if (reply.kind !== "edit") return back("The assistant answered instead of tuning.");
   const proposal = reply.replacement.trim().replace(/\n\s*\n+/g, "\n");
-  const applied = await $fetch<ArtifactEditReply>(`${base.value}/edit`, {
-    body: { action: "apply", replacement: proposal, selection: held.paragraph },
-    method: "POST",
-  }).catch((error: unknown) => back(failLine(error, "The tuned paragraph could not be placed.")));
+  const applied = await edit(slug, { action: "apply", replacement: proposal, selection: held.paragraph }).catch(
+    (error: unknown) => back(failLine(error, "The tuned paragraph could not be placed.")),
+  );
   if (!applied?.id) return;
   if (tune.value !== held || held.phase !== "tuning") {
-    void $fetch(`${base.value}/edit`, { body: { action: "revert", id: applied.id }, method: "POST" });
+    void edit(slug, { action: "revert", id: applied.id });
     return;
   }
   const got = await read();
@@ -243,7 +232,7 @@ const settle = async (action: "accept" | "revert"): Promise<void> => {
   if (!held?.id) return closeTune();
   held.failure = undefined;
   try {
-    await $fetch(`${base.value}/edit`, { body: { action, id: held.id }, method: "POST" });
+    await edit(slug, { action, id: held.id });
   } catch (error: unknown) {
     held.failure = failLine(error, "That change could not be settled.");
     return;
@@ -263,7 +252,7 @@ const settle = async (action: "accept" | "revert"): Promise<void> => {
 const insertImage = (link: string): void => {
   const model = editor?.getModel();
   const at = editor?.getSelection();
-  if (!api || !model || !at) return;
+  if (!monaco || !model || !at) return;
   const line = model.getLineContent(at.startLineNumber);
   const isMid = at.startColumn > 1;
   const above = at.startLineNumber > 1 && !!model.getLineContent(at.startLineNumber - 1).trim();
@@ -275,7 +264,7 @@ const insertImage = (link: string): void => {
   ]);
   const row = at.startLineNumber + before.length;
   const column = (before ? 1 : at.startColumn) + 2;
-  editor?.setSelection(new api.Range(row, column, row, column + PASTED.length));
+  editor?.setSelection(new monaco.Range(row, column, row, column + PASTED.length));
 };
 
 const paste = async (event: ClipboardEvent): Promise<void> => {
@@ -285,11 +274,7 @@ const paste = async (event: ClipboardEvent): Promise<void> => {
   event.stopPropagation();
   failure.value = undefined;
   for (const image of images) {
-    const got = await $fetch<ArtifactUpload>(`${base.value}/uploads`, {
-      body: image,
-      headers: { "content-type": image.type },
-      method: "POST",
-    }).catch((error: unknown) => {
+    const got = await uploadImage(slug, image).catch((error: unknown) => {
       failure.value = failLine(error, "The image did not upload.");
       return undefined;
     });
@@ -314,26 +299,26 @@ watch(
 );
 
 onMounted(async () => {
-  api = await Monaco.load();
+  monaco = await Monaco.load();
   if (!host.value) return;
-  editor = api.editor.create(host.value, {
+  editor = monaco.editor.create(host.value, {
     ...Monaco.look(),
     fontSize: 13,
     quickSuggestions: false,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });
-  zones = SideZones.attach({ api, editor });
+  zones = SideZones.attach({ api: monaco, editor });
   marks = editor.createDecorationsCollection();
   editor.addAction({
     contextMenuGroupId: "navigation",
     contextMenuOrder: 0,
     id: "sidecar.tune",
-    keybindings: [api.KeyMod.CtrlCmd | api.KeyMod.Shift | api.KeyCode.KeyK],
+    keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK],
     label: "Tune with the assistant",
     run: openTune,
   });
-  editor.addCommand(api.KeyMod.CtrlCmd | api.KeyCode.KeyS, () => void save());
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
   editor.onDidChangeModelContent(() => {
     draft.value = editor?.getModel()?.getValue() ?? "";
     autosave();
@@ -345,7 +330,7 @@ onMounted(async () => {
     return;
   }
   disk.value = { hash: got.hash, text: got.text };
-  editor.setModel(api.editor.createModel(got.text, "markdown"));
+  editor.setModel(monaco.editor.createModel(got.text, "markdown"));
   editor.focus();
 });
 

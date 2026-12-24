@@ -1,29 +1,26 @@
-import type { BoardsRead, DomainBoard, TeamBoard } from "~~/shared/types/board";
+import type { DomainBoard, TeamBoard } from "~~/shared/types/board";
 
 export const $boards = defineStore(() => {
   const events = useEvents();
-  const all = shallowRef<Record<string, TeamBoard>>({});
-  const domains = shallowRef<Record<string, DomainBoard>>({});
+  const { data: boards, refresh } = useApi(api.board.list, {
+    default: () => ({ domains: {}, teams: {} }),
+    immediate: false,
+  });
+  const all = computed((): Record<string, TeamBoard> => boards.value.teams);
+  const domains = computed((): Record<string, DomainBoard> => boards.value.domains);
   const asked = ref<string>();
   const team = ref<string>();
 
-  let reading: Promise<void> | undefined;
+  let reading: Promise<unknown> | undefined;
   let isStale = false;
 
-  const fetchAll = async (): Promise<void> => {
-    const got = await $fetch<BoardsRead>("/api/boards").catch(() => undefined);
-    if (!got) return;
-    all.value = got.teams;
-    domains.value = got.domains;
-  };
-
   // A restart sends a burst of board events, and each read builds every team's board, so a burst costs one read after the one in flight.
-  const read = (): Promise<void> => {
+  const read = (): Promise<unknown> => {
     if (reading) {
       isStale = true;
       return reading;
     }
-    reading = fetchAll().finally(() => {
+    reading = refresh().finally(() => {
       reading = undefined;
       if (!isStale) return;
       isStale = false;

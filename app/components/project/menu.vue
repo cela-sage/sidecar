@@ -19,6 +19,7 @@ const chrome = useChrome();
 const icons = $projectIcon();
 const sc = useSidecar();
 const task = $task();
+const { run: setIcon } = useAction(api.domain.setIcon);
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<ProjectMenuTarget>();
 const isPickingIcon = ref(false);
@@ -37,11 +38,7 @@ const change = async (close: () => void, iconFor: (domain: PlaceDomain) => Promi
   const domain = target.value?.domain;
   close();
   if (!domain) return;
-  const put = async (): Promise<unknown> =>
-    $fetch(`/api/domains/${encodeURIComponent(domain.slug)}/icon`, {
-      body: { icon: await iconFor(domain) },
-      method: "PUT",
-    });
+  const put = async (): Promise<void> => setIcon(domain.slug, await iconFor(domain));
   await put().catch((error: unknown) =>
     chrome.toast(
       withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),

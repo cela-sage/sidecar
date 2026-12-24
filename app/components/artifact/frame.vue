@@ -34,6 +34,7 @@ const emit = defineEmits<{
 const look = useTheme();
 const find = $find();
 
+const { run: readStatus } = useAction(api.artifact.status);
 const frame = ref<HTMLIFrameElement>();
 const height = ref(0);
 const loaded = ref(false);
@@ -87,8 +88,7 @@ const reveal = (top: number): void => {
 const onLoad = async (): Promise<void> => {
   if (isAgent) return;
   const gen = loadGen;
-  const reply = await fetch(address.value).catch(() => undefined);
-  const status = reply?.status ?? 0;
+  const status = await readStatus(address.value).catch(() => 0);
   if (gen !== loadGen || isAgent || status < 400) return;
   failure.value = `This page could not be read (${status}).`;
 };

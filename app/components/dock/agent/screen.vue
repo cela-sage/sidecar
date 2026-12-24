@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useIntervalFn } from "@vueuse/core";
-import type { TaskOutput } from "~~/shared/types/conversation/background";
 import type { AgentShellOf } from "~/stores/agent-shells";
 
 const POLL_MS = 1000;
@@ -10,16 +9,13 @@ const { shell } = defineProps<{ shell: AgentShellOf }>();
 
 const host = useTemplateRef<HTMLElement>("host");
 const { term } = useDockTerminal({ host, isShown: () => true, isReadOnly: true });
+const { isPending: isReading, run: readOutput } = useAction(api.background.output);
 let from = 0;
-let isReading = false;
 let lateReads = 0;
 
 const read = async (): Promise<boolean> => {
-  if (isReading || !term.value) return false;
-  isReading = true;
-  const url = `/api/sessions/${encodeURIComponent(shell.key)}/background/${encodeURIComponent(shell.task.id)}/output`;
-  const got = await $fetch<TaskOutput>(url, { query: { from } }).catch(() => undefined);
-  isReading = false;
+  if (isReading.value || !term.value) return false;
+  const got = await readOutput({ from, id: shell.task.id, key: shell.key }).catch(() => undefined);
   if (!got) return false;
   from = got.size;
   term.value.write(got.text.replace(/\r?\n/g, "\r\n"));

@@ -9,7 +9,7 @@ const prompt = $prompt();
 const chrome = useChrome();
 const tree = useOrgTree();
 const words = ref("");
-const isSending = ref(false);
+const { isPending: isSending, run: sendMessage } = useAction(api.conversation.message);
 const failure = ref<string>();
 
 const candidates = computed(() => Org.mentionable(tree.value, conversation));
@@ -36,16 +36,8 @@ const send = async (): Promise<void> => {
   if (!text) return;
   const command = SlashCommand.parse(text);
   if (command) return run(command);
-  isSending.value = true;
   failure.value = undefined;
-  const reply = await $fetch<Delivery>(`/api/sessions/${encodeURIComponent(conversation)}/message`, {
-    body: { slug, text },
-    method: "POST",
-  })
-    .catch(() => undefined)
-    .finally(() => {
-      isSending.value = false;
-    });
+  const reply = await sendMessage(conversation, { slug, text }).catch(() => undefined);
   if (!reply) {
     failure.value = "Sidecar could not reach its server. Send it again once Sidecar is back.";
     return;

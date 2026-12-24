@@ -52,19 +52,20 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
   };
 
   const failure = ref<string>();
+  const { run: runCells } = useAction(api.notebook.run);
+  const { run: interrupt } = useAction(api.notebook.interrupt);
+  const { run: restart } = useAction(api.notebook.restart);
   // A press the notebook did not answer says so in its bar, and the next press clears it.
-  const post = async (path: string, body?: Record<string, unknown>): Promise<void> => {
+  const press = async (ask: (at: string) => Promise<unknown>): Promise<void> => {
     const at = toValue(slug);
     if (!at) return;
     failure.value = undefined;
-    await $fetch(`/api/notebooks/${encodeURIComponent(at)}/${path}`, { body, method: "POST" }).catch(
-      (error: unknown) => {
-        failure.value = withNextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
-      },
-    );
+    await ask(at).catch((error: unknown) => {
+      failure.value = withNextStep(failReason(error) ?? "The notebook did not answer", "Run it again in a moment.");
+    });
   };
 
-  const run = (cell: string): Promise<void> => post("run", { cells: [cell] });
+  const run = (cell: string): Promise<void> => press((at) => runCells(at, [cell]));
 
   const take = (message: MessageEvent<string>): void => {
     const raw = Json.of(message.data);
@@ -119,11 +120,11 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
   return {
     attach,
     failure,
-    interrupt: () => post("interrupt"),
+    interrupt: () => press(interrupt),
     isRunning,
     kernel,
     note,
-    restart: () => post("restart"),
-    runAll: () => post("run", {}),
+    restart: () => press(restart),
+    runAll: () => press((at) => runCells(at)),
   };
 };

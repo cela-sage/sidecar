@@ -2,14 +2,14 @@
 import { Icon, IconButton, QuestionCard, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
-import type { Answer } from "~/stores/workstream";
+import type { Decision } from "~/composables/api/workstream";
 
 const {
   error,
   thread,
   isSending = false,
 } = defineProps<{ error?: string; thread: ReviewThread; isSending?: boolean }>();
-const emit = defineEmits<{ decide: [answer: Answer] }>();
+const emit = defineEmits<{ decide: [answer: Decision] }>();
 
 const sc = useSidecar();
 const now = useNow({ interval: 30_000 });
@@ -51,7 +51,7 @@ const asked = computed(() =>
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
 
-const send = (answer: Answer): void => {
+const send = (answer: Decision): void => {
   if (!isSending) emit("decide", answer);
 };
 

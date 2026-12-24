@@ -89,30 +89,23 @@ const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
   "mod-not-ready": "This conversation hasn't finished starting, so it never got the message. Try again in a moment.",
 };
 
-export interface PromptPostOptions {
-  key: string;
-  path: string;
-  body?: Record<string, number | string>;
-}
-
 type PromptReply = { delivered: true } | { delivered: false; reason: DeliveryRefusal | Unanswered };
 
 const isAnswered = (error: unknown): boolean => error instanceof Error && "response" in error && !!error.response;
 
-const post = ({ key, path, body }: PromptPostOptions): Promise<PromptReply> =>
-  $fetch<Delivery>(`/api/sessions/${encodeURIComponent(key)}/${path}`, { body, method: "POST" }).catch(
-    (error: unknown): PromptReply => ({
-      delivered: false,
-      reason: isAnswered(error) ? "refused-by-inbox" : "no-answer",
-    }),
-  );
+const replyOf = (asked: Promise<Delivery>): Promise<PromptReply> =>
+  asked.catch((error: unknown): PromptReply => ({
+    delivered: false,
+    reason: isAnswered(error) ? "refused-by-inbox" : "no-answer",
+  }));
 
 const nameOf = (text: string): string => shorten(text.split(/\s+/).filter(Boolean).slice(0, 4).join(" "), 28);
 
 export interface PromptDeliverOptions {
   key: string;
-  path: "message" | "command";
-  body: { text?: string } & Record<string, number | string>;
+  send: () => Promise<Delivery>;
+  /** What the user wrote, which starts Chief of Staff where it has no conversation yet. */
+  text?: string;
 }
 
 export interface PromptReplyOptions extends Pick<PromptRemark, "message" | "quote" | "source"> {
@@ -146,6 +139,11 @@ export const $prompt = defineStore(() => {
   const sidecar = useSidecarCommand();
   const dock = $dock();
   const pickThreads = usePickThreads();
+  const { run: sendMessage } = useAction(api.conversation.message);
+  const { run: sendCommand } = useAction(api.command.run);
+  const { run: readCommands } = useAction(api.command.list);
+  const { run: sendModel } = useAction(api.model.pick);
+  const { run: sendStop } = useAction(api.conversation.stop);
   const busy = $busy();
   const commandScreen = $commandScreen();
   const commandForms = $commandForms();
@@ -328,11 +326,11 @@ export const $prompt = defineStore(() => {
     return reply.started;
   };
 
-  const deliver = async ({ key, path, body }: PromptDeliverOptions): Promise<boolean> => {
-    if (chief.isUnsaid(key)) return startChief(key, body.text ?? "");
+  const deliver = async ({ key, send: asks, text: said = "" }: PromptDeliverOptions): Promise<boolean> => {
+    if (chief.isUnsaid(key)) return startChief(key, said);
     retry(key);
     wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
-    const reply = await post({ key, path, body });
+    const reply = await replyOf(asks());
     wakingKey.value = undefined;
     if (!reply.delivered) fail(key, FAILED[reply.reason]);
     return reply.delivered;
@@ -343,9 +341,7 @@ export const $prompt = defineStore(() => {
     const kept = listed.value[key];
     if (kept && Date.now() - kept.at < COMMANDS_FRESH_MS) return Promise.resolve(kept.list);
     const ask = async (): Promise<SessionCommand[]> => {
-      const fetched = await $fetch<SessionCommand[]>(`/api/sessions/${encodeURIComponent(key)}/commands`).catch(
-        (): SessionCommand[] => [],
-      );
+      const fetched = await readCommands(key).catch((): SessionCommand[] => []);
       asking.delete(key);
       const list = fetched.length ? fetched : (kept?.list ?? []);
       listed.value = { ...listed.value, [key]: { at: fetched.length ? Date.now() : 0, list } };
@@ -393,7 +389,7 @@ export const $prompt = defineStore(() => {
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
     if (!key || chief.isUnsaid(key)) return "failed";
     if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
-    if (!(await deliver({ key, path: "command", body: { ...command } }))) return "failed";
+    if (!(await deliver({ key, send: () => sendCommand(key, command) }))) return "failed";
     commandScreen.expect(key, command.name);
     if (command.name === "effort" && SessionModels.effortOf(command.args))
       leveled.value = { ...leveled.value, [key]: { level: command.args, at: Date.now() } };
@@ -401,7 +397,7 @@ export const $prompt = defineStore(() => {
   };
 
   const say = async (key: string, text: string): Promise<void> => {
-    if (await deliver({ key, path: "message", body: { text } }))
+    if (await deliver({ key, send: () => sendMessage(key, { text }), text }))
       sent.value = [...sent.value, { key, text, at: Date.now(), isQueued: isInFlight(key) }];
   };
 
@@ -448,7 +444,7 @@ export const $prompt = defineStore(() => {
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
       const { one, reactedTo } = next;
       const body = { text: one.text, ...aboutOf(key), ...(reactedTo ? { reactedTo } : {}) };
-      if (!(await deliver({ key, path: "message", body }))) {
+      if (!(await deliver({ key, send: () => sendMessage(key, body), text: one.text }))) {
         reaction.dropped(key);
         bounce(key);
         break;
@@ -558,12 +554,12 @@ export const $prompt = defineStore(() => {
     const at = key.value;
     if (!at) return;
     retry(at);
-    const reply = await post({ key: at, path: "stop" });
+    const reply = await replyOf(sendStop(at));
     if (!reply.delivered) fail(at, FAILED[reply.reason]);
   };
 
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
-    const reply = await post({ key, path: "model", body: { model } });
+    const reply = await replyOf(sendModel(key, model));
     if (!reply.delivered) {
       chrome.toast(
         withNextStep(FAILED[reply.reason], "Pick the model again once the conversation is running."),

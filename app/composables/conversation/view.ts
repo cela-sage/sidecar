@@ -26,12 +26,6 @@ export interface Conversation {
   older: () => Promise<boolean>;
 }
 
-interface ConversationPage {
-  before?: number;
-  cursor: string;
-  turns: unknown[];
-}
-
 const read = (reader: ConversationReader, rows: unknown[]): void => {
   for (const row of rows) {
     const turn = asTurn(row);
@@ -46,6 +40,8 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const reader = createReader();
   const isReplayed = ref(false);
   const before = ref<number>();
+  const { run: readNewest } = useAction(api.conversation.newest);
+  const { run: readOlder } = useAction(api.conversation.older);
   const isLoadingOlder = ref(false);
   const hasOlder = computed(() => !!before.value);
 
@@ -56,8 +52,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     source?.close();
     source = undefined;
   };
-
-  const routeOf = (key: string): string => `/api/sessions/${encodeURIComponent(key)}/conversation`;
 
   const listen = (key: string, cursor: string): void => {
     disconnect();
@@ -75,7 +69,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const load = async (key: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();
-    const page = await $fetch<ConversationPage>(routeOf(key), { query: { page: "newest" } }).catch(() => undefined);
+    const page = await readNewest(key).catch(() => undefined);
     await until(() => busy.isLoaded).toBe(true, { timeout: BUSY_LOAD_MS });
     if (mine !== ticket) return;
     isReplayed.value = true;
@@ -104,7 +98,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     if (!key || !cursor || isLoadingOlder.value) return false;
     const mine = ticket;
     isLoadingOlder.value = true;
-    const page = await $fetch<ConversationPage>(routeOf(key), { query: { before: cursor } }).catch(() => undefined);
+    const page = await readOlder(key, cursor).catch(() => undefined);
     if (mine !== ticket) return false;
     isLoadingOlder.value = false;
     if (!page) return false;

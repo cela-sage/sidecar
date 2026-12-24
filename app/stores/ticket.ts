@@ -1,25 +1,15 @@
 import { useLocalStorage } from "@vueuse/core";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
-import type { TaskChanged } from "~~/shared/types/desk";
 import type { ReviewVerdict } from "~~/shared/types/workstream/history";
-import type { ArtifactTask, Priority, TaskState, Tester, TicketLabel } from "~~/shared/types/workstream/state";
+import type { ArtifactTask, Tester } from "~~/shared/types/workstream/state";
 import { Workstreams } from "~~/shared/utils/workstream/name";
+import type { TicketMoved, TicketSet } from "~/composables/api/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/workstream/look";
 
-export interface TicketSet {
-  label?: TicketLabel;
-  priority?: Priority;
-  bug?: boolean;
-  team?: string;
-}
-
-export interface TicketMove {
+export interface TicketMove extends TicketMoved {
   slug: string;
-  state: TaskState;
-  testing?: Tester[];
-  reason?: string;
 }
 
 const GONE_MS = 6000;
@@ -45,6 +35,11 @@ export const $ticket = defineStore(() => {
   const filter = ref<BoardFilter>({});
   const beside = ref<string>();
   const leaving = ref<string>();
+  const { run: sendFields } = useAction(api.ticket.set);
+  const { run: sendMove } = useAction(api.ticket.move);
+  const { run: sendVerdict } = useAction(api.ticket.review);
+  const { run: fileTicket } = useAction(api.ticket.file);
+  const { run: removeTicket } = useAction(api.ticket.remove);
   const testers = useLocalStorage<Tester[]>("sc:testers", ["qa", "you"]);
 
   const changes = $changes();
@@ -101,53 +96,33 @@ export const $ticket = defineStore(() => {
   };
 
   // Each action hands its failure back as a sentence, for the place that pressed it to show.
-  const attempt = async (
-    fallback: string,
-    run: (fail: (error: unknown) => undefined) => Promise<unknown>,
-  ): Promise<string | undefined> => {
-    let failure: string | undefined;
-    await run((error) => {
-      failure = failLine(error, fallback);
-      return undefined;
-    });
-    return failure;
-  };
+  const attempt = (what: string, run: () => Promise<unknown>): Promise<string | undefined> =>
+    failureOf(run, (error) => failLine(error, what));
 
   const set = (at: string, fields: TicketSet): Promise<string | undefined> =>
-    attempt("The ticket did not change", (fail) =>
+    attempt("The ticket did not change", () =>
       changes.change({
         slug: at,
         next: (task) => withFields(task, fields),
-        send: () =>
-          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/ticket`, { method: "PUT", body: fields }).catch(
-            fail,
-          ),
+        send: () => sendFields(at, fields),
       }),
     );
 
   const move = ({ slug: at, state, testing, reason }: TicketMove): Promise<string | undefined> =>
-    attempt("The ticket did not move", (fail) =>
+    attempt("The ticket did not move", () =>
       changes.change({
         slug: at,
         next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
-        send: () =>
-          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}`, {
-            method: "PATCH",
-            body: { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) },
-          }).catch(fail),
+        send: () => sendMove(at, { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) }),
       }),
     );
 
   const judge = ({ slug: at, verdict, note }: TicketJudged): Promise<string | undefined> =>
-    attempt(verdict === "pass" ? "The ticket was not signed off" : "The ticket did not go back", (fail) =>
+    attempt(verdict === "pass" ? "The ticket was not signed off" : "The ticket did not go back", () =>
       changes.change({
         slug: at,
         next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
-        send: () =>
-          $fetch<TaskChanged>(`/api/tasks/${encodeURIComponent(at)}/review`, {
-            method: "POST",
-            body: { verdict, ...(note ? { note } : {}) },
-          }).catch(fail),
+        send: () => sendVerdict(at, { verdict, ...(note ? { note } : {}) }),
       }),
     );
 
@@ -164,15 +139,11 @@ export const $ticket = defineStore(() => {
     if (!at) return undefined;
     const draft = TicketHeld.draft({ title, project: at });
     changes.keep(draft);
-    let filed: (TaskChanged & { slug: string }) | undefined;
-    const failure = await attempt("The ticket was not filed", async (fail) => {
-      filed = await $fetch<TaskChanged & { slug: string }>("/api/tasks", {
-        method: "POST",
-        body: { title, project: at },
-      }).catch(fail);
-    });
+    const filed = await fileTicket({ title, project: at }).catch((error: unknown) =>
+      failLine(error, "The ticket was not filed"),
+    );
     changes.drop(draft.slug);
-    if (!filed) return failure;
+    if (typeof filed === "string") return filed;
     changes.land(filed.meta);
     return set(filed.slug, { label: "refine" });
   };
@@ -183,9 +154,7 @@ export const $ticket = defineStore(() => {
     clearTimeout(forgetting);
     const at = leaving.value;
     if (!at) return;
-    const failure = await attempt("The ticket was not deleted", (fail) =>
-      $fetch(`/api/tasks/${encodeURIComponent(at)}`, { method: "DELETE" }).catch(fail),
-    );
+    const failure = await attempt("The ticket was not deleted", () => removeTicket(at));
     if (failure) chrome.toast(failure, "destructive");
     else sc.catalogue.value = sc.catalogue.value.filter((one) => one.slug !== at);
     if (leaving.value === at) leaving.value = undefined;

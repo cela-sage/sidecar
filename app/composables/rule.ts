@@ -1,7 +1,7 @@
 import { useDebounceFn } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { RuleAddress } from "~~/lib/rule/store";
-import type { RuleFile, RulePage } from "~~/shared/types/project";
+import type { RuleFile } from "~~/shared/types/project";
 import { RuleSize, RuleText, type RuleLines } from "~~/shared/utils/rule";
 import type { RulePlace } from "~/utils/rule";
 
@@ -27,7 +27,9 @@ const SAVE_MS = 600;
 /** One level's rules as lines, saved as they change and read again when somebody else writes them. */
 export const useRules = ({ address, place }: UseRules): RulesDraft => {
   const { domain, project, team } = address;
-  const path = `/api/projects/${encodeURIComponent(project)}/rule`;
+  const { run: read } = useAction(api.rule.read);
+  const { run: write } = useAction(api.rule.save);
+  const { run: draft } = useAction(api.rule.draft);
   const base = ref("");
   const beside = ref<RuleFile[]>([]);
   const lines = ref<RuleLines>({});
@@ -56,7 +58,7 @@ export const useRules = ({ address, place }: UseRules): RulesDraft => {
 
   const load = async (): Promise<void> => {
     try {
-      const page = await $fetch<RulePage>(path, { query: { domain, team } });
+      const page = await read(address);
       beside.value = page.beside;
       isDrafting.value = page.isDrafting;
       if (!isRead.value || (!isDirty.value && page.text !== saved)) take(page.text);
@@ -71,7 +73,7 @@ export const useRules = ({ address, place }: UseRules): RulesDraft => {
     const sent = text.value;
     if (!isDirty.value || sent.length > RuleSize.MAX_CHARS) return;
     try {
-      await $fetch(path, { body: { text: sent }, method: "PUT", query: { domain, team } });
+      await write(address, sent);
       saved = sent;
       refusal.value = undefined;
       isDirty.value = text.value !== sent;
@@ -93,7 +95,7 @@ export const useRules = ({ address, place }: UseRules): RulesDraft => {
   const writeAgain = async (): Promise<void> => {
     isDrafting.value = true;
     try {
-      await $fetch(`${path}/draft`, { body: { isReplacing: true }, method: "POST" });
+      await draft(project);
     } catch (error) {
       isDrafting.value = false;
       refusal.value = failLine(error, "Sidecar did not start reading the folders.");

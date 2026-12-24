@@ -15,6 +15,8 @@ const chrome = useChrome();
 const route = useRoute();
 const web = $web();
 const sides = $sideQuestion();
+const { run: readArtifact } = useAction(api.artifact.read);
+const { run: savePlace } = useAction(api.web.move);
 
 const marks = ref<FrameMark[]>([]);
 const anchors = ref<FrameAnchor[]>([]);
@@ -77,7 +79,7 @@ const awaiting = computed(() =>
 const claudeSaid = (thread: ReviewThread): number => thread.replies.filter((reply) => reply.by === "claude").length;
 
 const refresh = async (reloaded: boolean): Promise<void> => {
-  const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
+  const got = await readArtifact(slug).catch(() => undefined);
   if (!got || sc.slug.value !== slug) return;
   sc.artifact.value = got;
   const next: string[] = [];
@@ -128,10 +130,7 @@ const onPage = async (how: WebArrival): Promise<void> => {
   web.seed(entry.value?.trail);
   web.arrive({ how, url: at.url });
   void refresh(true);
-  await $fetch(`/api/web/${slug}`, {
-    body: { title: at.title, trail: web.trail, url: at.url },
-    method: "PATCH",
-  }).catch(() => undefined);
+  await savePlace(slug, { title: at.title, trail: web.trail, url: at.url }).catch(() => undefined);
   sc.catalogue.value = sc.catalogue.value.map((meta): ArtifactMeta =>
     meta.slug === slug ? { ...meta, title: at.title || meta.title, url: at.url } : meta,
   );

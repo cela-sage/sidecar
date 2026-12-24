@@ -114,6 +114,12 @@ export const $dock = defineStore(() => {
   const labelOf = (tab: DockTab): string =>
     tab.kind === "session" ? (sessionOf(tab)?.name ?? tab.key ?? tab.title) : tab.title;
 
+  const { refresh } = useApi(api.dock.list, { immediate: false });
+  const { run: closeTab } = useAction(api.dock.close);
+  const { run: leaveTab } = useAction(api.dock.leave);
+  const { run: startSession } = useAction(api.dock.session);
+  const { run: startShell } = useAction(api.dock.shell);
+
   const hold = (next: DockTab[]): void => {
     all.value = next;
     const alive = new Set([...next, ...agents.tabs].map((one) => one.id));
@@ -125,7 +131,7 @@ export const $dock = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    hold(await $fetch<DockTab[]>("/api/dock").catch(() => all.value));
+    hold((await refresh()) ?? all.value);
   };
 
   // A prompt can echo a pasted secret, so a failed run's lines stay out of the event log and come from the server.
@@ -147,14 +153,11 @@ export const $dock = defineStore(() => {
   };
 
   // A store does not know where its caller stands, so a failure comes back as its sentence for the caller to place.
-  const closeServed = async (tab: DockTab): Promise<string | undefined> => {
-    try {
-      await $fetch(`/api/dock/${encodeURIComponent(tab.id)}/close`, { method: "POST" });
-      return undefined;
-    } catch (error) {
-      return failLine(error, `${tab.title} didn't close.`);
-    }
-  };
+  const closeServed = (tab: DockTab): Promise<string | undefined> =>
+    failureOf(
+      () => closeTab(tab.id),
+      (error) => failLine(error, `${tab.title} didn't close.`),
+    );
 
   const close = async (tab: DockTab): Promise<string | undefined> => {
     const mine = tabsOf(tab.project, toolOf(tab));
@@ -168,44 +171,31 @@ export const $dock = defineStore(() => {
     return undefined;
   };
 
-  const shellIn = (where: DockProject): Promise<DockTab> => {
-    const body = {
-      project: where.key,
-      ...(where.folder ? { folder: where.folder } : {}),
-      ...size.value,
-    };
-    return $fetch<DockTab>("/api/dock/shell", { method: "POST", body });
-  };
+  const shellIn = ({ folder, key: project }: DockProject): Promise<DockTab> =>
+    startShell({ project, ...(folder ? { folder } : {}), ...size.value });
 
   const openShell = async (where: DockProject): Promise<void> => {
     added(await shellIn(where));
   };
 
-  const follow = (key: string): Promise<DockTab> => {
-    const body = { project: projectOf(key).key, key, window: thisWindow, ...size.value };
-    return $fetch<DockTab>("/api/dock/session", { method: "POST", body });
-  };
-
-  const closeUrl = (tab: DockTab): string => `/api/dock/${encodeURIComponent(tab.id)}/close`;
+  const follow = (key: string): Promise<DockTab> =>
+    startSession({ project: projectOf(key).key, key, window: thisWindow, ...size.value });
 
   const letGo = async (tab: DockTab): Promise<void> => {
     hold(all.value.filter((one) => one.id !== tab.id));
-    await $fetch(closeUrl(tab), { method: "POST" }).catch((error: unknown) =>
-      console.error(`[dock] could not let go of ${tab.key}`, error),
-    );
+    await closeTab(tab.id).catch((error: unknown) => console.error(`[dock] could not let go of ${tab.key}`, error));
   };
 
   // No other window may let go of this one's tab, so it goes as this window closes, and a reload attaches anew.
   const letGoOfMine = (): void => {
-    for (const tab of all.value) if (tab.window === thisWindow) navigator.sendBeacon(closeUrl(tab));
+    for (const tab of all.value) if (tab.window === thisWindow) void leaveTab(tab.id);
   };
   useEventListener(window, "pagehide", letGoOfMine);
 
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
-    const body = { project: where.key, key, ...size.value, ...(typed ? { typed } : {}) };
-    added(await $fetch<DockTab>("/api/dock/session", { method: "POST", body }));
+    added(await startSession({ project: where.key, key, ...size.value, ...(typed ? { typed } : {}) }));
     const front = String(router.currentRoute.value.params.key ?? "");
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };

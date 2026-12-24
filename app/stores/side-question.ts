@@ -1,4 +1,3 @@
-import type { AskClaudeReply, AskClaudeRequest } from "~~/shared/types/ask-claude";
 import type { Delivery } from "~~/shared/types/conversation/status";
 import type { AskClaudeTurn, SideAnchor, SideSurface, SideThread } from "~/utils/side-question";
 
@@ -19,6 +18,8 @@ export const $sideQuestion = defineStore(() => {
   const inFlight = new Map<string, AbortController>();
   const sending = new Set<string>();
   let focusNext: string | undefined;
+  const { run: ask } = useAction(api.conversation.ask);
+  const { run: message } = useAction(api.conversation.message);
 
   const find = (id: string): SideThread | undefined => {
     return threads.value.find((one) => one.id === id);
@@ -39,13 +40,9 @@ export const $sideQuestion = defineStore(() => {
       if (live) Object.assign(live, patch);
     };
     try {
-      const reply = await $fetch<AskClaudeReply>(`/api/sessions/${encodeURIComponent(thread.key)}/ask`, {
-        body: {
-          history,
-          path: thread.anchor.path,
-          question: turn.prompt ?? turn.question,
-        } satisfies AskClaudeRequest,
-        method: "POST",
+      const reply = await ask({
+        asked: { history, path: thread.anchor.path, question: turn.prompt ?? turn.question },
+        key: thread.key,
         signal: abort.signal,
       });
       settle(reply.answered ? { answer: reply.answer } : { failure: reply.message });
@@ -118,10 +115,7 @@ export const $sideQuestion = defineStore(() => {
     if (!thread || thread.status !== "open" || inFlight.has(id) || sending.has(id)) return undefined;
     sending.add(id);
     try {
-      const reply = await $fetch<Delivery>(`/api/sessions/${encodeURIComponent(thread.key)}/message`, {
-        body: { text: SideQuestion.handoverOf(thread) },
-        method: "POST",
-      });
+      const reply = await message(thread.key, { text: SideQuestion.handoverOf(thread) });
       if (reply.delivered) thread.status = "sent";
       return reply;
     } catch {

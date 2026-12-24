@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ErrorLine } from "@cela/design";
-import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
 import type { FrameSelection } from "~/types/frame";
 
 const props = defineProps<{
@@ -21,6 +20,8 @@ const pending = ref(false);
 const failure = ref<string>();
 const field = ref<HTMLInputElement>();
 const panel = ref<HTMLElement>();
+const { run: askModel } = useAction(api.model.fast);
+const { run: edit } = useAction(api.artifact.edit);
 
 const left = computed(() => Math.max(0, props.selection.left - PANEL_W / 2));
 const top = computed(() => props.selection.bottom + 8);
@@ -41,22 +42,13 @@ const ask = async (): Promise<void> => {
   failure.value = undefined;
   pending.value = true;
   try {
-    const body = {
-      context: contextOf(),
-      instruction: text,
-      selection: quote,
-      task: "edit",
-    } satisfies FastModelRequest;
-    const reply = await $fetch<FastModelReply>("/api/models/fast", { body, method: "POST" });
+    const reply = await askModel({ context: contextOf(), instruction: text, selection: quote, task: "edit" });
     if (reply.kind !== "edit") {
       chrome.toast("The model answered instead of editing", "warning");
       return;
     }
     try {
-      await $fetch(`/api/artifacts/${slug}/edit`, {
-        body: { path: selection.path, replacement: reply.replacement, selection: quote },
-        method: "POST",
-      });
+      await edit(slug, { path: selection.path, replacement: reply.replacement, selection: quote });
     } catch (error) {
       failure.value = failLine(error, "The edit could not be applied");
       return;

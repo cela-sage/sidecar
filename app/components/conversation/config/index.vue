@@ -22,6 +22,8 @@ const prompt = $prompt();
 const claude = $claude();
 
 const isOpen = ref(false);
+const { run: readConfig } = useAction(api.config.list);
+const { run: saveConfig } = useAction(api.config.set);
 const list = ref<ConfigList>();
 const query = ref("");
 const tab = ref<Tab>("all");
@@ -52,8 +54,7 @@ const load = async (): Promise<void> => {
     list.value = { state: "offline" };
     return;
   }
-  const url = `/api/sessions/${encodeURIComponent(key.value)}/config`;
-  list.value = await $fetch<ConfigList>(url).catch((): ConfigList => ({ state: "older" }));
+  list.value = await readConfig(key.value).catch((): ConfigList => ({ state: "older" }));
 };
 
 const open = async (): Promise<void> => {
@@ -89,10 +90,9 @@ const change = async (row: ConfigRow, value: ConfigValue): Promise<void> => {
   refusal.value = undefined;
   saved.value = undefined;
   asking.value = OwnerAsks.config({ key: row.key, value }) ? row.key : undefined;
-  const reply = await $fetch<ConfigChange>(`/api/sessions/${encodeURIComponent(key.value)}/config`, {
-    body: { key: row.key, value },
-    method: "POST",
-  }).catch((error: unknown): ConfigChange => ({ deny: failReason(error) ?? "This conversation did not answer" }));
+  const reply = await saveConfig(key.value, { key: row.key, value }).catch((error: unknown): ConfigChange => ({
+    deny: failReason(error) ?? "This conversation did not answer",
+  }));
   asking.value = undefined;
   if ("deny" in reply) {
     refusal.value = { key: row.key, deny: reply.deny };

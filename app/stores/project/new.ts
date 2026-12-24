@@ -57,9 +57,10 @@ export const $newProject = defineStore(() => {
     callIt(isNamed ? name : (proposed.name ?? ProjectDrafts.nameFrom(folders[0])));
   };
 
+  const { run: scanFolders } = useAction(api.project.scan);
   const scan = async (paths: string[]): Promise<FolderScan[]> => {
     if (!paths.length) return [];
-    const list = await $fetch<FolderScan[]>("/api/projects/scan", { body: { paths }, method: "POST" });
+    const list = await scanFolders(paths);
     scans.value = { ...scans.value, ...Object.fromEntries(list.map((one) => [one.path, one])) };
     return list;
   };

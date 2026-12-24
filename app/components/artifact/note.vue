@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon } from "@cela/design";
-import type { FastModelReply, FastModelRequest } from "~~/shared/types/models";
-import type { ArtifactReviewReply, ReviewThread } from "~~/shared/types/artifact";
+import type { ReviewThread } from "~~/shared/types/artifact";
 
 const {
   live = true,
@@ -17,6 +16,8 @@ const {
 
 const prompt = $prompt();
 const sc = useSidecar();
+const { run: askModel } = useAction(api.model.fast);
+const { run: review } = useAction(api.artifact.review);
 const draft = ref("");
 const busy = ref<"ask" | "reply" | "resolve">();
 
@@ -66,10 +67,7 @@ const onReply = async (text: string): Promise<void> => {
     prompt.attach({ label: `Reply to note ${thread?.n ?? ""} of ${slug}`, text });
     const id = thread?.id;
     if (id) {
-      const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
-        body: { action: "reply", body: text, by: "user", id },
-        method: "POST",
-      });
+      const got = await review(slug, { action: "reply", body: text, by: "user", id });
       await refresh(got.threads);
     }
     draft.value = "";
@@ -88,22 +86,18 @@ const ask = async (): Promise<void> => {
     text: row.text,
   }));
   try {
-    const request = {
+    const reply = await askModel({
       context: modelContext(),
       history: [{ role: "user", text: body.value }, ...history],
       instruction: draft.value.trim() || body.value,
       selection: elementText(),
       task: "chat",
-    } satisfies FastModelRequest;
-    const reply = await $fetch<FastModelReply>("/api/models/fast", { body: request, method: "POST" });
+    });
     const said = reply.kind === "answer" ? reply.text : reply.replacement;
     const by = reply.by;
     const id = thread?.id;
     if (id) {
-      const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
-        body: { action: "reply", body: said, by, id },
-        method: "POST",
-      });
+      const got = await review(slug, { action: "reply", body: said, by, id });
       await refresh(got.threads);
     }
     draft.value = "";
@@ -120,10 +114,7 @@ const resolve = async (): Promise<void> => {
   try {
     const id = thread?.id;
     if (id) {
-      const got = await $fetch<ArtifactReviewReply>(`/api/artifacts/${slug}/review`, {
-        body: { action: "resolve", id },
-        method: "POST",
-      });
+      const got = await review(slug, { action: "resolve", id });
       await refresh(got.threads);
     }
   } catch (error) {

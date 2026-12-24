@@ -1,6 +1,6 @@
 import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 import type { Topics } from "~~/shared/types/events";
-import type { RateLimit, SessionUsage } from "~~/shared/types/usage";
+import type { RateLimit } from "~~/shared/types/usage";
 
 const LOOK_MS = 60_000;
 
@@ -8,28 +8,20 @@ export const $usage = defineStore(() => {
   const sc = useSidecar();
   const prompt = $prompt();
   const limits = ref<RateLimit[]>([]);
-  const held = ref<Partial<Record<string, SessionUsage>>>({});
   const reading = ref<string>();
+  const { run: readPlan } = useAction(api.usage.plan);
+  const { book: held, read: load } = useApiBook((key) => api.usage.of(key, { hasBreakdown: reading.value === key }));
   const visibility = useDocumentVisibility();
 
   const front = computed(() => held.value[sc.sessionKey.value ?? ""]);
   const isCompacting = computed(() => !!front.value?.isCompacting);
 
-  const loadPlan = async (query?: { fresh: 1 }): Promise<void> => {
-    const reply = await $fetch<{ rateLimits: RateLimit[] }>("/api/usage", { query }).catch(() => undefined);
-    if (reply) limits.value = reply.rateLimits;
+  const loadPlan = async ({ isFresh = false } = {}): Promise<void> => {
+    limits.value = await readPlan({ isFresh }).catch(() => limits.value);
   };
 
   const look = (): void => {
-    if (visibility.value === "visible") void loadPlan({ fresh: 1 });
-  };
-
-  const load = async (key: string): Promise<void> => {
-    const query = reading.value === key ? { breakdown: 1 } : undefined;
-    const reply = await $fetch<{ usage?: SessionUsage }>(`/api/sessions/${encodeURIComponent(key)}/usage`, {
-      query,
-    }).catch(() => undefined);
-    if (reply) held.value = { ...held.value, [key]: reply.usage };
+    if (visibility.value === "visible") void loadPlan({ isFresh: true });
   };
 
   const heard = ({ key }: Topics["usage.changed"]): void => {

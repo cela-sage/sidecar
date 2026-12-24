@@ -83,14 +83,21 @@ export const $web = defineStore(() => {
     reload();
   };
 
+  const { run: readCatalogue } = useAction(api.artifact.list);
+  const { run: openPage } = useAction(api.web.open);
+  const { run: removePage } = useAction(api.web.remove);
+  const { run: restorePage } = useAction(api.web.putBack);
+  const { run: forgetFile } = useAction(api.file.forget);
+  const { run: openFile } = useAction(api.file.open);
+
   const reread = async (): Promise<void> => {
-    sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
+    sc.catalogue.value = await readCatalogue();
   };
 
   // The server records it against the conversation, and the next poll would only say so seconds later.
   const open = async (url: string, { reuse = false }: WebOpenOptions = {}): Promise<WebOpenReply> => {
     const key = sc.sessionKey.value;
-    const got = await $fetch<WebOpenReply>("/api/web", { body: { reuse, session: key, url }, method: "POST" });
+    const got = await openPage({ reuse, session: key, url });
     await reread();
     sc.sessions.value = sc.sessions.value.map((one) =>
       one.key === key && !one.artifacts.includes(got.slug) ? { ...one, artifacts: [got.slug, ...one.artifacts] } : one,
@@ -113,12 +120,12 @@ export const $web = defineStore(() => {
 
   const forget = async (meta: ArtifactMeta): Promise<() => Promise<void>> => {
     if (meta.kind === "file") {
-      const { path } = await $fetch<{ path: string }>(`/api/files/${meta.slug}`, { method: "DELETE" });
+      const path = await forgetFile(meta.slug);
       const session = sc.sessionKey.value;
-      return async () => void (await $fetch("/api/files/open", { body: { path, session }, method: "POST" }));
+      return async () => void (await openFile({ path, session }));
     }
-    const record = await $fetch<Record<string, unknown>>(`/api/web/${meta.slug}`, { method: "DELETE" });
-    return async () => void (await $fetch(`/api/web/${meta.slug}`, { body: record, method: "PUT" }));
+    const record = await removePage(meta.slug);
+    return () => restorePage(meta.slug, record);
   };
 
   // Only the entry goes: a web artifact's cookies and storage, or a file on disk, stay for when it is put back.

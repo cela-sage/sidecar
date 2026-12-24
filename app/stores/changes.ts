@@ -8,7 +8,7 @@ const HELD_MS = 10_000;
 export interface TicketChange {
   slug: string;
   next: (task: ArtifactTask) => ArtifactTask;
-  send: () => Promise<TaskChanged | undefined>;
+  send: () => Promise<TaskChanged>;
 }
 
 interface Flying {
@@ -71,9 +71,12 @@ export const $changes = defineStore(() => {
   const change = async ({ slug: at, next, send }: TicketChange): Promise<void> => {
     const row = rowOf(at);
     const id = row?.task ? fly({ base: row, row, next }) : 0;
-    const answer = await send();
-    if (answer) return land(answer.meta, id);
-    refuse(at, id);
+    try {
+      land((await send()).meta, id);
+    } catch (error) {
+      refuse(at, id);
+      throw error;
+    }
   };
 
   return { change, drop, keep, land, listed };

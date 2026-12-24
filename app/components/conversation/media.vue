@@ -16,6 +16,7 @@ const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
+const { run: readBytes } = useAction(api.file.bytes);
 const openFailure = ref<string>();
 
 const openPath = async (): Promise<void> => {
@@ -88,14 +89,9 @@ const waveOf = async (body: ArrayBuffer): Promise<number[]> => {
   return peaks.map((peak) => Math.max(0.12, peak / top));
 };
 
-const bodyOf = async (): Promise<ArrayBuffer | undefined> => {
-  const reply = await fetch(media.src);
-  return reply.ok ? reply.arrayBuffer() : undefined;
-};
-
 onMounted(async () => {
   if (media.kind !== "audio") return;
-  const body = await bodyOf().catch(() => undefined);
+  const body = await readBytes(media.src).catch(() => undefined);
   bars.value = body
     ? await waveOf(body).catch(() => Array.from({ length: BARS }, () => 0.12))
     : Array.from({ length: BARS }, () => 0.12);

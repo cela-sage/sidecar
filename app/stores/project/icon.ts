@@ -1,12 +1,9 @@
 import { refAutoReset } from "@vueuse/core";
+import type { IconAsked } from "~/composables/api/icon";
 
-export interface IconAsk {
+export interface IconAsk extends IconAsked {
   /** The draft project or domain it is for, or a domain's channel. */
   id: string;
-  name: string;
-  told: string;
-  now?: string;
-  signal?: AbortSignal;
 }
 
 export type IconDraft = Omit<IconAsk, "name" | "now">;
@@ -20,13 +17,11 @@ export const $projectIcon = defineStore(() => {
   const asked = ref<string[]>([]);
   const fresh = refAutoReset("", DRAWS_IN_MS);
 
-  const draw = async ({ id, signal, ...body }: IconAsk): Promise<string> => {
+  const { run: drawIcon } = useAction(api.icon.draw);
+
+  const draw = async ({ id, ...asking }: IconAsk): Promise<string> => {
     asked.value = [...asked.value, id];
-    const { icon } = await $fetch<{ icon: string }>("/api/icons/draw", {
-      body,
-      method: "POST",
-      ...(signal ? { signal } : {}),
-    }).finally(() => (asked.value = asked.value.filter((one) => one !== id)));
+    const icon = await drawIcon(asking).finally(() => (asked.value = asked.value.filter((one) => one !== id)));
     fresh.value = icon;
     return icon;
   };

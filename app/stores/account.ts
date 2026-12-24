@@ -6,6 +6,8 @@ const isMethod = (word: string): word is LoginMethod => LoginMethod.some((one) =
 
 export const $account = defineStore(() => {
   const chrome = useChrome();
+  const { run: startLogin } = useAction(api.account.login);
+  const { run: endLogin } = useAction(api.account.logout);
 
   // A command typed in a conversation's composer says its failure on that composer's line, and one typed nowhere in a toast.
   const refused = ({ name, error, key }: { name: string; error: unknown; key?: string }): PromptRun => {
@@ -24,9 +26,7 @@ export const $account = defineStore(() => {
       else chrome.toast(line, "warning");
       return "failed";
     }
-    const started = await $fetch("/api/account/login", { body: { method }, method: "POST" }).catch((error: unknown) =>
-      refused({ name: "login", error, key }),
-    );
+    const started = await startLogin(method).catch((error: unknown) => refused({ name: "login", error, key }));
     if (started === "failed") return "failed";
     chrome.toast("Sign in on the page that opened in your browser", "neutral");
     return "shown";
@@ -34,9 +34,7 @@ export const $account = defineStore(() => {
 
   const logout = async (key?: string): Promise<PromptRun> => {
     if (key) $prompt().retry(key);
-    const done = await $fetch("/api/account/logout", { method: "POST" }).catch((error: unknown) =>
-      refused({ name: "logout", error, key }),
-    );
+    const done = await endLogin().catch((error: unknown) => refused({ name: "logout", error, key }));
     return done === "failed" ? "failed" : "shown";
   };
 
@@ -51,6 +49,7 @@ export const $account = defineStore(() => {
 export const $logins = defineStore(() => {
   const isSigning = ref(false);
   const failure = ref<string>();
+  const { refresh } = useApi(api.account.logins, { immediate: false });
 
   const hear = (data: LoginChanged): void => {
     if (data.keys.length) return;
@@ -59,7 +58,7 @@ export const $logins = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    const got = await $fetch<LoginChanged>("/api/logins").catch(() => undefined);
+    const got = await refresh();
     if (got) hear(got);
   };
 

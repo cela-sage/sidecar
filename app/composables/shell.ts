@@ -11,16 +11,14 @@ export const useShellGate = (command: MaybeRefOrGetter<string>, target: MaybeCom
   const conversation = inject(ProseKeys.conversation, undefined);
   const presence = $presence();
   const verdict = ref<RuleCheck>();
+  const { run: check } = useAction(api.permission.check);
   let asked = "";
 
   const ask = async (): Promise<void> => {
     const line = toValue(command);
     if (!conversation || presence.isOffline || asked === line) return;
     asked = line;
-    verdict.value = await $fetch<RuleCheck>(`/api/sessions/${encodeURIComponent(conversation)}/rules/check`, {
-      method: "POST",
-      body: { command: line },
-    }).catch(() => undefined);
+    verdict.value = await check(conversation, line).catch(() => undefined);
   };
 
   useIntersectionObserver(target, ([entry]) => {
@@ -29,10 +27,10 @@ export const useShellGate = (command: MaybeRefOrGetter<string>, target: MaybeCom
 
   return {
     warn: computed(() => {
-      const check = verdict.value;
-      if (!check?.answered || check.decision !== "deny" || !check.rule) return "";
-      const place = check.place ? `, in ${SessionRules.places[check.place].name}` : "";
-      return `${check.rule} in your Deny holds this one${place}.`;
+      const said = verdict.value;
+      if (!said?.answered || said.decision !== "deny" || !said.rule) return "";
+      const place = said.place ? `, in ${SessionRules.places[said.place].name}` : "";
+      return `${said.rule} in your Deny holds this one${place}.`;
     }),
   };
 };

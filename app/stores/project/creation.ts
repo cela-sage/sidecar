@@ -1,11 +1,6 @@
-import type { Spawned } from "~~/shared/types/conversation/spawn";
-import type { Project } from "~~/shared/types/workstream/state";
+import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain } from "~/utils/project";
-
-interface ProjectCreated extends Project {
-  domains: { slug: string; title: string }[];
-}
 
 export interface LeadStart {
   /** Its domain's id in the draft. */
@@ -34,6 +29,8 @@ export const $projectCreation = defineStore(() => {
   const made = ref<Creation>();
   const isMaking = ref(false);
   const refusal = ref<string>();
+  const { run: spawn } = useAction(api.conversation.spawn);
+  const { run: createProject } = useAction(api.project.create);
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
@@ -47,7 +44,7 @@ export const $projectCreation = defineStore(() => {
     lead.failure = undefined;
     const { lead: name, slug, voice } = lead;
     const body = { name, slug, text: handoverOf(lead), ...(voice ? { voice } : {}) };
-    const spawned = await $fetch<Spawned>("/api/spawn", { body, method: "POST" }).catch((error: unknown) => {
+    const spawned = await spawn(body).catch((error: unknown) => {
       lead.failure = capital(failReason(error) ?? "The session failed to start.");
       return undefined;
     });
@@ -63,23 +60,20 @@ export const $projectCreation = defineStore(() => {
   const post = async (): Promise<ProjectCreated> => {
     if (rules.miss) return failWith(rules.miss);
     const { domains, folders, icon, image, name, rule, token } = np.draft;
-    return $fetch<ProjectCreated>("/api/projects", {
-      body: {
-        domains: domains.map(({ icon: drawn, name: title, note, rule: text, teams }) => ({
-          name: title,
-          note,
-          ...(drawn ? { icon: drawn } : {}),
-          rule: text,
-          teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
-        })),
-        folders,
-        name: name.trim(),
-        token: token.trim(),
-        ...(rule.trim() ? { rule: { text: rule } } : {}),
-        ...(icon ? { icon } : {}),
-        ...(image ? { image } : {}),
-      },
-      method: "POST",
+    return createProject({
+      domains: domains.map(({ icon: drawn, name: title, note, rule: text, teams }) => ({
+        name: title,
+        note,
+        ...(drawn ? { icon: drawn } : {}),
+        rule: text,
+        teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
+      })),
+      folders,
+      name: name.trim(),
+      token: token.trim(),
+      ...(rule.trim() ? { rule: { text: rule } } : {}),
+      ...(icon ? { icon } : {}),
+      ...(image ? { image } : {}),
     });
   };
 

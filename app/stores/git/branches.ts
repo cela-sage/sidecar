@@ -1,5 +1,5 @@
 import { clamp } from "es-toolkit";
-import type { GitBranchList, GitBranchRow, GitCompare, GitPanel } from "~~/shared/types/git";
+import type { GitBranchRow, GitCompare, GitPanel } from "~~/shared/types/git";
 
 export type GitBranchField =
   { kind: "new"; from?: string; name: string } | { kind: "rename"; of: string; name: string };
@@ -20,7 +20,15 @@ export interface GitMenuRow {
 export const $gitBranches = defineStore(() => {
   const sc = useSidecar();
   const isOpen = ref(false);
-  const list = shallowRef<GitBranchList>({ local: [], remote: [] });
+  const { data: list, refresh: load } = useApi(
+    () => (sc.sessionKey.value ? api.git.branches(sc.sessionKey.value) : undefined),
+    { default: () => ({ local: [], remote: [] }), immediate: false },
+  );
+  const { run: readCompare } = useAction(api.git.compare);
+  const { run: makeBranch } = useAction(api.git.branch);
+  const { run: renameBranch } = useAction(api.git.rename);
+  const { run: switchBranch } = useAction(api.git.switch);
+  const { run: updateBranch } = useAction(api.git.update);
   const search = ref("");
   const at = ref(0);
   const menuFor = ref<GitBranchRow>();
@@ -28,18 +36,6 @@ export const $gitBranches = defineStore(() => {
   const field = ref<GitBranchField>();
   const compareFrom = ref<string>();
   const compare = shallowRef<GitCompare>();
-
-  const urlOf = (tail: string): string | undefined => {
-    const key = sc.sessionKey.value;
-    return key ? `/api/sessions/${encodeURIComponent(key)}/git${tail}` : undefined;
-  };
-
-  const load = async (): Promise<void> => {
-    const url = urlOf("/branches");
-    if (!url) return;
-    const got = await $fetch<GitBranchList>(url).catch(() => undefined);
-    if (got) list.value = got;
-  };
 
   const close = (): void => {
     isOpen.value = false;
@@ -114,9 +110,9 @@ export const $gitBranches = defineStore(() => {
     at.value = clamp(at.value + by, 0, selectable.value.length - 1);
   };
 
-  const post = (tail: string, body?: object): Promise<void> => {
+  const act: GitHost["act"] = (ask) => {
     close();
-    return useGitHost().post(tail, body);
+    return useGitHost().act(ask);
   };
 
   const switchPanel = (name: string): GitPanel => {
@@ -143,13 +139,13 @@ export const $gitBranches = defineStore(() => {
     const repo = git.repo;
     if (!repo || row.isCurrent) return close();
     close();
-    if (!repo.isBase || repo.work.length || row.holder) return void git.post("/switch", { name: row.name });
+    if (!repo.isBase || repo.work.length || row.holder) return void git.act((key) => switchBranch(key, row.name));
     git.arm({
       id: `switch:${row.name}`,
       label: `Switch to ${row.name}? Press again`,
       panel: switchPanel(row.name),
       run: async () => {
-        await git.post("/switch", { name: row.name });
+        await git.act((key) => switchBranch(key, row.name));
         return git.closeArms();
       },
       tip: "Press again to switch · esc cancels",
@@ -171,16 +167,16 @@ export const $gitBranches = defineStore(() => {
     const now = field.value;
     const name = now?.name.trim();
     if (!now || !name) return;
-    if (now.kind === "new") void post("/branch", { from: now.from, name });
-    else void post("/rename", { name: now.of, to: name });
+    if (now.kind === "new") void act((key) => makeBranch(key, { from: now.from, name }));
+    else void act((key) => renameBranch(key, { name: now.of, to: name }));
   };
 
   const openCompare = async (left: string, right: string): Promise<void> => {
     const git = useGitHost();
-    const url = urlOf("/compare");
+    const key = sc.sessionKey.value;
     close();
-    if (!url) return;
-    const got = await git.tried($fetch<GitCompare>(url, { query: { left, right } }));
+    if (!key) return;
+    const got = await git.tried(readCompare(key, { left, right }));
     if (!got) return;
     compare.value = got;
     git.chip = "compare";
@@ -225,7 +221,7 @@ export const $gitBranches = defineStore(() => {
     ];
   });
 
-  const update = (): Promise<void> => post("/update");
+  const update = (): Promise<void> => act(updateBranch);
 
   const openMenu = (row: GitBranchRow): void => {
     menuFor.value = row;

@@ -1,13 +1,12 @@
-import type { Moved } from "~~/shared/types/conversation/status";
-
 // A conversation's clear, respawn and rewind, each handing its failure back as a sentence for the place that pressed it.
 export const $contextReset = defineStore(() => {
   const chrome = useChrome();
   const desk = $desk();
   const clearing = ref<string[]>([]);
-
-  const at = (one: string, verb: "clear" | "respawn" | "rewind" | "unclear"): string =>
-    `/api/sessions/${encodeURIComponent(one)}/${verb}`;
+  const { run: clear } = useAction(api.conversation.clear);
+  const { run: respawn } = useAction(api.conversation.respawn);
+  const { run: rewind } = useAction(api.conversation.rewind);
+  const { run: unclear } = useAction(api.conversation.unclear);
 
   // A clear, a respawn or a rewind runs one at a time on a conversation, so a second press while one runs does nothing.
   const busy = async <T>(key: string, run: () => Promise<T>): Promise<T | undefined> => {
@@ -33,7 +32,7 @@ export const $contextReset = defineStore(() => {
     let failure: string | undefined;
     const moved = await notified(`Respawning ${name}.`, () =>
       busy(key, () =>
-        $fetch<Moved>(at(key, "respawn"), { method: "POST" }).catch((error: unknown) => {
+        respawn(key).catch((error: unknown) => {
           failure = failLine(error, `Could not respawn ${name}`);
           return undefined;
         }),
@@ -43,23 +42,18 @@ export const $contextReset = defineStore(() => {
     return failure;
   };
 
-  const rewindConversation = async ({ key, id }: { key: string; id: string }): Promise<string | undefined> => {
-    let failure: string | undefined;
-    await notified("Rewinding the conversation.", () =>
-      busy(key, () =>
-        $fetch(at(key, "rewind"), { method: "POST", body: { id } }).catch((error: unknown) => {
-          failure = failLine(error, "Could not rewind the conversation");
-        }),
-      ),
+  const rewindConversation = ({ key, id }: { key: string; id: string }): Promise<string | undefined> => {
+    return failureOf(
+      () => notified("Rewinding the conversation.", () => busy(key, () => rewind(key, id))),
+      (error) => failLine(error, "Could not rewind the conversation"),
     );
-    return failure;
   };
 
   const clearConversation = async ({ key, name }: { key: string; name: string }): Promise<string | undefined> => {
     let failure: string | undefined;
     const moved = await notified(`${name} starts fresh once they are free.`, () =>
       busy(key, () =>
-        $fetch<Moved>(at(key, "clear"), { method: "POST" }).catch((error: unknown) => {
+        clear(key).catch((error: unknown) => {
           failure = failLine(error, `${name} could not start fresh`);
           return undefined;
         }),
@@ -67,7 +61,7 @@ export const $contextReset = defineStore(() => {
     );
     if (!moved) return failure;
     desk.offer(`${name} started fresh.`, () =>
-      $fetch<Moved>(at(moved.to, "unclear"), { method: "POST", body: { back: moved.from } }).catch((error: unknown) =>
+      unclear(moved.to, moved.from).catch((error: unknown) =>
         chrome.toast(failLine(error, `Could not bring back what ${name} knew`), "destructive"),
       ),
     );

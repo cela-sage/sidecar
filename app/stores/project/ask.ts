@@ -38,6 +38,7 @@ export const $projectAsk = defineStore(() => {
   const acts = $projectAct();
   const rules = $projectRule();
   const voices = $projectVoices();
+  const { run: askServer } = useAction(api.project.ask);
   const replies = $projectReplies();
   const text = ref("");
   const mine = ref<ProjectMine>();
@@ -127,7 +128,7 @@ export const $projectAsk = defineStore(() => {
 
   const askChief = async (told: string, signal: AbortSignal): Promise<Answer | undefined> => {
     const { domains, folders: paths, icon, name, proposalId, summary, token } = np.draft;
-    const body = {
+    const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders: paths,
       gone: np.gone,
@@ -137,7 +138,7 @@ export const $projectAsk = defineStore(() => {
         ...(texts ? { text: DraftVoices.lineOf(texts) } : {}),
       })),
       name,
-      step: flow.step,
+      step: np.draft.step,
       summary,
       tag: token,
       talk,
@@ -145,12 +146,7 @@ export const $projectAsk = defineStore(() => {
       ...(icon ? { icon } : {}),
       ...(proposalId ? { proposal: proposalId } : {}),
     };
-    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/ask", {
-      body,
-      method: "POST",
-      responseType: "stream",
-      signal,
-    });
+    const stream = await askServer({ asked, signal });
     const ask = Symbol(told);
     let answer: Answer | undefined;
     const onLine = async (line: ChiefLine): Promise<void> => {

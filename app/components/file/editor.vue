@@ -39,7 +39,8 @@ const host = useTemplateRef<HTMLElement>("host");
 const content = ref<FileContent>();
 const isDirty = ref(false);
 const isStale = ref(false);
-const isSaving = ref(false);
+const { run: readFile } = useAction(api.file.read);
+const { isPending: isSaving, run: saveFile } = useAction(api.file.save);
 const preview = $preview();
 const fileLines = useFileLines();
 const zoom = ref(1);
@@ -49,7 +50,7 @@ const anchors = ref<FrameAnchor[]>([]);
 const version = ref(0);
 
 let editor: MonacoApi.editor.IStandaloneCodeEditor | undefined;
-let api: typeof MonacoApi | undefined;
+let monaco: typeof MonacoApi | undefined;
 const asking = shallowRef<{ api: typeof MonacoApi; editor: MonacoApi.editor.ICodeEditor }>();
 let pen: Notes | undefined;
 let ticket = 0;
@@ -76,10 +77,10 @@ const markDirty = (): void => {
 
 // A draft is kept over what the disk now says, and the save that follows is refused until it is reloaded.
 const show = (got: Extract<FileContent, { text: string }>): void => {
-  if (!editor || !api) return;
-  const uri = api.Uri.file(got.path);
+  if (!editor || !monaco) return;
+  const uri = monaco.Uri.file(got.path);
   const previous = editor.getModel();
-  const held = api.editor.getModel(uri);
+  const held = monaco.editor.getModel(uri);
   const opened = disk.get(got.path);
   const isDraft = !!held && !!opened && held.getValue() !== opened.text;
   if (isDraft) isStale.value = opened.hash !== got.hash;
@@ -87,7 +88,7 @@ const show = (got: Extract<FileContent, { text: string }>): void => {
     disk.set(got.path, { hash: got.hash, text: got.text });
     isStale.value = false;
   }
-  const model = held ?? api.editor.createModel(got.text, Monaco.languageOf(got.path), uri);
+  const model = held ?? monaco.editor.createModel(got.text, Monaco.languageOf(got.path), uri);
   if (!isDraft && model.getValue() !== got.text) model.setValue(got.text);
   editor.setModel(model);
   if (previous && previous !== model && !unsaved.has(previous.uri.fsPath)) previous.dispose();
@@ -100,19 +101,17 @@ const show = (got: Extract<FileContent, { text: string }>): void => {
 const revealAsked = (): void => {
   const asked = fileLines.value;
   const model = editor?.getModel();
-  if (!editor || !api || !model || asked?.path !== path) return;
+  if (!editor || !monaco || !model || asked?.path !== path) return;
   fileLines.value = undefined;
   const last = model.getLineCount();
   const [from = 1, to = 1] = asked.lines.map((line) => clamp(line, 1, last));
   editor.revealLinesInCenter(from, to);
-  editor.setSelection(new api.Range(from, 1, to, model.getLineMaxColumn(to)));
+  editor.setSelection(new monaco.Range(from, 1, to, model.getLineMaxColumn(to)));
 };
 
 const pull = async (): Promise<void> => {
   const mine = ++ticket;
-  const got = await $fetch<FileContent>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
-    query: { path },
-  }).catch((): FileContent => ({ path, reason: "missing" }));
+  const got = await readFile(conversation, path).catch((): FileContent => ({ path, reason: "missing" }));
   if (mine !== ticket) return;
   clearTimeout(slow);
   content.value = got;
@@ -126,13 +125,9 @@ const save = async (): Promise<void> => {
   const opened = disk.get(at);
   if (!model || !opened || isSaving.value || !isDirty.value) return;
   const text = model.getValue();
-  isSaving.value = true;
   failure.value = undefined;
   try {
-    const reply = await $fetch<FileSave>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
-      body: { base: opened.hash, path: at, text },
-      method: "PUT",
-    });
+    const reply = await saveFile(conversation, { base: opened.hash, path: at, text });
     if (reply.saved) {
       disk.set(at, { hash: reply.hash, text });
       if (at === path) {
@@ -147,8 +142,6 @@ const save = async (): Promise<void> => {
     }
   } catch {
     failure.value = { path: at, text: "The save never reached Sidecar. Save again once Sidecar is back." };
-  } finally {
-    isSaving.value = false;
   }
 };
 
@@ -206,17 +199,17 @@ const onUnload = (event: BeforeUnloadEvent): void => {
 };
 
 onMounted(async () => {
-  api = await Monaco.load();
+  monaco = await Monaco.load();
   if (!host.value) return;
-  editor = api.editor.create(host.value, {
+  editor = monaco.editor.create(host.value, {
     ...Monaco.look(),
     fontSize: 12,
     glyphMargin: true,
     wordWrap: "on",
   });
-  pen = EditorNotes.attach({ api, editor, onNote: openNote, onOffer: offerNote });
-  asking.value = { api, editor };
-  editor.addCommand(api.KeyMod.CtrlCmd | api.KeyCode.KeyS, () => void save());
+  pen = EditorNotes.attach({ api: monaco, editor, onNote: openNote, onOffer: offerNote });
+  asking.value = { api: monaco, editor };
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
   editor.onDidChangeModelContent(markDirty);
   await pull();
 });

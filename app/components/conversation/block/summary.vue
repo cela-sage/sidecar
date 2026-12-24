@@ -4,21 +4,12 @@ import { Disclosure } from "@cela/design";
 const { conversation, label, row } = defineProps<{ conversation: string; label: string; row?: string }>();
 
 const isOpen = ref(false);
-const text = ref<string>();
-const isMissing = ref(false);
+const { data: text, refresh, status } = useApi(() => api.conversation.summary(conversation, row), { immediate: false });
+const isMissing = computed(() => status.value === "error");
 
 // The summary is read the first time it opens, and kept for every later open.
-watch(isOpen, async (now) => {
-  if (!now || text.value) return;
-  isMissing.value = false;
-  try {
-    const read = await $fetch<{ text: string }>(`/api/sessions/${encodeURIComponent(conversation)}/summary`, {
-      query: { row },
-    });
-    text.value = read.text;
-  } catch {
-    isMissing.value = true;
-  }
+watch(isOpen, (now) => {
+  if (now && !text.value) void refresh();
 });
 </script>
 

@@ -1,6 +1,6 @@
 import { useIntervalFn } from "@vueuse/core";
 import { omit } from "es-toolkit";
-import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/conversation/background";
+import type { TaskRow } from "~~/shared/types/conversation/background";
 import type { DockTab } from "~~/shared/types/dock";
 import type { AgentFace } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
@@ -95,12 +95,15 @@ export const $agentShells = defineStore(() => {
 
   watch(every, (now) => keep(now.filter((one) => one.isRunning).map((one) => one.id)));
 
+  const { run: readShells } = useAction(api.background.shells);
+  const { run: readTasks } = useAction(api.background.tasks);
+  const { run: readOutput } = useAction(api.background.output);
+  const { run: sendStop } = useAction(api.background.stop);
+
   const pull = async (): Promise<void> => {
     const asked = polled.value;
     if (!asked.length) return;
-    const got = await $fetch<Record<string, TaskRow[]>>("/api/background/shells", {
-      query: { keys: asked.join(",") },
-    }).catch(() => undefined);
+    const got = await readShells(asked).catch(() => undefined);
     if (!got) return;
     for (const key of asked) remember(key, got[key] ?? []);
     rows.value = { ...rows.value, ...Object.fromEntries(asked.map((key) => [key, got[key] ?? []])) };
@@ -114,13 +117,10 @@ export const $agentShells = defineStore(() => {
   // tab shows the run that was asked for until a newer run of the command starts. It answers undefined only for a row the
   // list lacks or an output the route answers 404 for, and any other failed read throws so the caller can say it failed.
   const reveal = async (key: string, id: string): Promise<DockTab | undefined> => {
-    const base = `/api/sessions/${encodeURIComponent(key)}/background`;
-    const got = await $fetch<TaskRow[]>(`${base}/tasks`);
+    const got = await readTasks(key);
     const task = got.find((one) => one.id === id);
     if (!task) return undefined;
-    const output = await $fetch<TaskOutput>(`${base}/${encodeURIComponent(id)}/output`, {
-      query: { from: PAST_THE_END },
-    }).catch((error: unknown) => {
+    const output = await readOutput({ from: PAST_THE_END, id, key }).catch((error: unknown) => {
       if (isNotFound(error)) return undefined;
       throw error;
     });
@@ -136,8 +136,7 @@ export const $agentShells = defineStore(() => {
 
   const stop = async ({ id, key, task }: AgentShellOf): Promise<void> => {
     stopping.value = [...stopping.value, id];
-    const url = `/api/sessions/${encodeURIComponent(key)}/background/${encodeURIComponent(task.id)}/stop`;
-    const { deny } = await $fetch<StopDone>(url, { method: "POST" }).catch((error: unknown) => ({
+    const { deny } = await sendStop({ id: task.id, key }).catch((error: unknown) => ({
       deny: failReason(error) ?? "It did not stop",
     }));
     stopping.value = stopping.value.filter((one) => one !== id);

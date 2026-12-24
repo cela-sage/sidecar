@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter } from "vue";
 import type { MaybeComputed } from "~/composables/conversation/list";
-import type { TreeEntry, TreeListing } from "~~/shared/types/file";
+import type { TreeEntry } from "~~/shared/types/file";
 
 /** What `<FileTree>` reads, whichever way the files were found. */
 export interface TreeSource {
@@ -24,15 +24,14 @@ export interface FolderTree extends TreeSource {
 export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): FolderTree => {
   const listed = shallowRef(new Map<string, TreeEntry[]>());
   const asked = new Set<string>();
+  const { run: list } = useAction(api.file.tree);
 
   const load = async (dir: string): Promise<void> => {
     const at = toValue(key);
     if (!at) return;
     asked.add(dir);
     try {
-      const got = await $fetch<TreeListing | undefined>(`/api/sessions/${encodeURIComponent(at)}/tree`, {
-        query: { dir, ignored: toValue(showIgnored) ? "1" : "0" },
-      });
+      const got = await list(at, { dir, ignored: toValue(showIgnored) ? "1" : "0" });
       if (got) listed.value = new Map(listed.value).set(dir, got.entries);
     } catch {
       asked.delete(dir);

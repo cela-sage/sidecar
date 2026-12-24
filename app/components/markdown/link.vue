@@ -12,6 +12,7 @@ const FILE = /\.(md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|tx
 const WEB = /^https?:\/\//i;
 
 const links = useLinks();
+const { run: readPreview } = useAction(api.web.preview);
 const anchor = useTemplateRef<HTMLElement>("anchor");
 const card = ref<LinkPreview>();
 const hasShot = ref(false);
@@ -36,9 +37,7 @@ const onClick = (event: MouseEvent): void => {
 
 const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
   if (looked.has(link)) return looked.get(link) || undefined;
-  const got = await $fetch<LinkPreview | undefined>("/api/web/preview", { query: { url: link } }).catch(
-    () => undefined,
-  );
+  const got = await readPreview(link).catch(() => undefined);
   looked.set(link, got ?? false);
   return got;
 };

@@ -4,7 +4,7 @@ import { Button, ErrorLine, Tooltip } from "@cela/design";
 import type { FramedPage } from "~/composables/frame";
 import type { FindTarget } from "~/stores/find";
 import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
-import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
+import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { DiffGap } from "~~/shared/types/version";
 import { FileKind } from "~~/shared/utils/file";
 
@@ -55,6 +55,8 @@ const frameReady = ref(false);
 const zoom = ref(1);
 const comment = $comment();
 const prompt = $prompt();
+const { run: sendEdit } = useAction(api.artifact.edit);
+const { run: readArtifact } = useAction(api.artifact.read);
 
 // The last page stays in sc.artifact until the next one lands, and none of it belongs to this slug.
 const held = computed(() => (sc.artifact.value?.slug === slug ? sc.artifact.value : undefined));
@@ -174,10 +176,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
   anchor.hold();
   frameReady.value = false;
   try {
-    await $fetch(`/api/artifacts/${at}/edit`, {
-      body: { action, id: edit.id, path: edit.path },
-      method: "POST",
-    });
+    await sendEdit(at, { action, id: edit.id, path: edit.path });
     closedIds.add(edit.id);
     pendingEdits.value = pendingEdits.value.filter((row) => row.id !== edit.id);
     if (!pendingEdits.value.length) closeInline();
@@ -190,7 +189,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
 };
 
 const onDisk = async (): Promise<void> => {
-  const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
+  const got = await readArtifact(slug).catch(() => undefined);
   if (got && sc.slug.value === slug) sc.artifact.value = got;
   if (isWriting.value) await page.value?.refresh();
   else if (live.value) bump();

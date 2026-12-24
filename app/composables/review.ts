@@ -68,6 +68,7 @@ export const useReview = (): ReviewFace => {
   const confirming = useState<string | undefined>("rv:confirming");
   const busy = useState("rv:busy", () => false);
   const actions = $review();
+  const { run: send } = useAction(api.review.act);
 
   const file = computed(() => {
     const files = snapshot.value?.files ?? [];
@@ -80,10 +81,7 @@ export const useReview = (): ReviewFace => {
     busy.value = true;
     actions.failure = undefined;
     try {
-      const reply = await $fetch<ReviewActionReply>(`/api/sessions/${encodeURIComponent(key)}/review`, {
-        body: action,
-        method: "POST",
-      });
+      const reply = await send(key, action);
       if (reply.delivered) chrome.toast(done);
       else actions.failure = FAILED[reply.reason];
     } catch {

@@ -38,6 +38,8 @@ const REJECTION = "No. I turned this question down, so go on without my pick.";
 export const $questions = defineStore(() => {
   const open = ref<Record<string, AskedQuestion>>({});
   const askedAt = ref<Record<string, number>>({});
+  const { refresh } = useApi(api.question.list, { immediate: false });
+  const { run: close } = useAction(api.question.dismiss);
 
   const hear = ({ key, ref, questions }: QuestionChanged): void => {
     if (questions) {
@@ -50,7 +52,7 @@ export const $questions = defineStore(() => {
 
   // A stream that dropped may have missed a settle, so what the server lists replaces what was held.
   const load = async (): Promise<void> => {
-    const list = await $fetch<Required<QuestionChanged>[]>("/api/questions").catch(() => undefined);
+    const list = await refresh();
     if (!list) return;
     open.value = Object.fromEntries(list.map((one) => [one.ref, open.value[one.ref] ?? opened(one)]));
     askedAt.value = { ...Object.fromEntries(list.map((one) => [one.key, Date.now()])), ...askedAt.value };
@@ -89,14 +91,11 @@ export const $questions = defineStore(() => {
   };
 
   // A Close that failed comes back as its sentence, for the card to show at its foot.
-  const dismiss = async (ref: string): Promise<string | undefined> => {
-    try {
-      await $fetch(`/api/questions/${encodeURIComponent(ref)}/dismiss`, { method: "POST" });
-      return undefined;
-    } catch (error) {
-      return withNextStep(failReason(error) ?? "Could not close the question", "Close it again in a moment.");
-    }
-  };
+  const dismiss = (ref: string): Promise<string | undefined> =>
+    failureOf(
+      () => close(ref),
+      (error) => withNextStep(failReason(error) ?? "Could not close the question", "Close it again in a moment."),
+    );
 
   return { askedAt, dismiss, hear, load, open, pick, reject };
 });

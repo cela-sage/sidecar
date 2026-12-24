@@ -1,13 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
-import type {
-  LiveWorkflow,
-  RunLook,
-  StopDone,
-  WorkflowList,
-  WorkflowRun,
-} from "~~/shared/types/conversation/background";
+import type { LiveWorkflow, RunLook, StopDone, WorkflowRun } from "~~/shared/types/conversation/background";
 
 const { conversation } = defineProps<{ conversation: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -20,21 +14,18 @@ const LOOK: Record<RunLook, { look: "running" | "good" | "failed" | "asleep"; wo
   killed: { look: "asleep", word: "Stopped" },
 };
 
-const list = ref<WorkflowList>();
+const {
+  data: list,
+  isLoaded,
+  refresh: load,
+} = useApi(() => api.background.workflows(conversation), { default: () => ({ earlier: [], live: [] }) });
+const { run: sendStop } = useAction(api.background.stop);
 const opened = ref<string>();
 const stopping = ref<string>();
 const failed = ref<Partial<Record<string, string>>>({});
 
-const base = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/background`);
-const isNone = computed(() => !!list.value && !list.value.live.length && !list.value.earlier.length);
+const isNone = computed(() => !list.value.live.length && !list.value.earlier.length);
 
-const load = async (): Promise<void> => {
-  list.value = await $fetch<WorkflowList>(`${base.value}/workflows`).catch(
-    () => list.value ?? { earlier: [], live: [] },
-  );
-};
-
-onMounted(load);
 useIntervalFn(load, POLL_MS);
 
 const liveLook = ({ isStopped }: LiveWorkflow): (typeof LOOK)[RunLook] => LOOK[isStopped ? "killed" : "running"];
@@ -49,9 +40,9 @@ const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
 const stop = async (taskId: string): Promise<void> => {
   failed.value = { ...failed.value, [taskId]: undefined };
   stopping.value = taskId;
-  const { deny } = await $fetch<StopDone>(`${base.value}/${encodeURIComponent(taskId)}/stop`, {
-    method: "POST",
-  }).catch((error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }));
+  const { deny } = await sendStop({ id: taskId, key: conversation }).catch((error: unknown): StopDone => ({
+    deny: failReason(error) ?? "It did not stop",
+  }));
   stopping.value = undefined;
   if (deny) failed.value = { ...failed.value, [taskId]: withNextStep(deny, "Press Stop again in a moment.") };
   await load();
@@ -60,7 +51,7 @@ const stop = async (taskId: string): Promise<void> => {
 
 <template>
   <CommandSheetFrame meta="this project" title="Workflows" @close="emit('close')">
-    <CommandSheetNote v-if="!list">Reading this conversation's workflows</CommandSheetNote>
+    <CommandSheetNote v-if="!isLoaded">Reading this conversation's workflows</CommandSheetNote>
     <CommandSheetNote v-else-if="isNone">No workflow ran in this project.</CommandSheetNote>
     <CommandSheetBody v-else>
       <template v-if="list.live.length">

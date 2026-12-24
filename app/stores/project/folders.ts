@@ -6,6 +6,7 @@ const plainOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{
 export const $projectFolders = defineStore(() => {
   const np = $newProject();
   const flow = $projectFlow();
+  const { run: findFolder } = useAction(api.project.find);
 
   const named = (told: string): string | undefined => {
     const asked = plainOf(told.replace(LEAVE_OUT, ""));
@@ -13,10 +14,8 @@ export const $projectFolders = defineStore(() => {
   };
 
   const find = async (told: string): Promise<string | undefined> => {
-    const body = { folders: np.draft.folders, text: told };
     const count = np.draft.folders.length;
-    const { path } = await $fetch<{ path: string }>("/api/projects/find", { body, method: "POST" });
-    await np.addFolders([path]);
+    await np.addFolders([await findFolder({ folders: np.draft.folders, text: told })]);
     return np.draft.folders.length > count ? np.scanned.at(-1)?.name : undefined;
   };
 

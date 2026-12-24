@@ -62,7 +62,7 @@ export interface ConversationTurn {
   /** Started with run_in_background, so it is long-running by construction. */
   bg?: true;
   /** Typed but not yet delivered, so the turn it belongs to has not started. */
-  queued?: boolean;
+  queued?: true;
   /** Delivered into a turn already running, so the one in flight is not over. */
   joined?: true;
   out?: string;

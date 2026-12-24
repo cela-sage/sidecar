@@ -1,4 +1,3 @@
-import type { ConversationSlice } from "~~/server/utils/conversation/turn/chat";
 import type { ResumableRow } from "~~/shared/types/conversation/resumable";
 import type { CommandCall } from "~~/shared/utils/command";
 import type { Face } from "~/composables/chrome/state";
@@ -31,6 +30,9 @@ export const $commandForms = defineStore(() => {
   const pickAsked = ref<string>();
   const rulesAsked = ref<string>();
   const sheetAsked = ref<SheetAsk>();
+  const { run: findNamed } = useAction(api.conversation.resumableNamed);
+  const { run: readTurns } = useAction(api.conversation.read);
+  const { run: sendCommand } = useAction(api.command.run);
 
   const show = async (key: string, face?: Face): Promise<void> => {
     if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
@@ -67,11 +69,7 @@ export const $commandForms = defineStore(() => {
     (words: string): Form =>
     async (key) => {
       if (!key) return "failed";
-      const found = words
-        ? await $fetch<ResumableRow | undefined>(`/api/sessions/${encodeURIComponent(key)}/resumable/exact`, {
-            query: { words },
-          }).catch(() => undefined)
-        : undefined;
+      const found = words ? await findNamed(key, words).catch(() => undefined) : undefined;
       if (!found) return openingSheet("resume", words)(key);
       if (found.presence !== "here") await openPast(found, found.presence === "asleep" ? "resume" : "open");
       return "shown";
@@ -88,10 +86,8 @@ export const $commandForms = defineStore(() => {
   // A bare /export asks on a screen where to put the file, and a named one writes it and prints where it went.
   const exportNamed: Form = async (key) => {
     if (!key) return "failed";
-    const body = { name: "export", args: exportName(new Date()) };
-    const sent = await $fetch(`/api/sessions/${encodeURIComponent(key)}/command`, { body, method: "POST" }).catch(
-      () => undefined,
-    );
+    const command = { name: "export", args: exportName(new Date()) };
+    const sent = await sendCommand(key, command).catch(() => undefined);
     if (sent) return "shown";
     $prompt().fail(key, "/export did not reach the conversation. Send it again once the conversation is running.");
     return "failed";
@@ -117,7 +113,7 @@ export const $commandForms = defineStore(() => {
         if (key) $prompt().fail(key, "Copy the last answer with /copy, or an older one with /copy 2.");
         return "failed";
       }
-      const { turns } = await $fetch<ConversationSlice>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
+      const { turns } = await readTurns(key);
       const answer = turns.filter((one) => one.text && (one.kind === "answer" || one.kind === "message")).at(-back);
       if (!answer) {
         $prompt().fail(key, "There is no answer to copy there.");

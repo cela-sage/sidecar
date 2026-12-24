@@ -11,7 +11,12 @@ const POLL_MS = 2000;
 const dock = $dock();
 const presence = $presence();
 
-const tasks = ref<TaskRow[]>();
+const {
+  data: tasks,
+  isLoaded,
+  refresh: load,
+} = useApi(() => api.background.tasks(conversation), { default: () => [] });
+const { run: sendStop } = useAction(api.background.stop);
 const stopping = ref<string>();
 const failed = ref<Partial<Record<string, string>>>({});
 
@@ -20,13 +25,6 @@ const tried = (id: string, failure?: string): void => {
   failed.value = { ...failed.value, [id]: failure };
 };
 
-const base = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/background`);
-
-const load = async (): Promise<void> => {
-  tasks.value = await $fetch<TaskRow[]>(`${base.value}/tasks`).catch(() => tasks.value ?? []);
-};
-
-onMounted(load);
 useIntervalFn(load, POLL_MS);
 
 const isLive = ({ isRunning, isStopped }: TaskRow): boolean => isRunning && !isStopped && !presence.isOffline;
@@ -47,9 +45,9 @@ const open = async ({ id }: TaskRow): Promise<void> => {
 const stop = async ({ id }: TaskRow): Promise<void> => {
   tried(id);
   stopping.value = id;
-  const { deny } = await $fetch<StopDone>(`${base.value}/${encodeURIComponent(id)}/stop`, { method: "POST" }).catch(
-    (error: unknown): StopDone => ({ deny: failReason(error) ?? "It did not stop" }),
-  );
+  const { deny } = await sendStop({ id, key: conversation }).catch((error: unknown): StopDone => ({
+    deny: failReason(error) ?? "It did not stop",
+  }));
   stopping.value = undefined;
   if (deny) tried(id, withNextStep(deny, "Press Stop again in a moment."));
   await load();
@@ -62,7 +60,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
       <span class="line">What this conversation started in the background, each with its output in Run.</span>
     </template>
 
-    <CommandSheetNote v-if="!tasks">Reading this conversation's tasks</CommandSheetNote>
+    <CommandSheetNote v-if="!isLoaded">Reading this conversation's tasks</CommandSheetNote>
     <CommandSheetNote v-else-if="!tasks.length">Nothing runs in the background.</CommandSheetNote>
     <CommandSheetBody v-else>
       <CommandSheetRow

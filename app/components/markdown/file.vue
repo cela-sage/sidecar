@@ -1,6 +1,5 @@
 <script lang="ts">
 import { Icon, type IconName, Tag } from "@cela/design";
-import type { FileContent, FileStat } from "~~/shared/types/file";
 import { TicketSource } from "~~/shared/utils/ticket/source";
 
 const sizes = new Map<string, number | false>();
@@ -16,6 +15,8 @@ const conversation = inject(ProseKeys.conversation, undefined);
 const sc = useSidecar();
 const links = useLinks();
 const fileMenu = $fileMenu();
+const { run: readStat } = useAction(api.file.stat);
+const { run: readFile } = useAction(api.file.read);
 const isFile = ref(false);
 const size = ref(0);
 const excerpt = ref("");
@@ -35,10 +36,8 @@ const src = computed(() =>
 );
 const isText = computed(() => !kind.value || kind.value === "markdown");
 
-const routeOf = (route: string): string => `/api/sessions/${encodeURIComponent(conversation ?? "")}/files/${route}`;
-
 const statOf = async (found: string): Promise<number | false> => {
-  const stat = await $fetch<FileStat>(routeOf("stat"), { query: { path: found } }).catch(() => undefined);
+  const stat = await readStat(conversation ?? "", found).catch(() => undefined);
   return stat && "size" in stat ? (stat.size ?? 0) : false;
 };
 
@@ -58,7 +57,7 @@ watch(
 const read = async (): Promise<void> => {
   if (!absolute.value || !isText.value || hasRead.value) return;
   hasRead.value = true;
-  const got = await $fetch<FileContent>(routeOf("content"), { query: { path: absolute.value } }).catch(() => undefined);
+  const got = await readFile(conversation ?? "", absolute.value).catch(() => undefined);
   const text = got && "text" in got ? got.text : "";
   const words = kind.value === "markdown" ? TicketSource.split(text).body.trimStart() : text;
   excerpt.value = words.split("\n").slice(0, EXCERPT_LINES).join("\n");
