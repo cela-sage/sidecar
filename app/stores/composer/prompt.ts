@@ -481,10 +481,16 @@ export const $prompt = defineStore(() => {
     };
   };
 
-  // Called from a team's place, Chief of Staff is told which one, so "why is this late" needs no name.
+  // Called from a team's place or over its rules, Chief of Staff is told which one, so "why is this late" needs no name.
   const aboutOf = (at: string): { slug?: string } => {
-    if (at !== chief.talk || !sc.sessionKey.value || sc.sessionKey.value === at) return {};
-    const slug = $task().slug ?? SpawnPlace.of(useOrgTree().value, sc.sessionKey.value).slug;
+    if (at !== chief.talk) return {};
+    const { rules } = $cover();
+    const front = sc.sessionKey.value === at ? undefined : sc.sessionKey.value;
+    if (!rules && !front) return {};
+    const tree = useOrgTree().value;
+    const slug = rules
+      ? RulePlaces.of(tree, rules.address).slug
+      : ($task().slug ?? SpawnPlace.of(tree, front ?? "").slug);
     return slug ? { slug } : {};
   };
 

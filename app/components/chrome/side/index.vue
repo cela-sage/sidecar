@@ -3,9 +3,9 @@ import { Icon } from "@cela/design";
 
 const nav = $nav();
 const search = $search();
-const settings = $settings();
+const cover = $cover();
 
-watch(() => nav.here, settings.close);
+watch(() => nav.here, cover.close);
 </script>
 
 <template>
@@ -16,7 +16,7 @@ watch(() => nav.here, settings.close);
       <span class="words">Search</span>
       <kbd class="ink-kbd">⌘⇧F</kbd>
     </button>
-    <OrgTree @click="settings.close()" />
+    <OrgTree />
   </div>
 </template>
 

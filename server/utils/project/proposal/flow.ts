@@ -8,7 +8,7 @@ import type { Project, TaskFile } from "../../../../shared/types/workstream/stat
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import * as Events from "../../../db/events.ts";
 import { ProjectEdit } from "../edit.ts";
-import { RuleStacks } from "../../rule/stack.ts";
+import { RuleBeside } from "../../rule/beside.ts";
 import { Domains } from "../domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { ProposalLines } from "./land.ts";
@@ -176,7 +176,7 @@ const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposa
     domains: [],
     teams: [],
     rule: { state: "drafting" },
-    seatChars: RuleStacks.fixedChars(),
+    seatChars: RuleBeside.chars(),
     ...fields,
   };
   jobs.set(job.id, job);

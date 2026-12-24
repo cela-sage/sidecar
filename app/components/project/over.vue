@@ -15,7 +15,6 @@ useTrafficLights(() => (flow.coversBar ? (bar.value ?? undefined) : undefined));
 const isEmpty = computed(() => flow.isFirst && !flow.isOpen);
 const isShown = computed(() => flow.isOpen || isEmpty.value);
 const placeNew = computed(() => (flow.place.view === "new" ? flow.place : undefined));
-const placeRules = computed(() => (flow.place.view === "rules" ? flow.place : undefined));
 const acceptsFolders = computed(() => isEmpty.value || placeNew.value?.step === "folders");
 
 const choose = async (): Promise<void> => {
@@ -57,7 +56,6 @@ useShortcuts(
   { "Mod+O": { inInput: true, run: () => void choose() } },
   { layer: Layer.Surface, when: () => acceptsFolders.value && canPick },
 );
-useShortcuts({}, { dismiss: () => flow.close(), layer: Layer.Surface, when: () => !!placeRules.value });
 
 // Held while onboarding is open, because the project it makes exists before its last screen is over.
 watch(
@@ -88,7 +86,6 @@ onMounted(async () => {
       <div v-if="flow.isFirst" ref="bar" class="bar" aria-hidden="true" />
       <ProjectFirst v-if="isEmpty" :dropping="dropping" @choose="choose" />
       <ProjectFlow v-else-if="placeNew" :step="placeNew.step" @open="open" />
-      <ProjectRule v-else-if="placeRules" :address="placeRules.address" />
     </div>
     <div class="air" aria-hidden="true" data-air />
     <Film v-if="film" class="air" aria-hidden="true" :make="film" @end="arrive" />

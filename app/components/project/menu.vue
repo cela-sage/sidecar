@@ -12,6 +12,7 @@ export interface ProjectMenuTarget {
   domain?: PlaceDomain;
 }
 
+const cover = $cover();
 const flow = $projectFlow();
 const prompt = $prompt();
 const chrome = useChrome();
@@ -68,7 +69,7 @@ const act = (close: () => void, run: (place: ProjectMenuTarget) => unknown): voi
 };
 
 const openRules = ({ project, domain }: ProjectMenuTarget): void =>
-  flow.openRules({ project: project.key, ...(domain ? { domain: domain.word } : {}) });
+  cover.openRules({ project: project.key, ...(domain ? { domain: domain.word } : {}) });
 
 defineExpose({ openFor });
 </script>

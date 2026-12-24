@@ -11,7 +11,7 @@ const sc = useSidecar();
 const task = $task();
 const channel = $channel();
 const ticket = $ticket();
-const flow = $projectFlow();
+const cover = $cover();
 const nav = $nav();
 
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
@@ -94,7 +94,7 @@ const act = (close: () => void, run: () => void): void => {
         <template #default="{ close }">
           <MenuList label="More">
             <MenuItem v-if="hasTickets" @click="act(close, openBoard)">Tickets</MenuItem>
-            <MenuItem v-if="rules" @click="act(close, () => rules && flow.openRules(rules))">Rules</MenuItem>
+            <MenuItem v-if="rules" @click="act(close, () => rules && cover.openRules(rules))">Rules</MenuItem>
             <MenuItem @click="act(close, () => channel.show({ kind: 'document' }))">Document</MenuItem>
             <MenuItem v-if="channel.room?.dms.length" @click="act(close, () => channel.show({ kind: 'dms' }))">
               Between agents

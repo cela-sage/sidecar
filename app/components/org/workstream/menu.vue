@@ -5,7 +5,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const desk = $desk();
 const chrome = useChrome();
 const task = $task();
-const flow = $projectFlow();
+const cover = $cover();
 const tree = useOrgTree();
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<TaskMeta>();
@@ -50,7 +50,7 @@ defineExpose({ openFor });
       <MenuList data-region="org-task-menu" label="Workstream">
         <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
           <MenuItem
-            @click="act(close, (meta) => teamProject && flow.openRules({ project: teamProject, team: meta.slug }))"
+            @click="act(close, (meta) => teamProject && cover.openRules({ project: teamProject, team: meta.slug }))"
             >Rules</MenuItem
           >
         </Tooltip>

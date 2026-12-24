@@ -1,10 +1,9 @@
 import { Space } from "@cela/design";
 import { useWindowSize } from "@vueuse/core";
-import type { RuleAddress } from "~~/lib/rule/store";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { FlowStep } from "~/utils/project";
 
-export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep } | { view: "rules"; address: RuleAddress };
+export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep };
 
 /** The last screen waits for the window it opens into, then plays the opening over it. */
 export type OpeningPhase = "idle" | "landing" | "opening";
@@ -71,9 +70,6 @@ export const $projectFlow = defineStore(() => {
   };
 
   const openNew = (): void => show(stepLeft());
-  const openRules = (address: RuleAddress): void => {
-    place.value = { address, view: "rules" };
-  };
   const close = (): void => {
     place.value = { view: "closed" };
   };
@@ -116,7 +112,6 @@ export const $projectFlow = defineStore(() => {
     isRead,
     isStill,
     openNew,
-    openRules,
     phase,
     place,
     renamingDomain,

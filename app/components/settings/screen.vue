@@ -17,6 +17,7 @@ const WORK = [
   { id: "verbose", label: "All of it" },
 ] satisfies (Tab & { id: ChatDetail })[];
 
+const cover = $cover();
 const settings = $settings();
 const usage = $usage();
 const look = useTheme();
@@ -33,7 +34,7 @@ const pickWork = (id?: string): void => {
   chat.detail.value = WORK.find((one) => one.id === id)?.id ?? chat.detail.value;
 };
 
-useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
+useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
 </script>
 
 <template>
@@ -41,7 +42,7 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
     <header class="head window-head">
       <h1 class="title">Settings</h1>
       <Tooltip kbd="esc" label="Close">
-        <IconButton icon="minimize" label="Close settings" @click="settings.close()" />
+        <IconButton icon="minimize" label="Close settings" @click="cover.close()" />
       </Tooltip>
     </header>
     <div class="scroll">

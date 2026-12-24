@@ -10,7 +10,7 @@ export const $nav = defineStore(() => {
   const task = $task();
   const channel = $channel();
   const ticket = $ticket();
-  const settings = $settings();
+  const cover = $cover();
   const router = useRouter();
   const history = ref<NavHistory>(Nav.empty);
   const last = useLocalStorage<Place | undefined>("sc:place", undefined, { serializer: StorageSerializers.object });
@@ -23,7 +23,7 @@ export const $nav = defineStore(() => {
     return sc.sessionKey.value ? { kind: "conversation", key: sc.sessionKey.value } : undefined;
   });
 
-  const isAt = (place: Place): boolean => !settings.isOpen && Nav.sameAs(here.value, place);
+  const isAt = (place: Place): boolean => !cover.isOpen && Nav.sameAs(here.value, place);
 
   const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
     conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),

@@ -21,7 +21,7 @@ const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const chief = $chief();
 const needs = $needs();
-const settings = $settings();
+const cover = $cover();
 const ticket = $ticket();
 
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
@@ -31,7 +31,7 @@ const chiefs = computed(() => tree.value.assistants.filter((one) => one.project 
 const room = computed(() => chiefs.value[0]);
 
 const isAtRoom = computed(() => (room.value ? nav.isAt({ kind: "conversation", key: room.value.key }) : !nav.here));
-const isAtBoard = computed(() => !settings.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
+const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
 
 const openBoard = (): void => {
   if (ticket.project) return ticket.toBoard();
@@ -57,7 +57,14 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 </script>
 
 <template>
-  <nav class="tree" data-region="org-tree" role="tree" aria-label="Who is where" :aria-busy="!isLoaded">
+  <nav
+    class="tree"
+    data-region="org-tree"
+    role="tree"
+    aria-label="Who is where"
+    :aria-busy="!isLoaded"
+    @click="cover.close()"
+  >
     <template v-if="isLoaded">
       <template v-if="bar.project">
         <OrgRow

@@ -16,7 +16,7 @@ const byLatest = (a: LiveSession, b: LiveSession): number =>
 export const $chief = defineStore(() => {
   const sc = useSidecar();
   const front = $frontProject();
-  const settings = $settings();
+  const cover = $cover();
   const ticket = $ticket();
   const isCalled = ref(false);
   const since = ref(Date.now());
@@ -41,7 +41,7 @@ export const $chief = defineStore(() => {
   // Before its first message a Chief of Staff has no conversation, so its draft is kept under its project.
   const isUnsaid = (at: string): boolean => at.startsWith(UNSAID);
 
-  const isAlone = computed(() => settings.isOpen || (!!ticket.project && !ticket.slug) || !sc.sessionKey.value);
+  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sc.sessionKey.value);
   const isInFront = computed(
     () => !isAlone.value && !ticket.slug && !$task().slug && sc.sessionKey.value === key.value,
   );
@@ -62,7 +62,7 @@ export const $chief = defineStore(() => {
   /** Opens its chat, which is the window's own home until it has said a first word. */
   const open = (): void => {
     dismiss();
-    settings.close();
+    cover.close();
     newsAsked.value += 1;
     if (key.value) return $nav().go({ kind: "conversation", key: key.value });
     $task().close();
@@ -82,7 +82,7 @@ export const $chief = defineStore(() => {
 
   watch(isAlone, () => (since.value = Date.now()));
   watch(
-    [() => sc.sessionKey.value, () => $task().slug, () => ticket.project, () => ticket.slug, () => settings.isOpen],
+    [() => sc.sessionKey.value, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
     dismiss,
   );
 

@@ -9,7 +9,7 @@ const task = $task();
 const channel = $channel();
 const ticket = $ticket();
 const layout = $layout();
-const settings = $settings();
+const cover = $cover();
 const stage = $face();
 
 const TREE_W = 288;
@@ -148,9 +148,10 @@ useResizeObserver(boardEl, ([entry]) => {
         <TicketBoardFront :inert="isDown" />
       </div>
 
-      <Transition name="settings">
-        <div v-if="settings.isOpen" class="cover ink-pane">
-          <SettingsScreen :inert="isDown" />
+      <Transition name="cover">
+        <div v-if="cover.isOpen" class="cover ink-pane">
+          <SettingsScreen v-if="cover.isSettings" :inert="isDown" />
+          <RuleScreen v-else-if="cover.rules" :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
         </div>
       </Transition>
 
@@ -201,15 +202,15 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply relative z-22 col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden;
 }
 
-.settings-enter-active,
-.settings-leave-active {
+.cover-enter-active,
+.cover-leave-active {
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
 }
 
-.settings-enter-from,
-.settings-leave-to {
+.cover-enter-from,
+.cover-leave-to {
   @apply scale-98 opacity-0;
 }
 
@@ -270,8 +271,8 @@ useResizeObserver(boardEl, ([entry]) => {
 @media (prefers-reduced-motion: reduce) {
   .foot,
   .shell[data-narrow="true"] .side,
-  .settings-enter-active,
-  .settings-leave-active {
+  .cover-enter-active,
+  .cover-leave-active {
     @apply transition-none;
   }
 }
