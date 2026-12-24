@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import tokens from "@cela/design/tokens.json" with { type: "json" };
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { until } from "../../lib/polling.ts";
@@ -210,7 +211,7 @@ const openPopup = ({ child, url, opener }: PopupOpenOptions): void => {
 // The traffic lights stay hidden until the page reports their place, so they never flash at Electron's default inset first.
 const createWindow = (): void => {
   const win = new BrowserWindow({
-    backgroundColor: "#17151e",
+    backgroundColor: tokens.color.tokens.find((token) => token.name === "canvas")?.value.dark,
     height: 900,
     minHeight: 560,
     minWidth: 760,
