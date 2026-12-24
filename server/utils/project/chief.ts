@@ -101,7 +101,7 @@ export interface ChiefHearing {
 
 const heard = async ({ asked, signal, onLine }: ChiefHearing): Promise<void> => {
   await Agent.opusLines({
-    effort: "low",
+    effort: "medium",
     prompt: promptOf(asked),
     signal,
     system: SYSTEM,
