@@ -44,15 +44,16 @@ const flow = $projectFlow();
 }
 
 .voice {
-  @apply mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-raised pr-2.5 pl-3.5 ink-text-body-lg font-medium whitespace-nowrap text-ink transition-colors duration-quick ease-out;
+  @apply mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-raised pr-2.5 pl-3.5 ink-text-body-lg font-medium whitespace-nowrap text-ink transition-[background-color,color,opacity] duration-quick ease-out;
 }
 
 .opens {
-  @apply text-ink-tertiary transition-transform duration-slow ease-out;
+  @apply text-ink-tertiary;
 }
 
-.lead[data-open="true"] .opens {
-  @apply rotate-180;
+/* All its voices are over it already. */
+.lead[data-open="true"] .voice {
+  @apply opacity-0;
 }
 
 .lead[data-aside="true"] .voice {

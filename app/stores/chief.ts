@@ -1,3 +1,4 @@
+import { useLocalStorage } from "@vueuse/core";
 import type { Started } from "~~/shared/types/conversation/spawn";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { FirstStatus } from "~/types/chief";
@@ -23,7 +24,7 @@ export const $chief = defineStore(() => {
   const focusAsked = ref(0);
   const newsAsked = ref(0);
   const started = ref<StartedChief>();
-  const firstStatus = ref<FirstStatus>();
+  const firsts = useLocalStorage<Partial<Record<string, FirstStatus>>>("sc:chief-first", {});
 
   const project = computed(() => front.project?.key ?? "");
 
@@ -38,8 +39,24 @@ export const $chief = defineStore(() => {
 
   const talk = computed(() => key.value ?? `${UNSAID}${project.value}`);
 
+  const firstStatus = computed(() => {
+    const first = firsts.value[project.value];
+    return !first?.key || first.key === key.value ? first : undefined;
+  });
+  const begin = (at: string, first: FirstStatus): void => {
+    firsts.value = { ...firsts.value, [at]: first };
+  };
+  watch(key, (now) => {
+    const first = firsts.value[project.value];
+    if (now && first && !first.key) begin(project.value, { ...first, key: now });
+  });
+
   // Before its first message a Chief of Staff has no conversation, so its draft is kept under its project.
   const isUnsaid = (at: string): boolean => at.startsWith(UNSAID);
+  /** Its chat, also before its conversation is listed. */
+  const isIts = (at: string): boolean => isUnsaid(at) || at === key.value;
+  /** Its first words are in this window already, whatever is still being read. */
+  const isBegun = (at: string): boolean => isUnsaid(at) || started.value?.key === at;
 
   const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sc.sessionKey.value);
   const isInFront = computed(
@@ -87,12 +104,15 @@ export const $chief = defineStore(() => {
   );
 
   return {
+    begin,
     call,
     dismiss,
     firstStatus,
     focusAsked,
+    isBegun,
     isCalled,
     isHearing,
+    isIts,
     isUnsaid,
     key,
     newsAsked,

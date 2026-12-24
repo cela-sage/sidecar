@@ -42,27 +42,20 @@ export interface VoicesPlaces extends CastPlaces {
   lane: number;
 }
 
-const TEXTS = { aside: 150, asideSize: 72, lane: 250, open: 624 };
+const TEXTS = { lane: 250, size: FACE, y: 70 };
+const OPEN = { lane: 196, size: 72, y: 148 };
 
-/** The leads side by side under their first text, or the open one between the others, with all its voices over it. */
+/** The leads side by side under their first text, or closer together with all the voices of the open one over it. */
 export const voicesOf = (room: Size, { count, open = -1 }: { count: number; open?: number }): VoicesPlaces => {
-  if (open < 0) {
-    const lane = laneOf(room, { count, most: TEXTS.lane });
-    const size = Math.min(FACE, lane - 20);
-    return {
-      chief: { at: from(room, [0, -200]), size: 72 },
-      lane,
-      leads: rowOf(room, { apart: lane, count, size, y: 70 }),
-    };
-  }
-  const lane = Math.min(TEXTS.aside, (room.width - TEXTS.open - 32) / Math.max(1, count - 1));
-  const left = (TEXTS.open + lane * (count - 1)) / 2;
-  const leads = Array.from({ length: count }, (_, at): Seat => {
-    if (at === open) return { at: from(room, [open * lane + TEXTS.open / 2 - left, 140]), size: FACE };
-    const x = at * lane + lane / 2 + (at > open ? TEXTS.open - lane : 0);
-    return { at: from(room, [x - left, 140]), size: Math.min(TEXTS.asideSize, lane - 8) };
-  });
-  return { chief: { at: from(room, [0, -232]), size: 48 }, lane, leads };
+  const isOpen = open >= 0;
+  const { lane: most, size, y } = isOpen ? OPEN : TEXTS;
+  const lane = laneOf(room, { count, most });
+  const row = rowOf(room, { apart: lane, count, size: Math.min(size, lane - 20), y });
+  return {
+    chief: isOpen ? { at: from(room, [0, -243]), size: 48 } : { at: from(room, [0, -200]), size: 72 },
+    lane,
+    leads: row.map((seat, at) => (at === open ? { ...seat, size: FACE } : seat)),
+  };
 };
 
 export interface NamePlaces extends CastPlaces {

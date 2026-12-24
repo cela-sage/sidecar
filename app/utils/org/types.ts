@@ -76,6 +76,8 @@ export interface OrgTree {
 
 export interface OrgOrder {
   projects: string[];
+  /** By the project they are in. */
+  domains: Partial<Record<string, string[]>>;
   streams: Partial<Record<string, string[]>>;
 }
 

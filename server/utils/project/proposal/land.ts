@@ -1,4 +1,5 @@
 import type { ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
+import type { ChartSuggestion } from "../../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import type { DomainLine, ProjectLine, TeamLine } from "./propose.ts";
@@ -15,6 +16,10 @@ const landProject = (job: ProjectProposal, { icon, name, scope, summary, tag }: 
   if (name || tag || icon) job.face = { ...(icon ? { icon } : {}), ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
   const drafted = RuleDraft.fitted(RuleDraft.parsed(scope));
   job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
+};
+
+const landLogo = (job: ProjectProposal, image: string): void => {
+  job.face = { ...job.face, image };
 };
 
 const landDomain = (job: ProjectProposal, { domain: name, emoji, icon, note, folders, scope }: DomainLine): void => {
@@ -50,6 +55,10 @@ const landTeam = (job: ProjectProposal, line: TeamLine): void => {
   if (written) team.scope = written;
 };
 
+const landSuggestion = (job: ProjectProposal, line: ChartSuggestion): void => {
+  job.suggestions = [...(job.suggestions ?? []), line];
+};
+
 const keptDomain = ({ scope: _scope, emoji: _emoji, ...kept }: ProposedDomain): ProposedDomain => kept;
 
 const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam => ({
@@ -57,4 +66,12 @@ const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam 
   ...(home && !kept.isStray ? { home } : {}),
 });
 
-export const ProposalLines = { domain: landDomain, keptDomain, keptTeam, project: landProject, team: landTeam };
+export const ProposalLines = {
+  domain: landDomain,
+  keptDomain,
+  keptTeam,
+  logo: landLogo,
+  project: landProject,
+  suggestion: landSuggestion,
+  team: landTeam,
+};

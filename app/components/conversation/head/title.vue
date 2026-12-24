@@ -1,10 +1,11 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, ErrorLine, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip, type Agent } from "@cela/design";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
+const front = $frontProject();
 const claude = $claude();
 const restartFailure = ref<string>();
 
@@ -16,29 +17,19 @@ const busy = $busy();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
 const talker = useTalker(() => session.key);
-const state = computed(() => {
+const state = computed((): Agent["state"] => {
   if (talker.value.isAsleep) return "idle";
   if (busy.keys[session.key]?.doing) return "working";
   return session.status === "waiting" ? "needs" : "idle";
 });
-const seat = computed(() => Org.seatOf(tree.value, session.key));
+// Each project has a Chief of Staff of its own, so theirs says which.
+const seat = computed(() => (talker.value.role === "EA" ? front.project?.name : Org.seatOf(tree.value, session.key)));
+const face = computed(() => talker.value.face && { ...talker.value.face, state: state.value });
 </script>
 
 <template>
   <div class="conversation-title">
-    <span class="who">
-      <AgentAvatar
-        v-if="talker.face"
-        :asleep="talker.isAsleep"
-        class="face"
-        :size="36"
-        v-bind="{ ...talker.face, state }"
-      />
-      <span class="words">
-        <span class="subject">{{ talker.name }}</span>
-        <span v-if="seat" class="seat">{{ seat }}</span>
-      </span>
-    </span>
+    <ConversationHeadName :face="face" :is-asleep="talker.isAsleep" :name="talker.name" :seat="seat" />
     <span v-if="restartsOn" class="restarts">
       <ErrorLine v-if="restartFailure" :text="restartFailure" />
       <template v-else>Restarts on {{ restartsOn }}</template>
@@ -52,26 +43,6 @@ const seat = computed(() => Org.seatOf(tree.value, session.key));
 <style scoped>
 .conversation-title {
   @apply flex min-w-0 flex-1 items-center gap-3;
-}
-
-.who {
-  @apply flex min-w-0 items-center gap-3;
-}
-
-.face {
-  @apply flex-none;
-}
-
-.words {
-  @apply flex min-w-0 flex-col;
-}
-
-.subject {
-  @apply min-w-0 truncate ink-text-subheading font-medium;
-}
-
-.seat {
-  @apply min-w-0 truncate ink-text-small text-ink-tertiary;
 }
 
 .restarts {

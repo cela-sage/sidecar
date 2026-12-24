@@ -1,10 +1,8 @@
 import { IconDrawing } from "~~/server/utils/icon/draw";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { sendJsonLines } from "~~/server/utils/json-lines";
+import type { IconLine } from "~~/shared/utils/project";
 
-// A page that stops listening stops the drawing, which is the only sign that nobody wants it any more.
-export default defineEventHandler(async (event): Promise<{ icon: string }> => {
+export default defineEventHandler(async (event): Promise<void> => {
   const asked = await readValidatedBody(event, (raw) => IconDrawing.Asked.parse(raw));
-  const stopper = new AbortController();
-  event.node.res.on("close", () => stopper.abort());
-  return { icon: await IconDrawing.draw(asked, stopper.signal).catch(TaskRoute.refused) };
+  await sendJsonLines<IconLine>(event, (options) => IconDrawing.show({ asked, ...options }));
 });

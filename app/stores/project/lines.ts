@@ -4,9 +4,12 @@ export interface StageLine {
   /** Seconds into the step. */
   at: number;
   text: string;
+  /** It is part of the talk, and not only about what is on screen. */
+  isTalk?: boolean;
 }
 
 const line = (text: string, at = 0): StageLine => ({ at, text });
+const talk = (text: string, at = 0): StageLine => ({ at, isTalk: true, text });
 
 /** What is said to the user on each step, over the face of the one who says it. */
 export const $projectLines = defineStore(() => {
@@ -18,6 +21,7 @@ export const $projectLines = defineStore(() => {
   const voices = $projectVoices();
   const creation = $projectCreation();
   const ask = $projectAsk();
+  const icons = $projectIcon();
 
   const ofRules = (id: string): StageLine[] => {
     const domain = chart.find(id)?.domain;
@@ -50,28 +54,30 @@ export const $projectLines = defineStore(() => {
 
   const isReadable = computed(() => chart.domains.some(({ rule }) => !!rule.trim()));
   const ofChart = (): StageLine[] => {
-    if (!chart.domains.length) return [line("ok, you name them"), line("what's the first one? like add product", 0.6)];
+    if (!chart.domains.length) return [talk("ok, you name them"), talk("what's the first one? like add product", 0.6)];
     const [here, tap] = isPoured.value ? [1.1, 3.6] : [0, 0.8];
     return [
-      line("love it. here's who i'd put on it", here),
+      talk("love it. here's who i'd put on it", here),
       ...(isReadable.value ? [line("tap one to see how they work", tap)] : []),
     ];
   };
 
   const ofFolders = (): StageLine[] => {
-    const hello = line(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5);
+    const hello = talk(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5);
     const isOne = np.toFix === 1;
-    const fix = np.toFix && (isOne ? "one of these needs a fix first" : "a few of these need a fix first");
-    const question = fix || (np.scanned.length ? "is this everything?" : "what are we working on?");
-    return isMet.value ? [line(question, 0.5)] : [hello, line(question, 1.3)];
+    const fix = isOne ? "one of these needs a fix first" : "a few of these need a fix first";
+    const asks = np.scanned.length ? "is this everything?" : "what are we working on?";
+    const at = isMet.value ? 0.5 : 1.3;
+    const question = np.toFix ? line(fix, at) : talk(asks, at);
+    return isMet.value ? [question] : [hello, question];
   };
 
   const proposed = computed(() => np.draft.proposed.name ?? ProjectDrafts.nameFrom(np.draft.folders[0]));
   const ofName = (): StageLine[] => {
     const { nameClash, tokenClash } = np;
-    if (nameClash) return [line(`you already have a ${nameClash.name}. what else?`)];
-    if (tokenClash) return [line(`${tokenClash.name} uses the tag ${np.draft.token} already. another one?`)];
-    return [line(`last thing. i'd call it ${proposed.value}`, 1.3)];
+    if (nameClash) return [talk(`you already have a ${nameClash.name}. what else?`)];
+    if (tokenClash) return [talk(`${tokenClash.name} uses the tag ${np.draft.token} already. another one?`)];
+    return [talk(`last thing. i'd call it ${proposed.value}`, 1.3)];
   };
 
   const ofRunning = (): StageLine[] => {
@@ -79,7 +85,7 @@ export const $projectLines = defineStore(() => {
     if (refusal) return [line("hmm, that didn't work"), line(refusal, 0.4)];
     const [first] = late;
     if (first) return [line(`${first.lead} didn't wake up`), line(first.failure ?? "want me to try again?", 0.4)];
-    if (isSettled) return [line("and we're live 🎉", 2)];
+    if (isSettled) return [talk(DraftTalk.LIVE, 2)];
     const starting = made?.leads.find(({ state }) => state === "starting");
     if (starting) return [line(`waking up ${starting.lead}`, 1.2)];
     const [writing] = rules.coming;
@@ -98,12 +104,15 @@ export const $projectLines = defineStore(() => {
         : [],
     running: ofRunning,
     voices: () => [
-      line(voices.opened ? `how should ${voices.opened.lead} text?` : "they're in! tap one to change how they text"),
+      voices.opened
+        ? line(`how should ${voices.opened.lead} text?`)
+        : talk("they're in! tap one to change how they text"),
     ],
   };
 
   const list = computed((): StageLine[] => {
     if (!flow.step) return [];
+    if (icons.saying) return [line(icons.saying)];
     if (ask.said) return [line(ask.said)];
     return rules.open ? ofRules(rules.open) : LINES[flow.step]();
   });
