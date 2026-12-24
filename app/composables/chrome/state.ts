@@ -84,6 +84,8 @@ export interface Chrome {
     close: () => void;
     current: MaybeComputed<Face>;
     faces: Ref<Face[]>;
+    /** The face open now, or the one that was, which the pane still shows while it closes. */
+    last: ComputedRef<Face>;
     /** Opens the face that was last open. */
     open: () => void;
     set: (face: Face) => void;
@@ -174,6 +176,7 @@ export const useChrome = (): Chrome => {
       },
       current,
       faces,
+      last: computed(() => current.value ?? sidebar.last.value),
       open: () => {
         sidebar.face.value = faces.value.find((face) => face === sidebar.last.value) ?? faces.value[0] ?? "";
       },

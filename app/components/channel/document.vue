@@ -5,7 +5,7 @@ const channel = $channel();
 </script>
 
 <template>
-  <PaneHead back="Back to the channel" :detail="`# ${channelName}`" title="Document" @back="channel.back()" />
+  <PaneHead :detail="`# ${channelName}`" title="Document" @back="channel.back()" />
   <div class="document"><WorkstreamFront /></div>
 </template>
 

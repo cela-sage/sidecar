@@ -84,7 +84,7 @@ watch(glance, async (now, was) => {
         >
           <div class="diagram item" data-region="preview-diagram">
             <div :style="{ zoom }">
-              <MarkdownDiagram :diagram="glance.diagram" :fit="false" />
+              <DiagramView :diagram="glance.diagram" look="scrolls" />
             </div>
           </div>
         </div>

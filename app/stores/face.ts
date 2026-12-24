@@ -2,6 +2,7 @@ export const $face = defineStore(() => {
   const chrome = useChrome();
   const room = ref(0);
   const isPulled = ref(false);
+  const actions = shallowRef<HTMLElement>();
 
   const isOpen = computed(() => !!chrome.view.current.value);
   const isCramped = computed(() => isOpen.value && !!room.value && room.value < Pane.mainMin.x + Pane.sidebar.min);
@@ -21,6 +22,8 @@ export const $face = defineStore(() => {
     },
   });
 
+  const isDocked = computed(() => width.value >= Pane.sidebar.dock);
+
   watch(isOpen, (open) => {
     if (!open) isPulled.value = false;
   });
@@ -31,5 +34,5 @@ export const $face = defineStore(() => {
     isPulled.value = false;
   };
 
-  return { isCramped, isFolded, isOpen, isPulled, limit, reveal, room, size, width };
+  return { actions, isCramped, isDocked, isFolded, isOpen, isPulled, limit, reveal, room, size, width };
 });

@@ -1,12 +1,11 @@
 <script lang="ts" setup>
-import { Badge, Button, Chip, Tooltip } from "@cela/design";
+import { Button, Chip, Tooltip } from "@cela/design";
 import type { BaselineOrigin, FileVersion } from "~~/shared/types/version";
 
 const {
   baseline,
   head,
   list,
-  listed = true,
   reading = false,
   skipped,
   slug,
@@ -15,7 +14,6 @@ const {
   baseline?: BaselineOrigin;
   head?: FileVersion;
   list: FileVersion[];
-  listed?: boolean;
   reading?: boolean;
   skipped?: string;
   slug: string;
@@ -36,14 +34,8 @@ const note = computed(() => (baseline ? Diff.baselineNote(baseline) : undefined)
 const short = computed(() => (baseline ? BASELINE_SHORT[baseline] : ""));
 
 const onHead = computed(() => !at.value || at.value === head?.turn);
-const isBare = computed(() => listed && !list.length && !unreachable && !skipped && !short.value && !reading);
-
-const tag = computed(() => {
-  const turn = at.value ?? head?.turn;
-  const index = list.findIndex((one) => one.turn === turn);
-  if (index < 0) return "on disk";
-  return `v${index + 1} · t${turn}${onHead.value ? " · head" : ""}`;
-});
+// One version is the page itself, so the strip comes with the second one.
+const isBare = computed(() => list.length < 2 && !unreachable && !skipped && !short.value);
 
 const pick = (version: FileVersion): void => {
   at.value = version.turn === head?.turn ? undefined : version.turn;
@@ -78,8 +70,6 @@ const tellOf = (version: FileVersion, index: number): string => {
           @click="pick(version)"
         >
           v{{ index + 1 }}
-          <span class="turn">t{{ version.turn }}</span>
-          <span v-if="version.created" class="turn">new</span>
         </Chip>
       </Tooltip>
 
@@ -93,7 +83,6 @@ const tellOf = (version: FileVersion, index: number): string => {
     <span class="spacer" />
 
     <span v-if="reading" class="note reading">reading…</span>
-    <Badge v-if="list.length" data-region="version-badge">{{ tag }}</Badge>
     <Button v-if="!onHead" size="sm" @click="at = undefined">Latest</Button>
   </div>
 </template>
@@ -103,17 +92,12 @@ const tellOf = (version: FileVersion, index: number): string => {
   @apply flex items-center gap-2 border-b border-b-line px-0 pt-2 pb-2.5;
 }
 
-/* A chip's height even before the list lands, so the page below never jumps when it does. */
 .tabs {
-  @apply flex min-h-7 min-w-0 scrollbar-none items-center gap-1 overflow-x-auto;
+  @apply flex min-w-0 scrollbar-none items-center gap-1 overflow-x-auto;
 }
 
 .tab {
   @apply flex-none whitespace-nowrap;
-}
-
-.turn {
-  @apply ink-text-meta text-ink-tertiary;
 }
 
 .spacer {

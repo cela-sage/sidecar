@@ -158,17 +158,14 @@ useShortcuts(
     region="history-turns"
   >
     <template #list>
-      <header class="bar">
-        <span class="title">Turns</span>
-        <span class="meta mono-meta">{{ plural(asked, "turn") }}</span>
-        <span class="spacer" />
+      <FaceActions>
         <Tooltip
           v-if="history.turns.value.length"
           :label="isChangesOnly ? 'Show every turn' : 'Hide turns that changed nothing'"
         >
           <Chip :pressed="isChangesOnly" label="Changes only" @click="toggleChanges" />
         </Tooltip>
-      </header>
+      </FaceActions>
 
       <div ref="listEl" class="scroll" data-scroll="turns">
         <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
@@ -198,7 +195,7 @@ useShortcuts(
 
     <div class="pane" data-region="history-changes">
       <template v-if="turn">
-        <header class="bar" data-layout="stacked">
+        <header class="bar">
           <div class="line">
             <span class="eyebrow">{{ eyebrow }}</span>
             <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
@@ -310,27 +307,15 @@ useShortcuts(
 
 <style scoped>
 .pane {
-  @apply flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised [--ink-fill:var(--surface)];
+  @apply flex min-h-0 flex-col overflow-hidden bg-surface-raised [--ink-fill:var(--surface)];
 }
 
 .bar {
-  @apply flex flex-none items-center gap-2 border-b border-b-line py-2.5 pr-2.5 pl-3.5;
-}
-
-.bar[data-layout="stacked"] {
-  @apply flex-col items-stretch px-3.5 pt-3 pb-2.5;
+  @apply flex flex-none flex-col items-stretch gap-2 border-b border-b-line px-3.5 pt-3 pb-2.5;
 }
 
 .line {
   @apply flex min-h-6.5 min-w-0 items-center gap-2;
-}
-
-.title {
-  @apply ink-text-body-strong font-medium;
-}
-
-.meta {
-  @apply text-ink-secondary normal-case;
 }
 
 .spacer {

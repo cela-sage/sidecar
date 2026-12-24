@@ -81,7 +81,13 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 <template>
   <section class="ticket" :aria-label="meta.title" data-region="ticket" :data-open="!!ticket.beside">
     <div class="thread">
-      <PaneHead back="Back to the board" :detail="owner.name" :title="meta.title" @back="ticket.toBoard()">
+      <PaneHead
+        back="Back to the board"
+        icon="minimize"
+        :detail="owner.name"
+        :title="meta.title"
+        @back="ticket.toBoard()"
+      >
         <template #lead><ChannelFace is-openable look="faded" :size="36" :speaker="owner" /></template>
         <template #end>
           <Popover v-model:open="isMenuOpen" align="end" placement="bottom" width="w-72">

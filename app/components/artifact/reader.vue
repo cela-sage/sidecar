@@ -293,7 +293,6 @@ onScopeDispose(() => {
         :baseline="versions.baseline.value"
         :head="versions.head.value"
         :list="versions.list.value"
-        :listed="versions.listed.value"
         :reading="versions.reading.value"
         :skipped="versions.skipped.value"
         :slug="slug"

@@ -8,7 +8,7 @@ const titleOf = ({ meta }: PostedRow): string => meta.title || deslug(meta.slug)
 </script>
 
 <template>
-  <PaneHead back="Back to the channel" :detail="`# ${channelName}`" title="What they made" @back="channel.back()" />
+  <PaneHead :detail="`# ${channelName}`" title="What they made" @back="channel.back()" />
   <div class="scroll" data-region="channel-made">
     <button
       v-for="row in channel.artifacts"

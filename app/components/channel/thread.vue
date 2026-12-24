@@ -11,7 +11,7 @@ useMarkedPost(scroller);
 
 <template>
   <section class="thread" aria-label="Thread" data-region="channel-thread">
-    <PaneHead back="Back to the channel" :detail="`# ${channelName}`" title="Thread" @back="channel.back()" />
+    <PaneHead :detail="`# ${channelName}`" title="Thread" @back="channel.back()" />
     <div ref="scroller" class="scroll">
       <div class="log" aria-label="Replies" role="log">
         <template v-for="item in items" :key="item.id">

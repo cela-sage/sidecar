@@ -1,6 +1,4 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
-import type { MaybeComputed } from "~/composables/conversation/list";
-import type { ArtifactMeta } from "~~/shared/types/artifact";
 import { addressOf, isLocalPath } from "~~/lib/web/target";
 
 export interface ArtifactAddressOptions {
@@ -18,9 +16,7 @@ export interface ArtifactAddress {
   host: ComputedRef<string>;
   isWeb: ComputedRef<boolean>;
   isEditing: Ref<boolean>;
-  meta: MaybeComputed<ArtifactMeta>;
   openOut: () => Promise<void>;
-  title: ComputedRef<string>;
 }
 
 export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): ArtifactAddress => {
@@ -42,14 +38,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     if (isWeb.value) return web.page?.url ?? meta.value?.url ?? "";
     return path.value ? `file://${encodeURI(path.value)}` : "";
   });
-  const host = computed(() => {
-    if (!isWeb.value) return path.value ? homePath(path.value.slice(0, path.value.lastIndexOf("/"))) : "";
-    return address.value ? new URL(address.value).host : "";
-  });
-  const title = computed(() => {
-    if (!isWeb.value) return path.value ? basename(path.value) : "";
-    return web.page?.title || meta.value?.title || (address.value ? Web.pageOf(address.value) : "");
-  });
+  const host = computed(() => (address.value ? new URL(address.value).host : ""));
 
   const edit = async (): Promise<void> => {
     if (isWeb.value) draft.value = address.value ? Web.typed(address.value) : "";
@@ -106,5 +95,5 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     },
   );
 
-  return { address, cancel, commit, draft, edit, host, isEditing, isWeb, meta, openOut, title };
+  return { address, cancel, commit, draft, edit, host, isEditing, isWeb, openOut };
 };

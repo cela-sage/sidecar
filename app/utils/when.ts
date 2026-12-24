@@ -7,6 +7,8 @@ const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-dig
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 const msOf = (at?: Moment): number | undefined => {
   if (!at) return undefined;
   const ms = new Date(at).getTime();
@@ -41,7 +43,7 @@ const stamp = (at?: Moment, now: Moment = Date.now()): string => {
 const brief = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
-  if (isToday(ms, now)) return clock(ms);
+  if (isToday(ms, now)) return typeof at === "string" && DATE_ONLY.test(at) ? "Today" : clock(ms);
   return new Date(now).getTime() - ms < 6 * DAY ? WEEKDAY.format(ms) : day(ms);
 };
 

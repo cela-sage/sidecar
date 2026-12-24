@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useResizeObserver, watchDebounced, whenever } from "@vueuse/core";
+import { watchDebounced, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
@@ -12,6 +12,7 @@ const follow = $follow();
 const sidebar = $face();
 const task = $task();
 const ticket = $ticket();
+const layout = $layout();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
@@ -76,15 +77,19 @@ watch(
   { immediate: true },
 );
 
-const stage = useTemplateRef<HTMLElement>("stage");
 const drawer = useTemplateRef<HTMLElement>("drawer");
-// The gap between the two cards is room neither of them gets.
-const CARD_GAP = 8;
-useResizeObserver(stage, ([entry]) => {
-  if (entry) sidebar.room = Math.round(entry.contentRect.width) - (sidebar.isOpen ? CARD_GAP : 0);
-});
+// The gaps beside the sidebar and between the two cards are room neither card gets.
+const GAPS = 16;
+// Worked out rather than measured, so the drawer opens to the width it keeps while the sidebar is still folding.
+watch(
+  () => layout.width - layout.side - GAPS,
+  (room) => (sidebar.room = room),
+  { flush: "sync", immediate: true },
+);
 onScopeDispose(() => (sidebar.room = 0));
 useSidebarMotion(drawer);
+// The pane keeps its width while the drawer closes over it, so what is in it leaves whole.
+const paneWidth = computed<number>((before) => sidebar.width || (before ?? 0));
 
 loadSidecar();
 </script>
@@ -93,7 +98,6 @@ loadSidecar();
   <NuxtLayout>
     <main class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <div
-        ref="stage"
         class="stage"
         data-region="conversation-stage"
         :data-face="chrome.view.current.value"
@@ -116,12 +120,18 @@ loadSidecar();
           edge="end"
           folds
           :initial="Pane.sidebar.initial"
-          label="Resize the sidebar"
+          label="Resize their work"
           :max="sidebar.limit"
           :min="Pane.sidebar.min"
         />
-        <aside ref="drawer" class="sidebar" aria-label="Sidebar" :data-open="sidebar.isOpen" :inert="!sidebar.isOpen">
-          <div class="panes ink-pane" :style="{ width: `${sidebar.width}px` }">
+        <aside
+          ref="drawer"
+          class="sidebar"
+          aria-label="Their work"
+          :data-open="sidebar.isOpen"
+          :inert="!sidebar.isOpen"
+        >
+          <div class="panes ink-pane" :style="{ width: `${paneWidth}px` }">
             <FaceHead />
             <div class="shown">
               <template v-for="one in opened" :key="one">
@@ -178,6 +188,10 @@ loadSidecar();
 
 .sidebar {
   @apply min-h-0 flex-none overflow-hidden;
+}
+
+.sidebar[data-open="false"] {
+  @apply invisible transition-[visibility] duration-base;
 }
 
 /* The face's own box draws the pane, because the drawer's width is set from outside and a border on it would clip the face. */

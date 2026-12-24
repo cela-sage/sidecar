@@ -219,9 +219,7 @@ useShortcuts(
     region="review-git"
   >
     <template #list>
-      <header class="bar">
-        <ReviewTabs />
-        <span class="spacer" />
+      <FaceActions>
         <Tooltip v-if="repo?.rolled" :label="`Undo the roll back of ${repo.rolled.label} · ⌘Z`">
           <IconButton
             :label="`Undo the roll back of ${repo.rolled.label}`"
@@ -239,7 +237,7 @@ useShortcuts(
             @click="git.fetchOrigin()"
           />
         </Tooltip>
-      </header>
+      </FaceActions>
       <ErrorLine v-if="git.failure" class="failure" :text="git.failure" />
 
       <template v-if="repo">
@@ -283,7 +281,6 @@ useShortcuts(
       <template v-if="file && git.current">
         <header
           class="bar"
-          data-layout="stacked"
           data-cmt="file"
           :data-cmt-label="basename(file.path)"
           :data-cmt-tell="`About ${homePath(file.path)}:`"
@@ -384,11 +381,7 @@ useShortcuts(
 }
 
 .bar {
-  @apply flex flex-none flex-wrap items-center gap-2 border-b border-b-line px-3.5 py-2.5;
-}
-
-.bar[data-layout="stacked"] {
-  @apply flex-col items-stretch gap-1.5;
+  @apply flex flex-none flex-col items-stretch gap-1.5 border-b border-b-line px-3.5 py-2.5;
 }
 
 .line {

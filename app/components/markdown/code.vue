@@ -1,11 +1,7 @@
-<script lang="ts">
+<script lang="ts" setup>
 import { Tag, IconButton, Tooltip } from "@cela/design";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
-const drawn = new Map<string, Promise<DrawnDiagram | undefined>>();
-</script>
-
-<script lang="ts" setup>
 const {
   filename,
   isOpen = false,
@@ -32,6 +28,7 @@ onBeforeUpdate(() => {
 });
 const html = ref<string>();
 const diagram = shallowRef<DrawnDiagram>();
+const isDrawing = ref(false);
 const showsSource = ref(false);
 
 const caption = computed(() => ProseTree.captionOf({ filename, meta }));
@@ -56,20 +53,15 @@ watch(
   { immediate: true },
 );
 
-const drawOf = (source: string): Promise<DrawnDiagram | undefined> => {
-  const known = drawn.get(source);
-  if (known) return known;
-  const asked = $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(() => undefined);
-  drawn.set(source, asked);
-  return asked;
-};
-
-// The code stays up until the svg is in hand, so a fence never passes through an empty box on its way to a diagram.
+// A closed fence says it is being drawn rather than showing its code first, which only a source that does not draw keeps.
 watch(
   [text, () => language === "mermaid" && !isOpen],
   async ([source, isClosed]) => {
-    const got = isClosed ? await drawOf(source) : undefined;
-    if (source === text.value) diagram.value = got;
+    isDrawing.value = isClosed && !diagram.value;
+    const got = isClosed ? await Diagrams.of(source) : undefined;
+    if (source !== text.value) return;
+    diagram.value = got;
+    isDrawing.value = false;
   },
   { immediate: true },
 );
@@ -79,7 +71,7 @@ watch(
   <MarkdownCardDiff v-if="diffFile && !isOpen" :file="diffFile" :text="text" />
   <MarkdownShell v-else-if="isShell" :is-open="isOpen" :language="language" :text="text" />
   <figure v-else-if="(diagram || visual) && !showsSource" class="drawn group/block">
-    <MarkdownDiagram v-if="diagram" :diagram="diagram" />
+    <DiagramView v-if="diagram" :diagram="diagram" />
     <MarkdownVisual v-else-if="visual" :kind="visual" :text="text" />
     <BlockTools>
       <Tooltip label="Show the source">
@@ -90,6 +82,7 @@ watch(
       </Tooltip>
     </BlockTools>
   </figure>
+  <DiagramDrawing v-else-if="isDrawing" />
   <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
       <Tooltip v-if="caption" class="fill" label="Open in Files">

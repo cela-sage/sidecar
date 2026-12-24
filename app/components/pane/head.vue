@@ -1,7 +1,12 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { IconButton, Tooltip, type IconName } from "@cela/design";
 
-const { back, detail, title } = defineProps<{ back: string; detail?: string; title: string }>();
+const {
+  back = "Close",
+  detail,
+  icon = "x",
+  title,
+} = defineProps<{ back?: string; detail?: string; icon?: IconName; title: string }>();
 const emit = defineEmits<{ back: [] }>();
 </script>
 
@@ -14,7 +19,7 @@ const emit = defineEmits<{ back: [] }>();
     </div>
     <slot name="end" />
     <Tooltip kbd="esc" :label="back">
-      <IconButton icon="minimize" :label="back" @click="emit('back')" />
+      <IconButton :icon="icon" :label="back" @click="emit('back')" />
     </Tooltip>
   </header>
 </template>

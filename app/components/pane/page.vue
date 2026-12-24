@@ -9,7 +9,7 @@ const title = computed(() => meta.value?.title || deslug(slug));
 
 <template>
   <aside class="beside" :aria-label="title">
-    <PaneHead back="Fold back" :title="title" @back="emit('close')" />
+    <PaneHead :title="title" @back="emit('close')" />
     <div class="read" :data-kind="meta?.kind">
       <WebReader v-if="meta?.kind === 'web' && conversation" :conversation="conversation" :slug="slug" />
       <ArtifactReader v-else-if="conversation" :conversation="conversation" :slug="slug" />

@@ -7,6 +7,7 @@ const chrome = useChrome();
 const task = $task();
 const stage = $face();
 const shown = computed(() => !task.slug && (face ? chrome.view.current.value === face : !stage.isFolded));
+const isUp = computed(() => (face ? chrome.view.last.value === face : shown.value));
 const root = useTemplateRef<HTMLElement>("root");
 provide(FACE_SHOWN, shown);
 provide(FACE_ROOT, root);
@@ -23,7 +24,7 @@ watch(
 </script>
 
 <template>
-  <div v-show="shown" ref="root" class="face" :data-face="face" tabindex="-1">
+  <div v-show="isUp" ref="root" class="face" :data-face="face" tabindex="-1">
     <slot />
   </div>
 </template>

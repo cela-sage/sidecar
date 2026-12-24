@@ -1,6 +1,8 @@
+// The window's own width stands in until the shell is measured, so nothing slides into place on the first frame.
 export const $layout = defineStore(() => {
-  const width = ref(1440);
-  const height = ref(900);
+  const width = ref(window.innerWidth);
+  const height = ref(window.innerHeight);
+  const side = ref(0);
   const isFullScreen = ref(false);
 
   const sideCap = computed(() => {
@@ -9,5 +11,5 @@ export const $layout = defineStore(() => {
     return undefined;
   });
 
-  return { height, isFullScreen, sideCap, width };
+  return { height, isFullScreen, side, sideCap, width };
 });

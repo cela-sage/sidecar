@@ -10,8 +10,9 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
 
 <template>
   <PaneHead
-    :back="open ? 'Back to the list' : 'Back to the channel'"
+    :back="open ? 'Back to the list' : 'Close'"
     :detail="`# ${channelName}`"
+    :icon="open ? 'chevronLeft' : 'x'"
     :title="open?.names ?? 'Between agents'"
     @back="channel.back()"
   />

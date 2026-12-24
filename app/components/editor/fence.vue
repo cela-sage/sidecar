@@ -10,6 +10,8 @@ const props = defineProps(nodeViewProps);
 const DRAW_MS = 400;
 
 const diagram = shallowRef<DrawnDiagram>();
+const isDrawing = ref(false);
+const overlay = $previewOverlay();
 const { edit, hide, isShown } = useSourceView(props);
 
 const language = computed(() => String(props.node.attrs.language ?? ""));
@@ -18,23 +20,34 @@ const visual = computed(() => (VisualFrame.isKind(language.value) ? language.val
 const word = computed(() => language.value.split(/\s/, 1)[0] ?? "");
 const diffFile = computed(() => (word.value === "diff" ? /(?:^|\s)file=(\S+)/.exec(language.value)?.[1] : undefined));
 const isDrawn = computed(() => language.value === "mermaid" || !!visual.value || !!diffFile.value);
-const name = computed(() => InkRegistry.of(word.value)?.slash?.label ?? word.value);
+const name = computed(() =>
+  language.value === "mermaid" ? "Diagram" : (InkRegistry.of(word.value)?.slash?.label ?? word.value),
+);
 const isOpen = computed(
-  () => !isDrawn.value || isShown.value || !text.value.trim() || (language.value === "mermaid" && !diagram.value),
+  () =>
+    !isDrawn.value ||
+    isShown.value ||
+    !text.value.trim() ||
+    (language.value === "mermaid" && !diagram.value && !isDrawing.value),
 );
 
-const draw = useDebounceFn(async (source: string) => {
-  const got = await $fetch<DrawnDiagram>("/api/diagram", { body: { text: source }, method: "POST" }).catch(
-    () => undefined,
-  );
-  if (source === text.value) diagram.value = got;
-}, DRAW_MS);
+const draw = async (source: string): Promise<void> => {
+  const got = await Diagrams.of(source);
+  if (source !== text.value) return;
+  diagram.value = got;
+  isDrawing.value = false;
+};
+const drawTyped = useDebounceFn(draw, DRAW_MS);
 
 watch(
   [text, language],
-  ([source, lang]) => {
-    if (lang === "mermaid" && source.trim()) void draw(source);
-    else diagram.value = undefined;
+  ([source, lang], [before]) => {
+    if (lang !== "mermaid" || !source.trim()) {
+      diagram.value = undefined;
+      return;
+    }
+    isDrawing.value = !before;
+    void (before ? drawTyped(source) : draw(source));
   },
   { immediate: true },
 );
@@ -47,13 +60,16 @@ watch(
       :is-shown="isShown"
       :name="name"
       :text="text"
+      :can-open="!!diagram"
       @delete="deleteNode()"
+      @open="diagram && overlay.open({ diagram, kind: 'diagram', title: 'Diagram' })"
       @hide="hide()"
       @show="isShown = true"
     />
     <pre v-show="isOpen" class="source" spellcheck="false"><NodeViewContent as="code" /></pre>
-    <div v-if="diagram || visual || diffFile" class="drawn" contenteditable="false" data-drawing @click="edit">
-      <MarkdownDiagram v-if="diagram" :diagram="diagram" :fit="false" />
+    <DiagramDrawing v-if="isDrawing" contenteditable="false" />
+    <div v-else-if="diagram || visual || diffFile" class="drawn" contenteditable="false" data-drawing @click="edit">
+      <DiagramView v-if="diagram" :diagram="diagram" look="fits" />
       <MarkdownVisual v-else-if="visual" :kind="visual" :text="text" />
       <MarkdownCardDiff v-else-if="diffFile" :file="diffFile" :text="text" />
     </div>
