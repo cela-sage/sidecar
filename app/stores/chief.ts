@@ -53,6 +53,8 @@ export const $chief = defineStore(() => {
 
   // Before its first message a Chief of Staff has no conversation, so its draft is kept under its project.
   const isUnsaid = (at: string): boolean => at.startsWith(UNSAID);
+  /** Its chat, also before its conversation is listed. */
+  const isIts = (at: string): boolean => isUnsaid(at) || at === key.value;
   /** Its first words are in this window already, whatever is still being read. */
   const isBegun = (at: string): boolean => isUnsaid(at) || started.value?.key === at;
 
@@ -110,6 +112,7 @@ export const $chief = defineStore(() => {
     isBegun,
     isCalled,
     isHearing,
+    isIts,
     isUnsaid,
     key,
     newsAsked,

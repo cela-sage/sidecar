@@ -76,7 +76,7 @@ export const $ticket = defineStore(() => {
 
   const routed = (): string | undefined => {
     const { key } = router.currentRoute.value.params;
-    return typeof key === "string" ? key : undefined;
+    return typeof key === "string" && key ? key : undefined;
   };
 
   // A ticket's document puts whoever runs it in front, so leaving the ticket gives the front back to the page's conversation.

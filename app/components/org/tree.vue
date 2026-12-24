@@ -38,7 +38,7 @@ const news = computed((): LatestMessage | undefined => {
   return { at: round.newest, by: "agent", text };
 });
 
-const isAtRoom = computed(() => (room.value ? nav.isAt({ kind: "conversation", key: room.value.key }) : !nav.here));
+const isAtRoom = computed(() => !nav.here || (!!chief.key && nav.isAt({ kind: "conversation", key: chief.key })));
 const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
 
 const openBoard = (): void => {
