@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
-import { openDoor, registerAsks } from "./question/register";
+import { openPoll, registerAsks } from "./question/register";
 import { Commands } from "./command/list";
 import { registerDelivery } from "./conversation/delivery";
 import { registerEffort } from "./model/effort";
@@ -83,7 +83,7 @@ export const register: Register = (on, options) => {
           .catch(() => undefined);
       },
     };
-    openDoor($, api);
+    openPoll($, api);
     startReview(e.cwd);
     if (e.isInteractive) {
       void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
