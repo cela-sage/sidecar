@@ -42,7 +42,7 @@ const isOpen = computed(() => voices.open === domain.id);
 const isAside = computed(() => !!voices.open && !isOpen.value);
 const isWriting = computed(() => !domain.texts || voices.isWriting(domain.id));
 const isGiving = computed(() => domain.teams.some(({ id }) => id === hand.carried?.id));
-const isTaking = computed(() => hand.carried?.into === domain.id);
+const isTaking = computed(() => hand.carried?.into === domain.id && !isGiving.value);
 const job = computed(() => rules.jobOf(domain.id)?.kind);
 const state = computed(() => {
   const isBusy = isRuled.value ? job.value === "changing" || job.value === "writing" : voices.isWriting(domain.id);

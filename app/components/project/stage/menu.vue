@@ -32,7 +32,7 @@ const rename = (): void => {
 };
 
 const send = (to: string): void => {
-  if (found.value?.team) ask.made(chart.move(id.value, to));
+  if (found.value?.team) ask.made(chart.give(id.value, to));
   else ask.made(chart.merge(id.value, to));
 };
 

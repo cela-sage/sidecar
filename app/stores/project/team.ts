@@ -1,16 +1,21 @@
 import type { Point } from "@cela/design/film";
 
-export interface TeamCarried {
+export interface TeamPlace {
+  /** Its place among the other teams there. */
+  at: number;
+  /** The domain whose lead has it there. Left out, it goes back where it stood. */
+  into?: string;
+}
+
+export interface TeamCarried extends TeamPlace {
   /** How far it is from where it stood. */
   by: Point;
   id: string;
-  /** The domain whose lead takes it if it is let go here. */
-  into?: string;
   isLanding: boolean;
   width: number;
 }
 
-/** The team the user has in hand on the chart, to give it another name or another lead. */
+/** The team the user has in hand on the chart, to give it another name or another place. */
 export const $projectTeam = defineStore(() => {
   const flow = $projectFlow();
   const chart = $projectChart();
@@ -40,7 +45,10 @@ export const $projectTeam = defineStore(() => {
   const put = (): void => {
     const was = carried.value;
     carried.value = undefined;
-    if (was?.into && chart.find(was.id)) ask.made(chart.move(was.id, was.into));
+    const from = was && chart.find(was.id);
+    if (!was?.into || !from) return;
+    const { at, id, into } = was;
+    if (from.domain.id !== into || from.teamAt !== at) ask.made(chart.move(id, { at, into }));
   };
 
   const onStep = (): void => {

@@ -14,7 +14,8 @@ const name = ref("");
 
 const isTyping = computed(() => hand.typing === team.id);
 const carried = computed(() => (hand.carried?.id === team.id ? hand.carried : undefined));
-const hint = computed(() => (chart.domains.length > 1 ? "Click to rename, drag to another lead" : "Click to rename"));
+const canMove = computed(() => chart.domains.length > 1 || chart.domains.some(({ teams }) => teams.length > 1));
+const hint = computed(() => (canMove.value ? "Click to rename, drag to move" : "Click to rename"));
 
 watch(isTyping, async (now) => {
   if (!now) return;
@@ -80,7 +81,7 @@ watch(isTyping, async (now) => {
 }
 
 .team:hover,
-.team:focus-within {
+.team:has(:focus-visible) {
   @apply bg-line;
 }
 
@@ -101,7 +102,7 @@ watch(isTyping, async (now) => {
 }
 
 .team:hover .out,
-.team:focus-within .out {
+.team:has(:focus-visible) .out {
   @apply -ml-3 w-8 opacity-100;
 }
 
@@ -118,11 +119,11 @@ watch(isTyping, async (now) => {
 }
 
 .team[data-carried="true"] {
-  @apply bg-surface-raised/40;
+  @apply z-1 bg-transparent;
 }
 
 .team[data-carried="true"] .name {
-  @apply cursor-grabbing opacity-30;
+  @apply cursor-grabbing opacity-0;
 }
 
 .team[data-carried="true"] .out {

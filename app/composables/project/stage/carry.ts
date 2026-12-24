@@ -1,6 +1,7 @@
 import type { Point } from "@cela/design/film";
 import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import type { TeamPlace } from "~/stores/project/team";
 import type { ChartPlaces, Size } from "~/utils/project";
 
 export interface TeamCarryOptions {
@@ -22,7 +23,7 @@ interface Held {
 // A press that moves less than this is still a click on the name.
 const STARTS_PX = 5;
 
-/** Takes a team to another lead under the pointer, and back where it stood when no lead takes it. */
+/** Takes a team to a place under any lead, and back where it stood when no lead is under the pointer. */
 export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCarry => {
   const chart = $projectChart();
   const hand = $projectTeam();
@@ -34,11 +35,17 @@ export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCar
     return [(clientX - left) * scale, (clientY - top) * scale];
   };
 
-  const takerOf = ([x, y]: Point, id: string): string | undefined => {
-    const { lane, leads } = places();
-    const at = leads.findIndex(({ at: [middle, face], size }) => Math.abs(x - middle) <= lane / 2 && y > face - size);
-    const into = chart.domains[at]?.id;
-    return into === chart.find(id)?.domain.id ? undefined : into;
+  const homeOf = (id: string): TeamPlace => ({ at: chart.find(id)?.teamAt ?? 0 });
+
+  const placeOf = ([x, y]: Point, id: string): TeamPlace => {
+    const { lane, leads, most, pill, step, teams } = places();
+    const on = leads.findIndex(({ at: [middle, face], size }) => Math.abs(x - middle) <= lane / 2 && y > face - size);
+    const [lead, domain] = [leads[on], chart.domains[on]];
+    if (!lead || !domain) return homeOf(id);
+    const others = domain.teams.filter((one) => one.id !== id).length;
+    const row = Math.round((y - lead.at[1] - teams - pill / 2) / step);
+    const last = others > most ? most - 1 : others;
+    return { at: Math.max(0, Math.min(row, last)), into: domain.id };
   };
 
   const lift = (event: PointerEvent, id: string): void => {
@@ -56,32 +63,34 @@ export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCar
       pill.setPointerCapture(event.pointerId);
       hand.isDragging = true;
     }
-    hand.carried = { by, id, into: takerOf(now, id), isLanding: false, width: pill.offsetWidth };
+    hand.carried = { ...placeOf(now, id), by, id, isLanding: false, width: pill.offsetWidth };
   };
 
-  const slotOf = (id: string, into?: string): Point => {
-    const { leads, most, step } = places();
-    const [from, to] = [chart.find(id), chart.find(into ?? "")];
+  const awayFrom = (id: string, { at, into = id }: TeamPlace): Point => {
+    const { leads, step } = places();
+    const [from, to] = [chart.find(id), chart.find(into)];
     const [home, next] = [leads[from?.at ?? -1], leads[to?.at ?? -1]];
-    if (!from || !to || !home || !next) return [0, 0];
-    return [next.at[0] - home.at[0], (Math.min(to.domain.teams.length, most - 1) - from.teamAt) * step];
+    if (!from || !home || !next) return [0, 0];
+    return [next.at[0] - home.at[0], (at - from.teamAt) * step];
   };
 
-  const land = (into?: string): void => {
+  const land = (place?: TeamPlace): void => {
     held = undefined;
     const was = hand.carried;
     if (!was || was.isLanding) return;
-    hand.carried = { ...was, by: slotOf(was.id, into), into, isLanding: true };
+    const { id, width } = was;
+    const { at, into } = place ?? homeOf(id);
+    hand.carried = { at, by: awayFrom(id, { at, into }), id, into, isLanding: true, width };
     setTimeout(hand.put, Motion.isReduced() ? 0 : Motion.duration("base"));
   };
 
-  const letGo = (into?: string): void => {
-    land(into);
+  const letGo = (place?: TeamPlace): void => {
+    land(place);
     setTimeout(() => (hand.isDragging = false));
   };
 
   useEventListener(window, "pointermove", carry);
-  useEventListener(window, "pointerup", () => letGo(hand.carried?.into));
+  useEventListener(window, "pointerup", () => letGo(hand.carried));
   useEventListener(window, "pointercancel", () => letGo());
   useShortcuts({}, { dismiss: () => land(), layer: Layer.Overlay, when: () => !!hand.carried });
 
