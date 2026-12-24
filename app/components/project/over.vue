@@ -108,7 +108,7 @@ onMounted(async () => {
   @apply inset-0 bg-canvas p-2;
 }
 
-/* The door it opens onto lies over the panes, and waits under it until everything is in its place. */
+/* The window it opens into waits under it until everything is in its place. */
 .over:not([data-phase="idle"]) {
   @apply z-31;
 }

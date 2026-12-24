@@ -13,7 +13,7 @@ export interface ProjectMenuTarget {
 }
 
 const flow = $projectFlow();
-const quick = $quickPrompt();
+const prompt = $prompt();
 const chrome = useChrome();
 const icons = $projectIcon();
 const sc = useSidecar();
@@ -94,7 +94,7 @@ defineExpose({ openFor });
           <Tooltip label="Tell Chief of Staff what to change">
             <MenuItem
               @click="
-                act(close, ({ project }) => quick.compose({ project: project.key, said: `Change ${project.name}: ` }))
+                act(close, ({ project }) => prompt.compose({ project: project.key, said: `Change ${project.name}: ` }))
               "
             >
               Change {{ target?.project.name }}
