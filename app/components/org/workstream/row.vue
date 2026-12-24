@@ -26,6 +26,7 @@ const emit = defineEmits<{
 
 const sc = useSidecar();
 const task = $task();
+const channel = $channel();
 const nav = $nav();
 const desk = $desk();
 const folds = useOrgFolds();
@@ -108,6 +109,7 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @dragstart="emit('lift', $event)"
     @drop="emit('drop', $event)"
     @name="nav.go({ kind: 'channel', slug: one.meta.slug })"
+    @pointerenter="channel.warm(one.meta.slug)"
   >
     <template #lead><Icon name="hash" /></template>
     <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>

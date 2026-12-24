@@ -51,6 +51,7 @@ export const $channel = defineStore(() => {
   const since = ref<string>();
   const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
   const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
+  const kept = new Map<string, Channel>();
   let landing: Landing | undefined;
   let isFirstRead = false;
   let markTimer: ReturnType<typeof setTimeout> | undefined;
@@ -96,6 +97,7 @@ export const $channel = defineStore(() => {
     const at = task.slug;
     if (!at) return;
     const now = await read(at).catch(() => undefined);
+    if (now) kept.set(at, now);
     if (task.slug !== at || !now) return;
     got.value = now;
     const root = thread.value && ChannelView.rootOf(now, thread.value);
@@ -103,6 +105,13 @@ export const $channel = defineStore(() => {
     if (isFirstRead && !ChannelView.firstNewOf(now.lines, since.value)) since.value = ChannelView.latestOf(now);
     isFirstRead = false;
     markSeen();
+  };
+
+  /** Reads a channel the pointer is on its way to, so its first press opens on its posts. */
+  const warm = async (slug: string): Promise<void> => {
+    if (kept.has(slug)) return;
+    const now = await read(slug).catch(() => undefined);
+    if (now && !kept.has(slug)) kept.set(slug, now);
   };
 
   const show = (next: ChannelBeside): void => {
@@ -154,7 +163,7 @@ export const $channel = defineStore(() => {
     focusAsked.value += 1;
     since.value = seen.value[slug];
     isFirstRead = true;
-    if (got.value?.slug !== slug) got.value = undefined;
+    if (got.value?.slug !== slug) got.value = kept.get(slug);
     const settle = async (): Promise<void> => {
       await load();
       if (wanted?.post) jump(wanted.post);
@@ -249,5 +258,6 @@ export const $channel = defineStore(() => {
     since,
     thread,
     used,
+    warm,
   };
 });
