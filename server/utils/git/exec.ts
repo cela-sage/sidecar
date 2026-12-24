@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { type ChildProcess, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import z from "zod";
 
@@ -22,6 +22,12 @@ const Failed = z.object({
   stdout: z.string().default(""),
 });
 
+// git can answer before it has read its input, and its exit code already says whether that was fine.
+const feed = ({ stdin }: ChildProcess, input: string): void => {
+  stdin?.on("error", () => undefined);
+  stdin?.end(input);
+};
+
 // A push that wants a password fails here instead of hanging the server, and the poll never takes the index lock from an agent.
 const ask = async ({ args, bin = "git", input = "", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
   try {
@@ -31,7 +37,7 @@ const ask = async ({ args, bin = "git", input = "", timeoutMs = 20_000 }: GitCal
       maxBuffer: 64 * 1024 * 1024,
       timeout: timeoutMs,
     });
-    pending.child.stdin?.end(input);
+    feed(pending.child, input);
     const { stderr, stdout } = await pending;
     return { isOk: true, stderr, stdout };
   } catch (error) {
