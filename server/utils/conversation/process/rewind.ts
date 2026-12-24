@@ -11,7 +11,8 @@ import { jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { Presences } from "../list/presence.ts";
 import { entryOf } from "../list/registry.ts";
-import { transcriptIndex } from "../list/transcripts.ts";
+import { transcriptOf } from "../list/transcripts.ts";
+import { LiveTurns } from "../turn/live.ts";
 
 const canRewind = (job?: JobEntry): boolean => {
   if (!job?.background) return false;
@@ -105,7 +106,7 @@ const failed = (error: unknown): never => {
 const cut = async ({ key, id }: RewindInput): Promise<void> => {
   const job = (await refreshJobs()).find((one) => one.key === key);
   if (!Rewindable.is(job)) throw new Refusal("only a background session outside worktree isolation can be rewound");
-  const path = transcriptIndex().get(key)?.path;
+  const path = transcriptOf(key)?.path;
   if (!path) throw new Refusal("that conversation has no transcript");
   checked(cutOf(readFileSync(path), id));
   const wasOnline = Presences.ofKey(key) === "online";
@@ -117,6 +118,7 @@ const cut = async ({ key, id }: RewindInput): Promise<void> => {
   mkdirSync(saved, { recursive: true });
   writeFileSync(join(saved, `${new Date().toISOString().replaceAll(":", "-")}.jsonl`), tail);
   truncateSync(path, at);
+  LiveTurns.forget(key);
   const titles = titlesIn(tail);
   if (titles.length) appendFileSync(path, `${titles.join("\n")}\n`);
   Events.publish({ topic: "conversation.rewound", key, data: { key } });

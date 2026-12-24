@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { statSync } from "node:fs";
 import { promisify } from "node:util";
 import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/refusal.ts";
@@ -14,12 +13,12 @@ import { DockTabs } from "../dock.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Faces } from "../conversation/list/avatar.ts";
-import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
+import type { ConversationTurn } from "../conversation/turn/chat.ts";
+import { LiveTurns } from "../conversation/turn/live.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { jobs } from "../conversation/list/jobs.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
-import { transcriptIndex } from "../conversation/list/transcripts.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { TaskHistory } from "../workstream/history.ts";
@@ -138,22 +137,10 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
   if (!done.length) kept.set(target, "Claude Code did not accept the stop, so it stays awake");
 };
 
-interface Mark {
-  path: string;
-  size: number;
-}
-
-const markOf = (key: string): Mark | undefined => {
-  const ref = transcriptIndex().get(key);
-  const stat = ref && statSync(ref.path, { throwIfNoEntry: false });
-  return ref && stat ? { path: ref.path, size: stat.size } : undefined;
-};
-
-const letGo = async (input: ConfirmInput, mark: Mark | undefined): Promise<void> => {
+const letGo = async (input: ConfirmInput, from: string): Promise<void> => {
   const { key } = input;
   kept.delete(key);
-  if (!mark) return void kept.set(key, "It has no transcript to read, so it wasn't stopped");
-  const heard = (): ConversationTurn[] => conversationOf({ key, path: mark.path, since: mark.size }).turns;
+  const heard = (): ConversationTurn[] => LiveTurns.after(key, from) ?? LiveTurns.recent(key);
   if (!(await waitFor(() => heard().some((turn) => turn.role === "assistant"), STARTS_MS)))
     return void kept.set(key, "It did not answer, so it wasn't stopped");
   if (!(await waitFor(() => heard().some((turn) => turn.kind === "end"), CAP_MS)))
@@ -164,16 +151,17 @@ const letGo = async (input: ConfirmInput, mark: Mark | undefined): Promise<void>
   await stopped(input);
 };
 
-const goes = (input: ConfirmInput, mark: Mark | undefined): void => {
+const goes = (input: ConfirmInput, from: string): void => {
   going.add(input.key);
-  void letGo(input, mark)
+  void letGo(input, from)
     .catch((error: unknown) => kept.set(input.key, `${errorText(error)}, so it wasn't stopped`))
     .finally(() => going.delete(input.key));
 };
 
-const send = async (input: ConfirmInput): Promise<Mark | undefined | false> => {
+/** Where the conversation stood before its last words went, or nothing when they didn't go. */
+const send = async (input: ConfirmInput): Promise<string | undefined> => {
   const { given, author, key } = input;
-  const mark = markOf(key);
+  const from = LiveTurns.cursor();
   const sent = await deliver({
     key,
     text: lastWords(author.by),
@@ -182,7 +170,7 @@ const send = async (input: ConfirmInput): Promise<Mark | undefined | false> => {
     fromPlugin: ChannelNote.ORIGIN,
     canWake: false,
   });
-  return sent.delivered ? mark : false;
+  return sent.delivered ? from : undefined;
 };
 
 const watch = (): void => {
@@ -194,9 +182,9 @@ const watch = (): void => {
         const open = openOf(key, ChannelSync.sync(input.given));
         if (open.length) kept.set(key, `${open[0]?.what}, so it wasn't stopped`);
         else {
-          const mark = await send(input);
-          if (mark === false) kept.set(key, "Its inbox refused the confirmation");
-          else goes(input, mark);
+          const from = await send(input);
+          if (from) goes(input, from);
+          else kept.set(key, "Its inbox refused the confirmation");
         }
       }
       if (!holds.size && watcher) {
@@ -248,9 +236,9 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     return { state: "held", key, name };
   }
   kept.delete(key);
-  const mark = await send(input);
-  if (mark === false) throw new Refusal(`${name}'s inbox refused the confirmation, so nothing changed`, 2);
-  goes(input, mark);
+  const from = await send(input);
+  if (!from) throw new Refusal(`${name}'s inbox refused the confirmation, so nothing changed`, 2);
+  goes(input, from);
   return { state: "going", key, name };
 };
 

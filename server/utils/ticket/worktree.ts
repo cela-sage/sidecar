@@ -13,7 +13,7 @@ import { Worktrees } from "../git/worktrees.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { TeamBoards } from "../team/board.ts";
-import { transcriptIndex } from "../conversation/list/transcripts.ts";
+import { transcriptOf } from "../conversation/list/transcripts.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskHistory } from "../workstream/history.ts";
 
@@ -111,7 +111,7 @@ const AT = /"timestamp":"([^"]+)"/;
 
 // A session's registry keeps the folder it started in, and only its transcript follows it into a worktree, line by line.
 const foldersOf = (key: string, since: string): string[] => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   const text = ref && existsSync(ref.path) ? readFileSync(ref.path, "utf8") : "";
   const folders = text.split("\n").flatMap((line) => {
     const cwd = CWD.exec(line)?.[1];

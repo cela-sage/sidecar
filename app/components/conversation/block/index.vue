@@ -75,9 +75,9 @@ const usage = $usage();
   <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
   <ConversationBlockSummary
     v-else-if="block.kind === 'summary'"
-    :at="block.turn.at"
     :conversation="conversation"
     :label="Usage.compacted({ compaction: block.turn, measured: usage.front?.compactions })"
+    :row="block.turn.row"
   />
   <ConversationBlockStopped
     v-else-if="block.kind === 'fault'"

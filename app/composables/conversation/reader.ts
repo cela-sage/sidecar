@@ -1,11 +1,10 @@
-import { useTimeoutFn } from "@vueuse/core";
 import type { ComputedRef, ShallowRef } from "vue";
 import type { MascotState } from "~/utils/conversation/turn/phase";
+import { useCallAge } from "~/composables/conversation/call-age";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const ECHO_MS = 60_000;
-const LONG_MS = 10_000;
 const RECEIPT_MS = 5_000;
 
 // The row can land long after its receipt, once the turn reads it or a fresh turn runs it, but never before it was sent.
@@ -34,6 +33,9 @@ export interface ConversationReader {
   step: MaybeComputed<string>;
   stream: ShallowRef<ConversationTurn[]>;
   turns: () => ConversationTurn[];
+  /** Takes the reply being written, whole each time it grows, and nothing once it is said. */
+  write: (reply: ConversationTurn[]) => void;
+  writing: ShallowRef<ConversationTurn[]>;
 }
 
 // One reader replays one run of turns in order, so an older page is read by its own reader and then goes in above.
@@ -49,50 +51,29 @@ export const createReader = (): ConversationReader => {
   const effort = ref<string>();
   const mode = ref<string>();
   const doing = ref<ConversationTurn>();
+  const writing = shallowRef<ConversationTurn[]>([]);
+  const newest = computed(() => writing.value.at(-1) ?? doing.value);
   const awaiting = ref(false);
   const wrote = ref(false);
-  const long = ref(false);
+  const age = useCallAge();
   const mascot = computed(() =>
-    doingOf({ turn: doing.value, awaiting: awaiting.value, wrote: wrote.value, long: long.value }),
+    doingOf({ turn: newest.value, awaiting: awaiting.value, wrote: wrote.value, long: age.isLong.value }),
   );
-  const step = computed(() => stepOf({ turn: doing.value, awaiting: awaiting.value }));
-  const phase = computed(() => phaseOf({ turn: doing.value, awaiting: awaiting.value }));
-  const ageMs = ref(0);
-  const ageing = useTimeoutFn(
-    () => {
-      long.value = true;
-    },
-    ageMs,
-    { immediate: false },
-  );
-  const open = new Map<string, number>();
+  const step = computed(() => stepOf({ turn: newest.value, awaiting: awaiting.value }));
+  const phase = computed(() => phaseOf({ turn: newest.value, awaiting: awaiting.value }));
   const received = new Set<ConversationTurn>();
   const heard = new Set<string>();
   const commands = commandReceipts<ConversationTurn>();
   let candidate: ConversationTurn | undefined;
 
-  // Timed from the call's own start and cancelled by its result, so silence in the transcript proves nothing.
   const block = (turn: ConversationTurn): void => {
     doing.value = turn;
-    ageing.stop();
-    long.value = !!turn.bg;
-    const since = turn.ref ? open.get(turn.ref) : undefined;
-    if (!long.value && since) {
-      ageMs.value = Math.max(0, since + LONG_MS - Date.now());
-      ageing.start();
-    }
-  };
-
-  // `long` is deliberately left standing: a call that ran two minutes was long-running.
-  const finish = (ref?: string): void => {
-    if (!ref) return;
-    open.delete(ref);
-    if (ref === doing.value?.ref) ageing.stop();
+    age.follow(turn);
   };
 
   // A re-queued message repeats on a later slice, with replies already between the two copies.
   const held = (turn: ConversationTurn): boolean => {
-    if (turns.some((row) => row.at === turn.at && row.role === turn.role && row.text === turn.text)) return true;
+    if (turn.row && turns.some(({ row }) => row === turn.row)) return true;
     return (
       turn.role === "user" &&
       turns.some((row) => row.role === "user" && row.text === turn.text && Math.abs(turn.at - row.at) < ECHO_MS)
@@ -103,15 +84,13 @@ export const createReader = (): ConversationReader => {
     doing.value = undefined;
     awaiting.value = false;
     wrote.value = false;
-    long.value = false;
-    open.clear();
-    ageing.stop();
+    age.reset();
   };
 
   // Runs stay out of `turns`, so a replay of one is recognised here instead.
   const repeats = (turn: ConversationTurn): boolean => {
     if (turn.kind !== "acting" && turn.kind !== "narration" && turn.kind !== "thinking") return false;
-    const key = `${turn.at}|${turn.kind}|${turn.ref ?? turn.text}`;
+    const key = turn.row ?? `${turn.at}|${turn.ref ?? turn.text}`;
     if (heard.has(key)) return true;
     heard.add(key);
     return false;
@@ -120,9 +99,7 @@ export const createReader = (): ConversationReader => {
   // The answer is the narration it ends as, so it takes that row's place instead of adding a second one.
   const land = (answer: ConversationTurn): void => {
     turns.push(answer);
-    const at = stream.value.findIndex(
-      (row) => row.kind === "narration" && row.at === answer.at && row.text === answer.text,
-    );
+    const at = stream.value.findIndex(({ kind, row }) => kind === "narration" && !!row && row === answer.row);
     if (at < 0) {
       show(answer);
       return;
@@ -145,6 +122,7 @@ export const createReader = (): ConversationReader => {
   // Nothing marks a text block final as it is written, so the newest one is only told apart once the turn is over.
   const settle = (): void => {
     rest();
+    writing.value = [];
     release();
     if (!candidate) return;
     const answer: ConversationTurn = { ...candidate, kind: "answer" };
@@ -174,16 +152,31 @@ export const createReader = (): ConversationReader => {
     stream.value = stream.value.filter((turn) => turn !== receipt);
   };
 
+  const write = (reply: ConversationTurn[]): void => {
+    writing.value = reply.map((turn) => ({ ...turn, isWriting: true }));
+    if (reply.length) awaiting.value = false;
+  };
+
+  // A row takes the place of the words the chat saw being written, so what is on screen stays where it is.
+  const written = (turn: ConversationTurn): ConversationTurn => {
+    const at = writing.value.findIndex(({ kind }) => kind === (turn.kind === "answer" ? "narration" : turn.kind));
+    if (at < 0) return turn;
+    const begunAt = writing.value[at]?.at;
+    writing.value = writing.value.slice(at + 1);
+    return { ...turn, begunAt };
+  };
+
   // A queued or joined turn never settles the one in flight, and a compaction lands mid-turn without disturbing it.
-  const append = (turn: ConversationTurn): void => {
+  const append = (heard: ConversationTurn): void => {
+    const turn = heard.role === "assistant" ? written(heard) : heard;
     if (turn.mode) mode.value = turn.mode;
     if (turn.kind === "drop") {
       turns = turns.filter((row) => !row.queued || (!!turn.text && row.text !== turn.text));
       return;
     }
     if (turn.kind === "done") {
-      finish(turn.ref);
       if (turn.ref) {
+        age.close(turn.ref);
         results.value.set(turn.ref, turn);
         triggerRef(results);
       }
@@ -226,7 +219,7 @@ export const createReader = (): ConversationReader => {
       effort.value = turn.effort;
     }
     if (turn.kind === "acting") {
-      if (turn.ref) open.set(turn.ref, turn.at);
+      age.open(turn);
       block(turn);
       if (wroteIn(turn)) wrote.value = true;
       show(turn);
@@ -282,5 +275,7 @@ export const createReader = (): ConversationReader => {
     step,
     stream,
     turns: () => turns,
+    write,
+    writing,
   };
 };

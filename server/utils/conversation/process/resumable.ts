@@ -16,7 +16,7 @@ import { liveSessions, realName } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
 import { cwdFromSlug } from "../list/slug.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
-import { isTurn, readRecords, saidBy, transcriptIndex, type TranscriptRef } from "../list/transcripts.ts";
+import { isTurn, readRecords, saidBy, allTranscripts, type TranscriptRef } from "../list/transcripts.ts";
 import { Seating } from "../../team/seating.ts";
 import { isObject } from "../../../../lib/text.ts";
 
@@ -134,9 +134,7 @@ const cachedRead = (ref: TranscriptRef): Read | undefined => {
 // A conversation that moved on hands its key to where it went, so its old row would open the wrong one.
 const allReads = async (): Promise<Read[]> => {
   const left = Moves.left();
-  const refs = [...transcriptIndex().values()]
-    .filter((ref) => !left.has(ref.key))
-    .sort((a, b) => b.mtimeMs - a.mtimeMs);
+  const refs = [...allTranscripts().values()].filter((ref) => !left.has(ref.key)).sort((a, b) => b.mtimeMs - a.mtimeMs);
   const out: Read[] = [];
   for (const [at, ref] of refs.entries()) {
     if (at % BREATHE_EVERY === 0) await breathe();

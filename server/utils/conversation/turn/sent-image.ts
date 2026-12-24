@@ -2,7 +2,7 @@ import z from "zod";
 import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import { PastedImages } from "../../../../shared/utils/pasted-images.ts";
-import { readRange, transcriptIndex } from "../list/transcripts.ts";
+import { readRange, transcriptOf } from "../list/transcripts.ts";
 
 const Block = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
@@ -40,7 +40,7 @@ const namedIn = (text: string): Named[] => {
 };
 
 const find = ({ key, path }: { key: string; path: string }): SentImage | undefined => {
-  const transcript = transcriptIndex().get(key)?.path;
+  const transcript = transcriptOf(key)?.path;
   const text = transcript && readRange({ path: transcript, from: 0, to: Number.POSITIVE_INFINITY })?.text;
   const hit = text ? namedIn(text).find((one) => one.path === path) : undefined;
   return hit && { path, type: hit.type, bytes: hit.data ? Buffer.from(hit.data, "base64") : undefined };

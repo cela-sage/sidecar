@@ -52,21 +52,19 @@ the app, `/api/events/stream` is plain server-sent events: each message is
 named after its topic and its id is the offset to resume from, `?topic=` narrows it, and `?since=` or a
 `Last-Event-ID` header replays from an offset where a new connection starts at the end.
 
-Inside the server a write to any transcript reaches `transcripts.on("grew", ({ key, path }) => …)` from
-`server/utils/sessions/transcripts.ts`, fed by the one watcher in `server/plugins/transcripts.ts`. The turn
-bus in `server/plugins/turns.ts` parses each growth into the chat's turns once and publishes them as
-`transcripts.on("turned", ({ key, path, turns, offset }) => …)`, so the chat stream and link adoption read the
-same turns instead of each parsing the transcript, and a `turn_duration` entry arrives as an `end` turn that
-settles the reply. Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
+Inside the server every row an agent adds reaches `LiveTurns.heard.on("turned", ({ key, path, turns, cursor }) => …)` from
+`server/utils/conversation/turn/live.ts`, fed by the mod's posts to `POST /api/sessions/<key>/live`. The rows are read into
+the chat's turns once, so the chat stream, the turn bus, link adoption and the newest line of the list hear the same turns,
+and a `turn_duration` entry arrives as an `end` turn that settles the reply. `written` carries the reply as far as it is
+written, and `missed` says only the transcript has some of the rows, so whoever keeps something reads it again.
+
+Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
 `turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
 `Edges`, so a row Sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
 `compacting` flag from its real start to its real end. A /clear moves the key with no `session.start`, so the server
-carries the mod's word to the new key. A transcript row then only says a question is open: an open AskUserQuestion is
-in the transcript as a call with no result, which reads like any tool still running, so the mod tells the server it
-waits on you, and that marks the conversation asking. A session whose mod never posted, one started before this
-release, keeps the old rule in `BusyRules.next` until it restarts: a prompt opens the turn, and an `end` turn, an
-interruption or 2.5 seconds of quiet after a narration closes it, which is why a row nothing answers, such as a
-`/clear`'s note, leaves it Working until the next turn ends. Each flip is
+carries the mod's word to the new key. A row then only says a question is open: an open AskUserQuestion is
+a call with no result, which reads like any tool still running, so the mod tells the server it
+waits on you, and that marks the conversation asking. Each flip is
 published as `conversation.changed`, and `GET /api/sessions/busy` returns the conversations with a turn open,
 which the app reads each time its event stream opens. A turn the mod opened before the server restarted was posted to
 the last server, so at start the server reopens the turn of every live process whose mod has posted and whose own

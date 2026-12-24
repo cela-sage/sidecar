@@ -1,11 +1,9 @@
-import { EventEmitter } from "node:events";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import z from "zod";
 import type { KeptMap } from "../../../db/documents.ts";
 import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
-import type { ConversationGrowth } from "../turn/chat.ts";
 import { isSessionId, keyOf, projectsHome } from "./paths.ts";
 import { listDir } from "../../../../lib/file.ts";
 
@@ -14,6 +12,7 @@ const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
 const TURN_BYTES = 1024 * 1024;
 const BACK_CHUNK_BYTES = 1024 * 1024;
+const WALK_AGAIN_MS = 30_000;
 
 export interface TranscriptRef {
   key: string;
@@ -23,10 +22,6 @@ export interface TranscriptRef {
   mtimeMs: number;
   size: number;
 }
-
-export type TranscriptGrowth = Pick<TranscriptRef, "key" | "path">;
-
-export const transcripts = new EventEmitter<{ grew: [TranscriptGrowth]; turned: [ConversationGrowth] }>();
 
 export interface TranscriptIdentity {
   cwd?: string;
@@ -263,30 +258,26 @@ const walk = (): Map<string, TranscriptRef> => {
 };
 
 let kept: Map<string, TranscriptRef> | undefined;
-let isWatched = false;
+let walkedAt = 0;
 
-// A removed transcript can hide an older one under the same key, so only a fresh walk finds what is left.
-const noteGrowth = ({ key, path }: TranscriptGrowth): void => {
-  if (!kept) return;
-  const seen = kept.get(key);
-  const ref = refAt(path);
-  if (!ref) {
-    if (seen?.path === path) kept = undefined;
-    return;
-  }
-  if (!seen || seen.path === path || ref.mtimeMs > seen.mtimeMs) kept.set(key, ref);
-};
-
-// The folder's watch reports every write, so while it runs the folders are walked once and each write stats one file.
-export const transcriptIndex = (): ReadonlyMap<string, TranscriptRef> => {
-  if (!isWatched) return walk();
-  kept ??= walk();
+/** Every transcript on disk, by key. */
+export const allTranscripts = (): ReadonlyMap<string, TranscriptRef> => {
+  kept = walk();
+  walkedAt = Date.now();
   return kept;
 };
 
-export const watchIndex = (isOn: boolean): void => {
-  isWatched = isOn;
-  kept = undefined;
-  if (isOn) transcripts.on("grew", noteGrowth);
-  else transcripts.off("grew", noteGrowth);
+/** The mod names the transcript of a conversation it speaks for, so a new one is known without a walk. */
+export const noteTranscript = (path: string): void => {
+  const ref = dirname(dirname(path)) === projectsHome() ? refAt(path) : undefined;
+  if (ref) kept?.set(ref.key, ref);
+};
+
+// A transcript grows while its conversation runs, so its size is read as it is asked for, and only a key nobody named walks the folders.
+export const transcriptOf = (key: string): TranscriptRef | undefined => {
+  const known = (kept ?? allTranscripts()).get(key);
+  const ref = known && refAt(known.path);
+  if (ref) return ref;
+  if (!known && Date.now() - walkedAt < WALK_AGAIN_MS) return undefined;
+  return allTranscripts().get(key);
 };

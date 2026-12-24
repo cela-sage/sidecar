@@ -29,12 +29,12 @@ flowchart LR
   SRV -- "unix socket inbox, deliver()" --> cc
   SRV --> DB
   cc -- "transcripts, registry, jobs" --> FS
-  SRV -- "fs.watch and reads" --> FS
+  SRV -- "reads" --> FS
 ```
 
 **The Electron shell** (`desktop/src/main.ts`) is the only way the app runs. On ready it installs the LaunchAgent on first run (`desktop/src/first-run.ts`), starts the server through launchd or spawns `.output/server/index.mjs` on the Node it ships in `Contents/Helpers/Sidecar Server.app`, with SIGUSR1 off (`startServer`, `spawnServer`), imports Chrome cookies into the `persist:sidecar` partition once (`desktop/src/cookies.ts`), and opens one window on `http://sidecar.localhost:4747/`. `desktop/src/preload-ui.ts` gives the app `window.sidecarShell` (popups, folder and image pickers, the traffic lights). `desktop/src/preload-webview.ts` is forced onto every `<webview>` and injects the page agent. A quit asks about online agents through `GET /api/sessions/stop-all`, with the phases in `shared/utils/quit.ts`.
 
-**The server** is the Nitro half of the Nuxt app (`nuxt.config.ts`, `ssr: false`). Routes are `server/api`, two raw routes are `server/routes` (`/artifact/<slug>`, `/uploads/...`), logic is `server/utils`, and long-lived watchers start in `server/plugins` (the transcript watcher, the turn bus, the artifact list watcher, the team board sweep). `server/middleware/cors.ts` and `host.ts` let only Sidecar's own hosts in. It holds Sidecar's port on `127.0.0.1` and `[::1]`, Nitro on the address `NITRO_HOST` resolves to and `server/plugins/loopbacks.ts` on the other, so no other process can take either loopback. It is the only process that opens the database.
+**The server** is the Nitro half of the Nuxt app (`nuxt.config.ts`, `ssr: false`). Routes are `server/api`, two raw routes are `server/routes` (`/artifact/<slug>`, `/uploads/...`), logic is `server/utils`, and long-lived watchers start in `server/plugins` (the turn bus, the artifact list watcher, the team board sweep). `server/middleware/cors.ts` and `host.ts` let only Sidecar's own hosts in. It holds Sidecar's port on `127.0.0.1` and `[::1]`, Nitro on the address `NITRO_HOST` resolves to and `server/plugins/loopbacks.ts` on the other, so no other process can take either loopback. It is the only process that opens the database.
 
 **The app** is the Vue SPA in `app/`, entered at `app/app.vue` with the layout `app/layouts/default.vue` and the pages `app/pages/index.vue` and `app/pages/c/[key]/`. Shared state is Pinia stores in `app/stores`, defined through the local `defineStore` module in `app/utils/define-store/`. Components from `@cela/design` are imported by name where they are used, and the Design section of `CLAUDE.md` says what the app adds on top.
 
@@ -66,14 +66,14 @@ The schema is `server/db/schema.ts`, and `server/db/index.ts` opens the file in 
 
 Claude Code's own files are read, and a few are written:
 
-| Where                                  | What                                                                                                                | Read by                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `~/.claude/sessions/<pid>.json`        | the registry of live processes, with each one's inbox socket                                                        | `server/utils/sessions/registry.ts` `liveEntries`                          |
-| `~/.claude/projects/<slug>/<id>.jsonl` | transcripts, watched by `server/plugins/transcripts.ts`, whose watch keeps `transcriptIndex` current after one walk | `server/utils/sessions/transcripts.ts`                                     |
-| `~/.claude/jobs/<id>/state.json`       | background jobs and their names                                                                                     | `server/utils/sessions/jobs.ts`                                            |
-| `~/.claude/artifacts/session-<key>`    | the pages each conversation wrote                                                                                   | `lib/sidecar/lists.ts` `ArtifactLists`                                     |
-| `~/.claude/tasks/<session>/`           | each conversation's task board                                                                                      | `server/utils/sessions/board.ts`                                           |
-| `~/.claude/settings.json`              | permission rules and the default model                                                                              | `server/utils/sessions/rules.ts`, `server/utils/sessions/default-model.ts` |
+| Where                                  | What                                                                                                                                  | Read by                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `~/.claude/sessions/<pid>.json`        | the registry of live processes, with each one's inbox socket                                                                          | `server/utils/sessions/registry.ts` `liveEntries`                          |
+| `~/.claude/projects/<slug>/<id>.jsonl` | the transcript, read when a chat is opened and for what was said while Sidecar was closed, since the mod tells the rest as it happens | `server/utils/sessions/transcripts.ts`                                     |
+| `~/.claude/jobs/<id>/state.json`       | background jobs and their names                                                                                                       | `server/utils/sessions/jobs.ts`                                            |
+| `~/.claude/artifacts/session-<key>`    | the pages each conversation wrote                                                                                                     | `lib/sidecar/lists.ts` `ArtifactLists`                                     |
+| `~/.claude/tasks/<session>/`           | each conversation's task board                                                                                                        | `server/utils/sessions/board.ts`                                           |
+| `~/.claude/settings.json`              | permission rules and the default model                                                                                                | `server/utils/sessions/rules.ts`, `server/utils/sessions/default-model.ts` |
 
 A conversation is known by its key, the first 8 hex of its session id (`keyOf` in `server/utils/sessions/paths.ts`).
 
@@ -299,7 +299,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
-## Five walks through the code
+## Six walks through the code
 
 **1. A message the user sends from the app reaching a conversation.**
 
@@ -307,7 +307,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 2. That posts to `server/api/sessions/[key]/message.post.ts`, which calls `deliver` in `server/utils/sessions/inbox.ts` and, for a workstream's conversation, `TaskLane.heard` so the message lands in its history.
 3. `deliver` finds the process in the registry (`entryOf`), wakes it when it is offline (`server/utils/sessions/wake.ts`), waits until its mod has reported (`modHeard`) and for any hold (`Holds.until`), then `sendToInbox` writes an auth line and a user line to the process's `messagingSocketPath`, wrapped by `marked` in `server/utils/sessions/relay.ts`.
 4. In Claude Code, `hooks/delivery.ts` takes it at `session.receive`: `Relay.unwrap` drops the marker, a control such as stop or a command runs in the mod, and anything else goes on as the user's words after telling the server it `landed`. The two `session.append` handlers take Claude Code's peer frame off the stored row.
-5. Back in `sendToInbox`, `verdictOf` waits for the `message.landed` event and the transcript's enqueue record, so a message Claude Code dropped as a repeat comes back as `dropped-as-repeat` and the prompt keeps the words.
+5. Back in `sendToInbox`, `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so a message Claude Code dropped as a repeat comes back as `dropped-as-repeat` and the prompt keeps the words.
 
 **2. An agent's `sidecar task <slug> post` reaching a channel and the page.**
 
@@ -328,7 +328,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. Claude Code writes the registry file and the transcript, and the title arrives as a `custom-title` row: `sidecar title` (`cli/verbs/title.ts`) or a rename calls `PATCH /api/sessions/<key>`, and `retitle` in `server/utils/sessions/title.ts` appends that row and renames the job.
 2. `useSidecar` in `app/composables/useSidecar.ts` polls `GET /api/sessions` with `scope=live` and pulls the full list once, and `server/api/sessions.get.ts` calls `liveSessions` in `server/utils/sessions/index.ts`.
-3. `liveSessions` joins the registry, the jobs, the transcript index, the conversation markers, each conversation's pages and its seat from `Seating.all` by key, and `build` takes the name from the transcript's custom title while it runs, which `customTitleOf` finds by searching back from the end. Each transcript's identity and title stay in `documents`, so a restart reads again only a transcript that changed.
+3. `liveSessions` joins the registry, the jobs, the transcripts, the conversation markers, each conversation's pages and its seat from `Seating.all` by key, and `build` takes the name from the transcript's custom title while it runs, which `customTitleOf` finds by searching back from the end. Each transcript's identity and title stay in `documents`, so a restart reads again only a transcript that changed.
 4. `useOrgTree` in `app/composables/useOrgTree.ts` feeds sessions, the catalogue and projects to `Org.treeOf`, which is `treeOf` in `app/utils/org/tree.ts`.
 5. `treeOf` places each conversation by its seat and never reads its title: `EA` goes to `assistants`, a `DL` or `SL` sits on the domain its seat names, an `AL` or `IC` under the team its seat names, and a conversation with no role under the project its seat names or whose folder holds it. A workstream's domain comes from its stamp in the catalogue (`Tasks.withDomains`).
 6. `app/components/org/tree.vue` draws the result, and `app/components/org/row.vue` draws each conversation.
@@ -340,3 +340,11 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 3. The CLI then launches the app and points it with `POST /api/follow` (`pointAt` in `server/utils/review/follow.ts`), and the app follows through `/api/follow/stream` in `app/stores/follow.ts`.
 4. `app/components/web/frame.vue` renders a `<webview>` on the `persist:sidecar` partition. The shell forces `desktop/src/preload-webview.ts` onto it, which injects `lib/web/page/agent.ts` into the page's own world.
 5. The agent posts block, selection and navigation messages up, the preload relays them with `sendToHost`, and `useWebAgent` in `app/composables/useWebAgent.ts` turns them into comment targets, find hits and the page's trail, sending its answers back through `view.send`.
+
+**6. What an agent does reaching the chat as it happens.**
+
+1. In Claude Code, `hooks/conversation/live/register.ts` hears every row the conversation keeps at `session.append` and every piece of the reply being written at `turn.step`. `entry.ts` gives a row the shape the transcript keeps it in, `draft.ts` holds the reply so far, and `outbox.ts` posts both to `POST /api/sessions/<key>/live`, one post at a time and in order, every 80 ms while someone has the chat open and every second while nobody has.
+2. `LiveTurns.hear` in `server/utils/conversation/turn/live.ts` reads the rows into turns with the reader the transcript goes through, keeps the newest 400 and tells the turn bus, the links, the cards and the newest line of the list through `LiveTurns.heard`.
+3. `server/api/sessions/[key]/stream.get.ts` sends the open chat `turns` for rows, `written` for the reply so far and `missed` when only the transcript has something. Each event carries its place in line, so a window that reconnects gets what it missed.
+4. `app/composables/conversation/view.ts` opens the chat with one read of the transcript and follows the stream from there. `reader.ts` puts a row in the place of the words the chat saw being written, so the bubble stays where it is, and `fold` in `app/utils/conversation/blocks.ts` gives the reply a bubble of its own once it outgrows a remark.
+5. A mod that loads into a conversation with rows in it says so, and the chat reads the transcript once more. An agent that started on a mod from before this one loads the new one by itself: `LiveMods.refresh` in `server/utils/conversation/process/mod.ts` runs `/reload-plugins` in it when Sidecar's server starts, and Claude Code waits with that until the agent is idle.

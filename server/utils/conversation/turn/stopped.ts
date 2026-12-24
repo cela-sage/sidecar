@@ -3,22 +3,29 @@ import type { Presence } from "../../../../shared/types/conversation/status.ts";
 import type { NotSent, StoppedResult, StoppedRow } from "../../../../shared/types/conversation/stopped.ts";
 import type { Busy } from "../../../../shared/utils/conversation/busy.ts";
 import { TurnBus } from "./bus.ts";
-import { conversationOf } from "./chat.ts";
+import { conversationOf, type ConversationTurn } from "./chat.ts";
+import { LiveTurns } from "./live.ts";
 import { deliver, type DeliverOptions } from "../reach/inbox.ts";
 import { jobs, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
-import { transcriptIndex } from "../list/transcripts.ts";
+import { transcriptOf } from "../list/transcripts.ts";
 
 const TAIL_BYTES = 64 * 1024;
 const WORD = "continue";
 const TURN_MARKERS = new Set(["end", "stop", "drop"]);
 
-const lastFault = (key: string): StoppedRow | undefined => {
-  const ref = transcriptIndex().get(key);
+const lastIn = (turns: ConversationTurn[]): ConversationTurn | undefined =>
+  turns.findLast((turn) => !TURN_MARKERS.has(turn.kind ?? ""));
+
+const lastSaved = (key: string): ConversationTurn | undefined => {
+  const ref = transcriptOf(key);
   if (!ref) return undefined;
   const size = statSync(ref.path, { throwIfNoEntry: false })?.size ?? 0;
-  const { turns } = conversationOf({ key, path: ref.path, since: Math.max(0, size - TAIL_BYTES) });
-  const last = turns.findLast((turn) => !TURN_MARKERS.has(turn.kind ?? ""));
+  return lastIn(conversationOf({ key, path: ref.path, since: Math.max(0, size - TAIL_BYTES) }).turns);
+};
+
+const lastFault = (key: string): StoppedRow | undefined => {
+  const last = lastIn(LiveTurns.recent(key)) ?? lastSaved(key);
   return last?.kind === "fault" && last.fault?.cause === "connection"
     ? { key, at: last.at, words: last.fault.words }
     : undefined;

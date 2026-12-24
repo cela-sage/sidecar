@@ -24,7 +24,7 @@ import {
   type FileTouch,
   type ParsedTurn,
 } from "../utils/conversation/turn/receipts.ts";
-import { identityOf, transcriptIndex } from "../utils/conversation/list/transcripts.ts";
+import { identityOf, transcriptOf } from "../utils/conversation/list/transcripts.ts";
 import { planOf, storePath } from "../utils/version/plan.ts";
 import type {
   BaselineOrigin,
@@ -260,7 +260,7 @@ const touchesUpTo = ({ turns, turn, path }: { turns: ParsedTurn[]; turn: number;
 
 // An incremental run rewrites the last turn seen, which may have been open, and keeps the attribution of versions it is not re-committing.
 const build = (key: string): StoreIndex => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   const empty: StoreIndex = { key, id: "", size: 0, turns: 0, bytes: 0, files: {} };
   if (!ref) return empty;
   const known = readIndex(key);

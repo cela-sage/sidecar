@@ -1,12 +1,17 @@
 import { Json } from "../../../../lib/json.ts";
-import { conversationOf, entryTurns, QUEUE_ECHO_MS, type ConversationSlice, type ConversationTurn } from "./chat.ts";
-import { readBack, transcriptIndex } from "../list/transcripts.ts";
+import { conversationOf, QUEUE_ECHO_MS, type ConversationTurn } from "./chat.ts";
+import { entryTurns } from "../row/entry.ts";
+import { LiveTurns } from "./live.ts";
+import { readBack, transcriptOf } from "../list/transcripts.ts";
 
 const PAGE_EXCHANGES = 10;
 const PROMPT_MARK = Buffer.from('"type":"user"');
 
-export interface ConversationPage extends ConversationSlice {
+export interface ConversationPage {
   before?: number;
+  /** Where the live turns go on from this page. */
+  cursor: string;
+  turns: ConversationTurn[];
 }
 
 export interface PageQuery {
@@ -37,8 +42,9 @@ const closed = (turns: ConversationTurn[]): ConversationTurn[] => {
 
 // A page starts on a prompt so the rows it pairs stay together, and a prompt the whole read hides as an echo starts none.
 export const pageOf = ({ key, before }: PageQuery): ConversationPage => {
-  const ref = transcriptIndex().get(key);
-  if (!ref) return { turns: [], offset: 0 };
+  const ref = transcriptOf(key);
+  const cursor = LiveTurns.cursor();
+  if (!ref) return { turns: LiveTurns.unsaved(key, []), cursor };
   let starts: Prompt[] = [];
   readBack({
     path: ref.path,
@@ -54,7 +60,7 @@ export const pageOf = ({ key, before }: PageQuery): ConversationPage => {
     },
   });
   const cut = starts[PAGE_EXCHANGES - 1]?.at ?? 0;
-  const { turns, offset } = conversationOf({ key, path: ref.path, since: cut, until: before });
-  const page = { turns: before ? closed(turns) : turns, offset };
+  const { turns } = conversationOf({ key, path: ref.path, since: cut, until: before });
+  const page = { turns: before ? closed(turns) : [...turns, ...LiveTurns.unsaved(key, turns)], cursor };
   return cut ? { ...page, before: cut } : page;
 };

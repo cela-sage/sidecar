@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Disclosure } from "@cela/design";
 
-const { at, conversation, label } = defineProps<{ at: number; conversation: string; label: string }>();
+const { conversation, label, row } = defineProps<{ conversation: string; label: string; row?: string }>();
 
 const isOpen = ref(false);
 const text = ref<string>();
@@ -13,7 +13,7 @@ watch(isOpen, async (now) => {
   isMissing.value = false;
   try {
     const read = await $fetch<{ text: string }>(`/api/sessions/${encodeURIComponent(conversation)}/summary`, {
-      query: { at },
+      query: { row },
     });
     text.value = read.text;
   } catch {

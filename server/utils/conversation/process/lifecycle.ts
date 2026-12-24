@@ -18,7 +18,7 @@ import { stopSession } from "./removal.ts";
 import { Roles, type Relaunch } from "./role.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
-import { transcriptIndex } from "../list/transcripts.ts";
+import { transcriptOf } from "../list/transcripts.ts";
 import { canWake, wake } from "../reach/wake.ts";
 
 export interface Unclear {
@@ -130,7 +130,7 @@ const clear = async (key: string): Promise<Moved> => {
 
 const unclear = async ({ key, back }: Unclear): Promise<Moved> => {
   checked(key, "online");
-  const id = transcriptIndex().get(back)?.id;
+  const id = transcriptOf(back)?.id;
   if (!id || Moves.latest(back) !== key) throw new Refusal("it was not cleared from that conversation");
   return switching({ key, cause: "undo", within: UNDO_WITHIN_MS, command: "resume", args: id });
 };

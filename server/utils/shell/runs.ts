@@ -11,7 +11,7 @@ import { DockTabs } from "../dock.ts";
 import { Asked } from "../question/record.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { transcriptIndex } from "../conversation/list/transcripts.ts";
+import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { cwdOf } from "../file/tree.ts";
 import { ShellLedger } from "./ledger.ts";
 import { ShellScreen, type ShellPrinted } from "./screen.ts";
@@ -56,7 +56,7 @@ const argvOf = (command: string): [string, ...string[]] => {
 };
 
 const savedOf = ({ key, id }: ShellRun, text: string): ShellSaved => {
-  const transcript = transcriptIndex().get(Moves.latest(key))?.path;
+  const transcript = transcriptOf(Moves.latest(key))?.path;
   const folder = transcript ? join(dirname(transcript), basename(transcript, ".jsonl")) : Sidecar.home();
   const path = join(folder, "tool-results", `shell-${id}.txt`);
   mkdirSync(dirname(path), { recursive: true });

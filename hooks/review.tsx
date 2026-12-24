@@ -6,6 +6,7 @@ import { settleBlocked } from "./permission/blocked";
 import { settleWords } from "./conversation/words";
 import { forward } from "./forward";
 import { tellRunning } from "./conversation/running";
+import { endLive } from "./conversation/live/register";
 import { markSeen } from "./conversation/seen";
 import { flushShells } from "./shell";
 import { closeTurn, openTurn } from "./conversation/turn";
@@ -101,6 +102,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     if (!e.agentId && e.reason === "answer" && e.answer.trim())
       void quietly((async () => answered(await sessionId, e.answer))());
     const done = await next(e);
+    if (!agentId) void quietly(endLive($, api));
     void quietly(closeTurn($, { api, turnId: e.turnId, agentId: e.agentId }));
     if (!agentId) void quietly(flushShells($, api));
     if (!agentId) void quietly(settleBlocked($, api));
