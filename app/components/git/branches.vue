@@ -139,9 +139,8 @@ const onEscape = (event: KeyboardEvent): void => {
               <span class="name">{{ row.row.name }}</span>
               <template #end>
                 <OrgAgentIcon
-                  v-if="typeof row.row.holder?.person?.icon === 'number'"
+                  v-if="row.row.holder?.person?.isAgent"
                   :born="row.row.holder.person.born"
-                  :icon="row.row.holder.person.icon"
                   :name="row.row.holder.person.name"
                   :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
                   :role="row.row.holder.person.role"

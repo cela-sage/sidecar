@@ -18,7 +18,6 @@ export interface AgentFace {
   name: string;
   /** The name its face was drawn from, which stays its face once it is renamed. */
   born?: string;
-  icon: number;
 }
 
 export type SessionStatus = "busy" | "idle" | "waiting";

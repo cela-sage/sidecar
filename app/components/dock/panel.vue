@@ -222,7 +222,7 @@ useShortcuts({
                 v-for="face in one.faces"
                 :key="face.key"
                 is-stacked
-                :born="face.face.born" :icon="face.face.icon"
+                :born="face.face.born"
                 :name="face.face.name"
                 :role="face.role"
                 :size="14"

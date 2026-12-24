@@ -39,9 +39,8 @@ const send = (step: GitStep): void =>
         <Tooltip v-for="person in panel.stand.people" :key="person.key" :label="person.tip">
           <span>
             <OrgAgentIcon
-              v-if="typeof person.icon === 'number'"
+              v-if="person.isAgent"
               :born="person.born"
-              :icon="person.icon"
               :name="person.name"
               :presence="person.isOnline ? 'online' : 'offline'"
               :role="person.role"
