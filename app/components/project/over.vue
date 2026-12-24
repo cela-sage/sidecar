@@ -14,8 +14,7 @@ useTrafficLights(() => (flow.coversBar ? (bar.value ?? undefined) : undefined));
 
 const isEmpty = computed(() => flow.isFirst && !flow.isOpen);
 const isShown = computed(() => flow.isOpen || isEmpty.value);
-const placeNew = computed(() => (flow.place.view === "new" ? flow.place : undefined));
-const acceptsFolders = computed(() => isEmpty.value || placeNew.value?.step === "folders");
+const acceptsFolders = computed(() => isEmpty.value || flow.step === "folders");
 
 const choose = async (): Promise<void> => {
   await np.pick();
@@ -85,9 +84,8 @@ onMounted(async () => {
     <div class="panel">
       <div v-if="flow.isFirst" ref="bar" class="bar" aria-hidden="true" />
       <ProjectFirst v-if="isEmpty" :dropping="dropping" @choose="choose" />
-      <ProjectFlow v-else-if="placeNew" :step="placeNew.step" @open="open" />
+      <ProjectFlow v-else-if="flow.step" @open="open" />
     </div>
-    <div class="air" aria-hidden="true" data-air />
     <Film v-if="film" class="air" aria-hidden="true" :make="film" @end="arrive" />
   </div>
 </template>
@@ -133,9 +131,5 @@ onMounted(async () => {
 
 .air {
   @apply pointer-events-none fixed inset-0;
-}
-
-.air > :deep(span) {
-  @apply absolute origin-top-left whitespace-nowrap;
 }
 </style>

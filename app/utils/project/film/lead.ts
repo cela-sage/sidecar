@@ -22,7 +22,7 @@ export interface LeadFilm {
   bar: number;
   /** The middle of its card's top edge, where the chart's line comes down. */
   card: Point;
-  chief: Point;
+  chief: { at: Point; size: number };
   face: Point;
   isLeaving?: boolean;
   /** Holds the faces that the drawn ones stand in for. */
@@ -46,7 +46,6 @@ export interface Newcomer {
   until: number;
 }
 
-const CHIEF_SIZE = 40;
 const RUN = 0.5;
 const LET_GO = 0.1;
 const MELT = 0.16;
@@ -93,7 +92,16 @@ const leave = ({ face: [x, y], now, size, someone }: Leaving): void => {
 
 /** One lead joins the chart or goes: the ink runs between Chief of Staff and its card, down the lines that are there. */
 export const lead = (root: HTMLElement, options: LeadFilm): Film => {
-  const { bar, card, chief: seat, face, isLeaving = false, scene, size, who } = options;
+  const {
+    bar,
+    card,
+    chief: { at: seat, size: grown },
+    face,
+    isLeaving = false,
+    scene,
+    size,
+    who,
+  } = options;
   const stage = openStage(root);
   const chief = actor(stage.cast, CHIEF);
   const someone = actor(stage.cast, who);
@@ -131,7 +139,7 @@ export const lead = (root: HTMLElement, options: LeadFilm): Film => {
         lid: blink(now, length - 0.12),
         squash: gives * 0.14,
       },
-      size: CHIEF_SIZE,
+      size: grown,
       x: seat[0],
       y: seat[1],
     });

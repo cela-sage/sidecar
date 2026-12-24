@@ -1,9 +1,10 @@
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
+import type { VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
 
-export type FlowStep = "create" | "domains" | "folders" | "name" | "reading" | "teams";
+export type FlowStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
 
 export interface DraftTeam {
   id: string;
@@ -13,12 +14,21 @@ export interface DraftTeam {
   isRuleTyped?: boolean;
 }
 
+/** What a lead texted the user, in every voice it could have. */
+export interface DraftTexts {
+  takes: Record<VoiceName, string>;
+  voice: VoicePick["name"];
+  /** The user's own words for how it texts, standing where the voice it had before stood. */
+  own?: { from: VoiceName; line: string; told: string };
+}
+
 export interface DraftDomain extends DraftTeam {
   folders: string[];
   /** Who leads it. The name is picked here because the face is drawn from it, and the lead starts under it. */
   lead: string;
   teams: DraftTeam[];
   icon?: string;
+  texts?: DraftTexts;
   /** Added by the user, so a new proposal keeps it. */
   isMine?: boolean;
 }
@@ -107,7 +117,7 @@ const newDomain = ({ name, note, taken }: NewDomainOptions): DraftDomain => ({
   teams: [],
 });
 
-const amended = (domains: DraftDomain[], { change, id }: { change: Partial<DraftTeam>; id: string }): DraftDomain[] =>
+const amended = (domains: DraftDomain[], { change, id }: { change: Partial<DraftDomain>; id: string }): DraftDomain[] =>
   domains.map((one) => {
     if (one.id === id) return { ...one, ...change };
     if (!one.teams.some((team) => team.id === id)) return one;
@@ -117,11 +127,16 @@ const amended = (domains: DraftDomain[], { change, id }: { change: Partial<Draft
 // A rule written since the change stays, because undo brings back who is on the chart and not what they read.
 const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
   const rules = new Map(now.flatMap((one) => [one, ...one.teams]).map((one) => [one.id, one]));
+  const texts = new Map(now.map((one) => [one.id, one.texts]));
+  const said = ({ id, texts: before }: DraftDomain): Pick<DraftDomain, "texts"> => {
+    const last = texts.get(id) ?? before;
+    return last ? { texts: last } : {};
+  };
   const fresh = <T extends DraftTeam>(one: T): T => {
     const { isRuleTyped, name, rule } = rules.get(one.id) ?? one;
     return name === one.name && rule ? { ...one, isRuleTyped, rule } : one;
   };
-  return past.map((one) => ({ ...fresh(one), teams: one.teams.map(fresh) }));
+  return past.map((one) => ({ ...fresh(one), ...said(one), teams: one.teams.map(fresh) }));
 };
 
 const teamOf = ({ title, note = "" }: ProposedTeam): DraftTeam => ({ ...newTeam(title), note });
@@ -181,12 +196,13 @@ const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
     const was = pool.find((old) => isSame(old.name, fresh.name)) ?? pool.find((old) => sameFolders(old, fresh));
     if (!was) return fresh;
     left.delete(was);
-    const { icon = fresh.icon, isMine, lead } = was;
+    const { icon = fresh.icon, isMine, lead, texts } = was;
     const kids = fresh.teams.map((team) => {
       const same = was.teams.find((old) => isSame(old.name, team.name));
       return same ? kept(same, team) : team;
     });
-    return { ...kept(was, fresh), lead, teams: kids, ...(icon ? { icon } : {}), ...(isMine ? { isMine } : {}) };
+    const own = { ...(icon ? { icon } : {}), ...(isMine ? { isMine } : {}), ...(texts ? { texts } : {}) };
+    return { ...kept(was, fresh), lead, teams: kids, ...own };
   });
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);
 };

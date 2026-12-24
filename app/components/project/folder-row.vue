@@ -15,7 +15,7 @@ const canPick = ShellPicks.canPick();
 <template>
   <div class="row" role="listitem" :data-issue="issue">
     <span class="mark ink-cue ink-swell" aria-hidden="true" :style="{ '--at': mark, '--for': 0.6 }">
-      <Icon :data-film="`folder:${scan.path}`" name="folder" />
+      <Icon :data-film="`folder:${scan.path}`" name="folder" :size="18" />
     </span>
     <span class="what">
       <span class="ink-kinetic__mask">
@@ -43,11 +43,11 @@ const canPick = ShellPicks.canPick();
 
 <style scoped>
 .row {
-  @apply flex min-h-13.5 items-center gap-3 px-3 py-2;
+  @apply mb-1.5 flex min-h-14 items-center gap-3 rounded-xl bg-surface-raised py-2 pr-3 pl-4.5;
 }
 
 .mark {
-  @apply grid size-8 flex-none place-items-center rounded-md bg-surface text-ink-secondary;
+  @apply grid flex-none place-items-center text-ink-tertiary;
 }
 
 .what {
@@ -55,7 +55,7 @@ const canPick = ShellPicks.canPick();
 }
 
 .name {
-  @apply ink-text-body-strong whitespace-nowrap text-ink;
+  @apply ink-text-heading whitespace-nowrap text-ink;
 }
 
 .row[data-issue="gone"] .name {
@@ -63,7 +63,7 @@ const canPick = ShellPicks.canPick();
 }
 
 .path {
-  @apply min-w-0 shrink truncate ink-text-meta text-ink-secondary;
+  @apply min-w-0 shrink truncate ink-text-code text-ink-tertiary;
 }
 
 .note {

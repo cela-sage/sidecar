@@ -64,7 +64,7 @@ const drop = (event: DragEvent): void => {
 
 <style scoped>
 .mark {
-  @apply grid size-20 place-items-center overflow-hidden rounded-xl bg-surface text-ink transition-[scale] duration-quick ease-out;
+  @apply grid size-24 place-items-center overflow-hidden rounded-bubble bg-surface-raised text-ink transition-[scale] duration-quick ease-out;
 }
 
 .mark[data-over="true"] {

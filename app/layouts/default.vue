@@ -11,6 +11,7 @@ const ticket = $ticket();
 const layout = $layout();
 const cover = $cover();
 const stage = $face();
+const flow = $projectFlow();
 
 const TREE_W = 288;
 const TREE_MIN = 256;
@@ -24,6 +25,8 @@ const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sc.failure.value);
+// Onboarding has the keyboard while it is up, even as the chats it makes open under it.
+const isUnder = computed(() => isDown.value || flow.covers);
 // An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
@@ -98,7 +101,7 @@ useResizeObserver(boardEl, ([entry]) => {
       aria-label="Every team and conversation"
       data-region="workspace-tree"
       :data-listed="artifact.isFull && artifact.isListed"
-      :inert="isDown"
+      :inert="isDown || (flow.covers && flow.coversTree)"
     >
       <ChromeSide />
     </aside>
@@ -122,10 +125,10 @@ useResizeObserver(boardEl, ([entry]) => {
       >
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-          <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
+          <div v-show="!task.slug && !ticket.project" class="page" :inert="isUnder">
             <slot />
           </div>
-          <ChannelFront v-if="task.slug" :inert="isDown" />
+          <ChannelFront v-if="task.slug" :inert="isUnder" />
 
           <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->

@@ -1,0 +1,90 @@
+import type { Point } from "@cela/design/film";
+import type { Ref, ShallowRef } from "vue";
+import type { DraftDomain, Seat } from "~/utils/project";
+import type { StageCast } from "./cast";
+import type { StagePlayer } from "./player";
+
+export interface StageStepsOptions {
+  cast: StageCast;
+  drawn: Readonly<ShallowRef<DraftDomain[]>>;
+  play: StagePlayer["play"];
+  scene: () => HTMLElement | undefined;
+}
+
+export interface StageSteps {
+  /** The words over the reading leave with it. */
+  isReadingOver: Ref<boolean>;
+  playCreate: () => void;
+  playName: () => void;
+  playReading: () => void;
+}
+
+const CHIEF = "Chief of Staff";
+const CREATE = { apart: 0.06, first: 1.08 };
+
+/** The ink that runs from one step into the next, with everyone in it. */
+export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): StageSteps => {
+  const np = $newProject();
+  const flow = $projectFlow();
+  const proposal = $projectProposal();
+  const isReadingOver = ref(false);
+
+  const everyone = (): string[] => [CHIEF, ...drawn.value.map(({ lead }) => lead)];
+  const seated = (seats: Seat[]): (Seat & { who: { name: string; rank: "lead" } })[] =>
+    drawn.value.flatMap(({ lead: name }, at) => {
+      const seat = seats[at];
+      return seat ? [{ ...seat, who: { name, rank: "lead" } }] : [];
+    });
+
+  const spotOf = (root: HTMLElement, path: string): Point | undefined => {
+    const mark = root.querySelector(`[data-film="folder:${CSS.escape(path)}"]`)?.getBoundingClientRect();
+    if (!mark) return undefined;
+    const { width, x, y } = root.getBoundingClientRect();
+    const fit = width / (root.offsetWidth || 1);
+    return [(mark.x + mark.width / 2 - x) / fit, (mark.y + mark.height / 2 - y) / fit];
+  };
+
+  const playReading = (): void => {
+    const root = scene();
+    const folders = np.scanned.map(({ name, path }) => ({ from: root && spotOf(root, path), name, path }));
+    const { chief } = cast.folders.value;
+    isReadingOver.value = false;
+    const pace = readingPace({
+      count: folders.length,
+      onEnd: () => void flow.goTo("chart"),
+      onLeave: () => (isReadingOver.value = true),
+    });
+    const statesOf = (): ReturnType<Parameters<typeof ProjectFilms.reading>[1]["statesOf"]> => ({
+      isDone: proposal.phase === "ready",
+      reads: folders.map(({ path }) => proposal.made?.reads.find((one) => one.path === path)?.state ?? "waiting"),
+    });
+    play({
+      kind: "reading",
+      make: (at) => ProjectFilms.reading(at, { chief, folders, pace, scene: scene() ?? at, statesOf }),
+      veiled: [CHIEF],
+    });
+  };
+
+  const playName = (): void => {
+    const { chief, leads } = cast.voices.value;
+    const faces = [{ ...chief, who: { name: CHIEF, rank: "chief" as const } }, ...seated(leads)];
+    play({
+      kind: "name",
+      make: (root) => ProjectFilms.name(root, { faces, mark: cast.mark.value }),
+      veiled: everyone(),
+    });
+  };
+
+  const playCreate = (): void =>
+    play({
+      kind: "create",
+      make: (root) => {
+        const { chief, leads } = cast.running.value;
+        const people = seated(leads).map((one, at) => ({ ...one, start: CREATE.first + CREATE.apart * at }));
+        return ProjectFilms.create(root, { chief, leads: people, mark: cast.mark.value, scene: scene() ?? root });
+      },
+      veiled: everyone(),
+    });
+
+  return { isReadingOver, playCreate, playName, playReading };
+};

@@ -25,6 +25,8 @@ export interface CreateFilm {
   chief: { at: Point; size: number };
   leads: { at: Point; size: number; start: number; who: Who }[];
   mark: Mark;
+  /** Holds the faces that the drawn ones stand in for. */
+  scene: HTMLElement;
 }
 
 const FILL = 0.06;
@@ -32,18 +34,18 @@ const UP = 0.38;
 const THROW = 0.52;
 
 /** The mark just named fills with ink and jumps up as Chief of Staff, who hops and throws every lead into place. */
-export const create = (root: HTMLElement, { chief: top, leads, mark }: CreateFilm): Film => {
+export const create = (root: HTMLElement, { chief: top, leads, mark, scene }: CreateFilm): Film => {
   const stage = openStage(root);
   const drop = (top.size / 32) * 15;
   const tile = tileOf(mark);
   const jump = leap({ from: mark.at, radius: () => drop, start: UP, to: top.at });
   const chief = actor(stage.cast, CHIEF);
-  const realChief = standIn(root, CHIEF.name);
+  const realChief = standIn(scene, CHIEF.name);
   const people = leads.map((lead) => ({
     ...lead,
     actor: actor(stage.cast, lead.who),
     land: lead.start + THROW,
-    real: standIn(root, lead.who.name),
+    real: standIn(scene, lead.who.name),
   }));
   const first = leads[0]?.start ?? 1.3;
   const length = Math.max(first, ...people.map(({ land }) => land)) + 1;

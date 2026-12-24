@@ -1,10 +1,14 @@
 <script lang="ts" setup>
 import { ErrorLine, Icon } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project";
+import type { FoldersPlaces } from "~/utils/project";
+
+const { places } = defineProps<{ places: FoldersPlaces }>();
 
 const np = $newProject();
+const ask = $projectAsk();
 const flow = $projectFlow();
-const bar = $frontProject();
+const front = $frontProject();
 const canPick = ShellPicks.canPick();
 
 const FIRST = 0.15;
@@ -14,13 +18,17 @@ const isSettled = ref(false);
 
 const openProject = (key: string): void => {
   flow.close();
-  bar.pick(key);
+  front.pick(key);
 };
 
-// Enter goes on once there are folders, so the button that found them lets go of it.
-const add = async ({ currentTarget }: MouseEvent): Promise<void> => {
-  await np.pick();
-  if (np.scanned.length && currentTarget instanceof HTMLElement) currentTarget.blur();
+const leave = ({ name, path }: FolderScan): void => {
+  np.removeFolder(path);
+  ask.made(`ok, ${name} is out`);
+};
+
+const add = (): void => {
+  ask.hush();
+  void np.pick();
 };
 
 const locate = async (scan: FolderScan): Promise<void> => {
@@ -32,16 +40,15 @@ onMounted(() => (isSettled.value = true));
 </script>
 
 <template>
-  <div class="folders">
-    <ProjectTitle :at="0.2" text="Pick the folders." />
-    <div class="box" data-space="folders">
+  <div class="folders" :style="{ '--h': `${places.list.h}px`, '--y': `${places.list.y}px` }" @click.stop>
+    <div class="list" data-space="folders">
       <TransitionGroup name="ink-fold" role="list" tag="div">
         <div v-for="(scan, index) in np.scanned" :key="scan.path" class="ink-fold">
           <div class="ink-fold__body">
             <ProjectFolderRow
               :at="isSettled ? FIRST : FIRST + APART * index"
               :scan="scan"
-              @leave="np.removeFolder(scan.path)"
+              @leave="leave(scan)"
               @locate="locate(scan)"
               @open-project="openProject"
             />
@@ -56,7 +63,7 @@ onMounted(() => (isSettled.value = true));
           type="button"
           @click="add"
         >
-          <Icon name="plus" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+          <Icon name="plus" :size="18" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
         </button>
       </ProjectPickGate>
     </div>
@@ -66,15 +73,23 @@ onMounted(() => (isSettled.value = true));
 
 <style scoped>
 .folders {
-  @apply absolute inset-x-6 top-14 bottom-33 flex flex-col items-center justify-center gap-8;
+  @apply absolute inset-x-6 top-(--y) flex flex-col items-center gap-3 transition-[top] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
-.box {
-  @apply box-border flex min-h-0 w-140 max-w-full scrollbar-thin flex-col gap-0.5 overflow-y-auto rounded-xl bg-surface-raised p-3;
+.list {
+  @apply max-h-(--h) w-120 max-w-full scrollbar-none overflow-y-auto rounded-xl;
   --ink-fill: var(--surface);
 }
 
+.list > :deep(.ink-tip) {
+  @apply flex;
+}
+
+.list > :deep(.ink-tip) > * {
+  @apply flex-1;
+}
+
 .add {
-  @apply flex h-8 w-full items-center gap-2 rounded-md px-3 ink-text-small text-ink-tertiary transition-colors duration-quick ease-out hover:bg-surface hover:text-ink;
+  @apply box-border flex h-14 w-full items-center gap-3 rounded-xl border border-line bg-transparent px-4.5 ink-text-heading text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
 }
 </style>

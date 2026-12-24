@@ -7,8 +7,6 @@ export interface TeamsFilm {
     from: Point;
     rows: {
       at: Point;
-      /** The team is leaving, so its ink runs back up to its lead. */
-      isLeaving?: boolean;
       start: number;
       time: number;
     }[];
@@ -25,10 +23,9 @@ export const teams = (root: HTMLElement, { columns }: TeamsFilm): Film => {
     stage.svg.setAttribute("clip-path", `url(#${stage.uid}-cards)`);
   }
   const runs = columns.flatMap(({ from, rows }) =>
-    rows.map(({ at, isLeaving = false, start, time }) => {
+    rows.map(({ at, start, time }) => {
       const down: Point[] = [[from[0], from[1] - 6], [from[0], at[1]], at];
-      const way = route(isLeaving ? down.toReversed() : down, 8);
-      return pour(stage.back, { radius: 3.8, route: way, start, time, tip: 4.6 });
+      return pour(stage.back, { radius: 3.8, route: route(down, 8), start, time, tip: 4.6 });
     }),
   );
   const length = Math.max(0, ...runs.map(({ land }) => land)) + 0.5;

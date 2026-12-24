@@ -1,0 +1,117 @@
+<script lang="ts" setup>
+import { AgentAvatar } from "@cela/design";
+import type { Seat } from "~/utils/project";
+
+const { seat } = defineProps<{ seat: Seat }>();
+
+const FACE = 96;
+const LONG = 46;
+
+const flow = $projectFlow();
+const rules = $projectRule();
+const ask = $projectAsk();
+const root = useTemplateRef<HTMLElement>("root");
+
+const state = computed(() => (ask.isTyping ? "thinking" : "idle"));
+const { said, scene } = useStageSaid();
+
+watch(
+  () => ask.nods,
+  () => root.value?.querySelector("ink-avatar")?.play("nod"),
+);
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="chief"
+    :data-step="flow.step"
+    :data-ruling="!!rules.open"
+    :style="{ '--s': seat.size / FACE, '--size': `${seat.size}px`, '--x': `${seat.at[0]}px`, '--y': `${seat.at[1]}px` }"
+  >
+    <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
+      <p v-if="ask.isTyping" key="typing" class="say"><ProjectDots /></p>
+      <template v-else>
+        <p v-for="one in said" :key="`${scene} ${one.text}`" class="say" :data-long="one.text.length > LONG">
+          {{ one.text }}
+        </p>
+      </template>
+    </TransitionGroup>
+    <span
+      class="face"
+      data-film="Chief of Staff"
+      :data-space="flow.step === 'folders' ? 'chief' : undefined"
+      data-space-move="carry"
+    >
+      <AgentAvatar
+        class="drawn"
+        follow="pointer"
+        :size="FACE"
+        v-bind="faceOf({ name: 'Chief of Staff', role: 'EA', state })"
+      />
+    </span>
+  </div>
+</template>
+
+<style scoped>
+.chief {
+  @apply pointer-events-none absolute top-0 left-0 z-2 size-0 translate-x-(--x) translate-y-(--y) transition-[translate] duration-travel ease-in-out;
+}
+
+.face {
+  @apply absolute -top-12 -left-12 grid size-24 scale-(--s) leading-none transition-[scale,opacity] duration-travel ease-in-out;
+}
+
+.chief[data-ruling="true"] .face,
+.chief[data-step="name"] .face {
+  @apply opacity-0 transition-[scale] duration-travel;
+}
+
+.says {
+  @apply absolute bottom-[calc(var(--size)/2+--spacing(4))] left-0 flex w-0 flex-col items-center gap-1.5 transition-[bottom] duration-travel ease-in-out;
+}
+
+.say {
+  @apply relative m-0 w-max max-w-170 rounded-bubble-lg bg-surface-raised px-6.5 pt-3.25 pb-3.75 text-center ink-text-title leading-9 font-medium text-balance text-ink;
+  transform-origin: 50% 160%;
+}
+
+.say[data-long="true"] {
+  @apply text-xl;
+}
+
+.say:last-child::after {
+  @apply absolute -bottom-1.25 left-1/2 -ml-2.25 size-4.5 rotate-45 rounded-xs bg-inherit content-[""];
+}
+
+.say-enter-active {
+  @apply transition-[scale,opacity] duration-arrive ease-out;
+}
+
+.say-enter-from {
+  @apply scale-50 opacity-0;
+}
+
+.say-leave-active {
+  @apply absolute bottom-0 transition-opacity duration-quick ease-out;
+}
+
+.say-leave-to {
+  @apply opacity-0;
+}
+
+.say-move {
+  @apply transition-transform duration-slow ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chief,
+  .face,
+  .says,
+  .say-enter-active,
+  .say-leave-active,
+  .say-move {
+    @apply transition-none;
+  }
+}
+</style>

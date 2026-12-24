@@ -3,13 +3,6 @@ import z from "zod";
 import type { ScopeLine } from "~~/shared/types/project";
 import { RuleSize } from "~~/shared/utils/rule";
 
-/** Which rule is open in place: the project's own, a domain's, or a team's. */
-export interface OpenRule {
-  domainId?: string;
-  id: string;
-  teamId?: string;
-}
-
 export type RuleJob =
   | { kind: "writing"; text: string }
   | { kind: "changing"; text: string; told: string }
@@ -43,7 +36,8 @@ const Line: z.ZodType<ScopeLine> = z.discriminatedUnion("kind", [
 export const $projectRule = defineStore(() => {
   const np = $newProject();
   const chart = $projectChart();
-  const open = ref<OpenRule>();
+  const open = ref<string>();
+  const isTyping = ref(false);
   const jobs = ref<Record<string, RuleJob>>({});
   const stoppers = new Map<string, AbortController>();
 
@@ -176,8 +170,10 @@ export const $projectRule = defineStore(() => {
     store(id, { isTyped: true, rule: text });
   };
 
-  const revise = (id: string, text: string): void => {
-    if (jobOf(id)?.kind === "proposed") jobs.value[id] = { kind: "proposed", text };
+  /** Takes what Chief of Staff wrote after an ask, which was only a suggestion until then. */
+  const keep = (id: string): void => {
+    const job = jobOf(id);
+    if (job?.kind === "proposed") type(id, job.text);
   };
 
   const change = async (id: string, told: string): Promise<void> => {
@@ -190,30 +186,15 @@ export const $projectRule = defineStore(() => {
     if (target) void run(target);
   };
 
-  const showProject = (): void => {
-    open.value = { id: ProjectDrafts.PROJECT };
-  };
-
   /** The rule of what the user or Chief of Staff names, by its id. */
   const named = (name: string): string | undefined =>
     targets.value.find((one) => ProjectDrafts.isSame(one.name, name))?.id;
 
   const show = (id: string): void => {
-    if (id === ProjectDrafts.PROJECT) return showProject();
-    const found = chart.find(id);
-    if (!found) return;
-    chart.drop();
-    open.value = { domainId: found.domain.id, id, ...(found.team ? { teamId: id } : {}) };
+    open.value = chart.find(id)?.domain.id;
   };
   const close = (): void => {
     open.value = undefined;
-  };
-
-  /** Closes the open rule with what Chief of Staff proposed in it kept. */
-  const done = (): void => {
-    const job = open.value && jobOf(open.value.id);
-    if (open.value && job?.kind === "proposed") type(open.value.id, job.text);
-    close();
   };
 
   /** Lands once nothing is being written, and what failed gets one more try, since a domain needs its rule. */
@@ -232,7 +213,7 @@ export const $projectRule = defineStore(() => {
   const dropGone = (): void => {
     const ids = new Set(targets.value.map((one) => one.id));
     for (const id of Object.keys(jobs.value)) if (!ids.has(id)) forget(id);
-    if (open.value && !ids.has(open.value.id)) close();
+    if (open.value && !ids.has(open.value)) close();
   };
   watch(targets, dropGone);
 
@@ -241,20 +222,19 @@ export const $projectRule = defineStore(() => {
     clear,
     close,
     coming,
-    done,
     forget,
     isDue,
+    isTyping,
     isWriting,
     jobOf,
+    keep,
     miss,
     missOf,
     named,
     open,
     retry,
-    revise,
     settled,
     show,
-    showProject,
     storedOf,
     textOf,
     type,
