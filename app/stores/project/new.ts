@@ -34,6 +34,7 @@ export const $newProject = defineStore(() => {
     task.projects.find((one) => one.token.toLowerCase() === token.trim().toLowerCase());
   const tokenClash = computed(() => holderOf(draft.value.token));
   const isEdited = computed(() => past.value.length > 0);
+  const before = computed(() => past.value.at(-1)?.domains);
   const nameClash = computed(() => task.projects.find(({ key }) => key === Workstreams.slugOf(draft.value.name)));
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
 
@@ -158,6 +159,7 @@ export const $newProject = defineStore(() => {
     addFolders,
     adoptFace,
     amend,
+    before,
     clear,
     draft,
     edit,
