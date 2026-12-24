@@ -1,34 +1,29 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip, type Agent } from "@cela/design";
-import { MARK_LABEL } from "~/components/org/mark/index.vue";
+import { IconButton, Tooltip } from "@cela/design";
 import type { Mark, OrgConversation } from "~/utils/org/seat";
 
 const {
-  color,
   depth = 0,
   faces = [],
   hasChevron = true,
   isDraft = false,
   isFront = false,
   isOpen = false,
-  kind = "team",
+  kind,
   mark,
-  markLabel,
   name,
   tag,
   tagTip,
   tip,
 } = defineProps<{
-  color?: Agent.Color;
   depth?: number;
   faces?: OrgConversation[];
   hasChevron?: boolean;
   isDraft?: boolean;
   isFront?: boolean;
   isOpen?: boolean;
-  kind?: "project" | "domain" | "team";
+  kind: "project" | "domain";
   mark?: Mark;
-  markLabel?: string;
   name: string;
   tag?: string;
   tagTip?: string;
@@ -68,11 +63,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
         @click.stop="emit('fold')"
       />
     </Tooltip>
-    <span v-if="mark && mark !== 'idle'" class="end">
-      <Tooltip :label="markLabel ?? MARK_LABEL[mark]"
-        ><OrgMark :color="color" :label="markLabel" :mark="mark"
-      /></Tooltip>
-    </span>
+    <OrgDot v-if="Org.isNews(mark)" class="end" :mark="mark" />
   </div>
 </template>
 
@@ -86,15 +77,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head[data-depth="1"] {
-  @apply pl-3;
-}
-
-.head[data-depth="2"] {
-  @apply pl-8;
-}
-
-.head[data-depth="3"] {
-  @apply pl-12;
+  @apply pl-7;
 }
 
 .head[data-draft="true"] {
@@ -139,6 +122,10 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   @apply mt-3 text-ink-tertiary;
 }
 
+.head[data-kind="domain"] .name {
+  @apply ink-text-small;
+}
+
 .head[data-kind="domain"]:is([data-front="true"], :hover) {
   @apply text-ink;
 }
@@ -147,17 +134,8 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   @apply font-medium;
 }
 
-.head[data-mark="raised"] .name,
-.head[data-kind="team"][data-mark="unseen"] .name {
-  @apply font-medium text-ink;
-}
-
 .tag {
   @apply flex-none ink-text-meta text-ink-secondary;
-}
-
-.end {
-  @apply inline-flex size-3 flex-none items-center justify-center;
 }
 
 @container side (max-width: 9rem) {
@@ -175,11 +153,6 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 
   .head[data-kind="domain"] {
     @apply mt-0 h-3 min-h-0;
-  }
-
-  /* A team is only its name, so among faces it shows while something in it waits or it is the one open. */
-  .head[data-kind="team"]:not([data-front="true"], :has(.end)) {
-    @apply hidden;
   }
 }
 </style>

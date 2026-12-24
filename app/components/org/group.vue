@@ -137,7 +137,7 @@ const drop = (event: DragEvent): void => {
             :key="row.key"
             :agent="row.agent"
             :conversation="row.key"
-            :depth="base + 1"
+            :depth="base"
             :is-front="isAt(row)"
             :latest="row.latest"
             :mark="row.mark"
@@ -151,7 +151,7 @@ const drop = (event: DragEvent): void => {
           <OrgStream
             v-for="one in domain.teams"
             :key="one.meta.slug"
-            :depth="base + 1"
+            :depth="base"
             :list="domain.meta.slug"
             :one="one"
             :shown="domain.teams.map((team) => team.meta.slug)"

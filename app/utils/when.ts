@@ -4,6 +4,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 const msOf = (at?: Moment): number | undefined => {
@@ -36,6 +37,14 @@ const stamp = (at?: Moment, now: Moment = Date.now()): string => {
   return isToday(ms, now) ? clock(ms) : `${day(ms)} · ${clock(ms)}`;
 };
 
+/** The least that places a message in a list: its time today, its day this week, else its date. */
+const brief = (at?: Moment, now: Moment = Date.now()): string => {
+  const ms = msOf(at);
+  if (!ms) return "";
+  if (isToday(ms, now)) return clock(ms);
+  return new Date(now).getTime() - ms < 6 * DAY ? WEEKDAY.format(ms) : day(ms);
+};
+
 const age = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -55,4 +64,4 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;
 };
 
-export const When = { age, clock, day, elapsed, isToday, named, stamp };
+export const When = { age, brief, clock, day, elapsed, isToday, named, stamp };

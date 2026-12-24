@@ -71,6 +71,7 @@ export const $round = defineStore(() => {
     return [...open.value.slice(place + 1), ...open.value.slice(0, Math.max(place, 0))];
   });
   const left = computed(() => open.value.length);
+  const newest = computed(() => Math.max(...open.value.map(({ at: since }) => Date.parse(since) || 0)));
   const total = computed(() => answered.value + left.value);
   const isShown = computed(() => total.value > 0 || needs.here.finished.length > 0);
 
@@ -253,6 +254,7 @@ export const $round = defineStore(() => {
     isLettered,
     isShown,
     left,
+    newest,
     optionsOf,
     pick,
     pressesOf,

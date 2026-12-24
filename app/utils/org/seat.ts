@@ -17,11 +17,12 @@ export type {
   OrgTree,
 } from "./types.ts";
 
-const { isActNow, isForYou, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+const { isActNow, isForYou, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 // A face acts out its mark only where it needs you or failed, so everything else stays a calm face.
 const faceStateOf = (mark: Mark): Agent.State => {
   if (isForYou(mark)) return "needs";
+  if (mark === "working" || mark === "thinking") return mark;
   return mark === "failed" ? "error" : "idle";
 };
 
@@ -127,6 +128,7 @@ export const Org = {
   faceStateOf,
   isActNow,
   isForYou,
+  isNews,
   keyOf,
   mentionable,
   onlineOf,

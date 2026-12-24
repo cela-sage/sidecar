@@ -42,7 +42,7 @@ const isAway = computed(() => !isAsleep.value && (isFaded || presence === "remov
   >
     <AgentAvatar
       aria-hidden="true"
-      :animated="state === 'needs'"
+      :animated="state !== 'idle' && state !== 'error'"
       :asleep="isAsleep"
       :mono="isAway"
       v-bind="faceOf({ name, role, state })"

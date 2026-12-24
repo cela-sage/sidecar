@@ -27,9 +27,8 @@ const discard = (): void => {
       :has-chevron="false"
       is-draft
       kind="project"
-      :mark="isRunning ? 'working' : undefined"
       :name="np.draft.name || 'New project'"
-      tag="draft"
+      :tag="isRunning ? 'drafting' : 'draft'"
       tag-tip="It does not exist yet"
       tip="Open this draft"
       @name="open"
