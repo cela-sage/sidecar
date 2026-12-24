@@ -27,6 +27,10 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
 
+### Fixed
+
+- **A reminder to answer you stays out of the chat.** An agent that is told to answer you before it stops no longer shows that reminder as your own words, with its reaction on it and its answer sent twice.
+
 ## 0.298.0
 
 ### Changed

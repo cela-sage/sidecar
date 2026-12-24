@@ -15,6 +15,7 @@ const TAGS: [RegExp, (hit: RegExpMatchArray) => string][] = [
   [/<task-notification>[\s\S]*?<task-id>([^<]+)<\/task-id>/, (m) => `Task(${m[1]?.trim()})`],
   [/<task-notification>/, () => "Task notification"],
   [/<user-prompt-submit-hook>/, () => "Hook(UserPromptSubmit)"],
+  [/^Stop hook feedback:/, () => "Hook(Stop)"],
   [/<persisted-output>/, () => "Output persisted"],
 ];
 
