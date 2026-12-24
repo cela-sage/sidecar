@@ -40,10 +40,10 @@ export async function forward(
   { waitMs, answerMs = 0, ...asked }: Forwarded,
 ): Promise<string | undefined> {
   const end = (await $.clock.now()) + waitMs;
-  for (let left = waitMs; left > 0; left = end - (await $.clock.now())) {
+  for (let left = waitMs; ; left = end - (await $.clock.now())) {
     const reply = await post($, { ...asked, timeoutMs: Math.max(left, answerMs) });
     if (reply !== "refused") return reply?.ok ? reply.text : undefined;
+    if (left < 2 * AGAIN_MS) return undefined;
     await $.clock.sleep(AGAIN_MS);
   }
-  return undefined;
 }

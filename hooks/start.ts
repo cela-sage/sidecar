@@ -1,6 +1,6 @@
 import type { ClassicEventOf, EngineInterface, On } from "claude-code";
 
-import { forward } from "./forward";
+import { type Forwarded, forward } from "./forward";
 import { tell } from "./tell";
 
 type Start = Pick<ClassicEventOf["classic.SessionStart"], "cwd" | "session_id" | "source">;
@@ -11,8 +11,9 @@ interface StartRules {
 }
 
 // Waiting for a server that restarts spends the hook's own 10 s, and an answer may take 20 s while a new agent's personality is written.
-const RESTART_MS = 8000;
-const ANSWER_MS = 25_000;
+const AT_START = { waitMs: 8000, answerMs: 25_000 };
+// A prompt asks once, so it never waits on a server that is down.
+const AT_PROMPT = { waitMs: 0, answerMs: 3000 };
 const REPLAYS = new Set(["resume", "fork"]);
 
 let owed: Start | undefined;
@@ -25,19 +26,23 @@ const rulesOf = (value: unknown): StartRules | undefined =>
     ? { texts: value.texts.filter(isText), seen: value.seen }
     : undefined;
 
-async function ask($: EngineInterface, { api, start }: { api: string; start: Start }): Promise<string[] | undefined> {
+interface Ask extends Pick<Forwarded, "api" | "waitMs" | "answerMs"> {
+  start: Start;
+}
+
+async function ask($: EngineInterface, { start, ...how }: Ask): Promise<string[] | undefined> {
   const { cwd, session_id: session, source } = start;
   const body = { cwd, session, source };
-  const said = await forward($, { api, path: "start", body, waitMs: RESTART_MS, answerMs: ANSWER_MS });
+  const said = await forward($, { ...how, path: "start", body });
   const rules = rulesOf(JSON.parse(said ?? "null"));
-  if (rules) void tell($, { api, path: "seat-file", body: { seen: rules.seen } }).catch(() => undefined);
+  if (rules) void tell($, { api: how.api, path: "seat-file", body: { seen: rules.seen } }).catch(() => undefined);
   return rules?.texts;
 }
 
 /** The rules a conversation started without, because Sidecar did not answer then. */
 export async function owedRules($: EngineInterface, api: string): Promise<string[]> {
   if (!owed) return [];
-  const texts = await ask($, { api, start: owed });
+  const texts = await ask($, { api, start: owed, ...AT_PROMPT });
   if (texts) owed = undefined;
   return (texts ?? []).filter((text) => text !== rule);
 }
@@ -46,7 +51,7 @@ export async function owedRules($: EngineInterface, api: string): Promise<string
 export const registerStart = (on: On, api: string): void => {
   on("classic.SessionStart", async ($, e, next) => {
     const answer = await next(e);
-    const texts = await ask($, { api, start: e }).catch(() => undefined);
+    const texts = await ask($, { api, start: e, ...AT_START }).catch(() => undefined);
     owed = texts ? undefined : e;
     rule = texts || REPLAYS.has(e.source) ? undefined : await $.fs.read(`${$.plugin.root}/rules/sidecar.md`);
     return { ...answer, additionalContext: [...(answer.additionalContext ?? []), ...(texts ?? [rule].filter(isText))] };
