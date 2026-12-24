@@ -6,6 +6,7 @@ import { LongPoll } from "./long-poll";
 import { OWN_FLOW, Permission } from "../permission/dialog";
 import { Question } from "./race";
 import { tell } from "../tell";
+import { titleAsk } from "../title";
 
 type On = Parameters<Register>[0];
 
@@ -77,7 +78,10 @@ export const registerAsks = (on: On, api: string): void => {
     Permission.turnEnded();
     void tell($, { api, path: "background", body: { tasks: e.background_tasks ?? [] } }).catch(() => undefined);
     const done = await next(e);
-    const ask = await askOwed($, api).catch(() => undefined);
-    return ask ? { ...done, block: [ask, done.block].filter(Boolean).join("\n\n") } : done;
+    const owed = await askOwed($, api).catch(() => undefined);
+    const block = [owed, done.block].filter(Boolean).join("\n\n");
+    if (block) return { ...done, block };
+    const ask = e.stop_hook_active ? undefined : await titleAsk($, api).catch(() => undefined);
+    return ask ? { ...done, additionalContext: [...(done.additionalContext ?? []), ask] } : done;
   });
 };

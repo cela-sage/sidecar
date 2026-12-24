@@ -31,6 +31,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - `node tools/editor/save.ts`, the check that a page edited in Sidecar keeps its bytes, starts again.
 
+## 0.295.1
+
+### Changed
+
+- **An agent that wakes up gets a rule that changed while it slept.** Its project's, domain's or team's rule reached it again only after a `/clear` or a `/compact`.
+- **An agent that starts while Sidecar is down still gets its rules**, with the first prompt after Sidecar is back.
+
 ## 0.295.0
 
 ### Added

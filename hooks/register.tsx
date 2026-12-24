@@ -13,6 +13,7 @@ import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
+import { registerStart } from "./start";
 import { tellRunning } from "./conversation/running";
 import { registerSubagents } from "./conversation/subagents";
 import type { AgentTurn } from "../types";
@@ -105,6 +106,7 @@ export const register: Register = (on, options) => {
     return next(e);
   });
 
+  registerStart(on, api);
   registerCopyNote(on, api);
   registerPick(on);
   registerDelivery(on, api);
