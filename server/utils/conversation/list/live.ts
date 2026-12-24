@@ -8,6 +8,7 @@ import { artifactsOf, keysWithArtifacts } from "../../artifact/list.ts";
 import { sessionColor } from "./color.ts";
 import { Faces } from "./avatar.ts";
 import { agentView, jobOnDisk, jobs, type JobEntry } from "./jobs.ts";
+import { latestOf } from "./latest.ts";
 import { Moves } from "./move.ts";
 import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
@@ -124,7 +125,8 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
     const sources = { entry: entries.get(one), job, ref: transcripts.get(one), view };
     const session = build(one, { ...sources, agent: faces.get(one) });
     const seat = seats.get(one);
-    if (session) out.push(withFace(seat ? { ...session, seat } : session));
+    const latest = seat && sources.ref ? latestOf(sources.ref) : undefined;
+    if (session) out.push(withFace({ ...session, ...(seat ? { seat } : {}), ...(latest ? { latest } : {}) }));
   }
   return out.sort(sessionOrder);
 };
