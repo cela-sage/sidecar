@@ -17,7 +17,7 @@ const emit = defineEmits<{ files: [files: File[]]; sign: [sign: MentionSign] }>(
 
 const presence = $presence();
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
-const isOpen = ref(false);
+const isOpen = defineModel<boolean>("open", { default: false });
 const isMode = ref(false);
 
 const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "Mode"));

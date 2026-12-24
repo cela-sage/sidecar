@@ -514,7 +514,7 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-`/context` opens the context panel above the prompt, and `/model` and `/effort` the list of models and levels inside it, the one a press on the model under the prompt opens. `/usage`, `/cost` and `/stats` print the plan's limits, the
+`/context` opens the context panel above the prompt, and `/model` and `/effort` the list of models and levels inside it, the one a press on the model under the prompt opens. One of these is open at a time, so typing `/` closes the context panel and a press on the ring closes the list. `/usage`, `/cost` and `/stats` print the plan's limits, the
 session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
 while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
 turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says

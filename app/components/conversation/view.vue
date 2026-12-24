@@ -83,8 +83,16 @@ useResizeObserver(column, ([entry]) => {
     </div>
     <ChiefAnswer v-if="asked" :card="asked" />
     <ConversationPrompt v-else>
-      <template #plus="{ attach, shelf, signs, start }">
-        <ConversationPlus :mode="mode" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
+      <template #plus="{ attach, isOpen, shelf, show, signs, start }">
+        <ConversationPlus
+          :mode="mode"
+          :open="isOpen"
+          :shelf="shelf"
+          :signs="signs"
+          @files="attach"
+          @sign="start"
+          @update:open="show"
+        />
       </template>
       <template #model="{ isOpen, shelf, show }">
         <ModelPicker

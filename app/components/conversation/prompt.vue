@@ -11,7 +11,7 @@ const { isQuiet = false } = defineProps<{
   isQuiet?: boolean;
 }>();
 
-type Panel = "context" | "model";
+type Panel = "context" | "model" | "plus";
 
 const prompt = $prompt();
 const chief = $chief();
@@ -39,21 +39,29 @@ const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalog
 
 const above = useTemplateRef<HTMLElement>("above");
 const panel = ref<Panel>();
-// One at a time, since two of them push the prompt out of a small window.
+// One at a time, the list for what is typed included, since two of them push the prompt out of a small window.
 const isShown = (name: Panel): WritableComputedRef<boolean> =>
   computed({
     get: () => panel.value === name,
     set: (open) => {
+      if (open) input.value?.dismiss();
       if (open || panel.value === name) panel.value = open ? name : undefined;
     },
   });
+const closePanel = (): void => {
+  panel.value = undefined;
+};
 const isContextOpen = isShown("context");
 const isModelOpen = isShown("model");
 const showModel = (open: boolean): void => {
   isModelOpen.value = open;
 };
+const isPlusOpen = isShown("plus");
+const showPlus = (open: boolean): void => {
+  isPlusOpen.value = open;
+};
 
-watch([key, () => chief.isHearing], () => (panel.value = undefined));
+watch([key, () => chief.isHearing], closePanel);
 watchEffect(() => {
   if (!forms.contextAsked || forms.contextAsked !== sc.sessionKey.value) return;
   forms.contextAsked = undefined;
@@ -146,14 +154,31 @@ onMounted(settle);
           :tickets="tickets"
           @escape="onEscape"
           @files="attach"
+          @list="closePanel"
           @open="prompt.reopen"
           @remove="prompt.unattach"
           @send="send"
         />
       </template>
       <template #plus="{ shelf }">
-        <ComposerPlus v-if="chief.isHearing" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
-        <slot v-else name="plus" :attach="attach" :shelf="shelf" :signs="signs" :start="start" />
+        <ComposerPlus
+          v-if="chief.isHearing"
+          v-model:open="isPlusOpen"
+          :shelf="shelf"
+          :signs="signs"
+          @files="attach"
+          @sign="start"
+        />
+        <slot
+          v-else
+          name="plus"
+          :attach="attach"
+          :is-open="isPlusOpen"
+          :shelf="shelf"
+          :show="showPlus"
+          :signs="signs"
+          :start="start"
+        />
       </template>
       <template v-if="!chief.isHearing" #foot="{ shelf }">
         <slot name="model" :is-open="isModelOpen" :shelf="shelf" :show="showModel" />
