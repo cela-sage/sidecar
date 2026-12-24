@@ -6,6 +6,7 @@ import { registerCopyNote } from "./copy-note";
 import { registerDelivery } from "./conversation/delivery";
 import { beginLive, registerLive } from "./conversation/live/register";
 import { registerEffort } from "./model/effort";
+import { offerMessage, registerMessage, TYPED } from "./message";
 import { forward } from "./forward";
 import { registerLogin } from "./account";
 import { registerAllow } from "./permission/allow";
@@ -86,6 +87,7 @@ export const register: Register = (on, options) => {
     openPoll($, api);
     startReview(e.cwd);
     if (e.isInteractive) {
+      await offerMessage($).catch(() => undefined);
       void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
       void reportUntilHeard($, api).catch(() => undefined);
       void tellUsage($, { api }).catch(() => undefined);
@@ -112,12 +114,14 @@ export const register: Register = (on, options) => {
     if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {
       const { hear } = sidecar;
       void hear({ kind: "message", text: e.text, sessionId: await $.session.id() });
+      return next({ ...e, context: [...(e.context ?? []), TYPED] });
     }
     return next(e);
   });
 
   registerAsks(on, api);
   registerAllow(on, api);
+  registerMessage(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
   registerLive(on, api);

@@ -1,0 +1,41 @@
+<script lang="ts" setup>
+import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
+
+const { attached, conversation } = defineProps<{ attached: MessageAttachment[]; conversation: string }>();
+
+const MEDIA = new Set<FileKind | undefined>(["audio", "image", "video"]);
+
+const media = computed(() =>
+  attached.flatMap((one) => (one.kind === "file" && MEDIA.has(FileKind.of(one.path)) ? [one.path] : [])).join("\n"),
+);
+const cards = computed(() => attached.filter((one) => one.kind !== "file" || !MEDIA.has(FileKind.of(one.path))));
+</script>
+
+<template>
+  <div class="attached" data-region="attached">
+    <MarkdownMediaSet v-if="media" :conversation="conversation" :paths="media" />
+    <template v-for="(one, at) in cards" :key="at">
+      <MarkdownPage
+        v-if="one.kind === 'file' && FileKind.of(one.path) === 'page'"
+        class="page"
+        :conversation="conversation"
+        :path="one.path"
+      />
+      <ConversationAttachedFile v-else-if="one.kind === 'file'" :path="one.path" />
+      <ConversationAttachedThread v-else-if="one.kind === 'thread'" :channel="one.channel" :post="one.post" />
+      <ConversationAttachedTicket v-else-if="one.kind === 'ticket'" :id="one.id" />
+      <ConversationAttachedAgent v-else-if="one.kind === 'agent'" :agent="one.key" />
+      <ConversationAttachedLink v-else :title="one.title" :url="one.url" />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.attached {
+  @apply flex w-full max-w-110 min-w-0 flex-col items-start gap-1.5;
+}
+
+.page {
+  @apply mb-0 w-full;
+}
+</style>

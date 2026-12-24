@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import type { LiveBlock, LivePost } from "../../../../shared/types/conversation/turn/live.ts";
+import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { noteTranscript, type TranscriptRef } from "../list/transcripts.ts";
 import { createTurnReader, settle, type ConversationTurn, type TurnReader } from "./chat.ts";
 
@@ -41,6 +42,8 @@ interface Row {
 
 interface Live {
   read: TurnReader;
+  /** What the running turn has said so far, since its end comes in a later post. */
+  closing: Closing<ConversationTurn>;
   rows: Row[];
   /** The place in line before the oldest row held. */
   from: number;
@@ -63,7 +66,7 @@ const cursor = (): string => `${BOOT}-${seq}`;
 const liveOf = (key: string): Live => {
   const known = lives.get(key);
   if (known) return known;
-  const live: Live = { read: createTurnReader(), rows: [], from: seq, written: [] };
+  const live: Live = { read: createTurnReader(), closing: createClosing(), rows: [], from: seq, written: [] };
   lives.set(key, live);
   return live;
 };
@@ -92,7 +95,7 @@ const take = (live: Live, entries: LivePost["entries"]): ConversationTurn[] => {
     turns.push(...said);
   }
   for (const row of live.rows.splice(0, live.rows.length - ROWS_MAX)) live.from = row.seq;
-  settle(turns);
+  settle(turns, live.closing);
   return turns;
 };
 

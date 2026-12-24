@@ -4,6 +4,8 @@ import type { EngineInterface, Register } from "claude-code";
 
 import { ChannelNote } from "../../shared/utils/channel";
 
+import { owe } from "./owed";
+
 type On = Parameters<Register>[0];
 
 // Held by the host rather than the module, since a reload during the turn resets module variables.
@@ -63,6 +65,7 @@ export const registerWords = (on: On): void => {
       const said = block?.type === "text" && !rest.length ? block.text : undefined;
       const text = typeof said === "string" ? said : undefined;
       const blocks = text && (await read($, notes)).includes(text) ? ChannelNote.blocksOf(text) : undefined;
+      await owe($, blocks && text).catch(() => undefined);
       if (!text || !blocks) return next(e);
       await update($, notes, spent(text));
       const content = blocks.map((one) => ({ type: "text" as const, text: one }));

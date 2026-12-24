@@ -39,6 +39,14 @@ const COLUMN_OF: Partial<Record<TaskState, BoardColumnKey>> = {
 const isTicket = (meta: ArtifactMeta): meta is TaskMeta =>
   meta.kind === "page" && !!meta.task && Workstreams.isTicket(meta.task);
 
+/** The ticket a slug or an id names, also by an id it had before it was renumbered. */
+const named = (catalogue: ArtifactMeta[], given: string): TaskMeta | undefined =>
+  catalogue
+    .filter(isTicket)
+    .find((one) =>
+      [one.slug, one.task.id, ...(one.task.was ?? [])].some((name) => name?.toLowerCase() === given.toLowerCase()),
+    );
+
 const ticketsOf = (catalogue: ArtifactMeta[], project: string): TaskMeta[] =>
   catalogue.filter(isTicket).filter((one) => one.task.project === project);
 
@@ -60,6 +68,11 @@ const columnOf = ({ review, state }: Pick<ArtifactTask, "review" | "state">): Bo
   return COLUMN_OF[state];
 };
 
+const standingOf = (task: ArtifactTask): string => {
+  const key = columnOf(task);
+  return COLUMNS.find((one) => one.key === key)?.title ?? "";
+};
+
 const columnsOf = (tickets: TaskMeta[], filter: BoardFilter = {}): BoardColumn[] =>
   COLUMNS.map(({ key, title }) => ({
     key,
@@ -78,4 +91,13 @@ const childrenOf = (catalogue: ArtifactMeta[], slug: string): TaskMeta[] =>
 const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta): TeamTask[] =>
   Subtasks.of(task.team ? (boards[task.team]?.tasks ?? []) : [], slug);
 
-export const TicketBoard = { childrenOf, columnOf, columnsOf, isTicket, subtasksOf, ticketsOf };
+export const TicketBoard = {
+  childrenOf,
+  columnOf,
+  columnsOf,
+  isTicket,
+  named,
+  standingOf,
+  subtasksOf,
+  ticketsOf,
+};

@@ -1,0 +1,108 @@
+<script lang="ts" setup>
+import type { Channel } from "~~/shared/types/channel";
+
+const { channel: slug, post } = defineProps<{ channel: string; post: string }>();
+
+const sc = useSidecar();
+const channel = $channel();
+const events = useEvents();
+const room = ref<Channel>();
+
+const name = computed(() => Tasks.saidOf(sc.catalogue.value, slug));
+const item = computed(() => {
+  const root = room.value && ChannelView.rootOf(room.value, post);
+  if (!room.value || !root) return undefined;
+  const cast = ChannelCast.castOf(room.value, sc.sessions.value);
+  const [head] = ChannelView.paneOf({ channel: room.value, cast, root });
+  return head?.kind === "post" ? head : undefined;
+});
+const count = computed(() => {
+  const replies = item.value?.thread.count ?? 0;
+  return replies === 1 ? "1 reply" : `${replies} replies`;
+});
+
+const load = async (): Promise<void> => {
+  room.value = await channel.read(slug).catch(() => room.value);
+};
+
+watch(() => slug, load, { immediate: true });
+events.on("channel.changed", ({ data }) => {
+  if (data.slug === slug) void load();
+});
+</script>
+
+<template>
+  <button
+    v-if="item"
+    class="thread plain-button focusable"
+    type="button"
+    @click="channel.land({ slug, thread: item.id })"
+  >
+    <span class="where"># {{ name }}</span>
+    <span class="head">
+      <ChannelFace look="plain" :size="22" :speaker="item.speaker" />
+      <b class="name">{{ item.speaker.name }}</b>
+      <time class="at" :datetime="item.at">{{ When.stamp(item.at) }}</time>
+    </span>
+    <span class="text">{{ Plain.of(item.text) }}</span>
+    <span v-if="item.thread.count" class="replies">
+      <span class="pile">
+        <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="20" :speaker="one" />
+      </span>
+      <b class="count">{{ count }}</b>
+      <span class="peek">{{ item.thread.peek }}</span>
+    </span>
+  </button>
+  <ConversationAttachedRow
+    v-else-if="room"
+    detail="This thread is gone"
+    :title="`# ${name}`"
+    @open="channel.land({ slug })"
+  />
+</template>
+
+<style scoped>
+.thread {
+  @apply box-border flex w-full min-w-0 flex-col gap-2 rounded-xl border-0 bg-surface-raised px-3.5 py-3 text-left text-ink transition-colors duration-quick ease-out;
+}
+
+.thread:hover {
+  @apply bg-line;
+}
+
+.where {
+  @apply truncate ink-text-small text-ink-secondary;
+}
+
+.head {
+  @apply flex min-w-0 items-center gap-2 ink-text-body;
+}
+
+.name {
+  @apply truncate font-medium;
+}
+
+.at {
+  @apply flex-none ink-text-small text-ink-tertiary tabular-nums;
+}
+
+.text {
+  @apply line-clamp-3 ink-text-body wrap-anywhere;
+}
+
+.replies {
+  @apply flex min-w-0 items-center gap-2 ink-text-small;
+}
+
+.pile {
+  @apply flex flex-none -space-x-1.5;
+}
+
+.count {
+  @apply flex-none font-medium;
+}
+
+.peek {
+  @apply min-w-0 flex-1 truncate text-ink-secondary;
+}
+</style>

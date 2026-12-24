@@ -9,11 +9,11 @@ import { Asides, type Aside } from "./aside.ts";
 import { fold, join } from "./fold.ts";
 
 export type ConversationBlock =
-  | { kind: "said"; key: string; turn: ConversationTurn; work?: ConversationTurn[]; worked?: WorkedTurn }
+  | { kind: "said"; key: string; turn: ConversationTurn; worked?: WorkedTurn }
   | { kind: "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
-  | { kind: "aside"; key: string; at: number; aside: Aside }
-  | { kind: "worked"; key: string; worked: WorkedTurn }
+  | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
+  | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
@@ -121,7 +121,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
   let between: [ConversationTurn, string][] = [];
   const endGroup = (): void => {
     const [first] = between;
-    if (first && between.some(([turn]) => turn.kind === "acting")) {
+    if (first && between.some(([turn]) => turn.kind !== "note")) {
       out.push({ kind: "group", key: `group-${first[1]}`, turns: between.map(([turn]) => turn) });
     } else {
       out.push(...between.map(([turn, id]) => spokenOf(turn, id)));
@@ -134,6 +134,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     sameAt.set(turn.at, nth + 1);
     if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
     if (detail !== "verbose" && turn.kind === "note" && ENGINE.test(turn.text)) continue;
+    if (detail === "verbose" && turn.kind === "thinking") continue;
     const id = keyOf(turn, nth);
     while (placed[0] && placed[0].startedAt < turn.at) {
       const one = placed.shift();
@@ -164,7 +165,14 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
       if (last?.kind === "ran") last.printed.push(turn.text);
       else out.push({ kind: "ran", key: id, printed: [turn.text] });
     } else if (turn.via === "channel") {
-      out.push({ kind: "aside", key: id, at: turn.at, aside: Asides.of(turn.text) });
+      const isJoined = turn.joined || turn.queued;
+      out.push({
+        kind: "aside",
+        key: id,
+        at: turn.at,
+        aside: Asides.of(turn.text),
+        ...(isJoined ? { isJoined: true } : {}),
+      });
     } else if (turn.role === "user") {
       const pasted = PastedImages.sourcesOf(turn.text);
       const attached = AttachedFiles.mediaOf(
