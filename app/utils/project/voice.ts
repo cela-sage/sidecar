@@ -21,13 +21,13 @@ const anyway = (at: number): DraftTexts => ({ takes: ANYWAY, voice: Voices.NAMES
 
 const lineOf = ({ own, takes, voice }: DraftTexts): string => (voice === "own" ? (own?.line ?? "") : takes[voice]);
 
-const labelOf = ({ voice }: DraftTexts): string => Voices.LABELS[voice];
+const labelOf = ({ own, voice }: DraftTexts): string => (voice === "own" ? (own?.label ?? "") : Voices.LABELS[voice]);
 
 /** The five, and under them the one the user described. */
 const takesOf = (texts: DraftTexts): VoiceTake[] =>
   [...Voices.NAMES, ...(texts.own ? (["own"] as const) : [])].map((name) => ({
     isOn: name === texts.voice,
-    label: Voices.LABELS[name],
+    label: labelOf({ ...texts, voice: name }),
     line: lineOf({ ...texts, voice: name }),
     name,
   }));
@@ -44,17 +44,17 @@ const picked = (texts: DraftTexts, voice: VoicePick["name"]): DraftTexts => ({ .
 const TOLD_MOST = 1200;
 
 /** The text as the user asked for it, beside the five that were written for the lead. */
-const told = (texts: DraftTexts, { line, said }: { line: string; said: string }): DraftTexts => {
+const told = (texts: DraftTexts, { said, ...written }: { label: string; line: string; said: string }): DraftTexts => {
   const { own, voice } = texts;
   const words = [voice === "own" && own?.told, said].filter(Boolean).join("\n").slice(-TOLD_MOST);
-  return { ...texts, own: { line, told: words }, voice: "own" };
+  return { ...texts, own: { ...written, told: words }, voice: "own" };
 };
 
 /** What a lead starts with, so it goes on texting the way the user picked. */
 const pickOf = ({ texts }: DraftDomain): VoicePick | undefined => {
   if (!texts) return undefined;
   const { own, voice } = texts;
-  return { line: lineOf(texts), name: voice, ...(voice === "own" && own ? { told: own.told } : {}) };
+  return { line: lineOf(texts), name: voice, ...(voice === "own" && own ? { label: own.label, told: own.told } : {}) };
 };
 
 const WORDS_MOST = 10;

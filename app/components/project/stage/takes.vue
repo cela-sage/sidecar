@@ -33,11 +33,12 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 .takes {
   --side: --spacing(8);
 
-  @apply absolute bottom-20 left-0 flex w-max max-w-150 translate-x-[clamp(calc(var(--side)-var(--x)),-50%,calc(var(--w)-var(--side)-var(--x)-100%))] flex-col gap-1.5;
+  @apply absolute bottom-20 left-0 grid w-max max-w-150 translate-x-[clamp(calc(var(--side)-var(--x)),-50%,calc(var(--w)-var(--side)-var(--x)-100%))] grid-cols-[minmax(--spacing(24.5),max-content)_auto] gap-y-1.5;
 }
 
+/* The names stand in one column, as wide as the longest, and only what is drawn takes the pointer. */
 .take {
-  @apply grid max-w-full grid-cols-[84px_auto] items-center gap-3.5 self-start border-0 bg-transparent p-0 text-left outline-none;
+  @apply pointer-events-none col-span-2 grid grid-cols-subgrid border-0 bg-transparent p-0 text-left outline-none;
   animation: take var(--duration-arrive) var(--ease-out) calc(var(--up) * 40ms + 120ms) backwards;
 }
 
@@ -50,15 +51,15 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 }
 
 .label {
-  @apply text-right ink-text-body-lg whitespace-nowrap text-ink-tertiary transition-colors duration-quick ease-out;
+  @apply pointer-events-auto flex items-center justify-end pr-3.5 ink-text-body-lg whitespace-nowrap text-ink-tertiary transition-colors duration-quick ease-out;
 }
 
 .words {
-  @apply rounded-bubble bg-surface-raised px-4.5 py-3 ink-text-heading font-normal text-pretty text-ink transition-colors duration-base ease-out;
+  @apply pointer-events-auto justify-self-start rounded-bubble bg-surface-raised px-4.5 py-3 ink-text-heading font-normal text-pretty text-ink transition-colors duration-base ease-out;
 }
 
 .takes[data-tight="true"] {
-  @apply gap-1;
+  @apply gap-y-1;
 }
 
 .takes[data-tight="true"] .words {

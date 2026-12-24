@@ -31,14 +31,19 @@ export const $projectVoices = defineStore(() => {
     const now = lead && domains.value.find(({ id }) => id === lead.id);
     if (!now) return;
     if (line.kind === "texts") np.amend(now.id, { texts: DraftVoices.landed(line, now.texts) });
-    else if (now.texts) np.amend(now.id, { texts: DraftVoices.told(now.texts, { line: line.text, said }) });
+    else if (now.texts)
+      np.amend(now.id, { texts: DraftVoices.told(now.texts, { label: line.label, line: line.text, said }) });
     writing.value = writing.value.filter((id) => id !== now.id);
   };
 
   const streamed = async (leads: DraftDomain[], told?: string): Promise<void> => {
     const { draft } = np;
     const { signal } = stopper;
-    const now = Object.fromEntries(leads.map(({ name, texts }) => [name, texts ? DraftVoices.lineOf(texts) : ""]));
+    const now = Object.fromEntries(
+      leads.flatMap(({ name, texts }) =>
+        texts ? [[name, { label: DraftVoices.labelOf(texts), text: DraftVoices.lineOf(texts) }]] : [],
+      ),
+    );
     const body = {
       current: ProjectDrafts.namesOf(draft.domains),
       gone: np.gone,
