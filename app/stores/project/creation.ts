@@ -35,6 +35,8 @@ export const $projectCreation = defineStore(() => {
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
+  const late = computed(() => (isSettled.value && made.value?.leads.filter(({ state }) => state === "failed")) || []);
+
   const handoverOf = ({ note, title }: LeadStart): string =>
     `You lead ${title} in ${np.draft.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
 
@@ -48,6 +50,11 @@ export const $projectCreation = defineStore(() => {
     });
     lead.state = spawned ? "started" : "failed";
     if (spawned?.key) lead.key = spawned.key;
+  };
+
+  const startAll = async (leads: LeadStart[]): Promise<void> => {
+    for (const lead of leads) lead.state = "waiting";
+    for (const lead of leads) await startLead(lead);
   };
 
   const post = async (): Promise<ProjectCreated> => {
@@ -91,7 +98,7 @@ export const $projectCreation = defineStore(() => {
     if (!project) return;
     made.value = { leads: leadsOf(project, np.draft.domains), project };
     await task.reloadProjects();
-    for (const lead of made.value.leads) await startLead(lead);
+    await startAll(made.value.leads);
   };
 
   /** Opens the first domain's channel, with Chief of Staff beside it. */
@@ -108,5 +115,7 @@ export const $projectCreation = defineStore(() => {
     refusal.value = undefined;
   };
 
-  return { clear, create, isMaking, isSettled, land, made, refusal, retry: startLead };
+  const retry = (): Promise<void> => startAll(late.value);
+
+  return { clear, create, isMaking, isSettled, land, late, made, refusal, retry };
 });

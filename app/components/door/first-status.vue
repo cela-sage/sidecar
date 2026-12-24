@@ -9,12 +9,19 @@ const flow = $projectFlow();
 
 const rows = computed(() =>
   status.domains.map(({ lead, state, title }) => ({
-    text: state === "failed" ? `${lead} leads it and has not started` : `${lead} leads it, online`,
+    text: state === "failed" ? `${lead} leads it, not started yet` : `${lead} leads it, online`,
     title,
   })),
 );
+const late = computed(() => status.domains.filter(({ state }) => state === "failed").map(({ lead }) => lead));
+const names = computed(() => new Intl.ListFormat("en").format(late.value));
+const waits = computed(() =>
+  late.value.length
+    ? `${names.value} ${late.value.length > 1 ? "have" : "has"} not started yet.`
+    : "Nothing waits on you.",
+);
 const chips = computed(() => [
-  `Tell ${status.domains[0]?.lead ?? "the first lead"} what comes first`,
+  late.value.length ? `Start ${names.value}` : `Tell ${status.domains[0]?.lead ?? "the first lead"} what comes first`,
   "What did you read in my folders?",
 ]);
 </script>
@@ -22,7 +29,7 @@ const chips = computed(() => [
 <template>
   <section class="status" aria-label="First status">
     <span class="eyebrow mono-meta">first status · {{ status.project }}</span>
-    <p class="said">{{ status.project }} is set up. {{ status.summary }} Nothing waits on you.</p>
+    <p class="said">{{ status.project }} is set up. {{ status.summary }} {{ waits }}</p>
     <div class="rows">
       <div v-for="row in rows" :key="row.title" class="row">
         <span class="name">{{ row.title }}</span>

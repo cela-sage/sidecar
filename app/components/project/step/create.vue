@@ -33,8 +33,11 @@ const places = computed(() => ProjectScreens.create(size, leads.value.length));
 const chief = computed(() => (leads.value.some((one) => one.state === "starting") ? "working" : "idle"));
 const title = computed(() => {
   if (creation.refusal) return `${np.draft.name} is not made yet.`;
-  return `${np.draft.name} is ${creation.isSettled ? "running" : "starting"}.`;
+  if (!creation.isSettled) return `${np.draft.name} is starting.`;
+  return `${np.draft.name} is ${creation.late.length < leads.value.length ? "running" : "set up"}.`;
 });
+// The same thing usually keeps every lead back, so it is said once and tried again at once.
+const failure = computed(() => creation.late[0]?.failure);
 
 const waitsFor = computed(() => (creation.isMaking ? rules.coming[0] : undefined));
 
@@ -81,11 +84,8 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.create> => {
           v-bind="faceOf({ name: one.lead, role: 'DL', state: STATES[one.state] })"
         />
         <b class="who ink-cue ink-in" :style="{ '--at': landOf(at) + 0.05 }">{{ one.lead }}</b>
-        <span class="what ink-cue ink-in" :data-failed="!!one.failure" :style="{ '--at': landOf(at) + 0.11 }">
-          {{ one.failure ?? one.title }}
-        </span>
-        <span v-if="one.state === 'failed'" class="ink-cue ink-in" :style="{ '--at': landOf(at) + 0.17 }">
-          <Button size="sm" @click="creation.retry(one)">Try again</Button>
+        <span class="what ink-cue ink-in" :data-failed="one.state === 'failed'" :style="{ '--at': landOf(at) + 0.11 }">
+          {{ one.state === "failed" ? "Not started" : one.title }}
         </span>
       </div>
     </div>
@@ -95,9 +95,15 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.create> => {
         <Button variant="primary" @click="creation.create()">Try again</Button>
       </template>
       <p v-else-if="waitsFor" class="waits" role="status">Chief of Staff is writing the rules of {{ waitsFor }}</p>
-      <Button v-else class="open" :disabled="!creation.isSettled" kbd="↵" variant="primary" @click="emit('open')">
-        Open {{ np.draft.name }}
-      </Button>
+      <template v-else>
+        <ErrorLine v-if="failure" :text="asSentence(failure)" />
+        <div class="ways">
+          <Button v-if="failure" @click="creation.retry()">Try again</Button>
+          <Button class="open" :disabled="!creation.isSettled" kbd="↵" variant="primary" @click="emit('open')">
+            Open {{ np.draft.name }}
+          </Button>
+        </div>
+      </template>
     </div>
     <Film v-if="isPlaying" class="film" :make="make" @end="isPlaying = false" />
   </div>
@@ -134,6 +140,10 @@ const make = (root: HTMLElement): ReturnType<typeof ProjectFilms.create> => {
 
 .go {
   @apply absolute inset-x-0 top-(--y) flex flex-col items-center gap-3;
+}
+
+.ways {
+  @apply flex gap-2;
 }
 
 .waits {
