@@ -26,7 +26,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **Your plan's limits are back along the bottom of the window**, the 5-hour one beside the weekly one. Hover one for when it resets, and when it runs out if you go on at this pace.
-- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows what each part is made of, the heaviest first.
+- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
 
 ### Changed
 

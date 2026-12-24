@@ -594,7 +594,7 @@ used. It stands at one height under every prompt, so the prompt stays where it i
 current models, the older ones and the effort levels. The ring says its percent on hover, and within a tenth of where the conversation compacts, or of a
 full window, the words stand beside it. Pressing it opens the context panel above the prompt, as wide as the prompt, and pushes the chat up. The panel gives the percent, the tokens
 of the window, a bar and a row per part: system prompt, tool definitions, rules, skills, MCP tools, subagent definitions, the summary the last
-compaction left and the conversation since. A tick on the bar marks where it compacts. Pointing at a row lights its part of the bar, and View report opens each part into what it is made of, heaviest
+compaction left and the conversation since. A tick on the bar marks where it compacts. Pointing at a row lights its part of the bar, and View report opens each part Claude Code itemizes into what it is made of, heaviest
 first, with eight named and the rest counted. `hooks/context.ts` sorts Claude Code's categories into those parts, and one it does not know counts as system prompt.
 Compact opens a field for what the summary should keep and runs `/compact` with those words. It is off while Claude works. The mod posts `$.session.usage()` to `POST /api/sessions/:key/usage` at `session.start`
 and on each `session.measure`, the server keeps the last reading per conversation in
