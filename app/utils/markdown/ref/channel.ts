@@ -1,4 +1,5 @@
 import type { Node } from "comark";
+import { Spans } from "../../../../shared/utils/spans.ts";
 
 // A # inside a word or a path, such as a URL fragment or an entity, never starts a channel.
 const SLUG = /(?<![\p{L}\p{N}_&/#-])#([a-z0-9][a-z0-9-]*)(?![\p{L}\p{N}_-])/giu;
@@ -15,17 +16,13 @@ const VERBATIM = new Set([
   "tag",
 ]);
 
-const split = (text: string): Node[] => {
-  const out: Node[] = [];
-  let at = 0;
-  for (const hit of text.matchAll(SLUG)) {
-    if (hit.index > at) out.push(text.slice(at, hit.index));
-    out.push(["tag", { channel: (hit[1] ?? "").toLowerCase() }, hit[0]]);
-    at = hit.index + hit[0].length;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-};
+const split = (text: string): Node[] =>
+  Spans.cut({
+    text,
+    spans: Spans.of(text, SLUG),
+    partOf: ({ hit }, raw): Node => ["tag", { channel: (hit[1] ?? "").toLowerCase() }, raw],
+    wordsOf: (words) => words,
+  });
 
 const withRefs = (nodes: Node[]): Node[] =>
   nodes.flatMap((node): Node[] => {

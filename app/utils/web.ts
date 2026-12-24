@@ -1,3 +1,4 @@
+import { orderBy } from "es-toolkit";
 import { parseTarget } from "../../lib/web/target.ts";
 import type { ReviewThread } from "../../shared/types/artifact.ts";
 
@@ -51,9 +52,8 @@ const elsewhere = (threads: ReviewThread[], page: string): WebElsewhere[] => {
     const at = thread.updated ?? thread.at;
     groups.set(on, { count: held.count + 1, latest: at > held.latest ? at : held.latest });
   }
-  return [...groups]
-    .sort(([, a], [, b]) => b.latest.localeCompare(a.latest))
-    .map(([on, { count }]) => ({ count, page: on }));
+  const newestFirst = orderBy([...groups], [([, { latest }]) => latest], ["desc"]);
+  return newestFirst.map(([on, { count }]) => ({ count, page: on }));
 };
 
 export const Web = {

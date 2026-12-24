@@ -1,3 +1,5 @@
+import { clamp } from "es-toolkit";
+
 export const $face = defineStore(() => {
   const chrome = useChrome();
   const room = ref(0);
@@ -12,7 +14,7 @@ export const $face = defineStore(() => {
   const width = computed(() => {
     if (!isOpen.value || !room.value) return 0;
     if (isFolded.value) return room.value;
-    return Math.max(Pane.sidebar.min, Math.min(chrome.view.width.value, limit.value));
+    return clamp(chrome.view.width.value, Pane.sidebar.min, limit.value);
   });
 
   const size = computed({

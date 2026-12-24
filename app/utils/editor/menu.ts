@@ -1,4 +1,5 @@
 import { InkRegistry, type InkGroup, type InkName, type InkShape } from "../../../shared/utils/markdown/index.ts";
+import { capital } from "../text/label.ts";
 import { EditorCommand, type EditorKind } from "./commands.ts";
 
 export interface EditorRow {
@@ -37,8 +38,7 @@ const GROUPS: readonly InkGroup[] = ["Text", "Cards", "Drawings", "Inline"];
 // The registry's summary is written for agents, so its syntax clause is cut for the person reading the menu.
 const lineOf = (summary: string): string => {
   const cut = summary.search(/,[^,]*`/);
-  const text = cut < 0 ? summary : summary.slice(0, cut);
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return capital(cut < 0 ? summary : summary.slice(0, cut));
 };
 
 const rowsOf = (name: InkName): EditorRow[] => {

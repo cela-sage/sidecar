@@ -1,9 +1,9 @@
-import { Node, mergeAttributes, type JSONContent } from "@tiptap/core";
+import { Node, mergeAttributes, type JSONContent, type NodeConfig } from "@tiptap/core";
 
 const textOf = ({ content = [] }: JSONContent): string => content.map(({ text = "" }) => text).join("");
 
-export const SourceBlock = Node.create({
-  name: "sourceBlock",
+/** A block that holds its Markdown word for word, so it writes back the bytes it read. Its `mark` names it in the page. */
+export const heldAsWritten = (mark: string): Partial<NodeConfig> => ({
   group: "block",
   content: "text*",
   marks: "",
@@ -19,10 +19,12 @@ export const SourceBlock = Node.create({
     };
   },
   parseHTML() {
-    return [{ tag: "pre[data-source]", preserveWhitespace: "full" }];
+    return [{ tag: `pre[data-${mark}]`, preserveWhitespace: "full" }];
   },
   renderHTML({ HTMLAttributes }) {
-    return ["pre", mergeAttributes(HTMLAttributes, { "data-source": "" }), ["code", 0]];
+    return ["pre", mergeAttributes(HTMLAttributes, { [`data-${mark}`]: "" }), ["code", 0]];
   },
   renderMarkdown: (node) => textOf(node),
 });
+
+export const SourceBlock = Node.create({ name: "sourceBlock", ...heldAsWritten("source") });

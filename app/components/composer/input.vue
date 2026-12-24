@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { IconName } from "@cela/design";
+import { sortBy } from "es-toolkit";
 import type { SessionCommand } from "~~/shared/types/command";
 import type { ElementPick } from "~~/shared/types/pick";
 import { Handles, type RefKind } from "~~/shared/utils/handles";
@@ -134,21 +135,15 @@ const handles = computed(() =>
 );
 
 // The textarea draws no colour of its own, so this copy under it is what shows a mention or a file as one piece.
-const segments = computed(() => {
+const segments = computed((): Segment[] => {
   const named = roster ? roster.tones(text.value) : handles.value;
-  const marks = [...named, ...Mentions.of(text.value).map(({ kind, ...one }) => ({ ...one, tone: kind }))].sort(
-    (a, b) => a.start - b.start,
-  );
-  const out: Segment[] = [];
-  let at = 0;
-  for (const one of marks) {
-    if (one.start < at) continue;
-    if (one.start > at) out.push({ text: text.value.slice(at, one.start), kind: "text" });
-    out.push({ text: text.value.slice(one.start, one.end), kind: "mention", tone: one.tone });
-    at = one.end;
-  }
-  if (at < text.value.length) out.push({ text: text.value.slice(at), kind: "text" });
-  return out;
+  const files = Mentions.of(text.value).map(({ kind, ...one }) => ({ ...one, tone: kind }));
+  return Spans.cut({
+    text: text.value,
+    spans: sortBy([...named, ...files], ["start"]),
+    partOf: ({ tone }, raw): Segment => ({ text: raw, kind: "mention", tone }),
+    wordsOf: (words) => ({ text: words, kind: "text" }),
+  });
 });
 
 const scroll = (): void => {

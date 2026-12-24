@@ -1,5 +1,6 @@
 <script lang="ts">
 import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
+import { clamp } from "es-toolkit";
 import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { CommentOffer, CommentSpot } from "~/composables/chrome/state";
@@ -102,7 +103,7 @@ const revealAsked = (): void => {
   if (!editor || !api || !model || asked?.path !== path) return;
   fileLines.value = undefined;
   const last = model.getLineCount();
-  const [from = 1, to = 1] = asked.lines.map((line) => Math.min(Math.max(line, 1), last));
+  const [from = 1, to = 1] = asked.lines.map((line) => clamp(line, 1, last));
   editor.revealLinesInCenter(from, to);
   editor.setSelection(new api.Range(from, 1, to, model.getLineMaxColumn(to)));
 };
@@ -208,14 +209,9 @@ onMounted(async () => {
   api = await Monaco.load();
   if (!host.value) return;
   editor = api.editor.create(host.value, {
-    automaticLayout: true,
-    fixedOverflowWidgets: true,
-    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
+    ...Monaco.look(),
     fontSize: 12,
     glyphMargin: true,
-    lineNumbersMinChars: 3,
-    minimap: { enabled: false },
-    scrollBeyondLastLine: false,
     wordWrap: "on",
   });
   pen = EditorNotes.attach({ api, editor, onNote: openNote, onOffer: offerNote });

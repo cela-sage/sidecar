@@ -36,16 +36,11 @@ let seen: CommentTarget | undefined;
 let pointer: Pointer | undefined;
 let offered: CommentOffer | undefined;
 
-const flatten = (text: string, max: number): string => {
-  const line = text.replace(/\s+/g, " ").trim();
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
-};
-
 // A figure's bar holds its controls, so its words are those of what it shows, or the title of the frame it draws.
 const wordsOf = (el: Element): string => {
   const parts = el.matches("figure") ? [...el.children].filter((one) => !one.matches("figcaption")) : [el];
   const words = parts.map((one) => (one instanceof HTMLElement ? one.innerText : one.textContent)).join(" ");
-  return flatten(words, 280) || el.querySelector("iframe")?.title || "";
+  return shorten(words, 280) || el.querySelector("iframe")?.title || "";
 };
 
 const kindOf = (el: Element, box: HTMLElement): string => {
@@ -68,11 +63,11 @@ const describe = (el: Element): CommentTarget | undefined => {
   const box = el.closest<HTMLElement>("[data-cmt]");
   const kind = box?.dataset.cmt;
   if (!box || !kind) return undefined;
-  const label = box.dataset.cmtLabel || flatten(box.innerText, 60);
+  const label = box.dataset.cmtLabel || shorten(box.innerText, 60);
   const tell = box.dataset.cmtTell || `On ${kind} “${label}”`;
   if (!("cmtBlocks" in box.dataset)) return { excerpt: box.dataset.cmtExcerpt, kind, label, tell };
   const words = wordsOf(el);
-  return { excerpt: words, file: label, kind: kindOf(el, box), label: el === box ? label : flatten(words, 60), tell };
+  return { excerpt: words, file: label, kind: kindOf(el, box), label: el === box ? label : shorten(words, 60), tell };
 };
 
 const target = (node: unknown): Element | undefined => {

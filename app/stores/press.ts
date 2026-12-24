@@ -7,20 +7,14 @@ export interface PressSpotOf {
 }
 
 export const $press = defineStore(() => {
-  const events = useEvents();
   const books = shallowRef<Partial<Record<string, PressBook>>>({});
-  const asked = new Set<string>();
 
   const read = async (conversation: string): Promise<void> => {
     const got = await $fetch<PressBook>("/api/presses", { query: { conversation } }).catch(() => undefined);
     if (got) books.value = { ...books.value, [conversation]: got };
   };
 
-  const load = (conversation: string): void => {
-    if (asked.has(conversation)) return;
-    asked.add(conversation);
-    void read(conversation);
-  };
+  const load = useBookReads("press.changed", read);
 
   const keyOf = ({ turn, card }: PressSpotOf): string => `${turn}:${card}`;
 
@@ -41,13 +35,6 @@ export const $press = defineStore(() => {
     books.value = { ...books.value, [ask.conversation]: { ...held, records } };
     return undefined;
   };
-
-  events.on("press.changed", ({ data }: { data: { key: string } }) => {
-    if (asked.has(data.key)) void read(data.key);
-  });
-  events.onReady(() => {
-    for (const key of asked) void read(key);
-  });
 
   return { load, of, press, versionOf };
 });

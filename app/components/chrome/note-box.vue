@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
+import { clamp } from "es-toolkit";
 import type { PromptRemarking } from "~/stores/composer/prompt";
 
 const { remarking } = defineProps<{ remarking: PromptRemarking }>();
@@ -20,7 +21,7 @@ const note = ref(remarking.remark.note);
 const place = computed(() => {
   const { at } = remarking;
   if (!at) return undefined;
-  const left = `${Math.min(Math.max(at.left, EDGE), window.innerWidth - BOX_W - EDGE)}px`;
+  const left = `${clamp(at.left, EDGE, window.innerWidth - BOX_W - EDGE)}px`;
   if (window.innerHeight - at.bottom > ROOM_BELOW) return { left, top: `${at.bottom + GAP}px` };
   return { bottom: `${window.innerHeight - at.top + GAP}px`, left };
 });

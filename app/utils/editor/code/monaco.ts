@@ -98,4 +98,14 @@ const languageOf = (path: string): string | undefined => {
   );
 };
 
-export const Monaco = { languageOf, load, openLinksWith };
+// What every code editor in Sidecar shares, whatever it is opened for.
+const look = (): MonacoApi.editor.IEditorOptions => ({
+  automaticLayout: true,
+  fixedOverflowWidgets: true,
+  fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
+  lineNumbersMinChars: 3,
+  minimap: { enabled: false },
+  scrollBeyondLastLine: false,
+});
+
+export const Monaco = { languageOf, load, look, openLinksWith };

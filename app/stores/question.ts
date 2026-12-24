@@ -1,3 +1,4 @@
+import { omit } from "es-toolkit";
 import z from "zod";
 import type { QuestionChanged } from "~~/shared/types/events";
 import type { Question } from "~~/shared/types/question";
@@ -44,7 +45,7 @@ export const $questions = defineStore(() => {
       askedAt.value = { ...askedAt.value, [key]: Date.now() };
       return;
     }
-    open.value = Object.fromEntries(Object.entries(open.value).filter(([one]) => one !== ref));
+    open.value = omit(open.value, [ref]);
   };
 
   // A stream that dropped may have missed a settle, so what the server lists replaces what was held.

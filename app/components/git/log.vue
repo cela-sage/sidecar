@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Chip, CutText, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
+import { uniq } from "es-toolkit";
 import type { GitMaker } from "~~/shared/types/git";
 
 const { isShort } = defineProps<{ isShort: boolean }>();
@@ -14,7 +15,7 @@ const pathDraft = ref("");
 
 const graph = computed(() => GitGraph.of(log.rows, log.isFiltering));
 const hasRemote = computed(() => !!git.repo?.hasRemote);
-const authors = computed(() => [...new Set(log.rows.map((one) => one.author))].sort());
+const authors = computed(() => uniq(log.rows.map((one) => one.author)).toSorted());
 
 const scope = computed(() => {
   if (!log.isFiltering) return git.repo?.logScope ?? "";

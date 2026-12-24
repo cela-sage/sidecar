@@ -136,8 +136,7 @@ const withLineRefs = (nodes: Node[], file: string): Node[] => {
 
 // The side Claude never saw this conversation, so the session must not read its answer as its own.
 const handoverOf = ({ anchor, draft, turns }: SideThread): string => {
-  const quote = anchor.quote.replace(/\s+/g, " ").trim();
-  const short = quote.length > QUOTE_MAX ? `${quote.slice(0, QUOTE_MAX - 1)}…` : quote;
+  const short = shorten(anchor.quote, QUOTE_MAX);
   const exchanges = turns.flatMap((turn) =>
     turn.answer ? [`I asked: ${turn.question}`, `Claude answered: ${turn.answer}`] : [],
   );

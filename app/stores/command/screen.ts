@@ -1,3 +1,4 @@
+import { delay } from "es-toolkit";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const SETTLED_MS = 20_000;
@@ -42,7 +43,7 @@ export const $commandScreen = defineStore(() => {
   // A command that only prints still reads as a dialog while it mounts, for seconds on a busy machine, so a screen is one that stays.
   const confirm = async (key: string): Promise<void> => {
     if (!expected.has(key) || !(await isOpen(key))) return;
-    await new Promise((done) => setTimeout(done, STAYS_MS));
+    await delay(STAYS_MS);
     const one = expected.get(key);
     if (!one || !(await isOpen(key))) return;
     expected.delete(key);

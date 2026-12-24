@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { AskCard, QuestionCard, TextField, type AskRow } from "@cela/design";
+import { sortBy } from "es-toolkit";
 import type { PressAction, PressStamp } from "~~/shared/utils/press/index.ts";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { PressShown } from "~/composables/press";
@@ -119,12 +120,10 @@ const rowOf = (action: PressAction, at: number): AskRow => {
 };
 
 const rows = computed(() => card.value?.actions.map(rowOf) ?? []);
-const returnedRow = computed(() =>
-  Object.values(record.value.rows)
-    .filter((one) => one.state === "returned")
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .at(-1),
-);
+const returnedRow = computed(() => {
+  const returned = Object.values(record.value.rows).filter((one) => one.state === "returned");
+  return sortBy(returned, ["at"]).at(-1);
+});
 
 // A card of rows waits on its agent once no row is left to press and one of them is the agent's to fix.
 const rowsShown = computed((): PressShown => {

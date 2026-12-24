@@ -71,7 +71,7 @@ const span = (ms: number): string => {
   const units = { day: DAY, hour: HOUR, minute: MINUTE };
   const [unit, size] = Object.entries(units).find(([, one]) => ms >= one) ?? ["minute", MINUTE];
   const count = Math.max(1, Math.floor(ms / size));
-  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+  return plural(count, unit);
 };
 
 export const When = { age, brief, clock, day, elapsed, isToday, named, span, stamp };

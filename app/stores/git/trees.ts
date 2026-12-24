@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { GitLanding, GitTreeDetail, GitTreeRow } from "~~/shared/types/git";
 
 export const $gitTrees = defineStore(() => {
@@ -35,7 +36,7 @@ export const $gitTrees = defineStore(() => {
 
   const move = (by: number): void => {
     const at = rows.value.findIndex((one) => one.path === selected.value);
-    const row = rows.value[Math.min(Math.max(at + by, 0), rows.value.length - 1)];
+    const row = rows.value[clamp(at + by, 0, rows.value.length - 1)];
     if (row) pick(row.path);
   };
 

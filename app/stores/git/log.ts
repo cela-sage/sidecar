@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { GitBlameLine, GitCommitCard, GitLogPage, GitLogRow, GitMaker } from "~~/shared/types/git";
 
 export interface GitBlameShown {
@@ -86,7 +87,7 @@ export const $gitLog = defineStore(() => {
 
   const move = (by: number): void => {
     const at = rows.value.findIndex((one) => one.sha === selected.value);
-    const row = rows.value[Math.min(Math.max(at + by, 0), rows.value.length - 1)];
+    const row = rows.value[clamp(at + by, 0, rows.value.length - 1)];
     if (row) pick(row.sha);
   };
 

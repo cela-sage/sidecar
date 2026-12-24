@@ -1,3 +1,4 @@
+import { uniq } from "es-toolkit";
 import type { ChannelMember } from "~~/shared/types/channel";
 import type { SearchAnswer, AgentResult, ChannelResult, DmResult, ThreadResult } from "~~/shared/types/search";
 import type { LiveSession } from "~~/shared/types/conversation/status";
@@ -113,9 +114,8 @@ const channelOffers = ({ catalogue, here }: RowsInput, typed: string): SearchRow
 const fromOffers = ({ members, sessions, chips, roomSlug }: RowsInput, typed: string): SearchRow[] => {
   const narrowed = chips.find((one) => one.key === "in")?.value;
   const inRoom = !narrowed || narrowed === roomSlug ? members : [];
-  const named = (inRoom.length ? inRoom.map((one) => one.agent?.name) : sessions.map((one) => one.agent?.name))
-    .filter((one): one is string => !!one)
-    .filter((one, at, all) => all.indexOf(one) === at && contains(one, typed));
+  const asked: Pick<LiveSession, "agent">[] = inRoom.length ? inRoom : sessions;
+  const named = uniq(asked.flatMap(({ agent }) => agent?.name || [])).filter((one) => contains(one, typed));
   const you = contains("you", typed)
     ? [
         {
@@ -187,7 +187,7 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     const cap = kind === "all" && !narrowed ? CAPS[groupKind] : group.rows.length;
     for (const [at, one] of group.rows.slice(0, cap).entries()) out.push(toRow(one, at));
     const left = group.total - cap;
-    if (left > 0) out.push(more(`${left} more ${noun}${left === 1 ? "" : "s"}`, groupKind));
+    if (left > 0) out.push(more(plural(left, `more ${noun}`), groupKind));
   };
   const agentsLabel = answer.agents.rows[0]?.knows ? "Who knows" : "Agents";
   rowsFor({

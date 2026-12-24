@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
+import { uniq } from "es-toolkit";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
 import type { DockProject, DockTool } from "~/stores/dock";
@@ -33,15 +34,13 @@ const isTerminal = computed(() => dock.tool === "terminal");
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 
 const kept = computed((): Kept[] => {
-  const terminals = new Map<string, number>();
-  for (const tab of dock.tabs)
-    if (tab.kind === "shell" && tab.project !== front.value.key)
-      terminals.set(tab.project, (terminals.get(tab.project) ?? 0) + 1);
-  const running = agents.shells.filter((one) => one.isRunning && one.project !== front.value.key);
-  return [...new Set([...terminals.keys(), ...running.map((one) => one.project)])].map((project) => {
+  const isElsewhere = ({ project }: { project: string }): boolean => project !== front.value.key;
+  const terminals = dock.tabs.filter((tab) => tab.kind === "shell" && isElsewhere(tab));
+  const running = agents.shells.filter((one) => one.isRunning && isElsewhere(one));
+  return uniq([...terminals, ...running].map((one) => one.project)).map((project) => {
     const where = dock.groupOf(project);
     const theirs = running.filter((one) => one.project === project);
-    const yours = terminals.get(project) ?? 0;
+    const yours = terminals.filter((one) => one.project === project).length;
     return {
       where,
       count: yours + theirs.length,

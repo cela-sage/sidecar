@@ -1,3 +1,4 @@
+import { omit } from "es-toolkit";
 import type { SessionCommand } from "~~/shared/types/command";
 import type { Topics } from "~~/shared/types/events";
 import type { ElementPick } from "~~/shared/types/pick";
@@ -176,7 +177,7 @@ export const $prompt = defineStore(() => {
     failures.value = { ...failures.value, [key]: sentence };
   };
   const retry = (key: string): void => {
-    failures.value = Object.fromEntries(Object.entries(failures.value).filter(([other]) => other !== key));
+    failures.value = omit(failures.value, [key]);
   };
   const commandsOf = (at?: string): SessionCommand[] => listed.value[at ?? ""]?.list ?? [];
   const commands = computed(() => commandsOf(key.value));
@@ -593,7 +594,7 @@ export const $prompt = defineStore(() => {
     (keys) => {
       for (const key of keys) {
         const model = holding.value[key];
-        holding.value = Object.fromEntries(Object.entries(holding.value).filter(([other]) => other !== key));
+        holding.value = omit(holding.value, [key]);
         if (model) void land({ key, model });
       }
     },

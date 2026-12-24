@@ -30,7 +30,7 @@ const shown = computed(() => ({
   height: natural.value.height * scale.value + pad.value * 2,
   width: natural.value.width * scale.value + pad.value * 2,
 }));
-const offset = computed(() => PictureView.clamp({ pan: pan.value, shown: shown.value, window: view.value }));
+const offset = computed(() => PictureView.held({ pan: pan.value, shown: shown.value, window: view.value }));
 const style = computed(() => ({
   height: `${shown.value.height}px`,
   left: `${centre.value.x + offset.value.x}px`,
@@ -67,7 +67,7 @@ const onMove = (event: PointerEvent): void => {
   if (Math.abs(dx) + Math.abs(dy) > DRAG_SLOP) drag.moved = true;
   if (zoom.value <= 1 || !drag.moved) return;
   isDragging.value = true;
-  pan.value = PictureView.clamp({
+  pan.value = PictureView.held({
     pan: { x: drag.pan.x + dx, y: drag.pan.y + dy },
     shown: shown.value,
     window: view.value,
@@ -99,7 +99,7 @@ const onWheel = (event: WheelEvent): void => {
     return;
   }
   if (zoom.value <= 1) return;
-  pan.value = PictureView.clamp({
+  pan.value = PictureView.held({
     pan: { x: offset.value.x - event.deltaX, y: offset.value.y - event.deltaY },
     shown: shown.value,
     window: view.value,
@@ -109,7 +109,7 @@ const onWheel = (event: WheelEvent): void => {
 watch(zoom, (now, was) => {
   const at = focus ?? { x: 0, y: 0 };
   focus = undefined;
-  pan.value = PictureView.clamp({
+  pan.value = PictureView.held({
     pan: PictureView.zoomAbout({ at, pan: offset.value, ratio: now / was }),
     shown: shown.value,
     window: view.value,

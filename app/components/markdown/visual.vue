@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
+import { clamp } from "es-toolkit";
 import z from "zod";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
 import type { VisualKind } from "~/utils/visual-frame";
@@ -38,8 +39,8 @@ const askBox = computed(() => {
   const at = pointed.value;
   const box = frame.value;
   if (!at || !box) return undefined;
-  const left = Math.min(Math.max(at.x, 0), box.clientWidth);
-  const top = Math.min(Math.max(at.y, 0), box.clientHeight);
+  const left = clamp(at.x, 0, box.clientWidth);
+  const top = clamp(at.y, 0, box.clientHeight);
   return {
     height: `${Math.min(at.height, box.clientHeight - top)}px`,
     left: `${box.offsetLeft + left}px`,

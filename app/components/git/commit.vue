@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, Chip, CutText, IconButton, Tooltip } from "@cela/design";
+import { clamp } from "es-toolkit";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const git = $git();
@@ -31,11 +32,15 @@ const pickRecent = (subject: string): void => {
   git.isRecentOpen = false;
 };
 
+const moveRecent = (by: number): void => {
+  recentAt.value = clamp(recentAt.value + by, 0, recent.value.length - 1);
+};
+
 const onSubjectKey = (event: KeyboardEvent): void => {
   if (git.isRecentOpen) {
     const moves: Record<string, () => void> = {
-      ArrowDown: () => (recentAt.value = Math.min(recentAt.value + 1, recent.value.length - 1)),
-      ArrowUp: () => (recentAt.value = Math.max(recentAt.value - 1, 0)),
+      ArrowDown: () => moveRecent(1),
+      ArrowUp: () => moveRecent(-1),
       Enter: () => pickRecent(recent.value[recentAt.value]?.subject ?? ""),
       Escape: () => (git.isRecentOpen = false),
     };

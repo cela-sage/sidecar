@@ -1,5 +1,6 @@
 import type { Node } from "comark";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
+import { Spans } from "../../../shared/utils/spans.ts";
 import { TicketBoard } from "./board.ts";
 
 const ID = /(?<![\w/#-])[A-Z][A-Z0-9]*-\d+(?![\w-])/g;
@@ -23,18 +24,13 @@ const idsOf = (catalogue: ArtifactMeta[]): Set<string> =>
       .flatMap((meta) => [meta.task.id, ...(meta.task.was ?? [])].flatMap((id) => (id ? [id] : []))),
   );
 
-const split = (text: string, ids: Set<string>): Node[] => {
-  const out: Node[] = [];
-  let at = 0;
-  for (const hit of text.matchAll(ID)) {
-    if (!ids.has(hit[0])) continue;
-    if (hit.index > at) out.push(text.slice(at, hit.index));
-    out.push(["tag", { ticket: hit[0] }, hit[0]]);
-    at = hit.index + hit[0].length;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-};
+const split = (text: string, ids: Set<string>): Node[] =>
+  Spans.cut({
+    text,
+    spans: Spans.of(text, ID).filter(({ hit }) => ids.has(hit[0])),
+    partOf: (_span, raw): Node => ["tag", { ticket: raw }, raw],
+    wordsOf: (words) => words,
+  });
 
 const withRefs = (nodes: Node[], ids: Set<string>): Node[] =>
   nodes.flatMap((node): Node[] => {

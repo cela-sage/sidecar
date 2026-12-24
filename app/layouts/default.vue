@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useLocalStorage, useResizeObserver } from "@vueuse/core";
+import { clamp } from "es-toolkit";
 
 const sc = useSidecar();
 const chrome = useChrome();
@@ -18,7 +19,7 @@ const TREE_MIN = 256;
 const STRIP_W = 76;
 const NARROW = { alone: 820, split: 1700 };
 const tree = useLocalStorage("sc:tree", TREE_W);
-const side = computed(() => Math.max(TREE_MIN, Math.min(tree.value, layout.sideCap ?? tree.value)));
+const side = computed(() => clamp(tree.value, TREE_MIN, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");

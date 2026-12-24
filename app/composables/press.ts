@@ -77,7 +77,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     }),
     face: computed(() => (author.value ? PressWorlds.faceOfSession(author.value) : undefined)),
     seat: computed(() => author.value?.seat),
-    name: computed(() => (author.value ? PressWorlds.nameOf(author.value) : "An agent")),
+    name: computed(() => (author.value ? Seated.nameOf(author.value) : "An agent")),
     world,
     pressing,
     pressed: computed(() => (pressing.value?.act === "no" ? "dismiss" : "action")),

@@ -2,6 +2,7 @@ import "@xterm/xterm/css/xterm.css";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
+import { clamp } from "es-toolkit";
 import { ref, type Ref } from "vue";
 
 export interface ShellTerminal {
@@ -39,21 +40,10 @@ const kept = new Map<string, Held>();
 const shownRows = ({ buffer }: Terminal): number => {
   const { active } = buffer;
   if (active.type === "alternate" || active.baseY > 0) return ROWS;
-  return Math.max(FEWEST_ROWS, Math.min(ROWS, active.cursorY + 1));
+  return clamp(active.cursorY + 1, FEWEST_ROWS, ROWS);
 };
 
-const textOf = ({ buffer }: Terminal): string => {
-  const { normal } = buffer;
-  const lines: string[] = [];
-  for (let at = 0; at < normal.length; at += 1) {
-    const line = normal.getLine(at);
-    if (!line) continue;
-    const text = line.translateToString(true);
-    if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
-    else lines.push(text);
-  }
-  return lines.join("\n").trimEnd();
-};
+const textOf = ({ buffer }: Terminal): string => TerminalText.linesOf(buffer.normal).join("\n").trimEnd();
 
 // Keys go to the prompt until a click, so a move or the wheel over a mouse-tracking program sends nothing, while its queries still get their answers.
 const open = ({ id, tab, isReattach, onLeft }: ShellOpening, parent: HTMLElement): ShellTerminal => {

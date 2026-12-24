@@ -1,3 +1,4 @@
+import { sortBy } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 
@@ -34,9 +35,7 @@ interface Placed {
 
 const LABEL_PREFIX = 24;
 
-const flatten = (text: string): string => {
-  return text.replace(/\s+/g, " ").trim().toLowerCase();
-};
+const flatten = (text: string): string => oneLine(text).toLowerCase();
 
 const byQuote = (quote: string, marks: FrameMark[]): Placed | undefined => {
   const needle = flatten(quote);
@@ -93,6 +92,5 @@ export const anchorThreads = ({ anchors = [], marks = [], threads }: AnchorInput
     ...pin,
     resolved: pin.threads.every((thread) => thread.status === "resolved"),
   }));
-  pins.sort((a, b) => a.top - b.top);
-  return { orphans, pins };
+  return { orphans, pins: sortBy(pins, ["top"]) };
 };

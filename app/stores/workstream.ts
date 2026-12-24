@@ -1,4 +1,5 @@
 import { useLocalStorage } from "@vueuse/core";
+import { isEqual } from "es-toolkit";
 import type { ArtifactDetail, ArtifactMeta, ReviewThread } from "~~/shared/types/artifact";
 import type { TaskAssigned, TaskDescribed } from "~~/shared/types/desk";
 import type { ChannelSummary, Topics } from "~~/shared/types/events";
@@ -46,7 +47,7 @@ export const $task = defineStore(() => {
   // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
   const readTasks = async (): Promise<void> => {
     const fresh = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => undefined);
-    if (fresh && JSON.stringify(fresh) !== JSON.stringify(toRaw(sc.catalogue.value))) sc.catalogue.value = fresh;
+    if (fresh && !isEqual(fresh, toRaw(sc.catalogue.value))) sc.catalogue.value = fresh;
   };
 
   const askTune = (): void => {
