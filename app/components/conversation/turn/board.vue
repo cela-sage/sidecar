@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Tooltip } from "@cela/design";
 
-const { isRunning, phase, startedAt } = defineProps<{ isRunning: boolean; phase: string; startedAt?: number }>();
+const { isRunning } = defineProps<{ isRunning: boolean }>();
 
 const turn = $turn();
 
@@ -10,17 +10,13 @@ const failed = ref<Partial<Record<string, string>>>({});
 // The current item's failure shows on the head line only while the list under it does not hold that item.
 const lineFailure = computed(() => {
   const on = view.value.on;
-  if (!on) return undefined;
-  const isListed = !turn.isFolded && view.value.items.some((one) => one.id === on.id);
-  return isListed ? undefined : failed.value[on.id];
+  return on && !view.value.items.some((one) => one.id === on.id) ? failed.value[on.id] : undefined;
 });
 
 const tried = (id: string, failure: string | undefined): void => {
   failed.value = { ...failed.value, [id]: failure };
 };
-const head = computed(() => (isRunning ? (view.value.head ?? phase) : view.value.rest));
-const meta = computed(() => (isRunning && startedAt ? When.elapsed(turn.now - startedAt) : undefined));
-const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : undefined));
+const head = computed(() => (isRunning ? (view.value.head ?? "Working") : view.value.rest));
 </script>
 
 <template>
@@ -33,29 +29,21 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
         @failed="tried(view.on.id, $event)"
       />
       <span v-else-if="isRunning" class="doing" aria-hidden="true" />
-      <Tooltip class="grow" :label="metaTip ?? (turn.isFolded ? 'Opens the board' : 'Folds the board')">
-        <button class="fold plain-button focusable" type="button" :aria-expanded="!turn.isFolded" @click="turn.fold()">
-          <span class="head">{{ head }}</span>
-          <span v-if="meta" class="meta">{{ meta }}</span>
-          <Icon class="chevron" :name="turn.isFolded ? 'chevronUp' : 'chevronDown'" :size="12" />
-        </button>
-      </Tooltip>
+      <span class="head">{{ head }}</span>
     </div>
     <ErrorLine v-if="lineFailure" class="failed line-failed" :text="lineFailure" />
-    <Transition name="unfold">
-      <div v-if="!turn.isFolded && (view.items.length || view.more)" class="body">
-        <div class="items" role="list" :data-whole="turn.isWhole">
-          <div v-for="item in view.items" :key="item.id" class="item" role="listitem" :data-status="item.status">
-            <ConversationTurnMark :is-running="isRunning" :item="item" @failed="tried(item.id, $event)" />
-            <span class="subject">{{ item.subject }}</span>
-            <ErrorLine v-if="failed[item.id]" class="failed" :text="failed[item.id] ?? ''" />
-          </div>
+    <div v-if="view.items.length || view.more" class="body">
+      <div class="items" role="list" :data-whole="turn.isWhole">
+        <div v-for="item in view.items" :key="item.id" class="item" role="listitem" :data-status="item.status">
+          <ConversationTurnMark :is-running="isRunning" :item="item" @failed="tried(item.id, $event)" />
+          <span class="subject">{{ item.subject }}</span>
+          <ErrorLine v-if="failed[item.id]" class="failed" :text="failed[item.id] ?? ''" />
         </div>
-        <Tooltip v-if="view.more" :label="turn.isWhole ? 'Back to what is open' : 'Shows every item'">
-          <Button class="more" size="sm" variant="ghost" @click="turn.isWhole = !turn.isWhole">{{ view.more }}</Button>
-        </Tooltip>
       </div>
-    </Transition>
+      <Tooltip v-if="view.more" :label="turn.isWhole ? 'Back to what is open' : 'Shows every item'">
+        <Button class="more" size="sm" variant="ghost" @click="turn.isWhole = !turn.isWhole">{{ view.more }}</Button>
+      </Tooltip>
+    </div>
   </section>
 </template>
 
@@ -66,20 +54,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .line {
   @apply flex h-8.5 flex-none items-center gap-2 pl-3 text-ink;
-}
-
-.grow {
-  @apply h-full min-w-0 flex-1;
-}
-
-.fold {
-  @apply flex h-full w-full min-w-0 items-center gap-2 border-0 bg-transparent pr-2 text-left text-ink;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .line:hover {
-    @apply bg-surface-raised;
-  }
 }
 
 .doing {
@@ -93,14 +67,6 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .head {
   @apply ink-text-small-strong;
-}
-
-.meta {
-  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
-}
-
-.chevron {
-  @apply flex-none text-ink-secondary;
 }
 
 .body {
@@ -141,24 +107,5 @@ const metaTip = computed(() => (turn.live ? TurnFigures.liveTip(turn.live) : und
 
 .more {
   @apply self-start;
-}
-
-.unfold-enter-active,
-.unfold-leave-active {
-  transition:
-    opacity var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
-}
-
-.unfold-enter-from,
-.unfold-leave-to {
-  @apply -translate-y-1 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .unfold-enter-active,
-  .unfold-leave-active {
-    transition: none;
-  }
 }
 </style>

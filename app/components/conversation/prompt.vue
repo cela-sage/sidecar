@@ -1,9 +1,10 @@
 <script lang="ts" setup>
-import { Composer, Popover } from "@cela/design";
+import { AgentAvatar, Composer, Popover, Tooltip, type Agent } from "@cela/design";
 import { useContextFill } from "~/composables/conversation/context";
 import { TicketBoard } from "~/utils/ticket/board";
 
 const {
+  agent,
   effort,
   hasHistory = false,
   isBusy,
@@ -13,9 +14,8 @@ const {
   mode,
   model,
   name,
-  phase,
-  startedAt,
 } = defineProps<{
+  agent?: Agent;
   effort?: string;
   hasHistory?: boolean;
   isBusy: boolean;
@@ -25,16 +25,12 @@ const {
   mode?: string;
   model?: string;
   name: string;
-  phase: string;
-  startedAt?: number;
 }>();
 
 const FULL_AT = 90;
 
 const prompt = $prompt();
-const turn = $turn();
-const boards = $boards();
-const dock = $dock();
+const quickPrompt = $quickPrompt();
 const sc = useSidecar();
 const tree = useOrgTree();
 const input = useTemplateRef<{ focus: () => void; focusEnd: () => void }>("input");
@@ -48,11 +44,6 @@ const tickets = computed(() => {
   const project = sc.sessionKey.value ? Org.placeOf(tree.value, sc.sessionKey.value)?.group?.project.key : undefined;
   return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
 });
-const domainBoards = computed(() =>
-  (sc.sessionKey.value ? Org.domainsOf(tree.value, sc.sessionKey.value) : []).flatMap(
-    (slug) => boards.domains[slug] ?? [],
-  ),
-);
 
 const fill = useContextFill();
 // Sidecar compacts at its own line, so near that line the warning names it instead of a percent of the window.
@@ -105,18 +96,7 @@ watch(
 </script>
 
 <template>
-  <div class="dock" data-region="conversation-prompt" :data-docked="dock.isOpen && dock.isReady">
-    <Transition name="arrive">
-      <ConversationTurnTeam v-if="turn.team" class="board" :board="turn.team" :is-running="isBusy" />
-      <ConversationTurnBoard
-        v-else-if="TurnBoard.isLive(turn.board)"
-        class="board"
-        :is-running="isBusy"
-        :phase="phase"
-        :started-at="startedAt"
-      />
-    </Transition>
-    <ConversationTurnDomain v-for="one in domainBoards" :key="one.slug" class="board" :board="one" />
+  <div class="dock" data-region="conversation-prompt">
     <Composer
       :busy="canStop && prompt.isEmpty"
       :can-send="!prompt.isEmpty && !prompt.isSending"
@@ -128,17 +108,8 @@ watch(
       @send="send"
       @stop="prompt.stop()"
     >
+      <template v-if="agent" #start><AgentAvatar :size="32" v-bind="agent" /></template>
       <template #input>
-        <ConversationPlus
-          :effort="effort"
-          :has-history="hasHistory"
-          :is-held="isHeld"
-          :is-picked="isPicked"
-          :is-waiting="isWaiting"
-          :mode="mode"
-          :model="model"
-          @files="uploadAll"
-        />
         <ComposerInput
           ref="input"
           v-model="prompt.text"
@@ -158,6 +129,26 @@ watch(
         />
       </template>
       <template #end>
+        <ConversationPlus
+          :effort="effort"
+          :has-history="hasHistory"
+          :is-held="isHeld"
+          :is-picked="isPicked"
+          :is-waiting="isWaiting"
+          :mode="mode"
+          :model="model"
+          @files="uploadAll"
+        />
+        <Tooltip label="Ask Chief of Staff">
+          <button
+            class="call plain-button focusable"
+            aria-label="Ask Chief of Staff"
+            type="button"
+            @click="quickPrompt.open()"
+          >
+            <kbd class="ink-kbd">⌘K</kbd>
+          </button>
+        </Tooltip>
         <Popover v-if="warning" v-model:open="isContextOpen" align="end" :anchor="warning" :gap="8" side="top">
           <UsageContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
         </Popover>
@@ -170,43 +161,31 @@ watch(
 
 <style scoped>
 .dock {
-  @apply mx-auto box-border w-full max-w-180 flex-none px-6;
-  padding-bottom: max(--spacing(4.5), calc(var(--dock-h, 0px) + var(--gutter)));
-}
-
-.dock[data-docked="true"] {
-  @apply pb-4.5;
-}
-
-.board {
-  @apply mb-2;
-}
-
-.arrive-enter-active,
-.arrive-leave-active {
-  transition:
-    opacity var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
-}
-
-.arrive-enter-from,
-.arrive-leave-to {
-  @apply translate-y-2 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .arrive-enter-active,
-  .arrive-leave-active {
-    transition: none;
-  }
+  @apply mx-auto box-border w-full max-w-220 flex-none px-4 pb-4 [--control-md:--spacing(9)];
 }
 
 .dock :deep(.ink-composer) {
   @apply relative max-w-none;
 }
 
+.dock :deep(.ink-composer__start) {
+  @apply size-9;
+}
+
 .input {
-  @apply flex-1 py-1.25;
+  @apply flex-1 py-1.5;
+}
+
+.call {
+  @apply h-9 flex-none rounded-full border-0 bg-transparent px-2 text-ink-tertiary transition-colors duration-quick ease-out;
+}
+
+.call .ink-kbd {
+  @apply border-0 ink-text-meta;
+}
+
+.call:hover {
+  @apply bg-surface text-ink;
 }
 
 .context {

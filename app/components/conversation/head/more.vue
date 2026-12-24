@@ -100,7 +100,7 @@ watchEffect(() => {
   <Popover ref="popover" v-model:open="isOpen" align="end" placement="bottom" width="w-80">
     <template #trigger>
       <Tooltip :label="LABEL">
-        <IconButton icon="more" :label="LABEL" size="sm" />
+        <IconButton icon="more" :label="LABEL" />
       </Tooltip>
     </template>
     <MenuList v-if="view === 'rename'" label="Rename the conversation">

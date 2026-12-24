@@ -8,19 +8,27 @@ const presence = $presence();
 </script>
 
 <template>
-  <nav class="faces" aria-label="This conversation">
-    <ConversationTitle :session="session" />
+  <nav class="faces window-head" aria-label="This conversation">
+    <ConversationHeadTitle :session="session" />
     <Tooltip v-if="session.presence === 'offline'" label="Offline. Starts it again with what it knew">
       <Button :disabled="presence.isResuming" @click="presence.resume(session.key)">
         {{ presence.isResuming ? "Resuming" : "Resume" }}
       </Button>
     </Tooltip>
-    <ConversationMore :session="session" />
+    <span class="ends">
+      <ConversationHeadPlan :conversation="session.key" />
+      <ConversationHeadMade />
+      <ConversationHeadMore :session="session" />
+    </span>
   </nav>
 </template>
 
 <style scoped>
 .faces {
-  @apply flex h-15 flex-none items-center gap-3 pr-4 pl-5;
+  @apply flex h-16 flex-none items-center gap-3 border-b border-b-line px-3.5;
+}
+
+.ends {
+  @apply flex flex-none items-center gap-0.5;
 }
 </style>

@@ -17,8 +17,7 @@ const openDomain = (): void => {
   if (board.runBy) domainBoard.open({ domain: board.runBy, team: board.slug });
 };
 const tree = useOrgTree();
-const showsVerified = ref(false);
-const channelFold = useBoardFold(() => board.slug);
+const { isFolded, toggle } = useBoardFold(() => board.slug);
 
 const rowOf = (key: string): OrgConversation | undefined => Org.placeOf(tree.value, key)?.row;
 const ownerRows = (key?: string): OrgConversation[] => {
@@ -50,22 +49,13 @@ const head = computed(() => {
   return view.value.mine ? (step.value?.doing ?? step.value?.subject ?? view.value.mine.subject) : "Team board";
 });
 const isMoving = computed(() => isRunning && !!view.value.mine);
-const isFolded = computed(() => {
-  if (isInChannel) return channelFold.isFolded.value;
-  return view.value.isVerified ? !showsVerified.value : turn.isFolded;
-});
-
-const fold = (): void => {
-  if (isInChannel) channelFold.toggle();
-  else if (view.value.isVerified) showsVerified.value = !showsVerified.value;
-  else turn.fold();
-};
 </script>
 
 <template>
   <ConversationTurnShell
+    :can-fold="isInChannel"
     :head="head"
-    :is-folded="isFolded"
+    :is-folded="isInChannel && isFolded"
     :is-moving="isMoving"
     :is-quiet="view.isVerified"
     :is-static="view.isEmpty"
@@ -73,7 +63,7 @@ const fold = (): void => {
     :meta="board.lead ? view.meta : ''"
     :meta-tip="view.countTip"
     region="turn-team-board"
-    @fold="fold"
+    @fold="toggle"
   >
     <template #action>
       <Tooltip v-if="domainBoard.leadOf(board.runBy)" label="Opens the board the Domain Lead runs it from">

@@ -326,7 +326,7 @@ defineExpose({ edit, focus, focusEnd, isPicking });
 
 .mirror,
 .box {
-  @apply m-0 box-border min-h-5.5 w-full border-0 p-0 font-sans text-[15px] leading-[22px] break-words whitespace-pre-wrap;
+  @apply m-0 box-border min-h-6 w-full border-0 p-0 ink-text-body-lg break-words whitespace-pre-wrap;
 }
 
 .mirror {

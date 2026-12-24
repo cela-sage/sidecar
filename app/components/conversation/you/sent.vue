@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { ImagePart } from "~~/shared/utils/pasted-images";
 import type { QuoteNote } from "~/utils/composer";
 
@@ -10,7 +10,19 @@ interface SentRow {
 
 const SHOWN = 2;
 
-const { text, images = [] } = defineProps<{ text: string; images?: string[] }>();
+const {
+  hasAbove = false,
+  hasBelow = false,
+  images = [],
+  isRead = false,
+  text,
+} = defineProps<{
+  hasAbove?: boolean;
+  hasBelow?: boolean;
+  images?: string[];
+  isRead?: boolean;
+  text: string;
+}>();
 
 const isWhole = ref(false);
 
@@ -38,7 +50,7 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 </script>
 
 <template>
-  <div class="bubble">
+  <ConversationBubble class="bubble" :has-above="hasAbove" :has-below="hasBelow" side="mine">
     <template v-for="(row, at) in rows" :key="at">
       <blockquote v-if="row.kind === 'quote'" class="quote">{{ row.text }}</blockquote>
       <Button v-else-if="row.kind === 'more'" class="more" size="sm" variant="ghost" @click="isWhole = !isWhole">
@@ -46,23 +58,39 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
       </Button>
       <p v-else class="words" :data-kind="row.kind">
         <template v-for="(part, place) in partsOf(row.text)" :key="place"
-          ><ConversationBlockImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
+          ><ConversationYouImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
             v-else
             >{{ part.text }}</template
           ></template
-        >
+        ><span
+          v-if="at === rows.length - 1"
+          class="tick"
+          role="img"
+          :aria-label="isRead ? 'Read' : 'Sent'"
+          :data-read="isRead"
+          ><Icon :name="isRead ? 'checks' : 'check'"
+        /></span>
       </p>
     </template>
-  </div>
+    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
+  </ConversationBubble>
 </template>
 
 <style scoped>
 .bubble {
-  @apply flex max-w-[min(--spacing(130),100%)] flex-col rounded-xl bg-surface-raised px-3.5 py-2.25 ink-text-body text-pretty wrap-anywhere whitespace-pre-wrap;
+  @apply whitespace-pre-wrap;
 }
 
 .words {
   @apply m-0;
+}
+
+.tick {
+  @apply ml-1.5 inline-block align-[-3px] text-ink-tertiary;
+}
+
+.tick[data-read="true"] {
+  color: var(--who, var(--ink-secondary));
 }
 
 .quote {

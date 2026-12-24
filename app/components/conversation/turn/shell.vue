@@ -2,8 +2,9 @@
 import { Icon, Tooltip } from "@cela/design";
 
 const {
+  canFold = true,
   head,
-  isFolded,
+  isFolded = false,
   isMoving = false,
   isQuiet = false,
   isStatic = false,
@@ -12,8 +13,9 @@ const {
   metaTip,
   region,
 } = defineProps<{
+  canFold?: boolean;
   head: string;
-  isFolded: boolean;
+  isFolded?: boolean;
   isMoving?: boolean;
   isQuiet?: boolean;
   isStatic?: boolean;
@@ -27,8 +29,9 @@ const emit = defineEmits<{ fold: [] }>();
 
 <template>
   <section class="board" :aria-label="label" :data-region="region">
-    <div v-if="isStatic" class="line" :aria-label="head">
-      <span class="head" data-quiet="true">{{ head }}</span>
+    <div v-if="isStatic || !canFold" class="line" :aria-label="head">
+      <span v-if="isMoving" class="doing" aria-hidden="true" />
+      <span class="head" :data-quiet="isStatic || isQuiet">{{ head }}</span>
       <span class="meta">{{ meta }}</span>
       <slot name="action" />
     </div>

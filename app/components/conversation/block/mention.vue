@@ -137,7 +137,7 @@ const open = (): void => {
 
 <style scoped>
 .mention {
-  @apply box-border w-[min(--spacing(130),85%)] min-w-0 rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
+  @apply box-border w-[min(--spacing(130),85%)] min-w-0 self-center rounded-xl bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
 }
 
 .said {

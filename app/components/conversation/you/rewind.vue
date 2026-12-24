@@ -56,7 +56,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 </script>
 
 <template>
-  <span v-if="isShown" class="rewinds" :data-failed="!!failure">
+  <span v-if="isShown" class="rewinds">
     <Popover v-for="one in WAYS" :key="one.way" placement="top" width="w-72">
       <template #trigger="{ open }">
         <Tooltip :label="one.label">
@@ -84,27 +84,13 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
         </div>
       </template>
     </Popover>
-    <ErrorLine v-if="failure" class="failure" :text="failure" />
+    <ErrorLine v-if="failure" :text="failure" />
   </span>
 </template>
 
 <style scoped>
 .rewinds {
-  @apply inline-flex items-center gap-1 opacity-0 transition-opacity duration-quick ease-out;
-}
-
-.you:hover .rewinds,
-.foot:has(:focus-visible) .rewinds,
-.rewinds:has([aria-expanded="true"]) {
-  @apply opacity-100;
-}
-
-.rewinds[data-failed="true"] {
-  @apply flex-wrap opacity-100;
-}
-
-.failure {
-  @apply basis-full;
+  @apply inline-flex items-center gap-0.5;
 }
 
 .confirm {

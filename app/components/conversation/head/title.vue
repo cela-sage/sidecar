@@ -35,7 +35,16 @@ const state = computed(() => {
   if (busy.keys[session.key]?.doing) return "working";
   return session.status === "waiting" ? "needs" : "idle";
 });
-const place = computed(() => card.value.team ?? card.value.domain);
+const name = computed(() => (role.value === "EA" ? ROLE_NAME.EA : (agent.value?.name ?? subject.value)));
+// The Chief of Staff's name already says the seat, and a chat nobody seated has none.
+const seat = computed(() => {
+  const { domain, team } = card.value;
+  if (role.value === "EA") return "";
+  if (role.value === "DL" && domain) return `Leads ${domain}`;
+  if (role.value === "AL" && team) return `Leads # ${team}`;
+  if (team) return `In # ${team}`;
+  return domain ? `In ${domain}` : "";
+});
 </script>
 
 <template>
@@ -46,13 +55,13 @@ const place = computed(() => card.value.team ?? card.value.domain);
           <AgentAvatar
             :animated="!isOffline"
             :mono="isOffline"
-            :size="28"
+            :size="36"
             v-bind="faceOf({ name: agent.name, role, state })"
           />
         </span>
         <span class="words">
-          <span class="subject">{{ subject }}</span>
-          <span v-if="agent && place" class="seat">{{ agent.name }} in # {{ place }}</span>
+          <span class="subject">{{ name }}</span>
+          <span v-if="seat" class="seat">{{ seat }}</span>
         </span>
       </span>
     </OrgPeekCard>
@@ -88,11 +97,11 @@ const place = computed(() => card.value.team ?? card.value.domain);
 }
 
 .subject {
-  @apply min-w-0 truncate ink-text-subheading;
+  @apply min-w-0 truncate ink-text-subheading font-medium;
 }
 
 .seat {
-  @apply min-w-0 truncate ink-text-caption text-ink-secondary;
+  @apply min-w-0 truncate ink-text-small text-ink-tertiary;
 }
 
 .restarts {

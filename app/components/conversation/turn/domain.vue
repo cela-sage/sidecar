@@ -7,12 +7,10 @@ const { board } = defineProps<{ board: DomainBoard }>();
 
 const boards = $boards();
 const tree = useOrgTree();
-const { isFolded, toggle } = useBoardFold(() => board.slug);
-watch(isFolded, async (folded) => {
+onMounted(() => {
   const wanted = boards.team;
-  if (folded || !wanted) return;
+  if (!wanted) return;
   boards.team = undefined;
-  await nextTick();
   document.querySelector(`[data-region="domain-board"] [data-team="${wanted}"]`)?.scrollIntoView({ block: "nearest" });
 });
 
@@ -25,12 +23,11 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 
 <template>
   <ConversationTurnShell
+    :can-fold="false"
     head="Domain board"
-    :is-folded="isFolded"
     label="Domain board"
     :meta="Boards.domainMeta(board)"
     region="domain-board"
-    @fold="toggle"
   >
     <template v-for="list in board.lists" :key="list.lead">
       <span class="lead mono-meta">{{ nameOf(list.lead) }}</span>

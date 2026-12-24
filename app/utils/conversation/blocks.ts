@@ -8,7 +8,8 @@ import type { NoteHint } from "~~/shared/utils/channel";
 import { SignedRelay } from "~~/shared/utils/conversation/relay";
 
 export type ConversationBlock =
-  | { kind: "said" | "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
+  | { kind: "said"; key: string; turn: ConversationTurn; work?: ConversationTurn[]; worked?: WorkedTurn }
+  | { kind: "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
   | { kind: "channel"; key: string; at: number; by?: string; words: string; hints: NoteHint[] }
   | { kind: "worked"; key: string; worked: WorkedTurn }
@@ -194,6 +195,13 @@ export interface FoldOptions {
   isLive: boolean;
 }
 
+export interface FoldedBlocks {
+  blocks: ConversationBlock[];
+  doing: ConversationTurn[];
+}
+
+type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
+
 const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
 
 const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
@@ -201,24 +209,18 @@ const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
   return block.kind === "said" ? [block.turn] : [];
 };
 
-const folded = (blocks: ConversationBlock[]): ConversationBlock[] => {
-  const [first] = blocks;
-  const turns = blocks.flatMap(turnsOf);
-  if (!first || !turns.some((turn) => turn.kind === "acting")) return blocks;
-  return [{ kind: "group", key: `fold-${first.key}`, turns }];
+const isSaid = (block: ConversationBlock): block is SaidBlock => block.kind === "said";
+
+// A turn reads as its last answer, which carries the work behind it.
+const foldRun = (run: ConversationBlock[]): ConversationBlock[] => {
+  const answer = run.findLast(isSaid);
+  const work = run.filter((block) => block !== answer).flatMap(turnsOf);
+  if (!answer || !work.some((turn) => turn.kind === "acting")) return run;
+  return [{ ...answer, work }];
 };
 
-// A turn reads as its last answer, so what came before it folds into one row, and a live turn keeps its newest work open.
-const foldRun = (run: ConversationBlock[], isLive: boolean): ConversationBlock[] => {
-  const end = run.findLastIndex((block) => block.kind === "said");
-  const answer = run[end];
-  if (!answer) return run;
-  const before = run.slice(0, end);
-  const after = run.slice(end + 1);
-  return isLive ? [...folded(before), answer, ...after] : [...folded([...before, ...after]), answer];
-};
-
-const fold = ({ blocks, isLive }: FoldOptions): ConversationBlock[] => {
+// What a running turn says before its answer may still be thinking out loud, so it stays with the work until the turn ends.
+const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
   let run: ConversationBlock[] = [];
   for (const block of blocks) {
@@ -226,11 +228,44 @@ const fold = ({ blocks, isLive }: FoldOptions): ConversationBlock[] => {
       run.push(block);
       continue;
     }
-    out.push(...foldRun(run, false), block);
+    out.push(...foldRun(run), block);
     run = [];
   }
-  out.push(...foldRun(run, isLive));
+  if (!isLive) return { blocks: [...out, ...foldRun(run)], doing: [] };
+  const settled = run.findLastIndex((block) => isSaid(block) && block.turn.kind === "answer") + 1;
+  return { blocks: [...out, ...foldRun(run.slice(0, settled))], doing: run.slice(settled).flatMap(turnsOf) };
+};
+
+// What a turn cost belongs to the answer it ended in, and only a turn with no answer keeps a line of its own.
+const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
+  const out: ConversationBlock[] = [];
+  for (const block of blocks) {
+    const last = out.at(-1);
+    if (block.kind === "worked" && last && isSaid(last) && !last.worked)
+      out.splice(-1, 1, { ...last, worked: block.worked });
+    else out.push(block);
+  }
   return out;
+};
+
+const QUIET_MS = 60 * 60 * 1000;
+
+const atOf = (block: ConversationBlock): number | undefined => {
+  if ("turn" in block) return block.turn.at;
+  return block.kind === "channel" ? block.at : undefined;
+};
+
+/** The time each block opens a new stretch of talk with, after an hour of quiet. */
+const timesOf = (blocks: ConversationBlock[]): Map<string, number> => {
+  const times = new Map<string, number>();
+  let before = 0;
+  for (const block of blocks) {
+    const at = atOf(block);
+    if (!at) continue;
+    if (at - before > QUIET_MS) times.set(block.key, at);
+    before = at;
+  }
+  return times;
 };
 
 const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
@@ -242,4 +277,4 @@ const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   return ends;
 };
 
-export const ConversationBlocks = { endsOf, fold, of };
+export const ConversationBlocks = { endsOf, fold, join, of, timesOf };
