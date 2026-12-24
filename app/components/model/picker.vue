@@ -7,6 +7,7 @@ const {
   effort,
   hasHistory = false,
   isHeld = false,
+  isLoading = false,
   isPicked = false,
   isWaiting = false,
   model,
@@ -16,6 +17,7 @@ const {
   effort?: string;
   hasHistory?: boolean;
   isHeld?: boolean;
+  isLoading?: boolean;
   isPicked?: boolean;
   isWaiting?: boolean;
   model?: string;
@@ -73,7 +75,7 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 
 <template>
   <span ref="toggle" class="host">
-    <Tooltip :label="tip" :open="isOpen ? false : undefined">
+    <Tooltip v-if="model || !isLoading" :label="tip" :open="isOpen ? false : undefined">
       <button
         :aria-expanded="isOpen"
         class="pick plain-button focusable"

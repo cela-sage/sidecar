@@ -56,7 +56,7 @@ const warning = computed(() => {
 }
 
 .track {
-  @apply stroke-line;
+  @apply stroke-line-strong/50;
 }
 
 .arc {
@@ -65,6 +65,6 @@ const warning = computed(() => {
 
 .ring-button:hover .track,
 .ring-button[aria-expanded="true"] .track {
-  @apply stroke-line-strong/50;
+  @apply stroke-line-strong;
 }
 </style>

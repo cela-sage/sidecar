@@ -100,6 +100,7 @@ useResizeObserver(column, ([entry]) => {
           :effort="effort"
           :has-history="!!talk.blocks.value.length"
           :is-held="!!prompt.holding[key]"
+          :is-loading="!talk.live.isReplayed.value"
           :is-picked="isPicked"
           :is-waiting="isWaiting"
           :model="model"
