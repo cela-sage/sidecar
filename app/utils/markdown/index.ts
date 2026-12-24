@@ -6,3 +6,4 @@ export { FileRefs, type FileRef } from "./ref/file.ts";
 export { MediaRefs } from "./ref/media.ts";
 export { MentionRefs } from "./ref/mention.ts";
 export { ProseTree, type Caption } from "./tree.ts";
+export { Written } from "./written.ts";

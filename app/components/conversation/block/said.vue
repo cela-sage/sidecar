@@ -27,7 +27,7 @@ const isHowOpen = ref(false);
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
 const tell = computed(() => `About ${said.value}:`);
-const words = computed(() => (block.turn.isWriting ? Bubbles.soFar(block.turn.text) : block.turn.text));
+const words = computed(() => (block.turn.isWriting ? Written.soFar(block.turn.text) : block.turn.text));
 const bubbles = computed(() =>
   Bubbles.of(words.value).map((bubble, at) => {
     const spot = ChatSpot.of(block.turn, at);
