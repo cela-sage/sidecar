@@ -72,7 +72,7 @@ const play = (root: HTMLElement): ReturnType<typeof firstRun> => firstRun(root, 
 }
 
 .lead {
-  @apply mt-4 mb-0 ink-text-body-lg text-pretty text-ink-secondary;
+  @apply mt-5 mb-0 max-w-160 text-xl leading-7 text-balance text-ink-secondary;
 }
 
 .go {

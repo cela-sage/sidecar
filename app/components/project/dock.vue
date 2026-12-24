@@ -2,6 +2,7 @@
 import { AgentAvatar, Button } from "@cela/design";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { Reply } from "~/stores/project/replies";
+import { vHug } from "~/utils/hug";
 
 const PRESSED = "a, button, [role='button'], [role='menu']";
 
@@ -87,7 +88,7 @@ defineExpose({ answerFirst });
 <template>
   <div class="foot" data-region="onboarding-prompt">
     <div v-if="ask.mine" :key="ask.mine.told" class="mine" :data-gone="ask.mine.isGone">
-      <p class="told">{{ ask.mine.told }}</p>
+      <p v-hug class="told">{{ ask.mine.told }}</p>
       <span v-if="ask.mine.isRead" class="seen" aria-label="Seen" role="img">👀</span>
     </div>
     <ComposerDock
@@ -148,7 +149,7 @@ defineExpose({ answerFirst });
 }
 
 .mine {
-  @apply absolute right-[calc(50%-min(50%---spacing(4),--spacing(106)))] bottom-[calc(100%+--spacing(0.5))] max-w-130 origin-bottom-right transition-[translate,scale,opacity] duration-slow ease-out;
+  @apply absolute right-[calc(50%-min(50%---spacing(4),--spacing(106)))] bottom-[calc(100%+--spacing(2))] z-1 max-w-[min(100%---spacing(16),--spacing(200))] origin-bottom-right transition-[translate,scale,opacity] duration-slow ease-out;
   animation: mine var(--duration-arrive) var(--ease-out);
 }
 
@@ -170,12 +171,12 @@ defineExpose({ answerFirst });
 }
 
 .told {
-  @apply m-0 line-clamp-4 rounded-bubble rounded-br-md px-4.5 py-2.75 text-xl leading-7 text-ink;
+  @apply m-0 line-clamp-4 rounded-bubble rounded-br-md px-4.5 py-2 ink-text-heading font-normal text-ink;
   background: color-mix(in srgb, var(--ink) 20%, var(--surface-raised));
 }
 
 .seen {
-  @apply absolute -top-4 -left-3.5 grid h-7.5 w-9 place-items-center rounded-full bg-surface-raised ink-text-subheading ring-2 inset-ring-2 ring-surface;
+  @apply absolute -top-5 -left-5.5 grid h-7.5 w-9 place-items-center rounded-full bg-surface-raised ink-text-subheading ring-2 inset-ring-2 ring-surface;
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 

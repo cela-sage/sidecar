@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Agent, AgentAvatar } from "@cela/design";
 import type { VoicePick } from "~~/shared/utils/project";
+import { vHug } from "~/utils/hug";
 import type { ChartPlaces, DraftDomain, Seat } from "~/utils/project";
 
 const { chart, cues, domain, isComing, isHung, lane, seat } = defineProps<{
@@ -103,7 +104,7 @@ watch(
       @contextmenu.prevent="flow.step === 'chart' && emit('menu', $event, domain.id)"
     >
       <Transition name="line">
-        <span v-if="flow.step === 'voices' && !voices.open" class="line">
+        <span v-if="flow.step === 'voices' && !voices.open" v-hug class="line">
           <ProjectDots v-if="isWriting" />
           <template v-else-if="domain.texts">{{ DraftVoices.lineOf(domain.texts) }}</template>
         </span>
