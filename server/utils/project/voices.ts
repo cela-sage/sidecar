@@ -72,7 +72,7 @@ export interface VoicesWriting {
 
 const written = async ({ asked, signal, onLine }: VoicesWriting): Promise<void> => {
   await Agent.opusLines({
-    effort: "low",
+    effort: "medium",
     prompt: promptOf(asked),
     signal,
     system: asked.change ? CHANGE : WRITE,
