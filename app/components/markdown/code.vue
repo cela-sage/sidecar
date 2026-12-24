@@ -19,10 +19,16 @@ const copy = useCopy();
 const links = useLinks();
 
 // The fence's raw text sits in `code`'s array children, since comark renders nothing inside a fence as markdown.
-const text = computed(() => {
+const written = (): string => {
   const [node] = slots.default?.() ?? [];
   const children = node?.children;
   return Array.isArray(children) ? children.filter((one) => typeof one === "string").join("") : "";
+};
+const text = ref(written());
+
+// A slot wakes nothing when its words change, and a fence grows line by line while its message is being written.
+onBeforeUpdate(() => {
+  text.value = written();
 });
 const html = ref<string>();
 const diagram = shallowRef<DrawnDiagram>();
