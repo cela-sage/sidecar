@@ -30,6 +30,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
+- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
+- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
 
 ### Fixed
 
