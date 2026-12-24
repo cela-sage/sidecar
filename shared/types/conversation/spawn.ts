@@ -1,4 +1,5 @@
 import type { LeadRole } from "../workstream/state.ts";
+import type { VoicePick } from "../../utils/project/index.ts";
 
 export interface SpawnWhere {
   slug?: string;
@@ -8,6 +9,8 @@ export interface SpawnWhere {
 export interface SpawnRequest extends SpawnWhere {
   text: string;
   name?: string;
+  /** How it texts from its first message on, for a lead that starts with the project. */
+  voice?: VoicePick;
 }
 
 export interface Spawned {
