@@ -8,7 +8,9 @@ export interface Bubble {
 const APART = 5;
 const SHORT_CHARS = 320;
 const LEAD_CHARS = 360;
-const LONG_CHARS = 900;
+const LONG_CHARS = 600;
+const START_CHARS = 80;
+const POST = { chars: 420, lines: 8 };
 
 const FENCE = /^\s{0,3}(?:```|~~~)/;
 const RICH =
@@ -36,11 +38,11 @@ const chunksOf = (text: string): string[] => {
 const isPlain = (chunk: string): boolean => !RICH.test(chunk) && !FENCE.test(chunk);
 
 // Only a paragraph or a heading is surely one block of the parsed text, and a line that introduces what follows says nothing on its own.
-const leadOf = (chunks: string[]): number => {
+const leadOf = (chunks: string[], enough: number): number => {
   let chars = 0;
   let count = 0;
   for (const chunk of chunks) {
-    if (chars >= LEAD_CHARS || !(isPlain(chunk) || HEADING.test(chunk))) break;
+    if (chars >= enough || !(isPlain(chunk) || HEADING.test(chunk))) break;
     chars += chunk.length;
     count += 1;
   }
@@ -54,8 +56,15 @@ const of = (text: string): Bubble[] => {
   const arePlain = chunks.every(isPlain);
   if (arePlain && chunks.length <= APART && chunks.every((chunk) => chunk.length <= SHORT_CHARS))
     return chunks.map((chunk) => ({ text: chunk, isRich: false }));
-  const lead = text.length > LONG_CHARS && !COMPONENT.test(text) ? leadOf(chunks) : 0;
+  const lead = text.length > LONG_CHARS && !COMPONENT.test(text) ? leadOf(chunks, LEAD_CHARS) : 0;
   return [{ text, isRich: !arePlain, ...(lead && lead < chunks.length ? { shown: lead } : {}) }];
 };
 
-export const Bubbles = { of };
+/** How many blocks of a long post show before the rest is asked for, or nothing for one that is short. */
+const startOf = (text: string): number | undefined => {
+  const lines = text.split("\n").filter((line) => line.trim()).length;
+  if (COMPONENT.test(text) || (text.length <= POST.chars && lines <= POST.lines)) return undefined;
+  return Math.max(leadOf(chunksOf(text), START_CHARS), 1);
+};
+
+export const Bubbles = { of, startOf };

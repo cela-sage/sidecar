@@ -37,7 +37,6 @@ type Voice = "auto" | "asker" | "chief";
 
 const UNDO_MS = 4000;
 const LOADING_MS = 1000;
-const LETTERED_PAST = { label: 32, options: 3 };
 const METHODS: { label: string; method: LoginMethod }[] = [
   { label: "Claude account", method: "claudeai" },
   { label: "Console", method: "console" },
@@ -138,16 +137,6 @@ export const $round = defineStore(() => {
     return raisedOf(card);
   };
 
-  /** Answers that say more than a button holds stand under one another, each with its letter. */
-  const isLettered = (card: StackCard): boolean => {
-    const options = optionsOf(card);
-    if (card.kind === "question" && card.question.multi) return true;
-    return (
-      options.length > LETTERED_PAST.options ||
-      options.some(({ description, label }) => !!description || label.length > LETTERED_PAST.label)
-    );
-  };
-
   const now = ({ card, label, line, run }: Now): Press => ({
     label,
     run: () => {
@@ -183,7 +172,7 @@ export const $round = defineStore(() => {
     question: picks,
     signOff: (card) => [
       {
-        label: "Sign off",
+        label: "Sign it off",
         run: () => tell({ card, line: `You signed off ${card.text}`, send: () => needs.signOff(card) }),
       },
       look(card, "Take a look"),
@@ -251,7 +240,6 @@ export const $round = defineStore(() => {
     canSay,
     current,
     drafts,
-    isLettered,
     isShown,
     left,
     newest,

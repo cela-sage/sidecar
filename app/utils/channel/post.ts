@@ -3,12 +3,16 @@ import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { Bubbles } from "../conversation/bubbles.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
 import { andList, shorten } from "../text/label.ts";
+import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 
 export type Raise = "none" | "waiting" | "answered";
 
 export interface ThreadSummary {
+  /** The post its thread hangs on, itself unless it is a reply. */
+  root: string;
   count: number;
   last?: string;
   peek?: string;
@@ -25,10 +29,13 @@ export interface PostItem {
   pictures: string[];
   pages: string[];
   raise: Raise;
-  options?: string[];
+  /** What can be pressed to answer it while it waits on you. */
+  answers: RaiseAnswer[];
   reactions: ReactionItem[];
   missed?: string;
   thread: ThreadSummary;
+  /** How many of its blocks show before the rest is asked for. */
+  shown?: number;
   isFinished: boolean;
   isLastReport: boolean;
   isFollowing: boolean;
@@ -44,8 +51,14 @@ const PEEK_MAX = 120;
 
 const { namesOf, speaker, you } = ChannelCast;
 
-const shownOf = ({ by, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
-  AttachedFiles.mediaOf(text, (path) => by !== you.key || !!UploadedFiles.srcOf(path));
+// Its answers stand under it, so a raise reads from the first word after the call.
+const CALL = /^\s*@boss[\s,:]+/iu;
+
+const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
+  AttachedFiles.mediaOf(
+    reach.boss ? text.replace(CALL, "") : text,
+    (path) => by !== you.key || !!UploadedFiles.srcOf(path),
+  );
 
 const plainOf = (post: ChannelPost): string => {
   const { text, paths, pages } = shownOf(post);
@@ -69,6 +82,7 @@ const summaryOf = (post: ChannelPost, { channel, cast, raised }: ChannelContext)
   const replies = channel.threads[post.id] ?? [];
   const last = replies.at(-1);
   return {
+    root: post.thread ?? post.id,
     count: replies.length,
     who: [...new Set(replies.map((one) => one.by))]
       .filter((key) => key !== you.key)
@@ -97,10 +111,14 @@ const lastPostOf = (channel: Channel, by: string): string | undefined => {
   return last?.id;
 };
 
+// What waits on an answer is read whole, since the question can come last.
 const of = (post: ChannelPost, context: ChannelContext): PostItem => {
   const { channel, cast, raised } = context;
   const missed = missedOf(post, cast);
   const { text, paths, pages } = shownOf(post);
+  const raise = raiseOf(post, raised);
+  const { name } = speaker(cast, post.by);
+  const start = raise === "waiting" ? undefined : Bubbles.startOf(text);
   return {
     kind: "post",
     id: post.id,
@@ -109,14 +127,15 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     text,
     pictures: paths,
     pages,
-    raise: raiseOf(post, raised),
-    ...(post.options ? { options: post.options } : {}),
+    raise,
+    answers: raise === "waiting" ? ChannelRaise.answers({ name, options: post.options, text }) : [],
     reactions: reactionsOf(post, cast),
     thread: summaryOf(post, context),
     isFinished: !!post.finished,
     isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
     isFollowing: false,
     ...(missed ? { missed } : {}),
+    ...(start ? { shown: start } : {}),
   };
 };
 

@@ -1,8 +1,6 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
 import type { CommandCall } from "~~/shared/utils/command";
 import type { Aim } from "~/utils/channel/cast";
-import type { PostItem } from "~/utils/channel/post";
 import type { ComposerInput } from "~/types/composer";
 import { TicketBoard } from "~/utils/ticket/board";
 
@@ -49,26 +47,6 @@ const placeholder = computed(() => {
   if (!channel.thread) return `New thread in # ${channelName}`;
   return hearer.value ? `Reply to ${hearer.value.name}` : "Reply";
 });
-
-// A question in the thread is answered at the prompt, where a longer answer is typed too.
-const asking = computed(() => {
-  const { cast, room, thread } = channel;
-  if (!room || !thread) return undefined;
-  return ChannelView.paneOf({ channel: room, cast, root: thread }).findLast(
-    (one): one is PostItem => one.kind === "post" && one.raise === "waiting",
-  );
-});
-const answers = computed(() => {
-  if (!asking.value) return [];
-  const { options, speaker, text } = asking.value;
-  return ChannelRaise.answers({ name: speaker.name, options, text });
-});
-
-const answer = ({ reply: { pick, text } }: RaiseAnswer): void => {
-  const { thread } = channel;
-  if (asking.value && pick) void channel.react({ post: asking.value.id, emoji: pick });
-  if (text && thread) void channel.post({ text, thread });
-};
 
 const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
 const commands = computed(() => prompt.commandsOf(reader.value));
@@ -155,18 +133,6 @@ onMounted(() => input.value?.focusEnd());
     @leave="channel.back()"
     @send="send"
   >
-    <template #tray>
-      <div v-if="answers.length" class="answers">
-        <Tooltip
-          v-for="one in answers"
-          :key="one.label"
-          :label="one.reason ?? ''"
-          :open="one.reason ? undefined : false"
-        >
-          <Button size="sm" variant="secondary" @click="answer(one)">{{ one.label }}</Button>
-        </Tooltip>
-      </div>
-    </template>
     <template #start>
       <ChannelFace v-if="hearer" :key="hearer.key" class="face" look="faded" :size="28" :speaker="hearer" />
       <span v-else class="hash" aria-hidden="true">#</span>
@@ -196,10 +162,6 @@ onMounted(() => input.value?.focusEnd());
 </template>
 
 <style scoped>
-.answers {
-  @apply flex flex-wrap gap-1.5 px-0.5 pt-1 pb-2 [--ink-fill:var(--surface)];
-}
-
 .face {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }

@@ -2,9 +2,15 @@
 import { ErrorLine } from "@cela/design";
 import type { PostItem } from "~/utils/channel/post";
 
-const { isRoot = false, item } = defineProps<{
+const {
+  isRoot = false,
+  isWhole = false,
+  item,
+} = defineProps<{
   /** A post in the channel is a card of its own that opens its thread. */
   isRoot?: boolean;
+  /** Its thread is open, so all of it is read there. */
+  isWhole?: boolean;
   item: PostItem;
 }>();
 
@@ -14,6 +20,9 @@ const copy = useCopy();
 const isYou = computed(() => item.speaker.kind === "you");
 const files = computed(() => (isYou.value ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
+const isOpen = ref(channel.mark === item.id);
+const isCut = computed(() => !!item.shown && !isWhole);
+const isAsked = computed(() => item.answers.length > 0 && canReact.value);
 const isActive = computed(() => isRoot && channel.thread === item.id);
 const place = computed(() =>
   isYou.value || !channel.room ? undefined : { by: item.speaker.key, id: item.id, channel: channel.room.slug },
@@ -22,6 +31,13 @@ const place = computed(() =>
 provide(
   ProseKeys.byline,
   computed(() => `${item.speaker.name} · ${When.stamp(item.at)}`),
+);
+
+watch(
+  () => channel.mark === item.id,
+  (isMarked) => {
+    if (isMarked) isOpen.value = true;
+  },
 );
 
 const picker = ref<HTMLElement>();
@@ -59,12 +75,15 @@ const copyLink = (): void => {
       <MarkdownMessage
         v-if="item.text"
         class="text"
+        :data-cut="isCut && !isOpen"
         :cast="channel.cast"
         :files-of="files"
         is-framed
         :post="place"
+        :shown="isCut && !isOpen ? item.shown : undefined"
         :value="item.text"
       />
+      <ConversationReveal v-if="isCut" v-model:open="isOpen" class="more" :label="isOpen ? 'Less' : 'More'" />
       <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
       <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
       <ChannelPostReactions
@@ -75,8 +94,9 @@ const copyLink = (): void => {
       />
       <ChannelPostFinished v-if="item.isFinished" :item="item" />
       <ErrorLine v-if="item.missed" :text="item.missed" />
-      <ErrorLine v-if="channel.reactFailures[item.id]" :text="channel.reactFailures[item.id] ?? ''" />
-      <ChannelPostReplies v-if="isRoot" :item="item" />
+      <ChannelPostAnswers v-if="isAsked" :item="item" />
+      <ErrorLine v-if="channel.failures[item.id]" :text="channel.failures[item.id] ?? ''" />
+      <ChannelPostReplies v-if="isRoot && (item.thread.count || !isAsked)" :item="item" />
     </div>
     <ChannelPostBar
       v-if="canReact"
@@ -118,6 +138,11 @@ const copyLink = (): void => {
 
 .text {
   @apply max-w-170 ink-text-body-lg wrap-anywhere;
+}
+
+/* A report of one long paragraph is cut within it. */
+.text[data-cut="true"] {
+  @apply line-clamp-3;
 }
 
 .post:hover > :deep(.bar),

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Agent, AgentAvatar, Button, ErrorLine, Icon, Tooltip } from "@cela/design";
+import { Agent, AgentAvatar, ErrorLine, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { StackCard } from "~/utils/notice/cards";
 
@@ -33,14 +33,11 @@ const failure = computed(() => {
   );
 });
 
-const isLettered = computed(() => round.isLettered(card));
 const presses = computed(() => (card.kind === "login" && logins.isSigning ? [] : round.pressesOf(card)));
-const question = computed(() => ({
-  closed: true as const,
-  options: round.optionsOf(card),
-  question: view.value.headline,
-  ...(card.kind === "question" && card.question.multi ? { multi: true as const } : {}),
-}));
+const options = computed(() => {
+  const given = round.optionsOf(card);
+  return given.length ? given : presses.value;
+});
 const canReply = computed(() => !isHeard && round.canSay(card));
 
 const choose = (said: string): void => {
@@ -85,29 +82,15 @@ const choose = (said: string): void => {
           @more="isAllShown = !isAllShown"
           @open="needs.openLine"
         />
-        <QuestionOptions
-          v-if="isLettered"
-          class="lettered"
+        <QuestionAnswers
           :is-answering="isSending"
-          is-bare
-          :question="question"
+          :is-multi="card.kind === 'question' && !!card.question.multi"
+          :options="options"
+          :question="view.headline"
+          :write="canReply ? 'Write back' : undefined"
           @pick="choose"
+          @write="round.speak('asker')"
         />
-        <div v-if="(!isLettered && presses.length) || canReply" class="answers">
-          <template v-if="!isLettered">
-            <Tooltip
-              v-for="(one, at) in presses"
-              :key="one.label"
-              :label="one.reason ?? ''"
-              :open="one.reason ? undefined : false"
-            >
-              <Button :disabled="isSending" :variant="at ? 'secondary' : 'primary'" @click="one.run">{{
-                one.label
-              }}</Button>
-            </Tooltip>
-          </template>
-          <Button v-if="canReply" variant="secondary" @click="round.speak('asker')">Write back</Button>
-        </div>
         <p v-if="status" class="status" role="status">{{ status }}</p>
         <ErrorLine v-if="failure" class="failed" :text="failure" />
       </div>
@@ -160,15 +143,6 @@ button.head:hover {
 
 .rows {
   @apply mt-2 w-full;
-}
-
-/* An option's letter stands under the first letter of the question. */
-.lettered {
-  @apply mt-1.5 -ml-2;
-}
-
-.answers {
-  @apply mt-3 flex flex-wrap gap-2;
 }
 
 .failed {
