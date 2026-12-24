@@ -1,5 +1,5 @@
 import { until } from "@vueuse/core";
-import type { ChiefAct } from "~~/shared/utils/project";
+import type { ChartChange, ChiefAct } from "~~/shared/utils/project";
 import type { IconDraft } from "~/stores/project/icon";
 
 type Of<K extends ChiefAct["kind"]> = Extract<ChiefAct, { kind: K }>;
@@ -49,6 +49,23 @@ export const $projectAct = defineStore(() => {
     if (rules.open !== id) rules.keep(id);
   };
 
+  // Several changes one after another come back with one undo.
+  const change = async (one: ChartChange, ask: symbol): Promise<string | undefined> => {
+    await filmed();
+    const words = np.editFor(ask, () => chart.run(one));
+    if (words && flow.step === "chart" && !Motion.isReduced()) await wait(APART_MS);
+    return words;
+  };
+
+  /** Makes changes that are ready to be made, and answers with what there is to say about the first. */
+  const make = async (changes: ChartChange[], signal: AbortSignal): Promise<string | undefined> => {
+    const ask = Symbol("suggested");
+    const said: string[] = [];
+    for (const one of changes) if (!signal.aborted) said.push((await change(one, ask)) ?? "");
+    await filmed();
+    return said.find(Boolean);
+  };
+
   const run = async (line: ChiefAct, { ask, signal }: ChiefWork): Promise<void> => {
     if (line.kind === "say") return;
     if (line.kind === "folder") return void (await folders.find(line.name));
@@ -64,10 +81,8 @@ export const $projectAct = defineStore(() => {
       const path = folders.named(line.name);
       return path ? void (await folders.leave(path)) : undefined;
     }
-    await filmed();
-    const isMade = np.editFor(ask, () => chart.run(line));
-    if (isMade && flow.step === "chart" && !Motion.isReduced()) await wait(APART_MS);
+    await change(line, ask);
   };
 
-  return { draw, filmed, run };
+  return { draw, filmed, make, run };
 });

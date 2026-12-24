@@ -186,10 +186,20 @@ export const $projectAsk = defineStore(() => {
     });
   };
 
+  const act = (reply: Reply): Promise<void> => {
+    const { does, say } = reply;
+    if (!does) return press(reply);
+    return have(say, async (signal) => {
+      await wait(BEAT.answer);
+      const words = await acts.make(does, signal);
+      return words ? changed(words) : undefined;
+    });
+  };
+
   const send = async (told: string): Promise<void> => {
     if (!told) return;
     const heard = replies.heard(told);
-    if (heard) return press({ ...heard, say: told });
+    if (heard) return act({ ...heard, say: told });
     if (rules.open) return tellLead(rules.open, told);
     if (flow.step === "voices" && voices.open) return tellVoice(voices.open, told);
     await have(told, plain(told) ?? ((signal) => chief.ask({ signal, talk, told })));
@@ -199,7 +209,7 @@ export const $projectAsk = defineStore(() => {
   const answer = async (offer: Reply): Promise<void> => {
     const { name } = np.draft;
     const say = offer.say.startsWith(name.trim() || " ") ? offer.say : loose(offer.say);
-    return offer.run ? press({ ...offer, say }) : send(say);
+    return offer.run || offer.does ? act({ ...offer, say }) : send(say);
   };
 
   /** Draws the icon the user looked for and did not find. */

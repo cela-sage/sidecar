@@ -108,6 +108,7 @@ const foldersOf = ({ reads }: ProjectProposal): string[] =>
 const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   job.phase = "proposing";
   delete job.failure;
+  delete job.suggestions;
   job.domains = job.domains.filter((one) => one.word).map(ProposalLines.keptDomain);
   job.teams = job.teams.filter((one) => !one.isNew).map(ProposalLines.keptTeam);
   job.rule = { state: "drafting" };
@@ -128,6 +129,7 @@ const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
     onProject: heard(ProposalLines.project),
     onDomain: heard(ProposalLines.domain),
     onTeam: heard(ProposalLines.team),
+    onSuggestion: heard(ProposalLines.suggestion),
   });
   if (job.rule.state === "drafting") job.rule = { state: "none" };
   job.phase = "ready";

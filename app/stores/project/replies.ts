@@ -1,3 +1,4 @@
+import type { ChartChange } from "~~/shared/utils/project";
 import type { FlowStep } from "~/utils/project";
 
 export interface Reply {
@@ -5,6 +6,8 @@ export interface Reply {
   pace: "now" | "read" | "typed";
   /** What it does. One that does nothing by itself is sent as the user's own words. */
   run?: () => void;
+  /** The changes it makes to the chart, which are answered like any other ask. */
+  does?: ChartChange[];
   say: string;
 }
 
@@ -13,8 +16,6 @@ const YES =
 const AGREES = /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|please|do it|go ahead)[\s,.!]*)+$/i;
 const NO = /^(?:no|nope|nah|drop it|undo|leave it)[\s.!]*$/i;
 const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
-const SELLS = /brand|growth|market|sales/i;
-const SUGGESTION = "Add marketing";
 
 const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
@@ -57,15 +58,19 @@ export const $projectReplies = defineStore(() => {
     return [{ pace: "now", run: rules.close, say: "Looks good" }];
   };
 
-  const canSuggest = computed(
-    () =>
-      !np.isEdited && chart.canAdd && chart.domains.length > 0 && !chart.domains.some(({ name }) => SELLS.test(name)),
+  const suggested = computed(() =>
+    ChartSuggestions.fitting({
+      canAdd: chart.canAdd,
+      domains: chart.domains,
+      gone: np.gone,
+      suggestions: np.draft.suggestions,
+    }).map(({ does, suggest }): Reply => ({ does, pace: "typed", say: suggest })),
   );
   const ofChart = (): Reply[] => {
     if (rules.open) return ofRules(rules.open);
     if (!chart.domains.length) return [];
     const on: Reply = { pace: "typed", run: () => void flow.goTo("voices"), say: "Love it" };
-    return canSuggest.value ? [on, { pace: "typed", say: SUGGESTION }] : [on];
+    return [on, ...suggested.value];
   };
 
   const ofVoices = (): Reply[] => {
@@ -114,7 +119,7 @@ export const $projectReplies = defineStore(() => {
 
   /** The reply that typed words stand for. */
   const heard = (told: string): Reply | undefined => {
-    const same = [...list.value, ...ofStep.value].find(({ run, say }) => run && isSaid(say, told));
+    const same = [...list.value, ...ofStep.value].find(({ does, run, say }) => (does ?? run) && isSaid(say, told));
     if (same) return same;
     const question = asked.value;
     if (question && (question.length || AGREES.test(told))) return toQuestion(told, question);

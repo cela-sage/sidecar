@@ -1,5 +1,5 @@
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
-import type { VoiceName, VoicePick } from "~~/shared/utils/project";
+import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
@@ -59,6 +59,8 @@ export interface ProjectDraft {
   summary: string;
   rule: string;
   isRuleTyped: boolean;
+  /** What the folders give a reason to change on the chart. */
+  suggestions: ChartSuggestion[];
   /** What Chief of Staff and the user said on the way, which their chat starts with. */
   talk: DraftText[];
 }
@@ -78,6 +80,7 @@ const EMPTY: ProjectDraft = {
   summary: "",
   rule: "",
   isRuleTyped: false,
+  suggestions: [],
   talk: [],
 };
 

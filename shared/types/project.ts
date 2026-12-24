@@ -1,3 +1,5 @@
+import type { ChartSuggestion } from "../utils/project/index.ts";
+
 export type ProposalPhase = "reading" | "proposing" | "ready" | "failed";
 export type FolderReadState = "waiting" | "reading" | "read" | "failed";
 
@@ -72,6 +74,7 @@ export interface ProjectProposal {
   /** What a project that is not made yet could be called, and the icon it could have. */
   face?: ProposedFace;
   summary?: string;
+  suggestions?: ChartSuggestion[];
   failure?: string;
   isRetry?: boolean;
   readMs?: number;

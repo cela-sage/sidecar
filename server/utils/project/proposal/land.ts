@@ -1,4 +1,5 @@
 import type { ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
+import type { ChartSuggestion } from "../../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import type { DomainLine, ProjectLine, TeamLine } from "./propose.ts";
@@ -50,6 +51,10 @@ const landTeam = (job: ProjectProposal, line: TeamLine): void => {
   if (written) team.scope = written;
 };
 
+const landSuggestion = (job: ProjectProposal, line: ChartSuggestion): void => {
+  job.suggestions = [...(job.suggestions ?? []), line];
+};
+
 const keptDomain = ({ scope: _scope, emoji: _emoji, ...kept }: ProposedDomain): ProposedDomain => kept;
 
 const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam => ({
@@ -57,4 +62,11 @@ const keptTeam = ({ scope: _scope, home, ...kept }: ProposedTeam): ProposedTeam 
   ...(home && !kept.isStray ? { home } : {}),
 });
 
-export const ProposalLines = { domain: landDomain, keptDomain, keptTeam, project: landProject, team: landTeam };
+export const ProposalLines = {
+  domain: landDomain,
+  keptDomain,
+  keptTeam,
+  project: landProject,
+  suggestion: landSuggestion,
+  team: landTeam,
+};
