@@ -226,20 +226,7 @@ const rejectFile = (): void => {
                 @click="preview.isSynced = !preview.isSynced"
               />
               <template v-if="!isPreviewing">
-                <ChromeAction
-                  icon="foldVertical"
-                  :is-on="review.isCompact.value"
-                  shape="inset"
-                  tip="Hide unchanged lines"
-                  @click="review.isCompact.value = !review.isCompact.value"
-                />
-                <ChromeAction
-                  icon="textWrap"
-                  :is-on="review.isWrapped.value"
-                  shape="inset"
-                  tip="Wrap long lines"
-                  @click="review.isWrapped.value = !review.isWrapped.value"
-                />
+                <ReviewLines />
               </template>
             </span>
             <span class="group">

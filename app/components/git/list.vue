@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, CutText, Disclosure, Icon, Tooltip } from "@cela/design";
+import { Chip, Disclosure, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
 import type { GitGroup } from "~/stores/git/tab";
 
@@ -27,8 +27,6 @@ const empty = computed(() => {
   if (git.chip === "log") return "Pick a commit to see its files";
   return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}`;
 });
-
-const whenOf = (at: number): string => When.age(at);
 
 const listScope = computed(() => {
   if (git.chip === "compare") return branches.compare?.scope;
@@ -78,13 +76,7 @@ const treeGroups = computed(() => {
         @update:open="toggle(group.id)"
       >
         <template v-if="trees.detail">
-          <ul v-if="group.id === 'tree-commits'" class="commits">
-            <li v-for="commit in trees.detail.commits" :key="commit.sha" class="commit">
-              <span class="sha mono-meta">{{ commit.sha }}</span>
-              <CutText class="subject" :text="commit.subject" />
-              <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
-            </li>
-          </ul>
+          <GitCommits v-if="group.id === 'tree-commits'" :commits="trees.detail.commits" />
           <GitFiles v-else is-inert :files="trees.detail.changes" :root="trees.detail.path" scope="against" />
         </template>
       </Disclosure>
@@ -102,13 +94,7 @@ const treeGroups = computed(() => {
         :open="!closed.has(group.id)"
         @update:open="toggle(group.id)"
       >
-        <ul v-if="group.kind === 'commits'" class="commits">
-          <li v-for="commit in group.commits" :key="commit.sha" class="commit">
-            <span class="sha mono-meta">{{ commit.sha }}</span>
-            <CutText class="subject" :text="commit.subject" />
-            <span class="when mono-meta">{{ whenOf(commit.at) }}</span>
-          </li>
-        </ul>
+        <GitCommits v-if="group.kind === 'commits'" :commits="group.commits" />
         <GitFiles v-else :files="group.files" :root="repo.root" :scope="group.scope" />
       </Disclosure>
     </template>
@@ -156,25 +142,5 @@ const treeGroups = computed(() => {
 
 .spacer {
   @apply flex-1;
-}
-
-.commits {
-  @apply m-0 list-none p-0;
-}
-
-.commit {
-  @apply flex min-h-6.5 items-center gap-2 py-0 pr-2 pl-6.25;
-}
-
-.sha {
-  @apply flex-none text-ink-secondary normal-case;
-}
-
-.subject {
-  @apply min-w-0 flex-1 truncate ink-text-body;
-}
-
-.when {
-  @apply flex-none text-ink-tertiary normal-case;
 }
 </style>

@@ -1,0 +1,38 @@
+<script lang="ts" setup>
+import { CutText } from "@cela/design";
+import type { GitCommit } from "~~/shared/types/git";
+
+const { commits } = defineProps<{ commits: GitCommit[] }>();
+</script>
+
+<template>
+  <ul class="commits">
+    <li v-for="commit in commits" :key="commit.sha" class="commit">
+      <span class="sha mono-meta">{{ commit.sha }}</span>
+      <CutText class="subject" :text="commit.subject" />
+      <span class="when mono-meta">{{ When.age(commit.at) }}</span>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.commits {
+  @apply m-0 list-none p-0;
+}
+
+.commit {
+  @apply flex min-h-6.5 items-center gap-2 py-0 pr-2 pl-6.25;
+}
+
+.sha {
+  @apply flex-none text-ink-secondary normal-case;
+}
+
+.subject {
+  @apply min-w-0 flex-1 truncate ink-text-body;
+}
+
+.when {
+  @apply flex-none text-ink-tertiary normal-case;
+}
+</style>

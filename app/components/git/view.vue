@@ -299,20 +299,7 @@ useShortcuts(
           </div>
           <div class="line" data-split>
             <span class="group">
-              <ChromeAction
-                icon="foldVertical"
-                :is-on="review.isCompact.value"
-                shape="inset"
-                tip="Hide unchanged lines"
-                @click="review.isCompact.value = !review.isCompact.value"
-              />
-              <ChromeAction
-                icon="textWrap"
-                :is-on="review.isWrapped.value"
-                shape="inset"
-                tip="Wrap long lines"
-                @click="review.isWrapped.value = !review.isWrapped.value"
-              />
+              <ReviewLines />
               <ChromeAction
                 icon="users"
                 :is-on="log.isBlame"
@@ -398,10 +385,6 @@ useShortcuts(
 
 .path {
   @apply min-w-0 truncate font-mono;
-}
-
-.spacer {
-  @apply flex-1;
 }
 
 .group {

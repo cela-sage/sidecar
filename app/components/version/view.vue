@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
 import { Badge, Button, Chip, Tooltip, Trace } from "@cela/design";
-import { useShortcuts } from "~/composables/chrome/shortcut";
+import { clamp } from "es-toolkit";
+import { stepKeys, useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
 
 const sc = useSidecar();
@@ -92,7 +93,7 @@ const pick = (next: number): void => {
 
 const step = (by: number): void => {
   const rows = visible.value;
-  const next = rows[Math.min(Math.max(Math.max(at.value, 0) + by, 0), rows.length - 1)];
+  const next = rows[clamp(Math.max(at.value, 0) + by, 0, rows.length - 1)];
   if (next && next.turn !== turn.value?.turn) pick(next.turn);
 };
 
@@ -138,12 +139,7 @@ watch(
 const faceRoot = useFaceRoot();
 
 useShortcuts(
-  {
-    ArrowDown: { repeat: true, run: () => step(1) },
-    ArrowUp: { repeat: true, run: () => step(-1) },
-    J: { repeat: true, run: () => step(1) },
-    K: { repeat: true, run: () => step(-1) },
-  },
+  stepKeys(step),
   { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sc.failure.value },
 );
 </script>
@@ -250,20 +246,7 @@ useShortcuts(
             <VersionMeta :turn="turn" />
             <span class="spacer" />
             <span v-if="turn.files.length" class="group">
-              <ChromeAction
-                icon="foldVertical"
-                :is-on="review.isCompact.value"
-                shape="inset"
-                tip="Hide unchanged lines"
-                @click="review.isCompact.value = !review.isCompact.value"
-              />
-              <ChromeAction
-                icon="textWrap"
-                :is-on="review.isWrapped.value"
-                shape="inset"
-                tip="Wrap long lines"
-                @click="review.isWrapped.value = !review.isWrapped.value"
-              />
+              <ReviewLines />
             </span>
           </div>
         </header>

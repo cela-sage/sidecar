@@ -1,3 +1,4 @@
+import { orderBy } from "es-toolkit";
 import { type MaybeRefOrGetter, type ShallowRef, shallowRef, toValue } from "vue";
 import { type Active, LAYER_ORDER, type Layer, type Phase } from "./keys";
 import { canonical, type ParsedChord } from "./match";
@@ -90,6 +91,8 @@ const scopeIsLive = (scope: ShortcutScope): boolean => {
 };
 
 export const liveBindings = (): Binding[] =>
-  bindings.value
-    .filter((binding) => scopeIsLive(binding.scope) && (!binding.when || toValue(binding.when)))
-    .sort((a, b) => LAYER_ORDER.indexOf(a.scope.layer) - LAYER_ORDER.indexOf(b.scope.layer) || b.seq - a.seq);
+  orderBy(
+    bindings.value.filter((binding) => scopeIsLive(binding.scope) && (!binding.when || toValue(binding.when))),
+    [({ scope }) => LAYER_ORDER.indexOf(scope.layer), "seq"],
+    ["asc", "desc"],
+  );
