@@ -18,7 +18,6 @@ import { TaskLane } from "../../workstream/lane.ts";
 import { TaskTrash } from "../../workstream/trash.ts";
 import { Projects } from "../../project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
-import { TaskNotice } from "../../workstream/notice.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
 
@@ -162,13 +161,6 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
     at: new Date().toISOString(),
   };
   Asks.put(ask);
-  const { rows } = detail;
-  const count = rows.flatMap((row) => row.goes).length;
-  TaskNotice.raise({
-    title: `${DismissTargets.actorOf(detail.asker)} asks to ${kind === "project" ? "remove" : "dismiss"} ${rows.length > 1 ? `${rows.length} ${kind}s` : (rows[0]?.name ?? kind)}`,
-    subtitle: `${LIST.format(rows.map((one) => one.name))}, ${plural(count, NOUNS[kind])}`,
-    text: detail.reason,
-  });
   return ask;
 };
 
