@@ -53,7 +53,7 @@ send enter as your own prompt, which Claude Code never drops as a repeat. The de
 keep your words and say to change them, a channel post lists the member under `repeated` and its author reads that
 Claude Code dropped it, and `relay` prints `dropped`. A control such as Stop never waits, since the mod takes it itself.
 
-The menu on the pane's name holds Changes, for the ledger described below, and Git, for the repo as git sees it.
+The menu on the pane's name holds Changes, for the review described below, and Git, for the repo as git sees it.
 `server/utils/git` is the one place the server runs git, and the client never does. Git lists the working tree
 against HEAD, staged and unstaged apart, the branch with its upstream, and in a worktree the commits and files since
 the merge base with the base checkout's default branch, with the base read from `git worktree list`. The button pushes
@@ -83,19 +83,20 @@ moves the base names who stands on it. None of this forces anything, and a refus
 commit made by a conversation shows that conversation in the log, matched from the commands in its transcript, and one
 press opens that turn in History.
 
-The server keeps the review Sidecar's Review face shows, and the mod only hands it what happened, on
-`POST /api/cli/review` with the CLI's secret. Before Claude's first edit to a file, through Edit, Write, NotebookEdit or a
-shell command, the server stores what the file held, and each turn it records which files moved, in
-`~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/` folder of contents by hash. Every
-call names the live session id, because a `/clear` carries on under a new id with no `session.start`, so
-the review moves to the live id and reloads what is on disk. An edit waits at most two seconds on a server
-that does not answer, then runs unreviewed. Review's approve and reject, for lines, hunks, files or a whole
-folder, arrive as relayed messages whose whole body is the action's JSON, which the mod takes out of the
-conversation and hands on, so the server stays the only writer, and the notes it answers with, such as which
-files a reject changed, land in the conversation. Every decision keeps both sides of what it touched, so Review's ⌘Z undoes the last one
-and ⌘⇧Z redoes it, up to 50 back, unless Claude edited that file since. A decision over several files is
-labelled by how many and the folder they share, as in `approving 8 files in .claude/hooks/`, so the undo
-tooltip stays one line.
+The server keeps what you review, and the mod only hands it what happened, on `POST /api/cli/review` with the CLI's
+secret. Around each edit by Edit, Write, NotebookEdit or a shell command, the server reads what the file held before and
+after, so it knows which lines are that agent's, in `~/.claude/sidecar/review/<session id>/review.json` beside a `blobs/`
+folder of contents by hash. Every call names the live session id, because a `/clear` carries on under a new id with no
+`session.start`. An edit waits at most two seconds on a server that does not answer, then runs unreviewed.
+
+What you review is measured against the file as you last kept it, in `server/utils/review/keep/`. Keep moves that mark up
+to now. Undo takes that agent's lines out with a three-way merge, for one change, a file or all of them, and leaves the
+lines somebody else wrote since. Where another agent changed the same lines, all of them leaves that file alone and names
+who, and Undo on the file itself asks before it takes back both. Lines the agent has committed go with a new commit,
+`revert: changes to <file>`, after a word from you, so the history stays as it was and what you staged stays staged. Put back
+returns what an undo took until the agent's next turn, and ⌘Z and ⌘⇧Z step through the last 50 of these, unless the file
+changed since. While the agent works all of this waits. The server tells an agent what you undid or put back, in one line in its
+conversation, at once when it runs, or as its next turn begins.
 
 A message that fails with "Not logged in · Please run /login" runs again by itself once a login lands, in
 `hooks/login.ts`. Claude Code reads a new login on the next message, a spare process from before the login
@@ -123,7 +124,7 @@ about 100 awake hours WindowServer ran out of ports and macOS logged the user ou
 A move by typing or by Terminal's tab no longer switches Sidecar: the page follows only what Claude points it at,
 `source: "claude"`, so an explicit `sidecar open` always lands.
 
-What Sidecar sends a session, notes and Review's buttons alike, opens on a `[[sidecar]]` line
+What Sidecar sends a session, notes and Stop alike, opens on a `[[sidecar]]` line
 (`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.
 The line carries `slug=<slug>` when the message is about a workstream and `from=<key>` when another conversation sent it.
 The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes its own conversation, read from
@@ -143,7 +144,7 @@ turn. Stop ends the turn, so it lets them in at once. When the server's record s
 the mod's `session.append` hook on that prompt splits its row into two blocks, the note's words then its hints, which the chat
 reads as a note and which no prompt you type becomes. Any other recorded body, a relay, an agent's note or Sidecar's own,
 stays a peer message: `session.receive` drops the marker and at an idle prompt `session.append` takes the frame off the row,
-and the conversation shows only what was written. A Review action, the chat's Stop, its
+and the conversation shows only what was written. What you undid, the chat's Stop, its
 model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note
 that only quotes one is left alone. Stop aborts the main loop's running turn, whose id the mod holds from
 `turn.start`, and a model runs `/model` with it once the session is idle. A command runs `$.command.run` with
