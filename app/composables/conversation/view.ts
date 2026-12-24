@@ -1,7 +1,7 @@
 import { until } from "@vueuse/core";
 import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { MascotState } from "~/utils/conversation/turn/phase";
-import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
+import type { Maybe } from "~/composables/conversation/list";
 import { createReader, type ConversationReader } from "~/composables/conversation/reader";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
@@ -10,8 +10,8 @@ const BUSY_LOAD_MS = 2_000;
 export interface Conversation {
   /** What the mascot acts out: the newest tool call, or thinking while nothing has come back yet. */
   mascot: ComputedRef<MascotState>;
-  step: MaybeComputed<string>;
-  phase: ComputedRef<string>;
+  /** Asked, with nothing back yet. */
+  isAwaiting: Readonly<Ref<boolean>>;
   stream: ShallowRef<ConversationTurn[]>;
   /** The blocks of the reply as it is being written, after everything said. */
   writing: ShallowRef<ConversationTurn[]>;
@@ -19,7 +19,7 @@ export interface Conversation {
   model: Maybe<string>;
   effort: Maybe<string>;
   mode: Maybe<string>;
-  /** The snapshot has been read and replayed, so `step` and `phase` describe the open call and not an empty start. */
+  /** The snapshot has been read and replayed, so `mascot` acts out the open call and not an empty start. */
   isReplayed: Ref<boolean>;
   hasOlder: ComputedRef<boolean>;
   isLoadingOlder: Ref<boolean>;
@@ -144,15 +144,14 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   return {
     effort: reader.effort,
     hasOlder,
+    isAwaiting: reader.isAwaiting,
     isLoadingOlder,
     isReplayed,
     mascot: reader.mascot,
     mode: reader.mode,
     model: reader.model,
     older,
-    phase: reader.phase,
     results: reader.results,
-    step: reader.step,
     stream: reader.stream,
     writing: reader.writing,
   };

@@ -11,9 +11,11 @@ export interface CommandReceipts<T extends Sequenced> {
 
 const isNote = ({ kind }: Sequenced): boolean => kind === "note" || kind === "summary";
 
-export const isRun = ({ kind }: Sequenced): boolean => kind === "narration" || kind === "acting" || kind === "note";
+const STEPS = new Set(["acting", "note", "thinking"]);
 
-export const isStep = ({ kind }: Sequenced): boolean => kind === "acting" || kind === "note";
+export const isStep = ({ kind = "" }: Sequenced): boolean => STEPS.has(kind);
+
+export const isRun = (turn: Sequenced): boolean => turn.kind === "narration" || isStep(turn);
 
 // A compaction emits the same note from two entries seconds apart, so `at` cannot join them.
 export const echoesNote = (turn: Sequenced, previous?: Sequenced): boolean =>

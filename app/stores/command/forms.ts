@@ -118,7 +118,7 @@ export const $commandForms = defineStore(() => {
         return "failed";
       }
       const { turns } = await $fetch<ConversationSlice>(`/api/sessions/${encodeURIComponent(key)}/conversation`);
-      const answer = turns.filter((one) => one.role === "assistant" && one.kind === "answer").at(-back);
+      const answer = turns.filter((one) => one.text && (one.kind === "answer" || one.kind === "message")).at(-back);
       if (!answer) {
         $prompt().fail(key, "There is no answer to copy there.");
         return "shown";

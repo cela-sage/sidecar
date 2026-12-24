@@ -9,6 +9,7 @@ import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Tracked } from "../tracked.ts";
 import { findRecord, openRecord, recordPath } from "../web/records.ts";
+import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
 import { artifactsOf } from "../artifact/list.ts";
 import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
@@ -131,7 +132,7 @@ const placeFile = ({ isLive, key, path }: FilePlacing): void => {
     Events.publish({ topic: "artifact.created", key, data: { slug, title: basename(path), path } });
 };
 
-// Only what a turn hands over lists: a message's links and pages, and the reply that ends Claude's turn, never its narration.
+// Only what a turn hands over lists: the links and pages of a message either side sent, and the reply that ends Claude's turn, never its narration.
 const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
   if (!isKey(key)) return;
   const ledger = ledgerOf(key);
@@ -145,11 +146,18 @@ const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
   };
   const takeSite = (href: string): void => take(href, () => placeSite({ held, href, isLive, key }));
   const takeFile = (local: string): void => take(local, () => placeFile({ isLive, key, path: local }));
+  const give = (said: string): void => {
+    if (!isResearch) for (const href of linksOf(said)) takeSite(href);
+    for (const local of pathsIn(said)) takeFile(local);
+  };
   const handOver = (): void => {
-    if (reply && !isResearch) for (const href of linksOf(reply)) takeSite(href);
-    if (reply) for (const local of pathsIn(reply)) takeFile(local);
+    if (reply) give(reply);
     reply = undefined;
     isResearch = undefined;
+  };
+  const giveAttached = (one: MessageAttachment): void => {
+    if (one.kind === "file") for (const local of pathsIn(one.path)) takeFile(local);
+    if (one.kind === "link") for (const href of linksOf(one.url)) takeSite(href);
   };
   for (const turn of turns) {
     if (turn.role === "user") {
@@ -157,7 +165,11 @@ const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
       for (const href of linksOf(turn.text)) takeSite(href);
       for (const local of pathsIn(turn.text)) if (Tracked.isPage(local)) takeFile(local);
     } else if (turn.kind === "end") handOver();
-    else if (turn.kind === "narration" || turn.kind === "answer") reply = turn.text;
+    else if (turn.kind === "message") {
+      give(turn.text);
+      for (const one of turn.attached ?? []) giveAttached(one);
+      reply = undefined;
+    } else if (turn.kind === "narration" || turn.kind === "answer") reply = turn.text;
     else if (turn.kind === "acting" && WEB_TOOLS.has(turn.tool ?? "")) isResearch = true;
   }
   Documents.put({

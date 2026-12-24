@@ -8,8 +8,16 @@ import type { TranscriptRef } from "./transcripts.ts";
 const WINDOWS = [64 * 1024, 1024 * 1024];
 const LINE_CHARS = 140;
 
-interface Known {
+interface Heard {
   latest?: LatestMessage;
+  /** Words that may still turn out to be a remark on the way to the next step. */
+  remark?: LatestMessage;
+  /** Nothing was done since the last message, so words after it only close the turn. */
+  isTold?: boolean;
+}
+
+interface Known {
+  heard: Heard;
   /** The size of the transcript it was read from, until the mod tells what comes after. */
   size?: number;
 }
@@ -17,7 +25,7 @@ interface Known {
 const known = new Map<string, Known>();
 
 const isMessage = (turn: ConversationTurn): boolean =>
-  turn.kind === "answer" || turn.kind === "narration" || (turn.role === "user" && !turn.via && !turn.queued);
+  turn.kind === "answer" || turn.kind === "message" || (turn.role === "user" && !turn.via && !turn.queued);
 
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
   const said = turn.role === "user" ? QuoteReactions.lineOf(turn.text) : Plain.of(turn.text);
@@ -25,24 +33,37 @@ const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 
-const newestOf = (turns: ConversationTurn[]): LatestMessage | undefined => {
-  const last = turns.findLast((turn) => isMessage(turn) && !!turn.text.trim());
-  return last && lineOf(last);
+const next = (was: Heard, turn: ConversationTurn): Heard => {
+  if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
+  if (turn.kind === "acting") return { latest: was.latest };
+  if (turn.kind === "narration" && !was.isTold) return { ...was, remark: lineOf(turn) };
+  return was;
 };
 
+const heardIn = (turns: ConversationTurn[], from: Heard = {}): Heard => {
+  let heard = from;
+  for (const turn of turns) heard = next(heard, turn);
+  return heard;
+};
+
+const newestOf = ({ latest, remark }: Heard): LatestMessage | undefined => remark ?? latest;
+
 const hear = ({ path, turns }: LiveTurned): void => {
-  const latest = newestOf(turns) ?? known.get(path)?.latest;
-  if (latest) known.set(path, { latest });
+  const heard = heardIn(turns, known.get(path)?.heard);
+  if (newestOf(heard)) known.set(path, { heard });
 };
 
 // Read back from the end, since a long turn writes megabytes of tool calls after the last thing anybody said.
 const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   const held = known.get(path);
-  if (held && (held.size ?? size) === size) return held.latest;
-  let latest: LatestMessage | undefined;
-  for (const bytes of WINDOWS) latest ??= newestOf(conversationOf({ key, path, since: size - bytes }).turns);
-  known.set(path, { size, ...(latest ? { latest } : {}) });
-  return latest;
+  if (held && (held.size ?? size) === size) return newestOf(held.heard);
+  let heard: Heard = {};
+  for (const bytes of WINDOWS) {
+    if (newestOf(heard)) break;
+    heard = heardIn(conversationOf({ key, path, since: size - bytes }).turns);
+  }
+  known.set(path, { heard, size });
+  return newestOf(heard);
 };
 
 /** The newest message of a conversation, told by the mod and read from the transcript only for one it has told nothing of. */

@@ -117,6 +117,9 @@ const isContext = (entry: Record<string, unknown>): boolean =>
 const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
   entry.isMeta === true && BoardNote.isNote(text) && Json.record(entry.origin)?.kind === "plugin";
 
+// Claude Code asks an agent whose turn ends on a tool call to say it again, after a message too, as if the user had.
+const isAskedAgain = (text: string): boolean => text.startsWith("[Your previous response had no visible output");
+
 const isAsUser = (origin: unknown): boolean => {
   const from = Json.record(origin);
   return from?.kind === "plugin" && from.name === "sidecar" && from.asUser === true;
@@ -183,7 +186,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   const said = saidOf(content);
   if (!said) return [];
   if (entry.type === "user") {
-    if (isContext(entry) || isBoardMark(entry, said.text)) return [];
+    if (isContext(entry) || isBoardMark(entry, said.text) || isAskedAgain(said.text)) return [];
     const note = noteOf(entry);
     return spoke({
       text: note ?? said.text,
@@ -212,6 +215,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       ref: said.ref,
       bg: said.bg,
       ask: said.ask,
+      ...(said.attached?.length ? { attached: said.attached } : {}),
       ...(model ? { model } : {}),
       ...(effort ? { effort } : {}),
     },

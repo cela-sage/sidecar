@@ -1,8 +1,9 @@
-import type { ComputedRef, ShallowRef } from "vue";
+import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { MascotState } from "~/utils/conversation/turn/phase";
 import { useCallAge } from "~/composables/conversation/call-age";
-import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
+import type { Maybe } from "~/composables/conversation/list";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { createClosing } from "~~/shared/utils/conversation";
 
 const ECHO_MS = 60_000;
 const RECEIPT_MS = 5_000;
@@ -10,6 +11,13 @@ const RECEIPT_MS = 5_000;
 // The row can land long after its receipt, once the turn reads it or a fresh turn runs it, but never before it was sent.
 const isReceiptOf = (receipt: ConversationTurn, row: ConversationTurn): boolean =>
   receipt.text === row.text && row.at > receipt.at - RECEIPT_MS;
+
+type Kind = NonNullable<ConversationTurn["kind"]>;
+
+const WRITTEN_AS: Partial<Record<Kind, Kind>> = { answer: "narration", message: "acting" };
+
+const isRowOf = (written: ConversationTurn, { kind, ref }: ConversationTurn): boolean =>
+  written.kind === ((kind && WRITTEN_AS[kind]) ?? kind) && (kind !== "message" || written.ref === ref);
 
 export interface ConversationReceipt {
   text: string;
@@ -21,16 +29,16 @@ export interface ConversationReceipt {
 export interface ConversationReader {
   append: (turn: ConversationTurn) => void;
   effort: Maybe<string>;
+  /** Asked, with nothing back yet. */
+  isAwaiting: Readonly<Ref<boolean>>;
   mascot: ComputedRef<MascotState>;
   mode: Maybe<string>;
   model: Maybe<string>;
-  phase: ComputedRef<string>;
   prepend: (older: ConversationReader) => void;
   receive: (said: ConversationReceipt) => void;
   reset: () => void;
   results: ShallowRef<Map<string, ConversationTurn>>;
   settle: () => void;
-  step: MaybeComputed<string>;
   stream: ShallowRef<ConversationTurn[]>;
   turns: () => ConversationTurn[];
   /** Takes the reply being written, whole each time it grows, and nothing once it is said. */
@@ -59,12 +67,10 @@ export const createReader = (): ConversationReader => {
   const mascot = computed(() =>
     doingOf({ turn: newest.value, awaiting: awaiting.value, wrote: wrote.value, long: age.isLong.value }),
   );
-  const step = computed(() => stepOf({ turn: newest.value, awaiting: awaiting.value }));
-  const phase = computed(() => phaseOf({ turn: newest.value, awaiting: awaiting.value }));
   const received = new Set<ConversationTurn>();
   const heard = new Set<string>();
   const commands = commandReceipts<ConversationTurn>();
-  let candidate: ConversationTurn | undefined;
+  const closing = createClosing<ConversationTurn>();
 
   const block = (turn: ConversationTurn): void => {
     doing.value = turn;
@@ -124,9 +130,9 @@ export const createReader = (): ConversationReader => {
     rest();
     writing.value = [];
     release();
-    if (!candidate) return;
-    const answer: ConversationTurn = { ...candidate, kind: "answer" };
-    candidate = undefined;
+    const words = closing.take();
+    if (!words) return;
+    const answer: ConversationTurn = { ...words, kind: "answer" };
     if (!held(answer)) land(answer);
   };
 
@@ -159,11 +165,19 @@ export const createReader = (): ConversationReader => {
 
   // A row takes the place of the words the chat saw being written, so what is on screen stays where it is.
   const written = (turn: ConversationTurn): ConversationTurn => {
-    const at = writing.value.findIndex(({ kind }) => kind === (turn.kind === "answer" ? "narration" : turn.kind));
+    const at = writing.value.findIndex((one) => isRowOf(one, turn));
     if (at < 0) return turn;
     const begunAt = writing.value[at]?.at;
     writing.value = writing.value.slice(at + 1);
     return { ...turn, begunAt };
+  };
+
+  // A message Sidecar refused never reached the user, and the agent sends it again.
+  const withdraw = (ref: string): void => {
+    const isRefused = (turn: ConversationTurn): boolean => turn.kind === "message" && turn.ref === ref;
+    if (!turns.some(isRefused)) return;
+    turns = turns.filter((turn) => !isRefused(turn));
+    stream.value = stream.value.filter((turn) => !isRefused(turn));
   };
 
   // A queued or joined turn never settles the one in flight, and a compaction lands mid-turn without disturbing it.
@@ -176,6 +190,7 @@ export const createReader = (): ConversationReader => {
     }
     if (turn.kind === "done") {
       if (turn.ref) {
+        if (turn.failed) withdraw(turn.ref);
         age.close(turn.ref);
         results.value.set(turn.ref, turn);
         triggerRef(results);
@@ -197,6 +212,7 @@ export const createReader = (): ConversationReader => {
         settle();
         wrote.value = false;
       }
+      if (turn.joined) closing.hear(turn);
       if (!turn.queued) {
         dropReceipt(turn);
         show(turn);
@@ -218,6 +234,13 @@ export const createReader = (): ConversationReader => {
       model.value = turn.model;
       effort.value = turn.effort;
     }
+    closing.hear(turn);
+    if (turn.kind === "message") {
+      block(turn);
+      turns.push(turn);
+      show(turn);
+      return;
+    }
     if (turn.kind === "acting") {
       age.open(turn);
       block(turn);
@@ -227,13 +250,10 @@ export const createReader = (): ConversationReader => {
     }
     if (turn.kind === "narration" || turn.kind === "thinking") {
       block(turn);
-      if (turn.kind === "narration") {
-        candidate = turn;
-        show(turn);
-      }
+      show(turn);
       return;
     }
-    candidate = undefined;
+    closing.take();
     doing.value = undefined;
     land(turn);
   };
@@ -248,7 +268,7 @@ export const createReader = (): ConversationReader => {
     model.value = undefined;
     effort.value = undefined;
     mode.value = undefined;
-    candidate = undefined;
+    closing.take();
     rest();
   };
 
@@ -263,16 +283,15 @@ export const createReader = (): ConversationReader => {
   return {
     append,
     effort,
+    isAwaiting: awaiting,
     mascot,
     mode,
     model,
-    phase,
     prepend,
     receive,
     reset,
     results,
     settle,
-    step,
     stream,
     turns: () => turns,
     write,

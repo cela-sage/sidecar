@@ -43,7 +43,7 @@ const quoteOf = (text: string): string => {
 const bubblesOf = (block: ConversationBlock): { spot: string; text: string }[] => {
   if (block.kind === "you") return [{ spot: ChatSpot.of(block.turn), text: block.text }];
   if (block.kind !== "said") return [];
-  return Bubbles.of(block.turn.text).map(({ text }, at) => ({ spot: ChatSpot.of(block.turn, at), text }));
+  return Bubbles.ofTurn(block.turn).map(({ text }, at) => ({ spot: ChatSpot.of(block.turn, at), text }));
 };
 
 /** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
