@@ -28,6 +28,7 @@ export const At = {
   channelPrompt: '[data-region="channel-prompt"]',
   channelBox: '[data-region="channel-prompt"] textarea',
   post: '[data-region="channel-front"] .post',
+  rules: '[data-region="rules"]',
 } as const;
 
 export const openBoard: Step[] = [

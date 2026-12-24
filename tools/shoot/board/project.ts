@@ -16,7 +16,6 @@ const flow = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   ],
 });
 
-// The pointer leaves the tree after the menu, so a team's hover card does not open over the editor's head.
 const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
   id,
   screen: "Rules",
@@ -28,7 +27,7 @@ const rules = ({ id, state, steps = [], widths }: StateOf): ShotState => ({
     { do: "wait", ms: 600 },
     { do: "click", at: At.menuRow, text: "Rules" },
     { do: "wait", ms: 1_500 },
-    { do: "hover", at: ".editor .text" },
+    { do: "hover", at: `${At.rules} .title` },
     { do: "wait", ms: 600 },
     ...steps,
   ],
@@ -59,42 +58,21 @@ export const project: ShotState[] = [
   }),
   rules({ id: "rules", state: "A domain's rules" }),
   rules({
-    id: "rules-ask-refused",
-    state: "A question asked of the seat, which the run refuses, so its failure shows under the composer",
-    steps: [
-      { do: "click", at: ".compose textarea" },
-      { do: "type", text: "Which rule covers names?" },
-      { do: "press", key: "Enter" },
-      { do: "wait", ms: 1_500 },
-    ],
-  }),
-  rules({
     id: "rules-save-refused",
-    state: "A typed edit saved with Command S, which the run refuses, so the failure shows in the head's band",
+    state: "A line typed, which the run refuses to save, so the failure shows under the card",
     steps: [
-      { do: "click", at: ".editor .text" },
+      { do: "click", at: `${At.rules} textarea` },
       { do: "press", key: "End" },
       { do: "type", text: " Keep it short." },
-      { do: "press", key: "Meta+s" },
       { do: "wait", ms: 1_500 },
     ],
   }),
   rules({
-    id: "rules-layer",
-    state: "A layer picked in the rules",
+    id: "rules-project",
+    state: "The project's rules, from the tab above the domain's",
     steps: [
-      { do: "click", at: ".layers .layer", nth: 2 },
+      { do: "click", at: `${At.rules} [role="tab"]` },
       { do: "wait", ms: 1_000 },
     ],
-    widths: [1512],
-  }),
-  rules({
-    id: "rules-layers-folded",
-    state: "The rules' layers opened from the head's button, where the window is narrow",
-    steps: [
-      { do: "click", at: 'button[aria-label="Layers"]' },
-      { do: "wait", ms: 600 },
-    ],
-    widths: [1000],
   }),
 ];
