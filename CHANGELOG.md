@@ -30,6 +30,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model to change either.
+- **Your plan's limits stay current while nobody is texting.** With Sidecar on screen they are read again every five minutes, so what another computer or a cloud session uses shows too. Reading them uses none of them.
 
 ## 0.293.0
 
