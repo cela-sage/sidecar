@@ -5,13 +5,15 @@ import z from "zod";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
-import { Copies, type CopyNote } from "./copy.ts";
+import { Copies, type CopyNote, type CopySeen } from "./copy.ts";
 
 const KIND = "house-rule" as const;
 // The rule opened on "The sidecar is installed" before 0.269.3, and a transcript from then still holds that copy.
 const OPENING = /^(?:The s|S)idecar is installed/;
 const MARK = "idecar is installed";
-const Injected = z.object({ attachment: z.object({ hookEvent: z.literal("SessionStart"), content: z.string() }) });
+const Injected = z.object({
+  attachment: z.object({ hookEvent: z.literal("SessionStart"), content: z.union([z.string(), z.array(z.string())]) }),
+});
 
 const path = (): string => join(Sidecar.root(), "rules", "sidecar.md");
 
@@ -30,21 +32,29 @@ const heldInTranscript = (key: string): string | undefined => {
     to: size,
     mark: Buffer.from(MARK),
     visit: (line) => {
-      const content = Json.parse(Injected, line.toString("utf8"))?.attachment.content;
-      held = content && OPENING.test(content) ? hashOf(content) : undefined;
+      const said = [Json.parse(Injected, line.toString("utf8"))?.attachment.content ?? []].flat();
+      const rule = said.find((one) => OPENING.test(one));
+      held = rule && hashOf(rule);
       return !!held;
     },
   });
   return held;
 };
 
-// A conversation with no copy yet is starting, and the SessionStart hook hands it the current text.
+const isHeld = (key: string): boolean => !!(Copies.held(KIND, key) ?? heldInTranscript(key));
+
+const current = (): CopySeen & { text: string } => {
+  const text = readFileSync(path(), "utf8");
+  return { kind: KIND, hash: hashOf(text), text };
+};
+
+// A conversation with no copy yet is starting, and the mod hands it the current text.
 const noteOf = (key: string): CopyNote | undefined => {
-  const hash = hashOf(readFileSync(path(), "utf8"));
+  const { hash } = current();
   const known = Copies.held(KIND, key) ?? heldInTranscript(key);
   if (known && known !== hash) return { kind: KIND, hash, line: lineOf() };
   Copies.keep({ kind: KIND, key, hash });
   return undefined;
 };
 
-export const HouseRule = { noteOf, path };
+export const HouseRule = { KIND, current, isHeld, noteOf, path };

@@ -43,6 +43,13 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 - Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
 
+## 0.295.1
+
+### Changed
+
+- **An agent that wakes up gets a rule that changed while it slept.** Its project's, domain's or team's rule reached it again only after a `/clear` or a `/compact`.
+- **An agent that starts while Sidecar is down still gets its rules**, with the first prompt after Sidecar is back.
+
 ## 0.295.0
 
 ### Added

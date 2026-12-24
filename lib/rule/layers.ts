@@ -125,4 +125,4 @@ const hookText = ({ layer, transcript, source }: HookAsk): string | undefined =>
   return !held.length || (layer.at ?? 0) > Math.max(...held) ? blockOf(layer) : undefined;
 };
 
-export const Layers = { hookText, onPath };
+export const Layers = { blockOf, hookText, onPath };
