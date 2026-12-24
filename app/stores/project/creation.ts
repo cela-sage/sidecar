@@ -3,8 +3,9 @@ import type { Project } from "~~/shared/types/workstream/state";
 import type { VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain } from "~/utils/project";
 
-interface ProjectCreated extends Project {
-  domains: { slug: string; title: string }[];
+export interface ProjectCreated extends Project {
+  /** In the order they were sent, with the channels of their teams. */
+  domains: { slug: string; teams: string[]; title: string }[];
 }
 
 export interface LeadStart {
@@ -103,6 +104,7 @@ export const $projectCreation = defineStore(() => {
     isMaking.value = false;
     if (!project) return;
     made.value = { leads: leadsOf(project, np.draft.domains), project };
+    $orgOrder().begin(project);
     await task.reloadProjects();
     await startAll(made.value.leads);
   };
