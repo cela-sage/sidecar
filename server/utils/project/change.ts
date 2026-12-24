@@ -5,12 +5,15 @@ import type { Project } from "../../../shared/types/workstream/state.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Projects } from "./index.ts";
 import { ProjectEdit } from "./edit.ts";
+import { IconDrawing } from "../icon/draw.ts";
 
 const Body = ProjectEdit.Whole.omit({ folders: true })
   .partial()
   .extend({
     session: z.string(),
     project: z.string().min(1),
+    /** What a new icon shows, for Claude to draw. */
+    drawn: IconDrawing.Asked.shape.told.optional(),
     added: ProjectEdit.Path.optional(),
     removed: ProjectEdit.Path.optional(),
   });
@@ -40,12 +43,14 @@ const foldersOf = ({ now, added, removed }: { now: Project; added?: string; remo
 };
 
 // An icon replaces a picture, since the picture wins wherever both are set.
-const change = ({ session, project, added, removed, ...fields }: Body): Project => {
+const change = async ({ session, project, added, removed, drawn, ...fields }: Body): Promise<Project> => {
   const now = Projects.named(project);
   if (!now) throw new Refusal(`no project '${project}'`, 2);
   allowed(session, now.key);
   const { folder: _folder, key, ...row } = now;
-  const face = fields.icon ? { image: undefined } : {};
+  const { icon: held, name } = now;
+  const icon = drawn ? await IconDrawing.draw({ name, now: held, told: drawn }) : fields.icon;
+  const face = icon ? { icon, image: undefined } : {};
   return ProjectEdit.replace(key, { ...row, ...fields, ...face, folders: foldersOf({ now, added, removed }) });
 };
 

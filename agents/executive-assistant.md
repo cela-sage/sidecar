@@ -88,6 +88,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 | Manual workstream state change  | `sidecar task <slug> state <state>`                                                                                   |
 | Raise team change               | `sidecar team new "<name>" --domain <d> --scope <file>` / `rename` / `move`                                           |
 | Edit project or domains         | `sidecar domain new\|rename\|emoji\|icon` / `sidecar project rename\|tag\|icon\|image\|folder\|onboard`               |
+| Draw an icon the user asks for  | `sidecar project draw <key> "<what it shows>"` / `sidecar domain draw <project>-<domain> "<what it shows>"`           |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
 | Control agent or change tier    | `sidecar agent offline\|stop\|resume\|restart\|tier <@name\|key> [--model <m>] [--effort <e>]`                        |

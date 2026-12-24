@@ -9,9 +9,10 @@ const USAGE = `usage: sidecar domain new "<name>" --project <key> --scope <file|
        sidecar domain rename <project-domain> "<name>"
        sidecar domain emoji <project-domain> "<emoji>"
        sidecar domain icon <project-domain> <ink-icon>
+       sidecar domain draw <project-domain> "<what the icon shows>"
        sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]
        sidecar domain list --project <key>
-A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji or an icon is the user's, or their project's own Chief of Staff's when the user asks it. icon takes an Ink icon by its name, such as code or spark, which the tree draws in place of the emoji, and an empty one gives back the default the domain's name picks. new takes the domain's scope from a Markdown file, or stdin with -, which becomes its rule under "# <name>": an "**Owns:**" line on what lands in the domain, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules". dismiss asks the user to remove each domain's Domain Lead and Solution Lead and archive it, as one ask with one Touch ID, and is refused while a team still sits in one. A Chief of Staff asks about the domains of its own project, and hears the answer as a message. The user's own terminal lands it at once, with no reason.`;
+A domain holds a project's teams, and its channel is #<project>-<domain>. Opening, renaming and giving one an emoji or an icon is the user's, or their project's own Chief of Staff's when the user asks it. icon takes an Ink icon by its name, such as code or spark, which the tree draws in place of the emoji, and an empty one gives back the default the domain's name picks. draw has Claude draw a new icon in Ink's style of what the words say, such as "a cat", or change the one it drew before. new takes the domain's scope from a Markdown file, or stdin with -, which becomes its rule under "# <name>": an "**Owns:**" line on what lands in the domain, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules". dismiss asks the user to remove each domain's Domain Lead and Solution Lead and archive it, as one ask with one Touch ID, and is refused while a team still sits in one. A Chief of Staff asks about the domains of its own project, and hears the answer as a message. The user's own terminal lands it at once, with no reason.`;
 
 const Slug = z.object({ slug: z.string() });
 const Said = z.object({ said: z.string() });
@@ -74,6 +75,11 @@ const iconed = async (given: string, icon: string): Promise<number> => {
   return 0;
 };
 
+const drawn = async (given: string, told: string): Promise<number> => {
+  console.log(`${(await ask("draw", { given, told })).slug} has the new icon`);
+  return 0;
+};
+
 interface DomainDismissedOptions {
   targets: string[];
   project?: string;
@@ -123,6 +129,7 @@ const domain = async (argv: string[]): Promise<number> => {
   if (verb === "rename" && words[0] && words[1]) return renamed(words[0], words.slice(1).join(" "));
   if (verb === "emoji" && words[0]) return emojied(words[0], words[1] ?? "");
   if (verb === "icon" && words[0]) return iconed(words[0], words[1] ?? "");
+  if (verb === "draw" && words[1]) return drawn(words[0] ?? "", words.slice(1).join(" "));
   if (verb === "dismiss" && words[0])
     return dismissed({ targets: words, project: values.project, reason: values.reason });
   if (!values.project || (verb !== "new" && verb !== "list")) throw new Refusal(USAGE, 2);
