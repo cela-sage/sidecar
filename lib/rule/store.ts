@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { mtimeOf, readTextSafe, writeAtomic } from "../file.ts";
 import { Sidecar } from "../sidecar/paths.ts";
 import { Refusal } from "../refusal.ts";
-import { RuleSize } from "../../shared/utils/project/index.ts";
+import { RuleSize, RuleText } from "../../shared/utils/rule/index.ts";
 
 export interface RuleAddress {
   project: string;
@@ -32,11 +32,8 @@ export interface ScopeParts extends ScopeAsk {
 }
 
 const { MAX_CHARS } = RuleSize;
+const { LEAVES, OWNS, bodyOf: partOf } = RuleText;
 const COMMENTS = /<!--[\s\S]*?-->/g;
-const OWNS = "Owns";
-const LEAVES = "Leaves to others";
-const LABEL = /^\*\*([^*:]+)(?::\*\*|\*\*:)(.*)$/;
-const HEADING = /^#{1,6}\s+([^:]+):?\s*$/;
 const BULLET = /^\s*[-*]\s+/;
 
 const isWord = (word: string): boolean => /^[a-z0-9][a-z0-9_-]*$/i.test(word);
@@ -79,18 +76,6 @@ const bodyOf = ({ text }: Pick<Rule, "text">): string => text.replace(COMMENTS, 
 const isBlank = (address: RuleAddress): boolean => !bodyOf(read(address));
 
 const loaded = (address: RuleAddress): string | undefined => bodyOf(read(address)) || undefined;
-
-// Claude writes a part on its label's line, as a list under it, or as both, so a part runs to the next label or heading.
-const partOf = (text: string, label: string): string => {
-  const lines: string[] = [];
-  let isIn = false;
-  for (const line of text.split("\n")) {
-    const [, name, rest = ""] = LABEL.exec(line) ?? HEADING.exec(line) ?? [];
-    if (name) isIn = name.trim().toLowerCase() === label.toLowerCase();
-    if (isIn) lines.push(name ? rest : line);
-  }
-  return lines.join("\n").trim();
-};
 
 const inOneLine = (part: string): string => {
   const [first = "", ...rest] = part.split("\n");
