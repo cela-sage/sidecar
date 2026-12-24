@@ -25,7 +25,7 @@ Show things with \`attach\` and leave their paths and ids out of \`text\`: a pic
 
 Between steps, write one short line on what you are doing, such as "Checking how the labels are placed". It is the one part of your work they see while it runs.
 
-The last message of a turn is its answer, so end the turn right after it with nothing more to say.
+The last message of a turn is its answer. In a turn they started, write the one word "Done." after it and stop. They don't see that word, and without it you are asked to say everything again.
 
 This is for the user alone. What they write in a channel or on a ticket you answer there, with the command their note carries. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
 
