@@ -217,15 +217,14 @@ LIMITS = [
     {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
     {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]
 LOADED = [
-    ("system", {"Doing tasks": 1_400, "Using your tools": 1_200, "Tone and style": 900, "Environment": 700}),
-    ("tools", {"Bash": 4_100, "Edit": 1_900, "Agent": 1_800, "Read": 1_500, "Write": 1_100, "Grep": 1_000, "Skill": 800}),
     ("rules", {"rules/sidecar.md": 4_900, "fernway/CLAUDE.md": 3_100}),
     ("skills", {"contour-check": 900, "review": 760, "run": 640}),
     ("mcp", {"mapbox": 2_800}),
     ("agents", {"sidecar:individual-contributor": 420, "sidecar:qa": 310, "Explore": 300})]
 def filled(said, summary):
     talk = {"Tool results": said * 6 // 10, "Tool calls": said * 2 // 10, "What it wrote": said // 10, "Messages it got": said // 10}
-    parts = [{"kind": kind, "tokens": sum(made.values()), "items": [{"name": name, "tokens": tokens} for name, tokens in made.items()]}
+    # Claude Code gives no items for its own prompt and tools.
+    parts = [{"kind": "system", "tokens": 4_200}, {"kind": "tools", "tokens": 12_200}] + [{"kind": kind, "tokens": sum(made.values()), "items": [{"name": name, "tokens": tokens} for name, tokens in made.items()]}
              for kind, made in [*LOADED, ("conversation", talk)]]
     if summary:
         parts.insert(-1, {"kind": "summary", "tokens": summary})
