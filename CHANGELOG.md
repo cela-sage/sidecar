@@ -25,7 +25,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
-- **You see what an agent does as it does it.** Its thoughts, its answer word by word and each step it takes show in the chat the moment they happen in Claude Code, where the chat used to wait for the whole reply to be over. Whole answers, lists, tables, code and diagrams draw while they are written, and a card shows once it is complete. An agent that is already running picks this up by itself once it is idle.
+- **You see what an agent does as it does it.** Its thoughts, its answer word by word and each step it takes show in the chat the moment they happen in Claude Code, where the chat used to wait for the whole reply to be over. Lists, tables, code and diagrams draw while they are written with no half-typed marks in between, and a card shows once it is complete. An agent that is already running picks this up by itself once it is idle.
 
 ### Fixed
 
