@@ -21,7 +21,7 @@ export const followTarget = (): FollowTarget | undefined => {
 
 export const pointAt = ({ face, key, slug, source }: Point): number => {
   const entry = liveEntries().find((one) => keyOf(one.id) === key);
-  target = { face, key, name: entry?.name, slug, source };
+  target = { at: Date.now(), face, key, name: entry?.name, slug, source };
   for (const listener of listeners) listener(target);
   return listeners.size;
 };

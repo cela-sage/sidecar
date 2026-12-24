@@ -1,10 +1,8 @@
 <script lang="ts" setup>
-import { Icon, Tooltip } from "@cela/design";
+import { Tooltip } from "@cela/design";
 
 const {
-  canFold = true,
   head,
-  isFolded = false,
   isMoving = false,
   isQuiet = false,
   isStatic = false,
@@ -13,9 +11,7 @@ const {
   metaTip,
   region,
 } = defineProps<{
-  canFold?: boolean;
   head: string;
-  isFolded?: boolean;
   isMoving?: boolean;
   isQuiet?: boolean;
   isStatic?: boolean;
@@ -24,30 +20,19 @@ const {
   metaTip?: string;
   region: string;
 }>();
-const emit = defineEmits<{ fold: [] }>();
 </script>
 
 <template>
   <section class="board" :aria-label="label" :data-region="region">
-    <div v-if="isStatic || !canFold" class="line" :aria-label="head">
+    <div class="line">
       <span v-if="isMoving" class="doing" aria-hidden="true" />
       <span class="head" :data-quiet="isStatic || isQuiet">{{ head }}</span>
-      <span class="meta">{{ meta }}</span>
+      <Tooltip :label="metaTip ?? ''" :open="metaTip ? undefined : false">
+        <span class="meta">{{ meta }}</span>
+      </Tooltip>
       <slot name="action" />
     </div>
-    <Tooltip v-else :label="metaTip ?? (isFolded ? 'Opens the board' : 'Folds the board')">
-      <button class="line toggle plain-button focusable" type="button" :aria-expanded="!isFolded" @click="emit('fold')">
-        <span v-if="isMoving" class="doing" aria-hidden="true" />
-        <span class="head" :data-quiet="isQuiet">{{ head }}</span>
-        <span class="meta">{{ meta }}</span>
-        <Icon class="chevron" :name="isFolded ? 'chevronUp' : 'chevronDown'" :size="12" />
-      </button>
-    </Tooltip>
-    <Transition name="unfold">
-      <div v-if="!isFolded && !isStatic" class="body">
-        <div class="items" role="list"><slot /></div>
-      </div>
-    </Transition>
+    <div v-if="!isStatic" class="items" role="list"><slot /></div>
   </section>
 </template>
 
@@ -58,16 +43,6 @@ const emit = defineEmits<{ fold: [] }>();
 
 .line {
   @apply flex h-8.5 flex-none items-center gap-2 pr-2 pl-3 text-ink;
-}
-
-.toggle {
-  @apply w-full border-0 bg-transparent text-left;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .toggle:hover {
-    @apply bg-surface-raised;
-  }
 }
 
 .doing {
@@ -86,34 +61,7 @@ const emit = defineEmits<{ fold: [] }>();
   @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
-.chevron {
-  @apply flex-none text-ink-secondary;
-}
-
-.body {
-  @apply flex min-w-0 flex-col px-3 pt-0.5 pb-2;
-}
-
 .items {
-  @apply -ml-1.5 flex max-h-66 min-w-0 flex-col gap-0.5 overflow-y-auto pl-1.5;
-}
-
-.unfold-enter-active,
-.unfold-leave-active {
-  transition:
-    opacity var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
-}
-
-.unfold-enter-from,
-.unfold-leave-to {
-  @apply -translate-y-1 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .unfold-enter-active,
-  .unfold-leave-active {
-    transition: none;
-  }
+  @apply flex max-h-66 min-w-0 flex-col gap-0.5 overflow-y-auto px-3 pt-0.5 pb-2;
 }
 </style>

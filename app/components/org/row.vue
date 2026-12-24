@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
+import { MARK_LABEL } from "~/components/org/mark/index.vue";
 import type { AgentFace, LatestMessage, Presence } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 import type { Mark } from "~/utils/org/seat";
@@ -36,9 +37,7 @@ const {
 const emit = defineEmits<{ open: [] }>();
 
 const conversationMenu = $conversationMenu();
-const tree = useOrgTree();
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
-const card = computed(() => (conversation && agent ? Org.cardOf(tree.value, conversation) : undefined));
 const away = computed(() => Org.presenceOf({ mark, presence }));
 // A live mark takes the colour of the face beside it.
 const color = computed(() => (agent ? faceColorOf({ name: agent.name, role }) : undefined));
@@ -68,43 +67,37 @@ const at = computed(() => {
     :data-selected="isSelected"
     :data-task="isTask"
   >
-    <Tooltip
-      class="fill"
-      :label="(card ? undefined : (tip ?? name)) ?? ''"
-      :open="(card ? undefined : (tip ?? name)) ? undefined : false"
-    >
+    <Tooltip class="fill" :label="tip ?? name" :open="agent ? false : undefined">
       <button class="open plain-button focusable" type="button" @click="emit('open')">
-        <OrgPeekCard :card="card" :icon="agent?.icon" is-home is-row side="right" @open="emit('open')">
-          <span class="who">
-            <span class="lead" aria-hidden="true">
-              <OrgAgentIcon
-                v-if="agent"
-                :icon="agent.icon"
-                :name="agent.name"
-                :presence="away"
-                :role="role"
-                :state="Org.faceStateOf(mark)"
-                :size="28"
-              />
-              <Icon v-else name="message" />
-            </span>
-            <span class="words">
-              <span class="line">
-                <OrgAgentRoleTag v-if="agent && role !== 'EA'" class="tag" :role="role" />
-                <span class="name">{{ role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name) }}</span>
-                <time v-if="said" class="at">{{ at }}</time>
-              </span>
-              <span v-if="said" class="latest">{{ said.by === "you" ? `You: ${said.text}` : said.text }}</span>
-            </span>
+        <span class="who">
+          <span class="lead" aria-hidden="true">
+            <OrgAgentIcon
+              v-if="agent"
+              :icon="agent.icon"
+              :name="agent.name"
+              :presence="away"
+              :role="role"
+              :state="Org.faceStateOf(mark)"
+              :size="28"
+            />
+            <Icon v-else name="message" />
           </span>
-        </OrgPeekCard>
+          <span class="words">
+            <span class="line">
+              <OrgAgentRoleTag v-if="agent && role !== 'EA'" class="tag" :role="role" />
+              <span class="name">{{ role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name) }}</span>
+              <time v-if="said" class="at">{{ at }}</time>
+            </span>
+            <span v-if="said" class="latest">{{ said.by === "you" ? `You: ${said.text}` : said.text }}</span>
+          </span>
+        </span>
         <slot />
         <span v-if="id" class="id">{{ id }}</span>
       </button>
     </Tooltip>
     <slot name="after" />
     <span class="end">
-      <OrgMarkPress :aim="conversation ? { keys: [conversation] } : {}" :color="color" :mark="mark" />
+      <Tooltip :label="MARK_LABEL[mark]"><OrgMark :color="color" :mark="mark" /></Tooltip>
     </span>
   </div>
 </template>

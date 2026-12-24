@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
-import type { NoticeAim } from "~/stores/notice/bell";
 import type { OrgMoving } from "~/stores/org";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -45,27 +44,6 @@ const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation",
 
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
-const aimOf = ({
-  slugs,
-  tasks,
-  leads,
-}: {
-  slugs: string[];
-  tasks: OrgTask[];
-  leads: OrgConversation[];
-}): NoticeAim => ({
-  slugs: [...slugs, ...tasks.map((one) => one.meta.slug)],
-  keys: [...leads, ...tasks.flatMap((one) => one.leads)].map((row) => row.key),
-});
-
-const projectAim = computed(() =>
-  aimOf({
-    slugs: group.domains.map((one) => one.meta.slug),
-    tasks: Org.tasksOf(group),
-    leads: [...group.domains.flatMap((one) => one.leads), ...group.conversations],
-  }),
-);
-
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
   conversationMenu.openFor(event, { key: row.key, title: row.title, open: () => openConversation(row), isInTree: true });
 
@@ -108,7 +86,6 @@ const drop = (event: DragEvent): void => {
       v-if="!isBare"
       class="project"
       draggable="true"
-      :aim="projectAim"
       :is-open="isOpen"
       kind="project"
       :mark="isOpen ? undefined : group.mark"
@@ -138,7 +115,6 @@ const drop = (event: DragEvent): void => {
         <OrgHead
           v-else
           class="domain"
-          :aim="aimOf({ slugs: [domain.meta.slug], tasks: domain.teams, leads: domain.leads })"
           :depth="base"
           :faces="isDomainOpen(domain) ? [] : seatsOf(domain)"
           :is-front="nav.isAt({ kind: 'channel', slug: domain.meta.slug })"

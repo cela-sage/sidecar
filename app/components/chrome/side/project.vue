@@ -8,9 +8,10 @@ const task = $task();
 const ticket = $ticket();
 const nav = $nav();
 const flow = $projectFlow();
-const quick = $quickPrompt();
+const prompt = $prompt();
 const bar = $frontProject();
-const stack = $noticeStack();
+const chief = $chief();
+const needs = $needs();
 const dock = $dock();
 const { config, isRunning, run, stop } = useFrontRun();
 const canPick = ShellPicks.canPick();
@@ -21,6 +22,7 @@ const choose = (key: string): void => {
   emit("close");
   bar.pick(key);
   if (ticket.project) nav.go({ kind: "board", project: key });
+  else chief.open();
 };
 
 const openNew = (): void => {
@@ -58,7 +60,7 @@ const press = (work: () => unknown): void => {
           :tint="Tasks.tintOf(one.key, keys)"
         />
         <span class="name">{{ one.name }}</span>
-        <Badge v-if="stack.needsIn(one.key)">{{ stack.needsIn(one.key) }}</Badge>
+        <Badge v-if="needs.needsIn(one.key).count">{{ needs.needsIn(one.key).count }}</Badge>
       </span>
     </MenuItem>
     <template v-if="bar.project">
@@ -69,7 +71,7 @@ const press = (work: () => unknown): void => {
       <MenuSeparator />
       <MenuLabel>{{ bar.project.name }}</MenuLabel>
       <Tooltip label="Tell Chief of Staff what to change" side="bottom">
-        <MenuItem @click="act((one) => quick.compose({ project: one.key, said: `Change ${one.name}: ` }))"
+        <MenuItem @click="act((one) => prompt.compose({ project: one.key, said: `Change ${one.name}: ` }))"
           >Change {{ bar.project.name }}</MenuItem
         >
       </Tooltip>
@@ -77,7 +79,7 @@ const press = (work: () => unknown): void => {
         <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
       </ProjectPickGate>
       <Tooltip label="Chief of Staff asks you once, with Touch ID. Your folders stay" side="bottom">
-        <MenuItem danger @click="act((one) => quick.compose({ project: one.key, said: `Remove ${one.name}` }))"
+        <MenuItem danger @click="act((one) => prompt.compose({ project: one.key, said: `Remove ${one.name}` }))"
           >Remove project</MenuItem
         >
       </Tooltip>

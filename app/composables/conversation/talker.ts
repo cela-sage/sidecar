@@ -1,0 +1,28 @@
+import { Agent } from "@cela/design";
+import type { ComputedRef } from "vue";
+import type { Role } from "~~/shared/types/workstream/state";
+
+export interface Talker {
+  color?: string;
+  face?: Agent;
+  name: string;
+  role?: Role;
+}
+
+/** Who a chat is with, as its face, its bubbles and its prompt name them. */
+export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
+  const sc = useSidecar();
+  const chief = $chief();
+  const tree = useOrgTree();
+  return computed(() => {
+    const key = keyOf() ?? "";
+    const session = sc.sessions.value.find((one) => one.key === key);
+    const role = chief.isUnsaid(key) ? "EA" : session?.seat?.role;
+    if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
+    const row = Org.placeOf(tree.value, key)?.row;
+    const agent = row?.agent ?? session?.agent;
+    const name = agent?.name ?? row?.name ?? (session ? nameOf(session) : "");
+    if (!agent) return { name, role };
+    return { color: Agent.hue(faceColorOf({ name, role })), face: faceOf({ name, role }), name, role };
+  });
+};

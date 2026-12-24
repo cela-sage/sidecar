@@ -5,7 +5,6 @@ import type { OrgConversation, OrgTask } from "~/utils/org/seat";
 import { tintOf as agentTint } from "~/utils/org/tint";
 
 const SOFT_CAP = 3;
-const PEEK_GAP = 8;
 const SLEEPERS_SHOWN = 3;
 
 const {
@@ -38,7 +37,6 @@ const pressed = async (run: () => Promise<string | undefined>): Promise<void> =>
   own.value = undefined;
   own.value = await run();
 };
-const boards = $boards();
 const conversationMenu = $conversationMenu();
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
@@ -71,15 +69,6 @@ const ics = computed(() => one.leads.filter((row) => row.role === "IC").length);
 const tag = computed(() => (ics.value > SOFT_CAP ? `${ics.value}/${SOFT_CAP}` : undefined));
 const rowDepth = computed(() => depth + 1);
 
-const board = computed(() => (isArchived.value ? undefined : boards.all[one.meta.slug]));
-const hasBoard = computed(() => !!board.value && (!!board.value.tasks.length || !board.value.lead));
-const isPeek = ref(false);
-
-const lift = (event: DragEvent): void => {
-  isPeek.value = false;
-  emit("lift", event);
-};
-
 const hireTip = ({ name, description, state }: SessionAgent): string =>
   [name, description, state === "offline" ? "offline" : undefined].filter(Boolean).join(" · ");
 </script>
@@ -97,74 +86,58 @@ const hireTip = ({ name, description, state }: SessionAgent): string =>
     @name="pressed(() => desk.renameTask(one.meta, $event))"
   />
   <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
-  <Popover
+  <OrgHead
     v-else
-    align="start"
-    block
-    hover
-    :label="`${one.meta.title || deslug(one.meta.slug)}, who is on what`"
-    :offset="PEEK_GAP"
-    :open="isPeek"
-    placement="right"
-    width="w-85"
-    @update:open="isPeek = $event && hasBoard"
+    class="landing"
+    :data-hot="isHot"
+    :data-movable="isMovable"
+    :depth="depth"
+    :draggable="isMovable"
+    :color="color"
+    :has-chevron="false"
+    :is-front="nav.isAt({ kind: 'channel', slug: one.meta.slug })"
+    :mark="one.own"
+    :mark-label="markLabel"
+    :name="one.meta.title || deslug(one.meta.slug)"
+    :tag="tag"
+    :tag-tip="`${ics} Individual Contributors, the soft cap is ${SOFT_CAP}`"
+    @contextmenu.prevent="emit('menu', $event)"
+    @dragend="emit('release')"
+    @dragleave="emit('leave')"
+    @dragover="emit('over', $event)"
+    @dragstart="emit('lift', $event)"
+    @drop="emit('drop', $event)"
+    @name="nav.go({ kind: 'channel', slug: one.meta.slug })"
   >
-    <template #trigger>
-      <OrgHead
-        class="landing"
-        :data-hot="isHot"
-        :data-movable="isMovable"
-        :depth="depth"
-        :draggable="isMovable"
-        :aim="{ slugs: [one.meta.slug], keys: one.leads.map((row) => row.key) }"
-        :color="color"
-        :has-chevron="false"
-        :is-front="nav.isAt({ kind: 'channel', slug: one.meta.slug })"
-        :mark="one.own"
-        :mark-label="markLabel"
-        :name="one.meta.title || deslug(one.meta.slug)"
-        :tag="tag"
-        :tag-tip="`${ics} Individual Contributors, the soft cap is ${SOFT_CAP}`"
-        @contextmenu.prevent="emit('menu', $event)"
-        @dragend="emit('release')"
-        @dragleave="emit('leave')"
-        @dragover="emit('over', $event)"
-        @dragstart="lift"
-        @drop="emit('drop', $event)"
-        @name="nav.go({ kind: 'channel', slug: one.meta.slug })"
+    <template #lead><Icon name="hash" /></template>
+    <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
+    <Tooltip v-if="sleepers.length" :label="sleepTip">
+      <button
+        class="sleepers plain-button focusable"
+        type="button"
+        :aria-expanded="isAsleepOpen"
+        :aria-label="sleepTip"
+        :data-open="isAsleepOpen"
+        @click.stop="folds.toggle(asleepKey, isAsleepOpen)"
       >
-        <template #lead><Icon name="hash" /></template>
-        <span v-if="isHot" class="drop mono-meta">as its Individual Contributor</span>
-        <Tooltip v-if="sleepers.length" :label="sleepTip">
-          <button
-            class="sleepers plain-button focusable"
-            type="button"
-            :aria-expanded="isAsleepOpen"
-            :aria-label="sleepTip"
-            :data-open="isAsleepOpen"
-            @click.stop="folds.toggle(asleepKey, isAsleepOpen)"
-          >
-            <OrgAgentIcon
-              v-for="row in sleepers.slice(0, SLEEPERS_SHOWN)"
-              :key="row.key"
-              :icon="row.agent?.icon ?? 0"
-              :name="row.agent?.name ?? row.name"
-              presence="offline"
-              :role="row.role"
-              :size="16"
-            />
-            <span v-if="sleepers.length > SLEEPERS_SHOWN" class="more mono-meta">
-              +{{ sleepers.length - SLEEPERS_SHOWN }}
-            </span>
-          </button>
-        </Tooltip>
-        <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
-          <Button class="restore" size="sm" @click.stop="pressed(() => desk.restore(one.meta))">Restore</Button>
-        </Tooltip>
-      </OrgHead>
-    </template>
-    <OrgPeek v-if="board" :board="board" :name="one.meta.title || deslug(one.meta.slug)" />
-  </Popover>
+        <OrgAgentIcon
+          v-for="row in sleepers.slice(0, SLEEPERS_SHOWN)"
+          :key="row.key"
+          :icon="row.agent?.icon ?? 0"
+          :name="row.agent?.name ?? row.name"
+          presence="offline"
+          :role="row.role"
+          :size="16"
+        />
+        <span v-if="sleepers.length > SLEEPERS_SHOWN" class="more mono-meta">
+          +{{ sleepers.length - SLEEPERS_SHOWN }}
+        </span>
+      </button>
+    </Tooltip>
+    <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay offline">
+      <Button class="restore" size="sm" @click.stop="pressed(() => desk.restore(one.meta))">Restore</Button>
+    </Tooltip>
+  </OrgHead>
   <OrgFailure v-if="line" :depth="depth" :text="line" />
   <template v-for="row in rows" :key="row.key">
     <OrgRow

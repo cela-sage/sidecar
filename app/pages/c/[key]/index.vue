@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
-import { useResizeObserver, whenever } from "@vueuse/core";
+import { useResizeObserver, watchDebounced, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
@@ -48,7 +47,15 @@ whenever(
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
-const gone = computed(() => sc.ready.value && !session.value);
+// A conversation that is renamed or still registering leaves the list for a moment, so only one that stays away sends you home.
+const GONE_MS = 2000;
+watchDebounced(
+  () => sc.ready.value && !sc.failure.value && !session.value,
+  (isGone) => {
+    if (isGone) void navigateTo("/", { replace: true });
+  },
+  { debounce: GONE_MS },
+);
 
 // A face stays mounted behind the others once opened, so coming back neither reloads a live page nor reads its data again.
 const opened = ref<Face[]>([]);
@@ -80,17 +87,11 @@ onScopeDispose(() => (sidebar.room = 0));
 useSidebarMotion(drawer);
 
 loadSidecar();
-follow.listen();
 </script>
 
 <template>
   <NuxtLayout>
-    <div v-if="gone" class="gone">
-      <p class="gone-line">This conversation is no longer running.</p>
-      <Button variant="ghost" @click="navigateTo('/')">Listen for the next one</Button>
-    </div>
-
-    <main v-else class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
+    <main class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
       <div
         ref="stage"
         class="stage"
@@ -193,13 +194,5 @@ follow.listen();
 .stage :deep(.face > .artifacts > .slot > [data-surface="raised"]:not([data-expanded="true"])),
 .stage :deep(.face > .split > .content > .slot > [data-surface="raised"]:not([data-expanded="true"])) {
   @apply rounded-none border-0 bg-transparent shadow-none;
-}
-
-.gone {
-  @apply absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-3.5;
-}
-
-.gone-line {
-  @apply m-0 ink-text-body text-ink-secondary;
 }
 </style>

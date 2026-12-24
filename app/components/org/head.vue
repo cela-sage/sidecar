@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip, type Agent } from "@cela/design";
-import type { NoticeAim } from "~/stores/notice/bell";
+import { MARK_LABEL } from "~/components/org/mark/index.vue";
 import type { Mark, OrgConversation } from "~/utils/org/seat";
 
 const {
-  aim,
   color,
   depth = 0,
   faces = [],
@@ -20,7 +19,6 @@ const {
   tagTip,
   tip,
 } = defineProps<{
-  aim?: NoticeAim;
   color?: Agent.Color;
   depth?: number;
   faces?: OrgConversation[];
@@ -71,7 +69,9 @@ const emit = defineEmits<{ fold: []; name: [] }>();
       />
     </Tooltip>
     <span v-if="mark && mark !== 'idle'" class="end">
-      <OrgMarkPress :aim="aim" :color="color" :label="markLabel" :mark="mark" />
+      <Tooltip :label="markLabel ?? MARK_LABEL[mark]"
+        ><OrgMark :color="color" :label="markLabel" :mark="mark"
+      /></Tooltip>
     </span>
   </div>
 </template>

@@ -6,6 +6,7 @@ const chrome = useChrome();
 const route = useRoute();
 const artifact = $artifact();
 const task = $task();
+const channel = $channel();
 const ticket = $ticket();
 const layout = $layout();
 const settings = $settings();
@@ -26,26 +27,23 @@ const isDown = computed(() => !!sc.failure.value);
 // An open face is a card of its own beside the conversation's, so the column stops drawing the one panel around both.
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
-const isNarrow = computed(() => !!layout.width && layout.width < (isSplit.value ? NARROW.split : NARROW.alone));
-const isFullScreen = ref(false);
-const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: isFullScreen.value }));
+const isHalved = computed(() => isSplit.value || (!!task.slug && (!!channel.beside || !!channel.page)));
+const isNarrow = computed(() => !!layout.width && layout.width < (isHalved.value ? NARROW.split : NARROW.alone));
+const frame = computed(() => windowFrame({ isFull: artifact.isFull, isFullScreen: layout.isFullScreen }));
 onMounted(() => {
   const shell = sidecarShell();
-  isFullScreen.value = shell.isFullScreen;
-  onScopeDispose(shell.onFullScreen((full) => (isFullScreen.value = full)));
+  layout.isFullScreen = shell.isFullScreen;
+  onScopeDispose(shell.onFullScreen((full) => (layout.isFullScreen = full)));
 });
 
 let focused: HTMLElement | undefined;
 
-// The cover takes the keyboard away, so it goes back on return, and a conversation that stopped has nothing to return to.
+// The cover takes the keyboard away, so it goes back on return.
 watch(isDown, async (down) => {
   if (down) {
     focused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     return;
   }
-  const isGone =
-    !!route.params.key && sc.sessions.value.find((one) => one.key === route.params.key)?.presence !== "online";
-  if (isGone) return void navigateTo("/", { replace: true });
   await nextTick();
   focused?.focus();
 });
@@ -67,7 +65,9 @@ const publish = (dock: number, board: number): void => {
 onScopeDispose(() => cancelAnimationFrame(queued));
 
 useResizeObserver(shellEl, ([entry]) => {
-  if (entry?.contentRect.width) layout.width = Math.round(entry.contentRect.width);
+  if (!entry?.contentRect.width) return;
+  layout.width = Math.round(entry.contentRect.width);
+  layout.height = Math.round(entry.contentRect.height);
 });
 
 useResizeObserver(dockEl, ([entry]) => {
@@ -156,10 +156,9 @@ useResizeObserver(boardEl, ([entry]) => {
 
       <div id="tool-window" class="low" :inert="isDown" />
       <DockPanel />
-      <DoorAsk v-if="!isDown" />
     </div>
 
-    <ListeningScreen v-if="isDown" class="down" state="reconnecting" />
+    <ChromeReconnecting v-if="isDown" class="down" />
   </div>
 </template>
 
@@ -224,7 +223,7 @@ useResizeObserver(boardEl, ([entry]) => {
   app-region: no-drag;
 }
 
-/* The notes and the door float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
+/* The notes float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
   @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Icon, Tooltip } from "@cela/design";
+import { AgentAvatar, Badge, Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -19,8 +19,8 @@ const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => vo
 const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
-const door = $door();
-const stack = $noticeStack();
+const chief = $chief();
+const needs = $needs();
 const settings = $settings();
 const ticket = $ticket();
 
@@ -30,13 +30,8 @@ const shown = computed(() => (isScoped.value ? scoped.value : tree.value.project
 const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
 const room = computed(() => chiefs.value[0]);
 
-const isAtRoom = computed(() => !!room.value && nav.isAt({ kind: "conversation", key: room.value.key }));
+const isAtRoom = computed(() => (room.value ? nav.isAt({ kind: "conversation", key: room.value.key }) : !nav.here));
 const isAtBoard = computed(() => !settings.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
-
-const openRoom = (): void => {
-  if (room.value) nav.go({ kind: "conversation", key: room.value.key });
-  else door.isOpen = true;
-};
 
 const openBoard = (): void => {
   if (ticket.project) return ticket.toBoard();
@@ -71,19 +66,22 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
           :conversation="room.key"
           :is-front="isAtRoom"
           :latest="room.latest"
-          :mark="stack.here.needs ? 'idle' : room.mark"
+          :mark="needs.here.count ? 'idle' : room.mark"
           :name="ROLE_NAME.EA"
           :presence="room.presence"
+          data-region="chief-place"
           role="EA"
-          @open="openRoom"
+          @open="chief.open"
         >
-          <template v-if="stack.here.needs" #after><OrgNeeds :count="stack.here.needs" /></template>
+          <template v-if="needs.here.count" #after>
+            <Badge class="count">{{ needs.here.count }}</Badge>
+          </template>
         </OrgRow>
-        <OrgPlace v-else :name="ROLE_NAME.EA" @open="openRoom">
+        <OrgPlace v-else data-region="chief-place" :is-front="isAtRoom" :name="ROLE_NAME.EA" @open="chief.open">
           <template #lead>
             <AgentAvatar :animated="false" :size="28" v-bind="faceOf({ name: ROLE_NAME.EA, role: 'EA' })" />
           </template>
-          <OrgNeeds v-if="stack.here.needs" :count="stack.here.needs" />
+          <Badge v-if="needs.here.count" class="count">{{ needs.here.count }}</Badge>
         </OrgPlace>
         <OrgPlace data-region="board-place" :is-front="isAtBoard" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
@@ -100,7 +98,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
       <ProjectTreeDraft v-if="newProject.hasDraft && !creation.made" />
       <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organization out">
-        <Button class="door" size="sm" variant="ghost" @click="flow.openNew()">
+        <Button class="new" size="sm" variant="ghost" @click="flow.openNew()">
           <Icon name="plus" :size="14" />New project
         </Button>
       </Tooltip>
@@ -123,7 +121,14 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
   @apply flex-none;
 }
 
-.door {
+.new {
   @apply mt-1 self-start;
+}
+
+/* The narrow sidebar keeps only faces, so the count sits on the corner of Chief of Staff's. */
+@container side (max-width: 9rem) {
+  .count {
+    @apply pointer-events-none absolute top-0.5 right-1 bg-ink text-surface;
+  }
 }
 </style>
