@@ -15,16 +15,12 @@ interface Reported {
 const inferred = new Map<string, Busy>();
 const reported = new Map<string, Reported>();
 const states = new Map<string, Busy>();
-const quiet = new Map<string, ReturnType<typeof setTimeout>>();
 
 const publish = (key: string, now: Busy): void =>
   Events.publish({ topic: "conversation.changed", key, data: { key, ...now, presence: Presences.ofKey(key) } });
 
-const busyOf = (key: string): Busy => {
-  const rows = inferred.get(key) ?? BusyRules.IDLE;
-  const edges = reported.get(key)?.edges;
-  return edges ? BusyRules.told(rows, edges) : rows;
-};
+const busyOf = (key: string): Busy =>
+  BusyRules.told(inferred.get(key) ?? BusyRules.IDLE, reported.get(key)?.edges ?? BusyRules.CALM);
 
 // The seen mark moves before the change goes out, so the working mark gives way to the dot and never to a check in between.
 const settle = (key: string): void => {
@@ -46,7 +42,6 @@ const infer = (key: string, now: Busy): void => {
 // A kill or a wake changes no turn, so it republishes the turn the bus holds, closed when the process is gone.
 const republish = (key: string): void => {
   if (Presences.ofKey(key) === "offline") {
-    clearTimeout(quiet.get(key));
     inferred.delete(key);
     reported.delete(key);
     states.delete(key);
@@ -55,16 +50,9 @@ const republish = (key: string): void => {
 };
 
 const heard = (key: string, turns: BusyTurn[]): void => {
-  clearTimeout(quiet.get(key));
   let now = inferred.get(key) ?? BusyRules.IDLE;
-  let arm = false;
-  for (const turn of turns) ({ now, quiet: arm } = BusyRules.next(now, turn));
+  for (const turn of turns) now = BusyRules.next(now, turn);
   infer(key, now);
-  if (arm && !reported.has(key))
-    quiet.set(
-      key,
-      setTimeout(() => infer(key, BusyRules.IDLE), BusyRules.QUIET_MS),
-    );
 };
 
 const ask = (key: string, isAsking: boolean): void => {
@@ -82,7 +70,6 @@ const edge = (key: string, { at, ...change }: z.infer<typeof Edge>): void => {
     next.edges[flag] = value;
     next.at[flag] = at;
   }
-  clearTimeout(quiet.get(key));
   reported.set(key, next);
   settle(key);
 };

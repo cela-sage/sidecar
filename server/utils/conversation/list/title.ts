@@ -6,7 +6,7 @@ import { Json } from "../../../../lib/json.ts";
 import { writeAtomic } from "../../../../lib/file.ts";
 import { jobOf, jobStateOf, refreshJobs } from "./jobs.ts";
 import { jobsHome } from "./paths.ts";
-import { readBack, transcriptIndex, type TranscriptRef } from "./transcripts.ts";
+import { readBack, transcriptOf, type TranscriptRef } from "./transcripts.ts";
 
 export interface Retitle {
   key: string;
@@ -15,7 +15,7 @@ export interface Retitle {
 
 // The job list reads its own name rather than the transcript's, and a name marked as yours is never renamed for you.
 export const retitle = async ({ key, title }: Retitle): Promise<boolean> => {
-  const transcript = transcriptIndex().get(key);
+  const transcript = transcriptOf(key);
   const job = jobOf(key);
   const state = jobStateOf(job);
   if (!transcript && !state) return false;

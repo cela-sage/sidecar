@@ -4,14 +4,14 @@ import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Copies, type CopyNote } from "../rule/copy.ts";
 import { Roles } from "../conversation/process/role.ts";
 import { Seating } from "./seating.ts";
-import { transcriptIndex } from "../conversation/list/transcripts.ts";
+import { transcriptOf } from "../conversation/list/transcripts.ts";
 
 const KIND = "seat-file" as const;
 
 const bodyOf = (raw: string): string => raw.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
 
 const isNewerThanConversation = (path: string, key: string): boolean => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   const born = ref && statSync(ref.path, { throwIfNoEntry: false })?.birthtimeMs;
   return !!born && statSync(path).mtimeMs > born;
 };

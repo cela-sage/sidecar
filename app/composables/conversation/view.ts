@@ -13,6 +13,8 @@ export interface Conversation {
   step: MaybeComputed<string>;
   phase: ComputedRef<string>;
   stream: ShallowRef<ConversationTurn[]>;
+  /** The blocks of the reply as it is being written, after everything said. */
+  writing: ShallowRef<ConversationTurn[]>;
   results: ShallowRef<Map<string, ConversationTurn>>;
   model: Maybe<string>;
   effort: Maybe<string>;
@@ -26,7 +28,7 @@ export interface Conversation {
 
 interface ConversationPage {
   before?: number;
-  offset: number;
+  cursor: string;
   turns: unknown[];
 }
 
@@ -47,7 +49,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const isLoadingOlder = ref(false);
   const hasOlder = computed(() => !!before.value);
 
-  let since = 0;
   let source: EventSource | undefined;
   let ticket = 0;
 
@@ -58,40 +59,43 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
 
   const routeOf = (key: string): string => `/api/sessions/${encodeURIComponent(key)}/conversation`;
 
-  const listen = (key: string): void => {
+  const listen = (key: string, cursor: string): void => {
     disconnect();
-    const stream = Stream.open(`/api/sessions/${encodeURIComponent(key)}/stream?since=${since}`);
+    const stream = Stream.open(`/api/sessions/${encodeURIComponent(key)}/stream?since=${cursor}`);
     source = stream;
-    stream.addEventListener("turn", (event: MessageEvent<string>) => {
-      const turn = parseTurn(event.data);
-      if (turn) reader.append(turn);
+    stream.addEventListener("turns", ({ data }: MessageEvent<string>) => {
+      for (const turn of turnsIn(data)) reader.append(turn);
     });
+    stream.addEventListener("written", ({ data }: MessageEvent<string>) => reader.write(turnsIn(data)));
+    stream.addEventListener("missed", () => void load(key));
   };
 
   // A replay can leave a call dangling on the live-stream timers; settle now so reload skips the flash.
-  // An unreadable snapshot leaves the mascot at rest rather than acting out a guess.
-  const follow = async (key?: string): Promise<void> => {
+  // An unreadable snapshot leaves the mascot at rest rather than acting out a guess, and what is on screen stays until the new one is here.
+  const load = async (key: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();
-    reader.reset();
-    since = 0;
-    before.value = undefined;
-    isLoadingOlder.value = false;
-    isReplayed.value = false;
-    if (!key) return;
     const page = await $fetch<ConversationPage>(routeOf(key), { query: { page: "newest" } }).catch(() => undefined);
     await until(() => busy.isLoaded).toBe(true, { timeout: BUSY_LOAD_MS });
     if (mine !== ticket) return;
-    if (!page) {
-      isReplayed.value = true;
-      return;
-    }
-    since = page.offset;
+    isReplayed.value = true;
+    if (!page) return;
+    reader.reset();
+    isLoadingOlder.value = false;
     before.value = page.before;
     read(reader, page.turns);
     if (!busy.keys[key]?.doing && session.value?.status !== "busy") reader.settle();
-    isReplayed.value = true;
-    listen(key);
+    listen(key, page.cursor);
+  };
+
+  const follow = async (key?: string): Promise<void> => {
+    ticket += 1;
+    disconnect();
+    reader.reset();
+    before.value = undefined;
+    isLoadingOlder.value = false;
+    isReplayed.value = false;
+    if (key) await load(key);
   };
 
   const older = async (): Promise<boolean> => {
@@ -150,5 +154,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     results: reader.results,
     step: reader.step,
     stream: reader.stream,
+    writing: reader.writing,
   };
 };

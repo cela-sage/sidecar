@@ -6,7 +6,7 @@ import { Exec } from "../git/exec.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries, type RegistryEntry } from "../conversation/list/registry.ts";
 import { cwdFromSlug } from "../conversation/list/slug.ts";
-import { identityOf, transcriptIndex } from "../conversation/list/transcripts.ts";
+import { identityOf, transcriptOf } from "../conversation/list/transcripts.ts";
 
 export interface ListingOptions {
   root: string;
@@ -18,7 +18,7 @@ export interface ListingOptions {
 export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): string | undefined => {
   const live = entries.find((entry) => keyOf(entry.id) === key)?.cwd;
   if (live) return live;
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;
 };
 

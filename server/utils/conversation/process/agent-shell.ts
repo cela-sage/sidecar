@@ -2,7 +2,6 @@ import type { TaskOutput, TaskRow } from "../../../../shared/types/conversation/
 import { Background } from "./background.ts";
 import { isKey } from "../list/paths.ts";
 import { TaskOutputFile } from "./task-output.ts";
-import { transcriptIndex } from "../list/transcripts.ts";
 
 export interface AgentShellsOutputOptions {
   key: string;
@@ -12,12 +11,8 @@ export interface AgentShellsOutputOptions {
 
 const SAFE_ID = /^[\w-]+$/;
 
-const shellsOf = (keys: string[]): Record<string, TaskRow[]> => {
-  const index = transcriptIndex();
-  return Object.fromEntries(
-    keys.map((key) => [key, Background.tasksOf(key, { index })] as const).filter(([, rows]) => rows.length),
-  );
-};
+const shellsOf = (keys: string[]): Record<string, TaskRow[]> =>
+  Object.fromEntries(keys.map((key) => [key, Background.tasksOf(key)] as const).filter(([, rows]) => rows.length));
 
 // Claude Code drops a shell from the job's fan once the agent is told it ended, and its output file stays.
 const outputOf = ({ key, id, from }: AgentShellsOutputOptions): TaskOutput | undefined => {

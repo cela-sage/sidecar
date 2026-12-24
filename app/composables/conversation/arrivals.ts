@@ -15,9 +15,12 @@ export interface Arrivals {
   isArriving: (turn: ConversationTurn) => boolean;
 }
 
-const wordsOf = ({ at, text }: ConversationTurn): string => `${at}:${text}`;
+const nameOf = ({ at, begunAt, isWriting, row, text }: ConversationTurn): string => {
+  if (begunAt || isWriting) return `written:${begunAt ?? at}`;
+  return row ?? `${at}:${text}`;
+};
 
-// History lands in one snapshot and stays still, and a settled answer replaces its narration's row, so text is known by its words.
+// History lands in one snapshot and stays still, and words that grow or settle are the ones that already arrived.
 export const useArrivals = ({ blocks, isAtEnd, isLoaded, key }: ArrivalsOptions): Arrivals => {
   const seen = new Set<string>();
   let isPrimed = false;
@@ -32,15 +35,15 @@ export const useArrivals = ({ blocks, isAtEnd, isLoaded, key }: ArrivalsOptions)
 
   watch(blocks, (now) => {
     const fresh = now.flatMap((block) =>
-      (block.kind === "said" || block.kind === "you") && !seen.has(wordsOf(block.turn)) ? [block.turn] : [],
+      (block.kind === "said" || block.kind === "you") && !seen.has(nameOf(block.turn)) ? [block.turn] : [],
     );
-    for (const turn of fresh) seen.add(wordsOf(turn));
+    for (const turn of fresh) seen.add(nameOf(turn));
     if (isPrimed && fresh.length && isAtEnd()) {
-      arriving.value = new Set(fresh.map(wordsOf));
+      arriving.value = new Set(fresh.map(nameOf));
       settled.start();
     }
     isPrimed ||= isLoaded();
   });
 
-  return { isArriving: (turn) => arriving.value.has(wordsOf(turn)) };
+  return { isArriving: (turn) => arriving.value.has(nameOf(turn)) };
 };

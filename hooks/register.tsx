@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { openPoll, registerAsks } from "./question/register";
 import { Commands } from "./command/list";
 import { registerDelivery } from "./conversation/delivery";
+import { beginLive, registerLive } from "./conversation/live/register";
 import { registerEffort } from "./model/effort";
 import { configure, forward } from "./forward";
 import { registerLogin } from "./account";
@@ -83,6 +84,7 @@ export const register: Register = (on, options) => {
           .catch(() => undefined);
       },
     };
+    void beginLive($, api).catch(() => undefined);
     openPoll($, api);
     startReview(e.cwd);
     if (e.isInteractive) {
@@ -119,6 +121,7 @@ export const register: Register = (on, options) => {
   registerAllow(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
+  registerLive(on, api);
 
   on("prompt.edit", async ($, e, next) => {
     const now = await $.clock.now();

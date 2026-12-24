@@ -20,14 +20,16 @@ const {
 
 const chrome = useChrome();
 const spots = useChatSpots();
-const isWhole = ref(false);
+// Whoever read it as it was written keeps it whole.
+const isWhole = ref(!!block.turn.isWriting);
 const isHowOpen = ref(false);
 
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
 const tell = computed(() => `About ${said.value}:`);
+const words = computed(() => (block.turn.isWriting ? Written.soFar(block.turn.text) : block.turn.text));
 const bubbles = computed(() =>
-  Bubbles.of(block.turn.text).map((bubble, at) => {
+  Bubbles.of(words.value).map((bubble, at) => {
     const spot = ChatSpot.of(block.turn, at);
     return { ...bubble, message: said.value, reactions: spots?.reactionsOf(spot) ?? [], source: tell.value, spot };
   }),
@@ -73,7 +75,7 @@ const cost = computed(() => {
           :value="bubble.text"
         />
         <ConversationReveal
-          v-if="bubble.shown"
+          v-if="bubble.shown && !block.turn.isWriting"
           v-model:open="isWhole"
           class="more"
           :label="isWhole ? 'Less' : 'More'"
@@ -89,7 +91,7 @@ const cost = computed(() => {
             :turns="block.work"
           />
         </template>
-        <template #aside>
+        <template v-if="!block.turn.isWriting" #aside>
           <ConversationTools
             :can-react="!!spots"
             :can-reply="!!spots"

@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
+import { LiveTurns } from "../conversation/turn/live.ts";
 
 interface Said {
   offset: number;
@@ -15,7 +16,7 @@ const kept = new Map<string, Said>();
 const isSaid = ({ role, kind }: ConversationTurn): boolean =>
   (role === "user" || role === "assistant") && kind !== "acting" && kind !== "thinking";
 
-// Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each.
+// Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each, and what was just said is not in it yet.
 const saidIn = (key: string): string => {
   let known = kept.get(key) ?? { offset: 0, text: "" };
   let grown = conversationOf({ key, since: known.offset });
@@ -29,7 +30,12 @@ const saidIn = (key: string): string => {
   kept.set(key, next);
   const [oldest] = kept.keys();
   if (oldest && kept.size > KEPT_MAX) kept.delete(oldest);
-  return next.text;
+  return [
+    next.text,
+    ...LiveTurns.recent(key)
+      .filter(isSaid)
+      .map((turn) => turn.text),
+  ].join("\n");
 };
 
 // A longer path or a file of the same name with a suffix must not name this one, while a sentence's full stop may follow it.

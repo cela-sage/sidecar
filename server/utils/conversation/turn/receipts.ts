@@ -2,7 +2,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../../shared/types/conversation/receipts.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { projectsHome } from "../list/paths.ts";
-import { readWindow, transcriptIndex, usableLines, type TranscriptRef } from "../list/transcripts.ts";
+import { readWindow, transcriptOf, usableLines, type TranscriptRef } from "../list/transcripts.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
@@ -44,7 +44,7 @@ export const receiptsOf = (query: ReceiptsQuery): ReceiptsSlice => {
 };
 
 export const turnsOf = ({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedTurn[]; offset: number } => {
-  const ref = transcriptIndex().get(key);
+  const ref = transcriptOf(key);
   if (!ref) return { turns: [], offset: 0 };
   const own = walk(records(ref.path), "");
   let lastOwn = 0;

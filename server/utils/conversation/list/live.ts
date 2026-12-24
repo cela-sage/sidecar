@@ -8,7 +8,7 @@ import { artifactsOf, keysWithArtifacts } from "../../artifact/list.ts";
 import { sessionColor } from "./color.ts";
 import { Faces } from "./avatar.ts";
 import { agentView, jobOnDisk, jobs, type JobEntry } from "./jobs.ts";
-import { latestOf } from "./latest.ts";
+import { Latest } from "./latest.ts";
 import { Moves } from "./move.ts";
 import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
@@ -18,7 +18,7 @@ import { Seating } from "../../team/seating.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { listDir } from "../../../../lib/file.ts";
 import { customTitleOf } from "./title.ts";
-import { identityOf, transcriptIndex, type TranscriptIdentity, type TranscriptRef } from "./transcripts.ts";
+import { identityOf, transcriptOf, type TranscriptIdentity, type TranscriptRef } from "./transcripts.ts";
 
 export interface RealNameOptions {
   candidate?: string;
@@ -106,7 +106,6 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
   const entries = new Map(liveEntries().map((entry) => [keyOf(entry.id), entry]));
   const running = new Map(jobs().map((job) => [job.key, job]));
   const view = agentView();
-  const transcripts = transcriptIndex();
   const faces = Faces.all();
   const seats = Seating.all();
   const known = (): Set<string> => new Set([...keysWithArtifacts(), ...seenKeys()]);
@@ -122,10 +121,10 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
   for (const one of keys) {
     if (left.has(one) && !entries.has(one)) continue;
     const job = running.get(one) ?? (entries.has(one) ? jobOnDisk(one) : undefined);
-    const sources = { entry: entries.get(one), job, ref: transcripts.get(one), view };
+    const sources = { entry: entries.get(one), job, ref: transcriptOf(one), view };
     const session = build(one, { ...sources, agent: faces.get(one) });
     const seat = seats.get(one);
-    const latest = seat && sources.ref ? latestOf(sources.ref) : undefined;
+    const latest = seat && sources.ref ? Latest.of(sources.ref) : undefined;
     if (session) out.push(withFace({ ...session, ...(seat ? { seat } : {}), ...(latest ? { latest } : {}) }));
   }
   return out.sort(sessionOrder);

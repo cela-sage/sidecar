@@ -40,6 +40,7 @@ const Turn = z.object({
   role: z.enum(["assistant", "user", "system"]),
   text: z.string(),
   id: z.string().min(1).optional().catch(undefined),
+  row: z.string().min(1).optional().catch(undefined),
   kind: Kind.optional().catch(undefined),
   tool: z.string().min(1).optional().catch(undefined),
   arg: z.string().min(1).optional().catch(undefined),
@@ -85,12 +86,17 @@ const Turn = z.object({
     .catch(undefined),
 });
 
-export type ConversationTurn = z.infer<typeof Turn>;
+export interface ConversationTurn extends z.infer<typeof Turn> {
+  /** When its first word came, on words the chat saw being written. */
+  begunAt?: number;
+  /** Its words still grow. */
+  isWriting?: true;
+}
 
 export const asTurn = (value: unknown): ConversationTurn | undefined => {
   return Turn.safeParse(value).data;
 };
 
-export const parseTurn = (raw: string): ConversationTurn | undefined => {
-  return Json.parse(Turn, raw);
-};
+/** The turns of one message off the live stream. */
+export const turnsIn = (raw: string): ConversationTurn[] =>
+  (Json.parse(z.array(z.unknown()), raw) ?? []).flatMap((one) => asTurn(one) ?? []);

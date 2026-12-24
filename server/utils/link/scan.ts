@@ -11,8 +11,9 @@ import { Tracked } from "../tracked.ts";
 import { findRecord, openRecord, recordPath } from "../web/records.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
 import { artifactsOf } from "../artifact/list.ts";
-import { conversationOf, type ConversationGrowth } from "../conversation/turn/chat.ts";
+import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
 import { isKey } from "../conversation/list/paths.ts";
+import { transcriptOf, type TranscriptRef } from "../conversation/list/transcripts.ts";
 
 const FENCED = /```[\s\S]*?(?:```|$)/g;
 const INLINE = /`[^`\n]*`/g;
@@ -23,16 +24,16 @@ const AT_LINE = /(?::\d+)+$|#.*$/;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const WEB_TOOLS = new Set(["WebFetch", "WebSearch"]);
 
-export interface LinkAdoption extends ConversationGrowth {
+export interface LinkAdoption {
+  key: string;
   /** Said just now, so it is announced the way a new page is; a catch-up on older turns lands quietly. */
   isLive?: boolean;
+  /** How far into the transcript every turn is adopted. */
+  offset: number;
+  turns: ConversationTurn[];
 }
 
-export interface LinkCatchUp {
-  key: string;
-  path: string;
-  until?: number;
-}
+export type LinkCatchUp = Pick<TranscriptRef, "key" | "path">;
 
 interface Ledger {
   isResearch?: boolean;
@@ -134,7 +135,6 @@ const placeFile = ({ isLive, key, path }: FilePlacing): void => {
 const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
   if (!isKey(key)) return;
   const ledger = ledgerOf(key);
-  if (offset <= ledger.offset) return;
   const links = new Set(ledger.links);
   const held = ArtifactLists.entries(key);
   let { isResearch, reply } = ledger;
@@ -180,13 +180,17 @@ const settled = (work: () => void, key: string): void => {
   }
 };
 
+const catchUp = ({ key, path }: LinkCatchUp): void => {
+  const since = ledgerOf(key).offset;
+  const { turns, offset } = conversationOf({ key, path, since });
+  if (offset > since) adopt({ key, turns, offset });
+};
+
 export const Links = {
-  adopt: (growth: LinkAdoption): void => settled(() => adopt(growth), growth.key),
-  catchUp: ({ key, path, until }: LinkCatchUp): void =>
-    settled(() => {
-      const since = ledgerOf(key).offset;
-      adopt({ key, path, ...conversationOf({ key, path, since, until }) });
-    }, key),
+  /** Takes what the mod just told, which the transcript already holds up to where it ends now. */
+  adopt: ({ key, turns }: Pick<LinkAdoption, "key" | "turns">): void =>
+    settled(() => adopt({ key, turns, offset: transcriptOf(key)?.size ?? 0, isLive: true }), key),
+  catchUp: (ref: LinkCatchUp): void => settled(() => catchUp(ref), ref.key),
   forget: (key: string): void => {
     Documents.drop(KIND, key);
   },

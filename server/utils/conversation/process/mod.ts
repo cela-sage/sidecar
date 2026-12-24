@@ -1,0 +1,32 @@
+import z from "zod";
+import { Documents } from "../../../db/documents.ts";
+import { SessionCommands } from "../../command.ts";
+import { Moves } from "../list/move.ts";
+import { keyOf } from "../list/paths.ts";
+import { liveEntries } from "../list/registry.ts";
+import { deliver } from "../reach/inbox.ts";
+
+const KIND = "live-mod";
+const Begun = z.object({ at: z.number() });
+
+const begin = (key: string): void => {
+  const at = Date.now();
+  Documents.put({ kind: KIND, key, value: { at }, at });
+};
+
+const begunAt = (key: string): number =>
+  Math.max(...Moves.before(key).map((one) => Documents.get({ kind: KIND, key: one, schema: Begun })?.at ?? 0));
+
+// An agent keeps the mod it started with, so one from before the mod told its rows loads the new one as soon as it is idle.
+const refresh = async (): Promise<void> => {
+  for (const { id, startedAt = 0 } of liveEntries()) {
+    const key = keyOf(id);
+    if (SessionCommands.heardAt(key) < startedAt || begunAt(key) >= startedAt) continue;
+    const text = JSON.stringify({ do: "command", name: "reload-plugins", args: "" });
+    const sent = await deliver({ key, text, canWake: false });
+    if (!sent.delivered) console.error(`[mod] ${key} keeps its old mod until it restarts, because of ${sent.reason}`);
+  }
+};
+
+/** Which running conversations tell what they do as it happens. */
+export const LiveMods = { begin, refresh };

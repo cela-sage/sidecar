@@ -30,6 +30,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **The plan says who is on what.** "Iris is labelling the steep valleys", under the team's name and how much is done.
 - **A message from Sidecar shows over the prompt**, not in the window's corner, and a link an agent writes no longer raises one.
 - **Check for an update answers on its own button.**
+- **You see what an agent does as it does it.** Its thoughts, its answer word by word and each step it takes show in the chat the moment they happen in Claude Code, where the chat used to wait for the whole reply to be over. Lists, tables, code and diagrams draw while they are written with no half-typed marks in between, and a card shows once it is complete. An agent that is already running picks this up by itself once it is idle.
 
 ### Fixed
 
@@ -39,6 +40,8 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - An agent has the same face in the sidebar, at the top of the chat and in the prompt, asleep in all three when they sleep.
 - A channel opens on its posts, and a page on its first words, instead of an empty screen.
 - Every colour changes together when you switch theme.
+- **A message you send while an agent works no longer says it was dropped.** Sidecar knows from Claude Code itself that the message arrived, so your words stay sent and the agent reads them at its next step.
+- **Code in an answer no longer stops at its first letters** while the answer is being written.
 
 ## 0.290.0
 

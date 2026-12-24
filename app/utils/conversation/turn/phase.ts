@@ -1,5 +1,6 @@
 import type { Agent } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { Plain } from "~~/shared/utils/plain";
 
 export type MascotState = "idle" | "thinking" | "coding" | "investigating" | "running" | "waiting" | "asleep";
 
@@ -78,4 +79,13 @@ export const stepOf = ({ turn, awaiting }: Doing): string | undefined => {
   if (turn.kind === "thinking") return "Thinking";
   if (turn.kind === "acting" && turn.tool) return actingOf(turn.tool, turn.arg);
   return undefined;
+};
+
+const SENTENCE_CHARS = 16;
+
+/** The sentence the thinking has got to, or the one before while it has barely begun. */
+export const thoughtOf = (text: string): string => {
+  const sentences = Plain.of(text).split(/(?<=[.!?])\s+/);
+  const newest = sentences.at(-1) ?? "";
+  return newest.length < SENTENCE_CHARS ? (sentences.at(-2) ?? newest) : newest;
 };

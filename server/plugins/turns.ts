@@ -1,9 +1,11 @@
+import { isLiveRoot } from "~~/lib/sidecar/paths.ts";
+import { LiveMods } from "~~/server/utils/conversation/process/mod";
 import { TurnBus } from "~~/server/utils/conversation/turn/bus";
 import { SessionCommands } from "~~/server/utils/command";
-import { conversationOf } from "~~/server/utils/conversation/turn/chat";
+import { LiveTurns } from "~~/server/utils/conversation/turn/live";
+import { Latest } from "~~/server/utils/conversation/list/latest";
 import { keyOf } from "~~/server/utils/conversation/list/paths";
 import { liveEntries } from "~~/server/utils/conversation/list/registry";
-import { transcriptIndex, transcripts } from "~~/server/utils/conversation/list/transcripts";
 
 // A turn a mod opened before this server started was told to the last one, so Claude Code's own status reopens it.
 const reopenTurns = (): void => {
@@ -16,12 +18,9 @@ const reopenTurns = (): void => {
 
 export default defineNitroPlugin(() => {
   reopenTurns();
-  const offsets = new Map([...transcriptIndex()].map(([key, { size }]) => [key, size]));
-  transcripts.on("grew", ({ key, path }) => {
-    const slice = conversationOf({ key, path, since: offsets.get(key) ?? 0 });
-    offsets.set(key, slice.offset);
-    if (!slice.turns.length) return;
-    transcripts.emit("turned", { key, path, ...slice });
-    TurnBus.heard(key, slice.turns);
-  });
+  if (isLiveRoot())
+    void LiveMods.refresh().catch((error: unknown) => console.error("[mod] could not refresh every agent", error));
+  LiveTurns.heard.on("turned", ({ key, turns }) => TurnBus.heard(key, turns));
+  LiveTurns.heard.on("turned", Latest.hear);
+  LiveTurns.heard.on("missed", Latest.forget);
 });

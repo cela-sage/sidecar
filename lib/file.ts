@@ -96,20 +96,3 @@ export const readJsonRecord = (path: string): Record<string, unknown> | undefine
   const value = Json.of(readTextSafe(path));
   return isObject(value) ? value : undefined;
 };
-
-export const readFrom = (path: string, from: number): string => {
-  try {
-    const size = statSync(path).size;
-    if (size <= from) return "";
-    const buffer = Buffer.alloc(size - from);
-    const fd = openSync(path, "r");
-    try {
-      readSync(fd, buffer, 0, buffer.length, from);
-    } finally {
-      closeSync(fd);
-    }
-    return buffer.toString("utf8");
-  } catch {
-    return "";
-  }
-};
