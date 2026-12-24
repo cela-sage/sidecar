@@ -21,6 +21,17 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **Your Mac tells you when it's done or needs you.** With another app in front, finished work, questions and tickets ready for your sign-off ring, with the agent's name and what they said, and a click opens the right place. It rings with the window closed too. Everything else waits in the sidebar with its dot. **Mac notifications** in Settings turns them off.
+
+### Fixed
+
+- **A new window opens where you left off.** It went to Chief of Staff's, even when you left a ticket, the board or another chat.
+- The sidebar says "Sent a file" when an agent answers with only that, where it kept showing your own message.
+
 ## 0.295.1
 
 ### Changed

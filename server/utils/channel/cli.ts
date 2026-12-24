@@ -1,10 +1,8 @@
 import z from "zod";
 import type { CliConfirmed, CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
-import { Plain } from "../../../shared/utils/plain.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
-import { TaskNotice } from "../workstream/notice.ts";
 import { TicketProposal } from "../ticket/proposal.ts";
 import { Channels } from "./post.ts";
 import type { Author } from "./reach.ts";
@@ -61,8 +59,6 @@ const post = async ({ text, thread, broadcast, finished, options, ...asked }: Po
     ...(finished ? { finished } : {}),
     ...(options?.length ? { options } : {}),
   });
-  if (posted.reach.boss)
-    TaskNotice.raise({ title: `#${file.slug}`, subtitle: "@boss: it needs you", text: Plain.of(posted.text) });
   return { slug: file.slug, post: posted, names: names() };
 };
 

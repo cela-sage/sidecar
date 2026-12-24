@@ -73,7 +73,7 @@ export const $needs = defineStore(() => {
   const signOffs = computed(() =>
     changes.listed
       .filter(TicketBoard.isTicket)
-      .filter(({ task: one }) => one.state === "finished" || (one.state === "review" && one.review === "you"))
+      .filter(({ task: one }) => Workstreams.awaitsYou(one))
       .map((meta) => SignOffs.cardOf({ meta, name: ROLE_NAME.EA, sessions: sc.sessions.value })),
   );
 
