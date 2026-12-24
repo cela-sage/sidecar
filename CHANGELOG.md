@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **The dark theme is raised charcoal, in place of black and white.** The frame, the panels and the cards each stand a step lighter than the one behind, and text is off-white, so a full screen is no longer black. The window behind the page and the app's icon take the same shades. The light theme and the agents' colours stay as they are.
+
 ## 0.284.0
 
 ### Added
