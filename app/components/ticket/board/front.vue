@@ -44,7 +44,7 @@ useShortcuts({ N: { run: start, when: () => !ticket.slug } });
 
 <template>
   <section class="board" aria-label="Board" data-region="board">
-    <div class="whole ink-pane" :inert="!!ticket.slug">
+    <div class="whole" :inert="!!ticket.slug">
       <header class="head window-head">
         <Icon name="board" :size="20" />
         <h1 class="name">Board</h1>

@@ -78,7 +78,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 
 <template>
   <section class="ticket" :aria-label="meta.title" data-region="ticket">
-    <div v-show="!ticket.beside || !isCramped" class="thread ink-pane" :style="{ '--who': color }">
+    <div v-show="!ticket.beside || !isCramped" class="thread" :style="{ '--who': color }">
       <PaneHead
         back="Back to the board"
         icon="minimize"
@@ -130,7 +130,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
         :style="{ '--beside-w': `${kept.width}px` }"
       >
         <PanePage
-          class="beside ink-pane"
+          class="beside"
           :conversation="conversation"
           :pages="pages"
           :slug="kept.slug"
@@ -144,7 +144,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 
 <style scoped>
 .ticket {
-  @apply absolute inset-0 z-2 flex overflow-hidden bg-canvas;
+  @apply absolute inset-0 z-2 flex overflow-hidden bg-surface;
 }
 
 .thread {
@@ -191,22 +191,26 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 }
 
 .drawer {
-  @apply ml-1 min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width,margin] duration-slow ease-out;
+  @apply min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width] duration-slow ease-out;
 }
 
 .drawer-enter-from,
 .drawer-leave-to {
-  @apply ml-0 w-0;
+  @apply w-0;
 }
 
 /* The page keeps its width while the drawer closes over it, so what is in it leaves whole. */
 .beside {
-  @apply h-full w-(--beside-w) overflow-hidden;
+  @apply box-border h-full w-(--beside-w) overflow-hidden border-l border-l-line;
 }
 
 .drawer[data-whole="true"],
 .drawer[data-whole="true"] .beside {
-  @apply ml-0 w-full;
+  @apply w-full;
+}
+
+.drawer[data-whole="true"] .beside {
+  @apply border-l-0;
 }
 
 :root[data-pane-dragging] .drawer {

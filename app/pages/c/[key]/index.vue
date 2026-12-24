@@ -101,7 +101,7 @@ loadSidecar();
         :data-handle="!sidebar.isCramped"
         :data-split="sidebar.isOpen"
       >
-        <div v-show="!sidebar.isFolded" class="chat" :class="{ 'ink-pane': sidebar.isOpen }">
+        <div v-show="!sidebar.isFolded" class="chat">
           <ConversationHead v-if="session && !sidebar.isFolded" :session="session" />
           <div class="talk">
             <FaceHost class="turns">
@@ -128,7 +128,7 @@ loadSidecar();
           :data-open="sidebar.isOpen"
           :inert="!sidebar.isOpen"
         >
-          <div class="panes ink-pane" :style="{ width: `${paneWidth}px` }">
+          <div class="panes" :style="{ width: `${paneWidth}px` }">
             <FaceHead />
             <div class="shown">
               <template v-for="one in opened" :key="one">
@@ -162,17 +162,8 @@ loadSidecar();
   @apply flex min-h-0 flex-1;
 }
 
-/* With a face open the chat and the face are two cards from the top of the window, as SidecarArtifact draws them. */
-.stage[data-split="true"] {
-  @apply gap-x-1;
-}
-
 .stage[data-split="true"] .chat {
-  @apply overflow-hidden;
-}
-
-.stage[data-handle="false"] .sidebar[data-open="true"] {
-  @apply ml-1;
+  @apply overflow-hidden border-r border-r-line;
 }
 
 .turns {
@@ -191,7 +182,6 @@ loadSidecar();
   @apply invisible transition-[visibility] duration-base;
 }
 
-/* The face's own box draws the pane, because the drawer's width is set from outside and a border on it would clip the face. */
 .panes {
   @apply flex h-full flex-col overflow-hidden;
 }

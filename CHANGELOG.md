@@ -27,6 +27,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 - **Your plan's limits are back along the bottom of the window**, the 5-hour one beside the weekly one. Hover one for when it resets, and when it runs out if you go on at this pace.
 
+### Changed
+
+- **The window runs edge to edge.** The sidebar lies on the window itself, one shade darker, and the chat stands beside it up to the edges, with no band around them. A page beside a chat is split off by one thin line.
+- The last row of the sidebar fades at the window's edge, where it was cut through.
+
 ### Fixed
 
 - A question you answered stays away once your answer is sent, and when somebody answered first, Chief of Staff says yours wasn't sent.
