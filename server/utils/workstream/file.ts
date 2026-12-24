@@ -13,6 +13,7 @@ import type {
   TicketFields,
   WorkstreamKind,
 } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 
 export interface NewTask {
   title: string;
@@ -41,7 +42,6 @@ export interface NewSpinoff {
 const H1 = /^#[ \t]+(.+?)[ \t#]*$/m;
 const COMMENTS = /<!--[\s\S]*?-->/g;
 const PARTS = ["Problem", "Pain point", "Solution", "Impact"];
-const SLUG_WORDS = 5;
 
 interface Described {
   path: string;
@@ -145,16 +145,6 @@ const rekind = (file: TaskFile, kind: WorkstreamKind): TaskFile => {
   return { ...file, task: { ...file.task, kind: permanentOf(kind) } };
 };
 
-const slugOf = (title: string): string =>
-  title
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .slice(0, SLUG_WORDS)
-    .join("-") || "task";
-
 const redomain = (file: TaskFile, domain: string): TaskFile => {
   writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { domain, updated: localDate(new Date()) }));
   return { ...file, task: { ...file.task, domain } };
@@ -174,7 +164,7 @@ const isTaken = (slug: string): boolean =>
   ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
 const freeSlug = (title: string): string => {
-  const base = slugOf(title);
+  const base = Workstreams.slugOf(title);
   let slug = base;
   for (let n = 2; isTaken(slug); n += 1) slug = `${base}-${n}`;
   return slug;
@@ -246,5 +236,4 @@ export const TaskFiles = {
   reslug,
   restamp,
   retitle,
-  slugOf,
 };

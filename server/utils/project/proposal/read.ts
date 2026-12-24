@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { isDir, readTextSafe } from "../../../../lib/file.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { Agent } from "../../model/agent.ts";
+import { RuleDraft } from "../../rule/draft.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 
 const run = promisify(execFile);
@@ -69,10 +70,14 @@ const readmeOf = (folder: string): string[] => {
   return name && text ? [`# ${join(folder, name)}\n\n${text.slice(0, FILE_CHARS)}`] : [];
 };
 
-const digestOf = async (sources: FolderSource[]): Promise<FolderDigest> => {
+const filesOf = (folders: string[]): string[] =>
+  folders.flatMap((path) => [...RuleDraft.sourceOf(path), ...readmeOf(path)]);
+
+const digestOf = async (sources: FolderSource[], signal: AbortSignal): Promise<FolderDigest> => {
   const reply = await Agent.haiku({
-    effort: "medium",
+    effort: "low",
     prompt: sources.map(({ file, text }) => `# ${file}\n\n${text}`).join("\n\n"),
+    signal,
     system: SYSTEM,
     timeoutMs: HAIKU_MS,
   });
@@ -80,4 +85,4 @@ const digestOf = async (sources: FolderSource[]): Promise<FolderDigest> => {
   return { digest: digest.trim(), notes: notes.join("\n").trim() };
 };
 
-export const FolderReader = { digestOf, readmeOf, sourcesOf, workstreamSources };
+export const FolderReader = { digestOf, filesOf, sourcesOf, workstreamSources };

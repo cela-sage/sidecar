@@ -5,23 +5,31 @@ import type { FirstStatus } from "~/types/door";
 const { status } = defineProps<{ status: FirstStatus }>();
 const emit = defineEmits<{ fill: [chip: string] }>();
 
-const sc = useSidecar();
 const flow = $projectFlow();
 
-const leadOf = (key?: string) => sc.sessions.value.find((one) => one.key === key);
-const leadName = (key?: string): string => leadOf(key)?.agent?.name ?? "Its Domain Lead";
-
 const rows = computed(() =>
-  status.domains.map(({ title, key }) => ({ title, text: `${leadName(key)} leads it, online` })),
+  status.domains.map(({ lead, state, title }) => ({
+    text: state === "failed" ? `${lead} leads it, not started yet` : `${lead} leads it, online`,
+    title,
+  })),
 );
-const firstLead = computed(() => leadName(status.domains[0]?.key));
-const chips = computed(() => [`Tell ${firstLead.value} what comes first`, "What did you read in my folders?"]);
+const late = computed(() => status.domains.filter(({ state }) => state === "failed").map(({ lead }) => lead));
+const names = computed(() => new Intl.ListFormat("en").format(late.value));
+const waits = computed(() =>
+  late.value.length
+    ? `${names.value} ${late.value.length > 1 ? "have" : "has"} not started yet.`
+    : "Nothing waits on you.",
+);
+const chips = computed(() => [
+  late.value.length ? `Start ${names.value}` : `Tell ${status.domains[0]?.lead ?? "the first lead"} what comes first`,
+  "What did you read in my folders?",
+]);
 </script>
 
 <template>
   <section class="status" aria-label="First status">
     <span class="eyebrow mono-meta">first status · {{ status.project }}</span>
-    <p class="said">{{ status.project }} is set up. {{ status.summary }} Nothing waits on you.</p>
+    <p class="said">{{ status.project }} is set up. {{ status.summary }} {{ waits }}</p>
     <div class="rows">
       <div v-for="row in rows" :key="row.title" class="row">
         <span class="name">{{ row.title }}</span>

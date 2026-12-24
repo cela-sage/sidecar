@@ -188,8 +188,11 @@ const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Pr
     held = lines.pop() ?? "";
     for (const line of lines) if (line.trim()) onLine(line.trim());
   };
-  const closed = new Promise<number | undefined>((settle, fail) => {
-    child.on("error", fail);
+  const closed = new Promise<number | undefined>((settle) => {
+    child.on("error", (error) => {
+      failure ??= error.message;
+      settle(1);
+    });
     child.on("close", (code) => settle(code ?? undefined));
   });
   child.stderr.on("data", (chunk: Buffer) => (errors += chunk.toString()));
@@ -200,10 +203,7 @@ const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Pr
     if (event?.delta?.text) land(event.delta.text);
     if (type === "result" && isError) failure = typeof result === "string" ? result : "Claude Code gave no answer";
   }
-  const code = await closed.catch((error: Error) => {
-    failure ??= error.message;
-    return 1;
-  });
+  const code = await closed;
   if (held.trim()) onLine(held.trim());
   if (signal?.aborted) throw new Error("Cancelled before Claude answered");
   if (failure) throw new Error(failure);
@@ -220,6 +220,7 @@ export const Agent = {
     return shaped({ effort: "medium", ...input, model: "haiku" });
   },
   sonnet: (input: AgentRun): Promise<string> => run({ ...input, model: "sonnet" }),
+  sonnetLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "sonnet" }),
   sonnetShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ ...input, model: "sonnet" }),
   talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),
   opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),

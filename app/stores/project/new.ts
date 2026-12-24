@@ -1,79 +1,67 @@
-import { useLocalStorage, useThrottleFn } from "@vueuse/core";
-import type { FolderScan, ProjectProposal } from "~~/shared/types/project";
-import type { Spawned } from "~~/shared/types/conversation/spawn";
+import { useLocalStorage } from "@vueuse/core";
+import type { FolderScan, ProposedFace } from "~~/shared/types/project";
+import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { DraftDomain, DraftTeam, ProjectDraft } from "~/utils/project";
 
-interface ProjectCreated extends Project {
-  domains: { slug: string; title: string }[];
+export interface UndoSpot {
+  /** The domain or the team that left, as the button names it. */
+  label: string;
+  /** Its place among its own, where the line it hung from closes. */
+  at: number;
+  domainId?: string;
 }
 
-export interface LeadStart {
-  slug: string;
-  title: string;
-  note: string;
-  state: "waiting" | "starting" | "started" | "failed";
-  key?: string;
-  failure?: string;
-  isIconKept?: boolean;
+interface Face {
+  icon?: string;
+  image?: string;
 }
 
-export interface Creation {
-  project: ProjectCreated;
-  leads: LeadStart[];
-}
-
-export interface TeamRename {
-  domainId: string;
-  teamId: string;
-  name: string;
-}
-
-interface LastMerge {
+interface Past {
   domains: DraftDomain[];
-  text: string;
+  face: Face;
+  /** Everything that one ask changed comes back with one undo. */
+  ask?: symbol;
+  spot?: UndoSpot;
 }
 
-const LISTEN_MS = 120;
-const STORE_KEY = "sc:project-draft-teams";
+const STORE_KEY = "sc:project-draft-leads";
 
-const clone = (): ProjectDraft => structuredClone(toRaw(ProjectDrafts.EMPTY));
+const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
 
 export const $newProject = defineStore(() => {
   const task = $task();
-  const flow = $projectFlow();
-  const channel = $channel();
-  const door = $door();
   const draft = useLocalStorage<ProjectDraft>(STORE_KEY, clone(), { mergeDefaults: true });
   const scans = ref<Record<string, FolderScan>>({});
-  const proposal = ref<ProjectProposal>();
-  const creation = ref<Creation>();
-  const isMaking = ref(false);
-  const refusal = ref<string>();
-  const lastMerge = ref<LastMerge>();
-  const askFailure = ref<string>();
+  const past = shallowRef<Past[]>([]);
+  let asking: symbol | undefined;
 
   const hasDraft = computed(() => draft.value.folders.length > 0);
   const scanned = computed(() => draft.value.folders.flatMap((path) => scans.value[path] ?? []));
-  const toFix = computed(() => scanned.value.filter(ProjectDrafts.issueOf).length);
-  const isReadingStale = computed(() => {
-    const { folders, counted } = draft.value;
-    return !!counted.length && [...folders].sort().join() !== [...counted].sort().join();
-  });
-  const added = computed(() => draft.value.folders.filter((one) => !draft.value.counted.includes(one)));
-  const phase = computed(() => {
-    if (draft.value.isMine) return "ready";
-    return proposal.value?.phase ?? (draft.value.domains.length ? "ready" : "reading");
-  });
-  const tokenClash = computed(() =>
-    task.projects.find((one) => one.token.toLowerCase() === draft.value.token.trim().toLowerCase()),
-  );
+  const toFix = computed(() => scanned.value.filter(DraftFolders.issueOf).length);
+  const undoSpot = computed(() => past.value.at(-1)?.spot);
+  const holderOf = (token: string): Project | undefined =>
+    task.projects.find((one) => one.token.toLowerCase() === token.trim().toLowerCase());
+  const tokenClash = computed(() => holderOf(draft.value.token));
+  const nameClash = computed(() => task.projects.find(({ key }) => key === Workstreams.slugOf(draft.value.name)));
   const isTokenValid = computed(() => /^[^[\]]+$/.test(draft.value.token.trim()));
 
+  const freeTag = (tag: string): string => {
+    let free = tag;
+    for (let count = 2; holderOf(free); count += 1) free = `${tag}${count}`;
+    return free;
+  };
+
+  // A name the user typed has a tag of its own, and one that is only proposed keeps the tag proposed with it.
+  const callIt = (name: string): void => {
+    const held = draft.value;
+    held.rule = ProjectDrafts.renamed(held, name);
+    held.name = name;
+    if (!held.isTokened) held.token = freeTag((!held.isNamed && held.proposed.tag) || ProjectDrafts.tagOf(name));
+  };
   const nameDraft = (): void => {
-    const name = ProjectDrafts.nameFrom(draft.value.folders[0]);
-    if (!draft.value.isNamed) draft.value.name = name;
-    if (!draft.value.isTokened) draft.value.token = draft.value.name;
+    const { folders, isNamed, name, proposed } = draft.value;
+    callIt(isNamed ? name : (proposed.name ?? ProjectDrafts.nameFrom(folders[0])));
   };
 
   const scan = async (paths: string[]): Promise<FolderScan[]> => {
@@ -106,301 +94,99 @@ export const $newProject = defineStore(() => {
     await addFolders(await ShellPicks.folders());
   };
 
-  const adopt = (made: ProjectProposal): void => {
-    proposal.value = made;
+  const setName = (name: string): void => {
+    draft.value.isNamed = true;
+    callIt(name);
+  };
+
+  const setToken = (token: string): void => {
+    draft.value.token = token;
+    draft.value.isTokened = true;
+  };
+
+  const keep = (spot?: UndoSpot): void => {
+    if (asking && past.value.at(-1)?.ask === asking) return;
+    const { domains, icon, image } = draft.value;
+    const more = { ...(asking ? { ask: asking } : {}), ...(spot ? { spot } : {}) };
+    past.value = [...past.value, { domains, face: { icon, image }, ...more }];
+  };
+
+  const setFace = ({ icon, image }: Face): void => {
+    keep();
+    draft.value.icon = icon;
+    draft.value.image = image;
+  };
+
+  /** Takes what Chief of Staff would call it and draw it as, where the user has not chosen. */
+  const adoptFace = ({ icon, name, tag }: ProposedFace): void => {
     const held = draft.value;
-    held.proposalId = made.id;
-    held.counted = made.reads.map((one) => one.path);
-    held.seatChars = made.seatChars;
-    if (made.summary) held.summary = made.summary;
-    if (!held.isMine)
-      held.domains = ProjectDrafts.keptFrom({
-        before: held.domains,
-        after: made.domains.map((domain, at) => ProjectDrafts.domainOf({ domain, at, teams: made.teams })),
-      });
-    if (held.ruleChoice !== "waiting" || made.rule.state === "drafting") return;
-    held.rule = made.rule.state === "drafted" ? made.rule.text : ProjectDrafts.starterOf(held.name);
-    held.ruleChoice = "proposed";
+    held.proposed = { ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+    if (icon && NameIcon.isIcon(icon) && !held.icon && !held.image) held.icon = icon;
+    nameDraft();
   };
 
-  const load = async (): Promise<void> => {
-    const id = draft.value.proposalId;
-    if (!id) return;
-    const made = await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}`).catch(
-      () => undefined,
-    );
-    if (made) return adopt(made);
-    draft.value.proposalId = undefined;
-    proposal.value = undefined;
+  const edit = (domains: DraftDomain[], spot?: UndoSpot): void => {
+    keep(spot);
+    draft.value.domains = domains;
   };
 
-  const listen = useThrottleFn(() => void load(), LISTEN_MS, true);
-
-  const heard = ({ id }: { id: string }): void => {
-    if (id === draft.value.proposalId) void listen();
+  /** Runs one of the changes an ask makes, so that one undo brings back all of them. */
+  const editFor = <T>(ask: symbol, change: () => T): T => {
+    asking = ask;
+    const result = change();
+    asking = undefined;
+    return result;
   };
 
-  const read = async (): Promise<void> => {
-    if (draft.value.proposalId) return void load();
-    const { folders } = draft.value;
-    adopt(await $fetch<ProjectProposal>("/api/projects/proposals", { body: { folders }, method: "POST" }));
+  const amend = (id: string, change: Partial<DraftTeam>): void => {
+    draft.value.domains = ProjectDrafts.amended(draft.value.domains, { change, id });
   };
 
-  const retry = async (): Promise<void> => {
-    const id = draft.value.proposalId;
-    if (!id) return read();
-    adopt(await $fetch<ProjectProposal>(`/api/projects/proposals/${encodeURIComponent(id)}/retry`, { method: "POST" }));
+  const undo = (): boolean => {
+    const last = past.value.at(-1);
+    if (!last) return false;
+    past.value = past.value.slice(0, -1);
+    draft.value.domains = ProjectDrafts.restored(last.domains, draft.value.domains);
+    draft.value.icon = last.face.icon;
+    draft.value.image = last.face.image;
+    return true;
   };
 
-  const readAgain = async (): Promise<void> => {
-    const id = draft.value.proposalId;
-    if (!id) return read();
-    draft.value.isMine = false;
-    if (draft.value.ruleChoice !== "edited") draft.value.ruleChoice = "waiting";
-    const { folders } = draft.value;
-    const path = `/api/projects/proposals/${encodeURIComponent(id)}`;
-    adopt(await $fetch<ProjectProposal>(path, { body: { folders }, method: "PUT" }));
-  };
-
-  const askChief = async (told: string): Promise<void> => {
-    const id = draft.value.proposalId;
-    if (!id) return;
-    askFailure.value = undefined;
-    if (phase.value !== "ready" && phase.value !== "failed") {
-      askFailure.value = "Chief of Staff is still on the last ask, so send this once it lands.";
-      return;
-    }
-    const current = draft.value.domains.map(({ name, note, teams }) => ({
-      name,
-      note,
-      teams: teams.map((one) => ({ name: one.name, note: one.note })),
-    }));
-    const path = `/api/projects/proposals/${encodeURIComponent(id)}/ask`;
-    const made = await $fetch<ProjectProposal>(path, { body: { told, current }, method: "POST" }).catch(
-      (error: unknown) => {
-        askFailure.value = failReason(error) ?? "Chief of Staff did not get it.";
-        return undefined;
-      },
-    );
-    if (!made) return;
-    draft.value.isMine = false;
-    if (draft.value.ruleChoice !== "edited") draft.value.ruleChoice = "waiting";
-    adopt(made);
-  };
-
-  const writeOwn = (): void => {
-    draft.value.isMine = true;
-  };
-
-  const editDomains = (next: DraftDomain[]): void => {
-    draft.value.isMine = true;
-    draft.value.domains = next;
-  };
-
-  const rename = (id: string, name: string): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, name } : one)));
-
-  const removeDomain = (id: string): void => editDomains(draft.value.domains.filter((one) => one.id !== id));
-
-  const addDomain = (name: string): void =>
-    editDomains([
-      ...draft.value.domains,
-      { id: crypto.randomUUID(), name, note: "", folders: [], rule: "", teams: [] },
-    ]);
-
-  const withTeams = (domainId: string, change: (teams: DraftTeam[]) => DraftTeam[]): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === domainId ? { ...one, teams: change(one.teams) } : one)));
-
-  const addTeam = (domainId: string, name: string): void =>
-    withTeams(domainId, (teams) => [...teams, { id: crypto.randomUUID(), name, note: "", rule: "" }]);
-
-  const renameTeam = ({ domainId, teamId, name }: TeamRename): void =>
-    withTeams(domainId, (teams) => teams.map((one) => (one.id === teamId ? { ...one, name } : one)));
-
-  const removeTeam = (domainId: string, teamId: string): void =>
-    withTeams(domainId, (teams) => teams.filter((one) => one.id !== teamId));
-
-  const setDomainRule = (id: string, rule: string): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, rule, isRuleTyped: true } : one)));
-
-  const setDomainIcon = (id: string, icon: string): void =>
-    editDomains(draft.value.domains.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
-
-  // The create call carries no icon, so each pick is set once its domain exists, and a miss keeps the one its name picks.
-  const setIcons = async (made: ProjectCreated, domains: DraftDomain[]): Promise<Set<string>> => {
-    const icons = new Map(domains.flatMap(({ name, icon }) => (icon ? [[name, icon] as const] : [])));
-    const missed = new Set<string>();
-    await Promise.all(
-      made.domains.map(async ({ slug, title }) => {
-        const icon = icons.get(title);
-        if (!icon) return;
-        const path = `/api/domains/${encodeURIComponent(slug)}/icon`;
-        await $fetch(path, { body: { icon }, method: "PUT" }).catch(() => missed.add(slug));
-      }),
-    );
-    return missed;
-  };
-
-  const merge = (fromId: string, intoId: string): void => {
-    const { domains } = draft.value;
-    const [from, into] = [domains.find((one) => one.id === fromId), domains.find((one) => one.id === intoId)];
-    if (!from || !into || from === into) return;
-    lastMerge.value = { domains: structuredClone(toRaw(domains)), text: `${from.name} merged into ${into.name}` };
-    const joined = ProjectDrafts.merged(into, from);
-    editDomains(domains.filter((one) => one.id !== fromId).map((one) => (one.id === intoId ? joined : one)));
-  };
-
-  const undoMerge = (): void => {
-    if (!lastMerge.value) return;
-    editDomains(lastMerge.value.domains);
-    lastMerge.value = undefined;
-  };
-
-  const editRule = (text: string): void => {
+  const setRule = (text: string, isTyped: boolean): void => {
     draft.value.rule = text;
-    draft.value.ruleChoice = "edited";
+    draft.value.isRuleTyped = isTyped;
   };
 
-  const setFace = (face: { icon?: string; image?: string }): void => {
-    draft.value.icon = face.icon;
-    draft.value.image = face.image;
-  };
-
-  const handoverOf = ({ title, note }: LeadStart): string =>
-    `You lead ${title} in ${draft.value.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
-
-  const startLead = async (lead: LeadStart): Promise<void> => {
-    lead.state = "starting";
-    const spawned = await $fetch<Spawned>("/api/spawn", {
-      body: { slug: lead.slug, text: handoverOf(lead) },
-      method: "POST",
-    }).catch((error: unknown) => {
-      lead.failure = failReason(error) ?? "The session failed to start.";
-      return undefined;
-    });
-    lead.state = spawned ? "started" : "failed";
-    if (spawned?.key) lead.key = spawned.key;
-  };
-
-  const land = (): void => {
-    const made = creation.value;
-    if (!made) return;
-    const [first] = made.project.domains;
-    door.showFirstStatus({
-      project: made.project.name,
-      summary: draft.value.summary,
-      domains: made.leads,
-    });
+  const clear = (): void => {
     draft.value = clone();
-    proposal.value = undefined;
-    creation.value = undefined;
-    lastMerge.value = undefined;
-    flow.close();
-    if (first) channel.land({ slug: first.slug });
+    past.value = [];
   };
 
-  const startLeads = async (): Promise<void> => {
-    const made = creation.value;
-    if (!made) return;
-    for (const lead of made.leads) if (lead.state !== "started") await startLead(lead);
-  };
-
-  const create = async (): Promise<void> => {
-    const held = draft.value;
-    refusal.value = undefined;
-    isMaking.value = true;
-    const made = await $fetch<ProjectCreated>("/api/projects", {
-      method: "POST",
-      body: {
-        name: held.name.trim(),
-        token: held.token.trim(),
-        folders: held.folders,
-        ...(held.icon ? { icon: held.icon } : {}),
-        ...(held.image ? { image: held.image } : {}),
-        rule: { text: held.rule },
-        domains: held.domains.map(({ name, note, rule, emoji, teams }) => ({
-          name,
-          note,
-          ...(emoji ? { emoji } : {}),
-          rule,
-          teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
-        })),
-      },
-    }).catch((error: unknown) => {
-      refusal.value = failReason(error) ?? "The project was not created.";
-      return undefined;
-    });
-    isMaking.value = false;
-    if (!made) return;
-    await task.reloadProjects();
-    const notes = new Map(held.domains.map((one) => [one.name, one.note]));
-    const missed = await setIcons(made, held.domains);
-    creation.value = {
-      project: made,
-      leads: made.domains.map(({ slug, title }) => ({
-        slug,
-        title,
-        note: notes.get(title) ?? "",
-        state: "waiting",
-        ...(missed.has(slug) ? { isIconKept: true } : {}),
-      })),
-    };
-    await startLeads();
-  };
-
-  const discard = (): void => {
-    draft.value = clone();
-    proposal.value = undefined;
-    lastMerge.value = undefined;
-    flow.close();
-  };
-
-  void load();
   void scan(draft.value.folders);
 
   return {
-    addDomain,
     addFolders,
-    addTeam,
-    added,
-    askChief,
-    askFailure,
-    create,
-    creation,
-    discard,
+    adoptFace,
+    amend,
+    clear,
     draft,
-    editRule,
+    edit,
+    editFor,
     hasDraft,
-    heard,
-    isMaking,
-    isReadingStale,
     isTokenValid,
-    land,
-    lastMerge,
-    merge,
-    nameDraft,
-    phase,
+    nameClash,
     pick,
-    proposal,
-    read,
-    readAgain,
-    refusal,
-    removeDomain,
     removeFolder,
-    removeTeam,
-    rename,
-    renameTeam,
     replaceFolder,
-    retry,
-    retryLead: startLead,
     scan,
     scanned,
-    setDomainIcon,
-    setDomainRule,
     setFace,
+    setName,
+    setRule,
+    setToken,
     toFix,
     tokenClash,
-    undoMerge,
-    writeOwn,
+    undo,
+    undoSpot,
   };
 });

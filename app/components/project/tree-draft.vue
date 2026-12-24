@@ -2,11 +2,21 @@
 import { Button, Tooltip } from "@cela/design";
 const np = $newProject();
 const flow = $projectFlow();
+const proposal = $projectProposal();
+const rules = $projectRule();
 
-const isRunning = computed(() => np.phase === "reading" || np.phase === "proposing");
+const isRunning = computed(() => np.draft.isAwaiting && proposal.phase !== "failed");
 const domains = computed(() => np.draft.domains);
 
-const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.step : "folders");
+const open = (): void => {
+  if (flow.place.view !== "new") flow.openNew();
+};
+
+const discard = (): void => {
+  rules.clear();
+  proposal.discard();
+  flow.forget();
+};
 </script>
 
 <template>
@@ -29,7 +39,7 @@ const open = (): void => flow.openNew(flow.place.view === "new" ? flow.place.ste
         <span class="tile" />
       </Tooltip>
       <Tooltip label="Forget this draft">
-        <Button size="sm" @click="np.discard()">Discard</Button>
+        <Button size="sm" @click="discard">Discard</Button>
       </Tooltip>
     </OrgHead>
     <template v-if="domains.length > 1">

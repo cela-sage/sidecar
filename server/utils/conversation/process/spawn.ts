@@ -15,6 +15,7 @@ import { Teams } from "../../tasks/teams.ts";
 import { ChiefOfStaff } from "../../door/chief.ts";
 import { Door } from "../../door/place.ts";
 import { liveSessions } from "../list/index.ts";
+import { refreshJobs } from "../list/jobs.ts";
 import { deliver } from "../reach/inbox.ts";
 import { Roles } from "./role.ts";
 import { Seating } from "../../team/seating.ts";
@@ -62,11 +63,13 @@ const handover = ({ role, file, room, project, prompt }: Handover): string =>
     prompt,
   ].join("\n\n");
 
-// A join line is written by the first channel read that sees the session, which registers seconds after launch.
+// The session registers seconds after launch, and the first channel read that sees it writes its join line.
 const joined = async (slug: string, key: string): Promise<void> => {
   for (let tries = 0; tries < 20; tries++) {
     await sleep(500, undefined, { ref: false });
-    if (liveSessions().some((one) => one.key === key)) return void ChannelSync.sync(slug);
+    if (!liveSessions().some((one) => one.key === key)) continue;
+    ChannelSync.sync(slug);
+    return void refreshJobs();
   }
 };
 
@@ -89,7 +92,13 @@ const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Pro
 
 const YOU: Author = { by: "YOU", who: "YOU" };
 
-const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> => {
+interface DomainLanding {
+  file: TaskFile;
+  prompt: string;
+  name?: string;
+}
+
+const landOnDomain = async ({ file, prompt, name }: DomainLanding): Promise<Spawned> => {
   const home = Projects.find(file.task.project);
   if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
   const lead = Roles.leadOf(home, file.task.domain);
@@ -104,19 +113,20 @@ const landOnDomain = async (file: TaskFile, prompt: string): Promise<Spawned> =>
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
     isHis: true,
+    ...(name ? { face: name } : {}),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
   return { ...(ran.key ? { key: ran.key } : {}), landed: true };
 };
 
-const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> => {
+const start = async ({ text, slug, project, name }: SpawnRequest): Promise<Spawned> => {
   const { tier, prompt } = parse(text);
   const { role, isRaised } = TIERS[tier];
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
-  if (file && Workstreams.isDomain(file.task)) return landOnDomain(file, prompt);
+  if (file && Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...(name ? { name } : {}) });
   if (file) Domains.demand(file);
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
@@ -149,6 +159,7 @@ const start = async ({ text, slug, project }: SpawnRequest): Promise<Spawned> =>
     isHis: true,
     model,
     effort,
+    ...(name ? { face: name } : {}),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (!ran.key) return {};

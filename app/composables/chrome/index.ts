@@ -1,3 +1,4 @@
+export { useTrafficLights } from "./lights.ts";
 export { useSheetFullscreen, type SheetFullscreen, type SheetFullscreenOptions } from "./sheet-fullscreen.ts";
 export { useTheme, type Theme, type ThemeSwitch } from "./theme.ts";
 export { usePaneWidth, type PaneWidth } from "./pane-width.ts";

@@ -6,6 +6,8 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { Project, ProjectRow, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
+import { FaceIcon } from "../../../shared/utils/project/index.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
@@ -29,10 +31,7 @@ const Fields = z.object({
     .array(Path)
     .min(1)
     .transform((list) => [...new Set(list)]),
-  icon: z
-    .string()
-    .regex(/^\p{RGI_Emoji}$/v)
-    .optional(),
+  icon: z.union([z.string().regex(/^\p{RGI_Emoji}$/v), FaceIcon.Shape]).optional(),
   image: Path.optional(),
 });
 const NewTeam = z.object({
@@ -42,7 +41,7 @@ const NewTeam = z.object({
 const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
-  emoji: z.string().optional(),
+  icon: FaceIcon.Shape.optional(),
   rule: z.string(),
   teams: z.array(NewTeam).max(24).default([]),
 });
@@ -86,20 +85,28 @@ const changed = <T extends Project>(project: T): T => {
 };
 
 const domainsChecked = (key: string, domains: NewDomain[]): void => {
-  const slugs = domains.map(({ name }) => `${key}-${TaskFiles.slugOf(name)}`);
+  const slugs = domains.map(({ name }) => `${key}-${Workstreams.slugOf(name)}`);
   const repeated = slugs.find((slug, at) => slugs.indexOf(slug) !== at);
   if (repeated) throw new Refusal(`two domains would both be #${repeated}, so rename one`, 2);
-  const teams = domains.flatMap((one) => one.teams.map(({ name }) => TaskFiles.slugOf(name)));
+  const teams = domains.flatMap((one) => one.teams.map(({ name }) => Workstreams.slugOf(name)));
   const twice = teams.find((slug, at) => teams.indexOf(slug) !== at);
   if (twice) throw new Refusal(`two teams would both be #${twice}, so rename one`, 2);
   const taken = slugs.find((slug) => TaskFiles.isTaken(slug));
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
-  for (const { name, rule } of domains) RuleStore.demandScope({ name, text: rule });
 };
 
-const opened = (project: string, { name, note, emoji, rule }: NewDomain): TaskFile => {
+// The chart says what a domain is and which others there are, so no rule on it can stop the project from being made.
+const scoped = (domains: NewDomain[]): NewDomain[] =>
+  domains.map((one) => {
+    const { name, note, rule } = one;
+    const others = domains.filter((other) => other !== one).map((other) => other.name);
+    const leaves = others.length ? `what ${others.join(", ")} own` : "what sits outside this project";
+    return { ...one, rule: RuleStore.filledScope({ name, text: rule, owns: note || `the work of ${name}`, leaves }) };
+  });
+
+const opened = (project: string, { name, note, icon, rule }: NewDomain): TaskFile => {
   const domain = Domains.open({ name, project, scope: { text: rule }, ...(note ? { note } : {}) });
-  if (emoji) Domains.setEmoji({ slug: domain.slug, emoji });
+  if (icon) Domains.setIcon({ slug: domain.slug, icon });
   return domain;
 };
 
@@ -116,10 +123,12 @@ const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): voi
   if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
 };
 
-const create = ({ rule, token, domains = [], ...fields }: Created): ProjectCreated => {
+const create = ({ rule, token, domains: given = [], ...fields }: Created): ProjectCreated => {
   const key = Projects.keyOf(fields.name);
-  if (Projects.find(key)) throw new Refusal(`the project ${key} exists already`, 2);
-  domainsChecked(key, domains);
+  if (Projects.find(key))
+    throw new Refusal(`a project is named ${fields.name} already, so give this one another name`, 2);
+  domainsChecked(key, given);
+  const domains = scoped(given);
   const project = Projects.save(checked({ key, token: token ?? fields.name, ...fields }));
   RuleStore.create({ project: key });
   if (rule) RuleStore.write({ address: { project: key }, ...rule });

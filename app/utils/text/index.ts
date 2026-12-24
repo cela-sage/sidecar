@@ -1,8 +1,10 @@
-export { asSentence, failLine, failReason, failSentence, isNotFound, withNextStep } from "./error.ts";
+export { asSentence, failLine, failReason, failSentence, failWith, isNotFound, withNextStep } from "./error.ts";
 export {
   andList,
   authorOf,
   basename,
+  capital,
+  countWord,
   cutAtWord,
   deslug,
   homePath,

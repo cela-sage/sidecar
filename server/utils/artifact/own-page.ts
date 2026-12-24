@@ -34,7 +34,7 @@ const is = (event: H3Event): boolean => {
 };
 
 const demand = (event: H3Event): void => {
-  if (!is(event)) throw createError({ statusCode: 403, statusMessage: "Only Sidecar's own page can do this" });
+  if (!is(event)) throw createError({ statusCode: 403, statusMessage: "Only the signed Sidecar can do this" });
 };
 
 const sending = (event: H3Event): { fromPlugin: string } | { isMarked: false } =>

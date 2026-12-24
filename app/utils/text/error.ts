@@ -9,6 +9,11 @@ export const failReason = (error: unknown): string | undefined => {
   );
 };
 
+/** Fails with words that `failReason` finds, so the user reads them as they are. */
+export const failWith = (message: string): never => {
+  throw Object.assign(new Error(message), { data: { message } });
+};
+
 export const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
 
 // A refusal is written lower case for the CLI, so after a head of its own it starts the second sentence on a capital.

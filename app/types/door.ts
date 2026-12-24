@@ -1,6 +1,7 @@
 import type { AttachedFile } from "~~/shared/types/file";
 import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { TaskState } from "~~/shared/types/workstream/state";
+import type { LeadStart } from "~/stores/project/creation";
 import type { DoorReply, DoorStep } from "~/utils/door";
 
 export interface DoorTarget {
@@ -38,7 +39,7 @@ export interface DoorExchange {
 export interface FirstStatus {
   project: string;
   summary: string;
-  domains: { title: string; key?: string }[];
+  domains: { lead: string; state: LeadStart["state"]; title: string }[];
 }
 
 export interface DoorSend {

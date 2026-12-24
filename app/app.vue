@@ -26,7 +26,7 @@ const prompt = $prompt();
 const usage = $usage();
 const account = $account();
 const claude = $claude();
-const newProject = $newProject();
+const proposal = $projectProposal();
 const sc = useSidecar();
 const comment = $comment();
 
@@ -167,7 +167,7 @@ events.on("task.decided", () => void notices.load());
 events.on("notices.changed", () => void notices.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
-events.on("proposal.changed", ({ data }) => newProject.heard(data));
+events.on("proposal.changed", ({ data }) => proposal.heard(data));
 events.on("shell.changed", () => shell.heard());
 events.on("git.changed", ({ data }) => git.heard(data.key));
 events.on("blocked.changed", () => void blocked.load());

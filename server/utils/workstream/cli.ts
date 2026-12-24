@@ -18,6 +18,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
+import { IconDrawing } from "../icon/draw.ts";
 import { Domains, type OpenDomain } from "../project/domain.ts";
 import { TaskFiles } from "./file.ts";
 import { Allocations } from "../team/allocations.ts";
@@ -132,6 +133,13 @@ const setDomainEmoji = async ({ session, given, emoji }: OnTask & { emoji: strin
 const setDomainIcon = async ({ session, given, icon }: OnTask & { icon: string }): Promise<{ slug: string }> => {
   ownerOnly({ session, project: homeOf(given) });
   return { slug: Domains.setIcon({ slug: given, icon }).slug };
+};
+
+const drawDomainIcon = async ({ session, given, told }: OnTask & { told: string }): Promise<{ slug: string }> => {
+  ownerOnly({ session, project: homeOf(given) });
+  const { slug, task, title } = Domains.bySlug(given);
+  const icon = await IconDrawing.draw({ name: title, now: task.icon, told });
+  return { slug: Domains.setIcon({ slug, icon }).slug };
 };
 
 const ownedBy = (address: RuleAddress): { owns?: string } => {
@@ -252,6 +260,7 @@ export const LaneCli = {
   assign,
   decide,
   describe,
+  drawDomainIcon,
   escalate,
   heard,
   allocate,
