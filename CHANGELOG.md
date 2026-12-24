@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **Your plan's limits are back along the bottom of the window**, the 5-hour one beside the weekly one. Hover one for when it resets, and when it runs out if you go on at this pace.
+
 ## 0.292.0
 
 ### Added

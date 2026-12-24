@@ -58,7 +58,7 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
           <Tabs label="Agents' work" :model-value="chat.detail.value" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>
         <SettingsRow v-if="weekly" :detail="Usage.reset(weekly, now.getTime())" name="Claude this week">
-          <Tooltip :label="Usage.tip(weekly)">
+          <Tooltip :label="Usage.tip(weekly, now.getTime())">
             <span class="used">{{ weekly.percent }}% used</span>
           </Tooltip>
         </SettingsRow>

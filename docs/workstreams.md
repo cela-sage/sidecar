@@ -36,7 +36,7 @@ What an agent made opens beside the chat, from the button in the chat's head or 
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1700px with a page open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, so the page takes its room from the sidebar and the chat keeps its own.
 
-The usage in Settings is the week's share of your plan, read from `GET /api/usage`, and hovering it gives the week's share and Fable's, which may use at most half of the weekly allowance. The limits are the account's, so it answers with the newest reading any conversation gave, less a window that has already reset, and the usage is absent off a subscription, where the engine reports none. The 5-hour window is read but not on screen.
+A strip along the bottom edge of the window shows how much of your plan's 5-hour limit and weekly limit is used, read from `GET /api/usage`, on every screen. Hovering one says when it resets, and for the 5-hour limit when it runs out at this pace if that comes first, for the weekly one Fable's share, which may use at most half of the weekly allowance. Settings shows the weekly one too. The limits are the account's, so the route answers with the newest reading any conversation gave, a limit that has reset since then counts from nothing until the next reading, and the strip is absent off a subscription, where the engine reports none.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,

@@ -55,11 +55,11 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
 };
 
 // The limits are the account's, so the newest reading from any conversation stands for all of them.
-const plan = (now = Date.now()): RateLimit[] => {
+const plan = (): RateLimit[] => {
   const [newest] = everyHeld()
     .filter((one) => one.usage.rateLimits.length)
     .toSorted((a, b) => b.at - a.at);
-  return newest?.usage.rateLimits.filter((one) => !one.resetsAt || Date.parse(one.resetsAt) > now) ?? [];
+  return newest?.usage.rateLimits ?? [];
 };
 
 // A mod older than the one that posts usage would read the ask as a message to Claude, so only a conversation that has posted is asked.

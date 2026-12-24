@@ -168,13 +168,20 @@ useResizeObserver(boardEl, ([entry]) => {
       <DockPanel />
     </div>
 
+    <ChromeLimits class="limits" />
+
     <ChromeReconnecting v-if="isDown" class="down" />
   </div>
 </template>
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane gap-x-1 overflow-hidden bg-canvas p-2 transition-[grid-template-columns] duration-base ease-out;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] gap-x-1 overflow-hidden bg-canvas p-2 transition-[grid-template-columns] duration-base ease-out;
+}
+
+/* Laid in the window's own bottom margin, so the panes give up only what the margin lacks. */
+.limits {
+  @apply col-span-full row-start-2 -mb-2;
 }
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
@@ -182,8 +189,8 @@ useResizeObserver(boardEl, ([entry]) => {
   @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-2 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden transition-[width,box-shadow] duration-base ease-out;
 }
 
-/* A sheet that fills the window covers the sidebar too. */
-.shell[data-full="true"] .side {
+/* A sheet that fills the window covers the sidebar and the limits too. */
+.shell[data-full="true"] :is(.side, .limits) {
   @apply invisible;
 }
 
