@@ -1,4 +1,4 @@
-import tokens from "@cela/design/tokens.json";
+import tokens from "@cela/design/tokens.json" with { type: "json" };
 import type * as MonacoApi from "monaco-editor";
 import type { Theme } from "~/composables/chrome/theme";
 

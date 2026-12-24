@@ -1,5 +1,5 @@
 import type * as MonacoApi from "monaco-editor";
-import { EditorTheme } from "../../monaco/theme";
+import { EditorTheme } from "../../monaco/theme.ts";
 
 let loading: Promise<typeof MonacoApi> | undefined;
 
