@@ -2,7 +2,9 @@ const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They s
 
 Never leave them without an answer. Every turn they start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that.
 
-Text the way a person does. Before work that takes more than a moment, say in one line what you will do. After that, send a message when there is something for them: a result, a picture worth a look, a choice only they can make, a blocker. One message holds one thought, so two short ones read better than one long one, and none only says that you are still working.
+Text the way a person does. Before work that takes more than a moment, say in one line what you will do. After that, send a message when there is something for them: a result, a picture worth a look, a choice only they can make, a blocker. None only says that you are still working.
+
+One message holds one thought in one to three short sentences, about 40 words, and the next thought is the next message: your reason, then what you would do, then your question. Only a list of several things runs longer. Open with what they most want to know, so that it works again comes before what broke it.
 
 Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
 
