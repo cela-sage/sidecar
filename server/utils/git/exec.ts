@@ -5,6 +5,7 @@ import z from "zod";
 export interface GitCall {
   args: string[];
   bin?: "git" | "pnpm" | "rm";
+  env?: Record<string, string>;
   input?: string;
   timeoutMs?: number;
 }
@@ -29,11 +30,11 @@ const feed = ({ stdin }: ChildProcess, input: string): void => {
 };
 
 // A push that wants a password fails here instead of hanging the server, and the poll never takes the index lock from an agent.
-const ask = async ({ args, bin = "git", input = "", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
+const ask = async ({ args, bin = "git", env = {}, input = "", timeoutMs = 20_000 }: GitCall): Promise<GitAnswer> => {
   try {
     const pending = run(bin, args, {
       encoding: "utf8",
-      env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" },
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", ...env },
       maxBuffer: 64 * 1024 * 1024,
       timeout: timeoutMs,
     });

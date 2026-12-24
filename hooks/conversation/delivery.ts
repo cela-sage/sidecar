@@ -14,7 +14,7 @@ import { appendLive, arriveLive } from "./live/register";
 import { registerWords, spent, submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
-import { receiveReview, stopTurn } from "../review";
+import { stopTurn } from "../review";
 import { actOnMcp, stopTask, tellMcpTools } from "../command/sheet";
 import { landShell, readyShell } from "../shell";
 import { tell } from "../tell";
@@ -139,7 +139,6 @@ export const registerDelivery = (on: On, api: string): void => {
       await tellUsage($, { api, breakdown: true, summary: control.summary });
       return { consumed: "sidecar breakdown" };
     }
-    if (await receiveReview($, { api, text: body })) return { consumed: "sidecar review action" };
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
     const landed = { text: body, ...(plugin ? { plugin } : {}) };
     if (sent.isHis) void tell($, { api, path: "landed", body: landed }).catch(() => undefined);

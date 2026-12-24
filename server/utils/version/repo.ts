@@ -123,7 +123,7 @@ export const Versions = {
       added += change.newEnd - change.newStart;
       removed += change.oldEnd - change.oldStart;
     }
-    return { path, from, to, computed: true, file: { path, turns: [], original, current, changes }, added, removed };
+    return { path, from, to, computed: true, file: { path, original, current, changes }, added, removed };
   },
 
   async restore({ key, path, turn, force }: Versions.At): Promise<RestoreResult> {

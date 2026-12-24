@@ -92,4 +92,14 @@ const backtrack = ({ trace, n, m }: BacktrackOptions): ReviewChange[] => {
   return out;
 };
 
-export const Lines = { changes, split };
+/** How many lines those changes add and remove. */
+const counts = (changed: readonly ReviewChange[]): { added: number; removed: number } => {
+  const sum = { added: 0, removed: 0 };
+  for (const { oldStart, oldEnd, newStart, newEnd } of changed) {
+    sum.added += newEnd - newStart;
+    sum.removed += oldEnd - oldStart;
+  }
+  return sum;
+};
+
+export const Lines = { changes, counts, split };

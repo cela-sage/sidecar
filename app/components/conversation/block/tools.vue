@@ -9,9 +9,8 @@ const { isBusy, results, turns } = defineProps<{
   turns: ConversationTurn[];
 }>();
 
-const chrome = useChrome();
 const links = useLinks();
-const reviewPick = useReviewPick();
+const review = $review();
 const opened = ref(new Set<string>());
 
 const rows = computed(() => ToolRows.of({ turns, results, isBusy }));
@@ -27,11 +26,6 @@ const setOpen = (key: string, isOpen: boolean): void => {
 };
 
 const openFile = (file: ReadFile): void => void links.open(file.path, file.lines ? { lines: file.lines } : {});
-
-const review = (path: string): void => {
-  reviewPick.value = path;
-  chrome.view.set("review");
-};
 </script>
 
 <template>
@@ -51,8 +45,8 @@ const review = (path: string): void => {
       @update:open="setOpen(row.key, $event)"
     >
       <template v-if="row.kind === 'edit' && row.status !== 'running'" #actions>
-        <Tooltip label="Open this change in Review">
-          <Button size="sm" @click="review(row.path)">Review</Button>
+        <Tooltip label="Open what changed in this file">
+          <Button size="sm" @click="review.open(row.path)">Review</Button>
         </Tooltip>
       </template>
       <template v-if="canOpen(row)" #default>

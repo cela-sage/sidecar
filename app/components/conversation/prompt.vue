@@ -15,7 +15,7 @@ const { asked, isQuiet = false } = defineProps<{
   isQuiet?: boolean;
 }>();
 
-type Panel = "context" | "model" | "plus";
+type Panel = "context" | "mode" | "model" | "plus" | "review";
 
 const prompt = $prompt();
 const chief = $chief();
@@ -61,10 +61,12 @@ const isModelOpen = isShown("model");
 const showModel = (open: boolean): void => {
   isModelOpen.value = open;
 };
-const isPlusOpen = isShown("plus");
-const showPlus = (open: boolean): void => {
-  isPlusOpen.value = open;
+const isModeOpen = isShown("mode");
+const showMode = (open: boolean): void => {
+  isModeOpen.value = open;
 };
+const isPlusOpen = isShown("plus");
+const isReviewOpen = isShown("review");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
@@ -166,6 +168,9 @@ onMounted(settle);
         <ComposerShelf v-if="above" is-whole :open="isContextOpen" :to="above">
           <UsageContextPanel :conversation="key" :is-busy="isBusy" :name="talker.name" @close="isContextOpen = false" />
         </ComposerShelf>
+        <ComposerShelf v-if="above" is-whole :open="isReviewOpen" :to="above">
+          <ReviewList :name="talker.name" @close="isReviewOpen = false" />
+        </ComposerShelf>
       </template>
       <template #tray><ConversationSaid v-if="chief.isHearing && chief.key" :conversation="chief.key" /></template>
       <template #start>
@@ -200,24 +205,14 @@ onMounted(settle);
         />
       </template>
       <template #plus="{ shelf }">
-        <ComposerPlus
-          v-if="chief.isHearing || asked"
-          v-model:open="isPlusOpen"
-          :shelf="shelf"
-          :signs="signs"
-          @files="attach"
-          @sign="start"
-        />
-        <slot
-          v-else
-          name="plus"
-          :attach="attach"
-          :is-open="isPlusOpen"
-          :shelf="shelf"
-          :show="showPlus"
-          :signs="signs"
-          :start="start"
-        />
+        <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
+      </template>
+      <template v-if="!chief.isHearing" #lead="{ shelf }">
+        <template v-if="key === sc.sessionKey.value">
+          <ReviewPlace />
+          <ReviewLines v-model:open="isReviewOpen" />
+        </template>
+        <slot name="mode" :is-open="isModeOpen" :shelf="shelf" :show="showMode" />
       </template>
       <template v-if="!chief.isHearing" #foot="{ shelf }">
         <slot name="model" :is-open="isModelOpen" :shelf="shelf" :show="showModel" />

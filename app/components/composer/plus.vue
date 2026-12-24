@@ -66,18 +66,15 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
       </Tooltip>
     </span>
     <ComposerShelf :open="isOpen" :to="shelf">
-      <slot :close="close">
-        <MenuList data-region="composer-plus" flat :label="label">
-          <MenuItem icon="paperclip" @click="attach">Attach a file</MenuItem>
-          <MenuItem v-for="sign in signs" :key="sign" :icon="SIGNS[sign].icon" @click="point(sign)">
-            {{ SIGNS[sign].label }}
-            <template #end>
-              <span class="sign">{{ sign }}</span>
-            </template>
-          </MenuItem>
-          <slot name="more" />
-        </MenuList>
-      </slot>
+      <MenuList data-region="composer-plus" flat :label="label">
+        <MenuItem icon="paperclip" @click="attach">Attach a file</MenuItem>
+        <MenuItem v-for="sign in signs" :key="sign" :icon="SIGNS[sign].icon" @click="point(sign)">
+          {{ SIGNS[sign].label }}
+          <template #end>
+            <span class="sign">{{ sign }}</span>
+          </template>
+        </MenuItem>
+      </MenuList>
     </ComposerShelf>
   </span>
 </template>

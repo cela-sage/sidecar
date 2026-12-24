@@ -39,7 +39,10 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
         </Tooltip>
       </template>
     </Composer>
-    <div class="foot"><slot name="foot" :shelf="shelf ?? undefined" /></div>
+    <div class="foot">
+      <span class="lead"><slot name="lead" :shelf="shelf ?? undefined" /></span>
+      <slot name="foot" :shelf="shelf ?? undefined" />
+    </div>
   </div>
 </template>
 
@@ -68,7 +71,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 
 /* Kept on every prompt, so the prompt stands at one height whether or not anything is under it. */
 .foot {
-  @apply flex h-9 items-center justify-end gap-1 px-3;
+  @apply flex h-9 items-center gap-1 px-3;
+}
+
+.lead {
+  @apply mr-auto flex min-w-0 items-center gap-0.5;
 }
 
 .shelf:not(:empty) {
