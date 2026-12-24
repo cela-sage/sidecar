@@ -201,7 +201,7 @@ Right-click on a conversation row, or on a conversation chip, opens the menu the
 is, its role and where it sits. Mention adds it to the prompt as `@<title> (<key>)`, Show in the sidebar opens its project,
 scrolls to its row and lights it, and Rename turns the menu into a field with the agent's name
 in it, where Enter gives it the new one through `PATCH /api/sessions/<key>` with `{ name }` and its face stays, or with `{ title }` for a
-conversation of your own. The head's menu also holds Details, with the branch, the folder, the pull request, the cost, the context and what runs in the
+conversation of your own. The head's menu also holds Details, with the branch, the folder, the pull request, the cost and what runs in the
 background. Let go stops it through
 `DELETE /api/sessions/<key>` with the transcript staying on disk. A background session the daemon owns ends
 through `claude stop` and then `claude rm` on the job's own id, because the daemon resumes one that only got a signal,
@@ -220,9 +220,9 @@ stopping, and the channel writes its offline line when the process ends. The rou
 resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
 A conversation you let go has no session left, so it leaves the tree, and wherever it still shows, in a
-channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its context
-meter, model picker and permission mode picker open on a one-line reason and a Wake up instead of asking a process
-that is gone, and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
+channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its model
+and its permission mode are off with the reason in their tips, its context panel keeps the last share read and says to wake the agent for the rest,
+and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
 message resumes it.
 
 Start fresh, in the same menu for a conversation that is online, gives an agent a fresh context and keeps it the same
@@ -514,7 +514,7 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-`/context` opens the context panel on the prompt bar. `/usage`, `/cost` and `/stats` print the plan's limits, the
+`/context` opens the context panel above the prompt, and `/model` and `/effort` the picker under it. `/usage`, `/cost` and `/stats` print the plan's limits, the
 session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
 while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
 turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says
@@ -589,11 +589,14 @@ in the app, and the copied tail is what a rewind leaves behind.
 this channel, through `POST /api/tasks/<slug>/invite` with `{ key }`, and `/uninvite @name` takes it out through
 `/uninvite`. Dragging a conversation onto a workstream moves it there, while an invite leaves it where it is.
 
-The prompt carries a context meter at its bottom right beside Send, a ring and the share of the window used. Its popover breaks the
-window down as `/context` does, Messages, Memory files, Tools and System in one bar of ink shades with Free beside
-them, and holds Compact, which runs `/compact` with the field's text as its arguments, so what the summary keeps is
-yours to name. Compact is off while Claude works, and while it runs the meter reads Compacting and the popover offers
-Stop, which is the chat's. The mod posts `$.session.usage()` to `POST /api/sessions/:key/usage` at `session.start`
+A row under the prompt holds, at its right, the model and the effort the conversation runs on, then a ring of the share of the window
+used. It stands at one height under every prompt, so the prompt stays where it is from screen to screen. The model opens the picker, with the
+current models, the older ones and the effort levels. The ring says its percent on hover, and within a tenth of where the conversation compacts, or of a
+full window, the words stand beside it. Pressing it opens the context panel above the prompt, as wide as the prompt, and pushes the chat up. The panel gives the percent, the tokens
+of the window, a bar and a row per part: system prompt, tool definitions, rules, skills, MCP tools, subagent definitions, the summary the last
+compaction left and the conversation since. A tick on the bar marks where it compacts. Pointing at a row lights its part of the bar, and View report opens each part into what it is made of, heaviest
+first, with eight named and the rest counted. `hooks/context.ts` sorts Claude Code's categories into those parts, and one it does not know counts as system prompt.
+Compact opens a field for what the summary should keep and runs `/compact` with those words. It is off while Claude works. The mod posts `$.session.usage()` to `POST /api/sessions/:key/usage` at `session.start`
 and on each `session.measure`, the server keeps the last reading per conversation in
 `~/.claude/sidecar/usage/<key>.json` and announces a change as `usage.changed`, and a window no response has measured
 yet takes its figure from the breakdown's own estimate. The engine measures nothing again after a compaction until the
@@ -603,8 +606,8 @@ system prompt are added back. The hook also posts the size the meter read when i
 ended, which the server keeps with the reading, 50 at most, and the Compacted note reads those. Every share is against
 the model's window, as the status line reads it, though the breakdown counts the smaller compaction window. The
 breakdown is asked when
-the popover opens, through `GET /api/sessions/:key/usage?breakdown=1`, which has the mod post it on a
-`{"do":"breakdown"}` control. Only a conversation that has posted usage is asked, since a mod older than 0.59.0 would
+the panel opens, through `GET /api/sessions/:key/usage?breakdown=1`, which has the mod post it on a
+`{"do":"breakdown"}` control, which carries the size the last compaction cut the conversation down to. Only a conversation that has posted usage is asked, since a mod older than 0.59.0 would
 read the control as a message to Claude, so a conversation started before it shows no meter until it restarts.
 
 A command typed in your terminal is written twice, as the raw input and as the harness's receipt, and draws as one

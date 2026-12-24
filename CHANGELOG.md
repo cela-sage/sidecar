@@ -26,9 +26,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Added
 
 - **Your plan's limits are back along the bottom of the window**, the 5-hour one beside the weekly one. Hover one for when it resets, and when it runs out if you go on at this pace.
+- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows what each part is made of, the heaviest first.
 
 ### Changed
 
+- **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model to change either.
 - **The window runs edge to edge.** The sidebar lies on the window itself, one shade darker, and the chat stands beside it up to the edges, with no band around them. A page beside a chat is split off by one thin line.
 - The last row of the sidebar fades at the window's edge, where it was cut through.
 
