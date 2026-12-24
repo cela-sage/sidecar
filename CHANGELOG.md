@@ -21,6 +21,13 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
+- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
+
 ## 0.297.0
 
 ### Added
