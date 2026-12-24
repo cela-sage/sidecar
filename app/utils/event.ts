@@ -17,7 +17,8 @@ const urlOf = ({ path, here, id }: StreamUrlOptions): string => {
   return `${protocol}//stream-${id}.${hostname}${port ? `:${port}` : ""}${path}`;
 };
 
-const open = (path: string): EventSource =>
-  new EventSource(urlOf({ path, here: window.location, id: crypto.randomUUID().slice(0, 8) }));
+const at = (path: string): string => urlOf({ path, here: window.location, id: crypto.randomUUID().slice(0, 8) });
 
-export const Stream = { open, urlOf };
+const open = (path: string): EventSource => new EventSource(at(path));
+
+export const Stream = { at, open, urlOf };

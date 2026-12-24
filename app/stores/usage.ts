@@ -1,28 +1,29 @@
-import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
+import { useDocumentVisibility, useEventSource } from "@vueuse/core";
+import { Json } from "~~/lib/json";
 import type { Topics } from "~~/shared/types/events";
-import type { RateLimit, SessionUsage } from "~~/shared/types/usage";
+import { RateLimits, type SessionUsage } from "~~/shared/types/usage";
 
-const LOOK_MS = 60_000;
+const RETRY_MS = 2000;
 
 export const $usage = defineStore(() => {
   const sc = useSidecar();
   const prompt = $prompt();
-  const limits = ref<RateLimit[]>([]);
   const held = ref<Partial<Record<string, SessionUsage>>>({});
   const reading = ref<string>();
   const visibility = useDocumentVisibility();
 
+  // Held open only while the window is on screen, which is how the server knows to keep the limits fresh.
+  const watching = (): string | undefined =>
+    visibility.value === "visible" ? Stream.at("/api/usage/stream") : undefined;
+
+  const { data } = useEventSource(watching, [], {
+    autoReconnect: { delay: RETRY_MS },
+    serializer: { read: (raw) => Json.parse(RateLimits, raw) },
+  });
+  const limits = computed(() => data.value ?? []);
+
   const front = computed(() => held.value[sc.sessionKey.value ?? ""]);
   const isCompacting = computed(() => !!front.value?.isCompacting);
-
-  const loadPlan = async (query?: { fresh: 1 }): Promise<void> => {
-    const reply = await $fetch<{ rateLimits: RateLimit[] }>("/api/usage", { query }).catch(() => undefined);
-    if (reply) limits.value = reply.rateLimits;
-  };
-
-  const look = (): void => {
-    if (visibility.value === "visible") void loadPlan({ fresh: 1 });
-  };
 
   const load = async (key: string): Promise<void> => {
     const query = reading.value === key ? { breakdown: 1 } : undefined;
@@ -33,12 +34,10 @@ export const $usage = defineStore(() => {
   };
 
   const heard = ({ key }: Topics["usage.changed"]): void => {
-    void loadPlan();
     if (key === sc.sessionKey.value || held.value[key]) void load(key);
   };
 
   const reload = async (): Promise<void> => {
-    await loadPlan();
     if (sc.sessionKey.value) await load(sc.sessionKey.value);
   };
 
@@ -54,8 +53,6 @@ export const $usage = defineStore(() => {
   const compact = (key: string, focus: string): Promise<unknown> =>
     prompt.run({ key, command: { name: "compact", args: focus.trim() } });
 
-  useIntervalFn(look, LOOK_MS);
-  watch(visibility, look, { immediate: true });
   watch(
     () => sc.sessionKey.value,
     (key) => {
