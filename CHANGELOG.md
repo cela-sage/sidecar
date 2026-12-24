@@ -28,11 +28,21 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **A team changes right where it stands on the chart.** Press its name to type another one, press the x to take it out, or drag it to another lead.
 - **The talk that sets a project up comes along into the app.** Chief of Staff's chat starts with what you two said on the way, and "and we're live" is said once, by the same bubble.
 - **What Chief of Staff suggests comes from your folders.** It used to offer "Add marketing" on every project. Each suggestion now rests on something that was read, comes with its teams, and leaves once the chart covers it.
+- **"Use our favicon" finds it in your folders.** With none there, Chief of Staff gives you a Choose an image button.
+- **You see an icon being drawn, line by line**, after Chief of Staff says what it draws. The shapes are big and few, so it still reads at the size of a sidebar row, and Keep it and Try again are buttons.
+- **Chief of Staff answers for real in `pnpm try`**, on your login, reading your folders and running nothing. A branch opens with its own test tools.
 
 ### Changed
 
-- **A lead you press shows all five voices at once**, close over their face with the others beside them, and "Sounds good" closes them.
+- **A lead you press shows all five voices at once**, close over their face with the others beside them, and "Sounds good" closes them. "Set everyone as Cheeky" picks it for all of them at once, and a voice you describe gets a place of its own under the five.
+- **A team goes above or below the others when you drag it**, they make room for it, and the sidebar keeps that order.
+- **The icon list opens under the project's name**, with Use your own image always in reach and only the picked icon lit.
+- Starting over starts the chat over, and what you change by hand on the chart gets no line in it.
 - **The sidebar keeps the order of the chart.** Domains and teams stood by name, so the leads crossed on their way in. The project's icon stands next to its name too.
+
+### Fixed
+
+- Your first message to Chief of Staff lands in the chat without the name and the face dropping out for a moment.
 
 ## 0.296.0
 
