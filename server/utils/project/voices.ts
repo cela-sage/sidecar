@@ -23,7 +23,7 @@ const TIMEOUT_MS = 2 * 60_000;
 
 const PLACE = `A project in Sidecar is run like a company by AI agents. Its domains are its departments, and each has one lead. The user is setting the project up and meets its leads, and each lead sends them one text about the project. You get what was read in the project's folders, the domains and the leads who text now.
 
-A text is one line of at most 55 characters that a person would send on their phone: one real thing about this project that this lead would notice, taken from what was read, said as an opinion or as what they do about it. It names something true that is in there, never something you made up, and it holds no greeting, no name, no path and no code. It is written in the language the folders are written in, English when that is unclear. Answer in JSON Lines and nothing else, no code fence.`;
+A text is one line of at most 45 characters that a person would send on their phone: one real thing about this project that this lead would notice, taken from what was read, said as an opinion or as what they do about it. It names something true that is in there, never something you made up, and it holds no greeting, no name, no path and no code. It is written in the language the folders are written in, English when that is unclear. Answer in JSON Lines and nothing else, no code fence.`;
 
 const WRITE = `${PLACE}
 

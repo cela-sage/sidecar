@@ -22,7 +22,6 @@ const Asked = z.object({
   icon: z.string().optional(),
   summary: z.string().default(""),
   proposal: z.string().optional(),
-  rule: z.object({ name: z.string(), text: z.string() }).optional(),
   leads: z
     .array(z.object({ domain: z.string(), name: z.string(), text: z.string().default("") }))
     .max(16)
@@ -72,7 +71,7 @@ const PLACES: Record<Step, string> = {
 const iconOf = (icon = "none"): string => (FaceIcon.isDrawn(icon) ? "one you drew for it" : icon);
 
 const promptOf = (asked: Asked): string => {
-  const { current, folders, icon, leads, name, proposal, rule, step, summary, tag, talk, told } = asked;
+  const { current, folders, icon, leads, name, proposal, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
   const beside = ProjectFind.beside(folders).slice(0, BESIDE);
   return [
@@ -86,7 +85,6 @@ const promptOf = (asked: Asked): string => {
       leads.map(({ domain, name: lead, text }) => `- ${lead}, who leads ${domain}${text ? `: ${text}` : ""}`),
     ),
     ...section("What is on screen", [PLACES[step]]),
-    ...(rule ? section(`The rules open in front of them, of ${rule.name}`, [rule.text]) : []),
     ...section(
       "What was said before",
       talk.map((one) => `They: ${one.told}\nYou: ${one.said ?? "(nothing yet, so answer this too)"}`),
