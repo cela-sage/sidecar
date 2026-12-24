@@ -5,6 +5,8 @@ import type { Role } from "~~/shared/types/workstream/state";
 export interface Talker {
   color?: string;
   face?: Agent;
+  /** Only Chief of Staff never sleeps, since they answer whoever is up. */
+  isAsleep?: boolean;
   name: string;
   role?: Role;
 }
@@ -23,6 +25,12 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     const agent = row?.agent ?? session?.agent;
     const name = agent?.name ?? row?.name ?? (session ? nameOf(session) : "");
     if (!agent) return { name, role };
-    return { color: Agent.hue(faceColorOf({ name, role })), face: faceOf({ name, role }), name, role };
+    return {
+      color: Agent.hue(faceColorOf({ name, role })),
+      face: faceOf({ name, role }),
+      isAsleep: isOffline(sc.sessions.value, key),
+      name,
+      role,
+    };
   });
 };

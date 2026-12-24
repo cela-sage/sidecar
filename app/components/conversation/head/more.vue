@@ -21,8 +21,7 @@ const { session } = defineProps<{ session: LiveSession }>();
 
 type View = "context" | "rename" | "root";
 
-const LABEL = "Branch, cost, context and more";
-const OFFLINE = "Asleep, so its context can't be read";
+const LABEL = "More";
 
 const chrome = useChrome();
 const dock = $dock();
@@ -135,16 +134,14 @@ watchEffect(() => {
           <span class="detail">{{ TurnFigures.money(turn.state.usd) }}</span>
         </span>
       </div>
-      <template v-if="usage.front">
+      <template v-if="usage.front && !presence.isOffline">
         <MenuSeparator />
-        <Tooltip :label="OFFLINE" :open="presence.isOffline ? undefined : false" side="right">
-          <MenuItem :disabled="presence.isOffline" opens @click="view = 'context'">
-            Context
-            <template v-if="!presence.isOffline" #end
-              ><span class="value">{{ percent }}</span></template
-            >
-          </MenuItem>
-        </Tooltip>
+        <MenuItem opens @click="view = 'context'">
+          Context
+          <template #end
+            ><span class="value">{{ percent }}</span></template
+          >
+        </MenuItem>
       </template>
       <template v-if="turn.running.length">
         <MenuSeparator />

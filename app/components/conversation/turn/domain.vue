@@ -1,13 +1,15 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { DomainBoard } from "~~/shared/types/board";
+import type { BoardItem, DomainBoard } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
 const { board } = defineProps<{ board: DomainBoard }>();
 
 const boards = $boards();
 const nav = $nav();
+const sc = useSidecar();
 const tree = useOrgTree();
+const title = computed(() => sc.catalogue.value.find((one) => one.slug === board.slug)?.title ?? "The plan");
 onMounted(() => {
   const wanted = boards.team;
   if (!wanted) return;
@@ -20,27 +22,29 @@ const nameOf = (key: string): string => {
   return row?.agent?.name ?? row?.name ?? key;
 };
 const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
+const lineOf = (task: BoardItem, lead: string): string | undefined =>
+  task.status === "in_progress" ? Boards.sentenceOf(task, nameOf(task.owner ?? lead)) : undefined;
 </script>
 
 <template>
   <ConversationTurnShell
-    head="Domain board"
-    label="Domain board"
-    :meta="Boards.domainMeta(board)"
+    :head="title"
+    :label="`What ${title} is on`"
+    :meta="Boards.domainLine(board)"
     region="domain-board"
   >
     <template v-for="list in board.lists" :key="list.lead">
-      <span class="lead mono-meta">{{ nameOf(list.lead) }}</span>
+      <span v-if="board.lists.length > 1" class="lead">{{ nameOf(list.lead) }}</span>
       <ConversationTurnTask
         v-for="task in list.tasks"
         :key="task.id"
         :is-running="false"
         :item="task"
         :lead="leadOf(list.lead)"
+        :line="lineOf(task, list.lead)"
         :tasks="list.tasks"
       />
     </template>
-    <p v-if="!board.lists.length" class="none">The Domain Lead has no list yet</p>
     <Tooltip v-for="team in board.teams" :key="team.slug" :label="`Open # ${team.title}`">
       <button
         class="team plain-button focusable"
@@ -57,19 +61,14 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 
 <style scoped>
 .lead {
-  @apply pt-1 text-ink-tertiary normal-case;
-}
-
-.none {
-  @apply m-0 py-1 ink-text-caption text-ink-secondary;
+  @apply pt-1 ink-text-caption text-ink-tertiary;
 }
 
 .team {
   @apply flex min-h-6 w-full min-w-0 items-center gap-2 rounded-sm border-0 bg-transparent px-1 text-left;
 }
 
-.lead + .team,
-.none + .team {
+.item + .team {
   @apply mt-1;
 }
 
@@ -84,6 +83,6 @@ const leadOf = (key: string): BoardLead => ({ key, name: nameOf(key) });
 }
 
 .count {
-  @apply flex-none ink-text-meta text-ink-secondary tabular-nums;
+  @apply flex-none ink-text-caption text-ink-secondary tabular-nums;
 }
 </style>

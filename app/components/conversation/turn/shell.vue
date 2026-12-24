@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
-
 const {
   head,
   isMoving = false,
@@ -8,7 +6,6 @@ const {
   isStatic = false,
   label,
   meta,
-  metaTip,
   region,
 } = defineProps<{
   head: string;
@@ -17,7 +14,6 @@ const {
   isStatic?: boolean;
   label: string;
   meta: string;
-  metaTip?: string;
   region: string;
 }>();
 </script>
@@ -27,9 +23,7 @@ const {
     <div class="line">
       <span v-if="isMoving" class="doing" aria-hidden="true" />
       <span class="head" :data-quiet="isStatic || isQuiet">{{ head }}</span>
-      <Tooltip :label="metaTip ?? ''" :open="metaTip ? undefined : false">
-        <span class="meta">{{ meta }}</span>
-      </Tooltip>
+      <span class="meta">{{ meta }}</span>
       <slot name="action" />
     </div>
     <div v-if="!isStatic" class="items" role="list"><slot /></div>
@@ -58,7 +52,7 @@ const {
 }
 
 .meta {
-  @apply flex-none ink-text-meta whitespace-nowrap text-ink-secondary tabular-nums;
+  @apply flex-none ink-text-caption whitespace-nowrap text-ink-secondary tabular-nums;
 }
 
 .items {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button } from "@cela/design";
 import type { BoardItem, TeamBoard } from "~~/shared/types/board";
 import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 import type { OrgConversation } from "~/utils/org/seat";
@@ -23,6 +23,11 @@ const nameOf = (key: string): string => {
   const row = rowOf(key);
   return row?.agent?.name ?? row?.name ?? key;
 };
+const title = computed(() => sc.catalogue.value.find((one) => one.slug === board.slug)?.title ?? "The team");
+const runner = computed(() => {
+  const row = domainBoard.leadOf(board.runBy);
+  return row && nameOf(row.key);
+});
 const lead = computed((): BoardLead | undefined =>
   board.lead ? { key: board.lead, name: nameOf(board.lead) } : undefined,
 );
@@ -31,36 +36,27 @@ const view = computed(() =>
   TurnBoard.teamOf(board, {
     me: sc.sessionKey.value ?? "",
     isWaiting: (key) => Org.isForYou(rowOf(key)?.mark),
-    leadName: lead.value?.name ?? "The Accountable Lead",
+    leadName: lead.value?.name ?? "The lead",
+    nameOf,
   }),
 );
 
 const steps = computed((): BoardItem[] => turn.board);
-const step = computed(() => steps.value.find((one) => one.status === "in_progress"));
-const head = computed(() => {
-  if (!board.lead) return Boards.NO_LEAD;
-  if (view.value.isEmpty) return "No tasks yet";
-  if (view.value.isVerified) return `All ${board.tasks.length} verified`;
-  return view.value.mine ? (step.value?.doing ?? step.value?.subject ?? view.value.mine.subject) : "Team board";
-});
 const isMoving = computed(() => isRunning && !!view.value.mine);
 </script>
 
 <template>
   <ConversationTurnShell
-    :head="head"
+    :head="title"
     :is-moving="isMoving"
-    :is-quiet="view.isVerified"
+    :is-quiet="view.isDone"
     :is-static="view.isEmpty"
-    label="Team board"
-    :meta="board.lead ? view.meta : ''"
-    :meta-tip="view.countTip"
+    :label="`What ${title} is on`"
+    :meta="board.lead ? Boards.doneOf(board.tasks) : ''"
     region="turn-team-board"
   >
     <template #action>
-      <Tooltip v-if="domainBoard.leadOf(board.runBy)" label="Opens the board the Domain Lead runs it from">
-        <Button size="sm" @click="openDomain">Domain board</Button>
-      </Tooltip>
+      <Button v-if="runner" size="sm" @click="openDomain">Open {{ runner }}'s plan</Button>
     </template>
     <template v-for="row in view.rows" :key="row.task.id">
       <ConversationTurnTask
@@ -68,11 +64,12 @@ const isMoving = computed(() => isRunning && !!view.value.mine);
         :is-waiting="row.isWaiting"
         :item="row.task"
         :lead="lead"
+        :line="row.line"
         :note="row.note"
         :tasks="board.tasks"
       >
         <OrgFaces :rows="ownerRows(row.task.owner)" />
-        <span v-if="row.task.owner" class="owner">{{ nameOf(row.task.owner) }}</span>
+        <span v-if="row.task.owner && !row.line" class="owner">{{ nameOf(row.task.owner) }}</span>
       </ConversationTurnTask>
       <template v-if="row.isMine">
         <ConversationTurnTask v-for="one in steps" :key="one.id" class="step" :is-running="isRunning" :item="one" />

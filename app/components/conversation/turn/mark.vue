@@ -25,6 +25,8 @@ const emit = defineEmits<{ failed: [failure: string | undefined] }>();
 const desk = $desk();
 const presence = $presence();
 const turn = $turn();
+const sc = useSidecar();
+const talker = useTalker(() => sc.sessionKey.value);
 
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const trigger = useTemplateRef<HTMLElement>("trigger");
@@ -33,11 +35,8 @@ const isOpen = ref(false);
 const word = computed(() => CHOICES.find(({ status }) => status === item.status)?.label);
 const list = computed((): BoardItem[] => tasks ?? turn.board);
 const when = computed(() => {
-  if (lead) return `${lead.name} hears this at its next step, and a task marked Done by you counts as verified.`;
-  if (presence.isOffline) return "It's asleep, so it hears this when it wakes.";
-  return isRunning
-    ? "Claude hears this at its next step, and this turn carries on."
-    : "Claude hears this on its next turn.";
+  if (!lead && presence.isOffline) return `${talker.value.name} hears this when they wake up.`;
+  return `${lead?.name ?? talker.value.name} hears this ${lead || isRunning ? "at their next step" : "with your next message"}.`;
 });
 
 watch(isOpen, (open) => {
@@ -54,8 +53,7 @@ const pick = async (status: BoardStatus): Promise<void> => {
   const deny = await turn.mark({ id, status, on: lead?.key });
   if (deny) return emit("failed", withNextStep(deny, "Mark it again in a moment."));
   if (status !== "completed") return;
-  const done = lead ? `All ${length} verified` : `All ${length} done, so the board left`;
-  desk.offer(isLast ? done : "Marked done", () => turn.mark({ id, status: was, on: lead?.key }));
+  desk.offer(isLast ? `All ${length} done` : "Marked done", () => turn.mark({ id, status: was, on: lead?.key }));
 };
 </script>
 

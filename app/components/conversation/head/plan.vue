@@ -12,7 +12,9 @@ const isOpen = ref(false);
 
 const isRunning = computed(() => !presence.isOffline && !!busy.keys[conversation]?.doing);
 const domains = computed(() => Org.domainsOf(tree.value, conversation).flatMap((slug) => boards.domains[slug] ?? []));
-const hasSteps = computed(() => !turn.team && TurnBoard.isLive(turn.board));
+// A lead's own steps are its domain's list, which the domain shows whole.
+const isListed = computed(() => domains.value.some((one) => one.lists.some(({ lead }) => lead === conversation)));
+const hasSteps = computed(() => !turn.team && !isListed.value && TurnBoard.isLive(turn.board));
 const hasPlan = computed(() => !!turn.team || hasSteps.value || domains.value.length > 0);
 
 // A press elsewhere asks for one domain's board, which opens here once its lead's chat is the one in view.

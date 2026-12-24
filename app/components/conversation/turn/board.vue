@@ -20,7 +20,7 @@ const head = computed(() => (isRunning ? (view.value.head ?? "Working") : view.v
 </script>
 
 <template>
-  <section class="board" aria-label="Claude's board" data-region="turn-board">
+  <section class="board" aria-label="The steps" data-region="turn-board">
     <div class="line">
       <ConversationTurnMark
         v-if="view.on"

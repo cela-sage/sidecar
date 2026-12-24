@@ -4,6 +4,7 @@ import type { Project, TaskState } from "~~/shared/types/workstream/state";
 import type { TeamBoard } from "~~/shared/types/board";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Boards } from "../board.ts";
 import { Order } from "../order.ts";
 import { Tasks, type TaskMeta } from "../workstream/look.ts";
 import { Rows, type Heard, type Placed } from "./conversation.ts";
@@ -25,10 +26,7 @@ const { byCrew, byLead, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf,
 
 const workOf = (row: OrgConversation, board?: TeamBoard): string => {
   if (!board?.tasks.length) return "";
-  if (row.role === "AL") {
-    const verified = board.tasks.filter(({ status }) => status === "completed").length;
-    return verified === board.tasks.length ? "All verified" : `${verified} of ${board.tasks.length} verified`;
-  }
+  if (row.role === "AL") return Boards.doneOf(board.tasks);
   return board.tasks.find(({ owner, status }) => owner === row.key && status !== "completed")?.subject ?? "";
 };
 

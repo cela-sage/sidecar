@@ -115,7 +115,14 @@ onMounted(settle);
     >
       <template #tray><ConversationSaid v-if="chief.isHearing && chief.key" :conversation="chief.key" /></template>
       <template #start>
-        <AgentAvatar v-if="talker.face" :key="talker.name" class="face" :size="28" v-bind="talker.face" />
+        <AgentAvatar
+          v-if="talker.face"
+          :key="talker.name"
+          :asleep="talker.isAsleep"
+          class="face"
+          :size="28"
+          v-bind="talker.face"
+        />
       </template>
       <template #input="{ shelf }">
         <ComposerInput

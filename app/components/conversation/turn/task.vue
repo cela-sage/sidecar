@@ -8,6 +8,7 @@ const {
   isWaiting = false,
   item,
   lead,
+  line,
   note,
   tasks,
 } = defineProps<{
@@ -15,6 +16,8 @@ const {
   isWaiting?: boolean;
   item: BoardItem;
   lead?: BoardLead;
+  /** Who is doing it now, in place of its subject. */
+  line?: string;
   note?: string;
   tasks?: BoardItem[];
 }>();
@@ -32,7 +35,7 @@ const failure = ref<string>();
       :tasks="tasks"
       @failed="failure = $event"
     />
-    <span class="subject">{{ item.subject }}</span>
+    <span class="subject">{{ line ?? item.subject }}</span>
     <span v-if="note" class="note" :data-waiting="isWaiting">{{ note }}</span>
     <slot />
     <ErrorLine v-if="failure" class="failed" :text="failure" />
@@ -61,7 +64,7 @@ const failure = ref<string>();
 }
 
 .note {
-  @apply flex-none ink-text-meta text-ink-secondary;
+  @apply flex-none ink-text-caption text-ink-secondary;
 }
 
 .note[data-waiting="true"] {
