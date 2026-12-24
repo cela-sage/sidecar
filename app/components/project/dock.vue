@@ -28,7 +28,7 @@ const face = computed(() =>
   lead.value ? faceOf({ name: lead.value, role: "DL" }) : faceOf({ name: "Chief of Staff", role: "EA" }),
 );
 const hint = computed(() => {
-  if (!lead.value) return "Message Chief of Staff";
+  if (!lead.value) return "Ask Chief of Staff";
   return `Tell ${lead.value} ${rules.open ? "what to change" : "how to text"}`;
 });
 
