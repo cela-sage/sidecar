@@ -51,7 +51,6 @@ const pickLevel = (level: string): void => {
     </span>
   </div>
   <MenuList v-else label="Model and effort">
-    <slot name="lead" />
     <MenuLabel>Model for {{ scope }}</MenuLabel>
     <MenuItem
       v-for="one in models.list.current"

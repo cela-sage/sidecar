@@ -82,20 +82,19 @@ useResizeObserver(column, ([entry]) => {
       </div>
     </div>
     <ChiefAnswer v-if="asked" :card="asked" />
-    <ConversationPrompt v-else :is-waiting="isWaiting">
+    <ConversationPrompt v-else>
       <template #plus="{ attach, shelf, signs, start }">
-        <ConversationPlus
+        <ConversationPlus :mode="mode" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
+      </template>
+      <template #model>
+        <ModelPicker
           :effort="effort"
           :has-history="!!talk.blocks.value.length"
           :is-held="!!prompt.holding[key]"
           :is-picked="isPicked"
           :is-waiting="isWaiting"
-          :mode="mode"
           :model="model"
-          :shelf="shelf"
-          :signs="signs"
-          @files="attach"
-          @sign="start"
+          :scope="talker.name"
         />
       </template>
     </ConversationPrompt>

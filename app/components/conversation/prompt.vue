@@ -6,10 +6,9 @@ import type { MentionSign } from "~/utils/mentions";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-const { isQuiet = false, isWaiting = false } = defineProps<{
+const { isQuiet = false } = defineProps<{
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
-  isWaiting?: boolean;
 }>();
 
 const FULL_AT = 90;
@@ -57,8 +56,6 @@ const openContext = (anchor: HTMLElement): void => {
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
   if (isCompacting.value) return "Compacting";
-  if (prompt.holding[key.value]) return "Model switches after this turn";
-  if (isWaiting && !chief.isHearing) return "Model switch waiting";
   return contextFull.value;
 });
 
@@ -151,6 +148,7 @@ onMounted(settle);
           <UsageContextPanel class="context" :is-busy="isBusy" @done="isContextOpen = false" />
         </Popover>
       </template>
+      <template v-if="!chief.isHearing" #foot><slot name="model" /></template>
     </ComposerDock>
     <template v-if="!chief.isHearing">
       <ConversationConfig />

@@ -38,12 +38,13 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
         </Tooltip>
       </template>
     </Composer>
+    <div class="foot"><slot name="foot" /></div>
   </div>
 </template>
 
 <style scoped>
 .dock {
-  @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 pb-4 [--control-md:--spacing(9)];
+  @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 [--control-md:--spacing(9)];
 }
 
 /* What scrolls behind the prompt fades before it reaches it. */
@@ -62,6 +63,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 
 .dock :deep(.composer-input) {
   @apply flex-1 py-1.5;
+}
+
+/* Kept on every prompt, so the prompt stands at one height whether or not anything is under it. */
+.foot {
+  @apply flex h-9 items-center justify-end gap-1 px-3;
 }
 
 .shelf:not(:empty) {
