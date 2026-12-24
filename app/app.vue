@@ -127,6 +127,7 @@ const onBlur = (): void => {
 };
 
 useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
+  if (data.isLink) return;
   const elsewhere = key === sc.sessionKey.value ? undefined : sc.sessions.value.find((one) => one.key === key);
   chrome.notify({
     open: () => follow.show({ key, slug: data.slug }),

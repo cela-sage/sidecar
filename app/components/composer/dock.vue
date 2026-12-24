@@ -16,7 +16,7 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
 <template>
-  <div class="dock">
+  <div class="dock" data-region="composer-dock">
     <Composer v-bind="$attrs">
       <template #tray>
         <slot name="tray" />

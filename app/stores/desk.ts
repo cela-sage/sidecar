@@ -62,8 +62,8 @@ export const $desk = defineStore(() => {
     title: string;
     name: string;
   }): Promise<void> => {
-    if (await rename(key, title)) return chrome.toast(`Renamed ${name} to ${title}`);
-    chrome.toast(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
+    if (!(await rename(key, title)))
+      chrome.toast(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
   };
 
   const removeConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
