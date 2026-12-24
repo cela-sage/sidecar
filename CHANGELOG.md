@@ -21,6 +21,19 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **A team changes right where it stands on the chart.** Press its name to type another one, press the x to take it out, or drag it to another lead.
+- **The talk that sets a project up comes along into the app.** Chief of Staff's chat starts with what you two said on the way, and "and we're live" is said once, by the same bubble.
+- **What Chief of Staff suggests comes from your folders.** It used to offer "Add marketing" on every project. Each suggestion now rests on something that was read, comes with its teams, and leaves once the chart covers it.
+
+### Changed
+
+- **A lead you press shows all five voices at once**, close over their face with the others beside them, and "Sounds good" closes them.
+- **The sidebar keeps the order of the chart.** Domains and teams stood by name, so the leads crossed on their way in. The project's icon stands next to its name too.
+
 ## 0.296.0
 
 ### Added
