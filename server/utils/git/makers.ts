@@ -1,3 +1,4 @@
+import { maxBy } from "es-toolkit";
 import type { GitLogRow, GitMaker, GitPerson } from "../../../shared/types/git.ts";
 import type { ParsedTurn } from "../conversation/turn/receipts.ts";
 
@@ -38,7 +39,7 @@ const isIn = (cwd: string, paths: string[]): boolean =>
 
 const makerOf = (row: GitLogRow, commits: Committed[]): GitMaker | undefined => {
   const hits = commits.filter((one) => one.text.includes(row.subject) && one.at <= row.at + CLOCK_SKEW_MS);
-  const [latest] = hits.sort((a, b) => b.at - a.at);
+  const latest = maxBy(hits, ({ at }) => at);
   if (!latest) return undefined;
   const { born, isAgent, key, name, role } = latest.person;
   return { born, isAgent, key, name, role, turn: latest.turn };

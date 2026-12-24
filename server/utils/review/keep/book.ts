@@ -1,3 +1,4 @@
+import { omit, pick } from "es-toolkit";
 import z from "zod";
 import { legacyReviewHome, MAX_BYTES, reviewHome } from "../ledger.ts";
 import { ReviewDiff, type PatchHunk, type Text } from "./diff.ts";
@@ -111,11 +112,9 @@ export interface BookOriginalOptions {
 const originalOf = async ({ port, dir, tracked }: BookOriginalOptions): Promise<Content | undefined> =>
   tracked.blob ? { text: await port.read(blobPath(dir, tracked.blob)) } : undefined;
 
-const without = (files: Book["files"], paths: readonly string[]): Book["files"] =>
-  Object.fromEntries(Object.entries(files).filter(([path]) => !paths.includes(path)));
+const without = (files: Book["files"], paths: readonly string[]): Book["files"] => omit(files, paths);
 
-const only = (files: Book["files"], paths: readonly string[]): Book["files"] =>
-  Object.fromEntries(Object.entries(files).filter(([path]) => paths.includes(path)));
+const only = (files: Book["files"], paths: readonly string[]): Book["files"] => pick(files, paths);
 
 const writeAfter = async (port: Port, previous: Promise<void>): Promise<void> => {
   await previous;

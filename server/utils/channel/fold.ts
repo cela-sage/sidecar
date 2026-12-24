@@ -1,3 +1,4 @@
+import { orderBy, union } from "es-toolkit";
 import type {
   Channel,
   ChannelDm,
@@ -156,10 +157,10 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   reach: (folded, { post, notified, missed, repeated, asleep }) => {
     const hit = folded.posts.get(post);
     if (!hit) return;
-    hit.reach.notified = [...new Set([...hit.reach.notified, ...notified])];
-    hit.reach.missed = [...new Set([...hit.reach.missed, ...missed])];
-    hit.reach.repeated = [...new Set([...hit.reach.repeated, ...repeated])];
-    hit.reach.asleep = [...new Set([...hit.reach.asleep, ...asleep])];
+    hit.reach.notified = union(hit.reach.notified, notified);
+    hit.reach.missed = union(hit.reach.missed, missed);
+    hit.reach.repeated = union(hit.reach.repeated, repeated);
+    hit.reach.asleep = union(hit.reach.asleep, asleep);
   },
   join: (folded, entry) => {
     if (folded.joined.has(entry.key)) return;
@@ -353,7 +354,7 @@ const dmsOf = ({ dms }: Folded): ChannelDm[] => {
     dm.messages.push(one);
     pairs.set(pair.join(":"), dm);
   }
-  return [...pairs.values()].sort((x, y) => (y.messages.at(-1)?.at ?? "").localeCompare(x.messages.at(-1)?.at ?? ""));
+  return orderBy([...pairs.values()], [({ messages }) => messages.at(-1)?.at ?? ""], ["desc"]);
 };
 
 const view = ({ slug, title, folded, members, removed }: ViewInput): Channel => {

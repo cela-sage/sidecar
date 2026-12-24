@@ -7,6 +7,7 @@ import { RuleStore } from "../../../lib/rule/store.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { oneLine } from "../../../shared/utils/text.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
 import { Domains } from "../project/domain.ts";
@@ -62,12 +63,12 @@ const domainLine = (domain: TaskFile): string => {
 
 const projectLine = ({ project, domains }: Home): string => {
   const about = (readTextSafe(join(project.folder, "CLAUDE.md")) ?? "").replace(COMMENTS, "").slice(0, PROJECT_CHARS);
-  const head = `${project.key} (${project.name}, ${project.folder}):\n${about.replace(/\s+/g, " ").trim()}`;
+  const head = `${project.key} (${project.name}, ${project.folder}):\n${oneLine(about)}`;
   return domains.length ? `${head}\nIts domains:\n${domains.map(domainLine).join("\n")}` : head;
 };
 
 const taskLine = (file: TaskFile): string =>
-  `${file.slug}: ${readFileSync(file.path, "utf8").replace(COMMENTS, "").replace(/\s+/g, " ").trim().slice(0, TASK_CHARS)}`;
+  `${file.slug}: ${oneLine(readFileSync(file.path, "utf8").replace(COMMENTS, "")).slice(0, TASK_CHARS)}`;
 
 // The assistant's home folder maps which project owns which subject, which only a route across projects needs.
 const systemOf = (project?: string): string => {

@@ -1,9 +1,9 @@
-import * as Events from "../../db/events.ts";
-import type { Topic } from "../../../shared/types/events.ts";
+import { sortBy } from "es-toolkit";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import { Priority, type Project, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { failureText } from "../../../lib/text.ts";
+import { EventSweep } from "../event/index.ts";
 import { Projects } from "../project/index.ts";
 import { isIdle } from "../conversation/turn/idle.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
@@ -20,13 +20,10 @@ import { ParentSweep } from "./parents.ts";
 import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
 
-const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 const RETRY_MS = 60_000;
 
 const tried = new Map<string, number>();
 const making = new Set<string>();
-let offset: number | undefined;
-let isSweeping = false;
 
 const rankOf = ({ task }: TaskFile): number => {
   const at = task.priority ? Priority.indexOf(task.priority) : -1;
@@ -37,11 +34,12 @@ const sinceOf = ({ slug }: TaskFile): string =>
   TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "todo")?.at ?? "";
 
 const queueOf = (tickets: TaskFile[]): TaskFile[] =>
-  tickets
-    .filter(({ task }) => task.state === "todo")
-    .map((file) => ({ file, rank: rankOf(file), since: sinceOf(file) }))
-    .sort((a, b) => a.rank - b.rank || a.since.localeCompare(b.since))
-    .map(({ file }) => file);
+  sortBy(
+    tickets
+      .filter(({ task }) => task.state === "todo")
+      .map((file) => ({ file, rank: rankOf(file), since: sinceOf(file) })),
+    ["rank", "since"],
+  ).map(({ file }) => file);
 
 const sentBackOf = (slug: string): string | undefined => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "review");
@@ -134,14 +132,6 @@ const handAll = async (): Promise<void> => {
     );
 };
 
-const sweep = async (): Promise<void> => {
-  if (isSweeping) return;
-  const isFirst = !offset;
-  const slice = Events.read((offset ??= Events.end()), TOPICS);
-  offset = slice.offset;
-  if (!isFirst && !slice.events.length) return;
-  isSweeping = true;
-  await handAll().finally(() => (isSweeping = false));
-};
+const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: handAll });
 
 export const TicketDispatch = { sweep };

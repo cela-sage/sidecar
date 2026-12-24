@@ -6,15 +6,14 @@ import {
   indexedOf,
   locate,
   measure,
-  originIn,
   pathOf,
   readAnchors,
   readPending,
   rectIn,
-  selectionIn,
+  selectionOf,
 } from "./blocks.ts";
 import { nameOf } from "./element.ts";
-import type { WebHit, WebSelection } from "./protocol.ts";
+import type { WebHit } from "./protocol.ts";
 import { framing, say } from "./channel.ts";
 
 interface Pointer {
@@ -58,17 +57,8 @@ const hitOf = (el: Element | undefined): WebHit | undefined => {
   };
 };
 
-const selectionOf = (doc: Document): WebSelection | undefined => {
-  const selection = selectionIn(doc);
-  const hit = selection?.block && hitOf(selection.block);
-  if (!selection || !hit) return undefined;
-  const { x, y } = originIn(doc, document);
-  const { bottom, left, right, top } = selection.end;
-  return { end: { bottom: bottom + y, left: left + x, right: right + x, top: top + y }, hit, quote: selection.quote };
-};
-
 const postSelection = (doc: Document): void => {
-  const selection = selectionOf(doc);
+  const selection = selectionOf(doc, hitOf);
   if (!selection && selectedIn !== doc) return;
   selectedIn = selection ? doc : undefined;
   say({ type: "select", selection });

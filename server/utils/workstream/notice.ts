@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { errorText } from "../../../lib/text.ts";
-import { EventListeners } from "../event.ts";
+import { EventListeners } from "../event/index.ts";
 
 export interface Notice {
   title: string;

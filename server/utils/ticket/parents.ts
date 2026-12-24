@@ -1,20 +1,16 @@
-import * as Events from "../../db/events.ts";
-import type { Topic } from "../../../shared/types/events.ts";
 import type { TaskFile, TaskState } from "../../../shared/types/workstream/state.ts";
+import { andList } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { EventSweep } from "../event/index.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskLane } from "../workstream/lane.ts";
 
-const TOPICS: Topic[] = ["task.changed"];
 const WAITING: TaskState[] = ["backlog", "todo"];
 const STARTED: TaskState[] = ["running", "blocked", "waiting", "review", "finished", "archived"];
 const SWEEP: Caller = { who: "YOU", by: "sidecar" };
 
-let offset: number | undefined;
-
-const named = (slugs: string[]): string =>
-  slugs.length < 2 ? `subtask ${slugs[0] ?? ""}` : `subtasks ${slugs.slice(0, -1).join(", ")} and ${slugs.at(-1)}`;
+const named = (slugs: string[]): string => `${slugs.length < 2 ? "subtask" : "subtasks"} ${andList(slugs)}`;
 
 const childrenOf = (files: TaskFile[], slug: string): TaskFile[] =>
   files.filter(({ task }) => Workstreams.isTicket(task) && task.parent === slug);
@@ -62,12 +58,6 @@ const followAll = async (): Promise<void> => {
   }
 };
 
-const sweep = async (): Promise<void> => {
-  const isFirst = !offset;
-  const slice = Events.read((offset ??= Events.end()), TOPICS);
-  offset = slice.offset;
-  if (!isFirst && !slice.events.length) return;
-  await followAll();
-};
+const sweep = EventSweep.of({ topics: ["task.changed"], run: followAll });
 
 export const ParentSweep = { parentsOf, sweep };

@@ -1,8 +1,6 @@
 import type { LiveSession, Seat } from "../../types/conversation/status.ts";
 import type { ArtifactTask, Role } from "../../types/workstream/state.ts";
-
-const latest = (a: LiveSession, b: LiveSession): number =>
-  Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
+import { Seated } from "../seated.ts";
 
 type Home = Pick<ArtifactTask, "domain" | "project" | "team">;
 
@@ -20,7 +18,7 @@ const HOLDS: Partial<Record<Role, (seat: Seat, home: Home) => boolean>> = {
 
 /** Who holds a lead's seat over a ticket. */
 const seated = ({ home, role, sessions }: SeatAsked): LiveSession | undefined =>
-  sessions.filter(({ seat }) => seat?.role === role && HOLDS[role]?.(seat, home)).toSorted(latest)[0];
+  Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === role && HOLDS[role]?.(seat, home)))[0];
 
 /** The agent a ticket is with: its team's lead, or its domain's while no team has it. */
 const of = (home: Home, sessions: LiveSession[]): LiveSession | undefined =>

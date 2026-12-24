@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { orderBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
@@ -55,12 +56,11 @@ const idOf = (key: string, command: string): string =>
 
 const list = (): BlockedRow[] => {
   const entries = liveEntries();
-  return stored()
-    .map((row) => {
-      const key = Moves.latest(row.key);
-      return { ...row, key, ...(cwdOf(key, entries) ? {} : { isGone: true }) };
-    })
-    .toSorted((one, other) => other.at - one.at);
+  const rows = stored().map((row) => {
+    const key = Moves.latest(row.key);
+    return { ...row, key, ...(cwdOf(key, entries) ? {} : { isGone: true }) };
+  });
+  return orderBy(rows, ["at"], ["desc"]);
 };
 
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.

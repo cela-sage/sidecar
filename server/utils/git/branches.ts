@@ -1,3 +1,4 @@
+import { partition, sortBy } from "es-toolkit";
 import type {
   GitBranchList,
   GitBranchRow,
@@ -113,10 +114,8 @@ const list = async ({ crew, repo }: { crew: GitCrew; repo: GitRepo }): Promise<G
     if (one.isCurrent) return 0;
     return one.name === repo.mainName ? 1 : 2;
   };
-  return {
-    local: rows.filter((one) => !one.isRemote).sort((a, b) => rank(a) - rank(b)),
-    remote: rows.filter((one) => one.isRemote),
-  };
+  const [remote, local] = partition(rows, (one) => one.isRemote);
+  return { local: sortBy(local, [rank]), remote };
 };
 
 const stoppedByChanges = async (repo: GitRepo, title: string): Promise<GitLanding | undefined> => {

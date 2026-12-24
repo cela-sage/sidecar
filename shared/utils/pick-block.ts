@@ -1,4 +1,5 @@
 import type { ElementPick } from "../types/pick.ts";
+import { clip } from "./text.ts";
 
 const TEXT_MAX = 2000;
 const HTML_MAX = 8000;
@@ -8,10 +9,8 @@ export interface PickThreadRef {
   slug: string;
 }
 
-const cut = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-
 /** The markup the block carries, so the card can list exactly what is sent. */
-const htmlOf = (pick: ElementPick): string => cut(pick.html, HTML_MAX);
+const htmlOf = (pick: ElementPick): string => clip(pick.html, HTML_MAX);
 
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 
@@ -23,7 +22,7 @@ const elementOf = (pick: ElementPick, thread?: PickThreadRef): string =>
     `<element tag="${attr(pick.tag)}" label="${attr(pick.label)}"${pick.picture ? ' has-screenshot="true"' : ""}${
       pick.page ? ` page="${attr(pick.page)}"` : ""
     }>`,
-    `  <text>${json(cut(pick.text, TEXT_MAX))}</text>`,
+    `  <text>${json(clip(pick.text, TEXT_MAX))}</text>`,
     `  <selector>${json(pick.selector)}</selector>`,
     `  <attributes>${json(pick.attributes)}</attributes>`,
     `  <styles>${json(pick.styles)}</styles>`,

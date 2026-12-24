@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { Areas, isArea, storageOf, type Area } from "./area.ts";
 import { Manifest, type Entry } from "./manifest.ts";
@@ -138,7 +139,7 @@ const keeps = (entry: Entry): boolean =>
   stands(entry) || (!entry.missed && !entry.absent && existsSync(join(out, entry.file)));
 
 const indexOf = ({ url, height, entries }: Manifest): string => {
-  const sizes = [...new Set(entries.map((entry) => entry.width))].sort((a, b) => a - b);
+  const sizes = uniq(entries.map((entry) => entry.width)).toSorted((a, b) => a - b);
   const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
   const cell = (found: Entry | undefined): string => {
     if (!found) return "";
@@ -157,12 +158,12 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
     const ofArea = entries.filter((entry) => entry.area === area);
     if (!ofArea.length) continue;
     lines.push(`## ${area}`, "");
-    for (const screen of [...new Set(ofArea.map((entry) => entry.screen))]) {
+    for (const screen of uniq(ofArea.map((entry) => entry.screen))) {
       lines.push(`### ${screen}`, "");
       lines.push(`| State | Steps | ${columns.map(({ width, theme }) => `${width} ${theme}`).join(" | ")} |`);
       lines.push(`| --- | --- | ${columns.map(() => "---").join(" | ")} |`);
       const ofScreen = ofArea.filter((entry) => entry.screen === screen);
-      for (const id of [...new Set(ofScreen.map((entry) => entry.id))]) {
+      for (const id of uniq(ofScreen.map((entry) => entry.id))) {
         const rows = ofScreen.filter((entry) => entry.id === id);
         const [first] = rows;
         if (!first) continue;

@@ -18,6 +18,7 @@ import { TaskLane } from "../../workstream/lane.ts";
 import { TaskTrash } from "../../workstream/trash.ts";
 import { Projects } from "../../project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { andList, plural } from "../../../../shared/utils/text.ts";
 import { TaskNotice } from "../../workstream/notice.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
@@ -61,7 +62,6 @@ interface Ending {
 }
 
 const OWNER: Caller = { who: "YOU" };
-const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 const NOUNS: Record<DismissKind, string> = {
   team: "conversation",
   domain: "lead",
@@ -96,13 +96,11 @@ const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
 
 const isAre = (many: unknown[]): string => (many.length === 1 ? "is" : "are");
 
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
-
 const saidOf = (kind: DismissKind, { rows, names }: Pick<Removed, "rows" | "names">): string => {
-  const gone = names.length ? `${LIST.format(names)} ${isAre(names)} removed` : "";
+  const gone = names.length ? `${andList(names)} ${isAre(names)} removed` : "";
   if (kind === "agent") return gone || "nothing was removed";
   const labels = rows.filter((one) => one.isDone).map((one) => one.name);
-  const done = `${LIST.format(labels)} ${isAre(labels)} dismissed and archived`;
+  const done = `${andList(labels)} ${isAre(labels)} dismissed and archived`;
   return gone ? `${done}, and ${gone}` : done;
 };
 
@@ -139,7 +137,7 @@ const removeRows = async ({ kind, rows, removed: before, onStep }: Removal): Pro
 
 const tell = (ask: DismissAskRow, text: string): void => {
   if (!ask.from) return;
-  const labels = LIST.format(ask.detail.rows.map((one) => one.name));
+  const labels = andList(ask.detail.rows.map((one) => one.name));
   deliver({
     key: ask.from,
     text: `On your ask to dismiss ${labels}: ${text}`,
@@ -166,7 +164,7 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
   const count = rows.flatMap((row) => row.goes).length;
   TaskNotice.raise({
     title: `${DismissTargets.actorOf(detail.asker)} asks to ${kind === "project" ? "remove" : "dismiss"} ${rows.length > 1 ? `${rows.length} ${kind}s` : (rows[0]?.name ?? kind)}`,
-    subtitle: `${LIST.format(rows.map((one) => one.name))}, ${plural(count, NOUNS[kind])}`,
+    subtitle: `${andList(rows.map((one) => one.name))}, ${plural(count, NOUNS[kind])}`,
     text: detail.reason,
   });
   return ask;
@@ -193,7 +191,7 @@ const run = async ({ target: kind, given, project, reason }: DismissAsk, session
     rows,
     removed: [],
   });
-  const labels = LIST.format(rows.map((one) => one.name));
+  const labels = andList(rows.map((one) => one.name));
   return {
     said: `asked ${SidecarConfig.user()} to dismiss ${labels} as ask ${ask.source}, and you hear the answer as a message`,
   };

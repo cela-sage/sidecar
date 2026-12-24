@@ -1,5 +1,6 @@
 import type { PageElement } from "../../../shared/types/pick.ts";
 import { hasClosest, rectIn } from "./blocks.ts";
+import { clip, oneLine } from "../../../shared/utils/text.ts";
 
 const OUTER = "html, body, head";
 const TEXT_MAX = 2000;
@@ -41,9 +42,7 @@ const LOOK: Record<string, string> = {
   transform: "none",
 };
 
-const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-
-const norm = (text?: string): string => (text ?? "").replace(/\s+/g, " ").trim();
+const norm = (text = ""): string => oneLine(text);
 
 // A shape inside an icon is drawn by the icon, so the icon is what the pointer means.
 export const elementAt = (target: unknown, wide = false): Element | undefined => {

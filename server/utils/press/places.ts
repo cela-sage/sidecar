@@ -62,29 +62,22 @@ const placeOf = (to: string): PressPlace | undefined => {
   return { kind: "agent", project: seat?.project, domain: Seated.domainOf(seat, teams()) };
 };
 
-const nameOf = (session: { key: string; name?: string; agent?: { name: string } }): string =>
-  session.agent?.name ?? session.name ?? session.key;
-
 const agent = (session: LiveSession): Recipient => {
   const { seat } = session;
   const channel = seat?.team ?? Domains.seatOf(seat);
-  if (!channel) throw new Refusal(`${nameOf(session)} sits in no channel, so the handover has nowhere to land`, 2);
-  return { key: session.key, name: nameOf(session), channel };
+  if (!channel)
+    throw new Refusal(`${Seated.nameOf(session)} sits in no channel, so the handover has nowhere to land`, 2);
+  return { key: session.key, name: Seated.nameOf(session), channel };
 };
 
 // The handover's @ wakes an offline lead, so a lead is any seated one, and a removed conversation leaves no session.
 const leadOf = (sessions: LiveSession[]): LiveSession | undefined =>
-  sessions
-    .filter((one) => one.presence === "online" || !one.archived)
-    .toSorted(
-      (a, b) =>
-        Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
-    )[0];
+  Seated.latestFirst(sessions.filter((one) => one.presence === "online" || !one.archived))[0];
 
 const team = (file: TaskFile): Recipient => {
   const lead = leadOf(Teams.seatedIn(file, liveSessions({ scope: "seated" })).filter((one) => one.seat?.role === "AL"));
   if (!lead) throw new Refusal(`no Accountable Lead sits in #${file.slug}, so nobody would own the handover`, 2);
-  return { key: lead.key, name: nameOf(lead), channel: file.slug };
+  return { key: lead.key, name: Seated.nameOf(lead), channel: file.slug };
 };
 
 const domain = (file: TaskFile): Recipient => {
@@ -95,7 +88,7 @@ const domain = (file: TaskFile): Recipient => {
     ),
   );
   if (!lead) throw new Refusal(`no Domain Lead sits on #${file.slug}, so nobody would own the handover`, 2);
-  return { key: lead.key, name: nameOf(lead), channel: file.slug };
+  return { key: lead.key, name: Seated.nameOf(lead), channel: file.slug };
 };
 
 const recipientOf = (to: string): Recipient => {

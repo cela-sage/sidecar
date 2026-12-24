@@ -1,11 +1,10 @@
-import * as Events from "../../db/events.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
-import type { Topic } from "../../../shared/types/events.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { EventSweep } from "../event/index.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
 import { isIdle } from "../conversation/turn/idle.ts";
@@ -22,7 +21,6 @@ import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { HeldChanges } from "../tasks/held-changes.ts";
 
-const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 const RETRY_MS = 60_000;
 const RULE_MS = 10 * 60_000;
 const LINE = 500_000;
@@ -34,8 +32,6 @@ const tried = new Map<string, number>();
 const making = new Set<string>();
 const busy = new Set<string>();
 const told = new Set<string>();
-let offset: number | undefined;
-let isSweeping = false;
 
 const isDue = (id: string): boolean => Date.now() - (tried.get(id) ?? 0) >= RETRY_MS;
 
@@ -182,14 +178,6 @@ const tendAll = async (): Promise<void> => {
   }
 };
 
-const sweep = async (): Promise<void> => {
-  if (isSweeping) return;
-  const isFirst = !offset;
-  const slice = Events.read((offset ??= Events.end()), TOPICS);
-  offset = slice.offset;
-  if (!isFirst && !slice.events.length) return;
-  isSweeping = true;
-  await tendAll().finally(() => (isSweeping = false));
-};
+const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: tendAll });
 
 export const QaSweep = { sweep };

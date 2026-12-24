@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { maxBy } from "es-toolkit";
 import z from "zod";
 import { isDir, listDir, mtimeOf, readTextSafe, writeAtomic } from "../../../lib/file.ts";
 import { Json } from "../../../lib/json.ts";
@@ -67,18 +68,15 @@ const writtenAt = (dir: string): number =>
 // Claude Code has named a session's task folder by its key or by its full id, switching between versions, so the one written last holds the board.
 const folderOf = (sessionId: string): string | undefined => {
   const home = join(configRoot(), "tasks");
-  return [join(home, `session-${keyOf(sessionId)}`), join(home, sessionId)]
-    .filter((dir) => isDir(dir))
-    .toSorted((a, b) => writtenAt(b) - writtenAt(a))[0];
+  const folders = [join(home, `session-${keyOf(sessionId)}`), join(home, sessionId)].filter((dir) => isDir(dir));
+  return maxBy(folders, writtenAt);
 };
 
 // Claude Code makes a session's folder at its first task, so a carry into a new session names it the way the newest folder is named.
 const firstFolderOf = (sessionId: string): string => {
   const home = join(configRoot(), "tasks");
-  const [newest] = listDir(home)
-    .map((name) => ({ name, at: mtimeOf(join(home, name)) ?? 0 }))
-    .toSorted((a, b) => b.at - a.at);
-  return join(home, newest?.name.startsWith("session-") ? `session-${keyOf(sessionId)}` : sessionId);
+  const newest = maxBy(listDir(home), (name) => mtimeOf(join(home, name)) ?? 0);
+  return join(home, newest?.startsWith("session-") ? `session-${keyOf(sessionId)}` : sessionId);
 };
 
 const fileOf = (sessionId: string, id: string): string | undefined => {

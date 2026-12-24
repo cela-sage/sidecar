@@ -5,6 +5,7 @@ import type { Started } from "../../shared/types/conversation/spawn.ts";
 import type { LiveSession } from "../../shared/types/conversation/status.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../shared/utils/project/index.ts";
+import { Seated } from "../../shared/utils/seated.ts";
 import { Projects } from "./project/index.ts";
 import { TaskLane } from "./workstream/lane.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
@@ -35,12 +36,7 @@ const home = (): Project | undefined => Projects.find(settings().project) ?? Pro
 
 // Each project has its own Chief of Staff, and one with no project exists only while Sidecar has none.
 const lasting = (project?: string, sessions = liveSessions()): LiveSession | undefined =>
-  sessions
-    .filter(({ seat }) => seat?.role === "EA" && seat.project === project)
-    .sort(
-      (a, b) =>
-        Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0),
-    )[0];
+  Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === "EA" && seat.project === project))[0];
 
 const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Promise<Started> => {
   const sent = await deliver({ key: session.key, text, ...(slug ? { slug } : {}), fromPlugin: OwnPage.ORIGIN });

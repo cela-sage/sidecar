@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, normalize } from "node:path";
+import { orderBy } from "es-toolkit";
 import z from "zod";
 import { mtimeOf, readTextSafe } from "../../lib/file.ts";
 import { Json } from "../../lib/json.ts";
@@ -439,9 +440,8 @@ const prune = (keep: number): { kept: string[]; dropped: string[]; bytes: number
   } catch {
     return { kept: [], dropped: [], bytes: 0 };
   }
-  const ranked = keys
-    .map((key) => ({ key, at: mtimeOf(join(storeDir(key), "index.json")) ?? 0 }))
-    .sort((a, b) => b.at - a.at);
+  const stores = keys.map((key) => ({ key, at: mtimeOf(join(storeDir(key), "index.json")) ?? 0 }));
+  const ranked = orderBy(stores, ["at"], ["desc"]);
   const dropped = ranked.slice(keep).map((one) => one.key);
   for (const key of dropped) rmSync(storeDir(key), { recursive: true, force: true });
   const kept = ranked.slice(0, keep).map((one) => one.key);

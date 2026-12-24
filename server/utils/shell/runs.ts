@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { clamp } from "es-toolkit";
 import { createError } from "h3";
 import z from "zod";
 import * as Events from "../../db/events.ts";
@@ -76,7 +77,7 @@ const printedRow = ({ run, printed: { text, wasFullScreen }, holding, exit }: Ru
   const tail = holding.isFrozen ? ShellRow.HELD : screenTail;
   const stdout = [text, tail].filter(Boolean).join("\n");
   const stderr = holding.isStopping ? ShellRow.INTERRUPTED : "";
-  const limit = Math.min(Math.max(holding.maxChars, OUTPUT_CHARS.least), OUTPUT_CHARS.most);
+  const limit = clamp(holding.maxChars, OUTPUT_CHARS.least, OUTPUT_CHARS.most);
   return ShellRow.output({ stdout, stderr, exit, ...(stdout.length > limit ? { saved: savedOf(run, stdout) } : {}) });
 };
 

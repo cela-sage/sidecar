@@ -1,3 +1,4 @@
+import { difference, sortBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { ShellState, type ShellRun } from "../../../shared/types/shell.ts";
@@ -26,11 +27,10 @@ const isKept = ({ state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
 
 const all = (): ShellRun[] => {
   const now = Date.now();
-  const runs = Documents.all(KIND, Run)
-    .map(({ value }) => value)
-    .toSorted((one, other) => one.startedAt - other.startedAt);
+  const stored = Documents.all(KIND, Run).map(({ value }) => value);
+  const runs = sortBy(stored, ["startedAt"]);
   const kept = runs.filter((run) => isKept(run, now)).slice(-KEPT);
-  for (const gone of runs.filter((run) => !kept.includes(run))) Documents.drop(KIND, gone.id);
+  for (const gone of difference(runs, kept)) Documents.drop(KIND, gone.id);
   return kept;
 };
 

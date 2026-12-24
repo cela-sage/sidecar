@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { open, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
+import { orderBy } from "es-toolkit";
 import type { ArtifactDetail, ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../../shared/types/artifact";
 import { FileKind } from "../../../shared/utils/file.ts";
 import { isFileAsync } from "../../../lib/file.ts";
@@ -300,7 +301,7 @@ export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
     const row = await rowOf({ dir, tracked, ...source }).catch(() => undefined);
     if (row) rows.push(row);
   }
-  return rows.sort((a, b) => b.mtime - a.mtime).map((r) => r.meta);
+  return orderBy(rows, ["mtime"], ["desc"]).map(({ meta }) => meta);
 };
 
 const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: string }) | undefined> => {

@@ -1,4 +1,5 @@
 import { createMarkdownExit, type Token } from "markdown-exit";
+import { oneLine } from "./text.ts";
 
 const markdown = createMarkdownExit({ html: false });
 
@@ -9,6 +10,6 @@ const wordsOf = ({ type, content, children }: Token): string => {
   return type === "fence" || type === "code_block" ? content : "";
 };
 
-const of = (text: string): string => markdown.parse(text, {}).map(wordsOf).join(" ").replace(/\s+/g, " ").trim();
+const of = (text: string): string => oneLine(markdown.parse(text, {}).map(wordsOf).join(" "));
 
 export const Plain = { of };

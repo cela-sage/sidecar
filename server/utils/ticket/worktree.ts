@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { uniq, uniqBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
-import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { Topic } from "../../../shared/types/events.ts";
 import type { GitLanding } from "../../../shared/types/git.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
+import { plural } from "../../../shared/utils/text.ts";
+import { EventSweep } from "../event/index.ts";
 import { Exec } from "../git/exec.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
@@ -35,7 +36,6 @@ export interface WorktreeFolders {
 
 const KIND = "ticket-worktree";
 const RETRY_MS = 10 * 60_000;
-const TOPICS: Topic[] = ["task.changed", "conversation.changed"];
 
 const Held = z.object({
   path: z.string(),
@@ -49,8 +49,6 @@ type Tree = Pick<Held, "path" | "base" | "branch">;
 const Kept = z.object({ trees: z.array(Held) });
 
 const tried = new Map<string, number>();
-let offset: number | undefined;
-let isSweeping = false;
 
 const git = async (dir: string, ...args: string[]): Promise<string | undefined> => {
   const { isOk, stdout } = await Exec.ask({ args: ["-C", dir, ...args] });
@@ -92,7 +90,7 @@ const demandClean = async (slug: string, tree: Tree): Promise<void> => {
   const unpushed = await unpushedIn(tree.path);
   if (unpushed)
     throw new Refusal(
-      `${slug} goes to review with its work pushed, and ${unpushed} commit${unpushed === 1 ? "" : "s"} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${await pushOf(tree)}, then say done again`,
+      `${slug} goes to review with its work pushed, and ${plural(unpushed, "commit")} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${await pushOf(tree)}, then say done again`,
       2,
     );
 };
@@ -100,7 +98,7 @@ const demandClean = async (slug: string, tree: Tree): Promise<void> => {
 const demandIn = async ({ slug, builders }: WorktreeFolders): Promise<void> => {
   const read = await Promise.all(builders.map(async ({ key, cwd }) => ({ key, tree: await treeOf(cwd) })));
   const found = read.flatMap(({ key, tree }) => (tree ? [{ ...tree, key }] : []));
-  const trees = found.filter((one, at) => found.findIndex((other) => other.path === one.path) === at);
+  const trees = uniqBy(found, ({ path }) => path);
   if (!trees.length) return void Documents.drop(KIND, slug);
   for (const tree of trees) await demandClean(slug, tree);
   Documents.put({ kind: KIND, key: slug, value: { trees } });
@@ -118,7 +116,7 @@ const foldersOf = (key: string, since: string): string[] => {
     const at = AT.exec(line)?.[1] ?? "";
     return cwd && at >= since ? [cwd] : [];
   });
-  return [...new Set(folders)];
+  return uniq(folders);
 };
 
 const sinceOf = (slug: string): string =>
@@ -127,7 +125,7 @@ const sinceOf = (slug: string): string =>
 // A lead runs done from its project's folder, so the worktrees are found from everyone who built the ticket: the caller and each owner of its subtasks.
 const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<void> => {
   const owners = team ? Subtasks.of(TeamBoards.of(team).tasks, slug).flatMap((one) => one.owner ?? []) : [];
-  const keys = [...new Set([...(caller.key ? [caller.key] : []), ...owners])];
+  const keys = uniq([...(caller.key ? [caller.key] : []), ...owners]);
   if (!keys.length) return;
   const sessions = liveSessions({ scope: "seated" });
   const since = sinceOf(slug);
@@ -198,14 +196,6 @@ const tidyAll = async (): Promise<void> => {
   }
 };
 
-const sweep = async (): Promise<void> => {
-  if (isSweeping) return;
-  const isFirst = !offset;
-  const slice = Events.read((offset ??= Events.end()), TOPICS);
-  offset = slice.offset;
-  if (!isFirst && !slice.events.length) return;
-  isSweeping = true;
-  await tidyAll().finally(() => (isSweeping = false));
-};
+const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: tidyAll });
 
 export const TicketWorktrees = { demandLanded, reopenOf, sweep };

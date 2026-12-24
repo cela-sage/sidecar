@@ -21,6 +21,7 @@ import {
 } from "../../../shared/types/workstream/state.ts";
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { clip } from "../../../shared/utils/text.ts";
 import { clock } from "../../clock.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
@@ -64,7 +65,7 @@ const filed = ({ run, verb, fields }: LaneFiledOptions): Promise<LaneFiled> => a
 const lineOf = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
   const said = `${lead}${text}`.split("\n")[0] ?? "";
-  return `  ${clock(entry.at).padEnd(13)} ${entry.who.padEnd(4)} ${said.length > 110 ? `${said.slice(0, 109)}…` : said}`;
+  return `  ${clock(entry.at).padEnd(13)} ${entry.who.padEnd(4)} ${clip(said, 110)}`;
 };
 
 const askLines = (thread: AskThread): string[] => {

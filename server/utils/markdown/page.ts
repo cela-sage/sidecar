@@ -1,7 +1,8 @@
+import { escape as escapeHtml } from "es-toolkit";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { pageCss } from "./css.ts";
 import { Diagram } from "./diagram.ts";
-import { bodyOf, escapeHtml } from "./render.ts";
+import { bodyOf } from "./render.ts";
 
 export const Markdown = {
   body: bodyOf,

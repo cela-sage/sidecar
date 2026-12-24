@@ -5,14 +5,9 @@ import { People } from "~~/server/utils/person/people";
 import { LaneCli } from "~~/server/utils/workstream/cli";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 
-const Words = z
-  .string()
-  .transform((text) => text.replace(/\s+/g, " ").trim())
-  .pipe(z.string().min(1));
-
 const Body = LaneCli.Asked.extend({
-  remember: z.object({ text: Words, as: z.enum(MemoryKind), source: Words }).optional(),
-  forget: z.object({ n: z.number().int().min(1), reason: Words }).optional(),
+  remember: z.object({ text: LaneCli.Words, as: z.enum(MemoryKind), source: LaneCli.Words }).optional(),
+  forget: z.object({ n: z.number().int().min(1), reason: LaneCli.Words }).optional(),
 });
 
 export default defineEventHandler(async (event): Promise<Recalled> => {

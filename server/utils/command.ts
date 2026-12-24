@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { maxBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../db/documents.ts";
 import * as Events from "../db/events.ts";
@@ -32,7 +33,7 @@ const everyHeld = (): Held[] => Documents.all(KIND, Held).map(({ value }) => val
 const save = (key: string, held: { at: number; cwd?: string; list: SessionCommand[] }): void =>
   Documents.put({ kind: KIND, key, value: held, at: held.at });
 
-const newest = (all: Held[]): Held | undefined => all.toSorted((a, b) => b.at - a.at)[0];
+const newest = (all: Held[]): Held | undefined => maxBy(all, ({ at }) => at);
 
 // A session that never answered, one older than the mod's answer or asleep, gets what its neighbours know.
 const kept = (key: string): SessionCommand[] => {

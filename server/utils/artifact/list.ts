@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { uniq } from "es-toolkit";
 import { listDir, readTextSafe } from "../../../lib/file.ts";
 import { documentSlug } from "../../../lib/comment.ts";
 import { splitLines } from "../../../lib/text.ts";
@@ -15,12 +16,8 @@ const isScratch = (entry: string): boolean => entry.startsWith(`${jobsHome()}/`)
 const entriesOf = (key: string): string[] => {
   const raw = readTextSafe(join(artifactListsHome(), `session-${key}`));
   if (!raw) return [];
-  const seen = new Set<string>();
-  for (const line of splitLines(raw).reverse()) {
-    const entry = line.trim();
-    if (entry) seen.add(entry);
-  }
-  return [...seen];
+  const newestFirst = splitLines(raw).toReversed();
+  return uniq(newestFirst.map((line) => line.trim()).filter(Boolean));
 };
 
 export const artifactsOf = (key: string): string[] => {
@@ -29,7 +26,7 @@ export const artifactsOf = (key: string): string[] => {
     if (!isDocument(entry)) return [entry];
     return existsSync(entry) ? [documentSlug(entry)] : [];
   });
-  return [...new Set(slugs)];
+  return uniq(slugs);
 };
 
 export const keysWithArtifacts = (): string[] => {

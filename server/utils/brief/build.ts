@@ -1,3 +1,4 @@
+import { orderBy } from "es-toolkit";
 import { ProjectPurpose } from "../../../lib/project/purpose.ts";
 import type { Brief as BriefShape, BriefCard, BriefDigest, BriefWaiting } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
@@ -51,7 +52,11 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
     accountable: project.key ? BriefCards.accountableOf(project, sessions) : [],
     ...BriefCards.groupedOf({ files: open, sessions, project: project.key }),
     waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.key) ?? [])],
-    decisions: own.flatMap((file) => BriefWaits.decisionsOf(file, sinceIso)).sort((a, b) => b.at.localeCompare(a.at)),
+    decisions: orderBy(
+      own.flatMap((file) => BriefWaits.decisionsOf(file, sinceIso)),
+      ["at"],
+      ["desc"],
+    ),
     digests: channels.flatMap((one) => (one.posts.length ? (digests.get(one.slug) ?? []) : [])),
     quiet: channels.filter((one) => !one.posts.length && one.lastLine).map((one) => one.slug),
   };

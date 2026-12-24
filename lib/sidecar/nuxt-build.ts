@@ -1,3 +1,4 @@
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
@@ -33,7 +34,7 @@ const holderOf = (root: string): string => {
 
 // Nuxt holds one lock per folder and treats a dead holder's as free. A dev server holds it for good, so only a build is waited for.
 const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" | "nuxtDir">): number | undefined =>
-  [...new Set([".nuxt", nuxtDir])]
+  uniq([".nuxt", nuxtDir])
     .map((dir) => Json.parse(NuxtLock, readTextSafe(join(root, dir, "nuxt.lock"))))
     .find((lock) => lock?.command === "build" && Lock.isAlive(lock.pid))?.pid;
 

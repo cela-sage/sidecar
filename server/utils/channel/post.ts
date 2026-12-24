@@ -15,6 +15,7 @@ import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { clip } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -248,10 +249,7 @@ const emojiOf = (asked: string): string => {
   throw new Refusal(`${what}, so give the character or a shortcode like :eyes:`, 2);
 };
 
-const quoted = (text: string): string => {
-  const plain = Plain.of(text);
-  return plain.length > QUOTE_MAX ? `${plain.slice(0, QUOTE_MAX - 1)}…` : plain;
-};
+const quoted = (text: string): string => clip(Plain.of(text), QUOTE_MAX);
 
 const debounceMs = (): number =>
   z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);

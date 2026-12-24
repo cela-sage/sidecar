@@ -1,3 +1,4 @@
+import { difference, uniq } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Killed, Resumed } from "../../../shared/types/channel.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
@@ -37,15 +38,13 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
 const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
   const { file, sessions } = ChannelSync.sync(given);
   const crew = new Map(TaskLane.leadsOf(sessions, file).map((one) => [one.key, one]));
-  const asked = [...new Set(keys)];
+  const asked = uniq(keys);
   if (!asked.length) throw new Refusal("resume needs the keys the kill took", 2);
   const able = asked.filter((key) => crew.get(key)?.presence === "offline");
-  const unable = asked
-    .filter((key) => !able.includes(key))
-    .map((key) => ({
-      key,
-      reason: crew.has(key) ? "already awake" : `not an Individual Contributor of ${file.slug}`,
-    }));
+  const unable = difference(asked, able).map((key) => ({
+    key,
+    reason: crew.has(key) ? "already awake" : `not an Individual Contributor of ${file.slug}`,
+  }));
   const { done, refused } = await ChannelSync.settled({
     keys: able,
     act: Lifecycle.resume,
