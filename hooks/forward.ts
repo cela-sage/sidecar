@@ -4,12 +4,13 @@ import { configFolder } from "./config-folder";
 
 interface Asked {
   api: string;
-  path: "lane/heard" | "review";
+  path: "lane/heard" | "review" | "start";
   body: Record<string, unknown>;
 }
 
 export interface Forwarded extends Asked {
   waitMs: number;
+  answerMs?: number;
 }
 
 const AGAIN_MS = 500;
@@ -33,11 +34,14 @@ async function post(
     .catch((error: unknown) => (wasRefused(error) ? "refused" : undefined));
 }
 
-/** Hands the server what the conversation did, and waits up to `waitMs` for one that is restarting. */
-export async function forward($: EngineInterface, { waitMs, ...asked }: Forwarded): Promise<string | undefined> {
+/** Asks the server on a CLI route, and waits up to `waitMs` for one that is restarting and `answerMs` for its answer. */
+export async function forward(
+  $: EngineInterface,
+  { waitMs, answerMs = 0, ...asked }: Forwarded,
+): Promise<string | undefined> {
   const end = (await $.clock.now()) + waitMs;
   for (let left = waitMs; left > 0; left = end - (await $.clock.now())) {
-    const reply = await post($, { ...asked, timeoutMs: left });
+    const reply = await post($, { ...asked, timeoutMs: Math.max(left, answerMs) });
     if (reply !== "refused") return reply?.ok ? reply.text : undefined;
     await $.clock.sleep(AGAIN_MS);
   }

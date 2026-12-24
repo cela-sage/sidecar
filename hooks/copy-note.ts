@@ -1,5 +1,7 @@
 import type { EngineInterface, On } from "claude-code";
 
+import { owedRules } from "./start";
+
 interface CopyNote {
   text: string;
   seen: unknown;
@@ -28,9 +30,10 @@ export const registerCopyNote = (on: On, api: string): void => {
   on("classic.UserPromptSubmit", async ($, e, next) => {
     const answer = await next(e);
     if (answer.block) return answer;
+    const rules = await owedRules($, api).catch(() => []);
     const note = await ask($, { api, body: {} }).catch(() => undefined);
-    if (!note) return answer;
-    void ask($, { api, body: { seen: note.seen } }).catch(() => undefined);
-    return { ...answer, additionalContext: [...(answer.additionalContext ?? []), note.text] };
+    if (note) void ask($, { api, body: { seen: note.seen } }).catch(() => undefined);
+    const told = [...rules, ...(note ? [note.text] : [])];
+    return told.length ? { ...answer, additionalContext: [...(answer.additionalContext ?? []), ...told] } : answer;
   });
 };
