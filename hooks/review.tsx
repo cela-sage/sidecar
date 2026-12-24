@@ -9,6 +9,7 @@ import { tellRunning } from "./conversation/running";
 import { endLive } from "./conversation/live/register";
 import { markSeen } from "./conversation/seen";
 import { flushShells } from "./shell";
+import { endsOnMessage } from "./message";
 import { closeTurn, openTurn } from "./conversation/turn";
 
 export interface ReviewHooks {
@@ -104,7 +105,8 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
       await update($, runningTurn, () => ({}));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state }))());
     await quietly(review($, { api, step: { event: "recheck" } }));
-    if (!e.agentId && e.reason === "answer" && e.answer.trim())
+    const isSaid = !agentId && endsOnMessage();
+    if (!agentId && !isSaid && e.reason === "answer" && e.answer.trim())
       void quietly((async () => answered(await sessionId, e.answer))());
     const done = await next(e);
     if (!agentId) void quietly(endLive($, api));
