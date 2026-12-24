@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { ContextPartKind, type SessionUsage } from "../../../shared/types/usage.ts";
+import { ContextPartKind, RateLimits, type SessionUsage } from "../../../shared/types/usage.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Plan } from "./plan.ts";
 
@@ -23,7 +23,7 @@ const Reading = z.object({
     tokens: z.number().min(0).optional(),
     percent: z.number().min(0).optional(),
   }),
-  rateLimits: Plan.Limits,
+  rateLimits: RateLimits,
   isCompacting: z.literal(true).optional(),
   breakdown: Breakdown.optional().catch(undefined),
 }) satisfies z.ZodType<SessionUsage>;

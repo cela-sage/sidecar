@@ -128,12 +128,12 @@ Inside `sessions/`:
 | `tasks/[slug]/`                                                                                      | a workstream from the app: channel, react, decide, history, lead, offline, kill, resume                                 | `tasks/[slug]/channel.post.ts`   |
 | `artifacts/`                                                                                         | the catalogue and one page: raw, source, render, edit, review threads, stream                                           | `artifacts/index.get.ts`         |
 | `web/`                                                                                               | open, rename, remove a Web artifact, icons and link previews                                                            | `web/index.post.ts`              |
-| `events/`, `follow/`                                                                                 | the event stream, and the stream that points the app at a conversation                                                  | `events/stream.get.ts`           |
+| `events/`, `follow/`, `usage/`                                                                       | the event stream, and the ones that point the app at a conversation and tell the plan's limits                          | `events/stream.get.ts`           |
 | `projects/`                                                                                          | projects, their rules, onboarding and proposals                                                                         | `projects/index.get.ts`          |
 | `dock/`, `attach/`, `runs/`                                                                          | terminal tabs, `sidecar terminal`, run configurations                                                                   | `dock/index.get.ts`              |
 | `questions/`, `blocked/`, `stopped/`, `notices/`                                                     | open questions, blocked tool calls, stopped turns, the asks                                                             | `questions/index.get.ts`         |
 | `notebooks/`, `files/`, `search/`, `models/`, `claude/`, `logins/`, `account/`, `channels/`, `desk/` | one surface each                                                                                                        | the `index` route in each        |
-| loose routes                                                                                         | `assistant`, `brief`, `boards`, `spawn`, `uploads`, `usage`, `diagram`, `feedback`, `owner`, `search`                   | `assistant.post.ts`              |
+| loose routes                                                                                         | `assistant`, `brief`, `boards`, `spawn`, `uploads`, `diagram`, `feedback`, `owner`, `search`                            | `assistant.post.ts`              |
 
 ### app/components
 
