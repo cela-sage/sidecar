@@ -26,6 +26,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **Sidecar's code is easier to read, and nothing on screen changes.** Routes, props and exports that nothing used are gone, list and number logic goes through es-toolkit, and what several files each wrote for themselves lives in one module.
+- **The app asks Sidecar's server in one way.** Every call is a named function in `app/composables/api`, and an answer that comes back late no longer replaces a newer one.
 
 ### Fixed
 

@@ -185,6 +185,23 @@ const restricted = [
   { selector: "CallExpression[callee.name='useState']", message: "Shared state is a Pinia store." },
 ];
 
+const SERVER = "Ask the server through useApi, useApiBook or useAction with a function of api.";
+
+const serverCalls = [
+  { selector: "CallExpression[callee.name=/^(fetch|useFetch|useLazyFetch)$/]", message: SERVER },
+  {
+    selector: "CallExpression[callee.object.name=/^(globalThis|window)$/][callee.property.name='fetch']",
+    message: SERVER,
+  },
+  { selector: "NewExpression[callee.name='XMLHttpRequest']", message: SERVER },
+  { selector: "Identifier[name='$fetch']", message: SERVER },
+  {
+    selector:
+      "CallExpression[callee.object.object.name='api']:not(CallExpression[callee.name=/^use(Api|ApiBook|Action)$/] *)",
+    message: SERVER,
+  },
+];
+
 export default withNuxt(
   {
     ignores: [
@@ -239,6 +256,11 @@ export default withNuxt(
       "vue/first-attribute-linebreak": "off",
       "vue/html-self-closing": "off",
     },
+  },
+  {
+    files: ["app/**"],
+    ignores: ["app/composables/api/**"],
+    rules: { "no-restricted-syntax": ["error", ...restricted, ...serverCalls] },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.
