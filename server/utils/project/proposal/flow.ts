@@ -69,10 +69,11 @@ const readOne = async ({ job, read, signal }: ReadOneOptions): Promise<void> => 
   told(job);
   const sources = await sourcesFor(job, read).catch(() => []);
   for (const { file } of sources) {
+    if (!file) continue;
     read.file = file;
     told(job);
   }
-  read.files = sources.filter(({ file }) => file !== "git log").length;
+  read.files = sources.filter(({ file }) => file).length;
   if (!sources.length) {
     read.state = "read";
     read.digest = "Nothing to read here";
