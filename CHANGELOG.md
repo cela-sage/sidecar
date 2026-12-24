@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **Opus does everything while you set up a project.** It reads your folders, answers you as Chief of Staff and writes what each lead texts, where Haiku and Sonnet did.
+
 ## 0.288.0
 
 ### Added
