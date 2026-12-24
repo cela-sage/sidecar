@@ -5,7 +5,6 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 const {
   agent,
   conversation,
-  isThought = false,
   line,
   results,
   tip = "",
@@ -13,14 +12,13 @@ const {
 } = defineProps<{
   agent?: Agent;
   conversation: string;
-  isThought?: boolean;
   line: string;
   results: Map<string, ConversationTurn>;
   tip?: string;
   turns?: ConversationTurn[];
 }>();
 
-const isOpen = ref(false);
+const isOpen = defineModel<boolean>("open", { default: false });
 const canOpen = computed(() => turns.length > 0);
 </script>
 
@@ -43,7 +41,7 @@ const canOpen = computed(() => turns.length > 0);
         @click="isOpen = !isOpen"
       >
         <AgentAvatar v-if="agent" :size="24" v-bind="agent" />
-        <span class="words" :data-thought="isThought" :role="isThought ? undefined : 'status'">{{ line }}</span>
+        <span class="words" role="status">{{ line }}</span>
         <Icon v-if="canOpen" class="chevron" name="chevronDown" />
       </button>
     </Tooltip>
@@ -69,10 +67,6 @@ const canOpen = computed(() => turns.length > 0);
 
 .words {
   @apply min-w-0 breathe truncate text-ink-secondary;
-}
-
-.words[data-thought="true"] {
-  @apply animate-none;
 }
 
 .chevron {

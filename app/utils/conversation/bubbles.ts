@@ -5,6 +5,11 @@ export interface Bubble {
   shown?: number;
 }
 
+interface SpokenTurn {
+  kind?: string;
+  text: string;
+}
+
 const APART = 5;
 const SHORT_CHARS = 320;
 const LEAD_CHARS = 360;
@@ -50,14 +55,24 @@ const leadOf = (chunks: string[], enough: number): number => {
   return count;
 };
 
+const wholeOf = (text: string): Bubble => {
+  const chunks = chunksOf(text);
+  const lead = text.length > LONG_CHARS && !COMPONENT.test(text) ? leadOf(chunks, LEAD_CHARS) : 0;
+  return { text, isRich: !chunks.every(isPlain), ...(lead && lead < chunks.length ? { shown: lead } : {}) };
+};
+
 /** An answer as the messages it reads as: short paragraphs one by one, anything richer in one piece. */
 const of = (text: string): Bubble[] => {
   const chunks = chunksOf(text);
-  const arePlain = chunks.every(isPlain);
-  if (arePlain && chunks.length <= APART && chunks.every((chunk) => chunk.length <= SHORT_CHARS))
+  if (chunks.every(isPlain) && chunks.length <= APART && chunks.every((chunk) => chunk.length <= SHORT_CHARS))
     return chunks.map((chunk) => ({ text: chunk, isRich: false }));
-  const lead = text.length > LONG_CHARS && !COMPONENT.test(text) ? leadOf(chunks, LEAD_CHARS) : 0;
-  return [{ text, isRich: !arePlain, ...(lead && lead < chunks.length ? { shown: lead } : {}) }];
+  return [wholeOf(text)];
+};
+
+/** The bubbles of what an agent said: a message stays the one it was sent as. */
+const ofTurn = ({ kind, text }: SpokenTurn): Bubble[] => {
+  if (kind !== "message") return of(text);
+  return text ? [wholeOf(text)] : [];
 };
 
 /** How many blocks of a long post show before the rest is asked for, or nothing for one that is short. */
@@ -67,4 +82,4 @@ const startOf = (text: string): number | undefined => {
   return Math.max(leadOf(chunksOf(text), START_CHARS), 1);
 };
 
-export const Bubbles = { of, startOf };
+export const Bubbles = { of, ofTurn, startOf };
