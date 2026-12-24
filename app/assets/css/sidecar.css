@@ -59,6 +59,10 @@
   --tint: var(--ink-tertiary);
 }
 
+[data-turning] :is(*, ::before, ::after) {
+  transition: none !important;
+}
+
 html,
 body,
 #__nuxt {

@@ -7,9 +7,7 @@ const sc = useSidecar();
 const copy = useCopy();
 const links = useLinks();
 const look = useTheme();
-const overlay = $previewOverlay();
 const files = own ?? inject(ProseKeys.files, undefined);
-const byline = inject(ProseKeys.byline, undefined);
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const isSeen = useSeenOnce(root);
@@ -20,6 +18,8 @@ const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug ==
 const file = computed(() => meta.value?.path ?? path);
 const kind = computed(() => file.value && FileKind.of(file.value));
 const title = computed(() => meta.value?.title || slug || path?.split("/").at(-1) || "");
+const words = computed(() => meta.value?.preview?.replace(title.value, "").trim());
+const failure = ref<string>();
 
 // Nothing here listens for a run, so a notebook draws without its buttons, as it does in Files.
 const pageSrc = computed(() => {
@@ -36,26 +36,21 @@ const sourceSrc = computed(() => {
   return UploadedFiles.srcOf(at) ?? (files && Preview.srcOf({ conversation: files, isSource: true, path: at }));
 });
 
-const open = (): void => {
-  if (file.value) void links.open(file.value);
+const open = async (): Promise<void> => {
+  if (!file.value) return;
+  failure.value = undefined;
+  failure.value = await links.open(file.value, { quiet: true });
 };
-
-const copyFailure = ref<string>();
 
 const copySource = async (): Promise<void> => {
   if (!sourceSrc.value) return;
-  copyFailure.value = undefined;
+  failure.value = undefined;
   const text = await $fetch<string>(sourceSrc.value, { responseType: "text" }).catch(() => undefined);
   if (!text) {
-    copyFailure.value = "The page's source did not load. Try again once the page has loaded.";
+    failure.value = "The page's source did not load. Try again once the page has loaded.";
     return;
   }
   await copy(text);
-};
-
-const preview = (): void => {
-  if (!pageSrc.value) return;
-  overlay.open({ byline: byline?.value, kind: "page", path: file.value, src: pageSrc.value, title: title.value });
 };
 
 const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value });
@@ -69,17 +64,22 @@ watch(look.theme, tell);
 </script>
 
 <template>
-  <figure v-if="kind && src" ref="root" class="page-frame group/block" @click="preview">
+  <figure v-if="kind && src" ref="root" class="page-frame group/block" @click="open">
     <div
       class="view focusable"
       data-region="page-frame"
       role="button"
       tabindex="0"
-      :aria-label="`Open the preview of ${title}`"
+      :aria-label="`Open ${title}`"
       :data-loaded="isLoaded"
-      @keydown.enter.prevent="preview"
-      @keydown.space.prevent="preview"
+      @keydown.enter.prevent="open"
+      @keydown.space.prevent="open"
     >
+      <!-- the page's own words, so its place is never empty while it loads -->
+      <span class="still" aria-hidden="true"
+        ><span class="title">{{ title }}</span
+        >{{ words }}</span
+      >
       <iframe
         v-if="isSeen"
         ref="frame"
@@ -94,30 +94,40 @@ watch(look.theme, tell);
       <Tooltip label="Copy the source">
         <IconButton icon="copy" label="Copy the source" size="sm" @click="copySource" />
       </Tooltip>
-      <Tooltip label="Open in Files">
-        <IconButton icon="external" label="Open in Files" size="sm" @click="open" />
-      </Tooltip>
     </BlockTools>
-    <ErrorLine v-if="copyFailure" class="copy-failed" :text="copyFailure" @click.stop />
+    <ErrorLine v-if="failure" class="failed" :text="failure" @click.stop />
   </figure>
 </template>
 
 <style scoped>
-.copy-failed {
+.failed {
   @apply mt-2;
 }
 
 .page-frame {
-  @apply relative mx-0 mt-0 mb-[1lh] min-w-0 cursor-zoom-in;
+  @apply relative mx-0 mt-0 mb-[1lh] min-w-0 cursor-pointer;
 }
 
 .view {
-  @apply h-105;
+  @apply relative h-105 overflow-hidden rounded-xl;
+}
+
+/* The width a page asks for, which the message around it caps. */
+.view::before {
+  @apply block w-135 content-[""];
+}
+
+.still {
+  @apply absolute inset-0 flex flex-col gap-3 p-6 ink-text-body text-ink-secondary;
+}
+
+.title {
+  @apply ink-text-heading text-ink;
 }
 
 /* A page that paints no background of its own gets a browser's white, not the surface behind it, in either theme. */
 iframe {
-  @apply pointer-events-none block size-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply pointer-events-none relative block size-full border-0 opacity-0 transition-opacity duration-base ease-out;
   background-color: white;
 }
 

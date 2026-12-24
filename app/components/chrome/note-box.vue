@@ -11,6 +11,7 @@ const GAP = 8;
 const EDGE = 12;
 
 const prompt = $prompt();
+const talker = useTalker(() => prompt.key);
 const root = useTemplateRef<HTMLElement>("root");
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 const note = ref(remarking.remark.note);
@@ -18,6 +19,7 @@ const note = ref(remarking.remark.note);
 // Below the passage so it stays readable, and above whatever leaves no room under it, such as a chip in the composer.
 const place = computed(() => {
   const { at } = remarking;
+  if (!at) return undefined;
   const left = `${Math.min(Math.max(at.left, EDGE), window.innerWidth - BOX_W - EDGE)}px`;
   if (window.innerHeight - at.bottom > ROOM_BELOW) return { left, top: `${at.bottom + GAP}px` };
   return { bottom: `${window.innerHeight - at.top + GAP}px`, left };
@@ -41,19 +43,22 @@ const onKey = (event: KeyboardEvent): void => {
 };
 
 onClickOutside(root, prompt.dropRemark);
-onMounted(() => field.value?.focus({ preventScroll: true }));
+onMounted(() => {
+  field.value?.focus({ preventScroll: true });
+  if (!remarking.at) root.value?.scrollIntoView({ block: "nearest" });
+});
 </script>
 
 <template>
-  <div ref="root" class="box" data-region="note-box" :style="place">
+  <div ref="root" class="box" data-region="note-box" :data-floating="!!remarking.at" :style="place">
     <blockquote class="passage">{{ remarking.remark.quote }}</blockquote>
     <div class="row">
       <textarea
         ref="field"
         v-model="note"
-        aria-label="Note for Claude"
+        :aria-label="`Note for ${talker.name}`"
         class="field"
-        placeholder="Add a note"
+        :placeholder="`Note for ${talker.name}`"
         rows="1"
         @keydown="onKey"
       />
@@ -66,11 +71,20 @@ onMounted(() => field.value?.focus({ preventScroll: true }));
 
 <style scoped>
 .box {
-  @apply pointer-events-auto fixed z-35 flex w-85 flex-col gap-2 rounded-lg border border-line bg-surface-raised p-2.5 font-sans text-ink shadow-float [--ink-fill:var(--surface)];
+  @apply pointer-events-auto box-border flex w-85 max-w-full flex-col gap-2 rounded-lg border border-line bg-surface-raised p-2.5 font-sans text-ink [--ink-fill:var(--surface)];
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
+}
+
+.box[data-floating="true"] {
+  @apply fixed z-35 shadow-float;
+}
+
+.box[data-floating="false"] {
+  @apply my-1 scroll-mb-4;
 }
 
 .passage {
-  @apply quote line-clamp-2 bg-transparent py-0.5 ink-text-small whitespace-pre-line;
+  @apply quote line-clamp-2 bg-transparent py-0.5 ink-text-small whitespace-pre-line select-none;
 }
 
 .row {

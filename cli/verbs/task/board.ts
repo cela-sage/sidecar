@@ -1,6 +1,5 @@
 import z from "zod";
-import type { BoardItem, DomainBoard, TeamBoard, TeamTask } from "../../../shared/types/board.ts";
-import { Boards } from "../../../shared/utils/board.ts";
+import type { BoardItem, DomainBoard, DomainTeam, TeamBoard, TeamTask } from "../../../shared/types/board.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
 
@@ -10,6 +9,13 @@ const Read = z.object({
   names: z.record(z.string(), z.string()),
 });
 const Claimed = z.object({ slug: z.string(), item: z.custom<BoardItem>() });
+
+const NO_LEAD = "The Domain Lead runs this team from the domain's board";
+
+const teamLine = ({ verified, total, hasLead }: DomainTeam): string => {
+  if (total) return `${verified} of ${total} verified`;
+  return hasLead ? "no tasks yet" : "no Accountable Lead";
+};
 
 const noteOf = (task: TeamTask, isNext: boolean): string => {
   if (task.isVerifying) return "verifying";
@@ -30,7 +36,7 @@ const printed = (tasks: TeamTask[], names: Record<string, string>): string[] => 
 };
 
 const teamLines = ({ lead, runBy, tasks }: TeamBoard, names: Record<string, string>): string[] => {
-  if (!lead) return [runBy ? `${Boards.NO_LEAD}: sidecar task ${runBy} board` : Boards.NO_LEAD];
+  if (!lead) return [runBy ? `${NO_LEAD}: sidecar task ${runBy} board` : NO_LEAD];
   const verified = tasks.filter((one) => one.status === "completed").length;
   return [tasks.length ? `${verified} of ${tasks.length} verified` : "no tasks yet", ...printed(tasks, names)];
 };
@@ -41,7 +47,7 @@ const domainLines = ({ lists, teams }: DomainBoard, names: Record<string, string
     `${names[lead] ?? lead}  ${tasks.filter((one) => one.status === "completed").length} of ${tasks.length} done`,
     ...printed(tasks, names).map((line) => `  ${line}`),
   ]),
-  ...teams.map((team) => `${team.title}  #${team.slug}  ${Boards.teamLine(team)}`),
+  ...teams.map((team) => `${team.title}  #${team.slug}  ${teamLine(team)}`),
 ];
 
 const linesOf = ({ board: team, domain, names }: z.infer<typeof Read>): string[] => {

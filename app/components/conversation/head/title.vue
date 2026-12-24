@@ -15,33 +15,27 @@ const restart = async (): Promise<void> => {
 const busy = $busy();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
-const row = computed(() => Org.placeOf(tree.value, session.key)?.row);
-const agent = computed(() => row.value?.agent ?? session.agent);
-const subject = computed(() => row.value?.name ?? nameOf(session));
-const role = computed(() => session.seat?.role);
-const isOffline = computed(() => session.presence === "offline");
+const talker = useTalker(() => session.key);
 const state = computed(() => {
-  if (isOffline.value) return "idle";
+  if (talker.value.isAsleep) return "idle";
   if (busy.keys[session.key]?.doing) return "working";
   return session.status === "waiting" ? "needs" : "idle";
 });
-const name = computed(() => (role.value === "EA" ? ROLE_NAME.EA : (agent.value?.name ?? subject.value)));
 const seat = computed(() => Org.seatOf(tree.value, session.key));
 </script>
 
 <template>
   <div class="conversation-title">
     <span class="who">
-      <span v-if="agent" class="face" :data-offline="isOffline">
-        <AgentAvatar
-          :animated="!isOffline"
-          :mono="isOffline"
-          :size="36"
-          v-bind="faceOf({ name: agent.name, role, state })"
-        />
-      </span>
+      <AgentAvatar
+        v-if="talker.face"
+        :asleep="talker.isAsleep"
+        class="face"
+        :size="36"
+        v-bind="{ ...talker.face, state }"
+      />
       <span class="words">
-        <span class="subject">{{ name }}</span>
+        <span class="subject">{{ talker.name }}</span>
         <span v-if="seat" class="seat">{{ seat }}</span>
       </span>
     </span>
@@ -65,11 +59,7 @@ const seat = computed(() => Org.seatOf(tree.value, session.key));
 }
 
 .face {
-  @apply grid flex-none;
-}
-
-.face[data-offline="true"] {
-  @apply opacity-50;
+  @apply flex-none;
 }
 
 .words {

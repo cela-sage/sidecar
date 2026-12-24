@@ -137,7 +137,6 @@ export const $commandForms = defineStore(() => {
       }
       if (args === "dark" || args === "light") look.theme.value = args;
       else look.toggle();
-      chrome.toast(look.theme.value === "dark" ? "Dark theme" : "Light theme", "neutral");
       return "shown";
     };
 

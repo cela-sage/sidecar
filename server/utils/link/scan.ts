@@ -119,7 +119,7 @@ const placeSite = ({ held, href, isLive, key }: SitePlacing): void => {
     Events.publish({
       topic: "artifact.created",
       key,
-      data: { slug: made.slug, title: url.host, path: recordPath(made.slug) },
+      data: { slug: made.slug, title: url.host, path: recordPath(made.slug), isLink: true },
     });
 };
 

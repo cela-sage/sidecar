@@ -25,10 +25,21 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Changed
 
+- **A page in a chat opens beside it.** Press a ticket, a plan or any page an agent sends and it opens on the right, next to what they said about it, instead of over the whole window.
+- **React sits with the other icons.** Press it and the five emojis take the icons' place beside the message.
+- **The plan says who is on what.** "Iris is labelling the steep valleys", under the team's name and how much is done.
+- **A message from Sidecar shows over the prompt**, not in the window's corner, and a link an agent writes no longer raises one.
+- **Check for an update answers on its own button.**
 - **You see what an agent does as it does it.** Its thoughts, its answer word by word and each step it takes show in the chat the moment they happen in Claude Code, where the chat used to wait for the whole reply to be over. Lists, tables, code and diagrams draw while they are written with no half-typed marks in between, and a card shows once it is complete. An agent that is already running picks this up by itself once it is idle.
 
 ### Fixed
 
+- A ticket in a chat reads in dark. It was near white on white.
+- The icons of a wide message no longer stand on the message above it, and the same goes for a narrow chat.
+- A note you write on a selection opens under the message, not over it, and names the agent it goes to.
+- An agent has the same face in the sidebar, at the top of the chat and in the prompt, asleep in all three when they sleep.
+- A channel opens on its posts, and a page on its first words, instead of an empty screen.
+- Every colour changes together when you switch theme.
 - **A message you send while an agent works no longer says it was dropped.** Sidecar knows from Claude Code itself that the message arrived, so your words stay sent and the agent reads them at its next step.
 - **Code in an answer no longer stops at its first letters** while the answer is being written.
 

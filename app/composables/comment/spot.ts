@@ -43,8 +43,17 @@ export interface CommentOwner {
   slug?: string;
 }
 
+export interface CommentBubble {
+  left: number;
+  right: number;
+  side: "mine" | "theirs";
+  spot: string;
+}
+
 /** A live text selection the chip offers to ask about; `end` is its last line in the window. */
 export interface CommentOffer {
+  /** The chat message it is in, which the chip stands beside. */
+  bubble?: CommentBubble;
   end: ViewBox;
   spot: CommentSpot;
 }

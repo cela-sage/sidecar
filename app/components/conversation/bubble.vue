@@ -20,6 +20,9 @@ const {
   spot?: string;
 }>();
 const emit = defineEmits<{ react: [emoji: string] }>();
+
+const chrome = useChrome();
+const isOffered = computed(() => !!spot && chrome.comment.offered.value?.bubble?.spot === spot);
 </script>
 
 <template>
@@ -28,6 +31,7 @@ const emit = defineEmits<{ react: [emoji: string] }>();
     :data-above="hasAbove"
     :data-below="hasBelow"
     :data-marked="isMarked"
+    :data-offered="isOffered"
     :data-reacted="!!reactions.length"
     :data-rich="isRich"
     :data-side="side"
@@ -44,8 +48,10 @@ const emit = defineEmits<{ react: [emoji: string] }>();
 </template>
 
 <style scoped>
+/* The icons of a message stand beside it, so its own words leave them that room at any width. */
 .bubble {
-  @apply relative box-border flex w-fit max-w-[min(--spacing(140),78%)] min-w-0 flex-col self-start rounded-xl px-4 py-2.25 ink-text-body-lg text-pretty wrap-anywhere [--ink-fill:var(--surface)];
+  --beside: --spacing(39);
+  @apply relative box-border flex w-fit max-w-[min(--spacing(140),100%_-_var(--beside))] min-w-0 flex-col self-start rounded-xl px-4 py-2.25 ink-text-body-lg text-pretty wrap-anywhere [--ink-fill:var(--surface)];
   background: color-mix(in oklab, var(--who, var(--surface-raised)) 20%, var(--surface-raised));
 }
 
@@ -55,7 +61,7 @@ const emit = defineEmits<{ react: [emoji: string] }>();
 }
 
 .bubble[data-rich="true"] {
-  @apply max-w-[min(--spacing(170),100%)];
+  @apply max-w-[min(--spacing(170),100%_-_var(--beside))];
 }
 
 .bubble[data-side="theirs"][data-above="true"] {
@@ -113,11 +119,11 @@ const emit = defineEmits<{ react: [emoji: string] }>();
 }
 
 .aside {
-  @apply absolute top-1 left-full flex h-8.5 items-center gap-0.5 pl-2 whitespace-nowrap opacity-0 transition-opacity duration-instant ease-out;
+  @apply absolute top-1 left-full flex w-max max-w-[max(var(--beside),100cqi_-_100%_-_--spacing(10))] flex-wrap items-center gap-0.5 pl-2 whitespace-nowrap opacity-0 transition-opacity duration-instant ease-out;
 }
 
 .bubble[data-side="mine"] .aside {
-  @apply right-full left-auto pr-2 pl-0;
+  @apply right-full left-auto justify-end pr-2 pl-0;
 }
 
 .bubble:is(:hover, :focus-within) > .aside,
@@ -125,21 +131,13 @@ const emit = defineEmits<{ react: [emoji: string] }>();
   @apply opacity-100;
 }
 
-.bubble[data-rich="true"] > .aside {
-  @apply top-auto bottom-full left-0 rounded-full bg-surface-raised px-0.5 ring-2 ring-surface;
+.bubble[data-offered="true"] > .aside {
+  @apply invisible;
 }
 
 @container conversation (max-width: 36rem) {
   .bubble {
-    @apply max-w-[86%];
-  }
-
-  .bubble > .aside {
-    @apply top-auto bottom-full left-0 rounded-full bg-surface-raised px-0.5 ring-2 ring-surface;
-  }
-
-  .bubble[data-side="mine"] > .aside {
-    @apply right-0 left-auto px-0.5;
+    --beside: --spacing(18);
   }
 }
 </style>

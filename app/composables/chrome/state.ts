@@ -9,6 +9,7 @@ import type { CommentHover, CommentOffer, CommentSpot } from "../comment/spot";
 
 export { ringOf, spotOf } from "../comment/spot";
 export type {
+  CommentBubble,
   CommentHover,
   CommentOffer,
   CommentOwner,

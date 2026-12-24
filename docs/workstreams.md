@@ -30,9 +30,9 @@ The window opens on what was in front when it last closed, kept in the browser a
 
 A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite, with one tick once Sidecar has yours and two once the agent has read it. A short answer of a few paragraphs lands as one bubble each, and a long one shows its first part with More under it. While an agent works, one line at the foot says what it is doing and opens to the whole log, and once it has answered, How under the answer opens the same log. The time beside a bubble says how long the turn took and what it cost when hovered. The one prompt sits at the foot, its face says who hears you, and `+` holds files, the model and the mode. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
 
-Pointing at an agent's bubble shows five quick reactions, 👍 ❤️ 😂 🔥 👀, Reply and Copy beside it, and at yours Reply, Edit and Copy. A press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message with `sidecar react <emoji>`. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
+Pointing at an agent's bubble shows React, Reply, Copy and the time beside it, and at yours the time, Reply, Edit and Copy. Every bubble leaves that room at its side, so the icons never stand on words, and in a narrow chat they stack there in two columns. React turns the row into five emojis, 👍 ❤️ 😂 🔥 👀, and a press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message with `sidecar react <emoji>`. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
 
-What an agent made, its changes, its files and its history open beside the chat, from the button in the chat's head, as four tabs of one pane, and the head's last button goes back to the chat. The pane is one width for every tab, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. The plan of a turn, a team or a domain opens from the chat's head too. The list of a tab, the artifacts, the files to review, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a tab and `?task=<slug>` opens a workstream.
+What an agent made, its changes, its files and its history open beside the chat, from the button in the chat's head, as four tabs of one pane, and the head's last button goes back to the chat. The pane is one width for every tab, 560 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 360. The plan of a turn, a team or a domain opens from the chat's head too, headed by the team's or the domain's name with how much is done, and a task someone has now reads as a sentence, `Iris is labelling the steep valleys`. The list of a tab, the artifacts, the files to review, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`. `?face=review` picks a tab and `?task=<slug>` opens a workstream.
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1240px with a pane open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, and a tab's list folds to a 36px stripe with its icon, its name and its count while the pane is under 840px, which opens it over the pane until a click outside or esc.
 
@@ -203,7 +203,7 @@ remain but their processes are gone.
 
 Right-click on a conversation row, or on a conversation chip, opens the same conversation menu under its title
 and key. Open brings it in front, Mention in
-the prompt adds it to the chat's prompt as `@<title> (<key>)`, Reveal in the tree opens its project,
+the prompt adds it to the chat's prompt as `@<title> (<key>)`, Show in the sidebar opens its project,
 scrolls to its row and lights it, Copy id copies the key, Rename turns the menu into a field with the full title
 in it, and Enter writes it through `PATCH /api/sessions/<key>`, and Remove stops it through
 `DELETE /api/sessions/<key>` with the transcript staying on disk. A background session the daemon owns ends
@@ -325,7 +325,7 @@ comment mode finds the block under the pointer with the page's `blockAt`: a para
 rings alone, a cell rings its table row, and a code block, a shell block or a drawn visual rings whole, since its frame
 lets the pointer through while comment mode is armed. ⌥ rings what holds it, the list, the table or the whole answer, and
 a click on a link, Copy, Run or Show the source while armed picks the block instead. With comment mode off, a selection
-in an answer offers Note for Claude. The note joins the prompt as a piece, `“quote” · your answer at 10:02`, and goes with the prompt's Send, and since an
+in a message shows Note beside its bubble, and a press opens the note in the chat, under that message. The note joins the prompt as a piece, `“quote” · your answer at 10:02`, and goes with the prompt's Send, and since an
 answer has no slug it is never kept as a thread.
 
 Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream. With
@@ -1277,7 +1277,7 @@ something waits on you in says Needs you. The newest sits at the foot, the days 
 in since you last looked, kept per channel in `sc:channel-seen`, where your own posts never count. The one prompt at the
 foot starts a thread, and what you write with no @ reaches the lead of the team or the domain.
 
-A press on a post opens its thread on the right, with the channel narrower beside it, and the prompt then answers in it: words with no @ reach
+A channel opens on the posts it held when you last saw it, or on those read while the pointer was on its row, and what came since slides in. A press on a post opens its thread on the right, with the channel narrower beside it, and the prompt then answers in it: words with no @ reach
 the lead, or whoever spoke last. A page or a file opened from the thread takes the right and the thread slides left over
 the channel, so there are never more than two panes. Esc goes back one step at a time. What they made, Document and
 Between agents open on the right the same way.
@@ -1315,14 +1315,14 @@ posted twice is one row on its newest post, and what was built and never posted 
 
 ## The preview
 
-A picture, an `.svg`, a diagram or a framed page in a post, a thread or the chat opens in the preview: a
+A picture, an `.svg` or a diagram in a post, a thread or the chat opens in the preview: a
 dark scrim over the whole window (`--scrim` in `@cela/design`, dark in both themes) with the item in front, the post's
 author and time at the top left, and the zoom, Open and a close at the top right. A page in a post is a still look with no
-card or title bar, whose hover overlay copies the page file's source or opens that file in Files, and a click anywhere on it opens the preview, where it runs in a sandboxed frame, scrolls in
-its card and zooms with the buttons or a pinch. A picture and an `.svg` draw at fit, never bigger than a picture is, and
+card or title bar, whose hover overlay copies the page file's source, and a click anywhere on it opens the page on the right,
+beside what was said about it. Until it has loaded, its place holds its title and its first words. A picture and an `.svg` draw at fit, never bigger than a picture is, and
 once zoomed they lose their radius and shadow, bleed past the window's edges and drag, and a pinch or the buttons zoom
 about the pointer. A diagram has no file, so it has no Open. Esc and a click on the scrim close the preview and nothing
-behind it, from inside a page's frame too, and Open closes it and lands on the pane, leaving the channel if that is where
+behind it, and Open closes it and lands on the pane, leaving the channel if that is where
 it was opened. Reduced motion keeps the fade and drops the scale.
 
 An `@boss` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you. With the app in the

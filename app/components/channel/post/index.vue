@@ -45,6 +45,7 @@ const copyLink = (): void => {
   <article
     class="post"
     :data-active="isActive"
+    :data-by="item.speaker.kind"
     :data-following="item.isFollowing"
     :data-marked="item.id === channel.mark"
     :data-post="item.id"

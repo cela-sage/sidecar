@@ -22,13 +22,22 @@ useMarkedPost(root);
 
 <template>
   <div ref="root" class="scroll">
-    <div class="log" aria-label="Threads" data-region="channel-log" role="log">
-      <p v-if="channel.room && !items.length" class="empty">Nothing here yet</p>
+    <!-- Keyed by the channel, so only a post that comes while it is open slides in. -->
+    <TransitionGroup
+      :key="channel.room?.slug"
+      aria-label="Threads"
+      class="log"
+      data-region="channel-log"
+      name="post"
+      role="log"
+      tag="div"
+    >
+      <p v-if="channel.room && !items.length" key="empty" class="empty">Nothing here yet</p>
       <template v-for="item in items" :key="item.id">
         <ChannelPost v-if="item.kind === 'post'" is-root :item="item" />
         <ChannelNote v-else :item="item" />
       </template>
-    </div>
+    </TransitionGroup>
   </div>
 </template>
 
@@ -40,6 +49,15 @@ useMarkedPost(root);
 
 .log {
   @apply mx-auto box-border flex w-full max-w-220 flex-col gap-3 px-4 pt-6 pb-[calc(var(--under,0px)+--spacing(3))];
+}
+
+/* Your own post is there from the press, so the stored one takes its place without a move. */
+.post-enter-active:not([data-by="you"]) {
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
+}
+
+.post-leave-active {
+  @apply hidden;
 }
 
 .empty {

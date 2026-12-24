@@ -23,7 +23,7 @@ const isOwn = (emoji: string): boolean => !!reactions.find((one) => one.emoji ==
 
 <style scoped>
 .quick {
-  @apply grid size-8 place-items-center rounded-full border-0 bg-transparent p-0 ink-text-body-lg leading-none;
+  @apply grid size-7 place-items-center rounded-full border-0 bg-transparent p-0 ink-text-body-lg leading-none;
 }
 
 .quick:hover,

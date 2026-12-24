@@ -27,33 +27,28 @@ export const $claude = defineStore(() => {
     if (next) heard(next);
   };
 
-  const check = async (): Promise<void> => {
-    const next = await $fetch<ClaudeState>("/api/claude/check", { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(
-        withNextStep(
-          failLine(error, "Could not look for a newer Claude Code"),
-          "Check again from the same menu in a moment.",
-        ),
-        "destructive",
-      );
-    });
-    if (!next) return;
-    heard(next);
-    if (!ClaudeVersion.pending(next)) chrome.toast("Claude Code is up to date", "neutral");
-  };
-
-  const update = async (): Promise<void> => {
-    const next = await $fetch<ClaudeState>("/api/claude/update", { method: "POST" }).catch((error: unknown) => {
-      chrome.toast(
-        withNextStep(
-          failLine(error, "Could not start the update"),
-          "Start it again from the same menu, or run claude update in a terminal.",
-        ),
-        "destructive",
-      );
+  const asked = async (path: "check" | "update", failed: (error: unknown) => string): Promise<string | undefined> => {
+    let failure: string | undefined;
+    const next = await $fetch<ClaudeState>(`/api/claude/${path}`, { method: "POST" }).catch((error: unknown) => {
+      failure = failed(error);
     });
     if (next) heard(next);
+    return failure;
   };
+
+  // Both hand their failure back, so it shows beside the button that was pressed.
+  const check = (): Promise<string | undefined> =>
+    asked("check", (error) =>
+      withNextStep(failLine(error, "Could not look for a newer Claude Code"), "Check again in a moment."),
+    );
+
+  const update = (): Promise<string | undefined> =>
+    asked("update", (error) =>
+      withNextStep(
+        failLine(error, "Could not start the update"),
+        "Press Update again, or run claude update in a terminal.",
+      ),
+    );
 
   const updated = ({ isOk, words }: ClaudeUpdated): void =>
     isOk

@@ -75,8 +75,21 @@ watch(glance, async (now, was) => {
         :data-kind="glance.kind"
         @click.self="close"
       >
+        <div
+          v-if="glance.kind === 'diagram'"
+          class="stage"
+          data-region="preview-stage"
+          @click.self="close"
+          @wheel="pinch"
+        >
+          <div class="diagram item" data-region="preview-diagram">
+            <div :style="{ zoom }">
+              <MarkdownDiagram :diagram="glance.diagram" :fit="false" />
+            </div>
+          </div>
+        </div>
         <PreviewOverlayPicture
-          v-if="glance.kind === 'picture' || glance.kind === 'svg'"
+          v-else
           :key="glance.src"
           v-model:zoom="zoom"
           :is-svg="glance.kind === 'svg'"
@@ -84,22 +97,6 @@ watch(glance, async (now, was) => {
           :title="glance.title"
           @dismiss="close"
         />
-        <div v-else class="stage" data-region="preview-stage" @click.self="close" @wheel="pinch">
-          <PreviewOverlayPage
-            v-if="glance.kind === 'page'"
-            :key="glance.src"
-            v-model:zoom="zoom"
-            :src="glance.src"
-            :title="glance.title"
-            @close="close"
-            @escape="closeNow"
-          />
-          <div v-else-if="glance.kind === 'diagram'" class="diagram item" data-region="preview-diagram">
-            <div :style="{ zoom }">
-              <MarkdownDiagram :diagram="glance.diagram" :fit="false" />
-            </div>
-          </div>
-        </div>
 
         <header class="bar" data-region="preview-bar">
           <span class="chip">

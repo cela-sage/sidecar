@@ -11,6 +11,7 @@ const sc = useSidecar();
 const task = $task();
 const desk = $desk();
 const nav = $nav();
+const channel = $channel();
 const conversationMenu = $conversationMenu();
 const folds = useOrgFolds();
 const tree = useOrgTree();
@@ -127,6 +128,7 @@ const drop = (event: DragEvent): void => {
           "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="nav.go({ kind: 'channel', slug: domain.meta.slug })"
+          @pointerenter="channel.warm(domain.meta.slug)"
         />
         <OrgFailure v-if="renameFailure?.slug === domain.meta.slug" :depth="base" :text="renameFailure.text" />
         <template v-if="isDomainOpen(domain)">

@@ -81,7 +81,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
         },
         ...(one.isInTree
           ? []
-          : [{ id: "reveal" as const, label: "Reveal in the tree", run: () => conversationMenu.reveal(one.key) }]),
+          : [{ id: "reveal" as const, label: "Show in the sidebar", run: () => conversationMenu.reveal(one.key) }]),
         { id: "copy", label: "Copy id", run: () => copy(one.key, `Copied ${one.key}`) },
       ],
       [
