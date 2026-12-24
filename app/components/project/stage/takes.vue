@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { VoicePick } from "~~/shared/utils/project";
+import { Voices, type VoicePick } from "~~/shared/utils/project";
 import type { DraftTexts } from "~/utils/project";
 
 const { isWriting, texts } = defineProps<{ isWriting: boolean; texts: DraftTexts }>();
@@ -9,7 +9,7 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 </script>
 
 <template>
-  <div class="takes" role="group" aria-label="How they could text">
+  <div class="takes" :data-tight="takes.length > Voices.NAMES.length" role="group" aria-label="How they could text">
     <button
       v-for="(one, at) in takes"
       :key="at"
@@ -55,6 +55,14 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 
 .words {
   @apply rounded-bubble bg-surface-raised px-4.5 py-3 ink-text-heading font-normal text-pretty text-ink transition-colors duration-base ease-out;
+}
+
+.takes[data-tight="true"] {
+  @apply gap-1;
+}
+
+.takes[data-tight="true"] .words {
+  @apply py-2;
 }
 
 .take:focus-visible .words {

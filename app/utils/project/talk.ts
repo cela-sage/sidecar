@@ -1,21 +1,33 @@
+import type { FlowStep } from "./draft";
+
 /** One text of the talk that sets a project up. */
 export interface DraftText {
   isMine: boolean;
   text: string;
+  /** It only went on to the next step. */
+  isOn?: boolean;
+  /** Where it was said. */
+  step?: FlowStep;
 }
 
 const LIVE = "and we're live 🎉";
 
-const isSaid = (one: DraftText | undefined, text: string): boolean => !!one && !one.isMine && one.text === text;
+const isSame = (one: DraftText | undefined, other: DraftText): boolean =>
+  one?.isMine === other.isMine && one.text === other.text;
 
-const answered = (talk: DraftText[], text: string): DraftText[] =>
-  isSaid(talk.at(-1), text) ? talk : [...talk, { isMine: false, text }];
+/** Chief of Staff says a thing once in a row, however often it is what comes out. */
+const said = (talk: DraftText[], one: DraftText): DraftText[] =>
+  !one.isMine && isSame(talk.at(-1), one) ? talk : [...talk, one];
 
-/** Coming back to a step shows its first lines again, and they are said again only where they answer the user. */
-const opened = (talk: DraftText[], text: string): DraftText[] =>
-  talk.at(-1)?.isMine || !talk.some((one) => isSaid(one, text)) ? [...talk, { isMine: false, text }] : talk;
+/** Going back and on again shows the same lines and presses the same replies, which were said the first time. */
+const once = (talk: DraftText[], one: DraftText): DraftText[] =>
+  talk.some((other) => isSame(other, one)) ? talk : [...talk, one];
 
-const told = (talk: DraftText[], text: string): DraftText[] => [...talk, { isMine: true, text }];
+/** Other folders are another start, so only what was said about folders is still true. */
+const restarted = (talk: DraftText[]): DraftText[] => {
+  const kept = talk.filter(({ step }) => step === "folders");
+  return [...kept.filter(({ isOn }) => !isOn), ...kept.filter(({ isOn }) => isOn).slice(-1)];
+};
 
 /** A text that did not go through goes back in the prompt. */
 const takenBack = (talk: DraftText[], text: string): DraftText[] => {
@@ -23,4 +35,4 @@ const takenBack = (talk: DraftText[], text: string): DraftText[] => {
   return talk.filter((_, place) => place !== at);
 };
 
-export const DraftTalk = { LIVE, answered, opened, takenBack, told };
+export const DraftTalk = { LIVE, once, restarted, said, takenBack };

@@ -2,6 +2,15 @@ import z from "zod";
 
 const NAMES = ["real", "hype", "straight", "nerdy", "cheeky"] as const;
 
+const LABELS: Record<(typeof NAMES)[number] | "own", string> = {
+  cheeky: "Cheeky",
+  hype: "Hype",
+  nerdy: "Nerdy",
+  own: "Yours",
+  real: "Real one",
+  straight: "No fluff",
+};
+
 const Name = z.enum(NAMES);
 const Text = z.string().trim().min(1).max(200);
 
@@ -25,4 +34,4 @@ export type VoiceName = z.infer<typeof Name>;
 export type VoicePick = z.infer<typeof Picked>;
 export type VoiceLine = z.infer<typeof Line>;
 
-export const Voices = { Line, NAMES, Name, Picked, Text };
+export const Voices = { LABELS, Line, NAMES, Name, Picked, Text };

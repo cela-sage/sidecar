@@ -1,4 +1,4 @@
-import { Voices, type VoiceLine, type VoicePick } from "~~/shared/utils/project";
+import { Voices, type VoiceLine, type VoiceName, type VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain, DraftTexts } from "~/utils/project";
 
 const isUnwritten = (texts?: DraftTexts): boolean => !texts || !!texts.isDue;
@@ -87,6 +87,21 @@ export const $projectVoices = defineStore(() => {
     if (texts) np.amend(id, { texts: DraftVoices.picked(texts, voice) });
   };
 
+  /** Gives one lead a voice, or all of them. */
+  const give = (voice: VoicePick["name"], id?: string): void => {
+    for (const one of domains.value) if (!id || one.id === id) pick(one.id, voice);
+  };
+
+  /** The one of the five that words name, for the lead they name, the open one, or everyone. */
+  const read = (said: string): { voice: VoiceName; lead?: DraftDomain } | undefined => {
+    const voice = DraftVoices.named(said);
+    if (!voice) return undefined;
+    if (DraftVoices.isForAll(said)) return { voice };
+    const words = said.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+    const lead = domains.value.find((one) => words.includes(one.lead.toLowerCase())) ?? opened.value;
+    return lead && { lead, voice };
+  };
+
   // A cut stops it too, because what is being written was told of the chart as it was.
   const stop = (): void => {
     stopper.abort();
@@ -100,5 +115,5 @@ export const $projectVoices = defineStore(() => {
     close();
   };
 
-  return { change, clear, close, isBusy, isDue, isWriting, open, opened, pick, show, writeMissing };
+  return { change, clear, close, give, isBusy, isDue, isWriting, open, opened, pick, read, show, writeMissing };
 });

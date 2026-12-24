@@ -32,7 +32,8 @@ export const useStageSaid = (): StageSaid => {
       const fresh = now.filter(({ text }) => !due.value.has(text));
       due.value = new Set([...due.value, ...fresh.map(({ text }) => text)]);
       if (ask.isBusy) return;
-      for (const { isTalk, text } of fresh) if (isTalk) np.draft.talk = DraftTalk.opened(np.draft.talk, text);
+      for (const { isTalk, text } of fresh)
+        if (isTalk) np.draft.talk = DraftTalk.once(np.draft.talk, { isMine: false, step: flow.step, text });
     };
     const later = list.filter(({ at }) => at * 1000 > passed);
     add(list.filter((one) => !later.includes(one)));

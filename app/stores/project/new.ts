@@ -87,6 +87,11 @@ export const $newProject = defineStore(() => {
     await addFolders(await ShellPicks.folders());
   };
 
+  const pickImage = async (): Promise<void> => {
+    const image = await ShellPicks.image();
+    if (image) setFace({ image });
+  };
+
   const setName = (name: string): void => {
     draft.value.isNamed = true;
     callIt(name);
@@ -180,6 +185,7 @@ export const $newProject = defineStore(() => {
     isTokenValid,
     nameClash,
     pick,
+    pickImage,
     removeFolder,
     replaceFolder,
     scan,

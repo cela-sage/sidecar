@@ -116,7 +116,7 @@ export const $projectCreation = defineStore(() => {
     front.pick(project.key);
     chief.begin(project.key, {
       leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
-      talk: np.draft.talk,
+      talk: np.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
     });
     chief.open();
   };

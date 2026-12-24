@@ -19,8 +19,8 @@ export interface DraftTeam {
 export interface DraftTexts {
   takes: Record<VoiceName, string>;
   voice: VoicePick["name"];
-  /** The user's own words for how it texts, standing where the voice it had before stood. */
-  own?: { from: VoiceName; line: string; told: string };
+  /** The user's own words for how it texts. */
+  own?: { line: string; told: string };
   /** They speak of something that left the chart, so they are written again. */
   isDue?: boolean;
 }

@@ -21,6 +21,7 @@ export const $projectLines = defineStore(() => {
   const voices = $projectVoices();
   const creation = $projectCreation();
   const ask = $projectAsk();
+  const icons = $projectIcon();
 
   const ofRules = (id: string): StageLine[] => {
     const domain = chart.find(id)?.domain;
@@ -111,6 +112,7 @@ export const $projectLines = defineStore(() => {
 
   const list = computed((): StageLine[] => {
     if (!flow.step) return [];
+    if (icons.saying) return [line(icons.saying)];
     if (ask.said) return [line(ask.said)];
     return rules.open ? ofRules(rules.open) : LINES[flow.step]();
   });

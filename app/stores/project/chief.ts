@@ -27,12 +27,15 @@ const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say"
   return { text, ...(isAsking ? { replies: offers.map((say): Reply => ({ pace: "typed", say })) } : {}) };
 };
 
+const DONE = "there you go";
+
 /** Chief of Staff on a project that is being set up, who does what it is asked and says so. */
 export const $projectChief = defineStore(() => {
   const np = $newProject();
   const flow = $projectFlow();
   const acts = $projectAct();
 
+  // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
   const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
     const { domains, folders, icon, name, proposalId, summary, token } = np.draft;
     const body = {
@@ -60,15 +63,17 @@ export const $projectChief = defineStore(() => {
       signal,
     });
     const work = { ask: Symbol(told), signal };
+    const own: Partial<ChiefAnswer>[] = [];
     let answer: ChiefAnswer | undefined;
     const onLine = async (line: ChiefLine): Promise<void> => {
       if (line.kind === "failed") return failWith(line.failure);
       if (line.kind === "say") answer = spoken(line);
-      else if (line.kind !== "done" && !signal.aborted) await acts.run(line, work);
+      else if (line.kind !== "done" && !signal.aborted) own.push((await acts.run(line, work)) ?? {});
     };
     await jsonLines(stream, { onLine, shape: Chief.Line, signal });
     await acts.filmed();
-    return answer;
+    const spoke = own.filter(({ replies, text }) => replies ?? text);
+    return spoke.length === 1 ? { text: DONE, ...answer, ...spoke[0] } : answer;
   };
 
   return { ask };

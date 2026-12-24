@@ -10,6 +10,7 @@ const FACE = 96;
 const flow = $projectFlow();
 const rules = $projectRule();
 const ask = $projectAsk();
+const icons = $projectIcon();
 const root = useTemplateRef<HTMLElement>("root");
 
 const state = computed(() => (ask.isTyping ? "thinking" : "idle"));
@@ -30,7 +31,7 @@ watch(
     :style="{ '--s': seat.size / FACE, '--size': `${seat.size}px`, '--x': `${seat.at[0]}px`, '--y': `${seat.at[1]}px` }"
   >
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
-      <p v-if="ask.isTyping" key="typing" class="say"><ProjectDots /></p>
+      <p v-if="ask.isTyping && !icons.saying" key="typing" class="say"><ProjectDots /></p>
       <template v-else>
         <p v-for="one in said" :key="`${scene} ${one.text}`" v-hug class="say" :data-live="one.text === DraftTalk.LIVE">
           {{ one.text }}

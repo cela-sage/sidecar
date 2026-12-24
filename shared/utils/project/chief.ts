@@ -1,6 +1,8 @@
 import z from "zod";
+import { Voices } from "./voice.ts";
 
 const REPLY_MOST = 32;
+const SAYS_MOST = 80;
 const Name = z.string().trim().min(1).max(60);
 
 const Suggested = z.discriminatedUnion("kind", [
@@ -24,8 +26,16 @@ const Act = z.discriminatedUnion("kind", [
     tag: z.string().trim().min(1).max(12).optional(),
   }),
   z.object({ kind: z.literal("icon"), name: Name, icon: z.string() }),
-  z.object({ kind: z.literal("draw"), name: Name, told: z.string().trim().min(1).max(1000) }),
+  z.object({
+    kind: z.literal("draw"),
+    name: Name,
+    says: z.string().trim().min(1).max(SAYS_MOST).optional().catch(undefined),
+    told: z.string().trim().min(1).max(1000),
+  }),
+  z.object({ kind: z.literal("logo") }),
+  z.object({ kind: z.literal("image") }),
   z.object({ kind: z.literal("rule"), name: Name, told: z.string().trim().min(1) }),
+  z.object({ kind: z.literal("pick"), name: Name.optional(), voice: Voices.Name }),
   z.object({ kind: z.literal("voice"), name: Name.optional(), told: z.string().trim().min(1).max(1200) }),
   z.object({
     kind: z.literal("say"),

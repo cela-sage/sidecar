@@ -1,4 +1,5 @@
 import type { ChartChange } from "~~/shared/utils/project";
+import type { IconDraft } from "~/stores/project/icon";
 import type { FlowStep } from "~/utils/project";
 
 export interface Reply {
@@ -8,6 +9,8 @@ export interface Reply {
   run?: () => void;
   /** The changes it makes to the chart, which are answered like any other ask. */
   does?: ChartChange[];
+  /** The icon it has drawn. */
+  draws?: IconDraft;
   say: string;
 }
 
@@ -15,9 +18,13 @@ const YES =
   /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|cool|nice|great|perfect|good|done|next|go|let'?s go|love (?:it|them)|(?:it |they |that )?(?:looks?|sounds?) (?:good|great)|(?:they|it)(?:'re|'s| are| is) (?:perfect|great|good)|that'?s (?:all(?: of (?:it|them))?|it|everything)|all good|keep it)[\s,.!]*)+$/i;
 const AGREES = /^(?:(?:ok|okay|yes|yep|yeah|yup|sure|please|do it|go ahead)[\s,.!]*)+$/i;
 const NO = /^(?:no|nope|nah|drop it|undo|leave it)[\s.!]*$/i;
+const AGAIN = /^(?:no|nope|nah|again|(?:another|a new) one|(?:do|draw|redo|try) (?:it|that) again)[\s.!]*$/i;
 const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
 
 const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
+
+/** What it does is known here, and nobody has to think about its words. */
+const isKnown = ({ does, draws, pace, run }: Reply): boolean => pace === "now" || !!(does ?? draws ?? run);
 
 /** What there is to answer on each step, the first being the way on. */
 export const $projectReplies = defineStore(() => {
@@ -32,6 +39,7 @@ export const $projectReplies = defineStore(() => {
 
   const read = (): void => {
     if (proposal.isCurrent && np.draft.domains.length) return void flow.goTo("chart");
+    np.draft.talk = DraftTalk.restarted(np.draft.talk);
     void proposal.read();
     void flow.goTo("reading");
   };
@@ -113,13 +121,14 @@ export const $projectReplies = defineStore(() => {
 
   // Any words but a plain yes or no are for whoever asked, and so is a yes that nothing here can carry out.
   const toQuestion = (told: string, [yes, no]: Reply[]): Reply | undefined => {
-    if (AGREES.test(told)) return yes?.run ? yes : undefined;
+    if (no?.draws && AGAIN.test(told)) return no;
+    if (AGREES.test(told) || (no?.draws && YES.test(told))) return yes && isKnown(yes) ? yes : undefined;
     return DECLINES.test(told) && no?.run ? no : undefined;
   };
 
   /** The reply that typed words stand for. */
   const heard = (told: string): Reply | undefined => {
-    const same = [...list.value, ...ofStep.value].find(({ does, run, say }) => (does ?? run) && isSaid(say, told));
+    const same = [...list.value, ...ofStep.value].find((one) => isKnown(one) && isSaid(one.say, told));
     if (same) return same;
     const question = asked.value;
     if (question && (question.length || AGREES.test(told))) return toQuestion(told, question);
@@ -129,5 +138,5 @@ export const $projectReplies = defineStore(() => {
     return isRuleAsked && NO.test(told) ? second : undefined;
   };
 
-  return { asked, heard, list };
+  return { asked, heard, isKnown, list };
 });
