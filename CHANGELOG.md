@@ -21,6 +21,22 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **The sidebar shows the last message of every chat, and when it came.** Each agent's row carries their face, their name, the last thing said in that chat and its time. Settings turns the last messages off.
+- **Settings is a screen of its own, on ⌘, and at the top of the sidebar.** It holds the name agents call you, the theme (now with Auto, which follows the Mac), last messages in the sidebar, how much of an agent's work the chat shows, the week's usage, the Claude Code version and Put everyone to sleep. It takes the place of the More menu.
+- **Two ticks on your message say the agent has read it.** One tick means Sidecar has it.
+
+### Changed
+
+- **A chat with an agent is made of bubbles.** The agent's take a light tint of the agent's own colour and yours stay graphite. A short answer lands as one bubble per paragraph, a long one shows its first part with More under it, and How under an answer opens the work behind it. While an agent works, one line at the foot says what they are doing and opens to the whole log. What a turn took and cost shows on hovering the time.
+- **The window is a sidebar and one panel.** The title bar, the two side rails and the status bar are gone. The project's menu, at the top of the sidebar, holds Run and Terminal, and Chief of Staff and the Board are the sidebar's first rows. ⌘[ and ⌘] still go back and forward.
+- **What an agent made opens beside the chat as one pane with four tabs**, Made, Changes, Files and History, from the button in the chat's head. The plan of a turn, a team or a domain opens from there too.
+- **The prompt shows the face of who hears you**, and its text is a size bigger.
+- **With little room, the sidebar keeps only the faces** and opens over the chat while the pointer or the keyboard is in it.
+
 ## 0.285.0
 
 ### Changed

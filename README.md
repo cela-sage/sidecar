@@ -103,7 +103,7 @@ Pages, documents and notebooks the agents write open beside the chat. Comment on
 
 ### The knock
 
-When an agent needs you, Sidecar knocks with one card and one question, which you answer with Yes, No or a few words. One count in the title bar says how many agents wait on you.
+When an agent needs you, Sidecar knocks with one card and one question, which you answer with Yes, No or a few words. One count beside Chief of Staff says how many agents wait on you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/knock-dark.png" />
