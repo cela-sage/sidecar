@@ -73,6 +73,7 @@ provide(
     v-if="talk.isTyping.value"
     :agent="talk.agent.value"
     :conversation="talk.key.value"
+    :is-thought="talk.isThought.value"
     :line="talk.line.value"
     :results="talk.live.results.value"
     :tip="talk.tip.value"

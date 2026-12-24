@@ -21,6 +21,8 @@ export interface Talk {
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
   line: ComputedRef<string>;
+  /** The line is a thought as it comes, words to read and not a state. */
+  isThought: ComputedRef<boolean>;
   live: Conversation;
   pending: ComputedRef<PromptSent[]>;
   tip: ComputedRef<string>;
@@ -79,21 +81,25 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const blocks = computed(() => folded.value.blocks);
   const doing = computed(() => folded.value.doing);
 
+  const thought = computed(() => {
+    const now = live.writing.value.at(-1);
+    return now?.kind === "thinking" ? thoughtOf(now.text) : "";
+  });
   const line = computed(() => {
     if (isWaking.value) return "Waking up";
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
     if (detail.detail.value === "verbose" && live.step.value) return live.step.value;
     if (blocks.value.some((block) => block.kind === "said" && block.turn.isWriting)) return "Writing";
-    const now = live.writing.value.at(-1);
-    const thought = now?.kind === "thinking" ? thoughtOf(now.text) : "";
-    if (thought) return thought;
+    if (thought.value) return thought.value;
     const step = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     if (step) return step;
     const said = doing.value.findLast((one) => one.kind === "narration");
     const isPast = !!said && blocks.value.some((block) => block.kind === "said" && block.turn.at > said.at);
     return (said && !isPast && Plain.of(said.text).split("\n")[0]) || live.phase.value;
   });
+
+  const isThought = computed(() => !!thought.value && line.value === thought.value);
 
   const startedAt = computed(
     () =>
@@ -126,5 +132,5 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     for (const one of prompt.sent) if (one.key === key.value && landedOf(one)) prompt.landed(one);
   });
 
-  return { agent, blocks, doing, isBusy, isTyping, key, line, live, pending, tip };
+  return { agent, blocks, doing, isBusy, isThought, isTyping, key, line, live, pending, tip };
 };
