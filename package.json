@@ -22,7 +22,7 @@
     "check": "node tools/component-list.ts --check && node tools/check-step.ts lint && pnpm check:structure && pnpm format:check && node tools/check-step.ts typecheck && pnpm typecheck:plugin && pnpm typecheck:mod && pnpm check:mod && pnpm typecheck:desktop && pnpm check:dead",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "check:structure": "node tools/structure.ts",
-    "try": "SIDECAR_URL=http://sidecar.localhost:4848 node tools/try/run.ts",
+    "try": "SIDECAR_URL=http://sidecar.localhost:4848 node --disable-warning=ExperimentalWarning tools/try/run.ts",
     "app:install": "node tools/desktop.ts",
     "app:dmg": "cd desktop && node build.ts --dmg",
     "release": "node tools/release/ship.ts",

@@ -48,7 +48,7 @@ const serveChats = ({ code, config }: TestCopy): ChildProcess =>
 
 /** Serves a test copy and answers with its stop. The chats are seeded by a server that stops again, so only one after the seed is up. */
 const start = async (copy: TestCopy): Promise<() => void> => {
-  const agents = Agents.standIn(copy.config);
+  const agents = Agents.standIn(copy);
   const server = (copy.hasChats ? serveChats : serveEmpty)(copy);
   const log = createWriteStream(copy.log);
   let isSeeded = !copy.hasChats;

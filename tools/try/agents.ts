@@ -1,40 +1,36 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
 import z from "zod";
 import { Json } from "../../lib/json.ts";
+import { Chief } from "./chief.ts";
+import { TestSessions } from "./session.ts";
+
+export interface StandIn {
+  code: string;
+  config: string;
+}
 
 const LAUNCHED = "[launch] echo ";
-const Launched = z.object({ key: z.string(), title: z.string().optional() });
-const DAY_SECONDS = 86_400;
+const Launched = z.object({
+  agent: z.string().optional(),
+  cwd: z.string(),
+  effort: z.string().optional(),
+  key: z.string(),
+  prompt: z.string(),
+  title: z.string().optional(),
+});
 
-/** Stands a sleeping process in for each agent a test copy would start, so it shows as online and never answers. */
-const standIn = (config: string): { hear: (line: string) => void; stop: () => void } => {
-  const sleepers: ChildProcess[] = [];
-  const write = (path: string, value: object): void => {
-    mkdirSync(dirname(join(config, path)), { recursive: true });
-    writeFileSync(join(config, path), JSON.stringify(value));
-  };
+/** Stands a sleeping process in for each agent a test copy would start, so it shows as online, and only Chief of Staff answers. */
+const standIn = ({ code, config }: StandIn): { hear: (line: string) => void; stop: () => void } => {
+  const stops: (() => void)[] = [];
   const hear = (line: string): void => {
     const launched = line.startsWith(LAUNCHED) && Json.parse(Launched, line.slice(LAUNCHED.length));
     if (!launched) return;
-    const { key, title } = launched;
-    const sleeper = spawn("sleep", [String(DAY_SECONDS)], { stdio: "ignore" });
-    sleepers.push(sleeper);
-    const session = { cwd: homedir(), name: title, sessionId: `${key}-0000-4000-8000-000000000000` };
-    const startedAt = Date.now();
-    write(`jobs/${key}/state.json`, { ...session, state: "working" });
-    write(`sessions/${sleeper.pid}.json`, {
-      ...session,
-      pid: sleeper.pid,
-      startedAt,
-      status: "idle",
-      updatedAt: startedAt,
-    });
+    const { agent, cwd, effort, key, prompt, title } = launched;
+    const session = TestSessions.start({ config, cwd, key, title });
+    stops.push(session.stop);
+    if (agent === Chief.ROLE) stops.push(Chief.open({ code, config, effort, prompt, session }));
   };
   const stop = (): void => {
-    for (const sleeper of sleepers) sleeper.kill();
+    for (const one of stops) one();
   };
   return { hear, stop };
 };
