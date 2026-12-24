@@ -21,7 +21,7 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.294.0
+## Unreleased
 
 ### Added
 
@@ -30,11 +30,16 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
-- **Your plan's limits stay current while nobody is texting.** With Sidecar on screen they are read again every five minutes, so what another computer or a cloud session uses shows too. Reading them uses none of them.
 
 ### Fixed
 
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
+
+## 0.294.0
+
+### Changed
+
+- **Your plan's limits stay current while nobody is texting.** With Sidecar on screen they are read again every five minutes, so what another computer or a cloud session uses shows too. Reading them uses none of them.
 
 ## 0.293.0
 
