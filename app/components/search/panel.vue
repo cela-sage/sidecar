@@ -152,7 +152,7 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div v-if="band" class="band" role="status">
-        <span v-if="!band.isRetry" aria-hidden="true" class="dot breathe" />
+        <span v-if="!band.isRetry" aria-hidden="true" class="dot ink-breathe" />
         <span class="band-text">
           <span class="band-title">{{ band.title }}</span>{{ band.meta }} {{ band.text }}
         </span>

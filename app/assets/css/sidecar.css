@@ -174,15 +174,6 @@ body {
   }
 }
 
-/* Ink's breath for something still running: a fade out and back every 2s, on the keyframes ink.css ships. */
-@utility breathe {
-  animation: ink-breathe 2s var(--ease-in-out) infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
 /* Fades in when it mounts or stops being display none, so content that replaces a loading state never pops. */
 @utility settle {
   @apply transition-opacity duration-quick ease-out motion-reduce:transition-none starting:opacity-0;

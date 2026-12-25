@@ -66,7 +66,7 @@ useResizeObserver(column, ([entry]) => {
 </script>
 
 <template>
-  <section class="conversation" data-region="conversation" :style="{ '--who': talker.color }">
+  <section class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top" />

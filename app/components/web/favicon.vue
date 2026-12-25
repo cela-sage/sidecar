@@ -74,7 +74,7 @@ onBeforeUnmount(() => clearTimeout(typing));
   <img v-if="shown.kind === 'site'" alt="" class="favicon" data-favicon="site" :src="shown.src" />
   <Icon v-else-if="shown.kind === 'file'" class="favicon" data-favicon="file" name="file" :size="14" />
   <Icon v-else-if="shown.kind === 'search'" class="favicon" data-favicon="search" name="search" :size="14" />
-  <span v-else-if="shown.kind === 'loading'" class="dot breathe" data-favicon="loading" />
+  <span v-else-if="shown.kind === 'loading'" class="dot ink-breathe" data-favicon="loading" />
   <Icon v-else class="favicon" data-favicon="globe" name="globe" :size="14" />
 </template>
 

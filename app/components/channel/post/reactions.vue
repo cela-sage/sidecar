@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
-import type { ReactionItem } from "~/types/reaction";
+import { IconButton, Reaction, Tooltip, type ReactionItem } from "@cela/design";
 
 const { isLocked = false, reactions } = defineProps<{ isLocked?: boolean; reactions: ReactionItem[] }>();
 const emit = defineEmits<{ add: [anchor: HTMLElement]; toggle: [reaction: ReactionItem] }>();
@@ -13,13 +12,7 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
-    <ReactionPill
-      v-for="one in reactions"
-      :key="one.emoji"
-      :is-locked="isLocked"
-      :reaction="one"
-      @toggle="emit('toggle', one)"
-    />
+    <Reaction v-for="one in reactions" :key="one.emoji" v-bind="one" :locked="isLocked" @toggle="emit('toggle', one)" />
     <Tooltip v-if="!isLocked" label="Add reaction"
       ><IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))"
     /></Tooltip>

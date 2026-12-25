@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useSeenOnce } from "@cela/design";
+
 const { slug } = defineProps<{ slug: string }>();
 
 const look = useTheme();

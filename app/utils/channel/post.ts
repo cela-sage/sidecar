@@ -1,5 +1,5 @@
 import { union, uniq } from "es-toolkit";
-import type { ReactionItem } from "~/types/reaction";
+import type { ReactionItem } from "@cela/design";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";

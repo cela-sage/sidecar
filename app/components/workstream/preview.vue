@@ -32,7 +32,7 @@ watch(look.theme, (theme) => frame.value?.contentDocument?.documentElement.setAt
       :title="`Preview of ${Tasks.nameOf(sc.catalogue.value, slug).name}`"
       @load="onLoad"
     />
-    <p v-else class="state pending breathe">Rendering the draft…</p>
+    <p v-else class="state pending ink-breathe">Rendering the draft…</p>
   </div>
 </template>
 

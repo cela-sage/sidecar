@@ -1,7 +1,7 @@
 import { useTimeoutFn } from "@vueuse/core";
 import { uniq } from "es-toolkit";
 import type { InjectionKey } from "vue";
-import type { ReactionItem } from "~/types/reaction";
+import type { ReactionItem } from "@cela/design";
 import { ChatSpot } from "~~/shared/utils/conversation";
 import { Emoji } from "~~/shared/utils/emoji";
 import { Plain } from "~~/shared/utils/plain";

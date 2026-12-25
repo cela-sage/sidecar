@@ -23,6 +23,6 @@ const shell = computed(() => $agentShells().shellOf(tab));
 }
 
 .live {
-  @apply size-1.5 flex-none breathe rounded-full bg-agent-violet;
+  @apply size-1.5 flex-none ink-breathe rounded-full bg-agent-violet;
 }
 </style>

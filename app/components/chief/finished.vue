@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar } from "@cela/design";
+import { AgentAvatar, Bubble } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { MentionCard } from "~/utils/notice/cards";
 
@@ -20,7 +20,7 @@ onBeforeUnmount(() => void needs.seen(last));
 </script>
 
 <template>
-  <ConversationBubble :has-above="hasAbove" side="theirs">
+  <Bubble :above="hasAbove" side="theirs">
     <span class="line">
       <button
         v-for="card in cards.slice(0, SHOWN)"
@@ -34,7 +34,7 @@ onBeforeUnmount(() => void needs.seen(last));
       <template v-if="left > 0">and {{ left }} more</template>
       got it done
     </span>
-  </ConversationBubble>
+  </Bubble>
 </template>
 
 <style scoped>

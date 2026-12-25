@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Bubble } from "@cela/design";
+
 const { isHeard = false } = defineProps<{
   /** The prompt already speaks to whoever asks. */
   isHeard?: boolean;
@@ -28,13 +30,11 @@ watch(
 
 <template>
   <div ref="el" class="news" data-region="chief-news">
-    <ConversationBubble v-if="round.total" :has-below="!!needs.here.finished.length" side="theirs">
-      {{ hello }}{{ line }}
-    </ConversationBubble>
+    <Bubble v-if="round.total" :below="!!needs.here.finished.length" side="theirs"> {{ hello }}{{ line }} </Bubble>
     <ChiefFinished v-if="needs.here.finished.length" :cards="needs.here.finished" :has-above="!!round.total" />
     <ChiefTold v-if="round.told" :key="round.told.card.id" :told="round.told" />
     <ChiefAsk v-if="round.current" :key="round.current.id" :card="round.current" :is-heard="isHeard" />
-    <ConversationBubble v-else-if="round.total" class="arrives" side="theirs">that was the last one</ConversationBubble>
+    <Bubble v-else-if="round.total" class="arrives" side="theirs">that was the last one</Bubble>
     <ChiefRest v-if="round.rest.length" :cards="round.rest" @next="round.skip" />
   </div>
 </template>

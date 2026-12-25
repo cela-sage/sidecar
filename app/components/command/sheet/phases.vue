@@ -33,7 +33,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
         <span
           class="dot"
           :aria-label="WORD[agent.state]"
-          :class="{ breathe: agent.state === 'running' }"
+          :class="{ 'ink-breathe': agent.state === 'running' }"
           :data-state="agent.state"
           role="img"
         />

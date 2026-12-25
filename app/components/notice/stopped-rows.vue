@@ -19,7 +19,9 @@ const left = computed(() => lines.length - SHOWN);
         <span class="name">{{ line.name }}</span>
         <span class="where">{{ line.where }}</span>
       </button>
-      <span v-if="line.state === 'sending'" class="end" aria-label="Sending"><span class="sending dot breathe" /></span>
+      <span v-if="line.state === 'sending'" class="end" aria-label="Sending"
+        ><span class="sending dot ink-breathe"
+      /></span>
       <span v-else-if="line.state === 'sent'" class="end" aria-label="Sent"><Icon name="check" :size="14" /></span>
       <Tooltip v-else-if="line.note" :label="line.note"
         ><span class="end note">{{ line.note }}</span></Tooltip

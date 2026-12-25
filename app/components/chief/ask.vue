@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Agent, AgentAvatar, ErrorLine, Icon } from "@cela/design";
+import { Agent, AgentAvatar, Bubble, ErrorLine, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { StackCard } from "~/utils/notice/cards";
 
@@ -12,7 +12,7 @@ const isAllShown = ref(false);
 
 const view = computed(() => AskCards.viewOf(card));
 const face = computed(() => card.speaker && agentOf(card.speaker));
-const color = computed(() => face.value && Agent.hue(Agent.colorOf(face.value)));
+const color = computed(() => face.value && Agent.colorOf(face.value));
 const place = computed(() => (card.kind === "mention" ? card.where.split(" · ").at(-1) : undefined));
 const canOpen = computed(() => !["dismiss", "login", "stopped"].includes(card.kind));
 
@@ -47,7 +47,7 @@ const choose = (said: string): void => {
 </script>
 
 <template>
-  <ConversationBubble class="ask" is-rich side="theirs" :style="{ '--who': color }">
+  <Bubble class="ask" :color="color" side="theirs" wide>
     <div class="says">
       <AgentAvatar v-if="face" class="face" :size="36" v-bind="face" />
       <span v-else class="glyph"><Icon name="key" /></span>
@@ -95,7 +95,7 @@ const choose = (said: string): void => {
         <ErrorLine v-if="failure" class="failed" :text="failure" />
       </div>
     </div>
-  </ConversationBubble>
+  </Bubble>
 </template>
 
 <style scoped>

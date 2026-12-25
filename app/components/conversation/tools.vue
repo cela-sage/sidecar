@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
+import { IconButton, Tooltip, type ReactionItem } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
-import type { ReactionItem } from "~/types/reaction";
 
 const QUICK = ["👍", "❤️", "😂", "🔥", "👀"] as const;
 

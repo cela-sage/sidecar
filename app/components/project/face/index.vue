@@ -36,7 +36,7 @@ watch(source, () => (isBroken.value = false));
       v-if="source && !isBroken"
       alt=""
       class="image"
-      :class="{ breathe: icons.isDrawing(id) }"
+      :class="{ 'ink-breathe': icons.isDrawing(id) }"
       :src="source"
       @error="isBroken = true"
     />

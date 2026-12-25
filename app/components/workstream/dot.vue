@@ -14,7 +14,7 @@ const { look } = defineProps<{ look: TaskLook }>();
 }
 
 .task-dot[data-look="running"] {
-  @apply breathe bg-invert;
+  @apply ink-breathe bg-invert;
 }
 
 .task-dot[data-look="waiting"] {

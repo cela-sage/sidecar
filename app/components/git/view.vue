@@ -270,7 +270,7 @@ useShortcuts(
           </Tooltip>
         </footer>
       </template>
-      <p v-else :class="{ breathe: !git.view }" class="state-list">
+      <p v-else :class="{ 'ink-breathe': !git.view }" class="state-list">
         {{ emptyList }}
       </p>
     </template>

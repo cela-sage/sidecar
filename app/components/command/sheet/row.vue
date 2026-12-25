@@ -32,7 +32,7 @@ const {
         v-if="look && !isWorking"
         class="dot"
         :aria-label="status"
-        :class="{ breathe: look === 'running' }"
+        :class="{ 'ink-breathe': look === 'running' }"
         :data-look="look"
         role="img"
       />

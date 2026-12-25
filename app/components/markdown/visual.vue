@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
+import { Tooltip, useSeenOnce } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 import z from "zod";
