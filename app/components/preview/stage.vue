@@ -167,7 +167,7 @@ defineExpose({ follow });
       </div>
     </div>
     <p v-if="isBroken" class="state">This file can't be drawn here.</p>
-    <p v-else-if="!isLoaded" class="state breathe">Rendering…</p>
+    <p v-else-if="!isLoaded" class="state ink-breathe">Rendering…</p>
   </div>
 </template>
 

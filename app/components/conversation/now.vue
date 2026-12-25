@@ -66,7 +66,7 @@ const canOpen = computed(() => turns.length > 0);
 }
 
 .words {
-  @apply min-w-0 breathe truncate text-ink-secondary;
+  @apply min-w-0 ink-breathe truncate text-ink-secondary;
 }
 
 .chevron {

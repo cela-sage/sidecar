@@ -20,7 +20,7 @@
 }
 
 .title {
-  @apply m-0 breathe ink-text-title font-medium text-ink;
+  @apply m-0 ink-breathe ink-text-title font-medium text-ink;
 }
 
 .hint {

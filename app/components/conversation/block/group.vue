@@ -28,6 +28,6 @@ const summary = computed(() => ToolGroup.summaryOf(turns));
 
 <style scoped>
 .group[data-running="true"] :deep(.ink-status__dot) {
-  @apply breathe;
+  @apply ink-breathe;
 }
 </style>

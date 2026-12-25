@@ -165,7 +165,7 @@ useShortcuts(
 
       <div ref="listEl" class="scroll" data-scroll="turns">
         <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
-        <p v-else-if="history.loading.value" class="state-list breathe">Reading the turns…</p>
+        <p v-else-if="history.loading.value" class="state-list ink-breathe">Reading the turns…</p>
         <div v-else-if="history.error.value" class="empty">
           <p class="state error">Couldn't read this conversation's turns.</p>
           <Tooltip :label="history.error.value">
@@ -282,7 +282,7 @@ useShortcuts(
         <p v-else class="state-pane">{{ quiet }}</p>
       </template>
 
-      <p v-else-if="history.loading.value" class="state-pane breathe">Reading the turns…</p>
+      <p v-else-if="history.loading.value" class="state-pane ink-breathe">Reading the turns…</p>
       <p v-else class="state-pane">Pick a turn to see what it changed</p>
     </div>
   </FaceSplit>

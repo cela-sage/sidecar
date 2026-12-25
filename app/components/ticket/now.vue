@@ -30,14 +30,14 @@ const open = ({ slug }: TicketStep): void => {
       @click="isOpen = !isOpen"
     >
       <AgentAvatar :size="24" v-bind="face" />
-      <span class="words" :class="{ breathe: isLive }" role="status">{{ line }}</span>
+      <span class="words" :class="{ 'ink-breathe': isLive }" role="status">{{ line }}</span>
       <Icon v-if="steps.length" class="chevron" name="chevronDown" />
     </button>
     <ol v-if="isOpen" class="steps">
       <li v-for="one in steps" :key="one.key" class="step" :data-state="one.state">
         <span class="node" aria-hidden="true">
           <Icon v-if="one.state === 'done'" name="check" />
-          <i v-else class="dot" :class="{ breathe: one.state === 'now' }" />
+          <i v-else class="dot" :class="{ 'ink-breathe': one.state === 'now' }" />
         </span>
         <button v-if="one.slug" class="subject plain-button focusable" type="button" @click="open(one)">
           {{ one.name }}

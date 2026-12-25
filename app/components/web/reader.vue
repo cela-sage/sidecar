@@ -174,7 +174,7 @@ onScopeDispose(() => {
 <template>
   <div class="web-page" data-region="artifact-view">
     <div v-if="!shell" class="blank">
-      <p v-if="!sc.ready.value" class="state breathe">Reading the page…</p>
+      <p v-if="!sc.ready.value" class="state ink-breathe">Reading the page…</p>
       <p v-else class="state error">
         <b>{{ slug }}</b> could not be read from Sidecar's web entries.
       </p>

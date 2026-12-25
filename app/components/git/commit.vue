@@ -102,7 +102,7 @@ useShortcuts(
           ref="subjectField"
           v-model="git.subject"
           class="subject"
-          :class="{ breathe: git.isDrafting }"
+          :class="{ 'ink-breathe': git.isDrafting }"
           :placeholder="git.isDrafting ? 'Reading the staged diff' : 'Subject'"
           aria-label="Commit subject"
           @keydown="onSubjectKey"

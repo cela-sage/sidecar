@@ -1,5 +1,5 @@
 <template>
-  <p class="drawing breathe">Drawing…</p>
+  <p class="drawing ink-breathe">Drawing…</p>
 </template>
 
 <style scoped>

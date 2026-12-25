@@ -224,7 +224,7 @@ useEventListener(
         />
       </div>
     </template>
-    <p v-else class="state-pane" :class="{ breathe: sc.sessionKey.value && !review.snapshot }">{{ empty }}</p>
+    <p v-else class="state-pane" :class="{ 'ink-breathe': sc.sessionKey.value && !review.snapshot }">{{ empty }}</p>
   </section>
 </template>
 

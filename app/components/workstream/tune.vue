@@ -178,7 +178,7 @@ defineExpose({ focus });
 }
 
 .working {
-  @apply breathe ink-text-body text-ink-secondary;
+  @apply ink-breathe ink-text-body text-ink-secondary;
 }
 
 .changed {

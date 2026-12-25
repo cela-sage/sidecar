@@ -17,5 +17,5 @@ const shown = computed(() => NameIcon.pick({ emoji, icon: sketch.value ?? icon, 
 
 <!-- It breathes while Chief of Staff thinks of another, whose lines then come one by one. -->
 <template>
-  <Icon :class="{ breathe: icons.isDrawing(id) && !sketch }" :draws="!!sketch" :name="shown" :size="size" />
+  <Icon :class="{ 'ink-breathe': icons.isDrawing(id) && !sketch }" :draws="!!sketch" :name="shown" :size="size" />
 </template>

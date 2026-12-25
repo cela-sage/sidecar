@@ -140,7 +140,7 @@ watch(
       @ipc-message="onIpc"
       @update-target-url="onTarget"
     />
-    <p v-if="web.state === 'starting'" class="pending breathe">Opening the page…</p>
+    <p v-if="web.state === 'starting'" class="pending ink-breathe">Opening the page…</p>
     <WebPopupSheet v-if="popup" :opener="popup.opener" :origin="popup.origin" @close="closePopup" @place="placePopup" />
   </div>
 </template>

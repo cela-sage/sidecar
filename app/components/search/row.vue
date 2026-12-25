@@ -102,7 +102,7 @@ const pick = (): void => search.pick(row);
       >
     </span>
     <template v-if="!row.result.knows">
-      <span v-if="agentParts.status === 'busy'" class="status"><span class="dot breathe" />working</span>
+      <span v-if="agentParts.status === 'busy'" class="status"><span class="dot ink-breathe" />working</span>
       <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
       <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
     </template>

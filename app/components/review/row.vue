@@ -34,7 +34,7 @@ const icon = computed(() => (row?.isNew ? "filePlus" : "file"));
       <span class="says">Back to how it was</span>
       <Button :disabled="review.isActing || review.isWorking" size="sm" @click="review.putBack(path)">Put back</Button>
     </template>
-    <span v-else-if="isEditing" class="says"><span class="pulse breathe" aria-hidden="true" />Editing now</span>
+    <span v-else-if="isEditing" class="says"><span class="pulse ink-breathe" aria-hidden="true" />Editing now</span>
     <template v-else-if="row.mixedWith">
       <span class="says">{{ Review.mixed(row.mixedWith) }}</span>
       <Button size="sm" @click="review.open(path)">Look</Button>
