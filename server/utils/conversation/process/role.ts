@@ -18,6 +18,7 @@ import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { Spawns } from "./spawn.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import { Job, type JobStart } from "../../claude/job.ts";
 import { Env } from "../../../../lib/env.ts";
 
@@ -30,6 +31,7 @@ interface Start {
   prompt: string;
   by: string;
   isHis?: boolean;
+  isYours?: boolean;
   from?: string;
   model?: string;
   effort?: string;
@@ -58,31 +60,42 @@ const AGENTS: Record<Role, string> = {
   IC: "individual-contributor",
 };
 
-const agentOf = (role: Role): string => SidecarConfig.read().agents?.[role] || AGENTS[role];
+const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
+
+const fileIn = (folder: string, agent: string): string | undefined => {
+  const path = join(folder, "agents", `${agent}.md`);
+  return existsSync(path) ? path : undefined;
+};
+
+const yoursOf = (agent: string): string | undefined => (GlobalConfig.isOn() ? fileIn(configRoot(), agent) : undefined);
 
 // The same order Claude Code resolves --agent in, so a file of the user's own wins over the plugin's.
-const pathOf = (agent: string): string | undefined =>
-  [configRoot(), Sidecar.root()]
-    .map((folder) => join(folder, "agents", `${agent}.md`))
-    .find((path) => existsSync(path));
+const pathOf = (agent: string): string | undefined => yoursOf(agent) ?? fileIn(Sidecar.root(), agent);
+
+// An agent that only the user's global folder holds starts with no role at all while that folder stays out.
+const known = (agent?: string): string | undefined => {
+  if (!agent) return undefined;
+  const bare = bareOf(agent);
+  return pathOf(bare) || !fileIn(configRoot(), bare) ? agent : undefined;
+};
+
+const agentOf = (role: Role): string => known(SidecarConfig.read().agents?.[role]) ?? AGENTS[role];
 
 const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
 
 // A plugin's agent answers to its namespaced name when the user keeps no copy of it.
-const flagOf = (agent: string): string =>
-  existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `sidecar:${agent}`;
+const flagOf = (agent: string): string => (yoursOf(agent) ? agent : `sidecar:${agent}`);
 
 // A seat names the agent it started as, and one that was given a role later, such as by a drop, runs its role's.
 const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
-  const agent = seat?.agent ?? (seat?.role && agentOf(seat.role));
+  const agent = known(seat?.agent) ?? (seat?.role && agentOf(seat.role));
   if (!agent) return undefined;
   const file = pathOf(agent);
   return { agent: flagOf(agent), ...filled({ file }) };
 };
 
-const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
-
-const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
+const seatOf = (agent: string): Role | undefined =>
+  Role.find((seat) => [AGENTS[seat], SidecarConfig.read().agents?.[seat]].includes(bareOf(agent)));
 
 // The Domain Lead running on a project's domain, or on any of its domains when none is named.
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
@@ -107,6 +120,7 @@ const background = async ({
   prompt,
   by,
   isHis = false,
+  isYours,
   from,
   name,
   model,
@@ -133,7 +147,7 @@ const background = async ({
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
   ];
-  const ran = await Job.start({ cwd, project, args, words });
+  const ran = await Job.start({ cwd, project, args, words, isYours });
   const key = "key" in ran ? ran.key : undefined;
   if (key) Spawns.record({ key, by });
   AgentLog.started({ by, effort, key, model, project, role: agent ? seatOf(agent) : undefined });
@@ -145,7 +159,7 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
   const owner = probe ?? Seating.of(start.by)?.probe;
   const { role, team } = seat;
   const terms = role ? Seats.termsOf(role, team) : undefined;
-  const agent = start.agent ?? (role && agentOf(role));
+  const agent = known(start.agent) ?? (role && agentOf(role));
   const model = start.model ?? terms?.model;
   const effort = start.effort ?? terms?.effort;
   const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...filled({ probe: owner }) };
@@ -181,4 +195,4 @@ const started = async (): Promise<void> => {
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, launch, leadOf, relaunch, seatOf, started };
+export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, known, launch, leadOf, relaunch, seatOf, started };

@@ -26,6 +26,7 @@ export interface Settings {
   /** Where the user said their Claude Code is, when Sidecar could not find it. */
   claudeBinary?: string;
   designCheckout?: string;
+  globalConfig?: boolean;
   macNotices?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
