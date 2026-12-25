@@ -1,5 +1,6 @@
 import z from "zod";
 import type { DeliveryRefusal } from "./conversation/status.ts";
+import type { UpdateStepKind } from "./update.ts";
 import type { Role } from "./workstream/state.ts";
 
 /** Which part of Sidecar saw it. */
@@ -143,8 +144,24 @@ export interface LeftoverFact {
   what: "conversation" | "script" | "worktree";
 }
 
+/** How far the Mac app got on the way to its next version. */
+export interface UpdateFact {
+  kind: "update";
+  did: UpdateStepKind;
+  version?: string;
+}
+
 export type LogFact =
-  AgentFact | ConnectionFact | ErrorFact | FailedFact | LeftoverFact | MessageFact | RefusedFact | SetupFact | SlowFact;
+  | AgentFact
+  | ConnectionFact
+  | ErrorFact
+  | FailedFact
+  | LeftoverFact
+  | MessageFact
+  | RefusedFact
+  | SetupFact
+  | SlowFact
+  | UpdateFact;
 
 export type LogEntry = LogFact & {
   at: string;

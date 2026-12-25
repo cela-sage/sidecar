@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, autoUpdater } from "electron";
+import { Refusal } from "../../lib/refusal.ts";
 import type { AppRelease } from "../../shared/types/update.ts";
 import { Update } from "../../shared/utils/update.ts";
 import { Quitting } from "./quit.ts";
@@ -23,7 +24,7 @@ const squirrel: Swap = {
       : "Sidecar updates itself only from Applications, so drag it there and open it again",
   listen: (refused) => {
     autoUpdater.on("update-downloaded", () => Quitting.toReturn(() => autoUpdater.quitAndInstall()));
-    autoUpdater.on("update-not-available", () => refused("Squirrel found no update in the feed"));
+    autoUpdater.on("update-not-available", () => refused(new Refusal("Squirrel found no update in the feed")));
     autoUpdater.on("error", refused);
   },
   put: async (release, zip) => {
