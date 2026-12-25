@@ -34,9 +34,10 @@ version and restarts its server with it, while the agents keep running. A page w
 
 `desktop/src/update.ts` does the work and `shared/utils/update.ts` holds the steps it goes through. It reads
 `updates/<platform>/<chip>/<team>/RELEASES.json` on sidecar.madong.me, where `<team>` is the newest team in the app's own
-`lib/signers.json`, and keeps the zip in `~/.claude/sidecar/update`. On Restart it hands the zip to Electron's `autoUpdater`, whose
+`lib/signers.json`, and keeps the zip in `~/.claude/sidecar/update` until that version runs. On Restart `desktop/src/swap.ts` hands the zip to Electron's `autoUpdater`, whose
 Squirrel checks its hash and its signature against the running app's before it swaps the two. Sidecar downloads the
 zip itself because Squirrel says nothing of how far it is.
 
 The app has to be in an Applications folder, and one whose plugin link points at a checkout never looks, because git updates that
-one. `SIDECAR_UPDATE_SITE` names another site to read from and `SIDECAR_UPDATE_MS` another pace.
+one. `SIDECAR_UPDATE_SITE` names another site to read from and `SIDECAR_UPDATE_MS` another pace. [`pnpm try --update`](throwaway-server.md) goes
+through all of it in a test copy.

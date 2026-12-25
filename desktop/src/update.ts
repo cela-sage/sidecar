@@ -1,14 +1,13 @@
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { app, autoUpdater, BrowserWindow, type DownloadItem, ipcMain, session } from "electron";
+import { app, BrowserWindow, type DownloadItem, ipcMain, session } from "electron";
 import { Env } from "../../lib/env.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { failureText } from "../../lib/text.ts";
 import { Releases } from "../../lib/update.ts";
 import { UpdatePress, type AppRelease, type AppUpdate, type UpdateEvent } from "../../shared/types/update.ts";
 import { Update } from "../../shared/utils/update.ts";
-import { Quitting } from "./quit.ts";
+import { swap } from "./swap.ts";
 import { WebPages } from "./web.ts";
 
 let step: AppUpdate["step"] = { kind: "off" };
@@ -37,7 +36,8 @@ const isHeld = async (release: AppRelease): Promise<boolean> =>
 
 const look = async (): Promise<void> => {
   const release = await Releases.latest();
-  if (!release || !Update.isNewer(release.version, app.getVersion())) return;
+  if (!release || !Update.isNewer(release.version, app.getVersion()))
+    return rm(folder(), { force: true, recursive: true });
   hear({ kind: "found", release, isHeld: await isHeld(release) });
 };
 
@@ -73,22 +73,14 @@ const download = async (release: AppRelease): Promise<void> => {
   from.downloadURL(release.url);
 };
 
-// Squirrel takes the update from the disk, since it says nothing of how far its own download is.
-const install = async (release: AppRelease): Promise<void> => {
-  hear({ kind: "installing" });
-  const feed = join(folder(), "feed.json");
-  const { href: url } = pathToFileURL(zipOf(release));
-  await writeFile(feed, JSON.stringify({ ...release, name: release.version, url }));
-  autoUpdater.setFeedURL({ url: pathToFileURL(feed).href });
-  autoUpdater.checkForUpdates();
-};
-
 const go = async (): Promise<void> => {
   if (!("release" in step) || step.kind === "downloading" || step.kind === "installing") return;
-  if (!app.isInApplicationsFolder())
-    return refuse("Sidecar updates itself only from Applications, so drag it there and open it again");
+  const flaw = swap.flaw();
+  if (flaw) return refuse(flaw);
   const { release } = step;
-  await ((await isHeld(release)) ? install(release) : download(release));
+  if (!(await isHeld(release))) return download(release);
+  hear({ kind: "installing" });
+  await swap.put(release, zipOf(release));
 };
 
 const PRESSES: Record<UpdatePress, () => void> = {
@@ -109,12 +101,6 @@ const refused = (error: unknown): void => {
   refuse("macOS would not put it in place, so download it by hand this once", true);
 };
 
-const listen = (): void => {
-  autoUpdater.on("update-downloaded", () => Quitting.toReturn(() => autoUpdater.quitAndInstall()));
-  autoUpdater.on("update-not-available", () => refused("Squirrel found no update in the feed"));
-  autoUpdater.on("error", refused);
-};
-
 const lookQuietly = (): Promise<void> =>
   look().catch((error: unknown) => console.warn(`[update] could not look for one: ${failureText(error)}`));
 
@@ -122,7 +108,7 @@ const lookQuietly = (): Promise<void> =>
 const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   answer();
   if (!isInstalled) return;
-  listen();
+  swap.listen(refused);
   hear({ kind: "started" });
   void lookQuietly();
   setInterval(lookQuietly, Env.update.everyMs);
