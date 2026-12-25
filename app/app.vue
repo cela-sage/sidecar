@@ -217,4 +217,5 @@ onMounted(() => {
   <ChromeToaster />
   <PreviewOverlay />
   <SearchPanel />
+  <ChromeStopping />
 </template>

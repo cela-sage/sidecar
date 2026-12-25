@@ -1,11 +1,13 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { app, BrowserWindow, dialog } from "electron";
 import { failureText } from "../../lib/text.ts";
 import { failReason } from "../../shared/api/refusal.ts";
-import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
+import { type AskedToQuit, Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { api } from "./api.ts";
 
 const COUNT_MS = 2000;
 const STOP_ALL_MS = 40_000;
+const LAST_LOOK_MS = 700;
 
 let phase: QuitPhase = "open";
 let question: AbortController | undefined;
@@ -23,30 +25,45 @@ const unasked = (): void => {
   step("unasked");
 };
 
-const agentsOnline = async (): Promise<number> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys.length;
+const online = async (): Promise<string[]> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys;
 
-const stopAgents = async (): Promise<void> => {
-  await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
+/** Stops them all, and says who is left. */
+const stopAll = async (): Promise<AskedToQuit> => {
+  const { still } = await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
+  return { keys: still, failed: {} };
 };
 
-const refusalOf = (error: unknown): string => failReason(error) ?? failureText(error);
+const reasonOf = (error: unknown): string => failReason(error) ?? failureText(error);
+
+/** Has the window show these agents stopping, and with none show itself again. */
+const show = (keys: string[]): void => {
+  for (const window of BrowserWindow.getAllWindows()) window.webContents.send("quit:stopping", keys);
+};
+
+const put = async (asked: AskedToQuit): Promise<number> => {
+  question = new AbortController();
+  const options = { ...Quit.question(asked), noLink: true, signal: question.signal, type: "warning" as const };
+  const [window] = BrowserWindow.getAllWindows();
+  return (await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))).response;
+};
+
+// The window closes with the app, so it waits a moment for the last agent to be seen stopping.
+const settle = async (asked: AskedToQuit): Promise<void> => {
+  const { keys } = asked;
+  const answered = step(Quit.answerOf(await put(asked)));
+  if (answered === "open") show([]);
+  if (answered !== "stopping") return;
+  show(keys);
+  const left = await stopAll().catch((error: unknown) => ({ keys, failed: { reason: reasonOf(error) } }));
+  if (left.keys.length && step("stop-failed") === "asking") return settle(left);
+  await wait(LAST_LOOK_MS);
+  step("stopped");
+};
 
 const ask = async (): Promise<void> => {
   step("quit");
-  const online = await agentsOnline().catch(() => 0);
-  if (step(online ? "some-online" : "none-online") !== "asking") return;
-  question = new AbortController();
-  const options = { ...Quit.question(online), noLink: true, signal: question.signal, type: "warning" as const };
-  const [window] = BrowserWindow.getAllWindows();
-  const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
-  if (step(Quit.answerOf(response)) !== "stopping") return;
-  const failure = await stopAgents().catch(refusalOf);
-  step(failure ? "stop-failed" : "stopped");
-  if (failure)
-    dialog.showErrorBox(
-      "Could not stop the agents",
-      `${failure}\n\nSidecar stays open. Put everyone to sleep, in Settings, tries again.`,
-    );
+  const keys = await online().catch(() => []);
+  if (step(keys.length ? "some-online" : "none-online") === "asking") await settle({ keys });
 };
 
 const guard = (): void => {

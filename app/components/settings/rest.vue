@@ -21,7 +21,7 @@ void load();
 <template>
   <div class="rest">
     <template v-if="isAsking">
-      <p class="about">Put {{ plural(online ?? 0, "agent") }} to sleep? {{ Quit.REACH }}</p>
+      <p class="about">Put {{ plural(online ?? 0, "agent") }} to sleep? Whatever they're doing stops.</p>
       <Button variant="danger" @click="stop">Put to sleep</Button>
       <Button variant="ghost" @click="isAsking = false">Cancel</Button>
     </template>

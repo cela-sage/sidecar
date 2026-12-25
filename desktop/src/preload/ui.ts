@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   onFullScreen: (cb: (full: boolean) => void): (() => void) => subscribe("window:full-screen", cb),
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),
+  onStopping: (cb: (keys: string[]) => void): (() => void) => subscribe("quit:stopping", cb),
   openInChrome: (url: string): Promise<void> => ipcRenderer.invoke("shell:open-external", url),
   partition: info.partition,
   pathOf: (file: File): string => webUtils.getPathForFile(file),
