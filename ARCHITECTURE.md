@@ -120,7 +120,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `follow`: pointing the app at a conversation
 - `frame`: a page drawn inside the app: in the chat, the reader or a preview
 - `git`: the Git tab and every git command
-- `helper`: a little Chief of Staff on one long job: starting it, its thread in the room, its card and its way home
+- `helper`: one of Chief of Staff's little ones, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
 - `link`: a link a conversation printed, and the local files a link opened
@@ -208,7 +208,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 3. Nothing the user writes goes unanswered: when the agent would stop, `hooks/question/register.ts` asks the server whether they heard back (`server/utils/conversation/reach/owed.ts`), and without an answer the turn goes on, up to three times.
 4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
 
-**8. A little Chief of Staff doing one long job.**
+**8. A little one doing one long job.**
 
 1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
 2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.

@@ -129,7 +129,7 @@ const tellChief = async ({ id, project, room, title }: Helper, result: string[])
 const done = async ({ session, result }: HelperDone): Promise<Helper> => {
   const { key } = TaskCaller.of(session);
   const helper = key ? HelperStore.byKey(key) : undefined;
-  if (!key || !helper) throw new Refusal("only a little Chief of Staff has a job to be done with here", 2);
+  if (!key || !helper) throw new Refusal("only a little one has a job to be done with here", 2);
   if (result) await HelperThread.text({ helper, key, text: result });
   const told = HelperThread.newestOf(helper, key);
   if (!told.length)
