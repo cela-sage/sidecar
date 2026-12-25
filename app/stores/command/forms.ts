@@ -5,6 +5,14 @@ import type { PromptRun } from "../composer/prompt";
 
 type Form = (key: string | undefined) => Promise<PromptRun>;
 
+/** What opens inside the prompt that talks to a conversation. */
+export type PromptPanel = "context" | "mode" | "model" | "plus" | "review" | "status" | "usage";
+
+export interface PanelAsk {
+  key: string;
+  panel: PromptPanel;
+}
+
 export type SheetScreen = "plugin" | "mcp" | "hooks" | "workflows" | "tasks" | "feedback" | "resume";
 
 export interface SheetAsk {
@@ -26,8 +34,7 @@ export const $commandForms = defineStore(() => {
   const account = $account();
   const look = useTheme();
   const configAsked = ref<string>();
-  const contextAsked = ref<string>();
-  const pickAsked = ref<string>();
+  const panelAsked = ref<PanelAsk>();
   const rulesAsked = ref<string>();
   const sheetAsked = ref<SheetAsk>();
   const { run: findNamed } = useAction(api.conversation.resumableNamed);
@@ -40,14 +47,24 @@ export const $commandForms = defineStore(() => {
     else stage.reveal();
   };
 
+  const askConfig: Form = async (key) => {
+    if (!key) return "failed";
+    await show(key);
+    configAsked.value = key;
+    return "shown";
+  };
+
+  // What the prompt itself opens stays where it was asked, so ⌘K leaves the chat behind it in place.
   const opening =
-    (asked: Ref<string | undefined>): Form =>
+    (ask: (key: string) => void): Form =>
     async (key) => {
       if (!key) return "failed";
-      await show(key);
-      asked.value = key;
+      if ($prompt().key !== key) await show(key);
+      ask(key);
       return "shown";
     };
+  const askRules = opening((key) => (rulesAsked.value = key));
+  const openingPanel = (panel: PromptPanel): Form => opening((key) => (panelAsked.value = { key, panel }));
 
   const openingSheet =
     (screen: SheetScreen, text = ""): Form =>
@@ -137,10 +154,11 @@ export const $commandForms = defineStore(() => {
     };
 
   const of = ({ name, args }: CommandCall): Form | undefined => {
-    if (name === "context") return opening(contextAsked);
-    if (name === "permissions" || name === "allowed-tools") return opening(rulesAsked);
-    if ((name === "config" || name === "settings") && !args) return opening(configAsked);
-    if ((name === "effort" || name === "model") && !args) return opening(pickAsked);
+    if (name === "context" || name === "status") return openingPanel(name);
+    if (name === "usage" || name === "cost" || name === "stats") return openingPanel("usage");
+    if (name === "permissions" || name === "allowed-tools") return askRules;
+    if ((name === "config" || name === "settings") && !args) return askConfig;
+    if ((name === "effort" || name === "model") && !args) return openingPanel("model");
     if ((name === "plugin" || name === "mcp") && !args) return openingSheet(name);
     if (name === "hooks" || name === "workflows") return openingSheet(name);
     if (name === "tasks" || name === "bashes") return openingSheet("tasks");
@@ -156,5 +174,5 @@ export const $commandForms = defineStore(() => {
     return name === "export" && !args ? exportNamed : undefined;
   };
 
-  return { configAsked, contextAsked, of, openPast, pickAsked, rulesAsked, sheetAsked };
+  return { configAsked, of, openPast, panelAsked, rulesAsked, sheetAsked };
 });

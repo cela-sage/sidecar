@@ -22,7 +22,11 @@ interface Removed {
   timer: ReturnType<typeof setTimeout>;
 }
 
-const { mode, opensOn = "allow" } = defineProps<{ mode?: string; opensOn?: RulesTab }>();
+const {
+  conversation,
+  mode,
+  opensOn = "allow",
+} = defineProps<{ conversation: string; mode?: string; opensOn?: RulesTab }>();
 
 const REMOVED_STANDS_MS = 5000;
 const ADDED_STANDS_MS = 1600;
@@ -31,7 +35,6 @@ const CHECK_AFTER_MS = 300;
 
 const sc = useSidecar();
 const rules = $rules();
-const presence = $presence();
 const blocked = $blocked();
 
 const tab = ref<RulesTab>(opensOn);
@@ -52,10 +55,9 @@ const refusal = ref<string>();
 let addedTimer: ReturnType<typeof setTimeout> | undefined;
 let landedTimers: ReturnType<typeof setTimeout>[] = [];
 
-const key = computed(() => sc.sessionKey.value ?? "");
-const all = computed(() => rules.of(key.value));
+const all = computed(() => rules.of(conversation));
 const folder = computed(() => {
-  const cwd = sc.sessions.value.find((one) => one.key === key.value)?.cwd;
+  const cwd = sc.sessions.value.find((one) => one.key === conversation)?.cwd;
   return cwd ? SessionRules.folderOf(cwd) : undefined;
 });
 const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "the mode"));
@@ -86,11 +88,11 @@ const check = async (): Promise<void> => {
     answer.value = undefined;
     return;
   }
-  if (presence.isOffline) {
+  if (isOffline(sc.sessions.value, conversation)) {
     answer.value = SessionRules.offline;
     return;
   }
-  const got = await rules.check(key.value, command);
+  const got = await rules.check(conversation, command);
   if (tested.value.trim() === command) answer.value = SessionRules.answerOf(got, modeName.value);
 };
 
@@ -117,7 +119,7 @@ const add = async (): Promise<void> => {
   if (!canAdd.value) return;
   if (tab.value === "blocked") return;
   const edit = { list: tab.value, place: place.value, rule: newRule.value };
-  const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(key.value, edit));
+  const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(conversation, edit));
   if (refused) {
     refusal.value = OwnerAsks.saying("It isn't saved", refused) ?? refused;
     return;
@@ -134,7 +136,7 @@ const remove = async (row: Row): Promise<void> => {
   if (row.place === "managed" || isAsking.value) return;
   const index = rows.value.indexOf(row);
   const one = { list: row.list, place: row.place, rule: row.rule };
-  const gone = await asking(OwnerAsks.ruleRemoved(one), () => rules.remove(key.value, one));
+  const gone = await asking(OwnerAsks.ruleRemoved(one), () => rules.remove(conversation, one));
   if ("refusal" in gone) {
     refusal.value = OwnerAsks.saying("It isn't removed", gone.refusal) ?? gone.refusal;
     return;
@@ -148,7 +150,7 @@ const undo = async (id: string): Promise<void> => {
   const gone = removed.value.find((one) => one.id === id);
   if (!gone || isAsking.value) return;
   clearTimeout(gone.timer);
-  const refused = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(key.value, { ...gone.one, at: gone.at }));
+  const refused = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(conversation, { ...gone.one, at: gone.at }));
   if (refused) {
     refusal.value = OwnerAsks.saying("It stays removed", refused) ?? refused;
     gone.timer = setTimeout(() => forget(id), REMOVED_STANDS_MS);
@@ -163,7 +165,7 @@ const pickPlace = (one: SavePlace): void => {
   isPlacing.value = false;
 };
 
-onMounted(() => void rules.load(key.value));
+onMounted(() => void rules.load(conversation));
 
 onBeforeUnmount(() => {
   clearTimeout(addedTimer);

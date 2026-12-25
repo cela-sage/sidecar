@@ -2,28 +2,13 @@
 import { Icon, Tooltip } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import type { Talk } from "~/composables/conversation/talk";
 
-const {
-  effort,
-  hasHistory = false,
-  isHeld = false,
-  isLoading = false,
-  isPicked = false,
-  isWaiting = false,
-  model,
-  scope,
-  shelf,
-} = defineProps<{
-  effort?: string;
-  hasHistory?: boolean;
-  isHeld?: boolean;
-  isLoading?: boolean;
-  isPicked?: boolean;
-  isWaiting?: boolean;
-  model?: string;
-  scope: string;
+const { name, shelf, talk } = defineProps<{
+  name: string;
   /** Where the list stands inside the prompt. */
   shelf?: HTMLElement;
+  talk: Talk;
 }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
@@ -31,22 +16,17 @@ const isOpen = defineModel<boolean>("open", { default: false });
 const sc = useSidecar();
 const prompt = $prompt();
 const models = $models();
-const presence = $presence();
-const forms = $commandForms();
 const toggle = useTemplateRef<HTMLElement>("toggle");
+const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(talk);
 
-const running = computed(() => (effort ? SessionModels.levelOn(effort, model) : undefined));
+const key = computed(() => talk.key.value);
+const isAsleep = computed(() => isOffline(sc.sessions.value, key.value));
+const running = computed(() => (effort.value ? SessionModels.levelOn(effort.value, model.value) : undefined));
 const note = computed(() => {
-  if (isHeld) return "after this turn";
-  return isWaiting ? "waiting" : running.value?.name;
+  if (prompt.holding[key.value]) return "after this turn";
+  return isWaiting.value ? "waiting" : running.value?.name;
 });
-const tip = computed(() => (presence.isOffline ? `${scope} is asleep, so this can't change` : `What ${scope} runs on`));
-
-watchEffect(() => {
-  if (!forms.pickAsked || forms.pickAsked !== sc.sessionKey.value) return;
-  forms.pickAsked = undefined;
-  isOpen.value = !presence.isOffline;
-});
+const tip = computed(() => (isAsleep.value ? `${name} is asleep, so this can't change` : `What ${name} runs on`));
 
 const close = (): void => {
   isOpen.value = false;
@@ -55,16 +35,19 @@ const close = (): void => {
 
 const pickModel = (id: string): void => {
   close();
-  void prompt.pick(id);
+  void prompt.pick({ key: key.value, model: id });
 };
 
 const pickLevel = (level: string): void => {
-  const key = sc.sessionKey.value;
   close();
-  if (key && (isPicked || level !== running.value?.id))
-    void prompt.run({ key, command: { name: "effort", args: level } });
+  if (isPicked.value || level !== running.value?.id)
+    void prompt.run({ key: key.value, command: { name: "effort", args: level } });
 };
 
+// A Stop drops what Claude Code had queued, a pick included, so a pick still missing once the conversation is idle goes once more.
+watch(isDropped, (dropped) => {
+  if (dropped) void prompt.resend(key.value);
+});
 onClickOutside(
   () => shelf,
   () => (isOpen.value = false),
@@ -75,12 +58,12 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 
 <template>
   <span ref="toggle" class="host">
-    <Tooltip v-if="model || !isLoading" :label="tip" :open="isOpen ? false : undefined">
+    <Tooltip v-if="model || talk.live.isReplayed.value" :label="tip" :open="isOpen ? false : undefined">
       <button
         :aria-expanded="isOpen"
         class="prompt-pick plain-button focusable"
         data-region="model-pick"
-        :disabled="presence.isOffline"
+        :disabled="isAsleep"
         type="button"
         @click="isOpen = !isOpen"
       >
@@ -93,8 +76,8 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
       <ModelMenu
         :current="model"
         :effort="effort"
-        :has-history="hasHistory"
-        :scope="scope"
+        :has-history="!!talk.live.stream.value.length"
+        :scope="name"
         @done="close"
         @level="pickLevel"
         @pick="pickModel"

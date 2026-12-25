@@ -1,21 +1,28 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
+import { useElementVisibility } from "@vueuse/core";
 import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import type { StackCard } from "~/utils/notice/cards";
+import type { Talk } from "~/composables/conversation/talk";
+import type { PromptPanel } from "~/stores/command/forms";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import { useAskerDraft } from "~/composables/notice/asker";
 
-const { asked, isQuiet = false } = defineProps<{
+const {
+  asked,
+  isQuiet = false,
+  talk,
+} = defineProps<{
   /** The question that words typed here answer, while a command still goes to whoever the chat is with. */
   asked?: StackCard;
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
+  /** The chat over this prompt, which has none where only Chief of Staff hears it. */
+  talk?: Talk;
 }>();
-
-type Panel = "context" | "mode" | "model" | "plus" | "review";
 
 const prompt = $prompt();
 const chief = $chief();
@@ -27,11 +34,20 @@ const tree = useOrgTree();
 const busy = $busy();
 const round = $round();
 const asker = useAskerDraft(() => asked);
+const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
 
 const key = computed(() => prompt.key ?? "");
 const talker = useTalker(() => prompt.key);
 const isChief = computed(() => talker.value.role === "EA");
+// The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
+const isOnScreen = useElementVisibility(root);
+const chiefKey = computed(() => (chief.isHearing && isOnScreen.value ? (chief.key ?? "") : ""));
+const chiefTalk = useTalk({ key: chiefKey, since: () => chief.since });
+const heard = computed(() => {
+  if (!chief.isHearing) return talk;
+  return chiefKey.value ? chiefTalk : undefined;
+});
 
 const isBusy = computed(() => !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing);
 const isCompacting = computed(() => !!busy.keys[key.value]?.compacting);
@@ -43,10 +59,9 @@ const project = computed(
 );
 const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : []));
 
-const above = useTemplateRef<HTMLElement>("above");
-const panel = ref<Panel>();
+const panel = ref<PromptPanel>();
 // One at a time, the list for what is typed included, since two of them push the prompt out of a small window.
-const isShown = (name: Panel): WritableComputedRef<boolean> =>
+const isShown = (name: PromptPanel): WritableComputedRef<boolean> =>
   computed({
     get: () => panel.value === name,
     set: (open) => {
@@ -58,16 +73,12 @@ const closePanel = (): void => {
   panel.value = undefined;
 };
 const isContextOpen = isShown("context");
-const isModelOpen = isShown("model");
-const showModel = (open: boolean): void => {
-  isModelOpen.value = open;
-};
 const isModeOpen = isShown("mode");
-const showMode = (open: boolean): void => {
-  isModeOpen.value = open;
-};
+const isModelOpen = isShown("model");
 const isPlusOpen = isShown("plus");
 const isReviewOpen = isShown("review");
+const isStatusOpen = isShown("status");
+const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
@@ -85,11 +96,15 @@ const text = computed({
 const canSend = computed(() => (asked ? asker.canSend.value : !prompt.isEmpty) && !prompt.isSending);
 
 watch([key, () => chief.isHearing], closePanel);
-watchEffect(() => {
-  if (!forms.contextAsked || forms.contextAsked !== sc.sessionKey.value) return;
-  forms.contextAsked = undefined;
-  isContextOpen.value = true;
-});
+const openAsked = (): void => {
+  const ask = forms.panelAsked;
+  if (!isOnScreen.value || ask?.key !== key.value) return;
+  forms.panelAsked = undefined;
+  if (ask.panel === "model" && isOffline(sc.sessions.value, key.value))
+    return prompt.fail(key.value, `${talker.value.name} is asleep, so wake them up to switch the model.`);
+  isShown(ask.panel).value = true;
+};
+watch([() => forms.panelAsked, isOnScreen, key], openAsked);
 
 const hint = computed(() => {
   if (prompt.isBang) return "Opens a terminal";
@@ -109,7 +124,9 @@ const remove = (id: string): void => (asked ? asker.remove(id) : prompt.unattach
 const signs = computed(() => input.value?.signs ?? []);
 const start = (sign: MentionSign): void => input.value?.start(sign);
 
+// Sending closes what was opened to look something up, and the files stay because they are still being reviewed.
 const send = (): void => {
+  if (canSend.value && !isReviewOpen.value) closePanel();
   if (isToAsker.value) return asker.send();
   if (asked) {
     prompt.text = text.value;
@@ -123,9 +140,12 @@ const leave = (): void => {
   prompt.focus();
 };
 
-const onEscape = (): void => {
-  if (panel.value) closePanel();
-  else if (isToAsker.value) round.speak("chief");
+// One press closes one thing, so what the panel took goes no further.
+const onEscape = (event: KeyboardEvent): void => {
+  if (panel.value) {
+    event.stopPropagation();
+    closePanel();
+  } else if (isToAsker.value) round.speak("chief");
   else if (chief.isCalled) leave();
   else if (canStop.value) void prompt.stop();
 };
@@ -151,7 +171,7 @@ onMounted(settle);
 </script>
 
 <template>
-  <div data-region="conversation-prompt" :data-called="chief.isCalled">
+  <div ref="root" data-region="conversation-prompt" :data-called="chief.isCalled">
     <ComposerDock
       :busy="!asked && canStop && prompt.isEmpty"
       :calls="!!asked || !isChief"
@@ -164,16 +184,7 @@ onMounted(settle);
       @send="send"
       @stop="prompt.stop()"
     >
-      <template #above>
-        <div ref="above" />
-        <ComposerShelf v-if="above" is-whole :open="isContextOpen" :to="above">
-          <UsageContextPanel :conversation="key" :is-busy="isBusy" :name="talker.name" @close="isContextOpen = false" />
-        </ComposerShelf>
-        <ComposerShelf v-if="above" is-whole :open="isReviewOpen" :to="above">
-          <ReviewList :name="talker.name" @close="isReviewOpen = false" />
-        </ComposerShelf>
-      </template>
-      <template #tray><ConversationSaid v-if="chief.isHearing && chief.key" :conversation="chief.key" /></template>
+      <template #tray><ConversationSaid v-if="chiefKey" :talk="chiefTalk" /></template>
       <template #start>
         <AgentAvatar
           v-if="hears.face"
@@ -197,6 +208,7 @@ onMounted(settle);
           :label="placeholder"
           :pieces="pieces"
           :placeholder="placeholder"
+          runs-commands
           :shelf="shelf"
           :tickets="tickets"
           @escape="onEscape"
@@ -210,16 +222,59 @@ onMounted(settle);
       <template #plus="{ shelf }">
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
-      <template v-if="!chief.isHearing" #lead="{ shelf }">
-        <template v-if="key === sc.sessionKey.value">
+      <template #lead="{ shelf }">
+        <template v-if="!chief.isHearing && key === sc.sessionKey.value">
           <ReviewPlace />
           <ReviewLines v-model:open="isReviewOpen" />
         </template>
-        <slot name="mode" :is-open="isModeOpen" :shelf="shelf" :show="showMode" />
+        <ConversationModePick
+          v-if="heard"
+          :key="key"
+          v-model:open="isModeOpen"
+          :name="talker.name"
+          :shelf="shelf"
+          :talk="heard"
+        />
       </template>
-      <template v-if="!chief.isHearing" #foot="{ shelf }">
-        <slot name="model" :is-open="isModelOpen" :shelf="shelf" :show="showModel" />
-        <UsageContextRing v-model:open="isContextOpen" />
+      <template #foot="{ shelf }">
+        <ModelPicker
+          v-if="heard"
+          :key="key"
+          v-model:open="isModelOpen"
+          :name="talker.name"
+          :shelf="shelf"
+          :talk="heard"
+        />
+        <UsageContextRing v-model:open="isContextOpen" :conversation="key" />
+        <template v-if="shelf">
+          <ComposerShelf is-whole :open="isContextOpen" :to="shelf">
+            <UsageContextPanel
+              :conversation="key"
+              :is-busy="isBusy"
+              :name="talker.name"
+              @close="isContextOpen = false"
+            />
+          </ComposerShelf>
+          <ComposerShelf is-whole :open="isReviewOpen" :to="shelf">
+            <ReviewList :name="talker.name" @close="isReviewOpen = false" />
+          </ComposerShelf>
+          <ComposerShelf is-whole :open="isUsageOpen" :to="shelf">
+            <UsagePanel
+              :conversation="key"
+              :name="talker.name"
+              @close="isUsageOpen = false"
+              @context="isContextOpen = true"
+            />
+          </ComposerShelf>
+          <ComposerShelf v-if="heard" is-whole :open="isStatusOpen" :to="shelf">
+            <ConversationStatus
+              :name="talker.name"
+              :talk="heard"
+              @close="isStatusOpen = false"
+              @model="isModelOpen = true"
+            />
+          </ComposerShelf>
+        </template>
       </template>
     </ComposerDock>
     <template v-if="!chief.isHearing">

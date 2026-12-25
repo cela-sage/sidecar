@@ -112,10 +112,20 @@ export interface PromptReplyOptions extends Pick<PromptRemark, "message" | "quot
   key: string;
 }
 
-export interface PromptLandOptions {
+export interface PromptModelOptions {
   key: string;
   model: string;
+}
+
+export interface PromptLandOptions extends PromptModelOptions {
   isResent?: boolean;
+}
+
+export interface PromptSwitchOptions {
+  key: string;
+  mode: string;
+  /** What switches to it, without the slash. */
+  command: string;
 }
 
 export interface PromptCompose {
@@ -143,6 +153,7 @@ export const $prompt = defineStore(() => {
   const { run: sendCommand } = useAction(api.command.run);
   const { run: readCommands } = useAction(api.command.list);
   const { run: sendModel } = useAction(api.model.pick);
+  const { run: sendUsed } = useAction(api.command.used);
   const { run: sendStop } = useAction(api.conversation.stop);
   const busy = $busy();
   const commandScreen = $commandScreen();
@@ -352,12 +363,17 @@ export const $prompt = defineStore(() => {
     return pending;
   };
 
-  const heard = ({ key }: Topics["commands.changed"]): void => {
-    const kept = listed.value[key];
-    if (!kept) return;
-    listed.value = { ...listed.value, [key]: { ...kept, at: 0 } };
-    void loadCommands(key);
+  const heard = ({ key: changed }: Topics["commands.changed"]): void => {
+    const stale = Object.entries(listed.value).flatMap(([at, kept]) =>
+      kept && (!changed || at === changed) ? [[at, { ...kept, at: 0 }] as const] : [],
+    );
+    listed.value = { ...listed.value, ...Object.fromEntries(stale) };
+    const shown = changed ?? key.value;
+    if (shown && listed.value[shown]) void loadCommands(shown);
   };
+
+  // The / list offers first what was typed or picked last, and a button that runs a command says nothing about it.
+  const used = ({ name }: CommandCall): void => void sendUsed(name).catch(() => undefined);
 
   const dockIn = async (key: string, command: CommandCall): Promise<PromptRun> => {
     retry(key);
@@ -401,13 +417,12 @@ export const $prompt = defineStore(() => {
       sent.value = [...sent.value, { key, text, at: Date.now(), isQueued: isInFlight(key) }];
   };
 
-  const switchMode = async ({ id, command }: { id: string; command: string }): Promise<void> => {
-    const key = sc.sessionKey.value;
+  const switchMode = async ({ key, mode, command }: PromptSwitchOptions): Promise<void> => {
     const call = { name: command, args: "" };
-    if (!key || (await run({ key, command: call })) !== "sent") return;
+    if ((await run({ key, command: call })) !== "sent") return;
     const at = Date.now();
     sent.value = [...sent.value, { key, text: SlashCommand.line(call), at, isQueued: isInFlight(key) }];
-    moved.value = { ...moved.value, [key]: { mode: id, at } };
+    moved.value = { ...moved.value, [key]: { mode, at } };
   };
 
   const bounce = (key: string): void => {
@@ -516,6 +531,7 @@ export const $prompt = defineStore(() => {
     const ran = await run({ key, command, where });
     isSending.value = false;
     if (ran === "failed") return;
+    used(command);
     if (ran === "sent")
       sent.value = [
         ...sent.value,
@@ -574,12 +590,12 @@ export const $prompt = defineStore(() => {
 
   const resend = async (key: string): Promise<void> => {
     const pick = chosen.value[key];
-    if (pick && !pick.isResent) await land({ key, model: pick.model, isResent: true });
+    if (!pick || pick.isResent) return;
+    chosen.value = { ...chosen.value, [key]: { ...pick, isResent: true } };
+    await land({ key, model: pick.model, isResent: true });
   };
 
-  const pick = async (model: string): Promise<boolean> => {
-    const key = sc.sessionKey.value;
-    if (!key) return false;
+  const pick = async ({ key, model }: PromptModelOptions): Promise<boolean> => {
     if (!busy.keys[key]?.doing) return land({ key, model });
     holding.value = { ...holding.value, [key]: model };
     return true;
@@ -643,6 +659,7 @@ export const $prompt = defineStore(() => {
     text,
     unattach,
     upload,
+    used,
     wakingKey,
   };
 });

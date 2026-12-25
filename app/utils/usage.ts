@@ -67,6 +67,15 @@ const tip = (row: PlanRow, now: number): string => {
   return row.hasFable && row.fable ? `${resetAt(row, now)} · Fable ${row.fable}% of 50%` : reset(row, now);
 };
 
+/** What a limit's row says beside its name: when it starts again, and how the use so far compares with it. */
+const about = (row: PlanRow, now: number): string => {
+  if (row.resetsAt <= now) return "just reset";
+  const left = row.resetsAt - now;
+  const back = `resets ${left < DAY ? until(left) : When.stamp(row.resetsAt, now)}`;
+  if (row.hitsAt) return `${back}, runs out ${When.clock(row.hitsAt)} at this pace`;
+  return row.hasFable && row.fable ? `${back}, Fable ${row.fable}% of 50%` : back;
+};
+
 const kilo = (tokens: number): string => {
   if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
   return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens);
@@ -87,4 +96,4 @@ const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageComp
   return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
 };
 
-export const Usage = { compacted, kilo, reset, rows, tip };
+export const Usage = { about, compacted, kilo, reset, rows, tip };

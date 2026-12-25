@@ -1,25 +1,20 @@
 import { useNow } from "@vueuse/core";
 import type { ComputedRef } from "vue";
-import type { Conversation } from "./view.ts";
+import type { Talk } from "./talk.ts";
 
 const NOT_SWITCHED_MS = 6000;
 
-export interface ModelPickOptions {
-  isBusy: ComputedRef<boolean>;
-  key: ComputedRef<string>;
-  live: Conversation;
-}
-
 export interface ModelPick {
   effort: ComputedRef<string | undefined>;
+  /** A pick Claude Code lost, which has not been sent once more yet. */
+  isDropped: ComputedRef<boolean>;
   isPicked: ComputedRef<boolean>;
   isWaiting: ComputedRef<boolean>;
-  mode: ComputedRef<string | undefined>;
   model: ComputedRef<string | undefined>;
 }
 
-/** The model, level and mode a conversation runs with, where a pick stands in until a turn names what really runs. */
-export const useModelPick = ({ isBusy, key, live }: ModelPickOptions): ModelPick => {
+/** The model and level a conversation runs with, where a pick stands in until a turn names what really runs. */
+export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
   const prompt = $prompt();
   const now = useNow({ interval: 1000 });
   // A turn that lands after a pick names the model and the level the session really runs, switched, refused or lowered.
@@ -45,16 +40,16 @@ export const useModelPick = ({ isBusy, key, live }: ModelPickOptions): ModelPick
     return !!pick && !hasSwitchedSince(pick.at) && now.value.getTime() - pick.at > NOT_SWITCHED_MS;
   });
   const isDropped = computed(() => isWaiting.value && !isBusy.value && !prompt.chosen[key.value]?.isResent);
-  // A Stop drops what Claude Code had queued, a pick included, so a pick still missing once the conversation is idle goes once more.
-  const resend = (dropped: boolean): void => {
-    if (dropped) void prompt.resend(key.value);
-  };
-  watch(isDropped, resend);
-  const mode = computed(() => {
+  return { effort, isDropped, isPicked, isWaiting, model };
+};
+
+/** The mode a conversation runs in, where a move stands in until a turn names it. */
+export const useModePick = ({ key, live }: Talk): ComputedRef<string | undefined> => {
+  const prompt = $prompt();
+  return computed(() => {
     const move = prompt.moved[key.value];
     if (!move) return live.mode.value;
     const newest = live.stream.value.findLast((turn) => turn.mode);
     return newest && newest.at > move.at ? live.mode.value : move.mode;
   });
-  return { effort, isPicked, isWaiting, mode, model };
 };
