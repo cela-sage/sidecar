@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.323.0
+
+### Added
+
+- New project takes the whole window, and the project's name has its own line under the window buttons ([#84](../../pull/84))
+
 ## 0.322.1
 
 ### Changed
