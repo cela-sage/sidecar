@@ -23,6 +23,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## 0.303.0
 
+
 ### Added
 
 - **Chief of Staff splits off a little one for a long job**, so it goes on answering you. The little one works in its own thread of Chief of Staff's room, where you can write to it, and goes home once you have seen the result. Only its messages and files stay, and writing in the thread again starts a new one from them.
@@ -30,6 +31,7 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ### Fixed
 
+- **The mode under the prompt opens its list again.** Pressing it showed nothing, because the list was drawn outside the space made for it.
 - A channel's row in the sidebar shows its newest message and its dot as they come, where it waited for a reload.
 
 ## 0.302.1
