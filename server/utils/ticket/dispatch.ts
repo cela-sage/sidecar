@@ -10,6 +10,7 @@ import { deliver } from "../conversation/reach/inbox.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { BRIEF_CLOSING } from "../conversation/reach/marker.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { Allocations } from "../team/allocations.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
 import { TeamBoards } from "../team/board.ts";
@@ -89,7 +90,7 @@ const startLead = async (team: TaskFile): Promise<void> => {
       by: "YOU",
     });
     if ("failed" in ran) throw new Error(ran.failed);
-    if (ran.key && line) Seats.allocate({ key: ran.key, tokens: line, slug: team.slug });
+    if (ran.key && line) Allocations.give({ key: ran.key, tokens: line, slug: team.slug });
   } finally {
     making.delete(id);
   }

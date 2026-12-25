@@ -20,7 +20,7 @@ export interface RaiseRecord {
 
 const record = ({ file, caller, key, team }: RaiseRecord): void => {
   const { model, effort, line } = Seats.raised(team);
-  Seats.allocate({ key, tokens: line, slug: file.slug, isRaised: true });
+  Allocations.give({ key, tokens: line, slug: file.slug, isRaised: true });
   TaskHistory.append(file.slug, {
     at: new Date().toISOString(),
     who: caller.who,

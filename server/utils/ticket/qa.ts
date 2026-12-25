@@ -16,6 +16,7 @@ import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { BRIEF_CLOSING } from "../conversation/reach/marker.ts";
 import { removeSession } from "../conversation/process/removal.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { Allocations } from "../team/allocations.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
 import { Domains } from "../project/domain.ts";
@@ -107,7 +108,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
     effort,
   });
   if ("failed" in ran) return console.error(`[qa] ${ticket.slug} got no QA agent: ${ran.failed}`);
-  if (ran.key) Seats.allocate({ key: ran.key, tokens: line, slug: ticket.slug });
+  if (ran.key) Allocations.give({ key: ran.key, tokens: line, slug: ticket.slug });
 };
 
 const send = async (agent: LiveSession, text: string): Promise<void> => {

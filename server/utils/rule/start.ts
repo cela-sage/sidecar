@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { type Layer, Layers } from "../../../lib/rule/layers.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import type { CompactionRule } from "../../../shared/types/usage.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { CompactionRules } from "../team/compaction-rule.ts";
 import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
@@ -16,7 +18,7 @@ export interface StartAsk {
   source: string;
 }
 
-export interface StartRules {
+export interface StartRules extends CompactionRule {
   texts: string[];
   seen: CopySeen[];
 }
@@ -56,7 +58,11 @@ const isHeld = (key: string, { kind, hash }: Rule): boolean =>
 const of = async (ask: StartAsk): Promise<StartRules> => {
   const rules = [HouseRule.current(), ...(await layers(ask)).map(ruleOf)];
   const given = REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
-  return { texts: given.map(({ text }) => text), seen: given.map(({ kind, hash }) => ({ kind, hash })) };
+  return {
+    texts: given.map(({ text }) => text),
+    seen: given.map(({ kind, hash }) => ({ kind, hash })),
+    ...CompactionRules.of(ask.key),
+  };
 };
 
 /** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile. */

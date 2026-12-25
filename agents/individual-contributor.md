@@ -44,7 +44,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 ### Finishing and durability
 
 - Meet the repo's definition of done, and commit and push all worktree changes before reporting finished.
-- Write durable context (decisions, root causes, what is left) into the workstream, channel, or commit before the `finished` post, since compaction summarizes and board clearing wipes context.
+- Write durable context (decisions, root causes, what is left) into the workstream, channel, or commit before the `finished` post, since a tick leaves you only a summary and a task for another ticket clears you.
 - Report completion in the team channel with your `post` tool and `finished`, then wait without posting again so the finished mark stays intact.
 - Run `sidecar task <slug> done` only at the end of a temporary standalone workstream; never run `done` on a permanent team workstream.
 
