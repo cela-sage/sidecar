@@ -87,6 +87,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
           role="EA"
           @open="chief.open"
         />
+        <HelperRow :project="bar.project.key" />
         <OrgRow data-region="board-place" :is-front="isAtBoard" mark="idle" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
         </OrgRow>

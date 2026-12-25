@@ -8,6 +8,7 @@ const { channelName } = defineProps<{ channelName: string }>();
 
 const channel = $channel();
 const chief = $chief();
+const helpers = $helper();
 const task = $task();
 const sc = useSidecar();
 const tree = useOrgTree();
@@ -35,6 +36,8 @@ const tickets = computed(() => {
 const hearer = computed(() => {
   const { room, thread } = channel;
   if (!room || !thread) return undefined;
+  const helper = helpers.of(thread);
+  if (helper) return channel.cast.get(HelperJob.keyOf(helper));
   const head = room.lines.flatMap((one) => (one.kind === "post" && one.id === thread ? [one] : []));
   const key = Hearer.of({
     isDomain: channel.kind === "domain",
@@ -43,12 +46,16 @@ const hearer = computed(() => {
   });
   return key ? channel.cast.get(key) : undefined;
 });
+const isJobs = computed(() => channel.kind === "jobs");
 const placeholder = computed(() => {
-  if (!channel.thread) return `New thread in # ${channelName}`;
+  if (!channel.thread) return isJobs.value ? "Give a little one a job" : `New thread in # ${channelName}`;
   return hearer.value ? `Reply to ${hearer.value.name}` : "Reply";
 });
 
-const reader = computed(() => channel.room?.members.find((one) => one.presence === "online")?.key);
+const reader = computed(() => {
+  if (isJobs.value) return hearer.value?.presence === "online" ? hearer.value.key : undefined;
+  return channel.room?.members.find((one) => one.presence === "online")?.key;
+});
 const commands = computed(() => prompt.commandsOf(reader.value));
 
 const command = computed<CommandCall | undefined>(() => {

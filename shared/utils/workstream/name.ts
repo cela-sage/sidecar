@@ -13,9 +13,11 @@ const isPermanent = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === 
 
 const isDomain = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === "domain";
 
+const isRoom = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === "room";
+
 const isTeam = ({ kind, domain }: Pick<ArtifactTask, "kind" | "domain">): boolean => kind === "permanent" && !!domain;
 
-const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(task) || isDomain(task);
+const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(task) || isDomain(task) || isRoom(task);
 
 const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!task.project && !neverCloses(task);
 
@@ -61,6 +63,7 @@ export const Workstreams = {
   isDomain,
   isPermanent,
   isReady,
+  isRoom,
   isTeam,
   isTicket,
   judged,

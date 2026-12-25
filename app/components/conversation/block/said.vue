@@ -89,7 +89,13 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
       </ConversationBubble>
       <ConversationNote :spot="bubble.spot" />
     </template>
-    <ConversationAttached v-if="attached.length" class="attached" :attached="attached" :conversation="conversation" />
+    <ConversationAttached
+      v-if="attached.length"
+      class="attached"
+      :at="block.turn.at"
+      :attached="attached"
+      :conversation="conversation"
+    />
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>
 </template>

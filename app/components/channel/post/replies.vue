@@ -5,6 +5,10 @@ import type { PostItem } from "~/utils/channel/post";
 const { item } = defineProps<{ item: PostItem }>();
 
 const channel = $channel();
+const helpers = $helper();
+const helper = computed(() => helpers.of(item.id));
+const isWaiting = computed(() => item.thread.isWaiting || (!!helper.value && helpers.isWaiting(helper.value)));
+const atWork = computed(() => (helper.value?.phase === "working" && !isWaiting.value ? helper.value : undefined));
 const isOpen = computed(() => channel.thread === item.id);
 const hasReplies = computed(() => item.thread.count > 0);
 const count = computed(() => {
@@ -26,11 +30,13 @@ const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(ite
     <span v-if="item.thread.who.length" class="pile">
       <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="22" :speaker="one" />
     </span>
-    <b class="count">{{ count }}</b>
-    <span class="peek">{{ item.thread.peek }}</span>
+    <HelperFace v-else-if="atWork" :size="22" state="working" />
+    <b v-if="hasReplies || !atWork" class="count">{{ count }}</b>
+    <HelperLine v-if="atWork" class="peek" :conversation="HelperJob.keyOf(atWork)" />
+    <span v-else class="peek">{{ item.thread.peek }}</span>
     <time v-if="item.thread.last" class="at" :datetime="item.thread.last">{{ When.stamp(item.thread.last) }}</time>
-    <StateMark v-if="item.thread.isWaiting" state="needs" />
-    <Icon v-if="hasReplies || item.thread.isWaiting" class="turn" name="chevronRight" />
+    <StateMark v-if="isWaiting" state="needs" />
+    <Icon v-if="hasReplies || isWaiting" class="turn" name="chevronRight" />
   </button>
 </template>
 

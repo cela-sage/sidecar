@@ -31,6 +31,8 @@ export interface NewDomain {
   word: string;
 }
 
+export type NewRoom = Omit<NewDomain, "word">;
+
 export interface NewSpinoff {
   slug: string;
   title: string;
@@ -210,6 +212,22 @@ const createDomain = ({ slug, title, description = "", project, word }: NewDomai
   return { path, slug, title, description: description || undefined, task };
 };
 
+const createRoom = ({ slug, title, description = "", project }: NewRoom): TaskFile => {
+  const path = pathOf(slug);
+  writeNew({
+    path,
+    body: `# ${title}\n`,
+    fields: { slug, title, description, kind: "room", project, state: "running" },
+  });
+  return {
+    path,
+    slug,
+    title,
+    description: description || undefined,
+    task: { state: "running", project, kind: "room" },
+  };
+};
+
 // No state line, so a spinoff never counts as a workstream: no row, no lane and no channel, only its team's thread.
 const createSpinoff = ({ slug, title, description = "", team, thread }: NewSpinoff): string => {
   const path = pathOf(slug);
@@ -222,6 +240,7 @@ export const TaskFiles = {
   all,
   create,
   createDomain,
+  createRoom,
   createSpinoff,
   freeSlug,
   isTaken,

@@ -17,10 +17,11 @@ const nav = $nav();
 const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
 const project = computed(() => meta.value?.task.project);
 const faces = computed(() => channel.crew.slice(0, FACES));
+const isJobs = computed(() => channel.kind === "jobs");
 const isMade = computed(() => channel.beside?.kind === "made");
 
 const rules = computed((): RuleAddress | undefined => {
-  if (!project.value || !meta.value || channel.kind === "other") return undefined;
+  if (!project.value || !meta.value || channel.kind === "other" || isJobs.value) return undefined;
   if (channel.kind === "domain") return { project: project.value, domain: meta.value.task.domain };
   return { project: project.value, team: meta.value.slug };
 });
@@ -48,7 +49,7 @@ const act = (close: () => void, run: () => void): void => {
   <header class="head window-head">
     <span class="hash" aria-hidden="true">#</span>
     <h1 class="name">{{ name }}</h1>
-    <Popover v-if="faces.length" align="end" placement="bottom" width="w-64">
+    <Popover v-if="faces.length && !isJobs" align="end" placement="bottom" width="w-64">
       <template #trigger>
         <Tooltip label="Who is here">
           <button class="pile plain-button focusable" aria-label="Who is here" type="button">
@@ -87,7 +88,7 @@ const act = (close: () => void, run: () => void): void => {
           @click="isMade ? channel.back() : channel.show({ kind: 'made' })"
         />
       </Tooltip>
-      <Popover align="end" placement="bottom" width="w-56">
+      <Popover v-if="!isJobs" align="end" placement="bottom" width="w-56">
         <template #trigger>
           <Tooltip label="More"><IconButton icon="more" label="More" /></Tooltip>
         </template>

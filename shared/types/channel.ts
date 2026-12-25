@@ -1,4 +1,5 @@
 import type { AgentAct, AgentFace, Presence, SessionStatus } from "./conversation/status.ts";
+import type { MessageAttachment } from "./conversation/turn/message.ts";
 import type { Role } from "./workstream/state.ts";
 
 export interface ChannelMember {
@@ -49,6 +50,8 @@ export interface ChannelPost {
   by: string;
   text: string;
   thread?: string;
+  /** What a little Chief of Staff sent with its words. */
+  attached?: MessageAttachment[];
   broadcast?: true;
   finished?: true;
   /** The answers it offers, which the user presses in place of writing one. */

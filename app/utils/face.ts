@@ -11,13 +11,14 @@ export interface FaceOf {
 
 export const ROLE_NAME: Record<Role, string> = {
   EA: "Chief of Staff",
+  OA: "Little Chief of Staff",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",
   IC: "Individual Contributor",
 };
 
-const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", SL: "lead" };
+const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", OA: "chief", SL: "lead" };
 
 // The rank no longer picks the silhouette, since a lead and a member draw from the same five, but only the chief draws the tile, so every face still names its role.
 export const faceOf = ({ name, born, role, state = "idle" }: FaceOf): Agent => {
