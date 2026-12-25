@@ -31,7 +31,6 @@ const Tree = z.object({
   /** Whether the branch was made in this worktree, so it is nobody else's. */
   isOwnBranch: z.boolean(),
   at: z.string(),
-  askedAt: z.string().optional(),
 });
 export type AgentWorktree = z.infer<typeof Tree>;
 

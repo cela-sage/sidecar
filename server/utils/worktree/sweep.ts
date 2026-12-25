@@ -1,14 +1,12 @@
 import { existsSync } from "node:fs";
 import { Pace } from "../../../lib/pace.ts";
-import { SidecarConfig } from "../../../lib/config.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { ChiefOfStaff } from "../chief.ts";
 import { onlineKeys } from "../conversation/list/index.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
 import { Landed } from "../git/landed.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { WorktreeAsk } from "./ask.ts";
 import { type AgentWorktree, WorktreeBook, type WorktreePhase } from "./book.ts";
 import { removeWorktree } from "./removal.ts";
 import { Git } from "../../../lib/git.ts";
@@ -36,25 +34,6 @@ const around = (): Around => {
   };
 };
 
-const unsavedOf = ({ base, branch, by, path }: AgentWorktree): string => {
-  const user = SidecarConfig.user();
-  const place = branch ? "" : `git -C "${path}" switch -c <branch> && `;
-  return [
-    `${by}'s job is over, and its git worktree ${path} still holds changes nobody committed. Sidecar removes a worktree once its job ends, and never one with such changes.`,
-    `See what they are with \`git -C "${path}" status --short\` and \`git -C "${path}" diff HEAD\`, then ask ${user} once, in a line or two that say what the changes do, whether to keep them or throw them away.`,
-    `To keep them: \`${place}git -C "${path}" add -A && git -C "${path}" commit -m "<what they do>"\`. Sidecar then removes the folder, and ${branch ? `the branch ${branch}` : "that branch"} keeps the work.`,
-    `To throw them away, once ${user} says so: \`git -C "${base}" worktree remove --force "${path}"\`.`,
-  ].join("\n\n");
-};
-
-const ask = async (tree: AgentWorktree): Promise<void> => {
-  const chief = ChiefOfStaff.lasting(tree.project);
-  if (tree.askedAt || !chief) return;
-  const sent = await deliver({ key: chief.key, text: unsavedOf(tree) });
-  if (sent.delivered) WorktreeBook.put({ ...tree, askedAt: new Date().toISOString() });
-  else console.error(`[worktree] Chief of Staff did not hear about ${tree.path}: ${sent.reason}`);
-};
-
 const held = async (tree: AgentWorktree, { isLeft }: Around): Promise<void> => {
   if (!existsSync(tree.path)) return WorktreeBook.put({ ...tree, phase: "gone" });
   if (isLeft(tree)) WorktreeBook.put({ ...tree, phase: "left" });
@@ -63,7 +42,7 @@ const held = async (tree: AgentWorktree, { isLeft }: Around): Promise<void> => {
 const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
   if (!existsSync(path)) return WorktreeBook.put({ ...tree, phase: "gone" });
-  if (!(await Git.isClean(path))) return ask(tree);
+  if (!(await Git.isClean(path))) return WorktreeAsk.about({ ...tree, over: `${tree.by}'s job is over` });
   if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);
   if (landing.phase !== "done") return console.error(`[worktree] keeps ${path}: ${landing.intro ?? landing.title}`);

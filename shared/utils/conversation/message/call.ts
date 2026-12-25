@@ -16,7 +16,9 @@ const textOf = ({ text, ask }: Said): string => {
   const asked = MessageAsk.safeParse(ask).data;
   if (!asked) return words;
   const choices = asked.choices.map((one) => `- ${oneLine(one)}`).join("\n");
-  return [words, `::question\n${oneLine(asked.question)}\n\n${choices}\n::`].filter(Boolean).join("\n\n");
+  const opened = asked.id ? `::question{id="${asked.id}"}` : "::question";
+  const question = asked.question ? `${oneLine(asked.question)}\n\n` : "";
+  return [words, `${opened}\n${question}${choices}\n::`].filter(Boolean).join("\n\n");
 };
 
 // An attachment the chat can't read drops alone, so the words it came with still arrive. A message that only reacts

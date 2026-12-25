@@ -6,6 +6,7 @@ import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { does, plural } from "../../../shared/utils/text.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { GitPlace } from "../git/place.ts";
@@ -14,7 +15,9 @@ import { Moves } from "../conversation/list/move.ts";
 import { TeamBoards } from "../team/board.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
 import type { Caller } from "../workstream/caller.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
+import { WorktreeAsk } from "../worktree/ask.ts";
 import { WorktreeBook } from "../worktree/book.ts";
 import { removeWorktree } from "../worktree/removal.ts";
 import { Git } from "../../../lib/git.ts";
@@ -141,8 +144,21 @@ const reopenOf = (slug: string): string | undefined => {
     .join(" ");
 };
 
+// A ticket sent back is built again in the same worktree, so what lies there is asked about once the ticket is finished.
+const askAbout = async (slug: string, { base, branch, path }: Held): Promise<void> => {
+  const file = TaskFiles.all().find((one) => one.slug === slug);
+  if (!file || !Workstreams.closes(file.task.state)) return;
+  const { id = slug, project } = file.task;
+  const over = `The ticket ${id}, "${file.title}", is finished`;
+  await WorktreeAsk.about({ path, base, over, ...filled({ branch, project }) });
+};
+
 const tidy = async (slug: string, held: Held): Promise<boolean> => {
   if (!existsSync(held.path)) return true;
+  if (!(await Git.isClean(held.path))) {
+    await askAbout(slug, held);
+    return false;
+  }
   const landing = await removeWorktree(held);
   if (landing.phase === "done") return true;
   console.error(`[worktree] ${slug} keeps ${held.path}: ${landing.intro ?? landing.title}`);

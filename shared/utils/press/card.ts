@@ -1,5 +1,6 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
+import { CardId } from "../../types/conversation/turn/message.ts";
 import { Tester } from "../../types/workstream/state.ts";
 import { filled } from "../filled.ts";
 
@@ -7,8 +8,6 @@ export const TICKET_ACTS = ["create", "start", "decide", "hire", "review", "clos
 type TicketAct = (typeof TICKET_ACTS)[number];
 
 const Word = z.string().trim().min(1);
-
-const Id = z.string().regex(/^[a-z0-9]{4,8}$/);
 
 const ActionFields = {
   in: Word.optional(),
@@ -22,12 +21,12 @@ export const PressProps = {
     action: Word,
     risk: Word.optional(),
     danger: z.literal(true).optional(),
-    id: Id.optional(),
+    id: CardId.optional(),
   }),
-  question: z.strictObject({ id: Id.optional() }),
-  routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional(), id: Id.optional() }),
+  question: z.strictObject({ id: CardId.optional() }),
+  routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional(), id: CardId.optional() }),
   route: z.strictObject({ ticket: Word, to: Word.optional() }),
-  ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), id: Id.optional(), ...ActionFields }),
+  ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), id: CardId.optional(), ...ActionFields }),
   action: z.strictObject({ action: z.enum(TICKET_ACTS), ...ActionFields }),
 };
 
@@ -45,7 +44,7 @@ export interface PressAskCard {
 
 export interface PressQuestionCard {
   kind: "question";
-  question: string;
+  question?: string;
   options: string[];
 }
 
@@ -141,8 +140,8 @@ const question = (node: ElementNode): PressQuestionCard | undefined => {
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
   const options = itemsOf(children);
-  if (!PressProps.question.safeParse(node[1]).success || !asked || !options.length) return undefined;
-  return { kind: "question", question: asked, options };
+  if (!PressProps.question.safeParse(node[1]).success || !options.length) return undefined;
+  return { kind: "question", options, ...filled({ question: asked }) };
 };
 
 const route = (node: ElementNode): PressRouteCard | undefined => {
@@ -209,7 +208,7 @@ const CARDS: Record<AskName, (node: ElementNode) => PressCard | undefined> = {
   "ticket-action": ticketAction,
 };
 
-const idOf = ([, attrs]: ElementNode): string | undefined => Id.safeParse(attrs.id).data;
+const idOf = ([, attrs]: ElementNode): string | undefined => CardId.safeParse(attrs.id).data;
 
 const cardOf = (node: ElementNode): PressCard | undefined => {
   const [tag] = node;

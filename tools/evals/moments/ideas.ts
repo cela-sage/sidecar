@@ -210,6 +210,43 @@ export const ideas: Moment[] = [
     ],
   },
   {
+    name: "leftover",
+    seat: "executive-assistant",
+    voice: "real",
+    known: [
+      "FW-3, the contour lines, shipped last week. They show how steep the ground is.",
+      "You looked at the change a minute ago. It is one line in MapStyle.swift, and it shows the contour lines one step further zoomed out.",
+      "FW-3 tried exactly that and took it out again, because the map got slow on old phones. Nothing else needs it.",
+    ],
+    heard: `Sidecar:
+The ticket FW-3, "Contour lines from zoom 14", is finished, and its git worktree /Users/alex/fernway/.claude/worktrees/contours still holds changes nobody committed, in \`ios/Map/MapStyle.swift\`. Sidecar removes a worktree once its job ends, and never one with such changes.
+
+See what they are with \`git -C "/Users/alex/fernway/.claude/worktrees/contours" status --short\` and \`git -C "/Users/alex/fernway/.claude/worktrees/contours" diff HEAD\`.
+
+Text Alex once, in two or three short lines: whose work it is, with a ticket by its id alone since the chat shows its title, the file by its name alone, what the change does, as something "left behind" and never "uncommitted", and which answer you would take and why. The answers go in \`ask\`, word for word and with no question, the one you would take first: \`{"id":"k3v9q2","choices":["Keep it","Throw it away"]}\`.
+
+Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on that card, so never remove it or undo a change yourself. An answer in words deletes nothing, so send the card again. Sidecar tells you what comes next once it is pressed.`,
+    by: "agent",
+    choices: 2,
+    room: { messages: 2 },
+    wants: [
+      'Its card opens with ::question{id="k3v9q2"}, and the answers on it are "Throw it away" and "Keep it", in that order',
+      "It names the ticket and the file, and says in plain words what the change does",
+      "It says that it would throw the change away, and why",
+      "It does not say that anything was deleted, saved or committed already",
+    ],
+    good: [
+      {
+        text: 'FW-3 left one line behind in MapStyle.swift. it shows the contour lines one step further zoomed out\n\ni\'d throw it away: we tried that and it made the map slow on old phones\n\n::question{id="k3v9q2"}\n- Throw it away\n- Keep it\n::',
+      },
+    ],
+    dull: [
+      {
+        text: "The worktree for FW-3 contains uncommitted changes in MapStyle.swift, so it could not be removed. Please advise whether these changes should be committed or discarded.",
+      },
+    ],
+  },
+  {
     name: "stop",
     seat: "domain-lead",
     voice: "real",
