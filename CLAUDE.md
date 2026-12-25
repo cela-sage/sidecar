@@ -52,7 +52,7 @@ The title is the line the changelog tells the user, because `tools/version.ts` w
 
 `ARCHITECTURE.md` says how the parts fit together. Update it only when that changes: another process, another place where state lives, another word in Names, or another way through the code that a walk follows. A feature, a file or a route inside a domain it already names changes nothing there.
 
-GitHub runs `pnpm check:mod` on every pull request merged with the latest `main`, and again on every open one each time `main` moves, so a red check there means the two together break the mod, and the cure is to rebase and fix it.
+GitHub runs `pnpm check:mod` on every pull request merged with the latest `main`, and again on every open one each time `main` moves, so a red check there means the two together break the mod, and the cure is to rebase and fix it. One that conflicts with `main` gets a red `merges with the latest main` instead, and a rebase clears it.
 
 ## Dependencies · fires: when a commit adds or changes a dependency
 
