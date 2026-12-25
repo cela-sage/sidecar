@@ -61,7 +61,6 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
       SIDECAR_ROOT: plugin,
     },
     log: join(Sidecar.home(), "server.log"),
-    held: join(Sidecar.home(), "server.held"),
   });
 };
 

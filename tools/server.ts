@@ -1,6 +1,6 @@
 import z from "zod";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { until } from "../lib/polling.ts";
@@ -29,7 +29,6 @@ const SERVER = join(OUTPUT, "server", "index.mjs");
 const SERVER_ENV = { NITRO_HOST: "localhost", NITRO_PORT: PORT, SIDECAR_ROOT: ROOT };
 const LOG = join(Sidecar.home(), "server.log");
 const BUILD_LOG = join(Sidecar.home(), "build.log");
-const HELD = join(Sidecar.home(), "server.held");
 const OUTSIDE = `this shell runs outside your login session, where launchd answers nothing, so only your own terminal can hand Sidecar to it: run pnpm server:start in ${ROOT} there once`;
 
 // The login shell gives the server the user's PATH, and the app's own Node runs it.
@@ -43,15 +42,8 @@ const programOf = (): string[] => {
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
   const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG, held: HELD };
+  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG };
 };
-
-const hold = (): void => {
-  mkdirSync(Sidecar.home(), { recursive: true });
-  writeFileSync(HELD, "");
-};
-
-const release = (): void => rmSync(HELD, { force: true });
 
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
 
@@ -171,7 +163,7 @@ const canBuild = (): boolean => {
 // launchd starts the server, never this process, so a shell that outlived its login cannot pass that dead session to the server.
 const launch = async (): Promise<number> => {
   const plan = job();
-  release();
+  LaunchAgent.release();
   const handed = await LaunchAgent.install(plan);
   if (!handed && !LaunchAgent.isCurrent(plan))
     console.error(`the LaunchAgent is out of date, and launchd keeps the old one until you run pnpm server:restart in ${ROOT} in your own terminal`);
@@ -220,14 +212,14 @@ const start = async (): Promise<number> => {
 
 // The held file goes first, so launchd does not start the server again the moment it exits.
 const stop = async (): Promise<number> => {
-  hold();
+  LaunchAgent.hold();
   const [pid] = listeners();
   if (!pid) {
     console.log("already down");
     return 0;
   }
   if (!(await isSidecar(pid))) {
-    release();
+    LaunchAgent.release();
     console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar, so it stays: ${holderOf(pid)}`);
     return 1;
   }
