@@ -23,6 +23,8 @@ export interface Settings {
   seats?: Partial<Record<Role | "raised", SeatSettings>>;
   teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
+  /** Where the user said their Claude Code is, when Sidecar could not find it. */
+  claudeBinary?: string;
   designCheckout?: string;
   macNotices?: boolean;
   assistant?: AssistantSettings;

@@ -2,11 +2,19 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { Command, type CommandOptions, type CommandOutput } from "./command.ts";
+import { SidecarConfig } from "./config.ts";
 import { Env } from "./env.ts";
+
+export interface HostOptions extends CommandOptions {
+  /** Another Claude Code than the one Sidecar runs on. */
+  at?: string;
+}
 
 // The installer keeps this symlink current, and a process launchd started may not have a login shell's PATH.
 const binary = (): string => {
   if (Env.claude.binary) return Env.claude.binary;
+  const { claudeBinary } = SidecarConfig.read();
+  if (claudeBinary && existsSync(claudeBinary)) return claudeBinary;
   const link = join(homedir(), ".local", "bin", "claude");
   return existsSync(link) ? link : "claude";
 };
@@ -27,8 +35,8 @@ const env = (): Record<string, string> =>
   Env.inherit({}, (name) => name === "CLAUDE_CONFIG_DIR" || !name.startsWith("CLAUDE"));
 
 /** Runs Claude Code's own command line to its end. */
-const run = (args: string[], options: CommandOptions = {}): Promise<CommandOutput> =>
-  Command.run([binary(), ...args], { env: env(), ...options });
+const run = (args: string[], { at = binary(), ...options }: HostOptions = {}): Promise<CommandOutput> =>
+  Command.run([at, ...args], { env: env(), ...options });
 
 const session = (): string => Env.claude.session;
 

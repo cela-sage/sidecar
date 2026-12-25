@@ -1,3 +1,5 @@
+import type { LoginMethod } from "./account.ts";
+
 export interface ClaudeInstall {
   version: string;
   installedAt?: number;
@@ -24,7 +26,8 @@ export type ClaudeSetup =
   | { kind: "missing" }
   | { kind: "installing" }
   | { kind: "failed"; reason: string }
-  | { kind: "signed-out" };
+  | { kind: "signed-out"; reason?: string }
+  | { kind: "signing-in"; method: LoginMethod };
 
 export interface ClaudeUpdated {
   isOk: boolean;

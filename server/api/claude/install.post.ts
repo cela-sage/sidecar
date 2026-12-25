@@ -1,8 +1,5 @@
-import { ClaudeInstaller } from "~~/server/utils/claude/installer";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { ClaudeSetups } from "~~/server/utils/claude/setup";
+import { ownRoute } from "~~/server/utils/route";
 import type { ClaudeSetup } from "~~/shared/types/claude";
 
-export default defineEventHandler((event): Promise<ClaudeSetup> => {
-  OwnPage.demand(event);
-  return ClaudeInstaller.start();
-});
+export default ownRoute({}, (): Promise<ClaudeSetup> => ClaudeSetups.install());

@@ -41,6 +41,8 @@ export const Env = {
     binary: read("CLAUDE_BIN"),
     checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
     configDir: read("CLAUDE_CONFIG_DIR"),
+    installer: read("SIDECAR_CLAUDE_INSTALLER"),
+    lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
     registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
     sweepMs: every("SIDECAR_CLAUDE_SWEEP_MS", 5000),
