@@ -14,12 +14,12 @@ const scopeOf = (scope: string): string | undefined => {
 
 const landProject = (job: ProjectProposal, { icon, name, scope, summary, tag }: ProjectLine): void => {
   if (summary) job.summary = summary;
-  if (name || tag || icon) job.face = filled({ icon, name, tag });
+  if (name || tag || icon) job.face = filled({ icon, image: job.face?.image, name, tag });
   const drafted = RuleDraft.fitted(RuleDraft.parsed(scope));
   job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
 };
 
-const landLogo = (job: ProjectProposal, image: string): void => {
+const landPicture = (job: ProjectProposal, image: string): void => {
   job.face = { ...job.face, image };
 };
 
@@ -69,7 +69,7 @@ export const ProposalLines = {
   domain: landDomain,
   keptDomain,
   keptTeam,
-  logo: landLogo,
+  picture: landPicture,
   project: landProject,
   suggestion: landSuggestion,
   team: landTeam,
