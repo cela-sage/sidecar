@@ -4,11 +4,9 @@ import { Button, ErrorLine } from "@cela/design";
 const claude = $claude();
 const failure = ref<string>();
 
-const shown = computed(() => claude.state.output.slice(-8));
-const detail = computed(() => {
-  const version = claude.state.installed?.version;
-  return claude.pending && version ? `${version}, and ${claude.pending} is out` : version;
-});
+const detail = computed(() => ClaudeWords.detailOf(claude.state, claude.offer));
+const isUpdating = computed(() => claude.state.isUpdating);
+const shown = computed(() => (isUpdating.value || claude.asked ? claude.state.output.slice(-8) : []));
 
 const update = async (): Promise<void> => {
   failure.value = await claude.update();
@@ -17,9 +15,9 @@ const update = async (): Promise<void> => {
 
 <template>
   <SettingsRow :detail="detail" name="Claude Code">
-    <Button v-if="claude.pending" :disabled="claude.state.isUpdating" @click="update">
-      {{ claude.state.isUpdating ? "Updating" : "Update" }}
-    </Button>
+    <Button v-if="isUpdating" disabled>Updating</Button>
+    <Button v-else-if="claude.asked" @click="update">Update</Button>
+    <UpdateRestart v-else-if="claude.offer" />
     <SettingsLook v-else v-model:failure="failure" :look="claude.check" />
   </SettingsRow>
   <ErrorLine v-if="failure" :text="failure" />

@@ -109,16 +109,23 @@ on the Mac, in every project, the Chiefs of Staff and the leads included, and a 
 sessions stay. The server stays up, and an @ or Wake up brings a conversation back.
 
 Settings shows the Claude Code version the server runs, read from `claude --version`, with the day its link
-was last repointed. The server asks the registry for `@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`,
-from `SIDECAR_CLAUDE_REGISTRY` (the npm `latest` document by default), `SIDECAR_CLAUDE_CHECK_MS` and
-`SIDECAR_CLAUDE_SWEEP_MS`. A newer version puts Update beside it with both versions, and adds
-one to the Chief of Staff's count. Nothing updates on its own. `POST /api/claude/update` runs `claude update` from the server, refuses a
-second press while one runs, and `claude.changed` carries its output line by line. A failure shows Claude Code's own words
-and changes nothing. A running conversation keeps the binary it started on, so its row and top bar read Restarts on 2.1.322.
-It restarts through the wake path (stop, then `claude respawn`) when it is idle with no question, no permission prompt and no
-turn open, once per version, or at once on `POST /api/sessions/:key/restart`, which is the Restart button. Only background
-conversations restart, since a terminal session has no job to respawn. The config screen lists the version, with a note
-until a conversation has started on it and the mod has answered.
+was last repointed. Claude Code and Sidecar each update on their own, and neither waits for the other. The server asks the registry for
+`@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
+settings, `latest` by default. A newer version goes in by itself through `claude update`, one run at a time, and `claude.changed` carries its output line by
+line. That holds where Anthropic's installer put Claude Code, since npm and Homebrew write over the program that agents run on, and where
+nothing in Claude Code's settings or the server's environment turns its updates off (`DISABLE_AUTOUPDATER`, `DISABLE_UPDATES`,
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`). Elsewhere, and once a version did not go in, Settings puts Update beside it with both versions, which
+is `POST /api/claude/update`, and it adds one to the Chief of Staff's count. A failure shows Claude Code's own words and changes nothing, and the next
+hourly look tries again. A test copy only looks. `SIDECAR_CLAUDE_REGISTRY` is the package's address in the registry, `SIDECAR_CLAUDE_CHECK_MS` the
+pace of the looks and `SIDECAR_CLAUDE_SWEEP_MS` that of the sweep below, which also notices a version that Claude Code put in by itself.
+
+A running conversation keeps the binary it started on. Claude Code moves the idle ones to a new version by itself, mostly within a
+minute, so two minutes after one went in (`SIDECAR_CLAUDE_SETTLE_MS`) Chief of Staff offers to restart whoever is left, at the foot of the sidebar and in
+Settings. `POST /api/claude/restart` is the yes, which holds for that version and through a restart of the server. The sweep then restarts each agent through the wake path (stop, then
+`claude respawn`) once it is idle with no question, no permission prompt and no turn open, once per version. Until then its top bar
+reads Restarts on 2.1.322, with Restart beside it for at once, `POST /api/sessions/:key/restart`. An agent on its way through a restart is noted in
+the database, so a server that ends in the middle wakes it at the next start. Only background conversations restart, since a terminal
+session has no job to respawn. The config screen lists the version, with a note until a conversation has started on it and the mod has answered.
 
 `GET /api/claude/setup` says whether Claude Code can work on this Mac: `ready`, `missing`, `installing`, `failed` with a
 `reason`, `signed-out`, with a `reason` when the last sign-in was refused, or `signing-in` with its `method`. While it isn't

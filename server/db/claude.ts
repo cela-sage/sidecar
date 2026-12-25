@@ -9,6 +9,10 @@ const state: ZodType<ClaudeState> = z.object({
   isUpdating: z.boolean(),
   output: z.array(z.string()),
   isNew: z.boolean(),
+  isAutomatic: z.boolean(),
+  behind: z.number().optional(),
+  agreed: z.string().optional(),
+  restarting: z.number().optional(),
 });
 
 const download: ZodType<ClaudeDownload> = z.object({

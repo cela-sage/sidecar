@@ -9,44 +9,44 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { SessionCommands } from "../command.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
+import { ClaudeBook } from "./book.ts";
 import { ClaudeInstalls } from "./install.ts";
+import { ClaudePolicy } from "./policy.ts";
 import { ClaudeProven } from "./proven.ts";
+import { ClaudeStates } from "./state.ts";
 
 const UPDATE_MS = 10 * 60_000;
 const KEPT_LINES = 200;
 
-let state: ClaudeState = { isUpdating: false, output: [], isNew: false };
+const { change, checked, read } = ClaudeStates;
 const foundAt = new Map<string, number>();
+let stuckOn: string | undefined;
+let noticedAt: number | undefined;
 
-const change = (next: Partial<ClaudeState>): void => {
-  const before = ClaudeVersion.pending(state);
-  state = { ...state, ...next };
-  Events.publish({ topic: "claude.changed", key: "", data: state });
-  if (ClaudeVersion.pending(state) !== before) Events.publish({ topic: "notices.changed", key: "", data: {} });
-};
-
-const check = async (): Promise<ClaudeState> => {
-  const [installed, latest] = await Promise.all([
+const look = async (): Promise<ClaudeState> => {
+  const [found, newest] = await Promise.all([
     ClaudeInstalls.installed(),
     ClaudeInstalls.latest().catch((error: unknown) => {
       console.error("[claude] could not ask the registry for the newest version", error);
     }),
   ]);
-  const next = { installed: installed ?? state.installed, latest: latest ?? state.latest };
-  const isNew = !!next.installed && !ClaudeProven.has(next.installed.version);
-  const checkedAt = Date.now();
+  const state = read();
+  const installed = found ?? state.installed;
+  const latest = newest ?? state.latest;
+  const isNew = !!installed && !ClaudeProven.has(installed.version);
+  const isAutomatic = !!latest && latest !== stuckOn && ClaudePolicy.isAutomatic();
   const isSame =
-    next.installed?.version === state.installed?.version &&
-    next.installed?.installedAt === state.installed?.installedAt &&
-    next.latest === state.latest &&
-    isNew === state.isNew;
-  if (isSame) state = { ...state, checkedAt };
-  else change({ ...next, isNew, checkedAt });
-  return state;
+    installed?.version === state.installed?.version &&
+    installed?.installedAt === state.installed?.installedAt &&
+    latest === state.latest &&
+    isNew === state.isNew &&
+    isAutomatic === state.isAutomatic;
+  if (isSame) return checked();
+  return change({ agreed: ClaudeBook.agreed(), installed, latest, isNew, isAutomatic, checkedAt: Date.now() });
 };
 
-const update = async (): Promise<void> => {
-  const was = state.installed?.version;
+const update = async (isAsked: boolean): Promise<void> => {
+  const was = read().installed?.version;
   const said: string[] = [];
   const hear = (line: string): void => {
     if (!line.trim()) return;
@@ -75,47 +75,70 @@ const update = async (): Promise<void> => {
       ? `Claude Code is on ${installed.version}`
       : (said.at(-1) ?? "Claude Code is up to date");
   const words = isOk ? upTo : said.slice(-3).join(" ") || `claude update ended with ${ended}`;
+  const { latest } = read();
+  stuckOn = isOk && installed && !ClaudeVersion.pending({ installed, latest }) ? undefined : latest;
   change({
     isUpdating: false,
+    ...(stuckOn ? { isAutomatic: false } : {}),
     ...(isOk && installed ? { installed, isNew: !ClaudeProven.has(installed.version) } : {}),
   });
-  Events.publish({ topic: "claude.updated", key: "", data: { isOk, words } });
+  if (!isOk) console.error("[claude] the update did not go in", new Error(words));
+  Events.publish({ topic: "claude.updated", key: "", data: { isAsked, isOk, words } });
 };
 
-const run = (): ClaudeState => {
-  if (state.isUpdating) throw new Refusal("Claude Code is already updating");
-  change({ isUpdating: true, output: [] });
-  update().catch((error: unknown) => {
+const run = (isAsked = true): ClaudeState => {
+  if (read().isUpdating) throw new Refusal("Claude Code is already updating");
+  const state = change({ isUpdating: true, output: [] });
+  update(isAsked).catch((error: unknown) => {
     console.error("[claude] the update stopped unexpectedly", error);
     change({ isUpdating: false });
   });
   return state;
 };
 
+// One that did not go in waits for the user's press, and is tried again here each time all the same.
+const check = async (): Promise<ClaudeState> => {
+  const state = await look();
+  const isDue = !!ClaudeVersion.pending(state) && !state.isUpdating && ClaudePolicy.isAutomatic();
+  return isDue ? run(false) : state;
+};
+
+/** Looks at once when another program put a version in, which Claude Code does by itself. */
+const notice = async (): Promise<void> => {
+  const at = ClaudeInstalls.changedAt();
+  if (!at || at === noticedAt) return;
+  noticedAt = at;
+  if (at !== read().installed?.installedAt) await check();
+};
+
 const prove = (): void => {
-  const version = state.installed?.version;
-  if (!version || !state.isNew) return;
+  const { installed, isNew } = read();
+  if (!installed || !isNew) return;
   const isHeard = liveEntries().some(
-    (entry) => entry.version === version && SessionCommands.heardAt(keyOf(entry.id)) >= (entry.startedAt ?? 0),
+    (entry) =>
+      entry.version === installed.version && SessionCommands.heardAt(keyOf(entry.id)) >= (entry.startedAt ?? 0),
   );
   if (!isHeard) return;
-  ClaudeProven.mark(version);
+  ClaudeProven.mark(installed.version);
   change({ isNew: false });
 };
 
+/** The newer version that waits on the user, since Sidecar puts in the others by itself. */
 const pending = (): ClaudePending[] => {
-  const to = ClaudeVersion.pending(state);
-  if (!to || !state.installed) return [];
+  const { installed } = read();
+  const to = ClaudeVersion.asked(read());
+  if (!to || !installed) return [];
   const at = foundAt.get(to) ?? Date.now();
   foundAt.set(to, at);
-  return [{ from: state.installed.version, to, at }];
+  return [{ from: installed.version, to, at }];
 };
 
 export const ClaudeUpdate = {
   check,
-  installedVersion: (): string | undefined => state.installed?.version,
+  installedVersion: (): string | undefined => read().installed?.version,
+  notice,
   pending,
   prove,
   run,
-  state: (): ClaudeState => state,
+  state: read,
 };

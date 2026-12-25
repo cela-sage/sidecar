@@ -18,6 +18,14 @@ export interface ClaudeState {
   isUpdating: boolean;
   output: string[];
   isNew: boolean;
+  /** Whether Sidecar puts the newer one in by itself. */
+  isAutomatic: boolean;
+  /** How many agents still run an older one than is installed. */
+  behind?: number;
+  /** The version the user said they may restart on. */
+  agreed?: string;
+  /** How many agents are restarting on it now, one after another. */
+  restarting?: number;
 }
 
 /** The Claude Code on its way, as far as the installer has it. */
@@ -42,6 +50,8 @@ export type ClaudeSetup =
   | { kind: "signing-in"; method: LoginMethod };
 
 export interface ClaudeUpdated {
+  /** Whether the user pressed Update for it. */
+  isAsked: boolean;
   isOk: boolean;
   words: string;
 }

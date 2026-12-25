@@ -32,7 +32,8 @@ once. A new one downloads by itself, and Settings says how much of it has come a
 five minutes later where it stopped. Once it is here, Chief of Staff asks for the restart at the foot of the sidebar, and Sidecar never
 restarts without that press. Restart puts it in place: Sidecar closes, opens on the new version and restarts its server with it.
 The agents are Claude Code's own background conversations, so they go on with what they do. What runs in a terminal of the dock is the
-server's and stops with it, so the ask says so when there is any. A page with an unsent change asks first.
+server's and stops with it, so the ask says so when there is any. A page with an unsent change asks first. Claude Code updates apart
+from Sidecar, with [an offer of its own](workstreams.md) to restart the agents.
 
 `desktop/src/update.ts` does the work and `shared/utils/update.ts` holds the steps it goes through. It reads
 `updates/<platform>/<chip>/<team>/RELEASES.json` on sidecar.madong.me, where `<team>` is the newest team in the app's own

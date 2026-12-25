@@ -2,6 +2,13 @@ import z from "zod";
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** What a user sets to keep Claude Code from updating by itself. */
+export const CLAUDE_HOLDS = [
+  "DISABLE_AUTOUPDATER",
+  "DISABLE_UPDATES",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+] as const;
+
 const read = (...names: string[]): string | undefined => names.map((name) => process.env[name]).find(Boolean);
 
 const wait = (name: string, fallback: number): number =>
@@ -42,9 +49,11 @@ export const Env = {
     checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
     configDir: read("CLAUDE_CONFIG_DIR"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),
+    isHeld: !!read(...CLAUDE_HOLDS),
     lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
-    registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
+    registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
+    settleMs: wait("SIDECAR_CLAUDE_SETTLE_MS", 2 * 60_000),
     sweepMs: every("SIDECAR_CLAUDE_SWEEP_MS", 5000),
     tmpDir: read("CLAUDE_CODE_TMPDIR") ?? "/tmp",
   },
