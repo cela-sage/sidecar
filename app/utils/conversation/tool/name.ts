@@ -1,9 +1,10 @@
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { capital } from "../../text/label.ts";
 
 export interface ToolCalled {
   did: string;
   doing: string;
-  /** What it was done to, in words. */
+  /** What it was done to, in words, or nothing where only its argument says it. */
   what: string;
 }
 
@@ -38,6 +39,11 @@ const VERBS = new Map<string, Verb>([
   ["write", ["Wrote", "Writing"]],
 ]);
 
+const OWN = new Map<string, ToolCalled>([
+  [ChannelTool.POST.ID, { did: "Posted in", doing: "Posting in", what: "" }],
+  [ChannelTool.READ.ID, { did: "Read", doing: "Reading", what: "" }],
+]);
+
 const BRANDS = new Map(
   ["Atlassian", "Cloudflare", "Confluence", "Figma", "GitHub", "GitLab", "Gmail", "Google", "Jira", "Linear", "Loom"]
     .concat(["Notion", "Sentry", "Slack", "Stripe"])
@@ -70,9 +76,10 @@ const thingOf = (words: string[]): string => {
   return isMany(last) ? `the ${said(words)}` : oneOf(words);
 };
 
-/** A tool from outside by what it does, "Reading" with "a Jira issue", or its name in words where that tells nothing. */
+/** A tool by what it does, "Reading" with "a Jira issue", or its name in words where that tells nothing. */
 const of = (tool: string): ToolCalled | undefined => {
-  if (!tool.startsWith("mcp__")) return undefined;
+  const own = OWN.get(tool);
+  if (own || !tool.startsWith("mcp__")) return own;
   const [server = "", ...rest] = tool.slice("mcp__".length).split("__");
   const owner = IDENTIFIER.test(server) ? [] : splitOf(server.replace(/^claude_ai_/, ""));
   const from = said(owner);

@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from "claude-code";
 
 import { openPoll, registerAsks } from "./question/register";
+import { offerChannel, registerChannel } from "./channel";
 import { Commands } from "./command/list";
 import { registerCopyNote } from "./copy-note";
 import { registerDelivery } from "./conversation/delivery";
@@ -89,6 +90,7 @@ export const register: Register = (on, options) => {
     startReview(e.cwd);
     if (e.isInteractive) {
       await offerMessage($).catch(() => undefined);
+      await offerChannel($).catch(() => undefined);
       void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
       void reportUntilHeard($, api).catch(() => undefined);
       void tellUsage($, { api }).catch(() => undefined);
@@ -124,6 +126,7 @@ export const register: Register = (on, options) => {
   registerAsks(on, api);
   registerAllow(on, api);
   registerMessage(on, api);
+  registerChannel(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
   registerLive(on, api);

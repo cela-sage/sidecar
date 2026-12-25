@@ -5,6 +5,8 @@ import { Layers } from "../../lib/rule/layers.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { PersonLayer } from "../../server/utils/person/layer.ts";
 import { Voice } from "../../server/utils/personality/voice.ts";
+import { ChannelTool } from "../../shared/utils/channel/tool.ts";
+import { MessageTool } from "../../shared/utils/conversation/message/tool.ts";
 import type { Moment } from "./moment.ts";
 
 const Seat = z.object({ model: z.string(), effort: z.string(), role: z.string().min(1) });
@@ -26,7 +28,9 @@ const layerOf = ({ voice }: Moment): string => {
 };
 
 const recapOf = ({ said = [], known, jobs = {} }: Moment): string => {
-  const tools = ["message", ...Object.keys(jobs)].map((name) => `\`${name}\``);
+  const tools = [MessageTool.NAME, ChannelTool.POST.NAME, ChannelTool.READ.NAME, ...Object.keys(jobs)].map(
+    (name) => `\`${name}\``,
+  );
   return [
     "This conversation was compacted. This is what you keep from it.",
     ...(said.length ? [`The last words in the chat with the user:\n${listed(said)}`] : []),

@@ -1,4 +1,5 @@
 import type { DiffHunk, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 
@@ -106,6 +107,8 @@ const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
   return { ref: first.tool_use_id, ...(out ? { out } : {}), ...(diff ? { diff } : {}), ...(failed ? { failed } : {}) };
 };
 
+const CHANNEL_TOOLS = new Set<string>([ChannelTool.POST.ID, ChannelTool.READ.ID]);
+
 const ARG_KEYS = [
   "file_path",
   "path",
@@ -124,6 +127,7 @@ const argOf = (tool: string, input: unknown): string | undefined => {
   const rec = Json.record(input);
   if (!rec) return undefined;
   if (tool === "AskUserQuestion") return firstQuestion(rec);
+  if (CHANNEL_TOOLS.has(tool)) return typeof rec.channel === "string" ? `#${rec.channel}` : undefined;
   const preferred = tool === "Bash" ? ["description", "command"] : ARG_KEYS;
   for (const key of preferred) {
     const value = rec[key];

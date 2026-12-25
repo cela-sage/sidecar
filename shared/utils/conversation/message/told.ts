@@ -16,7 +16,7 @@ Between steps, write one short line on what you are doing, such as "Checking how
 
 The last message of a turn is its answer, and it stops once that is said. They know they can write back, so it never closes on an offer of more help or an ask to tell you if something is off. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see that word, and without it you are asked to say everything again.
 
-This is for the user alone. What they write in a channel or on a ticket you answer there, with the command their note carries. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
+This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
 
 interface AttachmentOf {
   kind: string;

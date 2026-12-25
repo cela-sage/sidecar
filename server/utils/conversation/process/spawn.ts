@@ -3,6 +3,7 @@ import * as Events from "../../../db/events.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Spawned, SpawnRequest } from "../../../../shared/types/conversation/spawn.ts";
 import type { LeadRole, Project, TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { Channels } from "../../channel/post.ts";
 import type { Author } from "../../channel/reach.ts";
@@ -58,7 +59,7 @@ interface Handover {
 const handover = ({ role, file, room, project, prompt }: Handover): string =>
   [
     `I spawned you from Sidecar with /spawn, as ${SEATS[role]} on the workstream ${file.slug} of ${project.name}.`,
-    `Its document is ${file.path}, and its channel is #${room}: read it with \`sidecar task ${room} channel\` and speak in it with \`sidecar task ${room} post "<text>"\`.`,
+    `Its document is ${file.path}, and its channel is #${room}: read it with your \`${ChannelTool.READ.NAME}\` tool and speak in it with \`${ChannelTool.POST.NAME}\`.`,
     "My ask is below, and it is already posted there as your handover:",
     prompt,
   ].join("\n\n");

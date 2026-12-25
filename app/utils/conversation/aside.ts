@@ -17,7 +17,6 @@ export type Aside =
 const OPENER =
   /^(`[0-9a-f]{8}`|[^\n`]+?) (in|mentioned you in|answered your @boss in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
 const ANSWERED = "answered your @boss in";
-const THREAD = /--thread (\S+)/;
 const SIGNED = /^(?:(.+) )?([0-9a-f]{8})$/;
 const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(yes|no),/u;
 
@@ -25,7 +24,7 @@ const talkOf = (text: string): Aside | undefined => {
   const { words, hints } = ChannelNote.parse(text);
   const [opener, who = "", verb, slug] = OPENER.exec(words) ?? [];
   if (!opener || !slug) return undefined;
-  const thread = hints.map((hint) => THREAD.exec(hint.command)?.[1]).find(Boolean);
+  const thread = hints.map((hint) => ChannelNote.placeOf(hint)?.thread).find(Boolean);
   const [, verdict] = VERDICT.exec(words.slice(opener.length)) ?? [];
   return {
     kind: "talk",

@@ -168,9 +168,9 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 3. `hooks/conversation/delivery.ts` takes it at `session.receive`: a control such as a stop or a command runs in the mod, and anything else goes on as the user's words.
 4. `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so the prompt keeps words that Claude Code dropped as a repeat.
 
-**2. An agent's `sidecar task <slug> post` reaching a channel and the page.**
+**2. An agent's post reaching a channel and the page.**
 
-1. `cli/verbs/task/channel.ts` posts to `server/api/cli/channel/post.post.ts`, and `ChannelCli.post` in `server/utils/channel/cli.ts` opens the workstream and the author.
+1. The tool `post` in `hooks/channel.ts`, or `sidecar task <slug> post` in `cli/verbs/task/channel.ts`, asks `server/api/cli/channel/post.post.ts`, and `ChannelCli.post` in `server/utils/channel/cli.ts` opens the workstream and the author. What either prints is written in `server/utils/channel/text.ts`.
 2. `Channels.post` in `server/utils/channel/post.ts` finds who it mentions (`server/utils/channel/reach.ts`), appends it to the `channel:<slug>` stream and sends each of them a note through `deliver`.
 3. `ChannelSync.changed` in `server/utils/channel/sync.ts` publishes `channel.changed`, `server/api/events/stream.get.ts` pushes it to every window, and `app/stores/channel.ts` reads the channel again.
 

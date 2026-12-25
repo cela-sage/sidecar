@@ -4,7 +4,7 @@ import { configFolder } from "./config-folder";
 
 interface Asked {
   api: string;
-  path: "lane/heard" | "review" | "start";
+  path: "channel/post" | "channel/react" | "channel/read" | "lane/heard" | "review" | "start";
   body: Record<string, unknown>;
 }
 
@@ -35,15 +35,20 @@ async function post(
 }
 
 /** Asks the server on a CLI route, and waits up to `waitMs` for one that is restarting and `answerMs` for its answer. */
-export async function forward(
+export async function reach(
   $: EngineInterface,
   { waitMs, answerMs = 0, ...asked }: Forwarded,
-): Promise<string | undefined> {
+): Promise<HttpResponse | "refused" | undefined> {
   const end = (await $.clock.now()) + waitMs;
   for (let left = waitMs; ; left = end - (await $.clock.now())) {
     const reply = await post($, { ...asked, timeoutMs: Math.max(left, answerMs) });
-    if (reply !== "refused") return reply?.ok ? reply.text : undefined;
-    if (left <= AGAIN_MS) return undefined;
+    if (reply !== "refused" || left <= AGAIN_MS) return reply;
     await $.clock.sleep(AGAIN_MS);
   }
+}
+
+/** What the server answered on a CLI route, or nothing where it refused or was not there. */
+export async function forward($: EngineInterface, asked: Forwarded): Promise<string | undefined> {
+  const reply = await reach($, asked);
+  return reply !== "refused" && reply?.ok ? reply.text : undefined;
 }

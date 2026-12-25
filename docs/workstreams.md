@@ -709,7 +709,7 @@ and closing it leaves the shell running.
 
 ## Putting an agent to sleep
 
-An Individual Contributor or Solution Lead that is done reports it with `sidecar task <slug> post "<what you did>" --finished`,
+An Individual Contributor or Solution Lead that is done reports it with its `post` tool and `finished`,
 which marks that post as its report, and waits. Its Domain Lead, a Chief of Staff or you read it and confirm with
 `sidecar task <slug> confirm <@name|key>`, or you with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
 from the caller's session, so an agent can't confirm itself or a peer, and a Domain Lead only confirms agents of its own project.
@@ -1201,7 +1201,8 @@ sidecar task <slug> invite @Yuki                   # a guest: an @ reaches it, a
 sidecar task <slug> uninvite @Yuki                 # takes the guest out again
 ```
 
-These five verbs ask the server through `POST /api/cli/channel/{post,react,read,invite,uninvite}` and load nothing from
+An agent has the first seven as its tools `post` and `channel`, which [the mod](the-mod.md) gives it. These five verbs ask
+the server through `POST /api/cli/channel/{post,react,read,invite,uninvite}` and load nothing from
 `server/`, so only the server writes a channel, and a read takes about 0.2 s against 0.8 s when the CLI ran the domain in its own
 process. There is one path and no fallback. With the server down, the CLI waits up to 30 s (`SIDECAR_WAIT_MS`), asking every half
 second, and then exits 1 with a sentence that says so, and nothing happened. An older build answers a route it does not know with its
@@ -1221,13 +1222,13 @@ on you, the workstream with it, until you answer in its thread, and your answer 
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
 an escalation does, through `channel.raised`. A Domain Lead's `@boss` that names a page in the artifacts folder and no
 ticket is refused before it raises, because a proposal is a ticket, and the refusal gives the `sidecar task new` line. An agent can @ only the channel's members and is refused otherwise,
-with `sidecar relay --domain <project>-<domain>` named for a Domain Lead or Solution Lead of another domain, while you and a Chief of Staff can @ any conversation, and one outside the channel gets the message with the command for
+with `sidecar relay --domain <project>-<domain>` named for a Domain Lead or Solution Lead of another domain, while you and a Chief of Staff can @ any conversation, and one outside the channel gets the message with the `channel` call for
 its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
 opened the thread or sits in one of its replies. A wake that fails lists the
 member as missed in the post's reach, and the CLI says `woke Tess from offline and delivered it` or `could not wake
 Tess from offline, so it never got the note`. An @ to a removed conversation, by its key, or by its name while no live agent holds that name again, is refused
 with the reason, since nothing can reach it anymore. A removed agent gives its name back, so an @ by that name reaches a live agent that drew it later. What a member receives says who said it in which channel and gives
-the exact command to answer in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
+the input of the `post` call that answers in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
 reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
 name first, then the name of a member that was removed, which is refused, then a name only one conversation outside the
 channel holds, and the eight-hex key always works. Names are unique in a project only, so the channel's own outrank a
