@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } from "@cela/design";
+import { Chip, IconButton, MenuField, MenuHead, MenuItem, MenuLabel, MenuList, Tooltip } from "@cela/design";
 import type { RunConfig, RunGroup } from "~~/shared/types/run";
 
 const runs = $runs();
@@ -79,24 +79,16 @@ const ask = (close: () => void): void => {
       </template>
 
       <template #default="{ close }">
-        <div class="menu" data-region="run-menu">
-          <div class="head">
-            <Tooltip :label="project.name">
-              <span class="ink-label">Run configurations</span>
-            </Tooltip>
-          </div>
-          <TextField
-            v-model="filter"
-            autofocus
-            aria-label="Filter run configurations"
-            autocomplete="off"
-            class="filter"
-            placeholder="Filter"
-            spellcheck="false"
-            type="search"
-            @keydown.enter.prevent="firstShown(close)"
-          />
-          <MenuList :autofocus="false" label="Run configurations" :rows="9">
+        <div data-region="run-menu">
+          <MenuList label="Run configurations" :rows="9">
+            <MenuHead>
+              <MenuField
+                v-model="filter"
+                label="Find a run configuration"
+                placeholder="Find a run configuration"
+                @enter="firstShown(close)"
+              />
+            </MenuHead>
             <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
               <MenuLabel>{{ labelOf(group) }}</MenuLabel>
               <MenuItem
@@ -143,18 +135,6 @@ const ask = (close: () => void): void => {
 
 .pick {
   @apply max-w-56 min-w-0;
-}
-
-.menu {
-  @apply flex flex-col gap-0.5 p-1;
-}
-
-.head {
-  @apply flex items-center gap-2 px-2 pt-2 pb-1;
-}
-
-.filter {
-  @apply mx-1 my-1;
 }
 
 /* The command takes the same share as the name beside it, so neither runs into the other. */

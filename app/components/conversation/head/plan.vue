@@ -50,4 +50,9 @@ watch(
 .plan > :deep(.board) {
   @apply flex-none rounded-none border-0 bg-transparent;
 }
+
+/* The panel keeps its button in the corner, so the first line stops before it. */
+.plan > :deep(.board:first-child > .line) {
+  margin-inline-end: var(--ink-seat-room);
+}
 </style>

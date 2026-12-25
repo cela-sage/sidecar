@@ -29,7 +29,7 @@ watch(
       <MenuList data-region="file-menu" label="File">
         <div v-if="path" class="head">
           <span class="title">{{ basename(path) }}</span>
-          <span class="where mono-meta">{{ homePath(path) }}</span>
+          <span class="where ink-text-meta">{{ homePath(path) }}</span>
         </div>
         <MenuItem @click="act(close, (at) => links.open(at))">Open</MenuItem>
         <MenuItem @click="act(close, (at) => copy(at, 'Copied the path'))">Copy path</MenuItem>
@@ -41,7 +41,7 @@ watch(
 
 <style scoped>
 .head {
-  @apply flex min-w-0 flex-col gap-1 px-2 pt-2 pb-2;
+  @apply flex min-w-0 flex-col gap-1 px-2.5 py-2;
 }
 
 .title {
@@ -49,6 +49,6 @@ watch(
 }
 
 .where {
-  @apply truncate text-ink-secondary normal-case;
+  @apply truncate text-ink-secondary;
 }
 </style>

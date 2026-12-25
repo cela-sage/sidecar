@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Badge, Icon, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const sidecar = $sidecar();
@@ -8,9 +8,11 @@ const front = $frontProject();
 const { flow } = $project();
 const cover = $cover();
 const task = $task();
+const { needs } = $notice();
 const { config, isRunning, run, stop } = useFrontRun();
 const bar = useTemplateRef<HTMLElement>("bar");
 const name = computed(() => front.project?.name ?? "No project");
+const waiting = computed(() => needs.here.cards.length);
 const tint = computed(() =>
   Tasks.tintOf(
     front.project?.key,
@@ -74,6 +76,7 @@ void task.loadProjects();
             :tint="tint"
           />
           <span class="name">{{ name }}</span>
+          <Badge v-if="waiting" class="waiting" needs>{{ waiting }}</Badge>
           <Icon name="chevronDown" :size="16" />
         </button>
       </template>
@@ -120,6 +123,19 @@ void task.loadProjects();
 
 .name {
   @apply min-w-0 truncate;
+}
+
+/* What waits is said once the menu is open, on the first line it makes of this button. */
+.waiting {
+  @apply hidden;
+}
+
+.ink-popover__mouth .waiting {
+  @apply inline-flex;
+}
+
+.ink-popover__mouth .name {
+  @apply flex-1;
 }
 
 .face {
