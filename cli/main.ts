@@ -32,6 +32,9 @@ const USAGE = `usage: sidecar <command>
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
               on --model and --effort when given, and from your own terminal it runs at once; tier is a Chief of Staff's,
               and changes the model, the effort or both of an online conversation in place, with its context kept
+  agent clean <@name|key>... [--reason "<why>"] [--project <key>]
+              a Chief of Staff asks to delete what sleeping agents left in their scratch folders and worktrees, on one
+              Touch ID, and at once from your own terminal; the agents, their chats and unsaved work stay
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both

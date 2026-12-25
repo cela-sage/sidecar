@@ -4,7 +4,7 @@ import type { PluginAct, PluginScope } from "../types/conversation/plugin.ts";
 import type { Question } from "../types/question.ts";
 import type { AgentAct } from "../types/conversation/status.ts";
 import { AgentActs } from "./agent-acts.ts";
-import { andList } from "./text.ts";
+import { andList, gigabytes } from "./text.ts";
 
 export interface CardAnswer {
   questions: Question[];
@@ -44,6 +44,13 @@ export interface DismissChoice {
   names: string[];
   count: number;
   place?: string;
+}
+
+export interface CleanChoice {
+  actor: string;
+  names: string[];
+  bytes: number;
+  why?: string;
 }
 
 const PLURALS: Record<DismissKind, string> = {
@@ -126,6 +133,12 @@ const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string 
   return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
 };
 
+const cleaned = ({ actor, names, bytes, why }: CleanChoice): string => {
+  const whose = names.length > 3 ? `${names.length} sleeping agents` : andList(names);
+  const size = bytes ? `, up to ${gigabytes(bytes)}` : "";
+  return `let ${actor} delete the files of ${whose}${size}, and keep the agents and their chats${why ? `: ${why}` : ""}`;
+};
+
 const acted = ({ actor, seat, act, name, why, model, effort }: ActChoice): string => {
   const tier = `${model ? ` on ${model}` : ""}${effort ? ` at ${effort} effort` : ""}`;
   return `let ${seat ? `${actor}, ${seat},` : actor} ${AgentActs[act].ask(name)}${tier}${why ? `: ${why}` : ""}`;
@@ -134,6 +147,7 @@ const acted = ({ actor, seat, act, name, why, model, effort }: ActChoice): strin
 export const OwnerAsks = {
   acted,
   card,
+  cleaned,
   config,
   dismissed,
   isForgotten,

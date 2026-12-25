@@ -1094,6 +1094,17 @@ keep them or throw them away. The branch goes later: when it was made in that wo
 branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
+An agent that did nothing for two weeks is asleep, and what it holds is asked about once (`server/utils/sleeper/`). Sidecar
+measures its scratch folder under `~/.claude/jobs` and its worktrees, and when they take over 1 GB the project's Chief of
+Staff asks the user whether they can go, with every such agent in one message and at most one message a week. The message
+names each folder with work saved nowhere else, which is a git checkout with changed files or with commits on no remote.
+After a yes, `sidecar agent clean <@name|key>...` asks for one Touch ID, deletes the rest and leaves those folders. The
+agent, its conversation and its memory stay, and it wakes as before. A size reads "up to", because `du` counts a file that
+macOS shares between two copies twice.
+
+Claude Code deletes a conversation `cleanupPeriodDays` after its last message, 30 days unless the setting says otherwise.
+The first time an agent is asleep under a setting of less than a year, Chief of Staff offers once to raise it to a year.
+
 At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Sonnet at xhigh with a 500k line unless its team's seats say otherwise, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and

@@ -46,7 +46,7 @@ const ours = async (pid: number): Promise<boolean> => {
 };
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.
-const holder = async (dir: string): Promise<number | undefined> => {
+export const holderOf = async (dir: string): Promise<number | undefined> => {
   for (const entry of liveEntries()) {
     if (entry.cwd?.startsWith(`${dir}/`) || entry.cwd === dir) return entry.pid;
   }
@@ -135,7 +135,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   const { killed } = stopped;
   const own = job?.job ?? key;
   const dir = join(jobsHome(), own);
-  const held = existsSync(dir) ? await holder(dir) : undefined;
+  const held = existsSync(dir) ? await holderOf(dir) : undefined;
   if (held) return { key, removed: [], killed, refused: `pid ${held} is running inside the job directory` };
 
   WorktreeBook.leave(key);
