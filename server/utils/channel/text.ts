@@ -75,7 +75,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: Who) => string }
     const { id, by, text, thread, broadcast, reactions } = line;
     const raised = raisedOf(line);
     const loud = broadcast ? "  (also sent to the channel)" : "";
-    return `${thread ? "  ↳ " : ""}${id}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
+    const at = thread ? `  ↳ ${id} in thread ${thread}` : id;
+    return `${at}  ${who(by)}: ${text}${raised}${loud}${reactedWith(reactions, who)}`;
   },
   join: ({ key, by, note }, who) =>
     `·  ${who(key)} joined${by ? `, spawned by ${who(by)}` : ""}${note ? `, ${note}` : ""}`,

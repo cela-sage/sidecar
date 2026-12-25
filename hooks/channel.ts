@@ -15,7 +15,8 @@ interface Ask extends Pick<Forwarded, "path" | "body"> {
   unheard: string;
 }
 
-const WAITS = { waitMs: 8000, answerMs: 30_000 };
+// A post answers once each one it names was reached, and waking one and waiting for its mod can take 105 seconds.
+const WAITS = { waitMs: 8000, answerMs: 120_000 };
 const REASON = "Talking in its channels is what Sidecar gives its agents these tools for";
 const DOWN = "Sidecar is not running or is restarting, so this did not go through. Try again in a minute.";
 const POST_UNHEARD =

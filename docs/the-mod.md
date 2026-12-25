@@ -57,9 +57,9 @@ in a thread and reacts to a post, and `channel` reads what is new there, or the 
 routes `sidecar task <slug> post`, `react` and `channel` ask, `POST /api/cli/channel/{post,react,read}`, with the CLI's
 secret, and Sidecar's server writes what they answer, so the agent reads the same words either way. A call runs without
 asking, since the server refuses whoever is not in the channel, and a subagent's call meets the usual question. With
-Sidecar down a call waits 8 seconds for its restart. A post that wakes someone can outlast the 30 seconds Claude Code
-gives one request, and the agent then hears that it may be up and reads the channel before it posts again. A note in an
-agent's inbox carries the input of the call that answers it.
+Sidecar down a call waits 8 seconds for its restart. A post answers once each member it names was reached, up to two
+minutes, past which the agent hears that it may be up and reads the channel before it posts again. A note in an agent's
+inbox carries the input of the call that answers it.
 
 A message Sidecar delivers is unwrapped by the `session.receive` hook, which then tells Sidecar with
 `POST /api/sessions/<key>/landed` and `{ text }`. That call never holds the delivery up. Claude Code drops a message
