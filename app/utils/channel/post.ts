@@ -1,5 +1,6 @@
 import type { ReactionItem } from "~/types/reaction";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
+import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
@@ -28,6 +29,8 @@ export interface PostItem {
   text: string;
   pictures: string[];
   pages: string[];
+  /** What a little Chief of Staff sent beside its words. */
+  attached: MessageAttachment[];
   raise: Raise;
   /** What can be pressed to answer it while it waits on you. */
   answers: RaiseAnswer[];
@@ -62,7 +65,8 @@ const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFi
 
 const plainOf = (post: ChannelPost): string => {
   const { text, paths, pages } = shownOf(post);
-  return Plain.of(text) || ([...paths, ...pages][0]?.split("/").at(-1) ?? "");
+  const files = (post.attached ?? []).flatMap((one) => (one.kind === "file" ? [one.path] : []));
+  return Plain.of(text) || ([...paths, ...pages, ...files][0]?.split("/").at(-1) ?? "");
 };
 
 const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
@@ -127,6 +131,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     text,
     pictures: paths,
     pages,
+    attached: post.attached ?? [],
     raise,
     answers: raise === "waiting" ? ChannelRaise.answers({ name, options: post.options, text }) : [],
     reactions: reactionsOf(post, cast),

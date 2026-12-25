@@ -45,6 +45,7 @@ interface Face {
 
 const YOU: Speaker = { key: "YOU", kind: "you", name: "You", work: "", isMember: false, presence: "online" };
 const RANK: Record<AgentPresence, number> = { online: 0, offline: 1, removed: 2 };
+const NAMES: Partial<Record<Role, string>> = { EA: "Chief of Staff", OA: "Little Chief of Staff" };
 const KEY = /^[0-9a-f]{8}$/;
 
 const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Face): Speaker => {
@@ -56,7 +57,7 @@ const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Fac
     work,
     presence,
     isMember,
-    name: agent?.name ?? (kind === "assistant" ? "Chief of Staff" : work || key),
+    name: (role && NAMES[role]) ?? agent?.name ?? (work || key),
     ...(role ? { role } : {}),
     ...(agent ? { face: agent } : {}),
     ...(project ? { project } : {}),
@@ -104,7 +105,9 @@ const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === "all") return { tone: "all", tip: "Everyone in the channel" };
   if (lower === "boss") return { tone: "boss", tip: "Raises it to you" };
-  const named = [...cast.values()].filter((one) => one !== YOU && one.name.toLowerCase() === lower);
+  const isNamed = ({ face, name }: Speaker): boolean =>
+    [name, face?.name].some((given) => given?.toLowerCase() === lower);
+  const named = [...cast.values()].filter((one) => one !== YOU && isNamed(one));
   const outside = named.filter((one) => !one.isMember && one.presence !== "removed");
   const gone = named.find((one) => one.presence === "removed");
   const alive = outside.length === 1 ? outside[0] : undefined;

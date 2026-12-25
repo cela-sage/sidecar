@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import type { Channel } from "~~/shared/types/channel";
 
-const { channel: slug, post } = defineProps<{ channel: string; post: string }>();
+const { at, channel: slug, post } = defineProps<{ at?: number; channel: string; post: string }>();
 
 const sc = useSidecar();
 const channel = $channel();
 const events = useEvents();
 const room = ref<Channel>();
 
+const helper = computed(() => $helper().of(post));
 const name = computed(() => Tasks.saidOf(sc.catalogue.value, slug));
 const item = computed(() => {
   const root = room.value && ChannelView.rootOf(room.value, post);
@@ -32,8 +33,9 @@ events.on("channel.changed", ({ data }) => {
 </script>
 
 <template>
+  <HelperCard v-if="helper" :at="at" :helper="helper" :room="name" @open="channel.land({ slug, thread: helper.id })" />
   <button
-    v-if="item"
+    v-else-if="item"
     class="thread plain-button focusable"
     type="button"
     @click="channel.land({ slug, thread: item.id })"

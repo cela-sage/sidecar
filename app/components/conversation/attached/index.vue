@@ -1,7 +1,12 @@
 <script lang="ts" setup>
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 
-const { attached, conversation } = defineProps<{ attached: MessageAttachment[]; conversation: string }>();
+const { at, attached, conversation } = defineProps<{
+  /** When they were sent. */
+  at?: number;
+  attached: MessageAttachment[];
+  conversation: string;
+}>();
 
 const MEDIA = new Set<FileKind | undefined>(["audio", "image", "video"]);
 
@@ -14,7 +19,7 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
 <template>
   <div class="attached" data-region="attached">
     <MarkdownMediaSet v-if="media" :conversation="conversation" :paths="media" />
-    <template v-for="(one, at) in cards" :key="at">
+    <template v-for="(one, place) in cards" :key="place">
       <MarkdownPage
         v-if="one.kind === 'file' && FileKind.of(one.path) === 'page'"
         class="page"
@@ -22,7 +27,7 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
         :path="one.path"
       />
       <ConversationAttachedFile v-else-if="one.kind === 'file'" :path="one.path" />
-      <ConversationAttachedThread v-else-if="one.kind === 'thread'" :channel="one.channel" :post="one.post" />
+      <ConversationAttachedThread v-else-if="one.kind === 'thread'" :at="at" :channel="one.channel" :post="one.post" />
       <ConversationAttachedTicket v-else-if="one.kind === 'ticket'" :id="one.id" />
       <ConversationAttachedAgent v-else-if="one.kind === 'agent'" :agent="one.key" />
       <ConversationAttachedLink v-else :title="one.title" :url="one.url" />

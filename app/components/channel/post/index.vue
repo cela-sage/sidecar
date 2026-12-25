@@ -18,6 +18,7 @@ const channel = $channel();
 const copy = useCopy();
 
 const isYou = computed(() => item.speaker.kind === "you");
+const isLittle = computed(() => item.speaker.role === "OA");
 const files = computed(() => (isYou.value ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
 const isOpen = ref(channel.mark === item.id);
@@ -67,8 +68,14 @@ const copyLink = (): void => {
     :data-post="item.id"
     :data-root="isRoot"
   >
-    <span class="face">
-      <ChannelFace v-if="!item.isFollowing" is-openable look="faded" :size="36" :speaker="item.speaker" />
+    <span class="face" :data-little="isLittle && !item.isFollowing">
+      <ChannelFace
+        v-if="!item.isFollowing"
+        is-openable
+        look="faded"
+        :size="isLittle ? 24 : 36"
+        :speaker="item.speaker"
+      />
     </span>
     <div class="says">
       <ChannelBy v-if="!item.isFollowing" :at="item.at" :speaker="item.speaker" />
@@ -86,6 +93,12 @@ const copyLink = (): void => {
       <ConversationReveal v-if="isCut" v-model:open="isOpen" class="more" :label="isOpen ? 'Less' : 'More'" />
       <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
       <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
+      <ConversationAttached
+        v-if="item.attached.length"
+        class="attached"
+        :attached="item.attached"
+        :conversation="item.speaker.key"
+      />
       <ChannelPostReactions
         :is-locked="!canReact"
         :reactions="item.reactions"
@@ -132,12 +145,20 @@ const copyLink = (): void => {
   @apply w-9 flex-none pt-0.5;
 }
 
+.face[data-little="true"] {
+  @apply grid h-9.5 place-items-center;
+}
+
 .says {
   @apply flex min-w-0 flex-1 flex-col gap-1;
 }
 
 .text {
   @apply max-w-170 ink-text-body-lg wrap-anywhere;
+}
+
+.attached {
+  @apply mt-1;
 }
 
 /* A report of one long paragraph is cut within it. */
