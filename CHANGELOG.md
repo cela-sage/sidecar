@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.328.0
+
+### Added
+
+- What an agent draws in a chat looks like Sidecar, and its main part wears that agent's colour ([#93](../../pull/93))
+
 ## 0.327.0
 
 ### Added
