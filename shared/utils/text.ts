@@ -6,6 +6,12 @@ const many = (noun: string): string => (/[^aeiou]y$/.test(noun) ? `${noun.slice(
 
 export const plural = (count: number, noun: string): string => `${count} ${count === 1 ? noun : many(noun)}`;
 
+const VERBS: Record<string, string> = { has: "have", is: "are", was: "were" };
+
+/** The verb after a count: "is" or "are", "stays" or "stay". */
+export const does = (count: number, verb: string): string =>
+  count === 1 ? verb : (VERBS[verb] ?? verb.replace(/(?<=ch|o)es$|s$/, ""));
+
 export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 export const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);

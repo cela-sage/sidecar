@@ -104,11 +104,8 @@ const heard = (event: SidecarEvent): void => {
 const start = (): (() => void) => {
   known = Asks.open();
   awaiting = new Set(TaskFiles.all().flatMap(({ slug, task }) => (Workstreams.awaitsYou(task) ? [slug] : [])));
-  let offset = Events.end();
-  return Events.subscribe(() => {
-    const slice = Events.read(offset, TOPICS);
-    offset = slice.offset;
-    for (const event of slice.events) heard(event);
+  return Events.follow(TOPICS, (landed) => {
+    for (const event of landed) heard(event);
   });
 };
 

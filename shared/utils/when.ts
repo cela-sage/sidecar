@@ -58,8 +58,7 @@ const age = (at?: Moment, now: Moment = Date.now()): string => {
   if (ago < MINUTE) return "just now";
   if (ago < HOUR) return `${Math.floor(ago / MINUTE)} min ago`;
   if (ago < DAY) return `${Math.floor(ago / HOUR)} hr ago`;
-  const days = Math.floor(ago / DAY);
-  return days === 1 ? "1 day ago" : `${days} days ago`;
+  return `${plural(Math.floor(ago / DAY), "day")} ago`;
 };
 
 /** The day and time here with their zone, as an agent is told what now is. */

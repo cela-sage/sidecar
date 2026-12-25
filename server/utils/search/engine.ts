@@ -116,7 +116,6 @@ const follow = (): void => {
   let isStreams = false;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let agentsTimer: ReturnType<typeof setTimeout> | undefined;
-  let offset = Events.end();
 
   const flush = (): void => {
     flushTimer = undefined;
@@ -134,10 +133,8 @@ const follow = (): void => {
     }, AGENTS_MS);
   };
 
-  Events.subscribe(() => {
-    const slice = Events.read(offset, FOLLOWED);
-    offset = slice.offset;
-    for (const one of slice.events) {
+  Events.follow(FOLLOWED, (landed) => {
+    for (const one of landed) {
       if (one.topic === "channel.changed") slugs.add(one.data.slug);
       else if (one.topic === "task.changed") isStreams = true;
       else syncAgentsLater();

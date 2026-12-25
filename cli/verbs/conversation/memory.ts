@@ -3,6 +3,7 @@ import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { MemoryKind, type Recalled } from "../../../shared/types/conversation/status.ts";
 import { ServerCall } from "../../client.ts";
+import { plural } from "../../../shared/utils/text.ts";
 
 const USAGE = `usage: sidecar remember ["<line>" --as fact|lesson|commitment --source "<where>"] | sidecar forget <n> --reason "<why>"
   remember          print your memory, one numbered line each, which loads into every session of yours
@@ -24,8 +25,7 @@ const recall = (change?: Change): Promise<Recalled> =>
     isOnce: !!change,
   });
 
-const footOf = ({ lines, size, cap }: Recalled): string =>
-  `${lines} ${lines === 1 ? "line" : "lines"}, ${size} of ${cap} characters`;
+const footOf = ({ lines, size, cap }: Recalled): string => `${plural(lines, "line")}, ${size} of ${cap} characters`;
 
 const remember = async (args: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({

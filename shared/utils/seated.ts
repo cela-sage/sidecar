@@ -1,7 +1,8 @@
 import { orderBy } from "es-toolkit";
 import type { LiveSession, Seat } from "../types/conversation/status.ts";
-import type { Role } from "../types/workstream/state.ts";
+import type { ArtifactTask, Role } from "../types/workstream/state.ts";
 import { QaSeat } from "./qa.ts";
+import { Workstreams } from "./workstream/name.ts";
 
 export interface NamedWork {
   slug: string;
@@ -41,6 +42,14 @@ const leadDomainOf = (seat?: Seat): string | undefined => (isLead(seat) ? seat?.
 const domainOf = (seat: Seat | undefined, teams: ReadonlyMap<string, string>): string | undefined =>
   seat?.domain ?? (seat?.team ? teams.get(seat.team.toLowerCase()) : undefined);
 
+/** The domain each team sits on today, by the team's slug in lower case. */
+const homesOf = (files: readonly { slug: string; task: ArtifactTask }[]): ReadonlyMap<string, string> =>
+  new Map(
+    files.flatMap(({ slug, task }) =>
+      Workstreams.isTeam(task) && task.domain ? [[slug.toLowerCase(), task.domain]] : [],
+    ),
+  );
+
 const isOnDomain = (seat: Seat | undefined, { project, domain, teams }: DomainOptions): boolean =>
   seat?.project === project && domainOf(seat, teams)?.toLowerCase() === domain.toLowerCase();
 
@@ -59,6 +68,7 @@ const nameOf = ({ agent, key, name }: Pick<LiveSession, "agent" | "key" | "name"
 
 export const Seated = {
   domainOf,
+  homesOf,
   isChief,
   isOnDomain,
   isTeamRole,

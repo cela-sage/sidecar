@@ -25,13 +25,6 @@ const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
 const faceOfSession = (session: LiveSession): AskTarget["agent"] =>
   faceOf({ ...session.agent, name: Seated.nameOf(session), role: session.seat?.role });
 
-const teamsOf = (world: PressWorld): ReadonlyMap<string, string> =>
-  new Map(
-    metasOf(world).flatMap((one) =>
-      Workstreams.isTeam(one.task) && one.task.domain ? [[one.slug.toLowerCase(), one.task.domain]] : [],
-    ),
-  );
-
 const domainLeadOf = ({ sessions }: PressWorld, { task }: TaskMeta): LiveSession | undefined =>
   sessions.find(({ seat }) => seat?.role === "DL" && seat.project === task.project && seat.domain === task.domain);
 
@@ -55,13 +48,13 @@ const placeOf =
     if (found.kind !== "agent")
       return { kind: found.kind, project: found.meta.task.project, domain: found.meta.task.domain };
     const { seat } = found.session;
-    return { kind: "agent", project: seat?.project, domain: Seated.domainOf(seat, teamsOf(world)) };
+    return { kind: "agent", project: seat?.project, domain: Seated.domainOf(seat, Seated.homesOf(metasOf(world))) };
   };
 
 const seatsOf = (world: PressWorld, author?: Seat): PressSeats => ({
   ...filled({ author }),
   placeOf: placeOf(world),
-  teams: teamsOf(world),
+  teams: Seated.homesOf(metasOf(world)),
 });
 
 const domainTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {

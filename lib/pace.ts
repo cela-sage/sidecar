@@ -16,6 +16,8 @@ export interface Tries {
   take: (id: string) => boolean;
   /** Lets `id` be tried again at once. */
   clear: (id: string) => void;
+  /** Does it as the one try of `id`, unless a try is going or was too recent. */
+  run: (id: string, act: () => Promise<void>) => Promise<void>;
 }
 
 export type SharedRuns<T> = (key: string, start: () => Promise<T>) => Promise<T>;
@@ -49,13 +51,20 @@ const kept = <T>(ms: number): Kept<T> => {
 /** Lets each thing be tried once every `ms`. */
 const tries = (ms: number): Tries => {
   const triedAt = new Map<string, number>();
+  const going = new Set<string>();
+  const take = (id: string): boolean => {
+    if (Date.now() - (triedAt.get(id) ?? 0) < ms) return false;
+    triedAt.set(id, Date.now());
+    return true;
+  };
   return {
     clear: (id) => void triedAt.delete(id),
-    take: (id) => {
-      if (Date.now() - (triedAt.get(id) ?? 0) < ms) return false;
-      triedAt.set(id, Date.now());
-      return true;
+    run: async (id, act) => {
+      if (going.has(id) || !take(id)) return;
+      going.add(id);
+      await act().finally(() => going.delete(id));
     },
+    take,
   };
 };
 

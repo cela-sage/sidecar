@@ -1,5 +1,5 @@
-import { basename } from "node:path";
 import type { ReviewPastKind } from "../../../../shared/types/review.ts";
+import { filesNamed } from "../../../../shared/utils/file.ts";
 import { Recommit, type HeadChange, type TextChange } from "../../git/change/recommit.ts";
 import { Contents } from "./content.ts";
 import { Refused } from "./refused.ts";
@@ -12,11 +12,6 @@ export interface Rewrite {
   /** The part of those rewrites that is committed already. */
   due: readonly HeadChange[];
 }
-
-export const namesOf = (paths: readonly string[]): string => {
-  const [first = ""] = paths;
-  return paths.length === 1 ? basename(first) : `${paths.length} files`;
-};
 
 const isStill = ({ path, was }: TextChange): boolean => {
   const now = Contents.at(path);
@@ -42,7 +37,7 @@ export const apply = async (rewrite: Rewrite): Promise<void> => {
   const moved = rewrites.filter((one) => !isStill(one)).map(({ path }) => path);
   if (moved.length) throw new Refused("changed-since", { paths: moved });
   const paths = due.map(({ path }) => path);
-  const message = `${kind === "undo" ? "revert" : "restore"}: changes to ${namesOf(paths)}`;
+  const message = `${kind === "undo" ? "revert" : "restore"}: changes to ${filesNamed(paths)}`;
   await commitAll(due, message).catch((error: unknown) => {
     throw new Refused("commit-failed", { paths, why: error instanceof Error ? error.message : undefined });
   });

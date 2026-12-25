@@ -1,4 +1,5 @@
 import type { TreeEntry } from "../types/file.ts";
+import { plural } from "./text.ts";
 
 export type FileKind = "audio" | "image" | "markdown" | "notebook" | "page" | "pdf" | "video";
 
@@ -29,6 +30,10 @@ const extensionOf = (path: string): string => {
 const of = (path: string): FileKind | undefined => KIND_OF.get(extensionOf(path));
 
 export const FileKind = { extensionOf, of };
+
+/** One file by its name, "map.ts", and several by their count, "3 files". */
+export const filesNamed = (paths: readonly string[]): string =>
+  paths.length === 1 ? (paths[0]?.split("/").at(-1) ?? "") : plural(paths.length, "file");
 
 export const foldersFirst = (a: TreeEntry, b: TreeEntry): number => {
   if (a.kind === b.kind) return a.name.localeCompare(b.name);

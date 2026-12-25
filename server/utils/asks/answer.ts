@@ -9,7 +9,6 @@ import { Channels } from "../channel/index.ts";
 import { ClaudeSetups } from "../claude/setup.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { Owner } from "../owner.ts";
-import { OwnPage } from "../artifact/own-page.ts";
 import { Blocked } from "../permission/blocked.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { Stopped } from "../conversation/turn/stopped.ts";
@@ -42,12 +41,7 @@ const onlyDone: Handler<AskType> = () => Promise.resolve(needs("Done only"));
 const decide: Handler<"escalation" | "hire"> = async ({ detail }, { body: { pick, text } }) => {
   const option = pick ? detail.options.indexOf(pick) + 1 : 0;
   const answer = option ? String(option) : (text ?? needs("an option or your own words"));
-  const decided = TaskAsks.decide({ given: detail.slug, caller: { who: "YOU" }, answer, thread: detail.thread });
-  return {
-    text: decided.text,
-    state: decided.file.task.state,
-    told: await TaskAsks.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
-  };
+  return TaskAsks.answer({ given: detail.slug, answer, thread: detail.thread });
 };
 
 const question: Handler<"question" | "permission"> = async ({ detail: { ref } }, { body: { answers } }) => {

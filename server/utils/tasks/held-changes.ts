@@ -1,5 +1,4 @@
 import z from "zod";
-import { RuleStore } from "../../../lib/rule/store.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { RunConfigs } from "../run/configs.ts";
@@ -44,13 +43,7 @@ const STORE = "team-change";
 const OWNER: Caller = { who: "YOU" };
 
 const LAND: { [K in Kind]: (change: Of<K>) => string } = {
-  new: ({ name, project, domain, scope }) => {
-    const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
-    TaskPlace.assign({ given: slug, caller: OWNER, project });
-    TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
-    RuleStore.write({ address: { project, team: slug }, text: scope });
-    return `#${slug} is a team of ${domain} now`;
-  },
+  new: ({ scope, ...team }) => `#${TaskPlace.openTeam({ ...team, rule: scope })} is a team of ${team.domain} now`,
   rename: ({ slug, name }) => {
     TaskLane.rename({ given: slug, caller: OWNER, title: name });
     return `${slug} is named ${name} now`;

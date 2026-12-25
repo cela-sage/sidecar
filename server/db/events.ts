@@ -256,6 +256,16 @@ export const end = (): number => {
   return last?.id ?? 0;
 };
 
+/** Hands over what lands from now on, and answers with how to stop. */
+export const follow = (topics: readonly Topic[], heard: (landed: SidecarEvent[]) => void): (() => void) => {
+  let offset = end();
+  return subscribe(() => {
+    const slice = read(offset, topics);
+    offset = slice.offset;
+    if (slice.events.length) heard(slice.events);
+  });
+};
+
 type Row = typeof events.$inferSelect;
 
 const eventFor = <T extends Topic>(topic: T, row: Row): SidecarEvent<T> | undefined => {

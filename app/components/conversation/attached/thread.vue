@@ -17,10 +17,7 @@ const item = computed(() => {
   const [head] = ChannelView.paneOf({ channel: room.value, cast, root });
   return head?.kind === "post" ? head : undefined;
 });
-const count = computed(() => {
-  const replies = item.value?.thread.count ?? 0;
-  return replies === 1 ? "1 reply" : `${replies} replies`;
-});
+const count = computed(() => plural(item.value?.thread.count ?? 0, "reply"));
 
 const load = async (): Promise<void> => {
   room.value = await channel.read(slug).catch(() => room.value);

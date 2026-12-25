@@ -1,5 +1,5 @@
 import z from "zod";
-import { Documents } from "../../../db/documents.ts";
+import { Documents, type DocumentGetOptions, type Kept } from "../../../db/documents.ts";
 import { Streams } from "../../../db/streams.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
 
@@ -49,6 +49,12 @@ const before = (key: string): string[] => {
   return keys;
 };
 
+/** What `kind` keeps for a conversation, under whichever of its keys it was put. */
+const keptFor = <T>({ key, kind, schema }: DocumentGetOptions<T>): Kept<T> | undefined => {
+  const now = latest(key);
+  return Documents.all(kind, schema).find((one) => latest(one.key) === now);
+};
+
 const left = (): Set<string> => {
   const keys = new Set<string>();
   for (const { from, to } of recorded()) {
@@ -58,4 +64,4 @@ const left = (): Set<string> => {
   return keys;
 };
 
-export const Moves = { before, follow, hold, holding, holds, latest, left, record, release };
+export const Moves = { before, follow, hold, holding, holds, keptFor, latest, left, record, release };

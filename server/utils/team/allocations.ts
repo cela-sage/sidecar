@@ -2,8 +2,8 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
+import { TaskRecord } from "../tasks/record.ts";
 import { UsageStore } from "../usage/store.ts";
 import { type Allocation, Seats } from "./seats.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -44,14 +44,14 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
     );
   give({ key, tokens, slug: file.slug });
   TaskHistory.append(file.slug, {
-    at: new Date().toISOString(),
+    at: TaskRecord.now(),
     who: caller.who,
     ...filled({ from: caller.from }),
     kind: "allocate",
     key,
     tokens,
   });
-  Events.publish({ topic: "task.changed", data: { slug: file.slug, state: file.task.state } });
+  TaskRecord.changed(file);
   return file;
 };
 

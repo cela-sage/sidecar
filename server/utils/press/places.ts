@@ -34,12 +34,7 @@ export interface TicketFiling {
 type Found =
   { kind: "agent"; session: LiveSession } | { kind: "team"; file: TaskFile } | { kind: "domain"; file: TaskFile };
 
-const teams = (): ReadonlyMap<string, string> =>
-  new Map(
-    TaskFiles.all().flatMap((one) =>
-      Workstreams.isTeam(one.task) && one.task.domain ? [[one.slug.toLowerCase(), one.task.domain]] : [],
-    ),
-  );
+const teams = (): ReadonlyMap<string, string> => Seated.homesOf(TaskFiles.all());
 
 const find = (to: string): Found | undefined => {
   const given = to.toLowerCase();

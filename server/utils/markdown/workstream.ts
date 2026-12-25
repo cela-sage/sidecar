@@ -1,4 +1,5 @@
 import { isElement, soleChild, type MdElement, type MdNode } from "./node.ts";
+import { does, plural } from "../../../shared/utils/text.ts";
 
 interface Card {
   node: MdNode;
@@ -35,7 +36,7 @@ const cardOf = (item: MdNode): Card => {
   return { node: ["li", { ...props, class: "card", "data-waiting": true }, strong, ...caption], waiting: true };
 };
 
-const chipOf = (count: number): string => `${count} number${count === 1 ? " needs" : "s need"} data`;
+const chipOf = (count: number): string => `${plural(count, "number")} ${does(count, "needs")} data`;
 
 const shape = (nodes: MdNode[]): MdNode[] => {
   const title = nodes.find(isElement);
