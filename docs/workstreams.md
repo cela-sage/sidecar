@@ -510,13 +510,15 @@ per conversation in `~/.claude/sidecar/commands/<key>.json`, the mod posts it at
 prompt, which a `--bg` conversation has and a `-p` run does not, so one is there before anyone types and a `-p` run's
 narrower list never stands in for a conversation, and a conversation that never answered, one older than 0.48.0 or asleep, gets the newest list from a
 conversation in the same folder, else the newest from any. A change in a list reaches open pages as `commands.changed`.
-`/context` opens the context panel above the prompt, and `/model` and `/effort` the list of models and levels inside it, the one a press on the model under the prompt opens. One of these is open at a time, so typing `/` closes the context panel and a press on the ring closes the list. `/usage`, `/cost` and `/stats` print the plan's limits, the
-session's cost and its context in the conversation. `/btw <question>` asks the conversation's own context on the side
+`/context` opens the context panel inside the prompt, `/usage`, `/cost` and `/stats` the plan's limits with the session's
+cost, `/status` the account, model, folder and session, and `/model` and `/effort` the list of models and levels, the one
+a press on the model under the prompt opens. One of these is open at a time, a press outside or Escape closes it, and
+none of them writes in the conversation. The slash list shows what you used last first, Enter runs the raised row and Tab
+fills it in, and in a channel both fill it in, because a command there needs an @name. `/btw <question>` asks the conversation's own context on the side
 while a turn runs, through a fork that uses no tools, and prints the answer, which the model does not see on its next
 turn. `/login` makes the server run `claude auth login`, which opens the sign-in page in your browser, and a toast says
 when it lands. `/login console` and `/login sso` pick the other two methods. `/logout` makes the server run `claude auth
-logout`, because Claude Code ignores it inside a background session. `/status` prints the version, model, account and
-folder. `/release-notes` prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its
+logout`, because Claude Code ignores it inside a background session. `/release-notes` prints this version's notes, `/memory` the memory files in use, and `/keybindings` makes its
 file and says where it is. A bare `/fast`, `/goal` or `/autocompact` says where it stands and how to change it, and a
 path in what a command prints opens in Files. `/artifacts` and `/diff` open what the agent made and Changes, `/copy` copies
 the last answer and `/copy 2` an older one, `/help` opens the slash menu, `/skills` prints the skills in use, and `/theme`
@@ -587,14 +589,14 @@ this channel, through `POST /api/tasks/<slug>/invite` with `{ key }`, and `/unin
 
 A row under the prompt holds, at its left, where the agent works, the lines it changed that you have not kept, and its permission mode. The place is
 the branch, or the worktree when it works in one, read from git for the folder its session runs in, or from its last edit when that landed in a worktree, and
-a press opens Git. The lines open the files above the prompt, as wide as it, each with Undo and Keep as you point at it, Undo all, Keep all and Review, which opens
+a press opens Git. The lines open the files inside the prompt, each with Undo and Keep as you point at it, Undo all, Keep all and Review, which opens
 them beside the chat one at a time, with ‹ and › between files, Undo file and Keep file, ⌘↵ for the second, and the same pair on every change. While the agent works the list
 says which file it is on, and Keep and Undo wait. How they work is in [the mod](the-mod.md).
 
 At its right stand the model and the effort the conversation runs on, then a ring of the share of the window
 used. The row stands at one height under every prompt, so the prompt stays where it is from screen to screen. The model opens the picker, with the
 current models, the older ones and the effort levels. The ring says its percent on hover, and within a tenth of where the conversation compacts, or of a
-full window, the words stand beside it. Pressing it opens the context panel above the prompt, as wide as the prompt, and pushes the chat up. The panel gives the percent, the tokens
+full window, the words stand beside it. Pressing it opens the context panel inside the prompt, which pushes the chat up. The panel gives the percent, the tokens
 of the window, a bar and a row per part: system prompt, tool definitions, rules, skills, MCP tools, subagent definitions, the summary the last
 compaction left and the conversation since. A tick on the bar marks where it compacts. Pointing at a row lights its part of the bar, and View report opens each part Claude Code itemizes into what it is made of, heaviest
 first, with eight named and the rest counted. `hooks/context.ts` sorts Claude Code's categories into those parts, and one it does not know counts as system prompt.
