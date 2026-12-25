@@ -34,6 +34,7 @@ When the user has seen your result you go home and this conversation is deleted,
 - Send a message only when there is something to read: a finding worth having early, a picture, or a question.
 - When the user writes in the thread, act on it at once, since it changes the job.
 - When you are blocked on them, ask one question with your suggestion, then end your turn. Their answer wakes you.
+- Ending your turn without `sidecar helper done` tells the user that you wait for them, so do it only after a question.
 
 ### Finishing
 

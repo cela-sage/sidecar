@@ -1321,25 +1321,29 @@ posted twice is one row on its newest post, and what was built and never posted 
 A job that would keep Chief of Staff busy goes to a little one, a second conversation on the role file
 `agents/one-off-assistant.md`, seated `OA` on the project, so Chief of Staff goes on answering you. It has Chief of Staff's
 colours and eyes on a low tile with a leaf on top, and is called Little Chief of Staff. Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
-and texts you a card of the job. The little one splits off Chief of Staff's face at the prompt and lands in the card, which
-then says what it is doing, Needs you when a question or a permission prompt holds it, and how long it took once it is done.
+and the job's card lands in its chat at once, whatever else it is writing. The little one splits off Chief of Staff's face at
+the prompt and lands in that card, one split at a time, and the split follows the card when the chat moves under it. The card
+then says what it is doing, Waits for you with Send home beside it when it stopped without a result or a question or a
+permission prompt holds it, and how long it took once it is done.
 
 Every job is a thread in Chief of Staff's room, a channel of its own under Chief of Staff in the sidebar, opened with the
-project's first job. The thread starts with the brief as the little one got it, and holds each message it sends you and each
-one you write back. What you write there reaches it at once, and what you write in its own chat stays in the thread too. A
-new post of yours in the room is a job as well, with your words as the brief. Only you, Chief of Staff and the little one of a
-thread write there.
+project's first job. The thread starts with the job's title and its brief folded under it, and holds each message it sends you
+and each one you write back. What you write there reaches it at once, and what you write in its own chat stays in the thread
+too. A new post of yours in the room goes to Chief of Staff, who answers in its thread or starts a little one on it. Only you,
+Chief of Staff and the little one of a thread write there.
 
 When it is done it says so with `sidecar helper done`, and Chief of Staff gets what it last texted and texts you the result with
 the same card, which the Mac notifies you of like any answer. Once you have seen that, for two and a half seconds in view or by leaving the thread, the little one goes back
-into Chief of Staff and its conversation is deleted, transcript and folders included. Its messages stay in the thread under a
+into Chief of Staff and its conversation is deleted, transcript and folders included. Send home, or Chief of Staff's `sidecar
+helper home <post>`, does the same at once whatever became of the job. Its messages stay in the thread under a
 sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
 and the pages it made join Chief of Staff's list. Write in that thread again and a new little one takes the job over, told
 every message that was kept.
 
 `GET /api/helpers` lists every job as `{ id, room, project, title, keys, phase, startedAt, doneAt }`, where `id` is the
-thread's post, `keys` the conversations that worked on it, newest last, and `phase` is working, done or home. `POST
-/api/helpers/:id/seen` sends a done one home, and `helper.changed` tells every window.
+thread's post, `keys` the conversations that worked on it, newest last, and `phase` is working, waiting, done or home. `POST
+/api/helpers/:id/seen` sends a done one home, `POST /api/helpers/:id/home` sends any one home, and `helper.changed` tells
+every window.
 
 ## The preview
 

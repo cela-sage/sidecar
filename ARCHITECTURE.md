@@ -210,6 +210,6 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
 2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.
-3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a thread it is delivered to the little one there, and the user's own new post is a new job. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `done` and `home`.
-4. `sidecar helper done` tells Chief of Staff through `deliver`, and `app/components/helper/card.vue` draws the thread as the job's card.
-5. Once the result was read, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
+3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to Chief of Staff. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
+4. `sidecar helper done` tells Chief of Staff through `deliver`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
+5. Once the result was read, or the user or Chief of Staff sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
