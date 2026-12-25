@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.308.1
+
+### Fixed
+
+- Typing no longer freezes while questions wait for you, however many old conversations you have ([#57](../../pull/57))
+
 ## 0.308.0
 
 ### Added
