@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Fixed
+
+- **The mode under the prompt opens its list again.** Pressing it showed nothing, because the list was drawn outside the space made for it.
+
 ## 0.302.0
 
 ### Changed
