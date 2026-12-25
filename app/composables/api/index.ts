@@ -35,7 +35,6 @@ import { rule } from "./rule.ts";
 import { run } from "./run.ts";
 import { search } from "./search.ts";
 import { shell } from "./shell.ts";
-import { terminal } from "./terminal.ts";
 import { ticket } from "./ticket.ts";
 import { usage } from "./usage.ts";
 import { version } from "./version.ts";
@@ -78,7 +77,6 @@ export const api = {
   run,
   search,
   shell,
-  terminal,
   ticket,
   usage,
   version,

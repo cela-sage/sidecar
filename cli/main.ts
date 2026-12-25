@@ -71,9 +71,6 @@ const USAGE = `usage: sidecar <command>
               change a project, or ask to remove it; a Chief of Staff changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
-  terminal    follow Sidecar in this terminal: it opens on agent view, Attach on a conversation opens
-              it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
-              and quitting agent view stops following
 
 It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
@@ -100,7 +97,6 @@ const COMMANDS = {
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
-  terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<string, () => Promise<number>>;
 

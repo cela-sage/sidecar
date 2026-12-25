@@ -35,7 +35,6 @@ sidecar project draw <key> "<what it shows>"  # have Claude draw the project an 
 sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project with one Touch ID: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
-sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 ```
 
 Working on Sidecar from a checkout, the server and the app have their own scripts:

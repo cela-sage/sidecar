@@ -22,7 +22,6 @@ import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { TaskHistory } from "../workstream/history.ts";
-import { Terminal } from "../terminal.ts";
 import { ChannelFold } from "./fold.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
@@ -55,7 +54,6 @@ const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
 
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
-  if (Terminal.state().held?.key === key) return true;
   const job = jobs().find((one) => one.key === key)?.job ?? key;
   const { stdout } = await run("ps", ["-axo", "command="]).catch(() => ({ stdout: "" }));
   return stdout.split("\n").some((line) => /\bclaude\b.*\battach\b/.test(line) && line.includes(job));

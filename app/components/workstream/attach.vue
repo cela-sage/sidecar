@@ -3,27 +3,21 @@ import { Button, Tooltip } from "@cela/design";
 
 const { conversation } = defineProps<{ conversation: string }>();
 
-const terminal = $terminal();
+const { attach, holds, tip } = useAttach();
 
-const isHeld = computed(() => terminal.holds(conversation));
-const tip = computed(() => {
-  if (isHeld.value) return "Your terminal holds this one";
-  if (terminal.state.following) return "Attach in your terminal, and the follower detaches the current one first";
-  return "Copies the claude attach line, since sidecar terminal isn't following";
-});
+const isHeld = computed(() => holds(conversation));
 
 const press = (): void => {
-  if (!isHeld.value) void terminal.attach(conversation);
+  if (!isHeld.value) void attach(conversation);
 };
 </script>
 
 <template>
-  <Tooltip :label="tip">
+  <Tooltip :label="isHeld ? 'The terminal below holds this one' : tip">
     <Button
       class="attach"
       data-region="task-attach"
       :aria-pressed="isHeld"
-      :disabled="terminal.switching === conversation"
       size="sm"
       variant="secondary"
       @click.stop="press"

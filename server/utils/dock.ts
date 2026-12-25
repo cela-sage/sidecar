@@ -285,11 +285,6 @@ const close = async (id: string): Promise<boolean> => {
   return true;
 };
 
-const release = async (key: string): Promise<void> => {
-  const held = holding(key);
-  if (held) await Pty.detach(held.pty);
-};
-
 const join = (id: string, viewer: DockViewer): boolean => {
   const one = live.get(id);
   if (!one) return false;
@@ -316,4 +311,4 @@ const resize = (id: string, { cols, rows }: DockSize): void => {
   one.pty.resize(cols, rows);
 };
 
-export const DockTabs = { close, isWaiting, join, leave, list, release, resize, row, run, session, shell, stop, write };
+export const DockTabs = { close, isWaiting, join, leave, list, resize, row, run, session, shell, stop, write };

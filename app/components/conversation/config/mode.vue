@@ -8,7 +8,7 @@ const { conversation, current } = defineProps<{ conversation: string; current?: 
 const emit = defineEmits<{ done: []; rules: [tab: RulesTab] }>();
 
 const prompt = $prompt();
-const terminal = $terminal();
+const { attach, tip } = useAttach();
 const rules = $rules();
 const blocked = $blocked();
 const asking = ref<string>();
@@ -30,9 +30,9 @@ const pick = ({ id, command }: SessionMode): void => {
   void prompt.switchMode({ key: conversation, mode: id, command });
 };
 
-const attach = (): void => {
+const attachIt = (): void => {
   emit("done");
-  void terminal.attach(conversation);
+  void attach(conversation);
 };
 </script>
 
@@ -53,8 +53,8 @@ const attach = (): void => {
     </span>
     <span class="actions">
       <Button size="sm" variant="ghost" @click="asking = undefined">Back</Button>
-      <Tooltip label="Opens this conversation in your terminal">
-        <Button size="sm" variant="primary" @click="attach">Attach</Button>
+      <Tooltip :label="tip">
+        <Button size="sm" variant="primary" @click="attachIt">Attach</Button>
       </Tooltip>
     </span>
   </div>

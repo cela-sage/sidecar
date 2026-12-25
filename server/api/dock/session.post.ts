@@ -3,7 +3,6 @@ import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { DockTabs } from "~~/server/utils/dock";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Presences } from "~~/server/utils/conversation/list/presence";
-import { Terminal } from "~~/server/utils/terminal";
 import type { DockTab } from "~~/shared/types/dock";
 import { SlashCommand } from "~~/shared/utils/command";
 
@@ -29,6 +28,5 @@ export default defineEventHandler(async (event): Promise<DockTab> => {
     });
   if (body.window && Presences.ofKey(body.key) === "offline")
     throw createError({ statusCode: 409, statusMessage: "It is asleep, so looking at it did not wake it" });
-  Terminal.release(body.key);
   return DockTabs.session(body);
 });

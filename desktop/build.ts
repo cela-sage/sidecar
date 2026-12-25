@@ -102,7 +102,6 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
       js: 'import { createRequire as requireFrom } from "node:module"; const require = requireFrom(import.meta.url);',
     },
     bundle: true,
-    external: ["node-pty"],
     format: "esm",
     logLevel: "error",
     platform: "node",
@@ -117,10 +116,6 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   });
   const versionWriter = join("server", "scripts", "version-writer.ts");
   await build({ ...shared, entryPoints: [join(repo, versionWriter)], outfile: join(plugin, versionWriter) });
-  cpSync(join(plugin, "..", "output", "server", "node_modules", "node-pty"), join(plugin, "node_modules", "node-pty"), {
-    recursive: true,
-    verbatimSymlinks: true,
-  });
 };
 
 // pnpm leaves node-pty's spawn-helper without its exec bit, and a chmod at run time would write inside the signed bundle.

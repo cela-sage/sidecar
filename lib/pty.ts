@@ -78,4 +78,4 @@ const detach = (pty: IPty): Promise<void> => ending({ pty, key: DETACH, last: ()
 const interrupt = (pty: IPty): Promise<void> =>
   ending({ pty, key: INTERRUPT, last: () => killTerminal(pty).catch(() => pty.kill("SIGKILL")) });
 
-export const Pty = { detach, interrupt, prepare, spawn };
+export const Pty = { detach, interrupt, spawn };

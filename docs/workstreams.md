@@ -277,8 +277,7 @@ A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `
 
 A conversation named by its key alone in backticks, as Sidecar's rule asks, or as `@<key>` or
 `@<title> (<key>)`, in the chat, a comment thread or a side question, draws as its tree
-row inline: the project's avatar, the row's mark, role, icon and name, and a terminal mark while your terminal holds
-it. Clicking the name brings it
+row inline: the project's avatar, the row's mark, role, icon and name. Clicking the name brings it
 in front, and hovering it says its role. Every form resolves by key against every conversation the tree lists, so an
 ended one shows its check, while a key the tree does not list stays code or plain text, and a key inside a link
 or other code stays as it is.
@@ -643,21 +642,6 @@ answers `no-live-session`. A workstream's message box, an escalation's answer an
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
 through the same function and prints `woke  <key>` before `delivered`.
 
-## Following the terminal
-
-`sidecar terminal`, started once in the terminal you use for Claude Code, owns a pty there that opens on agent
-view, `claude agents`, and listens on `/api/attach/stream`. Attach on the workstream's rail posts
-`POST /api/attach {key}`; the follower closes agent view, or writes Ctrl+Z to the conversation it
-holds, which detaches it with the session still running, and runs `claude attach <key>` for the next. When an
-attached conversation ends or you detach it, agent view comes back, and quitting agent view stops the follower.
-The rail's Attach on the one the terminal holds shows pressed, and a chip for it shows a terminal mark, while a
-switch you make inside Claude Code with the left arrow is not seen. With no follower running, the dot in the workstream rail's header says so and Attach copies the
-`claude attach` line instead. The stream opens with a `ready`
-event carrying what Sidecar thinks the terminal holds, so the follower corrects Sidecar when the two
-differ. A session draws at one size, so it has one holder: while the terminal dock is open Attach goes to the
-dock, and a conversation the dock takes gets a `release` event that sends the follower back to agent view, the
-same way an Attach to the follower detaches the dock's tab for that conversation.
-
 ## The terminal dock
 
 Each project has its own terminal, a dark island that spans the window under the tree and the main panel, opened from Run or Terminal in the project's
@@ -685,9 +669,9 @@ another project's conversation shows its tabs, while the shells you left keep ru
 `Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
 their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
 page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
-and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach while the
-dock is open runs `claude attach <key>` in a tab of Claude's, Ctrl+Z there detaches it, and a conversation in another project
-takes Sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
+and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
+`claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
+takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
 described under Run configurations, and after them one tab for each background shell an agent started in that project's
 conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command

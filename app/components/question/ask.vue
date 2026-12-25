@@ -4,7 +4,7 @@ import type { AskedQuestion } from "~/stores/question";
 
 const { ask } = defineProps<{ ask: AskedQuestion }>();
 const questions = $questions();
-const terminal = $terminal();
+const { attach, tip } = useAttach();
 const canLeave = computed(() => !ask.questions.some((one) => one.tool));
 const closeFailure = ref<string>();
 
@@ -31,7 +31,9 @@ const close = async (): Promise<void> => {
         {{
           ask.isMissed ? "It didn't reach the question, so answer it in the terminal." : "or answer it in the terminal"
         }}
-        <Button size="sm" variant="ghost" @click="terminal.attach(ask.key)">Attach</Button>
+        <Tooltip :label="tip">
+          <Button size="sm" variant="ghost" @click="attach(ask.key)">Attach</Button>
+        </Tooltip>
       </span>
       <template v-if="canLeave">
         <Tooltip label="Answers it with a no, and the agent goes on without your pick">

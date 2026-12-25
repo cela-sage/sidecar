@@ -77,12 +77,6 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const slug = text(data.slug);
     return slug && typeof data.live === "boolean" ? { slug, live: data.live } : undefined;
   },
-  "terminal.changed": (data) => {
-    if (typeof data.following !== "boolean") return undefined;
-    const held = isObject(data.held) ? data.held : {};
-    const [key, name] = [text(held.key), text(held.name)];
-    return { following: data.following, ...(key ? { held: { key, ...(name ? { name } : {}) } } : {}) };
-  },
   "dock.changed": (data) => {
     if (!Array.isArray(data.tabs)) return undefined;
     const tabs = data.tabs.flatMap((raw: unknown): DockTab[] => {
