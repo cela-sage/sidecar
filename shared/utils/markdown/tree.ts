@@ -11,6 +11,7 @@ import type { MarkdownExit, RuleInline, StateCore, StateInline, Token } from "ma
 import type { Role } from "../../types/workstream/state.ts";
 import type { InkShape } from "./entry.ts";
 import { InkRegistry } from "./registry.ts";
+import { keepWildcards } from "./wildcard.ts";
 
 export interface MarkdownTreeOptions {
   surface: "chat" | "documents";
@@ -157,9 +158,11 @@ const sources = (md: MarkdownExit): void => {
 
 const syntax = (): ComarkPlugin => ({ markdownItPlugins: [wrapped, sources], name: "ink" });
 
+const wildcards = (): ComarkPlugin => ({ markdownItPlugins: [keepWildcards], name: "wildcards" });
+
 const PLUGINS: Record<MarkdownTreeOptions["surface"], () => ComarkPlugin[]> = {
   // No html plugin: a reply is untrusted, and its XML wrappers must stay literal.
-  chat: () => [taskList(), syntax()],
+  chat: () => [taskList(), syntax(), wildcards()],
   // A document is a local file the user or Claude wrote, so raw tags render as written.
   documents: () => [frontmatter(), html(), alert(), taskList(), syntax()],
 };
