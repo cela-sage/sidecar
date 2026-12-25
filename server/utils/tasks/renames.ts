@@ -5,6 +5,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
+import { LookStore } from "../look/store.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
 import { TaskFiles } from "../workstream/file.ts";
@@ -29,6 +30,7 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
   const word = { from: file.task.domain ?? "", to: Workstreams.slugOf(title) };
   TaskFiles.repoint({ field: "domain", project, ...word });
   Seating.carryDomain({ project, ...word });
+  LookStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
   HeldChanges.carry(word);
   RuleStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
 };

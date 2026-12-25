@@ -38,6 +38,7 @@ export interface Topics {
   /** A little Chief of Staff started, is done, went home or was written to again. */
   "helper.changed": { id: string };
   "notices.changed": Record<string, never>;
+  "look.changed": { project: string };
   "press.changed": { key: string };
   "reaction.changed": { key: string };
   "session.spawned": { key: string; by: string };

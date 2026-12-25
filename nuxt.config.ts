@@ -53,6 +53,8 @@ export default defineNuxtConfig({
     // the log hears what every other one says, and the transcript index is watched before any of them looks a transcript up.
     plugins: ["~~/server/plugins/server.ts", "~~/server/plugins/log.ts", "~~/server/plugins/transcripts.ts"],
     experimental: { websocket: true },
+    // Ink's avatar puts itself on globalThis and exports nothing, which the bundler reads as unused.
+    moduleSideEffects: ["@cela/design/utils/ink-avatar"],
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.
       "types:extend": ({ routes }) => {

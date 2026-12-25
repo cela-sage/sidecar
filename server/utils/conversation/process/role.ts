@@ -15,6 +15,7 @@ import { liveEntries, newestFirst } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
 import { AgentLog } from "../../log/index.ts";
 import { ProjectHome } from "../../project/home.ts";
+import { Sprout } from "../../look/sprout.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { Spawns } from "./spawn.ts";
@@ -159,9 +160,10 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
     ...filled({ agent, model, effort }),
   });
   if (!("key" in ran) || !ran.key) return ran;
-  if (face) Faces.draw({ key: ran.key, project: Projects.find(seat.project)?.token ?? "", name: face });
   Seating.sit(ran.key, placed);
+  if (face) Faces.draw({ key: ran.key, project: Projects.find(seat.project)?.token ?? "", name: face });
   Personality.hold(ran.key, drafting);
+  if (role === "DL" && !owner) void Sprout.dress();
   return ran;
 };
 

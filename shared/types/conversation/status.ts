@@ -1,3 +1,4 @@
+import type { AgentLook } from "../look.ts";
 import type { Role } from "../workstream/state.ts";
 
 export const SessionAgentState = ["working", "idle", "offline"] as const;
@@ -14,7 +15,7 @@ export interface SessionAgent extends SessionAgentChange {
   description?: string;
 }
 
-export interface AgentFace {
+export interface AgentFace extends AgentLook {
   name: string;
   /** The name its face was drawn from, which stays its face once it is renamed. */
   born?: string;

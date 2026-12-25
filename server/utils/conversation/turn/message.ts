@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
+import { upperFirst } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
@@ -10,7 +11,10 @@ import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { HelperThread } from "../../helper/thread.ts";
+import { DomainLooks } from "../../look/domain.ts";
+import { LookPicks } from "../../look/picks.ts";
 import { MessageLog } from "../../log/index.ts";
+import { Seating } from "../../team/seating.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { TaskLane } from "../../workstream/lane.ts";
@@ -23,6 +27,10 @@ const Sent = z.object({
   react: z.array(z.string()).default([]),
 });
 type Sent = z.infer<typeof Sent>;
+
+interface Landing extends Sent {
+  key: string;
+}
 
 const isNamed = (given: string, names: (string | undefined)[]): boolean =>
   names.some((name) => name?.toLowerCase() === given.toLowerCase());
@@ -50,28 +58,37 @@ const missingAgent = (key: string): string | undefined =>
     ? undefined
     : `There is no agent ${key}.`;
 
-const missing = (one: MessageAttachment): string | undefined => {
+const missingLook = (key: string, look: () => unknown): string | undefined => {
+  if (Seating.of(key)?.role !== "EA") return "Only Chief of Staff shows colors and faces to pick from.";
+  try {
+    look();
+    return undefined;
+  } catch (error) {
+    if (error instanceof Refusal) return `${upperFirst(error.message)}.`;
+    throw error;
+  }
+};
+
+const missing = (one: MessageAttachment, key: string): string | undefined => {
   if (one.kind === "file") return missingFile(one.path);
   if (one.kind === "thread") return missingThread(one.channel, one.post);
   if (one.kind === "ticket") return missingTicket(one.id);
+  if (one.kind === "colors") return missingLook(key, () => DomainLooks.colors(one.domain));
+  if (one.kind === "faces") return missingLook(key, () => LookPicks.of({ key: one.agent }));
   return one.kind === "agent" ? missingAgent(one.key) : undefined;
 };
 
-const wrongIn = ({ text, attach, react }: Sent): string[] => {
+const wrongIn = ({ text, attach, key, react }: Landing): string[] => {
   if (!text && !attach.length && !react.length) return ["It holds no text, nothing attached and no reaction."];
   return [
     ...attach.flatMap((given, at) => {
       const read = MessageAttachment.safeParse(given);
-      if (read.success) return missing(read.data) ?? [];
+      if (read.success) return missing(read.data, key) ?? [];
       return `Attachment ${at + 1} does not read: ${read.error.issues[0]?.message ?? "its shape is unknown"}.`;
     }),
     ...react.filter((one) => !Emoji.parse(one)).map((one) => `${one} is not an emoji.`),
   ];
 };
-
-interface Landing extends Sent {
-  key: string;
-}
 
 /** An agent's words stay in its transcript, and a little Chief of Staff's go to its thread, since that is what outlives it. */
 const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
@@ -80,8 +97,9 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
     if (helper) HelperThread.react({ helper, key, emoji: Emoji.parse(emoji) ?? emoji });
     else Reactions.answer({ key, emoji });
   }
-  if (helper && (text || attach.length))
-    await HelperThread.text({ helper, key, text, attached: z.array(MessageAttachment).parse(attach) });
+  const attached = z.array(MessageAttachment).parse(attach);
+  if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
+  for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
   if (text) TaskLane.heard({ caller: TaskCaller.of(key), kind: "turn", text });
 };
 
@@ -90,7 +108,7 @@ const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
   if (!read.success) return { refused: z.prettifyError(read.error) };
   const sent = read.data;
-  const wrong = wrongIn(sent);
+  const wrong = wrongIn({ key, ...sent });
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land({ key, ...sent });

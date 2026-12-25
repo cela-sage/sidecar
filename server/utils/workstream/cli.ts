@@ -13,6 +13,7 @@ import type {
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
+import type { LookColor } from "../../../shared/types/look.ts";
 import type { AskKind, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
@@ -20,6 +21,8 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
+import { DomainLooks } from "../look/domain.ts";
+import { Sprout } from "../look/sprout.ts";
 import { IconDrawing } from "../icon/draw.ts";
 import { Domains, type OpenDomain } from "../project/domain.ts";
 import { TaskFiles } from "./file.ts";
@@ -144,6 +147,20 @@ const drawDomainIcon = async ({ session, given, told }: OnTask & { told: string 
   return { slug: Domains.setIcon({ slug, icon }).slug };
 };
 
+const colorDomain = async ({ session, given, color }: OnTask & { color: LookColor }): Promise<{ slug: string }> => {
+  ownerOnly({ session, project: homeOf(given) });
+  const { slug } = Domains.bySlug(given);
+  DomainLooks.paint({ color, slug });
+  return { slug };
+};
+
+const dressLead = async ({ session, given, told }: OnTask & { told: string }): Promise<{ slug: string }> => {
+  ownerOnly({ session, project: homeOf(given) });
+  const { slug } = Domains.bySlug(given);
+  await Sprout.draw({ slug, told });
+  return { slug };
+};
+
 const ownedBy = (address: RuleAddress): { owns?: string } => {
   const owns = RuleStore.ownsOf(address);
   return owns ? { owns } : {};
@@ -253,6 +270,8 @@ export const LaneCli = {
   assign,
   decide,
   describe,
+  colorDomain,
+  dressLead,
   drawDomainIcon,
   escalate,
   heard,

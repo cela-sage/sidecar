@@ -1,11 +1,13 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleWrite } from "../../../lib/rule/store.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import type { LookColor } from "../../../shared/types/look.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { DomainLooks } from "../look/domain.ts";
 import { Projects } from "./index.ts";
 import { TaskFiles } from "../workstream/file.ts";
 
@@ -14,6 +16,7 @@ export interface OpenDomain {
   project: string;
   note?: string;
   scope?: Omit<RuleWrite, "address">;
+  color?: LookColor;
 }
 
 export interface DomainEmoji {
@@ -56,7 +59,7 @@ const projectOf = (given: string): Project => {
   );
 };
 
-const open = ({ name, project, note = "", scope }: OpenDomain): TaskFile => {
+const open = ({ name, project, note = "", scope, color }: OpenDomain): TaskFile => {
   const title = name.trim();
   if (!title) throw new Refusal('domain new needs the name in quotes: sidecar domain new "<name>" --project <key>', 2);
   const home = projectOf(project);
@@ -65,6 +68,7 @@ const open = ({ name, project, note = "", scope }: OpenDomain): TaskFile => {
   if (TaskFiles.isTaken(slug)) throw new Refusal(`${slug} is taken already, so the domain was not opened`, 2);
   const rule = scope && { ...scope, text: RuleStore.demandScope({ name: title, text: scope.text }) };
   const domain = TaskFiles.createDomain({ slug, title, description: note, project: home.key, word });
+  DomainLooks.open({ file: domain, ...(color ? { color } : {}) });
   const address = { project: home.key, domain: word };
   if (rule) RuleStore.write({ address, ...rule });
   else RuleStore.create(address, `What every seat of the ${title} domain needs to know.`);

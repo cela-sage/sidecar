@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@cela/design':
         specifier: github:cela-sage/design
-        version: https://codeload.github.com/cela-sage/design/tar.gz/eaab2dcbbc229cb172b5d72314c39df535be11d6(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
+        version: https://codeload.github.com/cela-sage/design/tar.gz/09017e46f2c6caf113e416c34866804ded74a3e8(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(beautiful-mermaid@1.1.3)(magic-string@1.5.1)(magicast@0.5.5)(nuxt@4.7.1(4124115a1d1c8847ec26bfdc164fbbf3))(rolldown@1.5.1)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.4(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.48(typescript@6.0.3))
@@ -134,6 +134,9 @@ importers:
       proper-lockfile:
         specifier: 4.1.2
         version: 4.1.2
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@25.8.0)
       sqlite-vec:
         specifier: 0.1.9
         version: 0.1.9
@@ -399,8 +402,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/eaab2dcbbc229cb172b5d72314c39df535be11d6':
-    resolution: {gitHosted: true, integrity: sha512-0FWp55+83d7O0dHYnDrCr7m/0OJiBwLmgFWaonZD10W802hF0FgLn8w/hId4RN4TuD5juJ339q1uE7vrzEtnvA==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/eaab2dcbbc229cb172b5d72314c39df535be11d6}
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/09017e46f2c6caf113e416c34866804ded74a3e8':
+    resolution: {gitHosted: true, integrity: sha512-/Wtc9XHpprRqgevcYrs4UVXzxhs6FFLZjSVCLhkVLP1ohfLfzrd4UY9Q5EnFEiEDVtvd4iOPavc4jf5J8+ki7g==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/09017e46f2c6caf113e416c34866804ded74a3e8}
     version: 1.0.0
     peerDependencies:
       monaco-editor: ^0.57.0
@@ -5752,7 +5755,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/eaab2dcbbc229cb172b5d72314c39df535be11d6(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/09017e46f2c6caf113e416c34866804ded74a3e8(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
