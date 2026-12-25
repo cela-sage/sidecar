@@ -15,7 +15,7 @@ a sign-in, a login form, a page named after one, or an answer that says the page
 on GitHub does, and never over a page of this Mac. `Travel.wantsSignIn` in `lib/web/page/travel.ts` reads that from the page. On a yes the shell
 asks the login Keychain for the key, which is macOS asking for your password, copies the cookies of every site into its own session and
 opens the page again. One yes or one No thanks ends the question for good, while a no to macOS leaves it standing to try again.
-Import Chrome cookies in the View menu copies them at any time. They are a copy rather than shared live,
+Chrome cookies in Settings and Import Chrome cookies in the View menu copy them at any time. They are a copy rather than shared live,
 so a session that expires is refreshed by importing again. A site's own sign-in popup, Continue with Google
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,
 staying a real child window underneath so the sign-in still completes, though a fresh Google sign-in from

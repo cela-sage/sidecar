@@ -1,5 +1,6 @@
 import type { AppUpdate, UpdatePress } from "~~/shared/types/update";
 import type { ViewRect } from "~/types/frame";
+import type { ChromeCopy } from "~~/shared/types/web";
 
 export interface PopupOpen {
   id: number;
@@ -16,10 +17,9 @@ export interface ShellUpdate {
 }
 
 export interface SidecarShell {
-  /** Whether a page that wants a sign-in may still ask for Chrome's cookies, which it does until one yes or one no. */
-  canAskForCookies?(): Promise<boolean>;
+  chromeCopy?(): Promise<ChromeCopy>;
   closePopup(id: number): void;
-  declineCookies?(): void;
+  declineCookies?(): Promise<void>;
   /** Copies Chrome's cookies once macOS let Sidecar, and throws where it didn't. */
   importCookies?(): Promise<void>;
   isFullScreen: boolean;

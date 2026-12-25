@@ -1,10 +1,11 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, session, shell, type Session, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Reach } from "../../lib/web/reach.ts";
+import type { ChromeCopy } from "../../shared/types/web.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
 import { ChromeCookies, type CookieImport } from "./cookies.ts";
 import { Popups } from "./popup.ts";
@@ -55,9 +56,11 @@ const importCookies = (): Promise<CookieImport> =>
     return got;
   });
 
-/** Whether a page may still ask for Chrome's cookies, which it does until one yes or one no. */
-const canAskForCookies = (): boolean =>
-  ChromeCookies.areThere() && !existsSync(answerFile("yes")) && !existsSync(answerFile("no"));
+const chromeCopy = (): ChromeCopy => {
+  const isChromeHere = ChromeCookies.areThere();
+  const copiedAt = statSync(answerFile("yes"), { throwIfNoEntry: false })?.mtimeMs;
+  return { canAsk: isChromeHere && !copiedAt && !existsSync(answerFile("no")), copiedAt, isChromeHere };
+};
 
 const declineCookies = (): void => keepAnswer("no");
 
@@ -113,7 +116,7 @@ const start = (): void => {
 
 /** The pages Sidecar shows from the web, in a session of their own that takes Chrome's cookies once the user says yes. */
 export const WebPages = {
-  canAskForCookies,
+  chromeCopy,
   declineCookies,
   importCookies,
   openInChrome,

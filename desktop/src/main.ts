@@ -35,9 +35,9 @@ const answerPage = (): void => {
     event.returnValue = { fullScreen: windowOf(event)?.isFullScreen() ?? false, partition: WebPages.partition };
   });
   ipcMain.handle("shell:open-external", (_event, url: unknown) => WebPages.openInChrome(url));
-  ipcMain.handle("cookies:can-ask", () => WebPages.canAskForCookies());
+  ipcMain.handle("cookies:held", () => WebPages.chromeCopy());
   ipcMain.handle("cookies:import", () => WebPages.importCookies());
-  ipcMain.on("cookies:decline", () => WebPages.declineCookies());
+  ipcMain.handle("cookies:decline", () => WebPages.declineCookies());
   ipcMain.handle("shell:pick-folders", () =>
     pick({ buttonLabel: "Add", properties: ["openDirectory", "createDirectory", "multiSelections"] }),
   );

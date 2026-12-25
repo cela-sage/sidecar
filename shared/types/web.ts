@@ -11,6 +11,14 @@ export interface WebTrail {
   urls: string[];
 }
 
+/** What Sidecar holds of the user's Chrome, as the shell knows it. */
+export interface ChromeCopy {
+  /** Whether a page that wants a sign-in may still ask for the cookies, which it does until one yes or one no. */
+  canAsk: boolean;
+  copiedAt?: number;
+  isChromeHere: boolean;
+}
+
 export type WebArrival = "push" | "reload" | "replace" | "traverse";
 
 export interface LinkPreview {

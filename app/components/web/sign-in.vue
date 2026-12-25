@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
 
-const { accept, decline, failure, host, isAsking } = useChromeSignIn();
+const { copy, decline, failure, host, isCopying } = useChromeSignIn();
 </script>
 
 <template>
@@ -16,11 +16,11 @@ const { accept, decline, failure, host, isAsking } = useChromeSignIn();
           </p>
         </div>
         <div class="answers">
-          <Tooltip label="Import Chrome cookies stays in the View menu">
-            <Button :disabled="isAsking" size="sm" variant="ghost" @click="decline">No thanks</Button>
+          <Tooltip label="You can import them later in Settings">
+            <Button :disabled="isCopying" size="sm" variant="ghost" @click="decline">No thanks</Button>
           </Tooltip>
-          <Button :disabled="isAsking" size="sm" @click="accept">
-            {{ isAsking ? "Waiting for macOS…" : "Sign in with my Chrome cookies" }}
+          <Button :disabled="isCopying" size="sm" @click="copy">
+            {{ isCopying ? "Waiting for macOS…" : "Sign in with my Chrome cookies" }}
           </Button>
         </div>
       </div>

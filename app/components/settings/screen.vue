@@ -57,6 +57,7 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
         <SettingsRow name="Agents' work in the chat">
           <Tabs label="Agents' work" :model-value="saved.chat.detail" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>
+        <SettingsCookies />
         <SettingsRow v-if="weekly" :detail="Usage.reset(weekly, now.getTime())" name="Claude this week">
           <Tooltip :label="Usage.tip(weekly, now.getTime())">
             <span class="used">{{ weekly.percent }}% used</span>
