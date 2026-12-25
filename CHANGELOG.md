@@ -4,8 +4,8 @@ Versions are the number in `package.json`, which `.claude-plugin/plugin.json` ca
 number is not only bookkeeping: the plugin's copy names the directory a marketplace install unpacks
 into, so bumping it is what makes an update land somewhere new rather than on top of the old copy.
 
-Nobody bumps it by hand. Every push to `main` runs `tools/version.ts`, which reads the commits since
-the number last changed and takes the biggest bump among them:
+Nobody bumps it by hand. Every push to `main` runs `tools/version.ts`, which reads the commits and the
+titles of the merged pull requests since the number last changed and takes the biggest bump among them:
 
 | Commit                                                          | Bump                         |
 | --------------------------------------------------------------- | ---------------------------- |
@@ -14,9 +14,13 @@ the number last changed and takes the biggest bump among them:
 | `fix`, `perf`, `revert`, `refactor`, `build`, `chore(deps)`     | patch                        |
 | `docs`, `test`, `ci`, `style`, any other `chore`                | none                         |
 
-It writes the new number into both files and commits them as `chore(release): X.Y.Z`. A change's
-entry goes under `## Unreleased` at the top of this file, and that commit renames the heading to the
-number.
+It writes the new number into both files and the entry for it into this one, and commits them as
+`chore(release): X.Y.Z`.
+
+Nobody writes an entry by hand either. Each pull request in a release gets one line from its title,
+with a link to it, and a commit pushed straight to `main` gets one from its subject: a `feat` under
+Added, a `fix` under Fixed, any other type in the table under Changed. A title with no type goes where
+the pull request's own commits put it.
 
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.

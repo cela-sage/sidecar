@@ -3,26 +3,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Bumper } from "conventional-recommended-bump";
+import { Bumper, type BumperRecommendationResult } from "conventional-recommended-bump";
 import semver, { type ReleaseType } from "semver";
 import z from "zod";
 import { Json } from "../lib/json.ts";
+import { Changelog } from "./release/changelog.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BRANCH = "main";
 const SOURCE = "package.json";
 const PLUGIN = ".claude-plugin/plugin.json";
 const CHANGELOG = "CHANGELOG.md";
-
-const BUMPING = [
-  { type: "feat" },
-  { type: "fix" },
-  { type: "perf" },
-  { type: "revert" },
-  { type: "refactor" },
-  { type: "build" },
-  { type: "chore", scope: "deps" },
-];
 
 const Manifest = z.looseObject({ version: z.string() });
 
@@ -42,18 +33,18 @@ const manifestAt = (tip: string, path: string): z.output<typeof Manifest> => {
   return manifest;
 };
 
-// The preset bumps a breaking change a major, a feat a minor and every other type in BUMPING a patch.
-const bumpSince = async (since: string, tip: string): Promise<ReleaseType | undefined> => {
-  const found = await new Bumper(ROOT)
+// The preset bumps a breaking change a major, a feat a minor and every other kind a patch, and it skips merges unless told, which carry the pull requests' titles.
+const recommendedSince = (since: string, tip: string): Promise<BumperRecommendationResult> =>
+  new Bumper(ROOT)
     .loadPreset(
-      { name: "conventionalcommits", types: BUMPING },
+      { name: "conventionalcommits", types: Changelog.KINDS },
       () => import("conventional-changelog-conventionalcommits"),
     )
     .tag(since)
-    .commits({ to: tip })
+    .commits({ to: tip, merges: undefined }, Changelog.MERGES)
     .bump();
-  return "releaseType" in found ? found.releaseType : undefined;
-};
+
+const mergedBy = (merge: string): string[] => git(["rev-list", `${merge}^1..${merge}^2`]).split("\n");
 
 interface Change {
   path: string;
@@ -117,23 +108,23 @@ const landed = async (): Promise<boolean> => {
   const tip = git(["rev-parse", `origin/${BRANCH}`]).trim();
   const since = git(["log", "-1", "--format=%H", "-G", '"version":', tip, "--", SOURCE]).trim();
   if (!since) throw new Error(`${SOURCE} on ${BRANCH} has never named a version`);
-  const bump = await bumpSince(since, tip);
-  if (!bump) {
+  const found = await recommendedSince(since, tip);
+  if (!("releaseType" in found)) {
     console.info(`no commit since ${since.slice(0, 7)} moves the version`);
     return true;
   }
 
   const { version } = manifestAt(tip, SOURCE);
-  const release = releaseOf(version, bump);
+  const release = releaseOf(version, found.releaseType);
   const next = nextVersion({ version, shipped: manifestAt(tip, PLUGIN).version, release });
 
-  const changelog = git(["show", `${tip}:${CHANGELOG}`]).replace("\n## Unreleased\n", `\n## ${next}\n`);
+  const entry = Changelog.entryOf({ version: next, commits: found.commits, mergedBy });
   const commit = commitOn({
     tip,
     changes: [
       versioned({ tip, path: SOURCE, version: next }),
       versioned({ tip, path: PLUGIN, version: next }),
-      { path: CHANGELOG, text: changelog },
+      { path: CHANGELOG, text: Changelog.withEntry(git(["show", `${tip}:${CHANGELOG}`]), entry) },
     ],
     message: `chore(release): ${next}`,
   });
