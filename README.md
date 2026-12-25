@@ -148,6 +148,7 @@ When an agent needs you, Sidecar knocks with one card and one question, which yo
 | [Asking Claude](docs/asking-claude.md)             | Asking the Chief of Staff from any screen, and Claude on a selection |
 | [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on your conversation         |
 | [A throwaway server](docs/throwaway-server.md)     | Trying a change without touching the running Sidecar                 |
+| [The log](docs/log.md)                             | What Sidecar records on your Mac, and sending it with an issue       |
 | [Who reaches the API](docs/who-reaches-the-api.md) | Which callers Sidecar's server answers                               |
 | [Develop](docs/develop.md)                         | Commands, checks and where the code lives                            |
 

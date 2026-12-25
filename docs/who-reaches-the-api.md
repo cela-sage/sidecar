@@ -7,7 +7,7 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 `file://` can't post here either.
 
 A few writes answer the page alone, through `server/utils/artifact/own-page.ts`: a card's answer, the rules and `/config` writes,
-the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
+what the window tells the log through `POST /api/log`, the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
 `/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`,
 `POST` and `DELETE /api/tasks/:slug/lead`, `POST /api/spawn` and `POST /api/assistant`, which start a conversation whose first
 prompt reads as yours, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
