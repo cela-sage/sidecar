@@ -159,22 +159,8 @@ export interface Taken {
   reactions: ReactionNote[];
 }
 
-export interface CliPosted {
-  slug: string;
-  post: ChannelPost;
-  names: Record<string, string>;
-}
-
-export interface CliReacted {
-  slug: string;
-  changed: boolean;
-  first?: string;
-  names: Record<string, string>;
-}
-
-export interface CliRead {
-  taken: Taken;
-  names: Record<string, string>;
+export interface CliTold {
+  text: string;
 }
 
 export interface CliGuested extends Guested {

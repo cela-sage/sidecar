@@ -1,7 +1,7 @@
 import z from "zod";
 import { ChannelCli } from "~~/server/utils/channel/cli";
 import { TaskRoute } from "~~/server/utils/workstream/route";
-import type { CliReacted } from "~~/shared/types/channel";
+import type { CliTold } from "~~/shared/types/channel";
 
 const Body = ChannelCli.Asked.extend({
   post: z.string().min(1),
@@ -9,7 +9,7 @@ const Body = ChannelCli.Asked.extend({
   remove: z.boolean().optional(),
 });
 
-export default defineEventHandler(async (event): Promise<CliReacted> => {
+export default defineEventHandler(async (event): Promise<CliTold> => {
   const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
   return await ChannelCli.react(asked).catch(TaskRoute.refused);
 });
