@@ -20,6 +20,7 @@ type Panel = "context" | "mode" | "model" | "plus" | "review";
 const prompt = $prompt();
 const chief = $chief();
 const forms = $commandForms();
+const helpers = $helper();
 const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
@@ -179,6 +180,8 @@ onMounted(settle);
           :key="hears.name"
           :asleep="!isToAsker && talker.isAsleep"
           class="face"
+          :data-away="isChief && helpers.isParting"
+          :data-region="isChief ? 'chief-face' : undefined"
           :size="28"
           v-bind="hears.face"
         />
@@ -229,5 +232,9 @@ onMounted(settle);
 <style scoped>
 .face {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
+}
+
+.face[data-away="true"] {
+  @apply invisible;
 }
 </style>

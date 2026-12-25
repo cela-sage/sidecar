@@ -4,7 +4,7 @@ import z, { type ZodType } from "zod";
 import type { ClaudeState } from "../../shared/types/claude.ts";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
-import type { SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
+import type { ChannelSummary, SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { Questions } from "../../shared/utils/question.ts";
@@ -22,6 +22,13 @@ const ClaudeStateShape: ZodType<ClaudeState> = z.object({
   isUpdating: z.boolean(),
   output: z.array(z.string()),
   isNew: z.boolean(),
+});
+
+const SummaryShape: ZodType<ChannelSummary> = z.object({
+  raised: z.number().int(),
+  latest: z.object({ at: z.string(), by: z.string() }).optional(),
+  said: z.object({ at: z.string(), by: z.string(), text: z.string() }).optional(),
+  raiser: z.string().optional(),
 });
 
 export interface Publish<T extends Topic> {
@@ -119,6 +126,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const id = text(data.id);
     return id ? { id } : undefined;
   },
+  "helper.changed": (data) => {
+    const id = text(data.id);
+    return id ? { id } : undefined;
+  },
   "git.changed": (data) => {
     const key = text(data.key);
     return key ? { key } : undefined;
@@ -191,8 +202,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "channel.changed": (data) => {
     const slug = text(data.slug);
-    const { raised } = data;
-    return slug && typeof raised === "number" && Number.isInteger(raised) ? { slug, raised } : undefined;
+    const summary = SummaryShape.safeParse(data);
+    return slug && summary.success ? { slug, ...summary.data } : undefined;
   },
   "channel.raised": (data) => {
     const [slug, post, from, said] = [text(data.slug), text(data.post), text(data.from), text(data.text)];

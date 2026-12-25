@@ -1,4 +1,5 @@
 import type { AgentFace, LiveSession } from "../../../../shared/types/conversation/status.ts";
+import { Seated } from "../../../../shared/utils/seated.ts";
 import { sessionOrder } from "../../../../shared/utils/conversation/order.ts";
 import { ClaudeVersion } from "../../../../shared/utils/claude.ts";
 import { Projects } from "../../../../lib/project/store.ts";
@@ -85,10 +86,10 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   };
 };
 
-// A running conversation Sidecar seated gets a face, dealt from its project's set. A Chief of Staff keeps its own.
+// A running conversation Sidecar seated gets a face, dealt from its project's set. A Chief of Staff and its little ones keep their own.
 const withFace = (session: LiveSession): LiveSession => {
   const { seat } = session;
-  if (session.agent || session.presence !== "online" || !seat || seat.role === "EA") return session;
+  if (session.agent || session.presence !== "online" || !seat || Seated.isChief(seat)) return session;
   const token = Projects.find(seat.project)?.token ?? "";
   return { ...session, agent: Faces.draw({ key: session.key, project: token }) };
 };

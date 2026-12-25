@@ -31,6 +31,7 @@ const TERMS: Record<Role, SeatTerms> = {
   SL: { line: 500_000, model: "opus", effort: "medium" },
   DL: { line: 750_000, model: "opus", effort: "high" },
   EA: { model: "opus", effort: "xhigh" },
+  OA: { model: "opus", effort: "high" },
 };
 
 const RAISED = { model: "opus", effort: "high" };

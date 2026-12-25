@@ -35,6 +35,8 @@ export interface Topics {
   "domain-board.changed": { key: string };
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
+  /** A little Chief of Staff started, is done, went home or was written to again. */
+  "helper.changed": { id: string };
   "notices.changed": Record<string, never>;
   "press.changed": { key: string };
   "reaction.changed": { key: string };

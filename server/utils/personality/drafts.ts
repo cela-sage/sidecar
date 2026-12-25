@@ -24,7 +24,7 @@ const vibesOf = (project?: string): string[] => {
 // Started before the conversation has a key, so a spawn drafts while claude --bg starts and never waits on it.
 const begin = (seat: Seat, voice?: VoicePick): Drafting => {
   if (voice) return Promise.resolve(Voice.of(voice));
-  const role = SeatFiles.of(seat);
+  const role = seat.role === "OA" ? undefined : SeatFiles.of(seat);
   if (!role) return Promise.resolve(undefined);
   const mix = Traits.draw([...drawing]);
   drawing.add(mix);

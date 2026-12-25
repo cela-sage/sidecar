@@ -185,11 +185,12 @@ const rooms = (files: TaskFile[] = TaskFiles.all()): string[] => {
   return ChannelStore.slugs().filter((slug) => !tickets.has(slug));
 };
 
-// The channel catches up on what the titles, the processes and the task say each time it is read or posted to.
+// The channel catches up on what the titles, the processes and the task say each time it is read or posted to. In Chief of Staff's room the jobs write who came and went.
 const sync = (given: string): Synced => {
   const file = open(given);
   const sessions = liveSessions();
   const folded = refold(file.slug);
+  if (Workstreams.isRoom(file.task)) return { file, folded, sessions };
   const since = ChannelStore.offset(file.slug);
   const log = Events.read(since);
   const joining = missing({ file, folded, sessions });

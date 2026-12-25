@@ -2,6 +2,7 @@ import z from "zod";
 import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { ChatAsked } from "~~/server/utils/notice/asked";
 import { deliver } from "~~/server/utils/conversation/reach/inbox";
+import { HelperWork } from "~~/server/utils/helper/work";
 import { Reactions } from "~~/server/utils/conversation/turn/reactions";
 import { Seating } from "~~/server/utils/team/seating";
 import type { Delivery } from "~~/shared/types/conversation/status";
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event): Promise<Delivery> => {
   const sent = await deliver({ key, ...said, ...OwnPage.sending(event) });
   if (sent.delivered && reactedTo && OwnPage.is(event)) Reactions.heard(key, reactedTo);
   if (sent.delivered && OwnPage.is(event)) ChatAsked.put(key);
+  if (sent.delivered && OwnPage.is(event)) HelperWork.heardDirect(key, said.text);
   const from = TaskCaller.titleByKey(key);
   const seat = Seating.of(key);
   if (sent.delivered && from && OwnPage.is(event))

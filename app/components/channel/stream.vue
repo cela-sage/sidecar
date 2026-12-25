@@ -12,6 +12,7 @@ const items = computed(() =>
         channel: channel.room,
         cast: channel.cast,
         since: channel.since,
+        isQuiet: channel.kind === "jobs",
         now: new Date(day.value),
       })
     : [],

@@ -22,6 +22,8 @@ export interface StreamOptions {
   cast: Cast;
   since?: string;
   now?: Date;
+  /** Leaves out who came and went, where the posts already tell it. */
+  isQuiet?: boolean;
 }
 
 export interface PaneOptions {
@@ -57,11 +59,11 @@ const followsOn = (previous: ChannelItem | undefined, post: PostItem): boolean =
 
 // Who joined or left only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
 // A reply sent to the channel too is drawn once, in its thread.
-const streamOf = ({ channel, cast, since, now = new Date() }: StreamOptions): ChannelItem[] => {
+const streamOf = ({ channel, cast, since, now = new Date(), isQuiet = false }: StreamOptions): ChannelItem[] => {
   const context = contextOf(channel, cast);
   const shown = channel.lines
     .filter(isTold)
-    .filter((line) => (line.kind === "post" ? !line.thread : When.isToday(line.at, now)));
+    .filter((line) => (line.kind === "post" ? !line.thread : !isQuiet && When.isToday(line.at, now)));
   const first = firstNewOf(shown, since);
   const items: ChannelItem[] = [];
   let run: ToldLine[] = [];

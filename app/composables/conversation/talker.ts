@@ -21,6 +21,10 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     const session = sc.sessions.value.find((one) => one.key === key);
     const role = chief.isIts(key) ? "EA" : session?.seat?.role;
     if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
+    if (role === "OA") {
+      const name = ROLE_NAME.OA;
+      return { face: faceOf({ name, role }), isAsleep: isOffline(sc.sessions.value, key), name, role };
+    }
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;
     const name = agent?.name ?? row?.name ?? (session ? nameOf(session) : "");

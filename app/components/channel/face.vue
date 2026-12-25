@@ -33,6 +33,7 @@ const nav = $nav();
 
 const presence = computed(() => (look === "dot" || speaker.presence === "removed" ? speaker.presence : undefined));
 const isFaded = computed(() => look === "faded" && speaker.presence === "offline");
+const isAsleep = computed(() => speaker.role === "OA" && speaker.presence !== "online");
 const canOpen = computed(() => isOpenable && speaker.presence !== "removed");
 
 const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
@@ -75,7 +76,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :style="{ '--s': `${size}px` }"
     >{{ speaker.name.charAt(0).toUpperCase() }}</span
   >
-  <AgentAvatar v-else v-bind="agentOf(speaker)" :animated="false" :size="size" />
+  <AgentAvatar v-else v-bind="agentOf(speaker)" :animated="false" :asleep="isAsleep" :size="size" />
 </template>
 
 <style scoped>

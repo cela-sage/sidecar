@@ -17,6 +17,7 @@ import { dock } from "./dock.ts";
 import { domain } from "./domain.ts";
 import { file } from "./file.ts";
 import { git } from "./git.ts";
+import { helper } from "./helper.ts";
 import { icon } from "./icon.ts";
 import { model } from "./model.ts";
 import { notebook } from "./notebook.ts";
@@ -60,6 +61,7 @@ export const api = {
   domain,
   file,
   git,
+  helper,
   icon,
   model,
   notebook,

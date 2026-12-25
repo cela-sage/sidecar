@@ -58,7 +58,7 @@ const groupedOf = ({
 }: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const rowOf = (file: TaskFile): BriefWorkstream => workstreamOf({ file, sessions, ...(project ? { project } : {}) });
   const [inDomain, alone] = partition(
-    files.filter(({ task }) => !Workstreams.isDomain(task)),
+    files.filter(({ task }) => !Workstreams.isDomain(task) && !Workstreams.isRoom(task)),
     ({ task }) => !!task.domain,
   );
   const domains = [...Map.groupBy(inDomain, ({ task }) => task.domain ?? "")];

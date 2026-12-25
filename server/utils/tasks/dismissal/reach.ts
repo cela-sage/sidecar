@@ -29,6 +29,7 @@ type Row = { [K in DismissKind]: Check<K> };
 
 const SEAT_WORDS: Record<Role, string> = {
   EA: "a Chief of Staff",
+  OA: "a little Chief of Staff",
   DL: "a Domain Lead",
   SL: "a Solution Lead",
   AL: "an Accountable Lead",
@@ -118,6 +119,7 @@ const REACH: Record<Who, Row> = {
     agent: ownTeamContributor,
     project: PROJECTS,
   },
+  OA: nothing("a little Chief of Staff"),
   SL: nothing("a Solution Lead"),
   IC: nothing("an Individual Contributor"),
 };

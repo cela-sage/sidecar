@@ -2,6 +2,7 @@ import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { AgentAct } from "../../../shared/types/conversation/status.ts";
+import { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import { Role, type Renamed } from "../../../shared/types/workstream/state.ts";
 
 const Said = { id: z.string(), at: z.string() };
@@ -16,6 +17,7 @@ const Entry = z.discriminatedUnion("kind", [
     by: z.string(),
     text: z.string(),
     thread: z.string().optional(),
+    attached: z.array(MessageAttachment).optional(),
     broadcast: z.literal(true).optional(),
     finished: z.literal(true).optional(),
     options: z.array(z.string()).optional(),

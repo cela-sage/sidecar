@@ -4,8 +4,8 @@ Versions are the number in `package.json`, which `.claude-plugin/plugin.json` ca
 number is not only bookkeeping: the plugin's copy names the directory a marketplace install unpacks
 into, so bumping it is what makes an update land somewhere new rather than on top of the old copy.
 
-Nobody bumps it by hand. Every push to `main` runs `tools/version.ts`, which reads the commits since
-the number last changed and takes the biggest bump among them:
+Nobody bumps it by hand. Every push to `main` runs `tools/version.ts`, which reads the commits and the
+titles of the merged pull requests since the number last changed and takes the biggest bump among them:
 
 | Commit                                                          | Bump                         |
 | --------------------------------------------------------------- | ---------------------------- |
@@ -14,23 +14,35 @@ the number last changed and takes the biggest bump among them:
 | `fix`, `perf`, `revert`, `refactor`, `build`, `chore(deps)`     | patch                        |
 | `docs`, `test`, `ci`, `style`, any other `chore`                | none                         |
 
-It writes the new number into both files and commits them as `chore(release): X.Y.Z`. A change's
-entry goes under `## Unreleased` at the top of this file, and that commit renames the heading to the
-number.
+It writes the new number into both files and the entry for it into this one, and commits them as
+`chore(release): X.Y.Z`.
+
+Nobody writes an entry by hand either. Each pull request in a release gets one line from its title,
+with a link to it, and a commit pushed straight to `main` gets one from its subject: a `feat` under
+Added, a `fix` under Fixed, any other type in the table under Changed. A title with no type goes where
+the pull request's own commits put it.
 
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## Unreleased
+## 0.303.0
 
-### Changed
 
-- **Sidecar's code is easier to read, and nothing on screen changes.** Routes, props and exports that nothing used are gone, list and number logic goes through es-toolkit, and what several files each wrote for themselves lives in one module.
-- **The app asks Sidecar's server in one way.** Every call is a named function in `app/composables/api`, and an answer that comes back late no longer replaces a newer one.
+### Added
+
+- **Chief of Staff splits off a little one for a long job**, so it goes on answering you. The little one works in its own thread of Chief of Staff's room, where you can write to it, and goes home once you have seen the result. Only its messages and files stay, and writing in the thread again starts a new one from them.
+- **You can give a little one a job yourself**, by writing it in Chief of Staff's room.
 
 ### Fixed
 
-- `node tools/editor/save.ts`, the check that a page edited in Sidecar keeps its bytes, starts again.
+- **The mode under the prompt opens its list again.** Pressing it showed nothing, because the list was drawn outside the space made for it.
+- A channel's row in the sidebar shows its newest message and its dot as they come, where it waited for a reload.
+
+## 0.302.1
+
+### Fixed
+
+- **The `/reload-plugins` lines Sidecar runs by itself are gone from the chat.** It has each agent load its new version after an update. One you type still shows.
 
 ## 0.302.0
 
@@ -76,15 +88,17 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 
+## 0.299.1
+
+### Fixed
+
+- **A reminder to answer you stays out of the chat.** An agent that is told to answer you before it stops no longer shows that reminder as your own words, with its reaction on it and its answer sent twice.
+
 ## 0.299.0
 
 ### Changed
 
 - **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
-
-### Fixed
-
-- **A reminder to answer you stays out of the chat.** An agent that is told to answer you before it stops no longer shows that reminder as your own words, with its reaction on it and its answer sent twice.
 
 ## 0.298.0
 
