@@ -7,6 +7,7 @@ import type {
   GitLogRef,
   GitWorkChange,
 } from "../../../shared/types/git.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 
 export interface GitTreeRef {
   path: string;
@@ -137,7 +138,7 @@ const blame = (raw: string): GitBlameLine[] => {
     const [word = "", ...rest] = line.split(" ");
     const value = rest.join(" ");
     if (/^[0-9a-f]{40}$/.test(word)) {
-      now = known.get(word) ?? { at: 0, author: "", sha: word, short: word.slice(0, 7), subject: "" };
+      now = known.get(word) ?? { at: 0, author: "", sha: word, short: shortSha(word), subject: "" };
       if (/^0+$/.test(word)) now.isUncommitted = true;
       known.set(word, now);
       continue;

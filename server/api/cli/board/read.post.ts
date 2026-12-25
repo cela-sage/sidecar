@@ -14,7 +14,7 @@ interface BoardReply {
 export default defineEventHandler(async (event): Promise<BoardReply> => {
   const { given, session } = await readValidatedBody(event, (raw) => ChannelCli.Asked.parse(raw));
   const { slug, task } = TaskFiles.open(given, session || undefined);
-  const names = Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
+  const names = Faces.names();
   return Workstreams.isDomain(task)
     ? { domain: TeamBoards.domainOf(slug), names }
     : { board: TeamBoards.of(slug), names };

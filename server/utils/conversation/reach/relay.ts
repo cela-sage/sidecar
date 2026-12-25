@@ -14,7 +14,7 @@ import { liveSessions } from "../list/index.ts";
 import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
 import { isKey, keyOf } from "../list/paths.ts";
-import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
+import { entryOf, keyFileOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
@@ -78,9 +78,7 @@ const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
   isSelf: keyOf(entry.id) === me,
 });
 
-const sessions = (): RegistryEntry[] => liveEntries().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-const list = (me: string): RelayRow[] => sessions().map((one) => rowOf(one, me));
+const list = (me: string): RelayRow[] => newestFirst(liveEntries()).map((one) => rowOf(one, me));
 
 const saidOf = (sent: Delivery): RelaySaid => {
   if (sent.delivered) return "delivered";
@@ -124,7 +122,7 @@ const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Pr
 const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;
   if (isSelf && !me) throw new Refusal("--self needs the conversation this runs in");
-  const all = sessions();
+  const all = newestFirst(liveEntries());
   const needle = (isSelf ? me : who).toLowerCase();
   const live = all.filter((one) =>
     isSelf

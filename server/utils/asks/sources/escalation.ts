@@ -45,7 +45,7 @@ export const EscalationSource: AskSource = {
   read: (tasks) => {
     const files = tasks();
     return {
-      open: Desk.asks(files.filter(({ task }) => !Workstreams.isArchived(task.state))).map(seedOf),
+      open: Desk.asks(files.filter(Workstreams.isLive)).map(seedOf),
       settled: files.flatMap(decidedOf),
     };
   },

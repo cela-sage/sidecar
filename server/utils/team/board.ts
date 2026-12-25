@@ -97,7 +97,7 @@ const boardOf = ({ slug, sessions, runBy }: TeamBoardOptions): TeamBoard => {
   return { slug, lead: lead.key, tasks: tasksOf({ slug, items: listOf(sessionId), crew }) };
 };
 
-const isOpenTeam = ({ task }: TaskFile): boolean => Workstreams.isTeam(task) && !Workstreams.isArchived(task.state);
+const isOpenTeam = (file: TaskFile): boolean => Workstreams.isTeam(file.task) && Workstreams.isLive(file);
 
 const isDomainOf = (file: TaskFile, { task }: TaskFile): boolean =>
   Workstreams.isDomain(file.task) && file.task.project === task.project && file.task.domain === task.domain;

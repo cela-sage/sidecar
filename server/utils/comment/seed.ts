@@ -1,4 +1,5 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../../shared/types/artifact";
+import { mintId } from "../../../shared/utils/text.ts";
 import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../../lib/comment.ts";
 import { isObject } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
@@ -100,10 +101,6 @@ const nowIso = (): string => {
   return new Date().toISOString();
 };
 
-const uid8 = (): string => {
-  return crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-};
-
 export type ArtifactReviewFail = "invalid" | "not-found" | "no-seed";
 
 export type ArtifactReviewOutcome =
@@ -129,7 +126,7 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
     const body = input.body?.trim();
     if (!body) return { ok: false, reason: "invalid" };
     const thread: ReviewThread = {
-      id: uid8(),
+      id: mintId(8),
       n: Math.max(0, ...threads.map((one) => one.n)) + 1,
       by: "user",
       at: nowIso(),
@@ -156,7 +153,7 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
 
   const body = input.body?.trim();
   if (!body) return { ok: false, reason: "invalid" };
-  const reply: ThreadReply = { id: uid8(), by: input.by || "user", at: nowIso(), body };
+  const reply: ThreadReply = { id: mintId(8), by: input.by || "user", at: nowIso(), body };
   const thread: ReviewThread = {
     ...held,
     updated: nowIso(),

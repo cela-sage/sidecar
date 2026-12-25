@@ -8,6 +8,7 @@ import type {
   GitPerson,
   GitRepo,
 } from "../../../shared/types/git.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
@@ -42,8 +43,6 @@ export interface GitCompareOptions {
 
 const REMOTE = "origin/";
 const FETCH_MS = 60_000;
-
-const short = (sha: string): string => sha.slice(0, 7);
 
 const metaOf = (upstream: string, track: string): string => {
   if (!upstream) return "no upstream";
@@ -229,7 +228,7 @@ const compare = async ({ left, right, root }: GitCompareOptions): Promise<GitCom
     rightName: right,
     rightRef: rightSha,
     root,
-    shortRight: short(rightSha),
+    shortRight: shortSha(rightSha),
   });
   if (!against) throw Runs.refuse(`${left} and ${right} share no history.`);
   const onLeft = Number(await Exec.read(root, "rev-list", "--count", `${against.mergeBase}..${left}`));
@@ -239,7 +238,7 @@ const compare = async ({ left, right, root }: GitCompareOptions): Promise<GitCom
     left,
     right,
     rightSha,
-    scope: `${commitsWord(against.total)} on ${right}, ${onLeft} on ${left}, since ${short(against.mergeBase)}`,
+    scope: `${commitsWord(against.total)} on ${right}, ${onLeft} on ${left}, since ${shortSha(against.mergeBase)}`,
   };
 };
 
@@ -252,7 +251,7 @@ const update = ({ onChange, repo }: GitBranchVerb): GitLanding => {
     finish: async () => {
       const now = await Runs.shaOf(root, "HEAD");
       return {
-        meta: now === short(sha) ? `${now}, already up to date` : `${short(sha)} to ${now}`,
+        meta: now === shortSha(sha) ? `${now}, already up to date` : `${shortSha(sha)} to ${now}`,
         title: `Updated ${label}`,
       };
     },

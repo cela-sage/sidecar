@@ -1,6 +1,5 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
-import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { PressAction, PressActionCard } from "../../../shared/utils/press/index.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -20,15 +19,13 @@ interface Telling extends FailedAct {
   reason: string;
 }
 
-const isLive = ({ task }: TaskFile): boolean => !Workstreams.isArchived(task.state);
-
 const placesOf = (project?: string): string => {
   if (!project)
     return "Your conversation sits on no project, so `sidecar domain list --project <key>` shows the places.";
   const domains = Domains.all(project)
-    .filter(isLive)
+    .filter(Workstreams.isLive)
     .map((domain) => {
-      const teams = Domains.teamsOf(domain).filter((team) => isLive(team) && !QaSeat.isTeam(team));
+      const teams = Domains.teamsOf(domain).filter((team) => Workstreams.isLive(team) && !QaSeat.isTeam(team));
       return teams.length ? `${domain.slug} (${teams.map((team) => team.slug).join(", ")})` : domain.slug;
     });
   return `The domains of ${project}, with their teams: ${domains.join(", ") || "none yet"}.`;

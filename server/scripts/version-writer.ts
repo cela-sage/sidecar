@@ -38,6 +38,7 @@ import type {
   RestoreResult,
   VersionContent,
 } from "../../shared/types/version.ts";
+import { shortSha } from "../../shared/utils/text.ts";
 
 const LOCK_STALE_MS = 60_000;
 
@@ -307,7 +308,7 @@ const build = (key: string): StoreIndex => {
     if (gitNew.length) {
       for (const file of gitNew) put({ key, path: file.path, content: file.content });
       commit(key, {
-        message: `baseline before turn ${turn.turn} from git ${gitNew[0]!.sha.slice(0, 7)}`,
+        message: `baseline before turn ${turn.turn} from git ${shortSha(gitNew[0]!.sha)}`,
         by: who,
         at: turn.at,
       });

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { readTextSafe } from "../../../lib/file.ts";
 import type { ReviewPlace } from "../../../shared/types/review.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 import { cwdOf } from "../file/tree.ts";
 import { GitPlace, type GitPlaceAt } from "../git/place.ts";
 import { ReviewKeep } from "./keep/index.ts";
@@ -23,7 +24,7 @@ const HEAD = /^ref: refs\/heads\/(.+)$/;
 const placed = ({ root, own, isWorktree }: GitPlaceAt): ReviewPlace => {
   const head = (readTextSafe(join(own, "HEAD")) ?? "").trim();
   const branch = HEAD.exec(head)?.[1];
-  const name = isWorktree ? basename(root) : (branch ?? head.slice(0, 7));
+  const name = isWorktree ? basename(root) : (branch ?? shortSha(head));
   return { name, path: root, isWorktree, ...(branch ? { branch } : {}) };
 };
 

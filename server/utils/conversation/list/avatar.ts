@@ -93,4 +93,6 @@ const all = (): Map<string, AgentFace> => new Map([...drawn()].map(([key, one]) 
 
 const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema: Line })?.name ?? key;
 
-export const Faces = { all, carry, draw, free, nameOf, rename };
+const names = (): Record<string, string> => Object.fromEntries([...drawn()].map(([key, { name }]) => [key, name]));
+
+export const Faces = { all, carry, draw, free, nameOf, names, rename };

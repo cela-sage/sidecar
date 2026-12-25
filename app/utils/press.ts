@@ -95,8 +95,6 @@ const targetOf = (world: PressWorld, to?: string): AskTarget | undefined => {
   return found.kind === "domain" ? domainTarget(world, found.meta) : teamTarget(world, found.meta);
 };
 
-const isLive = ({ task }: TaskMeta): boolean => !Workstreams.isArchived(task.state);
-
 export interface PressGroupsOptions {
   hasAgents: boolean;
   project?: string;
@@ -104,7 +102,7 @@ export interface PressGroupsOptions {
 
 const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions): AskTargetGroup[] => {
   const isHere = (key?: string): boolean => !project || key === project;
-  const metas = metasOf(world).filter((one) => isLive(one) && isHere(one.task.project));
+  const metas = metasOf(world).filter((one) => Workstreams.isLive(one) && isHere(one.task.project));
   const groups: AskTargetGroup[] = [
     {
       label: "Domains",

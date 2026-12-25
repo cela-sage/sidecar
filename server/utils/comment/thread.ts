@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename, extname } from "node:path";
+import { basename } from "node:path";
+import { stemOf } from "../../../lib/file.ts";
 import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
@@ -17,7 +18,6 @@ export type Doc = Payload & { threads: Thread[] };
 
 const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/script>)/;
 
-const stem = (path: string): string => basename(path, extname(path));
 const seedOf = (path: string): RegExp => (path.endsWith(".md") ? MD_SEED : SEED);
 const readPage = (path: string): string => readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
 const asThreads = (value: unknown): Thread[] => {
@@ -33,15 +33,15 @@ const now = (): string => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 const read = (path: string): Doc => {
   if (isWebRecord(path)) {
-    const site = readRecord(stem(path));
-    return { v: 1, slug: stem(path), url: site?.url, threads: asThreads(site?.threads) };
+    const site = readRecord(stemOf(path));
+    return { v: 1, slug: stemOf(path), url: site?.url, threads: asThreads(site?.threads) };
   }
   if (isStored(path)) {
     const stored = StoredComments.read(path, readPage(path));
-    return { v: 1, slug: stem(path), ...stored, threads: asThreads(stored?.threads) };
+    return { v: 1, slug: stemOf(path), ...stored, threads: asThreads(stored?.threads) };
   }
   const found = seedOf(path).exec(readPage(path));
-  if (!found) return { v: 1, slug: stem(path), threads: [] };
+  if (!found) return { v: 1, slug: stemOf(path), threads: [] };
   const parsed = Json.of(found[2]);
   if (parsed && !isRecord(parsed))
     console.error(`[threads] the seed of ${path} is not an object, so it reads as empty`);
@@ -49,14 +49,14 @@ const read = (path: string): Doc => {
   return {
     ...doc,
     v: "v" in doc ? doc.v : 1,
-    slug: "slug" in doc ? doc.slug : stem(path),
+    slug: "slug" in doc ? doc.slug : stemOf(path),
     threads: asThreads(doc.threads),
   };
 };
 
 const write = (path: string, doc: Doc): void => {
   if (isWebRecord(path)) {
-    const site = readRecord(stem(path));
+    const site = readRecord(stemOf(path));
     if (!site) throw new Refusal(`no web entry at ${path}`);
     return writeRecord({ ...site, threads: doc.threads });
   }
@@ -71,7 +71,7 @@ const write = (path: string, doc: Doc): void => {
     body = body.replaceAll("-->", "--\\u003e");
     if (!MD_SEED.test(text)) return writeFileSync(path, `${text.replace(/\n+$/, "")}\n\n<!-- rv:seed\n${body}\n-->\n`);
   } else if (!SEED.test(text)) {
-    throw new Refusal(`${basename(path)} carries no review layer. Run: artifact review ${stem(path)}`);
+    throw new Refusal(`${basename(path)} carries no review layer. Run: artifact review ${stemOf(path)}`);
   }
   writeFileSync(
     path,

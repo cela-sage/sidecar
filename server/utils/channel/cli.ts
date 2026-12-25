@@ -45,8 +45,6 @@ const opened = ({ given, session }: Asked): Opened => ({
   author: TaskCaller.author(session),
 });
 
-const names = (): Record<string, string> => Object.fromEntries([...Faces.all()].map(([key, { name }]) => [key, name]));
-
 const post = async ({ text, thread, broadcast, finished, options, ...asked }: PostAsked): Promise<CliPosted> => {
   const { file, author } = opened(asked);
   TicketProposal.demandTicket({ author, text });
@@ -59,7 +57,7 @@ const post = async ({ text, thread, broadcast, finished, options, ...asked }: Po
     ...(finished ? { finished } : {}),
     ...(options?.length ? { options } : {}),
   });
-  return { slug: file.slug, post: posted, names: names() };
+  return { slug: file.slug, post: posted, names: Faces.names() };
 };
 
 const react = async ({ post: id, emoji, remove, ...asked }: ReactAsked): Promise<CliReacted> => {
@@ -71,7 +69,7 @@ const react = async ({ post: id, emoji, remove, ...asked }: ReactAsked): Promise
     emoji,
     ...(remove ? { remove } : {}),
   });
-  return { slug: file.slug, changed, ...(first ? { first } : {}), names: names() };
+  return { slug: file.slug, changed, ...(first ? { first } : {}), names: Faces.names() };
 };
 
 const read = async ({ upto, fresh, ...asked }: ReadAsked): Promise<CliRead> => {
@@ -82,7 +80,7 @@ const read = async ({ upto, fresh, ...asked }: ReadAsked): Promise<CliRead> => {
     ...(upto ? { upto } : {}),
     ...(fresh ? { fresh } : {}),
   });
-  return { taken, names: names() };
+  return { taken, names: Faces.names() };
 };
 
 const guest =

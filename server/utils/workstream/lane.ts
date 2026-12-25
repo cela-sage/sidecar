@@ -18,6 +18,7 @@ import type {
 } from "../../../shared/types/workstream/state.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
+import { mintId } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
 import { Ask } from "./ask.ts";
@@ -125,7 +126,6 @@ export interface Read {
 const HIRE = ["Approve", "Refuse"];
 const H2 = /^##[ \t]+(.+?)[ \t#]*$/;
 
-const uid8 = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 const { append: record, changed, now, saidBy } = TaskRecord;
 
 const move = (file: TaskFile, now: TaskState): { file: TaskFile; move?: Move } => {
@@ -396,7 +396,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
     options: kind === "hire" ? HIRE : options,
   };
   const thread: AskThread = {
-    id: uid8(),
+    id: mintId(8),
     n: Math.max(0, ...doc.threads.map((one) => Number(one.n) || 0)) + 1,
     by: "claude",
     at,

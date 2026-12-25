@@ -1,4 +1,5 @@
 import type { GitAgainst } from "../../../../shared/types/git.ts";
+import { shortSha } from "../../../../shared/utils/text.ts";
 import { Exec } from "../exec.ts";
 import { Parse } from "../parse.ts";
 
@@ -10,8 +11,6 @@ export interface GitAgainstOptions {
   isWorktree: boolean;
   rightRef?: string;
 }
-
-const short = (sha: string): string => sha.slice(0, 7);
 
 const of = async ({
   isWorktree,
@@ -32,7 +31,7 @@ const of = async ({
     Exec.read(root, "diff", "--name-status", "-z", "-M", mergeBase, rightRef),
     Exec.read(root, "rev-list", "--count", `${mergeBase}..${ref}`),
   ]);
-  const since = short(mergeBase);
+  const since = shortSha(mergeBase);
   const movedBy = Number(moved);
   return {
     commits: Parse.commits(log),

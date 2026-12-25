@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { mtimeOf } from "../../../lib/file.ts";
 import type { GitAgainst, GitCommitPush, GitFact, GitLast, GitRepo, GitWorkChange } from "../../../shared/types/git.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitStatus } from "./parse.ts";
@@ -30,8 +31,6 @@ interface WorktreeFactsOptions {
   remote?: string;
   hasPrePush: boolean;
 }
-
-const short = (sha: string): string => sha.slice(0, 7);
 
 // The repo's own default wins, so a repo on master still gets a button.
 const mainOf = async (dir: string): Promise<string | undefined> => {
@@ -85,7 +84,7 @@ const worktreeFacts = async ({
     remote,
     root,
     seat: "worktree",
-    shortHead: short(status.sha ?? ""),
+    shortHead: shortSha(status.sha ?? ""),
     uncommitted: status.work.length,
   };
 };
@@ -125,14 +124,14 @@ const factsOf = ({
 const lastOf = async (root: string, sha: string): Promise<GitLast> => {
   const [message, branches] = await Promise.all([
     Exec.read(root, "log", "-1", "--format=%s%x1f%b"),
-    Exec.read(root, "branch", "-r", "--contains", short(sha)),
+    Exec.read(root, "branch", "-r", "--contains", shortSha(sha)),
   ]);
   const [subject = "", body = ""] = message.split("\x1f");
   const remotes = branches
     .split("\n")
     .map((one) => one.trim())
     .filter((one) => one && !one.includes("->"));
-  return { body: body.trim(), remotes, sha, short: short(sha), subject: subject.trim() };
+  return { body: body.trim(), remotes, sha, short: shortSha(sha), subject: subject.trim() };
 };
 
 const commitStepCommand = (root: string): string => printed({ args: ["-C", root, "commit", "-F", "-"] });
@@ -187,7 +186,7 @@ const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScope
   const { ahead = 0, behind = 0, branch, upstream } = status;
   if (!branch) return `Detached at ${shortHead}, so no branch holds these commits`;
   if (upstream && ahead && behind) {
-    const since = (await Exec.read(root, "merge-base", "HEAD", upstream)).trim().slice(0, 7);
+    const since = shortSha((await Exec.read(root, "merge-base", "HEAD", upstream)).trim());
     return `${branch} and ${upstream} have both moved since ${since}`;
   }
   if (upstream && behind) return `${commitsWord(behind)} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
@@ -245,7 +244,7 @@ const read = async (cwd: string): Promise<GitRead> => {
   const base = Parse.baseOf(rawWorktrees);
   const main = await mainOf(base ?? root);
   const subject = status.sha ? (await Exec.read(root, "log", "-1", "--format=%s")).trim() : "";
-  const shortHead = short(status.sha ?? "");
+  const shortHead = shortSha(status.sha ?? "");
   const rightName = status.branch ?? "HEAD";
   const hasPrePush = existsSync(resolve(cwd, prePush));
 

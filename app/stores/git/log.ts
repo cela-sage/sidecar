@@ -93,7 +93,7 @@ export const $gitLog = defineStore(() => {
     pick(sha);
     await load();
     if (!rows.value.some((one) => one.sha === sha)) {
-      text.value = sha.slice(0, 7);
+      text.value = shortSha(sha);
       await load();
     }
   };

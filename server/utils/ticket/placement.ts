@@ -13,17 +13,15 @@ const isUnplaced = ({ task }: TaskFile): boolean => !task.bug && !task.team && !
 
 const ownsLine = (owns?: string): string => (owns ? `owns ${owns}` : "no scope written yet");
 
-const isLive = ({ task }: TaskFile): boolean => !Workstreams.isArchived(task.state);
-
 const optionsOf = (file: TaskFile): string | undefined => {
   const { project } = file.task;
   if (!project || !isUnplaced(file)) return undefined;
   const lines = Domains.all(project)
-    .filter(isLive)
+    .filter(Workstreams.isLive)
     .flatMap((domain) => [
       `- domain ${domain.slug}, ${domain.title}: ${ownsLine(domain.task.domain ? RuleStore.ownsOf({ project, domain: domain.task.domain }) : undefined)}`,
       ...Domains.teamsOf(domain)
-        .filter(isLive)
+        .filter(Workstreams.isLive)
         .map(
           (team) => `  - team ${team.slug}, ${team.title}: ${ownsLine(RuleStore.ownsOf({ project, team: team.slug }))}`,
         ),

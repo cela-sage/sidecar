@@ -7,6 +7,8 @@ const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR"
 
 const isArchived = (state: TaskState): boolean => state === "archived";
 
+const isLive = ({ task }: { task: Pick<ArtifactTask, "state"> }): boolean => !isArchived(task.state);
+
 const closes = (state: TaskState): boolean => state === "finished" || isArchived(state);
 
 const isPermanent = ({ kind }: Pick<ArtifactTask, "kind">): boolean => kind === "permanent";
@@ -61,6 +63,7 @@ export const Workstreams = {
   handoffOf,
   isArchived,
   isDomain,
+  isLive,
   isPermanent,
   isReady,
   isRoom,
