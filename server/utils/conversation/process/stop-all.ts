@@ -1,3 +1,4 @@
+import { partition } from "es-toolkit";
 import { Pace } from "../../../../lib/pace.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { StoppedAll } from "../../../../shared/types/conversation/status.ts";
@@ -13,23 +14,27 @@ export interface StopOptions {
 }
 
 const COMMAND_MS = 30_000;
-const POLL_MS = 250;
+const POLL_MS = 100;
 
 // The command ends background conversations alone, so a terminal session is neither counted nor stopped.
 const online = async (): Promise<string[]> =>
   (await refreshJobs()).filter((one) => one.background && one.pid).map((one) => one.key);
 
-const isUp = (key: string): boolean => Presences.ofKey(key) === "online";
-
+// They end one after another, up to a second after the command, so whoever is gone is told at once.
 const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
+  let up = keys;
   await Pace.until(
-    async () => {
-      await refreshJobs();
-      return !keys.some(isUp);
+    () => {
+      const presenceOf = Presences.snapshot();
+      const [there, gone] = partition(up, (key) => presenceOf(key) === "online");
+      up = there;
+      for (const key of gone) TurnBus.republish(key);
+      return !up.length;
     },
     { every: POLL_MS, within: goneMs },
   );
-  return keys.filter(isUp);
+  await refreshJobs();
+  return up;
 };
 
 const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> => {
@@ -40,7 +45,6 @@ const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> =>
   const failed = typeof ran === "string" ? ran : undefined;
   const still = await stillUp(keys, goneMs);
   const stopped = keys.filter((key) => !still.includes(key));
-  for (const key of stopped) TurnBus.republish(key);
   if (failed && !stopped.length) throw new Refusal(failed);
   if (failed) console.error(`sidecar: claude daemon stop failed after stopping ${stopped.length}: ${failed}`);
   return { stopped, still };

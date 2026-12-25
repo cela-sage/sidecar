@@ -12,6 +12,8 @@ export interface SidecarShell {
   onFullScreen(cb: (full: boolean) => void): () => void;
   onPopupClosed(cb: (id: number) => void): () => void;
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
+  /** Hears which agents are stopping before Sidecar quits, and none once the user stays. */
+  onStopping?(cb: (keys: string[]) => void): () => void;
   openInChrome(url: string): void;
   partition: string;
   pathOf?(file: File): string;

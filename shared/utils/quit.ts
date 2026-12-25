@@ -1,3 +1,5 @@
+import { plural } from "./text.ts";
+
 export type QuitPhase = "open" | "counting" | "asking" | "stopping" | "leaving";
 
 export type QuitEvent =
@@ -11,9 +13,15 @@ export interface QuitQuestion {
   cancelId: number;
 }
 
+export interface AskedToQuit {
+  /** The agents that are awake, by key. */
+  keys: string[];
+  /** Set where a stop was tried and these are left, with why where something said so. */
+  failed?: { reason?: string };
+}
+
 const FLAG = "--quit";
-const REACH =
-  "Every background conversation on this Mac goes to sleep, in every project, the Chiefs of Staff and the leads included, and a turn in progress stops where it is. Terminal sessions stay, and an @ or Wake up brings one back.";
+const STAYS = "Agents keep working while Sidecar is closed.";
 const ANSWERS = ["keep", "stop", "cancel"] as const;
 
 const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {
@@ -24,20 +32,31 @@ const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {
   stop: { asking: "stopping" },
   cancel: { asking: "open" },
   stopped: { stopping: "leaving" },
-  "stop-failed": { stopping: "open" },
+  "stop-failed": { stopping: "asking" },
   unasked: { open: "leaving", counting: "leaving", asking: "leaving", stopping: "leaving" },
 };
 
 const next = (from: QuitPhase, event: QuitEvent): QuitPhase => MOVES[event][from] ?? from;
 
-const question = (online: number): QuitQuestion => ({
-  message: `Stop ${online === 1 ? "your agent" : `your ${online} agents`} before you quit?`,
-  detail: `Agents keep working in the background after Sidecar quits. If you stop them: ${REACH}`,
-  buttons: ["Keep running and quit", "Stop all and quit", "Cancel"],
-  defaultId: 0,
-  cancelId: 2,
-});
+const question = ({ keys, failed }: AskedToQuit): QuitQuestion => {
+  const agents = plural(keys.length, "agent");
+  const isOne = keys.length === 1;
+  const asks = { defaultId: 0, cancelId: 2 };
+  if (failed)
+    return {
+      ...asks,
+      message: `${agents} didn't stop`,
+      detail: failed.reason ? `${failed.reason}\n\n${STAYS}` : STAYS,
+      buttons: ["Quit anyway", "Try again", "Cancel"],
+    };
+  return {
+    ...asks,
+    message: `Stop your ${isOne ? "agent" : agents} before you quit?`,
+    detail: STAYS,
+    buttons: ["Keep running and quit", isOne ? "Stop and quit" : "Stop all and quit", "Cancel"],
+  };
+};
 
 const answerOf = (response: number): (typeof ANSWERS)[number] => ANSWERS[response] ?? "cancel";
 
-export const Quit = { FLAG, REACH, answerOf, next, question };
+export const Quit = { FLAG, answerOf, next, question };
