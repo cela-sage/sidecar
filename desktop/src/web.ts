@@ -1,0 +1,107 @@
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { app, BrowserWindow, session, shell, type Session, type WebContents } from "electron";
+import { Desktop } from "../../lib/desktop.ts";
+import { SidecarServer } from "../../lib/server/address.ts";
+import { Reach } from "../../lib/web/reach.ts";
+import { OwnHost } from "../../shared/utils/own-host.ts";
+import { importChromeCookies, type CookieImport } from "./cookies.ts";
+import { Popups } from "./popup.ts";
+import { Zoom } from "./zoom.ts";
+
+const PARTITION = "persist:sidecar";
+const PRELOAD = join(__dirname, "preload-webview.cjs");
+
+const isWeb = (url: string): boolean => /^https?:\/\//i.test(url);
+
+const openInChrome = (url: unknown): void => {
+  if (typeof url === "string" && isWeb(url)) void shell.openExternal(url);
+};
+
+const chromeUserAgent = (): string =>
+  session.defaultSession
+    .getUserAgent()
+    .replace(new RegExp(` (Electron|${Desktop.name}|sidecar-desktop)/\\S+`, "g"), "");
+
+// Stripped for webviews alone, so an inline script runs in the real page's world, but a Sidecar page keeps its own, or a site could frame it.
+const stripPagePolicy = (ses: Session): void => {
+  ses.webRequest.onHeadersReceived((details, done) => {
+    const isOwn = OwnHost.isOrigin({ host: new URL(SidecarServer.url).host, origin: new URL(details.url).origin });
+    const kept = Object.entries(details.responseHeaders ?? {}).filter(
+      ([name]) => isOwn || !/^content-security-policy/i.test(name),
+    );
+    done({ responseHeaders: Object.fromEntries(kept) });
+  });
+};
+
+const verifyLoopback = async (hostname: string, done: (verdict: number) => void): Promise<void> => {
+  done((await Reach.resolve(hostname)) === "loopback" ? 0 : -3);
+};
+
+// Versioned, so an install still holding the domain-widening importer's twins re-imports once and has them cleared.
+const importedMark = (): string => join(app.getPath("userData"), "cookies-imported-v3");
+
+const importCookies = async (): Promise<CookieImport> => {
+  const got = await importChromeCookies(session.fromPartition(PARTITION), {});
+  writeFileSync(importedMark(), new Date().toISOString());
+  return got;
+};
+
+// Imported once per install, marked in userData, so a later launch arrives signed in without prompting the Keychain again.
+const importOnce = async (): Promise<void> => {
+  if (existsSync(importedMark())) return;
+  await importCookies().catch((error) => console.error(String(error)));
+};
+
+const guard = (contents: WebContents): void => {
+  contents.setWindowOpenHandler(({ url, disposition }) => {
+    if (!isWeb(url)) return { action: "deny" };
+    if (disposition !== "new-window") {
+      void contents.loadURL(url);
+      return { action: "deny" };
+    }
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        backgroundColor: "#ffffff",
+        frame: false,
+        fullscreenable: false,
+        parent: (contents.hostWebContents && BrowserWindow.fromWebContents(contents.hostWebContents)) ?? undefined,
+        resizable: false,
+        roundedCorners: true,
+        show: false,
+        webPreferences: { contextIsolation: true, nodeIntegration: false, partition: PARTITION },
+      },
+    };
+  });
+  contents.on("did-create-window", (child, { url }) => Popups.open({ child, url, opener: contents.getTitle() }));
+};
+
+// The preload and the safe prefs are forced here rather than trusted from the <webview> attributes.
+const forcePrefs = (contents: WebContents): void => {
+  contents.on("will-attach-webview", (_event, prefs) => {
+    prefs.preload = PRELOAD;
+    prefs.nodeIntegration = false;
+    prefs.contextIsolation = true;
+  });
+};
+
+const start = (): void => {
+  const ses = session.fromPartition(PARTITION);
+  ses.setUserAgent(chromeUserAgent());
+  stripPagePolicy(ses);
+  ses.setCertificateVerifyProc(({ errorCode, hostname }, done) => {
+    if (!errorCode) return done(-3);
+    void verifyLoopback(hostname, done);
+  });
+  app.userAgentFallback = chromeUserAgent();
+  app.on("web-contents-created", (_event, contents) => {
+    forcePrefs(contents);
+    if (contents.getType() !== "webview") return;
+    guard(contents);
+    Zoom.allowPinch(contents);
+  });
+};
+
+/** The pages Sidecar shows from the web, in a session of their own that is signed in as the user's Chrome is. */
+export const WebPages = { importCookies, importOnce, openInChrome, partition: PARTITION, start };
