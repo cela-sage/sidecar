@@ -24,7 +24,7 @@ export interface StagePlayer {
 
 /** Plays one film after another over the stage, where the last picture of one stays until the next has drawn its first. */
 export const useStagePlayer = (scene: () => HTMLElement | undefined): StagePlayer => {
-  const flow = $projectFlow();
+  const { flow } = $project();
   const showing = shallowRef<StageShowing[]>([]);
   let count = 0;
   let onEnd: (() => void) | undefined;

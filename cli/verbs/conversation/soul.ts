@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { parseArgs } from "node:util";
 import z from "zod";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 
@@ -11,10 +10,10 @@ const USAGE = `usage: sidecar soul [<key>] --from <file|->
 const Written = z.object({ detail: z.object({ name: z.string(), now: z.string() }) });
 
 const run = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { from: { type: "string" } } });
+  const { positionals, values } = Args.read(args, { text: ["from"] });
   const [key] = positionals;
   if (!values.from) return (console.log(USAGE), 0);
-  const text = readFileSync(values.from === "-" ? 0 : values.from, "utf8").trim();
+  const text = Args.textOf(values.from).trim();
   const { detail } = await ServerCall.ask({
     path: "soul",
     body: { text, ...filled({ key }) },

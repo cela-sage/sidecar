@@ -1,5 +1,4 @@
 import type { Maybe } from "~/composables/conversation/list";
-import type { FindTarget } from "~/stores/find";
 import type { ViewRect } from "~/types/frame";
 import type { PopupOpen } from "~/utils/desktop";
 
@@ -30,7 +29,6 @@ export interface WebviewShell {
 export const useWebviewShell = (view: Maybe<WebviewTag>): WebviewShell => {
   const shell = sidecarShell();
   const find = $find();
-  const shown = useFaceShown();
   const popup = ref<PopupOpen>();
   let sought = 0;
 
@@ -38,27 +36,17 @@ export const useWebviewShell = (view: Maybe<WebviewTag>): WebviewShell => {
   const offClosed = shell.onPopupClosed((id) => {
     if (popup.value?.id === id) popup.value = undefined;
   });
-  const target: FindTarget = {
+  useFrameFind(() => ({
     clear: () => view.value?.stopFindInPage("clearSelection"),
     focus: () => view.value?.focus(),
     search: (query, { forward, fresh }) => {
       if (view.value) sought = view.value.findInPage(query, { findNext: fresh, forward });
     },
     stop: () => view.value?.stopFindInPage("keepSelection"),
-  };
-  let detach: (() => void) | undefined;
-  watch(
-    shown,
-    (on) => {
-      detach?.();
-      detach = on ? find.attach(target) : undefined;
-    },
-    { immediate: true },
-  );
+  }));
   onUnmounted(() => {
     offOpen();
     offClosed();
-    detach?.();
   });
 
   const onFound = ({ result }: FoundInPage): void => {

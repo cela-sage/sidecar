@@ -49,13 +49,9 @@ const isHeard = (event: SidecarEvent): event is SidecarEvent<Heard> => Object.ha
 const hear = <T extends Heard>({ data, topic }: SidecarEvent<T>): void => HEARD[topic](data);
 
 /** Follows the event log for what Sidecar already tells its windows. */
-const follow = (): (() => void) => {
-  let offset = Events.end();
-  return Events.subscribe(() => {
-    const slice = Events.read(offset, TOPICS);
-    offset = slice.offset;
-    for (const event of slice.events) if (isHeard(event)) hear(event);
+const follow = (): (() => void) =>
+  Events.follow(TOPICS, (landed) => {
+    for (const event of landed) if (isHeard(event)) hear(event);
   });
-};
 
 export const NewsLog = { follow };

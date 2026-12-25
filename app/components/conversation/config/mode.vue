@@ -7,10 +7,9 @@ const { conversation, current } = defineProps<{ conversation: string; current?: 
 
 const emit = defineEmits<{ done: []; rules: [tab: RulesTab] }>();
 
-const prompt = $prompt();
+const { choice } = $conversation();
 const { attach, tip } = useAttach();
-const rules = $rules();
-const blocked = $blocked();
+const { blocked, rules } = $permission();
 const asking = ref<string>();
 
 const ruleCount = computed(() => rules.of(conversation).length);
@@ -27,7 +26,7 @@ const pick = ({ id, command }: SessionMode): void => {
     return;
   }
   emit("done");
-  void prompt.switchMode({ key: conversation, mode: id, command });
+  void choice.setMode({ key: conversation, mode: id, command });
 };
 
 const attachIt = (): void => {

@@ -1,6 +1,7 @@
 import type { Node } from "comark";
 import { Handles, type MentionRef } from "../../../../shared/utils/handles.ts";
 import { Spans } from "../../../../shared/utils/spans.ts";
+import { ProseWords } from "./words.ts";
 
 interface Hidden {
   text: string;
@@ -57,11 +58,6 @@ const split = (text: string, { hidden, withHandles = false }: Reading): Node[] =
 
 // Handles is the server's own reader, so what a post marks is what it notified. Who a word reaches is read at draw time.
 const withMentions = (nodes: Node[], reading: Reading): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (typeof node === "string") return split(node, reading);
-    const [tag, attrs, ...children] = node;
-    if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withMentions(children, reading)]];
-  });
+  ProseWords.mark(nodes, { split: (text) => split(text, reading), verbatim: VERBATIM });
 
 export const MentionRefs = { hide, withMentions };

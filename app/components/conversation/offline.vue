@@ -4,7 +4,7 @@ import { Button, ErrorLine } from "@cela/design";
 const { isStacked = false, reason } = defineProps<{ isStacked?: boolean; reason: string }>();
 
 const sidecar = $sidecar();
-const presence = $presence();
+const { presence } = $conversation();
 </script>
 
 <template>

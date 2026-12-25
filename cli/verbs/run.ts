@@ -1,7 +1,7 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import type { RunGroup } from "../../shared/types/run.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
 const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
@@ -14,19 +14,9 @@ const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
   remove "<name>"                    remove one of the project's own`;
 
 const Groups = z.object({ groups: z.custom<RunGroup[]>() });
-const Said = z.object({ said: z.string() });
-
-export interface RunAskOptions<T> {
-  verb: string;
-  body: object;
-  reply: z.ZodType<T>;
-}
-
-const ask = <T>({ verb, body, reply }: RunAskOptions<T>): Promise<T> =>
-  ServerCall.ask({ path: `run/${verb}`, body, reply, isOnce: verb !== "list" });
 
 const list = async (project: string): Promise<number> => {
-  const { groups } = await ask({ verb: "list", body: { project }, reply: Groups });
+  const { groups } = await ServerCall.ask({ path: "run/list", body: { project }, reply: Groups });
   for (const group of groups) {
     console.log(group.repo ? `${group.repo} · ${group.source}` : group.source);
     for (const one of group.configs) console.log(`  ${one.name.padEnd(24)} ${one.shown}`);
@@ -35,30 +25,14 @@ const list = async (project: string): Promise<number> => {
 };
 
 const run = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { folder: { type: "string" }, in: { type: "string" } },
-  });
+  const { positionals, values } = Args.read(args, { text: ["folder", "in"] });
   const [project, verb, name, command] = positionals;
   if (!project) return (console.log(RUN_USAGE), 0);
   if (!verb) return list(project);
-  if (verb === "add" && name && command) {
-    const { said } = await ask({
-      verb: "add",
-      body: {
-        project,
-        name,
-        command,
-        ...filled({ folder: values.folder, in: values.in }),
-      },
-      reply: Said,
-    });
-    console.log(said);
-    return 0;
-  }
+  if (verb === "add" && name && command)
+    return ServerCall.say("run/add", { project, name, command, ...filled(values) });
   if (verb === "remove" && name) {
-    await ask({ verb: "remove", body: { project, name }, reply: z.unknown() });
+    await ServerCall.ask({ path: "run/remove", body: { project, name }, reply: z.unknown(), isOnce: true });
     console.log(`removed ${name} from ${project}`);
     return 0;
   }

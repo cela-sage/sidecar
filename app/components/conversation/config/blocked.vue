@@ -11,7 +11,7 @@ const NOTE: Partial<Record<BlockedState, string>> = {
   letgo: "The model didn't retry it, so it stays here.",
 };
 
-const blocked = $blocked();
+const { blocked } = $permission();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 

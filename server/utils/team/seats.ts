@@ -2,7 +2,7 @@ import z from "zod";
 import { SidecarConfig, type TeamSeat } from "../../../lib/config.ts";
 import type { Renamed, Role } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { Documents } from "../../db/documents.ts";
+import { Documents, type Kept } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Seating } from "./seating.ts";
@@ -50,6 +50,7 @@ const Override = z.object({
   effort: z.string().min(1).optional(),
 });
 const Held = z.object({ tokens: z.number().positive(), slug: z.string(), isRaised: z.boolean().optional() });
+type Held = z.infer<typeof Held>;
 
 const overrideOf = (given: unknown): Partial<SeatTerms> => {
   const read = Override.safeParse(given ?? {});
@@ -111,18 +112,15 @@ const teamOf = (given: string): string | undefined => Seating.of(given)?.team;
 
 const of = (given: string): Role | undefined => Seating.of(given)?.role;
 
-const heldFor = (key: string): { key: string; tokens: number; isRaised?: boolean } | undefined => {
-  const hit = Documents.all(KIND, Held).find((one) => Moves.latest(one.key) === key);
-  return hit && { key: hit.key, ...hit.value };
-};
+const heldFor = (key: string): Kept<Held> | undefined => Moves.keptFor({ key, kind: KIND, schema: Held });
 
-const isRaised = (given: string): boolean => !!heldFor(Moves.latest(given))?.isRaised;
+const isRaised = (given: string): boolean => !!heldFor(given)?.value.isRaised;
 
 const lineOf = (given: string): number | undefined => {
   const key = Moves.latest(given);
   const seat = of(key);
   if (!seat) return undefined;
-  return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(key)).line;
+  return (seat === "IC" ? heldFor(key)?.value.tokens : undefined) ?? termsOf(seat, teamOf(key)).line;
 };
 
 const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>

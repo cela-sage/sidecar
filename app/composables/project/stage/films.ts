@@ -36,10 +36,7 @@ const teamsOf = (domains: DraftDomain[]): Set<string> =>
 
 /** Plays the ink behind each step and each change to the chart: who joins comes down the line, who leaves runs back up it. */
 export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms => {
-  const flow = $projectFlow();
-  const chart = $projectChart();
-  const proposal = $projectProposal();
-  const rules = $projectRule();
+  const { chart, flow, proposal, rules } = $project();
   const drawn = shallowRef(chart.domains);
   const hung = ref(new Set<string>());
   const cues = ref<Record<string, number>>({});

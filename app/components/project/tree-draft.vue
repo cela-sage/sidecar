@@ -1,14 +1,9 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-const np = $newProject();
-const flow = $projectFlow();
-const proposal = $projectProposal();
-const rules = $projectRule();
-const outfits = $projectOutfits();
-const voices = $projectVoices();
+const { editor, flow, outfits, proposal, rules, voices } = $project();
 
-const isRunning = computed(() => np.draft.isAwaiting && proposal.phase !== "failed");
-const domains = computed(() => np.draft.domains);
+const isRunning = computed(() => editor.draft.isAwaiting && proposal.phase !== "failed");
+const domains = computed(() => editor.draft.domains);
 
 const discard = (): void => {
   rules.clear();
@@ -25,14 +20,14 @@ const discard = (): void => {
       :has-chevron="false"
       is-draft
       kind="project"
-      :name="np.draft.name || 'New project'"
+      :name="editor.draft.name || 'New project'"
       :tag="isRunning ? 'drafting' : 'draft'"
       tag-tip="It does not exist yet"
       tip="Open this draft"
       @name="flow.openNew()"
     >
       <template #lead>
-        <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :name="np.draft.name" />
+        <ProjectFace :icon="editor.draft.icon" :image="editor.draft.image" :name="editor.draft.name" />
       </template>
       <Tooltip v-if="domains.length === 1" label="A Domain Lead starts here when the project does">
         <span class="tile" />

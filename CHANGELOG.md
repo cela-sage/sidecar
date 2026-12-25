@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.323.1
+
+### Fixed
+
+- Every page keeps its tags' brackets whole, and a channel's domain no longer sticks to its name ([#83](../../pull/83))
+
 ## 0.323.0
 
 ### Added

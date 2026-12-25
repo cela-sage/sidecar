@@ -1,14 +1,13 @@
 <script lang="ts" setup>
 import { Agent, Button, ErrorLine, IconButton } from "@cela/design";
 import { askerFace } from "./face.vue";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 
 const { card } = defineProps<{ card: StackCard }>();
 
-const needs = $needs();
-const waiting = $waiting();
+const { needs, waiting } = $notice();
 const logins = $logins();
-const setup = $setup();
+const { status: setup } = $setup();
 const sidecar = $sidecar();
 
 const isOpen = computed(() => waiting.opened === card.id);

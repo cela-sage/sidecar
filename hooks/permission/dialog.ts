@@ -46,14 +46,15 @@ const inputOf = (input: unknown): string => namedOf(input) ?? JSON.stringify(inp
 
 const briefOf = (input: unknown): string => (namedOf(input) ?? JSON.stringify(input) ?? "").slice(0, BRIEF_MAX);
 
+const allowedBy = (one: Rule): string | undefined =>
+  one.type === "addRules" && one.behavior === "allow"
+    ? one.rules.map(({ toolName, ruleContent }) => (ruleContent ? `${toolName}(${ruleContent})` : toolName)).join(", ")
+    : undefined;
+
 const lineOf = (one: Rule): string => {
   const where = WHERE[one.destination];
-  if (one.type === "addRules" && one.behavior === "allow") {
-    const rules = one.rules.map(({ toolName, ruleContent }) =>
-      ruleContent ? `${toolName}(${ruleContent})` : toolName,
-    );
-    return `Allows ${rules.join(", ")} in ${where}`;
-  }
+  const allowed = allowedBy(one);
+  if (allowed) return `Allows ${allowed} in ${where}`;
   if (one.type === "setMode") return `Switches to ${one.mode} in ${where}`;
   if (one.type === "addDirectories") return `Adds ${one.directories.join(", ")} in ${where}`;
   return `Changes ${where}`;
@@ -63,12 +64,8 @@ const reasonOf =
   ({ tool_name, tool_input }: Request) =>
   (one: Rule): string => {
     const where = WHERE[one.destination];
-    if (one.type === "addRules" && one.behavior === "allow") {
-      const rules = one.rules.map(({ toolName, ruleContent }) =>
-        ruleContent ? `${toolName}(${ruleContent})` : toolName,
-      );
-      return `add ${rules.join(", ")} to Allow, in ${where}`;
-    }
+    const allowed = allowedBy(one);
+    if (allowed) return `add ${allowed} to Allow, in ${where}`;
     if (one.type === "setMode") return `switch to ${one.mode} in ${where}`;
     if (one.type === "addDirectories") return `add ${one.directories.join(", ")} to your working folders, in ${where}`;
     return `allow ${tool_name}: ${briefOf(tool_input).slice(0, 120)} from now on`;

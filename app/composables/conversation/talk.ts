@@ -1,7 +1,7 @@
 import type { Agent } from "@cela/design";
 import { refThrottled } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
-import type { PromptSent } from "~/stores/composer/prompt";
+import type { PromptSent } from "~/stores/composer/delivery";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
@@ -38,15 +38,13 @@ const LINE_MS = 900;
 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const sidecar = $sidecar();
-  const busy = $busy();
+  const { busy, presence, turn } = $conversation();
   const chief = $chief();
   const saved = $saved();
   const helpers = $helper();
-  const presence = $presence();
-  const prompt = $prompt();
+  const { delivery } = $composer();
   const questions = $questions();
   const shell = $shell();
-  const turn = $turn();
   const talker = useTalker(() => key.value);
   const live = useConversation(() => (!key.value || chief.isUnsaid(key.value) ? undefined : key.value));
 
@@ -59,8 +57,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   };
   const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
   const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
-  const isReading = computed(() => !isBusy.value && prompt.isReading(key.value));
-  const isWaking = computed(() => prompt.wakingKey === key.value || (isFront.value && presence.isResuming));
+  const isReading = computed(() => !isBusy.value && delivery.isReading(key.value));
+  const isWaking = computed(() => delivery.wakingKey === key.value || (isFront.value && presence.isResuming));
 
   const agent = computed((): Agent | undefined => {
     const isThinking = isWaking.value || isCompacting.value || isReading.value;
@@ -139,10 +137,10 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
         said.at >= one.at - EARLY_MS &&
         said.text.trim() === one.text.trim(),
     );
-  const pending = computed(() => prompt.sent.filter((one) => one.key === key.value && !landedOf(one)));
+  const pending = computed(() => delivery.sent.filter((one) => one.key === key.value && !landedOf(one)));
 
-  watch([() => live.stream.value.length, () => prompt.sent.length], () => {
-    for (const one of prompt.sent) if (one.key === key.value && landedOf(one)) prompt.landed(one);
+  watch([() => live.stream.value.length, () => delivery.sent.length], () => {
+    for (const one of delivery.sent) if (one.key === key.value && landedOf(one)) delivery.drop(one);
   });
 
   return { agent, blocks, doing, isBusy, isCounting, isTyping, key, line, live, pending, tip };

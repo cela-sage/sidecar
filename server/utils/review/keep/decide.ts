@@ -1,8 +1,8 @@
 import { basename } from "node:path";
 import type { ReviewAction, ReviewReply } from "../../../../shared/types/review.ts";
+import { filesNamed } from "../../../../shared/utils/file.ts";
 import { Recommit, type HeadChange, type TextChange } from "../../git/change/recommit.ts";
 import { hashOf } from "../../file/touched.ts";
-import { namesOf } from "./apply.ts";
 import { Books, type Side, type Tracked } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
 import { ReviewDiff } from "./diff.ts";
@@ -37,7 +37,7 @@ const dueOf = async (rewrites: readonly TextChange[], canCommit: boolean): Promi
 const keep = async (session: string, { paths }: ActionOf<"keep">): Promise<void> => {
   const kept = (await openOf(session, paths)).map(({ path }) => path);
   if (!kept.length) throw new Refused("nothing-left");
-  await Past.settle({ session, kind: "keep", what: namesOf(kept), paths: kept, after: {}, rewrites: [], due: [] });
+  await Past.settle({ session, kind: "keep", what: filesNamed(kept), paths: kept, after: {}, rewrites: [], due: [] });
 };
 
 const undo = async (session: string, { paths, canCommit, canMix }: ActionOf<"undo">): Promise<string[]> => {
@@ -50,7 +50,7 @@ const undo = async (session: string, { paths, canCommit, canMix }: ActionOf<"und
   const undone = own.map(({ path }) => path);
   const rewrites = own.map(({ path, original, now }) => ({ path, was: now, now: original }));
   const due = await dueOf(rewrites, canCommit);
-  await Past.settle({ session, kind: "undo", what: namesOf(undone), paths: undone, after: {}, rewrites, due });
+  await Past.settle({ session, kind: "undo", what: filesNamed(undone), paths: undone, after: {}, rewrites, due });
   return left;
 };
 

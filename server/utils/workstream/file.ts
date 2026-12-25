@@ -35,6 +35,11 @@ export interface NewDomain {
 
 export type NewRoom = Omit<NewDomain, "word">;
 
+interface NewPlace extends NewRoom {
+  kind: "domain" | "room";
+  domain?: string;
+}
+
 export interface NewSpinoff {
   slug: string;
   title: string;
@@ -109,6 +114,9 @@ const restamp = (file: TaskFile, task: ArtifactTask): TaskFile => {
   return { ...file, task: { ...task, ...numbered } };
 };
 
+const stamp = (path: string, patch: StampFields): void =>
+  writeFileSync(path, Stamp.write(readFileSync(path, "utf8"), { ...patch, updated: When.isoDay() }));
+
 // A ticket's file name is the slug every link holds, so a new title rewrites the stamp and the heading and never the name.
 const retitle = (file: TaskFile, title: string): TaskFile => {
   const stamped = Stamp.write(readFileSync(file.path, "utf8"), { title, updated: When.isoDay() });
@@ -140,31 +148,29 @@ const repoint = ({ field, from, to, project }: Repoint): void => {
 };
 
 const redescribe = (file: TaskFile, description: string): TaskFile => {
-  const patch = { description, updated: When.isoDay() };
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
+  stamp(file.path, { description });
   return { ...file, description: description || undefined };
 };
 
 const permanentOf = (kind?: WorkstreamKind): "permanent" | undefined => (kind === "permanent" ? kind : undefined);
 
 const makeTemporary = (file: TaskFile): TaskFile => {
-  const patch = { kind: "", updated: When.isoDay() };
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
+  stamp(file.path, { kind: "" });
   return { ...file, task: { ...file.task, kind: undefined } };
 };
 
 const redomain = (file: TaskFile, domain: string): TaskFile => {
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { domain, updated: When.isoDay() }));
+  stamp(file.path, { domain });
   return { ...file, task: { ...file.task, domain } };
 };
 
 const reemoji = (file: TaskFile, emoji: string): TaskFile => {
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { emoji, updated: When.isoDay() }));
+  stamp(file.path, { emoji });
   return { ...file, task: { ...file.task, emoji: emoji || undefined } };
 };
 
 const reicon = (file: TaskFile, icon: string): TaskFile => {
-  writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), { icon, updated: When.isoDay() }));
+  stamp(file.path, { icon });
   return { ...file, task: { ...file.task, icon: icon || undefined } };
 };
 
@@ -207,32 +213,17 @@ const create = ({ title, description = "", kind, bug = false, parent }: NewTask)
   return { path, slug, title, description: description || undefined, task };
 };
 
-const createDomain = ({ slug, title, description = "", project, word }: NewDomain): TaskFile => {
+const createPlace = ({ slug, title, description = "", ...place }: NewPlace): TaskFile => {
   const path = pathOf(slug);
-  writeNew({
-    path,
-    body: `# ${title}\n`,
-    fields: { slug, title, description, kind: "domain", project, domain: word, state: "running" },
-  });
-  const task: ArtifactTask = { state: "running", project, kind: "domain", domain: word };
+  const task = { state: "running", ...place } as const;
+  writeNew({ path, body: `# ${title}\n`, fields: { slug, title, description, ...task } });
   return { path, slug, title, description: description || undefined, task };
 };
 
-const createRoom = ({ slug, title, description = "", project }: NewRoom): TaskFile => {
-  const path = pathOf(slug);
-  writeNew({
-    path,
-    body: `# ${title}\n`,
-    fields: { slug, title, description, kind: "room", project, state: "running" },
-  });
-  return {
-    path,
-    slug,
-    title,
-    description: description || undefined,
-    task: { state: "running", project, kind: "room" },
-  };
-};
+const createDomain = ({ word, ...given }: NewDomain): TaskFile =>
+  createPlace({ ...given, kind: "domain", domain: word });
+
+const createRoom = (given: NewRoom): TaskFile => createPlace({ ...given, kind: "room" });
 
 // No state line, so a spinoff never counts as a workstream: no row, no lane and no channel, only its team's thread.
 const createSpinoff = ({ slug, title, description = "", team, thread }: NewSpinoff): string => {

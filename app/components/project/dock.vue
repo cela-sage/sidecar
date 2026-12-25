@@ -1,22 +1,13 @@
 <script lang="ts" setup>
 import { AgentAvatar, Button } from "@cela/design";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import type { Reply } from "~/stores/project/replies";
+import type { Reply } from "~/stores/project/talk/replies";
 import { vHug } from "~/utils/hug";
 
 const PRESSED = "a, button, [role='button'], [role='menu']";
 
-const np = $newProject();
-const flow = $projectFlow();
-const chart = $projectChart();
-const rules = $projectRule();
-const voices = $projectVoices();
-const creation = $projectCreation();
-const replies = $projectReplies();
-const ask = $projectAsk();
-const hand = $projectTeam();
-const claude = $setup();
-const setup = $setupScene();
+const { ask, chart, creation, editor, flow, hand, replies, rules, voices } = $project();
+const { scene, status } = $setup();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 
 const offered = computed(() => (ask.isBusy || flow.filming ? [] : replies.list));
@@ -28,7 +19,7 @@ const canGoBack = computed(() => flow.step !== "running");
 const lead = computed(() => chart.find(rules.open ?? voices.open ?? "")?.domain);
 const face = computed(() => (lead.value ? chart.leadFace(lead.value) : faceOf({ name: "Chief of Staff", role: "EA" })));
 const hint = computed(() => {
-  if (flow.step === "setup") return setup.hint;
+  if (flow.step === "setup") return scene.hint;
   if (!lead.value) return "Ask Chief of Staff";
   return `Tell ${lead.value.lead} ${rules.open ? "what to change" : "how to text"}`;
 });
@@ -53,7 +44,7 @@ const goBack = (): void => {
   if (rules.open) rules.close();
   else if (voices.open) voices.close();
   else if (ask.isBusy) ask.hush();
-  else if (claude.asking) claude.asking = undefined;
+  else if (status.asking) status.asking = undefined;
   else if (canGoBack.value) void flow.goBack();
 };
 
@@ -66,7 +57,7 @@ useShortcuts(
     "Mod+Z": {
       inInput: true,
       run: () =>
-        flow.step === "chart" && !rules.open && !hand.typing && !ask.text && np.isEdited ? ask.undo() : false,
+        flow.step === "chart" && !rules.open && !hand.typing && !ask.text && editor.isEdited ? ask.undo() : false,
     },
   },
   { dismiss: goBack, layer: Layer.Surface },

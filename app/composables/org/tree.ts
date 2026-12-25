@@ -6,13 +6,11 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const sidecar = $sidecar();
   const task = $task();
   const desk = $desk();
-  const busy = $busy();
-  const seen = $seen();
+  const { busy, seen, stopped } = $conversation();
   const raised = $raised();
   const saved = $saved();
   const order = $orgOrder();
-  const boards = $boards();
-  const stopped = $stopped();
+  const { list } = $board();
   return computed(() =>
     Org.treeOf({
       sessions: sidecar.sessions,
@@ -26,7 +24,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       seen: saved.channel.seen,
       failed: stopped.rows.map((row) => row.key),
       order: order.saved,
-      boards: boards.all,
+      boards: list.all,
     }),
   );
 });
@@ -35,10 +33,8 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
 export const useOrgTreeLoaded = (): ComputedRef<boolean> => {
   const sidecar = $sidecar();
   const task = $task();
-  const busy = $busy();
-  const seen = $seen();
+  const { busy, seen, stopped } = $conversation();
   const raised = $raised();
-  const stopped = $stopped();
   return computed(
     () =>
       sidecar.ready && task.areProjectsLoaded && busy.isLoaded && seen.isLoaded && raised.isLoaded && stopped.isLoaded,

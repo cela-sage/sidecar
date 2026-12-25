@@ -9,7 +9,7 @@ const { item } = defineProps<{ item: PostItem }>();
 
 const channel = $channel();
 const nav = $nav();
-const offline = $offline();
+const { offline } = $conversation();
 const failure = ref<string>();
 const placeFailure = async (pending: Promise<string | undefined>): Promise<void> => {
   failure.value = undefined;

@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
 
-const prompt = $prompt();
+const { draft, prompt, remark } = $composer();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const pieces = usePromptPieces();
 const input = useTemplateRef<{ focus: () => void }>("input");
 
-const isShown = computed(() => !!sidecar.sessionKey && (!!pieces.value.length || !!prompt.text.trim()));
+const isShown = computed(() => !!sidecar.sessionKey && (!!pieces.value.length || !!draft.text.trim()));
 
 const send = (): void => {
   const key = sidecar.sessionKey;
@@ -15,11 +15,11 @@ const send = (): void => {
 };
 
 const uploadAll = (files: File[]): void => {
-  for (const file of files) void prompt.upload(file);
+  for (const file of files) void draft.upload(file);
 };
 
 watch(
-  () => prompt.focusAsked,
+  () => draft.focusAsked,
   () => void nextTick(() => input.value?.focus()),
 );
 </script>
@@ -29,20 +29,20 @@ watch(
     <div v-if="isShown" class="island ink-composer" data-region="prompt-island">
       <ComposerInput
         ref="input"
-        v-model="prompt.text"
+        v-model="draft.text"
         label="Message this conversation"
         :pieces="pieces"
         placeholder="Message this conversation"
         @files="uploadAll"
-        @open="prompt.reopen"
-        @remove="prompt.unattach"
+        @open="remark.reopen"
+        @remove="draft.remove"
         @send="send"
       />
       <Tooltip kbd="↵" label="Send">
         <button
           class="ink-composer__send"
           aria-label="Send"
-          :disabled="prompt.isEmpty || prompt.isSending"
+          :disabled="draft.isEmpty || prompt.isSending"
           type="button"
           @click="send"
         >

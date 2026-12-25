@@ -15,7 +15,7 @@ const ticket = $ticket();
 const layout = $layout();
 const nav = $nav();
 const chief = $chief();
-const flow = $projectFlow();
+const { flow } = $project();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(

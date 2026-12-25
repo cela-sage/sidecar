@@ -169,7 +169,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **1. A message from the app reaching a conversation.**
 
-1. `app/components/composer/input.vue` emits `send`, and `$prompt` in `app/stores/composer/prompt.ts` queues the draft and posts it to `server/api/sessions/[key]/message.post.ts`.
+1. `app/components/composer/input.vue` emits `send`, and `$composer().prompt` in `app/stores/composer/prompt.ts` queues the draft and posts it to `server/api/sessions/[key]/message.post.ts`.
 2. `deliver` in `server/utils/conversation/reach/inbox.ts` finds the process in the registry, wakes it when it is offline, waits until its mod has reported and for any hold, and writes the words to the process's inbox socket with Sidecar's marker (`server/utils/conversation/reach/marker.ts`).
 3. `hooks/conversation/delivery.ts` takes it at `session.receive`: a control such as a stop or a command runs in the mod, and anything else goes on as the user's words.
 4. `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so the prompt keeps words that Claude Code dropped as a repeat.

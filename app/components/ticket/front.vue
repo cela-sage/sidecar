@@ -13,8 +13,7 @@ const sidecar = $sidecar();
 const chief = $chief();
 const artifact = $artifact();
 const ticket = $ticket();
-const talk = $ticketTalk();
-const acts = $ticketActs();
+const { acts, talk } = $board();
 const isMenuOpen = ref(false);
 const picking = ref<TicketPick>();
 /** The page is laid out, so the talk under it stays where it first shows. */

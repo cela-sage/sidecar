@@ -4,7 +4,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const { session } = defineProps<{ session: LiveSession }>();
 
-const presence = $presence();
+const { presence } = $conversation();
 </script>
 
 <template>

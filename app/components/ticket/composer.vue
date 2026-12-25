@@ -10,9 +10,8 @@ const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const ticket = $ticket();
-const talk = $ticketTalk();
-const acts = $ticketActs();
-const { attach, clear, failure: attachFailure, files, isPending, pieces, remove } = useAttached();
+const { acts, talk } = $board();
+const { attach, failure: attachFailure, files, isPending, pieces, remove, take } = useAttached();
 const input = useTemplateRef<ComposerInput>("input");
 
 const candidates = computed(() => Org.everyone(tree.value));
@@ -25,13 +24,8 @@ const canSend = computed(
 
 const send = async (): Promise<void> => {
   if (!canSend.value) return;
-  const { draft } = talk;
-  const text = AttachedFiles.append(
-    draft,
-    files.value.map((one) => one.path),
-  );
+  const text = take(talk.draft);
   talk.draft = "";
-  clear();
   const isSent = await (acts.isReturning ? acts.sendBack(text) : talk.say(text));
   if (!isSent && !talk.draft) talk.draft = text;
 };

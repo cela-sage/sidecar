@@ -7,7 +7,7 @@ import { TicketBody } from "~/utils/ticket/body";
 const NOTHING: TicketChat = { isLive: false, turns: [] };
 
 /** What is said on the open ticket. Until it starts, its description is written with you there, and from then on the words go to whoever has it. */
-export const $ticketTalk = defineStore(() => {
+export const $talk = defineStore(() => {
   const ticket = $ticket();
   const events = useEvents();
   const chat = ref<TicketChat>(NOTHING);

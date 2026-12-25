@@ -34,7 +34,6 @@ const RULE_SYSTEM =
   "You write the team rule of a QA team in Sidecar, a file its agents load before they test a ticket. You read the project's folders with your tools and never change a file.";
 
 const tries = Pace.tries(RETRY_MS);
-const making = new Set<string>();
 const busy = new Set<string>();
 const told = new Set<string>();
 
@@ -57,9 +56,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
   const project = key ? Projects.named(key) : undefined;
   if (!project || !domain) return;
   const id = `team:${project.key}/${domain}`;
-  if (making.has(id) || !tries.take(id)) return;
-  making.add(id);
-  try {
+  await tries.run(id, async () => {
     const reply = await Agent.talk({
       model: "sonnet",
       effort: "high",
@@ -76,9 +73,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
     if (Domains.teamsOf(ticket).some(isQaTeam)) return;
     HeldChanges.land({ kind: "new", name: QaSeat.TEAM, project: project.key, domain, scope: text });
     tries.clear(id);
-  } finally {
-    making.delete(id);
-  }
+  });
 };
 
 const briefOf = (ticket: TaskFile): string =>

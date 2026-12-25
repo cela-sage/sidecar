@@ -17,7 +17,7 @@ const {
   tint?: string;
 }>();
 
-const icons = $projectIcon();
+const { icons } = $project();
 const id = computed(() => project ?? ProjectDrafts.PROJECT);
 const isBroken = ref(false);
 const source = computed(() => {

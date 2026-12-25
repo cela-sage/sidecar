@@ -1,11 +1,10 @@
 <script lang="ts">
 import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
+import { useEventListener } from "@vueuse/core";
 import { clamp } from "es-toolkit";
-import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import type { CommentOffer, CommentSpot } from "~/composables/comment/spot";
-import { EditorNotes, type NoteAt, type NoteOffer, type Notes } from "~/utils/editor/code/notes";
-import type { FileContent, FileSave, FileUnshown } from "~~/shared/types/file";
+import type { CodePane } from "~/utils/editor/code/monaco";
+import type { FileContent } from "~~/shared/types/file";
 
 interface Disk {
   hash: string;
@@ -20,21 +19,8 @@ const unsaved = new Set<string>();
 <script lang="ts" setup>
 const { conversation, path, turn } = defineProps<{ conversation: string; path: string; turn?: number }>();
 
-const UNSHOWN: Record<FileUnshown, string> = {
-  "not-touched": "That file is outside this conversation's folder.",
-  missing: "The file is no longer on disk.",
-  "too-large": "The file is over 4 MB, too large to open here.",
-  binary: "The file is binary, so there is nothing to edit.",
-};
-
-const UNSAVED: Record<Exclude<FileSave, { saved: true }>["reason"], string> = {
-  ...UNSHOWN,
-  "changed-on-disk": "The file changed on disk since you opened it. Discard to load it, then edit again.",
-};
-
 const comment = $comment();
 const toasts = $toasts();
-const tray = useTray();
 const failure = ref<{ path: string; text: string }>();
 const host = useTemplateRef<HTMLElement>("host");
 const content = ref<FileContent>();
@@ -50,14 +36,11 @@ const anchors = ref<FrameAnchor[]>([]);
 // Bumped on every read and save, so the rendering reloads whenever the disk may have moved.
 const version = ref(0);
 
-let editor: MonacoApi.editor.IStandaloneCodeEditor | undefined;
-let monaco: typeof MonacoApi | undefined;
-const asking = shallowRef<{ api: typeof MonacoApi; editor: MonacoApi.editor.ICodeEditor }>();
-let pen: Notes | undefined;
+const pane = shallowRef<CodePane>();
+const notes = useLineNotes({ path: () => path, surface: () => "files" });
 let ticket = 0;
 
 const file = computed(() => homePath(path));
-const noted = computed(() => tray.items.value.filter((item) => item.file === file.value && !!item.path));
 const kind = computed(() => Preview.kindOf(path));
 const canToggle = computed(() => !!kind.value && Preview.isText(path) && !!content.value && "text" in content.value);
 // A binary or oversized file has no code to show, so it always renders; text renders while the toggle is on.
@@ -69,7 +52,7 @@ const isPreviewing = computed(() => {
 const src = computed(() => Preview.srcOf({ conversation, path, version: String(version.value) }));
 
 const markDirty = (): void => {
-  const model = editor?.getModel();
+  const model = pane.value?.editor.getModel();
   const opened = disk.get(path);
   isDirty.value = !!model && !!opened && model.getValue() !== opened.text;
   if (isDirty.value) unsaved.add(path);
@@ -78,7 +61,8 @@ const markDirty = (): void => {
 
 // A draft is kept over what the disk now says, and the save that follows is refused until it is reloaded.
 const show = (got: Extract<FileContent, { text: string }>): void => {
-  if (!editor || !monaco) return;
+  if (!pane.value) return;
+  const { api: monaco, editor } = pane.value;
   const uri = monaco.Uri.file(got.path);
   const previous = editor.getModel();
   const held = monaco.editor.getModel(uri);
@@ -94,15 +78,16 @@ const show = (got: Extract<FileContent, { text: string }>): void => {
   editor.setModel(model);
   if (previous && previous !== model && !unsaved.has(previous.uri.fsPath)) previous.dispose();
   markDirty();
-  paintNotes();
+  notes.paint();
   revealAsked();
 };
 
 // Taken once, so reopening the file later lands where the reader left it rather than on the old ask.
 const revealAsked = (): void => {
   const asked = picks.lines;
-  const model = editor?.getModel();
-  if (!editor || !monaco || !model || asked?.path !== path) return;
+  const model = pane.value?.editor.getModel();
+  if (!pane.value || !model || asked?.path !== path) return;
+  const { api: monaco, editor } = pane.value;
   picks.lines = undefined;
   const last = model.getLineCount();
   const [from = 1, to = 1] = asked.lines.map((line) => clamp(line, 1, last));
@@ -122,28 +107,24 @@ const pull = async (): Promise<void> => {
 
 const save = async (): Promise<void> => {
   const at = path;
-  const model = editor?.getModel();
+  const model = pane.value?.editor.getModel();
   const opened = disk.get(at);
   if (!model || !opened || isSaving.value || !isDirty.value) return;
   const text = model.getValue();
   failure.value = undefined;
-  try {
-    const reply = await saveFile(conversation, { base: opened.hash, path: at, text });
-    if (reply.saved) {
-      disk.set(at, { hash: reply.hash, text });
-      if (at === path) {
-        isStale.value = false;
-        version.value++;
-        markDirty();
-      }
-      toasts.show(`Saved ${basename(at)}`);
-    } else {
-      if (reply.reason === "changed-on-disk" && at === path) isStale.value = true;
-      failure.value = { path: at, text: UNSAVED[reply.reason] };
-    }
-  } catch {
-    failure.value = { path: at, text: "The save never reached Sidecar. Save again once Sidecar is back." };
+  const got = await FileSaves.outcomeOf(saveFile(conversation, { base: opened.hash, path: at, text }));
+  if ("refusal" in got) {
+    if (at === path) isStale.value ||= got.isStale;
+    failure.value = { path: at, text: got.refusal };
+    return;
   }
+  disk.set(at, { hash: got.hash, text });
+  if (at === path) {
+    isStale.value = false;
+    version.value++;
+    markDirty();
+  }
+  toasts.show(`Saved ${basename(at)}`);
 };
 
 // Forgetting what was opened makes the next read a fresh open, so the disk text replaces the draft.
@@ -154,68 +135,30 @@ const discard = async (): Promise<void> => {
   await pull();
 };
 
-const noteSpot = ({ lines, quote }: NoteAt): CommentSpot => {
-  const span = EditorNotes.spanOf(lines);
-  const label = `${basename(path)}:${lines[0] === lines[1] ? lines[0] : lines.join("-")}`;
-  return {
-    ask: { label, lines, path, place: file.value, quote, surface: "files", where: `${span} of ${file.value}` },
-    excerpt: quote,
-    file: file.value,
-    kind: "line",
-    label,
-    path: span,
-    quote,
-    tell: `About ${span} of ${file.value}:`,
-  };
-};
-
-const openNote = (at: NoteAt): void => {
-  comment.take(noteSpot(at));
-};
-
-let offered: CommentOffer | undefined;
-
-const offerNote = (at?: NoteOffer): void => {
-  comment.withdraw(offered);
-  offered = at && { end: at.end, spot: noteSpot(at) };
-  if (offered) comment.offer(offered);
-};
-
 // No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
 const noteFile = (): void => {
   comment.take({ kind: "file", label: basename(path), tell: `About ${file.value}:` });
 };
 
-const paintNotes = (): void => {
-  pen?.paint(
-    noted.value.flatMap((item) => {
-      const lines = EditorNotes.parse(item.path ?? "");
-      return lines ? [{ lines, text: item.text }] : [];
-    }),
-  );
-};
-
-const onUnload = (event: BeforeUnloadEvent): void => {
+useEventListener(window, "beforeunload", (event: BeforeUnloadEvent) => {
   if (unsaved.size) event.preventDefault();
-};
+});
 
 onMounted(async () => {
-  monaco = await Monaco.load();
+  const monaco = await Monaco.load();
   if (!host.value) return;
-  editor = monaco.editor.create(host.value, {
+  const editor = monaco.editor.create(host.value, {
     ...Monaco.look(),
     fontSize: 12,
     glyphMargin: true,
     wordWrap: "on",
   });
-  pen = EditorNotes.attach({ api: monaco, editor, onNote: openNote, onOffer: offerNote });
-  asking.value = { api: monaco, editor };
+  pane.value = { api: monaco, editor };
+  notes.attach(pane.value);
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
   editor.onDidChangeModelContent(markDirty);
   await pull();
 });
-
-onMounted(() => window.addEventListener("beforeunload", onUnload));
 
 let slow: ReturnType<typeof setTimeout> | undefined;
 
@@ -236,16 +179,13 @@ watch(
   () => void pull(),
 );
 
-watch(noted, paintNotes);
 watch(() => picks.lines, revealAsked);
 
 onBeforeUnmount(() => {
   clearTimeout(slow);
-  window.removeEventListener("beforeunload", onUnload);
-  pen?.dispose();
-  const model = editor?.getModel();
+  const model = pane.value?.editor.getModel();
   if (model && !unsaved.has(model.uri.fsPath)) model.dispose();
-  editor?.dispose();
+  pane.value?.editor.dispose();
 });
 </script>
 
@@ -282,7 +222,7 @@ onBeforeUnmount(() => {
     <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />
     <div class="body">
       <div v-show="content && 'text' in content && !isPreviewing" ref="host" class="host" data-region="files-viewer" />
-      <SideQuestionZones v-if="asking" :api="asking.api" :editor="asking.editor" :place="file" surface="files" />
+      <SideQuestionZones v-if="pane" :api="pane.api" :editor="pane.editor" :place="file" surface="files" />
       <CommentLayer
         v-if="isPreviewing && (kind === 'markdown' || kind === 'page')"
         v-slot="{ inset }"
@@ -301,7 +241,7 @@ onBeforeUnmount(() => {
         />
       </CommentLayer>
       <PreviewStage v-else-if="isPreviewing && kind" v-model:zoom="zoom" :kind="kind" :src="src" />
-      <p v-else-if="content && 'reason' in content" class="empty">{{ UNSHOWN[content.reason] }}</p>
+      <p v-else-if="content && 'reason' in content" class="empty">{{ FileSaves.UNSHOWN[content.reason] }}</p>
       <p v-else-if="!content" class="empty">Reading the file…</p>
     </div>
   </div>

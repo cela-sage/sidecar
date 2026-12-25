@@ -1,17 +1,18 @@
 import { Voices, type VoiceLine, type VoiceName, type VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain, DraftTexts } from "~/utils/project";
+import { $editor } from "./editor.ts";
 
 const isUnwritten = (texts?: DraftTexts): boolean => !texts || !!texts.isDue;
 
 /** What each lead texts the user on the way in, and how it goes on texting once it starts. */
-export const $projectVoices = defineStore(() => {
-  const np = $newProject();
+export const $voices = defineStore(() => {
+  const editor = $editor();
   const open = ref<string>();
   const writing = ref<string[]>([]);
   const { run: writeVoices } = useAction(api.project.voices);
   let stopper = new AbortController();
 
-  const domains = computed(() => np.draft.domains);
+  const domains = computed(() => editor.draft.domains);
   const opened = computed(() => domains.value.find(({ id }) => id === open.value));
   const isWriting = (id: string): boolean => writing.value.includes(id);
   const missing = computed(() => domains.value.filter(({ id, texts }) => isUnwritten(texts) && !isWriting(id)));
@@ -31,14 +32,14 @@ export const $projectVoices = defineStore(() => {
     const lead = leads.find(({ name }) => ProjectDrafts.isSame(name, line.name));
     const now = lead && domains.value.find(({ id }) => id === lead.id);
     if (!now) return;
-    if (line.kind === "texts") np.amend(now.id, { texts: DraftVoices.landed(line, now.texts) });
+    if (line.kind === "texts") editor.amend(now.id, { texts: DraftVoices.landed(line, now.texts) });
     else if (now.texts)
-      np.amend(now.id, { texts: DraftVoices.told(now.texts, { label: line.label, line: line.text, said }) });
+      editor.amend(now.id, { texts: DraftVoices.told(now.texts, { label: line.label, line: line.text, said }) });
     writing.value = writing.value.filter((id) => id !== now.id);
   };
 
   const streamed = async (leads: DraftDomain[], told?: string): Promise<void> => {
-    const { draft } = np;
+    const { draft } = editor;
     const { signal } = stopper;
     const now = Object.fromEntries(
       leads.flatMap(({ name, texts }) =>
@@ -47,7 +48,7 @@ export const $projectVoices = defineStore(() => {
     );
     const asked = {
       current: ProjectDrafts.namesOf(draft.domains),
-      gone: np.gone,
+      gone: editor.gone,
       leads: leads.map(({ lead, name, note }) => ({ lead, name, note })),
       summary: draft.summary,
       ...filled({ proposal: draft.proposalId }),
@@ -74,7 +75,7 @@ export const $projectVoices = defineStore(() => {
     if (signal.aborted) return;
     for (const [at, { id, texts }] of domains.value.entries())
       if (isUnwritten(texts) && leads.some((one) => one.id === id))
-        np.amend(id, { texts: DraftVoices.landed(DraftVoices.anyway(at), texts) });
+        editor.amend(id, { texts: DraftVoices.landed(DraftVoices.anyway(at), texts) });
   };
 
   /** Has one lead text the way the user says, or all of them. */
@@ -85,7 +86,7 @@ export const $projectVoices = defineStore(() => {
 
   const pick = (id: string, voice: VoicePick["name"]): void => {
     const texts = domains.value.find((one) => one.id === id)?.texts;
-    if (texts) np.amend(id, { texts: DraftVoices.picked(texts, voice) });
+    if (texts) editor.amend(id, { texts: DraftVoices.picked(texts, voice) });
   };
 
   /** Gives one lead a voice, or all of them. */
@@ -109,7 +110,7 @@ export const $projectVoices = defineStore(() => {
     stopper = new AbortController();
     writing.value = [];
   };
-  watch(() => np.gone.join(), stop, { flush: "sync" });
+  watch(() => editor.gone.join(), stop, { flush: "sync" });
 
   const clear = (): void => {
     stop();

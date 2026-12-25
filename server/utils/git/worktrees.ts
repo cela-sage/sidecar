@@ -3,7 +3,7 @@ import { orderBy } from "es-toolkit";
 import type { GitCrew, GitPerson, GitStanding } from "../../../shared/types/git/person.ts";
 import type { GitLanding, GitPanel, GitStep } from "../../../shared/types/git/plan.ts";
 import type { GitTreeDetail, GitTreeRemoval, GitTreeRow } from "../../../shared/types/git/tree.ts";
-import { plural, shortSha } from "../../../shared/utils/text.ts";
+import { does, plural, shortSha } from "../../../shared/utils/text.ts";
 import type { GitTreeRef } from "./parse.ts";
 import { Runs } from "./runs.ts";
 import { Status } from "./change/status.ts";
@@ -72,9 +72,9 @@ const standingOf = async ({ crew, root }: Omit<GitTreesOptions, "mainName">): Pr
   if (!people.length) return undefined;
   const leads = [
     ...(inBase.length
-      ? [`${plural(inBase.length, "conversation")} ${inBase.length === 1 ? "runs" : "run"} in this checkout`]
+      ? [`${plural(inBase.length, "conversation")} ${does(inBase.length, "runs")} in this checkout`]
       : []),
-    ...(cut.length ? [`${plural(cut.length, "worktree")} ${cut.length === 1 ? "was" : "were"} cut from it`] : []),
+    ...(cut.length ? [`${plural(cut.length, "worktree")} ${does(cut.length, "was")} cut from it`] : []),
   ];
   return { count: people.length, lead: leads.join(" and "), people };
 };
@@ -146,7 +146,7 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   const short = shortSha(ref.head);
   return {
     command: Steps.printed({ args: ["-C", facts.root, "for-each-ref", "--contains", short, "refs/heads"] }),
-    intro: `${plural(ahead, "commit")} of it ${ahead === 1 ? "is" : "are"} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
+    intro: `${plural(ahead, "commit")} of it ${does(ahead, "is")} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
     label: "Check its commits",
     refusal: `no branch holds ${short}`,
     sub: "a branch has to hold them",

@@ -33,7 +33,7 @@ export const useCommentPick = ({
   const comment = $comment();
   const layout = $layout();
   const artifact = $artifact();
-  const prompt = $prompt();
+  const { draft } = $composer();
 
   let last: Layout | undefined;
   let selection: WebSelection | undefined;
@@ -210,7 +210,7 @@ export const useCommentPick = ({
     (wide) => page.tell({ type: "wide", wide }),
   );
   watch(
-    () => prompt.blocks.some((one) => one.note?.mark),
+    () => draft.blocks.some((one) => one.note?.mark),
     (isWaiting) => {
       if (!isWaiting) clearPick();
     },

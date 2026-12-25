@@ -1,4 +1,5 @@
 import type { Node } from "comark";
+import { ProseWords } from "./markdown/ref/words.ts";
 import type { AskClaudeExchange } from "~~/shared/types/ask-claude";
 import type { LineSpan } from "./editor/code/notes";
 
@@ -121,18 +122,14 @@ const textOf = (node?: Node): string => {
 };
 
 // Text nodes only, so a ref inside a code span or a fence stays code.
-const withLineRefs = (nodes: Node[], file: string): Node[] => {
-  return nodes.flatMap((node, at): Node[] => {
-    if (typeof node === "string") {
-      return refsIn({ text: node, file, next: textOf(nodes[at + 1]) }).map((part) =>
+const withLineRefs = (nodes: Node[], file: string): Node[] =>
+  ProseWords.mark(nodes, {
+    split: (text, next) =>
+      refsIn({ text, file, next: textOf(next) }).map((part) =>
         typeof part === "string" ? part : ["line-ref", { from: part.lines[0], to: part.lines[1] }, part.text],
-      );
-    }
-    const [tag, attrs, ...children] = node;
-    if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withLineRefs(children, file)]];
+      ),
+    verbatim: VERBATIM,
   });
-};
 
 // The side Claude never saw this conversation, so the session must not read its answer as its own.
 const handoverOf = ({ anchor, draft, turns }: SideThread): string => {

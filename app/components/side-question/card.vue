@@ -12,9 +12,8 @@ const { reveal, source, thread } = defineProps<{
 
 const sides = $sideQuestion();
 const { sessionState } = useScreen();
-const scroller = useTemplateRef<HTMLElement>("scroller");
 const field = useTemplateRef<HTMLElement>("field");
-const undoButton = useTemplateRef<{ $el: HTMLElement }>("undoButton");
+const folded = useTemplateRef<{ focus: () => void }>("folded");
 
 provide(revealLines, (lines) => reveal?.(lines));
 
@@ -53,7 +52,7 @@ const ask = (): void => {
 const resolve = async (): Promise<void> => {
   sides.resolve(thread.id);
   await nextTick();
-  undoButton.value?.$el.focus({ preventScroll: true });
+  folded.value?.focus();
 };
 
 const undo = async (): Promise<void> => {
@@ -103,23 +102,6 @@ const onFieldKey = (event: KeyboardEvent): void => {
   ask();
 };
 
-const onFoldedKey = (event: KeyboardEvent): void => {
-  event.stopPropagation();
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
-    event.preventDefault();
-    void undo();
-  }
-};
-
-watch(
-  () => [thread.turns.length, thread.turns.at(-1)?.answer, thread.turns.at(-1)?.failure],
-  async () => {
-    await nextTick();
-    if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight;
-  },
-  { immediate: true },
-);
-
 // After the popover hands focus back to whatever opened it, or Esc never reaches Stop.
 onMounted(() => {
   if (sides.claimFocus(thread.id)) setTimeout(focusField, 0);
@@ -127,21 +109,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
+  <SideQuestionResolved
     v-if="state === 'resolved'"
-    class="folded"
-    data-region="side-question"
-    data-state="resolved"
-    role="status"
-    @keydown="onFoldedKey"
-  >
-    <Icon class="tick" name="check" :size="12" />
-    <span class="folded-title">Resolved</span>
-    <span class="folded-question">{{ thread.turns[0]?.question ?? thread.draft }}</span>
-    <Tooltip kbd="⌘Z" label="Undo">
-      <Button ref="undoButton" size="sm" variant="ghost" @click="undo">Undo</Button>
-    </Tooltip>
-  </div>
+    ref="folded"
+    :question="thread.turns[0]?.question ?? thread.draft"
+    @undo="undo"
+  />
 
   <div v-else class="card" data-region="side-question" :data-source="source" :data-state="state" @keydown="onKey">
     <header class="head">
@@ -162,24 +135,7 @@ onMounted(() => {
     </div>
 
     <template v-else>
-      <div v-if="thread.turns.length" ref="scroller" class="thread" data-region="side-question-thread" @wheel.stop>
-        <template v-for="turn in thread.turns" :key="turn.id">
-          <div class="asked">
-            <span class="mono-meta">You asked</span>
-            <span class="asked-text">{{ turn.question }}</span>
-          </div>
-          <MarkdownMessage v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
-          <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
-          <template v-else>
-            <p class="thinking">Reading the file…</p>
-            <span v-if="thread.turns.length === 1" class="bones" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-          </template>
-        </template>
-      </div>
+      <SideQuestionTurns v-if="thread.turns.length" :file="file" :turns="thread.turns" />
 
       <div ref="field" class="field" :data-busy="isBusy">
         <textarea
@@ -256,53 +212,9 @@ onMounted(() => {
   @apply ink-text-caption leading-normal text-pretty text-ink-secondary;
 }
 
-.thread {
-  @apply flex h-43 scrollbar-thin flex-col gap-2 overflow-y-auto overscroll-contain;
-}
-
-.asked {
-  @apply flex flex-none flex-col gap-0.5;
-}
-
-.asked .mono-meta {
-  @apply text-ink-secondary;
-}
-
-.asked-text {
-  @apply ink-text-small whitespace-pre-wrap text-ink-secondary;
-}
-
-.answer {
-  @apply flex-none ink-text-small text-pretty;
-}
-
-.failure {
-  @apply m-0 flex-none ink-text-small text-ink-secondary;
-}
-
 .ask {
   @apply m-0 box-border max-h-26 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
   field-sizing: content;
-}
-
-.thinking {
-  @apply m-0 flex-none ink-text-small;
-}
-
-.bones {
-  @apply flex flex-none flex-col gap-2.25 pt-0.5;
-}
-
-.bones span {
-  @apply h-2 rounded-full bg-ink/7;
-}
-
-.bones span:nth-child(2) {
-  @apply w-11/12;
-}
-
-.bones span:nth-child(3) {
-  @apply w-7/12;
 }
 
 .field[data-busy="true"] {
@@ -311,21 +223,5 @@ onMounted(() => {
 
 .actions {
   @apply -mt-1 mr-0 -mb-1.5 -ml-1.5 flex flex-wrap gap-1;
-}
-
-.folded {
-  @apply flex h-11 w-full items-center gap-2 rounded-lg border border-line bg-surface py-0 pr-2 pl-3 font-sans text-ink;
-}
-
-.tick {
-  @apply flex-none text-success;
-}
-
-.folded-title {
-  @apply flex-none ink-text-small font-medium;
-}
-
-.folded-question {
-  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
 }
 </style>

@@ -1,5 +1,5 @@
 import type { ComputedRef } from "vue";
-import type { StageLine } from "~/stores/project/lines";
+import type { StageLine } from "~/stores/project/talk/lines";
 
 export interface StageSaid {
   said: ComputedRef<StageLine[]>;
@@ -9,18 +9,13 @@ export interface StageSaid {
 
 /** What is said, one text after another. One that is there only later in a scene has waited already, so it is said at once. */
 export const useStageSaid = (): StageSaid => {
-  const flow = $projectFlow();
-  const rules = $projectRule();
-  const voices = $projectVoices();
-  const lines = $projectLines();
-  const np = $newProject();
-  const ask = $projectAsk();
-  const setup = $setup();
+  const { ask, editor, flow, lines, rules, voices } = $project();
+  const { status } = $setup();
   const due = ref(new Set<string>());
   let since = performance.now();
   let timers: ReturnType<typeof setTimeout>[] = [];
 
-  const scene = computed(() => [flow.step, rules.open, voices.open, flow.step === "setup" && setup.scene].join());
+  const scene = computed(() => [flow.step, rules.open, voices.open, flow.step === "setup" && status.scene].join());
 
   const stop = (): void => {
     for (const timer of timers) clearTimeout(timer);
@@ -34,7 +29,7 @@ export const useStageSaid = (): StageSaid => {
       due.value = new Set([...due.value, ...fresh.map(({ text }) => text)]);
       if (ask.isBusy) return;
       for (const { isTalk, text } of fresh)
-        if (isTalk) np.draft.talk = DraftTalk.once(np.draft.talk, { isMine: false, step: flow.step, text });
+        if (isTalk) editor.draft.talk = DraftTalk.once(editor.draft.talk, { isMine: false, step: flow.step, text });
     };
     const later = list.filter(({ at }) => at * 1000 > passed);
     add(list.filter((one) => !later.includes(one)));

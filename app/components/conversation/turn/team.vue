@@ -7,7 +7,7 @@ import type { OrgConversation } from "~/utils/org/seat";
 const { board, isRunning } = defineProps<{ board: TeamBoard; isRunning: boolean }>();
 
 const sidecar = $sidecar();
-const turn = $turn();
+const { turn } = $conversation();
 const domainBoard = useDomainBoard();
 const openDomain = (): void => {
   if (board.runBy) domainBoard.open({ domain: board.runBy, team: board.slug });

@@ -6,6 +6,7 @@ import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { ChannelTool } from "../../../shared/utils/channel/tool.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Hearer } from "../../../shared/utils/hearer.ts";
+import { does } from "../../../shared/utils/text.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import type { PostMentions } from "./store.ts";
@@ -140,7 +141,7 @@ const aim = (input: AimInput): PostMentions => {
   const gone = removed.filter((one) => keys.includes(one.key));
   if (gone.length) {
     const names = gone.map((one) => `@${one.name ?? one.key}`).join(", ");
-    throw new Refusal(`${names} ${gone.length === 1 ? "was" : "were"} removed, so an @ cannot reach it anymore`, 2);
+    throw new Refusal(`${names} ${does(gone.length, "was")} removed, so an @ cannot reach it anymore`, 2);
   }
   if (unknown.length) {
     const crew = members.map(({ key, agent }) => agent?.name ?? key).join(", ");

@@ -4,7 +4,7 @@ import { type Agent, Tag, Tooltip } from "@cela/design";
 const { conversation } = defineProps<{ conversation: string }>();
 
 const nav = $nav();
-const conversationMenu = $conversationMenu();
+const { menu } = $conversation();
 const tree = useOrgTree();
 
 const place = computed(() => Org.placeOf(tree.value, conversation));
@@ -20,7 +20,7 @@ const open = (): void => nav.go({ kind: "conversation", key: conversation });
 
 const menuFor = (event: MouseEvent): void => {
   const row = place.value?.row;
-  if (row) conversationMenu.openFor(event, { key: row.key, title: row.title });
+  if (row) menu.openFor(event, { key: row.key, title: row.title });
 };
 </script>
 

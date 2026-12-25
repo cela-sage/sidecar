@@ -3,7 +3,7 @@ import { Button, ErrorLine, Tooltip } from "@cela/design";
 
 const { isRunning } = defineProps<{ isRunning: boolean }>();
 
-const turn = $turn();
+const { turn } = $conversation();
 
 const view = computed(() => TurnBoard.of(turn.board, { isRunning, isWhole: turn.isWhole }));
 const failed = ref<Partial<Record<string, string>>>({});

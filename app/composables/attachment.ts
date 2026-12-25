@@ -10,6 +10,8 @@ export interface AttachedDraft {
   isPending: ComputedRef<boolean>;
   pieces: ComputedRef<ComposerPieceItem[]>;
   remove: (path: string) => void;
+  /** The words with the files under them, which leaves the box empty for the next. */
+  take: (words: string) => string;
 }
 
 // An upload that resolves after its composer is gone must not keep a preview, since nothing would release it.
@@ -18,15 +20,7 @@ export const useAttached = (): AttachedDraft => {
   const pending = ref(0);
   let isGone = false;
 
-  const pieces = computed<ComposerPieceItem[]>(() =>
-    files.value.map((one): ComposerPieceItem => ({
-      id: one.path,
-      icon: "paperclip",
-      label: one.name,
-      preview: one.preview,
-      tip: one.path,
-    })),
-  );
+  const pieces = computed<ComposerPieceItem[]>(() => files.value.map(Attachments.pieceOf));
 
   const failure = ref<string>();
   // A file that did not attach is handed back as its sentence, for the box it was dropped on to show.
@@ -57,10 +51,16 @@ export const useAttached = (): AttachedDraft => {
     files.value = [];
   };
 
+  const take = (words: string): string => {
+    const paths = files.value.map((one) => one.path);
+    clear();
+    return AttachedFiles.append(words, paths);
+  };
+
   onScopeDispose(() => {
     isGone = true;
     clear();
   });
 
-  return { attach, clear, failure, files, isPending: computed(() => pending.value > 0), pieces, remove };
+  return { attach, clear, failure, files, isPending: computed(() => pending.value > 0), pieces, remove, take };
 };

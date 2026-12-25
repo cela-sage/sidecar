@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as Events from "../../db/events.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { HistoryEntry, Move, Said } from "../../../shared/types/workstream/history.ts";
+import type { HistoryEntry, Move, Said, TaskDecided } from "../../../shared/types/workstream/history.ts";
 import type {
   AskKind,
   AskThread,
@@ -14,6 +14,7 @@ import type {
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { OwnPage } from "../artifact/own-page.ts";
 import { Threads, type Doc } from "../comment/thread.ts";
 import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
 import { Hires } from "../tasks/hires.ts";
@@ -260,4 +261,11 @@ const tell = async (
   return sent.delivered;
 };
 
-export const TaskAsks = { decide, escalate, judge, tell };
+/** Settles an ask with the answer the user gave in the app, and tells whoever asked. */
+const answer = async (given: Omit<DecideInput, "caller">): Promise<TaskDecided> => {
+  const decided = decide({ ...given, caller: { who: "YOU" } });
+  const told = await tell(decided, { fromPlugin: OwnPage.ORIGIN });
+  return { text: decided.text, state: decided.file.task.state, told };
+};
+
+export const TaskAsks = { answer, decide, escalate, judge, tell };

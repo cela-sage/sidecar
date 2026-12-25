@@ -1,8 +1,2 @@
-export {
-  PromptDrafts,
-  type Draft,
-  type DraftWordsOptions,
-  type PromptBlock,
-  type PromptNote,
-  type PromptRemark,
-} from "./draft.ts";
+export { Deliveries } from "./delivery.ts";
+export { PromptDrafts, type Draft, type PromptBlock, type PromptNote, type PromptRemark } from "./draft.ts";

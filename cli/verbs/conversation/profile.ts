@@ -1,8 +1,9 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { plural } from "../../../shared/utils/text.ts";
 
 const USAGE = `usage: sidecar profile [propose "<line>" --source "<where>" [--in <slug>] | drop <n> --reason "<why>"]
   profile           print the user's profile, one numbered line each, which loads into every agent
@@ -28,20 +29,10 @@ interface Asked {
   drop?: { n: number; reason: string };
 }
 
-const footOf = ({ lines, size, cap }: Reply): string =>
-  `${lines} ${lines === 1 ? "line" : "lines"}, ${size} of ${cap} characters`;
+const footOf = ({ lines, size, cap }: Reply): string => `${plural(lines, "line")}, ${size} of ${cap} characters`;
 
 const askedOf = (args: string[]): Asked | "help" | undefined => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      source: { type: "string" },
-      in: { type: "string" },
-      reason: { type: "string" },
-      help: { type: "boolean" },
-    },
-  });
+  const { positionals, values } = Args.read(args, { text: ["in", "reason", "source"], switches: ["help"] });
   if (values.help) return "help";
   const [verb, given] = positionals;
   if (!verb) return {};

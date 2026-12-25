@@ -1,4 +1,5 @@
-import type { Node } from "comark";
+import type { ElementNode, Node } from "comark";
+import { ProseWords } from "../markdown/ref/words.ts";
 
 const BANG = /^\s*!\s+(\S.*?)\s*$/;
 const VERBATIM = new Set(["a", "pre", "code", "line-ref", "media-ref", "media-set", "tag", "command-ref"]);
@@ -12,15 +13,11 @@ const of = (text: string): string | undefined => {
     .join("\n");
 };
 
-const withRefs = (nodes: Node[]): Node[] =>
-  nodes.map((node): Node => {
-    if (typeof node === "string") return node;
-    const [tag, attrs, ...children] = node;
-    if (tag === "code" && children.length === 1 && typeof children[0] === "string") {
-      const command = of(children[0]);
-      return command ? ["command-ref", { command }, node] : node;
-    }
-    return !tag || VERBATIM.has(tag) ? node : [tag, attrs, ...withRefs(children)];
-  });
+const inCode = (node: ElementNode): Node | undefined => {
+  const command = node[0] === "code" && of(ProseWords.onlyText(node) ?? "");
+  return command ? ["command-ref", { command }, node] : undefined;
+};
+
+const withRefs = (nodes: Node[]): Node[] => ProseWords.mark(nodes, { verbatim: VERBATIM, whole: inCode });
 
 export const SuggestedCommand = { withRefs };

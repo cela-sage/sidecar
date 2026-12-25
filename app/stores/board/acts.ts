@@ -1,4 +1,5 @@
 import type { TaskMeta } from "~/utils/workstream/look";
+import { $talk } from "./talk.ts";
 
 export interface TicketAct {
   label: string;
@@ -12,9 +13,9 @@ export interface TicketAsk {
 }
 
 /** What the open ticket can be answered with instead of words. While it is returning, the next words say what to change. */
-export const $ticketActs = defineStore(() => {
+export const $acts = defineStore(() => {
   const ticket = $ticket();
-  const talk = $ticketTalk();
+  const talk = $talk();
   const failure = ref<string>();
   const isReturning = ref(false);
   const isPickingTeam = ref(false);

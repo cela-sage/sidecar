@@ -16,9 +16,9 @@ const SAVED_STANDS_MS = 1600;
 const sidecar = $sidecar();
 const toasts = $toasts();
 const dock = $dock();
-const forms = $commandForms();
-const presence = $presence();
-const prompt = $prompt();
+const { forms } = $command();
+const { presence } = $conversation();
+const { draft } = $composer();
 const claude = $claude();
 
 const isOpen = ref(false);
@@ -70,7 +70,7 @@ const close = (): void => {
   isOpen.value = false;
   clearTimeout(savedTimer);
   saved.value = undefined;
-  prompt.focus();
+  draft.focus();
 };
 
 watchEffect(() => {

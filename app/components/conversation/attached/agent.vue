@@ -5,10 +5,7 @@ const { agent } = defineProps<{ agent: string }>();
 
 const tree = useOrgTree();
 const nav = $nav();
-const card = computed(() => {
-  const key = Org.keyOf(tree.value, agent);
-  return key ? Org.cardOf(tree.value, key) : undefined;
-});
+const card = computed(() => Org.cardNamed(tree.value, agent));
 
 const open = (): void => {
   if (card.value?.key) nav.go({ kind: "conversation", key: card.value.key });

@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { AgentAvatar, IconButton } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import type { MentionCard } from "~/utils/notice/cards";
+import type { MentionCard } from "~/utils/notice/card/kind";
 
 const SHOWN = 4;
 
 const { cards } = defineProps<{ cards: MentionCard[] }>();
 
-const needs = $needs();
+const { needs } = $notice();
 const left = computed(() => cards.length - SHOWN);
 
 // It only says so, so having been on screen is having been read.

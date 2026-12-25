@@ -6,10 +6,7 @@ const { id } = defineProps<{ id: string }>();
 const tree = useOrgTree();
 const nav = $nav();
 
-const card = computed(() => {
-  const key = Org.keyOf(tree.value, id);
-  return key ? Org.cardOf(tree.value, key) : undefined;
-});
+const card = computed(() => Org.cardNamed(tree.value, id));
 const open = (key: string): void => nav.go({ kind: "conversation", key });
 const face = computed(() =>
   card.value ? faceOf({ ...card.value.face, name: card.value.name, role: card.value.role }) : undefined,

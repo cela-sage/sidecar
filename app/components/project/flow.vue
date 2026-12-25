@@ -6,14 +6,8 @@ const emit = defineEmits<{ open: [stage: HTMLElement] }>();
 
 const LIVE_MS = 1500;
 
-const np = $newProject();
-const flow = $projectFlow();
-const setup = $setup();
-const proposal = $projectProposal();
-const rules = $projectRule();
-const outfits = $projectOutfits();
-const voices = $projectVoices();
-const creation = $projectCreation();
+const { creation, editor, flow, outfits, proposal, rules, voices } = $project();
+const { status } = $setup();
 const root = useTemplateRef<HTMLElement>("root");
 const dock = useTemplateRef<{ answerFirst: () => void }>("dock");
 
@@ -23,7 +17,7 @@ const room = computed(() => StagePlaces.roomOf(size.value));
 const fit = computed(() => StagePlaces.fitOf(size.value));
 
 const BEFORE_CHART = new Set(["folders", "reading", "setup"]);
-const hasChart = computed(() => !np.draft.isAwaiting && !!flow.step && !BEFORE_CHART.has(flow.step));
+const hasChart = computed(() => !editor.draft.isAwaiting && !!flow.step && !BEFORE_CHART.has(flow.step));
 watch(
   () => hasChart.value && rules.isDue,
   (isDue) => isDue && rules.writeMissing(),
@@ -45,8 +39,8 @@ watch(
   () => proposal.phase,
   async (phase) => {
     if (phase !== "failed" || flow.step !== "reading") return;
-    await setup.load();
-    if (setup.isNeeded) await flow.goTo("folders");
+    await status.load();
+    if (status.isNeeded) await flow.goTo("folders");
   },
 );
 

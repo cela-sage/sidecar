@@ -35,6 +35,7 @@ const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTA
 // A retry on a kept-alive socket the old server just closed would read as a post that may have landed.
 const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
 
+const Said = z.object({ said: z.string() });
 const Cause = z.object({ code: z.string().optional() }).catch({});
 const Failure = z.object({ message: z.string().optional(), data: z.object({ code: z.number() }).optional() }).catch({});
 
@@ -113,7 +114,14 @@ const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug
 const ask = <T>({ path, body, ...rest }: ServerAsk<T>): Promise<T> =>
   post({ ...rest, path: `/api/cli/${path}`, body: { session: Host.session(), ...body } });
 
+/** Asks for something to be done, once, and prints how the server says it went. */
+const say = async (path: string, body: object): Promise<number> => {
+  const { said } = await ask({ path, body, reply: Said, isOnce: true });
+  console.log(said);
+  return 0;
+};
+
 const onTask = <T>({ slug, fields, ...rest }: TaskAsk<T>): Promise<T> =>
   ask({ ...rest, body: { given: givenOf(slug), ...fields } });
 
-export const ServerCall = { address: SidecarServer.url, ask, loopback: address, onTask, post };
+export const ServerCall = { address: SidecarServer.url, ask, loopback: address, onTask, post, say };

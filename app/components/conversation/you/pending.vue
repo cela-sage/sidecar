@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { PromptSent } from "~/stores/composer/prompt";
+import type { PromptSent } from "~/stores/composer/delivery";
 
 const { sent } = defineProps<{ sent: PromptSent[] }>();
 

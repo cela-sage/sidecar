@@ -1,7 +1,7 @@
-import { parseArgs } from "node:util";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Priority, TaskState, TicketLabel } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Args } from "../../args.ts";
 import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./workstream.ts";
@@ -95,73 +95,39 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   claim [<id>]               take a free task from the team's board, without an id the next [AI] one that is pending, unowned and unblocked, and never a [USER] or [WAIT] one
 Every verb but post, react, channel, invite, uninvite, confirm, board and claim lands in the task's history, which Individual Contributor turns join on their own.`;
 
+const argsOf = (argv: string[]) =>
+  Args.read(argv, {
+    text: [
+      "description",
+      "domain",
+      "kind",
+      "on",
+      "parent",
+      "pick",
+      "quote",
+      "reason",
+      "testing",
+      "thread",
+      "told",
+      "upto",
+    ],
+    lists: ["attach", "options"],
+    switches: ["broadcast", "bug", "clear", "finished", "json", "new", "permanent", "remove", "settle"],
+  });
+
+export type Values = ReturnType<typeof argsOf>["values"];
+
 export interface Run {
   slug: string;
   words: string[];
   values: Values;
 }
 
-export type Values = Partial<
-  Record<
-    | "reason"
-    | "on"
-    | "quote"
-    | "pick"
-    | "thread"
-    | "upto"
-    | "description"
-    | "told"
-    | "testing"
-    | "parent"
-    | "domain"
-    | "kind",
-    string
-  >
-> & {
-  options?: string[];
-  attach?: string[];
-  bug?: boolean;
-  json?: boolean;
-  settle?: boolean;
-  new?: boolean;
-  broadcast?: boolean;
-  finished?: boolean;
-  clear?: boolean;
-  permanent?: boolean;
-  remove?: boolean;
-};
-
-const OPTIONS = {
-  reason: { type: "string" },
-  on: { type: "string" },
-  quote: { type: "string" },
-  options: { type: "string", multiple: true },
-  attach: { type: "string", multiple: true },
-  kind: { type: "string" },
-  pick: { type: "string" },
-  thread: { type: "string" },
-  upto: { type: "string" },
-  description: { type: "string" },
-  told: { type: "string" },
-  testing: { type: "string" },
-  parent: { type: "string" },
-  domain: { type: "string" },
-  bug: { type: "boolean" },
-  json: { type: "boolean" },
-  settle: { type: "boolean" },
-  new: { type: "boolean" },
-  broadcast: { type: "boolean" },
-  finished: { type: "boolean" },
-  clear: { type: "boolean" },
-  permanent: { type: "boolean" },
-  remove: { type: "boolean" },
-} as const;
-
 const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!verb && Object.hasOwn(ChannelVerbs, verb);
 const isBoardVerb = (verb?: string): verb is keyof typeof BoardVerbs => !!verb && Object.hasOwn(BoardVerbs, verb);
 
 const run = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
+  const { positionals, values } = argsOf(argv);
   const [slug, verb, ...words] = positionals;
   if (!slug) {
     console.error(TASK_USAGE);

@@ -12,10 +12,10 @@ const helpers = $helper();
 const task = $task();
 const sidecar = $sidecar();
 const tree = useOrgTree();
-const prompt = $prompt();
+const { list } = $command();
 const toasts = $toasts();
 const sidecarCommand = useSidecarCommand();
-const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+const { attach, failure, files, isPending, pieces, remove, take } = useAttached();
 const commandFailure = ref<string>();
 // The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
 const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
@@ -57,14 +57,14 @@ const reader = computed(() => {
   if (isJobs.value) return hearer.value?.presence === "online" ? hearer.value.key : undefined;
   return channel.room?.members.find((one) => one.presence === "online")?.key;
 });
-const commands = computed(() => prompt.commandsOf(reader.value));
+const listed = computed(() => list.of(reader.value));
 
 const command = computed<CommandCall | undefined>(() => {
   const typed = files.value.length ? undefined : SlashCommand.parse(channel.draft);
-  const listed =
+  const isListed =
     typed &&
-    SlashCommand.menu(commands.value).some((one) => one.name === typed.name || one.aliases?.includes(typed.name));
-  return listed ? typed : undefined;
+    SlashCommand.menu(listed.value).some((one) => one.name === typed.name || one.aliases?.includes(typed.name));
+  return isListed ? typed : undefined;
 });
 const isEmpty = computed(() => !channel.draft.trim() && !files.value.length);
 
@@ -76,7 +76,7 @@ const readerAim = (typed: CommandCall): Aim | undefined => {
 };
 
 const runCommand = async (typed: CommandCall): Promise<boolean> => {
-  const ours = SlashCommand.sidecarOf(commands.value, typed);
+  const ours = SlashCommand.sidecarOf(listed.value, typed);
   if (ours) {
     commandFailure.value = undefined;
     const isSent = (await sidecarCommand.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
@@ -92,7 +92,7 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
     toasts.show(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
     return false;
   }
-  const ran = await prompt.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
+  const ran = await list.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
   if (ran === "docked") toasts.show(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
   if (ran === "sent") toasts.show(`Ran /${typed.name} in ${aim.name}`, "success");
   return ran !== "failed";
@@ -106,25 +106,21 @@ const send = async (): Promise<void> => {
     const isRun = await runCommand(typed);
     isRunning.value = false;
     if (isRun) {
-      prompt.used(typed);
+      list.used(typed);
       channel.draft = "";
     }
     return;
   }
-  const { draft, thread } = channel;
-  const text = AttachedFiles.append(
-    draft,
-    files.value.map((one) => one.path),
-  );
+  const { thread } = channel;
+  const text = take(channel.draft);
   channel.draft = "";
-  clear();
   if (!(await channel.post({ text, ...filled({ thread }) })) && !channel.draft) channel.draft = text;
 };
 
 watch(
   reader,
   (key) => {
-    if (key) void prompt.load(key);
+    if (key) void list.load(key);
   },
   { immediate: true },
 );
@@ -154,7 +150,7 @@ onMounted(() => input.value?.focusEnd());
         ref="input"
         v-model="channel.draft"
         :candidates="candidates"
-        :commands="commands"
+        :commands="listed"
         is-tall
         :label="placeholder"
         :pieces="pieces"

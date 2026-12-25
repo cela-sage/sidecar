@@ -9,7 +9,7 @@ export interface ShellGate {
 // Asked only while the block is in view, since each ask is a delivery to the conversation.
 export const useShellGate = (command: MaybeRefOrGetter<string>, target: MaybeComputedElementRef): ShellGate => {
   const conversation = inject(ProseKeys.conversation, undefined);
-  const presence = $presence();
+  const { presence } = $conversation();
   const verdict = ref<RuleCheck>();
   const { run: check } = useAction(api.permission.check);
   let asked = "";

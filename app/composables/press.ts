@@ -11,9 +11,13 @@ export type PressShown = "asked" | "failed" | "pressing" | "returned" | "sent" |
 
 export interface PressCardState {
   record: ComputedRef<PressRecord>;
+  /** What came of a press on the card itself, where a row keeps its own. */
+  outcome: ComputedRef<PressOutcome | undefined>;
   face: ComputedRef<Agent | undefined>;
   seat: ComputedRef<Seat | undefined>;
   name: ComputedRef<string>;
+  /** Who does what over the card, such as "Sol asks, in Product". */
+  kickerOf: (does: string) => string;
   world: ComputedRef<PressWorld>;
   pressing: Ref<PressSend | undefined>;
   pressed: ComputedRef<"action" | "dismiss">;
@@ -70,14 +74,19 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     const shown = outcome ? shownBy[outcome.state] : "asked";
     return shown !== "sent" && isReplaced.value ? "replaced" : shown;
   };
+  const record = computed((): PressRecord => {
+    const got = spot.value ? press.of(spot.value) : { rows: {} };
+    return refused.value ? { ...got, card: refused.value } : got;
+  });
+  const seat = computed(() => author.value?.seat);
+  const name = computed(() => (author.value ? Seated.nameOf(author.value) : "An agent"));
   return {
-    record: computed(() => {
-      const got = spot.value ? press.of(spot.value) : { rows: {} };
-      return refused.value ? { ...got, card: refused.value } : got;
-    }),
+    record,
+    outcome: computed(() => record.value.card),
     face: computed(() => (author.value ? PressWorlds.faceOfSession(author.value) : undefined)),
-    seat: computed(() => author.value?.seat),
-    name: computed(() => (author.value ? Seated.nameOf(author.value) : "An agent")),
+    seat,
+    name,
+    kickerOf: (does) => PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} ${does}` }),
     world,
     pressing,
     pressed: computed(() => (pressing.value?.act === "no" ? "dismiss" : "action")),

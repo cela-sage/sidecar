@@ -19,8 +19,6 @@ import { RuleDraft } from "../rule/draft.ts";
 import { Domains } from "./domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskPlace } from "../workstream/place.ts";
-import { TaskLane } from "../workstream/lane.ts";
-import type { Caller } from "../workstream/caller.ts";
 
 const Path = z
   .string()
@@ -65,9 +63,6 @@ const Whole = Fields.extend({ token: Token });
 type Created = z.infer<typeof Created>;
 type Whole = z.infer<typeof Whole>;
 type NewDomain = z.infer<typeof NewDomain>;
-type NewTeam = z.infer<typeof NewTeam>;
-
-const OWNER: Caller = { who: "YOU" };
 
 export interface ProjectCreated extends Project {
   domains: { slug: string; title: string; teams: string[] }[];
@@ -120,20 +115,6 @@ const opened = (project: string, { name, note, icon, color, outfit, rule }: NewD
   return domain;
 };
 
-export interface TeamOpening {
-  project: string;
-  domain: string;
-  team: NewTeam;
-}
-
-const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): string => {
-  const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
-  TaskPlace.assign({ given: slug, caller: OWNER, project });
-  TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
-  if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
-  return slug;
-};
-
 const create = ({ rule, token, domains: given = [], ...fields }: Created): ProjectCreated => {
   const key = Projects.keyOf(fields.name);
   if (Projects.find(key))
@@ -147,7 +128,7 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
   const files = domains.map((one) => ({ ...one, file: opened(key, one) }));
   const made = files.map(({ file: { slug, title }, name, teams }) => ({
     slug,
-    teams: teams.map((team) => teamOpened({ domain: name, project: key, team })),
+    teams: teams.map((team) => TaskPlace.openTeam({ ...team, domain: name, project: key })),
     title,
   }));
   return changed({ ...project, domains: made });

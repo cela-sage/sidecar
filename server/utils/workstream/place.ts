@@ -7,6 +7,7 @@ import { Domains } from "../project/domain.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import type { Caller } from "./caller.ts";
 import { TaskFiles } from "./file.ts";
+import { TaskLane } from "./lane.ts";
 
 export interface DomainInput {
   given: string;
@@ -98,4 +99,21 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   return next;
 };
 
-export const TaskPlace = { assign, setDomain };
+export interface TeamOpening {
+  project: string;
+  domain: string;
+  name: string;
+  rule?: string;
+}
+
+/** Opens a team on a domain as the user asked for it, and answers with its slug. */
+const openTeam = ({ project, domain, name, rule }: TeamOpening): string => {
+  const caller: Caller = { who: "YOU" };
+  const { slug } = TaskLane.create({ title: name, kind: "permanent", caller });
+  assign({ given: slug, caller, project });
+  setDomain({ given: slug, caller, name: domain });
+  if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
+  return slug;
+};
+
+export const TaskPlace = { assign, openTeam, setDomain };

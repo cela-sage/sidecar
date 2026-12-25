@@ -2,7 +2,7 @@ import { lowerFirst } from "es-toolkit";
 import { homePath } from "../../../../lib/file.ts";
 import type { GitWorkChange } from "../../../../shared/types/git/change.ts";
 import type { GitCommitPush, GitPlan, GitPushBlock } from "../../../../shared/types/git/plan.ts";
-import { plural } from "../../../../shared/utils/text.ts";
+import { does, plural } from "../../../../shared/utils/text.ts";
 import { Steps } from "../step.ts";
 import type { GitBranchFacts, GitMainFacts, GitPlanFacts, GitWorktreeFacts } from "./facts.ts";
 import { Moves, type GitMove } from "./moves.ts";
@@ -79,7 +79,7 @@ const landIntro = ({ base, changesLockfile, commits, main, remote }: GitWorktree
 
 const stayNote = (uncommitted: number): string | undefined =>
   uncommitted
-    ? `${uncommitted} uncommitted ${uncommitted === 1 ? "change stays" : "changes stay"} in the worktree, because only commits land.`
+    ? `${plural(uncommitted, "uncommitted change")} ${does(uncommitted, "stays")} in the worktree, because only commits land.`
     : undefined;
 
 const landing = (facts: GitWorktreeFacts): GitPlanned => {
@@ -217,7 +217,7 @@ const withCommit = ({ root, facts, work }: CommitPushOptions): GitCommitPush => 
   const staged = work.filter((one) => one.box !== "off").length;
   const stays = work.filter((one) => one.box !== "on").length;
   const into = facts.seat === "worktree" ? `${headOf(facts)} into ${facts.main}` : `${facts.main} to origin`;
-  const stay = `${stays} ${stays === 1 ? "change stays" : "changes stay"} in the worktree, because only what is checked goes.`;
+  const stay = `${plural(stays, "change")} ${does(stays, "stays")} in the worktree, because only what is checked goes.`;
   const command = Steps.printed({ args: ["-C", root, "commit", "-F", "-"] });
   return {
     armedLabel: plan.armedLabel ? "Commit and push? Press again" : undefined,

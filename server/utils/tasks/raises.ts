@@ -2,7 +2,6 @@ import type { LaneRaised } from "../../../shared/types/workstream/lane.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import * as Events from "../../db/events.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Efforts } from "../team/efforts.ts";
 import { Seats } from "../team/seats.ts";
@@ -10,7 +9,7 @@ import { Allocations } from "../team/allocations.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { DismissTargets } from "./dismissal/targets.ts";
 import { TaskFiles } from "../workstream/file.ts";
-import { TaskHistory } from "../workstream/history.ts";
+import { TaskRecord } from "./record.ts";
 
 export interface RaiseRecord {
   file: TaskFile;
@@ -22,8 +21,8 @@ export interface RaiseRecord {
 const record = ({ file, caller, key, team }: RaiseRecord): void => {
   const { model, effort, line } = Seats.raised(team);
   Allocations.give({ key, tokens: line, slug: file.slug, isRaised: true });
-  TaskHistory.append(file.slug, {
-    at: new Date().toISOString(),
+  TaskRecord.append(file, {
+    at: TaskRecord.now(),
     who: caller.who,
     ...filled({ from: caller.from }),
     kind: "raise",
@@ -32,7 +31,6 @@ const record = ({ file, caller, key, team }: RaiseRecord): void => {
     effort,
     tokens: line,
   });
-  Events.publish({ topic: "task.changed", data: { slug: file.slug, state: file.task.state } });
 };
 
 export interface RaiseInput {

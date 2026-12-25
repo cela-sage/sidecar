@@ -7,38 +7,39 @@ import { PressTell } from "./tell.ts";
 
 const SENDER = { fromPlugin: OwnPage.ORIGIN };
 
-const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
-  const { card, ask: asked, spot } = context;
-  const said = asked.act === "go" ? card.action : "Not now";
-  return PressSettle.settle(spot, {
+interface Said<Card extends PressAskCard | PressQuestionCard> {
+  context: PressContext<Card>;
+  on: string;
+  said: string;
+  isDeclined?: boolean;
+}
+
+const settle = <Card extends PressAskCard | PressQuestionCard>({
+  context,
+  on,
+  said,
+  isDeclined = false,
+}: Said<Card>): Promise<PressRecord> =>
+  PressSettle.settle(context.spot, {
     slot: "card",
-    isDeclined: asked.act === "no",
+    isDeclined,
     run: async () => {
-      await PressTell.tell(context, {
-        text: `On your card "${card.title}": ${said}`,
-        what: "the answer",
-        sender: SENDER,
-      });
+      await PressTell.tell(context, { text: `On your ${on}: ${said}`, what: "the answer", sender: SENDER });
       return { line: said };
     },
   });
+
+const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
+  const { card, ask: asked } = context;
+  const said = asked.act === "go" ? card.action : "Not now";
+  return settle({ context, on: `card "${card.title}"`, said, isDeclined: asked.act === "no" });
 };
 
 const question = (context: PressContext<PressQuestionCard>): Promise<PressRecord> => {
-  const { card, ask: asked, spot } = context;
+  const { card, ask: asked } = context;
   const said = (asked.pick && card.options.includes(asked.pick) ? asked.pick : undefined) ?? asked.text?.trim();
   if (!said) throw new Refusal("this card takes one of its options or your own words", 2);
-  return PressSettle.settle(spot, {
-    slot: "card",
-    run: async () => {
-      await PressTell.tell(context, {
-        text: `On your question "${card.question}": ${said}`,
-        what: "the answer",
-        sender: SENDER,
-      });
-      return { line: said };
-    },
-  });
+  return settle({ context, on: `question "${card.question}"`, said });
 };
 
 export const PressAnswers = { ask, question };

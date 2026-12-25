@@ -24,7 +24,7 @@ export const $comment = defineStore(() => {
 
   const canEdit = computed(() => {
     const key = pick.value?.key;
-    return !!key && $prompt().blocks.some((one) => one.note?.mark === key && one.note.canEdit);
+    return !!key && $composer().draft.blocks.some((one) => one.note?.mark === key && one.note.canEdit);
   });
 
   // Keyed by the frame that measured them, since a face kept mounted out of sight must not wipe a shown one's rings.
@@ -62,14 +62,14 @@ export const $comment = defineStore(() => {
   };
 
   const compose = (element: ElementPick): void => {
-    $prompt().attach({ id: element.id, label: element.label, pick: element, text: element.text });
+    $composer().draft.attach({ id: element.id, label: element.label, pick: element, text: element.text });
   };
 
   /** A Sidecar view's note becomes a piece in the prompt at once. */
   const take = (at: CommentSpot): void => {
     const { block, canEdit, file, label, mark, page, path, slug, tell, top } = at;
     const quote = at.quote ?? at.excerpt;
-    $prompt().attach({
+    $composer().draft.attach({
       label,
       note: {
         anchor: slug && mark ? { block, label, page, quote, selector: path, slug } : undefined,
@@ -104,7 +104,7 @@ export const $comment = defineStore(() => {
     const { ask, message, quote = "", tell } = at.spot;
     const { spot } = at.bubble ?? {};
     if (ask && key) sides.open({ anchor: ask, key });
-    else if (message && spot) $prompt().remark({ remark: { message, note: "", quote, source: tell }, spot });
+    else if (message && spot) $composer().remark.start({ remark: { message, note: "", quote, source: tell }, spot });
     else take(at.spot);
     return true;
   };

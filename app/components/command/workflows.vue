@@ -1,12 +1,10 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
-import { useIntervalFn } from "@vueuse/core";
-import type { LiveWorkflow, RunLook, StopDone, WorkflowRun } from "~~/shared/types/conversation/background";
+import type { LiveWorkflow, RunLook, WorkflowRun } from "~~/shared/types/conversation/background";
 
 const { conversation } = defineProps<{ conversation: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const POLL_MS = 2000;
 const LOOK: Record<RunLook, { look: "running" | "good" | "failed" | "asleep"; word: string }> = {
   running: { look: "running", word: "Running" },
   completed: { look: "good", word: "Finished" },
@@ -19,14 +17,10 @@ const {
   isLoaded,
   refresh: load,
 } = useApi(() => api.background.workflows(conversation), { default: () => ({ earlier: [], live: [] }) });
-const { run: sendStop } = useAction(api.background.stop);
+const { failed, stop, stopping } = useBackgroundStop(() => conversation, load);
 const opened = ref<string>();
-const stopping = ref<string>();
-const failed = ref<Partial<Record<string, string>>>({});
 
 const isNone = computed(() => !list.value.live.length && !list.value.earlier.length);
-
-useIntervalFn(load, POLL_MS);
 
 const liveLook = ({ isStopped }: LiveWorkflow): (typeof LOOK)[RunLook] => LOOK[isStopped ? "killed" : "running"];
 
@@ -35,18 +29,6 @@ const liveTag = ({ agents, ms }: LiveWorkflow): string | undefined =>
 
 const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
   `${When.day(at)} · ${agents} agents · ${When.elapsed(ms)}`;
-
-// A Stop that failed says so under its workflow, and goes once Stop is pressed again.
-const stop = async (taskId: string): Promise<void> => {
-  failed.value = { ...failed.value, [taskId]: undefined };
-  stopping.value = taskId;
-  const { deny } = await sendStop({ id: taskId, key: conversation }).catch((error: unknown): StopDone => ({
-    deny: failReason(error) ?? "It did not stop",
-  }));
-  stopping.value = undefined;
-  if (deny) failed.value = { ...failed.value, [taskId]: withNextStep(deny, "Press Stop again in a moment.") };
-  await load();
-};
 </script>
 
 <template>

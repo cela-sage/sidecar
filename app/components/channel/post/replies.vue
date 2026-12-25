@@ -11,10 +11,7 @@ const isWaiting = computed(() => item.thread.isWaiting || (!!helper.value && hel
 const atWork = computed(() => (helper.value?.phase === "working" && !isWaiting.value ? helper.value : undefined));
 const isOpen = computed(() => channel.thread === item.id);
 const hasReplies = computed(() => item.thread.count > 0);
-const count = computed(() => {
-  if (!hasReplies.value) return "Reply";
-  return item.thread.count === 1 ? "1 reply" : `${item.thread.count} replies`;
-});
+const count = computed(() => (hasReplies.value ? plural(item.thread.count, "reply") : "Reply"));
 
 const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(item.id));
 </script>

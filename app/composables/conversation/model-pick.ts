@@ -15,41 +15,41 @@ export interface ModelPick {
 
 /** The model and level a conversation runs with, where a pick stands in until a turn names what really runs. */
 export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
-  const prompt = $prompt();
+  const { choice } = $conversation();
   const now = useNow({ interval: 1000 });
   // A turn that lands after a pick names the model and the level the session really runs, switched, refused or lowered.
   const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
   const model = computed(() => {
-    const pick = prompt.chosen[key.value];
-    return prompt.holding[key.value] ?? (!pick || hasLandedSince(pick.at) ? live.model.value : pick.model);
+    const pick = choice.models[key.value];
+    return choice.waiting[key.value] ?? (!pick || hasLandedSince(pick.at) ? live.model.value : pick.value);
   });
   const effort = computed(() => {
-    const pick = prompt.leveled[key.value];
-    return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.level;
+    const pick = choice.efforts[key.value];
+    return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.value;
   });
   const isPicked = computed(
     () =>
-      !!prompt.holding[key.value] ||
-      [prompt.chosen[key.value], prompt.leveled[key.value]].some((pick) => !!pick && !hasLandedSince(pick.at)),
+      !!choice.waiting[key.value] ||
+      [choice.models[key.value], choice.efforts[key.value]].some((pick) => !!pick && !hasLandedSince(pick.at)),
   );
   const hasSwitchedSince = (at: number): boolean =>
     hasLandedSince(at) ||
     live.stream.value.some((turn) => turn.kind === "printed" && turn.at > at && turn.text.startsWith("Set model to"));
   const isWaiting = computed(() => {
-    const pick = prompt.chosen[key.value];
+    const pick = choice.models[key.value];
     return !!pick && !hasSwitchedSince(pick.at) && now.value.getTime() - pick.at > NOT_SWITCHED_MS;
   });
-  const isDropped = computed(() => isWaiting.value && !isBusy.value && !prompt.chosen[key.value]?.isResent);
+  const isDropped = computed(() => isWaiting.value && !isBusy.value && !choice.models[key.value]?.isResent);
   return { effort, isDropped, isPicked, isWaiting, model };
 };
 
 /** The mode a conversation runs in, where a move stands in until a turn names it. */
 export const useModePick = ({ key, live }: Talk): ComputedRef<string | undefined> => {
-  const prompt = $prompt();
+  const { choice } = $conversation();
   return computed(() => {
-    const move = prompt.moved[key.value];
+    const move = choice.modes[key.value];
     if (!move) return live.mode.value;
     const newest = live.stream.value.findLast((turn) => turn.mode);
-    return newest && newest.at > move.at ? live.mode.value : move.mode;
+    return newest && newest.at > move.at ? live.mode.value : move.value;
   });
 };

@@ -5,7 +5,7 @@ import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
-import { plural } from "../../../shared/utils/text.ts";
+import { does, plural } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { GitPlace } from "../git/place.ts";
@@ -77,7 +77,7 @@ const demandClean = async (slug: string, tree: Tree): Promise<void> => {
   const unpushed = await unpushedIn(tree.path);
   if (unpushed)
     throw new Refusal(
-      `${slug} goes to review with its work pushed, and ${plural(unpushed, "commit")} of ${tree.path} ${unpushed === 1 ? "is" : "are"} on no remote. Run ${await pushOf(tree)}, then say done again`,
+      `${slug} goes to review with its work pushed, and ${plural(unpushed, "commit")} of ${tree.path} ${does(unpushed, "is")} on no remote. Run ${await pushOf(tree)}, then say done again`,
       2,
     );
 };

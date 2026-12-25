@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../../shared/types/conversation/relay.ts";
 import type { Delivery, Seat } from "../../../../shared/types/conversation/status.ts";
@@ -12,10 +11,10 @@ import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
-import { deliver as deliverTo, sendToInbox, type SendResult } from "./inbox.ts";
+import { deliver as deliverTo, sendTo } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
 import { isKey, keyOf } from "../list/paths.ts";
-import { entryOf, keyFileOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
+import { entryOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
@@ -67,8 +66,6 @@ interface Raised {
   caller: Caller;
 }
 
-const REFUSED: SendResult = { ok: false, reason: "refused-by-inbox" };
-
 const statusOf = ({ status, waitingFor }: RegistryEntry): string =>
   waitingFor ? `waiting (${waitingFor})` : (status ?? "?");
 
@@ -104,21 +101,8 @@ const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWak
   };
 };
 
-const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> => {
-  const keyFile = keyFileOf(target.pid);
-  const token = keyFile ? readFileSync(keyFile, "utf8").trim() : "";
-  const result =
-    token && target.messagingSocketPath
-      ? await sendToInbox({
-          socketPath: target.messagingSocketPath,
-          token,
-          text: me ? text : bySidecar(text),
-          ...filled({ slug, from: me }),
-        })
-      : REFUSED;
-  if (result.ok) return "delivered";
-  return result.reason === "dropped-as-repeat" ? "dropped" : "refused";
-};
+const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> =>
+  saidOf(await sendTo(target, { text: me ? text : bySidecar(text), ...filled({ slug, from: me }) }));
 
 const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;
