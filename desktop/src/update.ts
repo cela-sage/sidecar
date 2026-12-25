@@ -13,7 +13,8 @@ import { swap } from "./swap.ts";
 import { WebPages } from "./web.ts";
 
 let step: AppUpdate["step"] = { kind: "off" };
-let item: DownloadItem | undefined;
+let going: { item: DownloadItem; version: string } | undefined;
+let nextLook: NodeJS.Timeout | undefined;
 
 const told = (): AppUpdate => ({ version: app.getVersion(), step });
 
@@ -25,9 +26,9 @@ const hear = (event: UpdateEvent): void => {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send("update:told", told());
 };
 
-const refuse = (error: unknown): void => {
-  console.error("[update] it did not go through", error);
-  hear({ kind: "refused", reason: failureText(error), isByHand: false });
+const broke = (error: unknown): void => {
+  console.error("[update] the download broke off", error);
+  hear({ kind: "broke", reason: failureText(error) });
 };
 
 const folder = (): string => join(Sidecar.home(), "update");
@@ -37,38 +38,37 @@ const partOf = (release: AppRelease): string => `${zipOf(release)}.part`;
 const isHeld = async (release: AppRelease): Promise<boolean> =>
   (await stat(zipOf(release)).catch(() => undefined))?.size === release.size;
 
-const look = async (): Promise<void> => {
-  const release = await Releases.latest();
-  if (!release || !Update.isNewer(release.version, app.getVersion()))
-    return rm(folder(), { force: true, recursive: true });
-  hear({ kind: "found", release, isHeld: await isHeld(release) });
-};
-
 const ended = async (release: AppRelease, state: "cancelled" | "completed" | "interrupted"): Promise<void> => {
-  item = undefined;
-  if (state === "cancelled") return hear({ kind: "stopped" });
-  if (state === "interrupted") return refuse(new Refusal("The download broke off"));
+  going = undefined;
+  if (state === "cancelled") return;
+  if (state === "interrupted") throw new Refusal("The download broke off");
   await rename(partOf(release), zipOf(release));
   if (await isHeld(release)) return hear({ kind: "downloaded" });
   await rm(folder(), { force: true, recursive: true });
-  refuse(new Refusal("The download came back as another file than the one that was released"));
+  throw new Refusal("The download came back as another file than the one that was released");
 };
 
-const follow = (release: AppRelease, download: DownloadItem): void => {
-  item = download;
-  download.setSavePath(partOf(release));
-  download.on("updated", (_event, state) =>
-    state === "interrupted"
-      ? refuse(new Refusal("The connection broke"))
-      : hear({ kind: "received", bytes: download.getReceivedBytes() }),
-  );
-  download.once("done", (_event, state) => void ended(release, state).catch(refuse));
+const follow = (release: AppRelease, item: DownloadItem): void => {
+  going = { item, version: release.version };
+  item.setSavePath(partOf(release));
+  item.on("updated", (_event, state) => {
+    if (state === "progressing") return hear({ kind: "received", bytes: item.getReceivedBytes() });
+    broke(new Refusal("The connection broke"));
+    lookIn(Env.update.againMs);
+  });
+  item.once("done", (_event, state) => {
+    if (going?.item === item) void ended(release, state).catch(broke);
+  });
 };
 
-// One that broke goes on where it stopped, and a new one clears what an older version left.
+// One that broke goes on where it stopped, and a newer version clears what an older one left.
 const download = async (release: AppRelease): Promise<void> => {
-  hear({ kind: "received", bytes: item?.getReceivedBytes() ?? 0 });
-  if (item?.canResume()) return item.resume();
+  const flaw = swap.flaw();
+  if (flaw) return hear({ kind: "refused", reason: flaw });
+  const last = going;
+  if (last?.version === release.version && last.item.canResume()) return last.item.resume();
+  going = undefined;
+  last?.item.cancel();
   await rm(folder(), { force: true, recursive: true });
   await mkdir(folder(), { recursive: true });
   const from = session.fromPartition("update", { cache: false });
@@ -76,20 +76,46 @@ const download = async (release: AppRelease): Promise<void> => {
   from.downloadURL(release.url);
 };
 
-const go = async (): Promise<void> => {
-  if (!("release" in step) || step.kind === "downloading" || step.kind === "installing") return;
-  const flaw = swap.flaw();
-  if (flaw) return refuse(new Refusal(flaw));
+/** Looks for a newer version, and downloads the one it finds. */
+const look = async (): Promise<void> => {
+  const release = await Releases.latest();
+  if (!release || !Update.isNewer(release.version, app.getVersion())) {
+    hear({ kind: "none" });
+    return rm(folder(), { force: true, recursive: true });
+  }
+  const isHere = await isHeld(release);
+  const was = step;
+  hear({ kind: "found", release, isHeld: isHere });
+  if (step !== was && step.kind === "downloading") await download(release).catch(broke);
+};
+
+const lookIn = (ms: number): void => {
+  clearTimeout(nextLook);
+  nextLook = setTimeout(lookQuietly, ms);
+};
+
+const lookQuietly = async (): Promise<void> => {
+  await look().catch((error: unknown) => console.warn("[update] could not look for one", error));
+  lookIn(step.kind === "broken" ? Env.update.againMs : Env.update.everyMs);
+};
+
+// What macOS says of a refusal names requirements and paths, so the user reads what to do instead.
+const refused = (error: unknown): void => {
+  console.error("[update] it was not put in place", error);
+  hear({ kind: "refused", reason: "macOS would not put it in place, so download it by hand this once" });
+};
+
+const restart = async (): Promise<void> => {
+  if (step.kind !== "ready") return;
   const { release } = step;
-  if (!(await isHeld(release))) return download(release);
   hear({ kind: "installing" });
   await swap.put(release, zipOf(release));
 };
 
 const PRESSES: Record<UpdatePress, () => void> = {
-  go: () => void go().catch(refuse),
-  stop: () => item?.cancel(),
+  again: () => void lookQuietly(),
   "by-hand": () => WebPages.openInChrome(Releases.byHand),
+  restart: () => void restart().catch(refused),
 };
 
 const answer = (): void => {
@@ -97,19 +123,6 @@ const answer = (): void => {
   ipcMain.handle("update:look", look);
   ipcMain.on("update:press", (_event, press: unknown) => PRESSES[UpdatePress.parse(press)]());
 };
-
-// What macOS says of a refusal names requirements and paths, so the user reads what to do instead.
-const refused = (error: unknown): void => {
-  console.error("[update] macOS turned it down", error);
-  hear({
-    kind: "refused",
-    reason: "macOS would not put it in place, so download it by hand this once",
-    isByHand: true,
-  });
-};
-
-const lookQuietly = (): Promise<void> =>
-  look().catch((error: unknown) => console.warn("[update] could not look for one", error));
 
 // `pnpm try --update` names a site of its own, whose next version is made up.
 const isTried = !app.isPackaged && Env.update.isElsewhere;
@@ -119,10 +132,9 @@ const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   answer();
   if (!isInstalled && !isTried) return;
   swap.listen(refused);
-  hear({ kind: "started" });
+  hear({ kind: "none" });
   void lookQuietly();
-  setInterval(lookQuietly, Env.update.everyMs);
 };
 
-/** Sidecar replacing itself with its next version, each step only once the user asks for it. */
+/** Sidecar's next version, which downloads by itself and is put in place only once the user asks for it. */
 export const Updates = { start };

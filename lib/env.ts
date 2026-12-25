@@ -95,6 +95,8 @@ export const Env = {
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
   update: {
+    /** How soon a download whose connection broke goes on. */
+    againMs: every("SIDECAR_UPDATE_AGAIN_MS", 5 * 60_000),
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
     /** Whether the releases are read from another site than Sidecar's own. */
     isElsewhere: !!read("SIDECAR_UPDATE_SITE"),

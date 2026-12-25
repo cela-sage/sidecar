@@ -14,12 +14,13 @@ interface UpdateSteps {
   /** A checkout, which git updates, or a test copy with no next version of its own. */
   off: object;
   current: object;
-  available: { release: AppRelease };
   downloading: { release: AppRelease; received: number };
+  /** Its download stopped halfway, and goes on by itself. */
+  broken: { release: AppRelease; reason: string };
   ready: { release: AppRelease };
   installing: { release: AppRelease };
-  /** `isByHand` is a failure that another try would only repeat, so the user downloads the disk image. */
-  failed: { release: AppRelease; reason: string; isByHand: boolean };
+  /** Another try would only repeat it, so the user downloads the disk image. */
+  failed: { release: AppRelease; reason: string };
 }
 
 export type UpdateStepKind = keyof UpdateSteps;
@@ -30,14 +31,15 @@ export type UpdateStep<K extends UpdateStepKind = UpdateStepKind> = {
 }[K];
 
 interface UpdateEvents {
-  started: object;
+  /** Nothing newer than this version is out. */
+  none: object;
   /** `isHeld` is its download lying on the disk already. */
   found: { release: AppRelease; isHeld: boolean };
   received: { bytes: number };
-  stopped: object;
+  broke: { reason: string };
   downloaded: object;
   installing: object;
-  refused: { reason: string; isByHand: boolean };
+  refused: { reason: string };
 }
 
 export type UpdateEventKind = keyof UpdateEvents;
@@ -52,5 +54,5 @@ export interface AppUpdate {
   step: UpdateStep;
 }
 
-export const UpdatePress = z.enum(["go", "stop", "by-hand"]);
+export const UpdatePress = z.enum(["again", "by-hand", "restart"]);
 export type UpdatePress = z.infer<typeof UpdatePress>;

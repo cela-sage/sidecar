@@ -1,45 +1,46 @@
-import type { AppRelease, UpdatePress, UpdateStep, UpdateStepKind } from "~~/shared/types/update";
+import type { UpdatePress, UpdateStep, UpdateStepKind } from "~~/shared/types/update";
 
 export interface NextVersion {
   version: string;
-  /** What is so now, or what a press does. */
-  line: string;
+  /** How far it is, said after its version. */
+  state: string;
+  /** What Chief of Staff says once it waits on the user. */
+  ask?: string;
   press?: { label: string; does: UpdatePress };
-  /** How much of it is here, from 0 to 1, while it downloads. */
-  share?: number;
 }
 
 type Said = Omit<NextVersion, "version"> | undefined;
-type Words = { [K in UpdateStepKind]: (step: UpdateStep<K>) => Said };
+type Words = { [K in UpdateStepKind]: (step: UpdateStep<K>, busy: number) => Said };
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
 
-const sizeOf = ({ size, url }: AppRelease): string => `${megabytes(size)} MB from ${new URL(url).host}`;
+const CALM = "everyone keeps working";
+
+// The agents run on their own, while a terminal is held by the server that restarts.
+const stopping = (busy: number): string =>
+  busy ? ` Only what runs in your ${busy === 1 ? "terminal" : plural(busy, "terminal")} stops.` : "";
 
 const WORDS: Words = {
   off: () => undefined,
   current: () => undefined,
-  available: ({ release }) => ({
-    line: sizeOf(release),
-    press: { label: "Update", does: "go" },
+  downloading: ({ received, release: { size, url } }) => ({
+    state: `is downloading, ${megabytes(received)} of ${megabytes(size)} MB from ${new URL(url).host}`,
   }),
-  downloading: ({ received, release }) => ({
-    line: `${megabytes(received)} of ${sizeOf(release)}`,
-    press: { label: "Cancel", does: "stop" },
-    share: received / release.size,
+  broken: ({ reason }) => ({ state: `is out. ${reason}`, press: { label: "Try again", does: "again" } }),
+  ready: (_step, busy) => ({
+    state: "is ready",
+    ask: `Restart when you like, ${CALM}.${stopping(busy)}`,
+    press: { label: "Restart", does: "restart" },
   }),
-  ready: () => ({ line: "Closes and opens again", press: { label: "Restart", does: "go" } }),
-  installing: () => ({ line: "Restarting" }),
-  failed: ({ isByHand, reason }) => ({
-    line: reason,
-    press: isByHand ? { label: "Download", does: "by-hand" } : { label: "Try again", does: "go" },
-  }),
+  installing: () => ({ state: "is ready", ask: `Restarting, ${CALM}.` }),
+  failed: ({ reason }) => ({ state: "is out", ask: `${reason}.`, press: { label: "Download", does: "by-hand" } }),
 };
 
-const wordsOf = <K extends UpdateStepKind>(step: UpdateStep<K>): Said => WORDS[step.kind](step);
+const wordsOf = <K extends UpdateStepKind>(step: UpdateStep<K>, busy: number): Said => WORDS[step.kind](step, busy);
 
-const nextOf = (step: UpdateStep): NextVersion | undefined => {
-  const said = wordsOf(step);
+/** The next version in words, where `busy` counts the terminals that something runs in. */
+const nextOf = (step: UpdateStep, busy: number): NextVersion | undefined => {
+  const said = wordsOf(step, busy);
   return said && "release" in step ? { version: step.release.version, ...said } : undefined;
 };
 

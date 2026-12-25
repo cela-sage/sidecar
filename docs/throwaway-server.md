@@ -6,7 +6,7 @@ is built in a git worktree of its own at `~/.claude/sidecar/try`, which is kept,
 installs only what differs, and it opens with its own `tools/try`. A commit already built opens again without a build. It starts empty, on the first run, and `--chats` starts it
 with the made-up project of `tools/shoot/readme/seed.sh` instead. `--no-claude` starts it as a Mac that never had Claude Code: Install it runs
 Anthropic's real installer into the copy's own home folder, and the sign-in is the copy's own too, kept in a keychain in that folder, so your Claude Code and your keychain stay as they are. `--update` starts it with the made-up project and a made-up next
-version to update to: the row at the foot of the sidebar downloads a file as big as a real update from the copy itself, and Restart closes the window and
+version to update to: it downloads a file as big as a real update from the copy itself in about 15 seconds, then asks for the restart at the foot of the sidebar, and Restart closes the window and
 opens it again as that version. macOS replaces nothing there, since the copy is unsigned, so the swap itself shows only between two releases. Every run starts from nothing again, its data and its
 `server.log` are in `sidecar-try` in the system's temp folder, and quitting the window stops it.
 

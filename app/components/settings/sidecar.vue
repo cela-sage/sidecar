@@ -3,7 +3,11 @@ import { ErrorLine } from "@cela/design";
 
 const update = $update();
 const failure = ref<string>();
-const detail = computed(() => (update.next ? `${update.version}, and ${update.next.version} is out` : update.version));
+const detail = computed(() => {
+  if (!update.next) return update.version;
+  const { ask, state, version } = update.next;
+  return `${update.version}, and ${version} ${state}${ask ? `. ${ask}` : ""}`;
+});
 </script>
 
 <template>

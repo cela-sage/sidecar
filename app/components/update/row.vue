@@ -1,40 +1,28 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { AgentAvatar, Icon } from "@cela/design";
 
 const update = $update();
-const share = computed(() => update.next?.share);
+const chief = faceOf({ name: ROLE_NAME.EA, role: "EA" });
 </script>
 
 <template>
   <Transition name="update">
-    <section v-if="update.next" aria-label="Sidecar's next version" class="update" data-region="update">
-      <span
-        v-if="typeof share === 'number'"
-        aria-label="Downloaded"
-        :aria-valuenow="Math.round(share * 100)"
-        class="share"
-        role="progressbar"
-        :style="{ '--share': share }"
-      />
-      <Icon class="icon" name="download" />
+    <section v-if="update.next?.ask" aria-label="Sidecar's next version" class="update" data-region="update">
+      <Icon class="icon" name="refresh" />
+      <AgentAvatar class="face" :size="28" v-bind="chief" />
       <span class="said">
-        <span class="name">Sidecar {{ update.next.version }}</span>
-        <span class="line" :data-works="!update.next.press">{{ update.next.line }}</span>
+        <span class="name">Sidecar {{ update.next.version }} {{ update.next.state }}</span>
+        <span class="ask" :data-works="!update.next.press">{{ update.next.ask }}</span>
       </span>
-      <UpdatePress size="sm" />
+      <UpdatePress class="press" size="sm" />
     </section>
   </Transition>
 </template>
 
 <style scoped>
 .update {
-  @apply relative mx-2 mt-1 mb-2 flex min-h-13 flex-none items-center gap-2 overflow-hidden rounded-lg bg-surface-raised py-2 pr-2 pl-3 text-ink;
+  @apply mx-2 mt-1 mb-2 grid flex-none grid-cols-[auto_1fr] items-start gap-x-2.5 gap-y-2 rounded-lg bg-surface-raised p-3 text-ink;
   --ink-fill: var(--surface);
-}
-
-.share {
-  @apply absolute inset-0 origin-left bg-line-strong/25 transition-transform duration-base ease-out motion-reduce:transition-none;
-  transform: scaleX(var(--share));
 }
 
 .icon {
@@ -42,23 +30,23 @@ const share = computed(() => update.next?.share);
 }
 
 .said {
-  @apply relative flex min-w-0 flex-1 flex-col;
+  @apply flex min-w-0 flex-col gap-0.5;
 }
 
 .name {
-  @apply truncate ink-text-body;
+  @apply ink-text-body text-pretty;
 }
 
-.line {
-  @apply ink-text-small text-pretty text-ink-secondary tabular-nums;
+.ask {
+  @apply ink-text-small text-pretty text-ink-secondary;
 }
 
-.line[data-works="true"] {
+.ask[data-works="true"] {
   @apply ink-breathe;
 }
 
-.update > :deep(.ink-btn) {
-  @apply relative flex-none;
+.press {
+  @apply col-start-2 justify-self-start;
 }
 
 .update-enter-active,
@@ -74,14 +62,14 @@ const share = computed(() => update.next?.share);
 /* The folded sidebar opens under the pointer, so there the mark alone says that something waits. */
 @container side (max-width: 9rem) {
   .icon {
-    @apply relative mx-auto block;
+    @apply mx-auto block;
   }
 
   .update {
-    @apply px-0;
+    @apply flex min-h-13 items-center px-0;
   }
 
-  .update > :is(.said, :deep(.ink-btn)) {
+  .update > :is(.face, .press, .said) {
     @apply hidden;
   }
 }

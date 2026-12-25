@@ -28,9 +28,11 @@ The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app
 ## Updates
 
 An installed Sidecar looks for a newer version when it opens and every four hours, and Check for an update in Settings looks at
-once. A new one shows as a line at the foot of the sidebar and in Settings, with its version and size, and nothing is downloaded
-until you press Update. The download then shows how much has come and can be cancelled. Restart puts it in place: Sidecar closes, opens on the new
-version and restarts its server with it, while the agents keep running. A page with an unsent change asks first.
+once. A new one downloads by itself, and Settings says how much of it has come and from where. A download that breaks off goes on
+five minutes later where it stopped. Once it is here, Chief of Staff asks for the restart at the foot of the sidebar, and Sidecar never
+restarts without that press. Restart puts it in place: Sidecar closes, opens on the new version and restarts its server with it.
+The agents are Claude Code's own background conversations, so they go on with what they do. What runs in a terminal of the dock is the
+server's and stops with it, so the ask says so when there is any. A page with an unsent change asks first.
 
 `desktop/src/update.ts` does the work and `shared/utils/update.ts` holds the steps it goes through. It reads
 `updates/<platform>/<chip>/<team>/RELEASES.json` on sidecar.madong.me, where `<team>` is the newest team in the app's own
@@ -39,5 +41,5 @@ Squirrel checks its hash and its signature against the running app's before it s
 zip itself because Squirrel says nothing of how far it is.
 
 The app has to be in an Applications folder, and one whose plugin link points at a checkout never looks, because git updates that
-one. `SIDECAR_UPDATE_SITE` names another site to read from and `SIDECAR_UPDATE_MS` another pace. [`pnpm try --update`](throwaway-server.md) goes
+one. `SIDECAR_UPDATE_SITE` names another site to read from, `SIDECAR_UPDATE_MS` another pace and `SIDECAR_UPDATE_AGAIN_MS` how soon a broken download goes on. [`pnpm try --update`](throwaway-server.md) goes
 through all of it in a test copy.

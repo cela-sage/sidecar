@@ -5,13 +5,14 @@ const UNSAVED = "Save the file you are editing first, since a restart would lose
 /** Sidecar's own next version, which only the desktop app can fetch and start. */
 export const $update = defineStore(() => {
   const shell = sidecarShell().update;
+  const dock = $dock();
   const told = ref<AppUpdate>();
   const held = ref<string>();
 
   const version = computed(() => (told.value?.step.kind === "off" ? undefined : told.value?.version));
   const next = computed((): NextVersion | undefined => {
-    const said = told.value && UpdateWords.nextOf(told.value.step);
-    return said && held.value ? { ...said, line: held.value } : said;
+    const said = told.value && UpdateWords.nextOf(told.value.step, dock.busy);
+    return said && held.value ? { ...said, ask: held.value } : said;
   });
 
   const hear = (update: AppUpdate): void => {
@@ -24,8 +25,7 @@ export const $update = defineStore(() => {
 
   const press = (): void => {
     const does = next.value?.press?.does;
-    const closes = does === "go" && told.value?.step.kind !== "available";
-    held.value = closes && isUnsaved() ? UNSAVED : undefined;
+    held.value = does === "restart" && isUnsaved() ? UNSAVED : undefined;
     if (does && !held.value) shell?.press(does);
   };
 
