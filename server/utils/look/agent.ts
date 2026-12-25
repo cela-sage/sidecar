@@ -1,8 +1,9 @@
 import { countBy } from "es-toolkit";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
-import type { AgentLook, LookEyes, LookShape } from "../../../shared/types/look.ts";
+import type { AgentLook, LookEyes, LookHead, LookShape } from "../../../shared/types/look.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { LookParts } from "../../../shared/utils/look/parts.ts";
 import { ReadyLeads } from "../../../shared/utils/look/ready.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -15,6 +16,7 @@ import { LookStore } from "./store.ts";
 export interface OwnLook {
   name: string;
   eyes?: LookEyes;
+  head?: LookHead;
   shape?: LookShape;
 }
 
@@ -50,37 +52,41 @@ const reader = (): LookReader => {
     const domain = Seated.domainOf(seat, teams);
     return seat?.project && domain ? looks.get(LookStore.keyOf({ project: seat.project, domain })) : undefined;
   };
-  return (key, { name, eyes, shape }) => {
+  return (key, { name, eyes, head, shape }) => {
     const seat = seats.get(key);
     const home = homeOf(seat);
     const role = seat?.role;
     const wear = role === "DL" ? home?.worn?.wear : role && WORN[role];
-    const parts = role === "IC" ? { shape } : { wear };
+    const parts = LookParts.isLead(role) ? { shape: head, wear } : { shape };
     return filled({ color: home?.color, eyes: eyes ?? ReadyLeads.eyesOf(name), ...parts });
   };
 };
 
+export type Sight = Required<Pick<AgentLook, "eyes" | "shape">>;
+
 export interface Apart {
   names: string[];
-  others: string[];
+  others: Sight[];
   role?: Role;
 }
 
-const bornAs = (name: string): Required<Pick<AgentLook, "eyes" | "shape">> => {
-  const { eyes, shape } = Ink.look(name);
+const bornAs = (name: string, role?: Role): Sight => {
+  const { eyes, shape } = Ink.look(name, LookParts.isLead(role) ? "lead" : "member");
   return { eyes: ReadyLeads.eyesOf(name) ?? eyes, shape };
 };
 
-const sightOf = (name: string, role?: Role): string => {
-  const { eyes, shape } = bornAs(name);
-  return role === "IC" ? `${shape} ${eyes}` : eyes;
-};
-
-const apart = ({ names, others, role }: Apart): string[] => {
-  const seen = countBy(others, (name) => sightOf(name, role));
-  const countOf = (name: string): number => seen[sightOf(name, role)] ?? 0;
+const rarest = (names: string[], countOf: (name: string) => number): string[] => {
   const fewest = Math.min(...names.map(countOf));
   return names.filter((name) => countOf(name) === fewest);
+};
+
+const textOf = ({ eyes, shape }: Sight): string => `${shape} ${eyes}`;
+
+/** The names whose shape the fewest others have, and among those the ones whose eyes on it are rarest too. */
+const apart = ({ names, others, role }: Apart): string[] => {
+  const [shapes, sights] = [countBy(others, ({ shape }) => shape), countBy(others, textOf)];
+  const byShape = rarest(names, (name) => shapes[bornAs(name, role).shape] ?? 0);
+  return rarest(byShape, (name) => sights[textOf(bornAs(name, role))] ?? 0);
 };
 
 export const AgentLooks = { apart, bornAs, reader };

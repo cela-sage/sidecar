@@ -19,7 +19,7 @@ const LEADS: ReadyLead[] = [
     name: "Wren",
     color: "sky",
     eyes: "half",
-    wear: "wrench",
+    wear: "hard-hat",
   },
   {
     domain: "Infrastructure",
@@ -47,7 +47,7 @@ const LEADS: ReadyLead[] = [
     name: "Bill",
     color: "teal",
     eyes: "half",
-    wear: "coin",
+    wear: "money-bag",
   },
   {
     domain: "Legal",
@@ -57,7 +57,7 @@ const LEADS: ReadyLead[] = [
     eyes: "specs",
     wear: "scales",
   },
-  { domain: "Design", also: ["Product Design", "UX"], name: "Drew", color: "violet", eyes: "round", wear: "palette" },
+  { domain: "Design", also: ["Product Design", "UX"], name: "Drew", color: "violet", eyes: "round", wear: "beret" },
   {
     domain: "Applied AI",
     also: ["AI", "Machine Learning", "ML"],
@@ -80,7 +80,7 @@ const LEADS: ReadyLead[] = [
   { domain: "Health", also: ["Fitness", "Wellness"], name: "Hart", color: "pink", eyes: "round", wear: "heart" },
   { domain: "Home", also: ["Household"], name: "Rufus", color: "amber", eyes: "half", wear: "house" },
   { domain: "Travel", also: ["Trips"], name: "Miles", color: "sky", eyes: "kind", wear: "suitcase" },
-  { domain: "Writing", also: ["Content", "Editorial"], name: "Quinn", color: "mint", eyes: "specs", wear: "quill" },
+  { domain: "Writing", also: ["Content", "Editorial"], name: "Quinn", color: "mint", eyes: "specs", wear: "pencil" },
 ];
 
 const named = new Map(LEADS.map((one) => [one.name, one]));

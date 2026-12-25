@@ -34,7 +34,7 @@ const SAYS: { [K in LeadDrawing["kind"]]: (job: Extract<LeadDrawing, { kind: K }
 const says = <K extends LeadDrawing["kind"]>(job: Extract<LeadDrawing, { kind: K }>): string => SAYS[job.kind](job);
 const line = computed(() => {
   if (drawing.value) return says(drawing.value);
-  return isLead.value ? `Or tell me what ${name.value} should wear.` : "";
+  return isLead.value ? `Or tell me what ${name.value} should be.` : "";
 });
 const moreLabel = computed(() => {
   if (drawing.value?.kind === "failed") return "Try again";

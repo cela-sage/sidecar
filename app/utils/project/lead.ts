@@ -1,7 +1,7 @@
 import type { Lead, Who } from "@cela/design/film";
-import type { AgentLook, LookColor } from "~~/shared/types/look";
+import type { AgentLook, LookColor, LookHead, LookShape } from "~~/shared/types/look";
 import { GivenNames } from "~~/shared/utils/conversation/given-name";
-import { Palette, ReadyLeads } from "~~/shared/utils/look";
+import { LookParts, Palette, ReadyLeads } from "~~/shared/utils/look";
 import type { DraftDomain } from "./draft";
 
 export interface DraftLead {
@@ -23,11 +23,21 @@ const pick = ({ domain, taken }: LeadPick): DraftLead => {
   };
 };
 
+/** The plain head this lead has until its drawing is there, which no other lead of the project shares. */
+const headOf = (id: string, all: DraftDomain[]): LookHead | undefined => {
+  const taken = new Set<LookShape>();
+  for (const one of all) {
+    const [head] = LookParts.headsFrom(window.InkAvatar.look(one.lead, "lead").shape, taken);
+    if (one.id === id) return head;
+    if (head) taken.add(head);
+  }
+};
+
 const lookOf = ({ color, id, lead, name }: DraftDomain, all: DraftDomain[]): AgentLook => {
   const [ready, eyes] = [ReadyLeads.of(name), ReadyLeads.eyesOf(lead)];
   const first = all.find((one) => ReadyLeads.of(one.name) === ready);
   const wear = !first || first.id === id ? ready?.wear : undefined;
-  return { color, ...filled({ eyes, wear }) };
+  return { color, shape: headOf(id, all), ...filled({ eyes, wear }) };
 };
 
 const whoOf = (domain: DraftDomain, all: DraftDomain[]): Who => ({

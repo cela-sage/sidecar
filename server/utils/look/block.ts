@@ -6,6 +6,11 @@ export interface LeadBlock extends Omit<Drawing, "id"> {
   n?: number;
 }
 
+export interface LeadBody {
+  eyes: number;
+  path: string;
+}
+
 const OPEN = /^<lead\b([^>]*)>/;
 const CLOSE = "</lead>";
 const BEST = /<best\s+n="(\d+)"/;
@@ -21,6 +26,12 @@ const wearOf = (inner: string): string =>
     })
     .join("");
 
+/** The head a drawing brings, and how far down it the eyes sit. */
+const bodyOf = (wear: string): LeadBody | undefined => {
+  const { d, eyes } = Ink.parts(wear).find(({ at }) => at.fill === "body")?.at ?? {};
+  return d && eyes ? { eyes: Number(eyes), path: d } : undefined;
+};
+
 const read = (block: string): LeadBlock | undefined => {
   const head = OPEN.exec(block)?.[1] ?? "";
   const wear = wearOf(block.replace(OPEN, "").replace(CLOSE, ""));
@@ -28,7 +39,7 @@ const read = (block: string): LeadBlock | undefined => {
     ?.trim()
     .replace(/^(an?|the)\s+/i, "");
   const n = Number(traitOf(head, "n")) || undefined;
-  if (!object || !wear || wear.length > MAX_CHARS) return undefined;
+  if (!object || !bodyOf(wear) || wear.length > MAX_CHARS) return undefined;
   return { object, wear, ...filled({ n }) };
 };
 
@@ -55,4 +66,4 @@ const bestIn = (answer: string): number | undefined => Number(BEST.exec(answer)?
 const textOf = ({ object, wear }: Omit<LeadBlock, "n">): string =>
   `<lead object="${object}">\n${wear.replaceAll("/><", "/>\n<")}\n${CLOSE}`;
 
-export const LeadBlocks = { allIn, bestIn, reader, textOf };
+export const LeadBlocks = { allIn, bestIn, bodyOf, reader, textOf };

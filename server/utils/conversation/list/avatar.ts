@@ -1,13 +1,14 @@
 import { randomInt } from "node:crypto";
-import { omit } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
 import type { AgentFace, Moved, Seat } from "../../../../shared/types/conversation/status.ts";
-import type { AgentLook, LookEyes, LookShape } from "../../../../shared/types/look.ts";
+import type { LookHead, LookShape } from "../../../../shared/types/look.ts";
+import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { GivenNames } from "../../../../shared/utils/conversation/given-name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { AgentLooks, type LookReader } from "../../look/agent.ts";
+import { AgentLooks, type LookReader, type Sight } from "../../look/agent.ts";
+import { DomainLooks } from "../../look/domain.ts";
 import { LookParts } from "../../../../shared/utils/look/parts.ts";
 import { People } from "../../person/people.ts";
 import { Seating } from "../../team/seating.ts";
@@ -23,10 +24,8 @@ export interface DrawInput {
   name?: string;
 }
 
-export interface Restyle {
+export interface Restyle extends Sight {
   key: string;
-  eyes?: LookEyes;
-  shape?: LookShape;
 }
 
 const WORD = /^[\p{L}\p{N}_-]{1,24}$/u;
@@ -38,6 +37,7 @@ const Line = z.object({
   name: z.string().min(1),
   born: z.string().optional(),
   eyes: z.enum(LookParts.EYES).optional(),
+  head: z.enum(LookParts.HEADS).optional(),
   shape: z.enum(LookParts.SHAPES).optional(),
   removed: z.boolean().default(false),
 });
@@ -48,10 +48,14 @@ const KIND = "face";
 
 const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({ key, value }) => [key, value]));
 
-const faceOf = ({ key, name, born, eyes, shape }: Drawn, looks: LookReader = AgentLooks.reader()): AgentFace => ({
-  name,
-  ...filled({ born }),
-  ...looks(key, { name: born ?? name, ...filled({ eyes, shape }) }),
+const faceOf = (one: Drawn, looks: LookReader = AgentLooks.reader()): AgentFace => {
+  const { born, eyes, head, key, name, shape } = one;
+  return { name, ...filled({ born }), ...looks(key, { name: born ?? name, ...filled({ eyes, head, shape }) }) };
+};
+
+const sightOf = ({ born, eyes, head, name, shape }: Drawn, role?: Role): Sight => ({
+  ...AgentLooks.bornAs(born ?? name, role),
+  ...filled({ eyes, shape: LookParts.isLead(role) ? head : shape }),
 });
 
 interface NameFor {
@@ -66,7 +70,9 @@ const nameFor = ({ held, seat, wanted }: NameFor): string => {
   if (wanted && GivenNames.has(wanted) && !taken.has(wanted.toLowerCase())) return wanted;
   const { domain, role } = seat ?? {};
   const free = role === "DL" && domain ? GivenNames.forLead(domain, taken) : GivenNames.free(taken, role);
-  const apart = AgentLooks.apart({ names: free, others: held.map((one) => one.born ?? one.name), role });
+  const seats = Seating.all();
+  const others = held.map((one) => sightOf(one, seats.get(one.key)?.role));
+  const apart = AgentLooks.apart({ names: free, others, ...filled({ role }) });
   const picked = apart[randomInt(apart.length)];
   if (!picked) throw new Error("no name is free");
   return picked;
@@ -74,6 +80,38 @@ const nameFor = ({ held, seat, wanted }: NameFor): string => {
 
 // The first face drawn for a key stands, so a draw holds even when two callers race.
 const write = (one: Drawn): void => Documents.claim({ kind: KIND, key: one.key, value: one });
+
+const leads = (): Drawn[] => {
+  const seats = Seating.all();
+  return [...drawn().values()].filter((one) => !one.removed && LookParts.isLead(seats.get(one.key)?.role));
+};
+
+const headFor = (one: Drawn, taken: ReadonlySet<LookShape>): LookHead | undefined =>
+  LookParts.headsFrom(AgentLooks.bornAs(one.born ?? one.name, "DL").shape, taken)[0];
+
+/** No two leads of a project share a head. One whose own is taken gets the next free one, and keeps it from then on. */
+const settleHeads = (): void => {
+  const settled = new Set<string>();
+  for (const peers of Map.groupBy(leads(), ({ project }) => project).values()) {
+    const taken = new Set(peers.flatMap(({ head }) => head ?? []));
+    for (const one of peers.filter(({ head }) => !head)) {
+      const head = headFor(one, taken);
+      if (!head) continue;
+      taken.add(head);
+      Documents.put({ kind: KIND, key: one.key, value: { ...one, head } });
+      const home = Seating.of(one.key)?.project;
+      if (home) settled.add(home);
+    }
+  }
+  for (const project of settled) DomainLooks.changed(project);
+};
+
+/** The heads that the other leads of its project hold. */
+const headsBeside = (key: string): Set<LookShape> => {
+  const { project } = lineOf(key);
+  const others = leads().filter((one) => one.key !== key && one.project === project);
+  return new Set(others.flatMap(({ head }) => head ?? []));
+};
 
 const draw = ({ key, project, name }: DrawInput): AgentFace => {
   const all = drawn();
@@ -90,7 +128,8 @@ const draw = ({ key, project, name }: DrawInput): AgentFace => {
   };
   write(face);
   People.mint(key);
-  return faceOf(face);
+  if (LookParts.isLead(seat?.role)) settleHeads();
+  return faceOf(lineOf(key));
 };
 
 /** Gives an agent another name, one word an @ can reach that nobody else in its project holds. */
@@ -134,21 +173,33 @@ const lineOf = (key: string): Drawn => {
   throw new Refusal(`no agent has the key ${key}`, 2);
 };
 
-const bornAs = (key: string): Required<Pick<AgentLook, "eyes" | "shape">> => {
+const bornAs = (key: string, role?: Role): Sight => {
   const { born, name } = lineOf(key);
-  return AgentLooks.bornAs(born ?? name);
+  return AgentLooks.bornAs(born ?? name, role);
 };
 
-const pickedFor = (key: string): Pick<AgentLook, "eyes" | "shape"> => {
-  const { eyes, shape } = lineOf(key);
-  return filled({ eyes, shape });
-};
+const seenAs = (key: string, role?: Role): Sight => sightOf(lineOf(key), role);
 
-const restyle = ({ key, ...own }: Restyle): void =>
-  Documents.put({ kind: KIND, key, value: { ...omit(lineOf(key), ["eyes", "shape"]), ...own } });
+const restyle = ({ key, eyes, shape }: Restyle): void => {
+  const own = LookParts.isHead(shape) ? { head: shape } : { shape };
+  Documents.put({ kind: KIND, key, value: { ...lineOf(key), eyes, ...own } });
+};
 
 const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema: Line })?.name ?? key;
 
 const names = (): Record<string, string> => Object.fromEntries([...drawn()].map(([key, { name }]) => [key, name]));
 
-export const Faces = { all, bornAs, carry, draw, free, nameOf, names, pickedFor, rename, restyle };
+export const Faces = {
+  all,
+  bornAs,
+  carry,
+  draw,
+  free,
+  headsBeside,
+  nameOf,
+  names,
+  rename,
+  restyle,
+  seenAs,
+  settleHeads,
+};
