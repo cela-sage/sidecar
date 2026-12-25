@@ -1,0 +1,32 @@
+name: Mod
+
+on: pull_request
+
+concurrency:
+  group: mod-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: loads with the latest main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # GitHub's own merge of the two is as old as the push, and a run started again would check that one again.
+      - run: git merge --no-commit --no-ff "origin/$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --global --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code
+      - run: npm run check:mod

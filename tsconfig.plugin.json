@@ -24,6 +24,8 @@
     "tools/*.ts",
     "tools/evals/**/*.ts",
     "tools/migrations/*.ts",
+    "tools/mod/module.ts",
+    "tools/mod/recheck.ts",
     "tools/release/*.ts",
     "tools/shoot/*.ts",
     "tools/try/*.ts"

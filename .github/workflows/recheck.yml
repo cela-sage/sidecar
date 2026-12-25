@@ -1,0 +1,29 @@
+name: Recheck
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: recheck
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v1
+        with:
+          runtime: node@24
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node tools/mod/recheck.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
