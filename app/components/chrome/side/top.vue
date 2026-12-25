@@ -4,22 +4,22 @@ import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const sidecar = $sidecar();
 const nav = $nav();
-const bar = $frontProject();
+const front = $frontProject();
 const flow = $projectFlow();
 const cover = $cover();
 const task = $task();
 const { config, isRunning, run, stop } = useFrontRun();
-const top = useTemplateRef<HTMLElement>("top");
-const name = computed(() => bar.project?.name ?? "No project");
+const bar = useTemplateRef<HTMLElement>("bar");
+const name = computed(() => front.project?.name ?? "No project");
 const tint = computed(() =>
   Tasks.tintOf(
-    bar.project?.key,
+    front.project?.key,
     task.projects.map(({ key }) => key),
   ),
 );
 
 // The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
-useTrafficLights(() => (flow.coversBar || flow.phase === "opening" ? undefined : (top.value ?? undefined)));
+useTrafficLights(() => (flow.coversBar || flow.phase === "opening" ? undefined : (bar.value ?? undefined)));
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
@@ -49,7 +49,12 @@ void task.loadProjects();
 </script>
 
 <template>
-  <header ref="top" class="top window-head" data-region="side-top">
+  <header class="top window-head" data-region="side-top">
+    <div ref="bar" class="bar">
+      <Tooltip kbd="⌘," label="Settings" side="bottom">
+        <IconButton :aria-pressed="cover.isSettings" icon="sliders" label="Settings" @click="cover.toggleSettings()" />
+      </Tooltip>
+    </div>
     <Popover align="start" placement="bottom">
       <template #trigger="{ open }">
         <button
@@ -60,11 +65,12 @@ void task.loadProjects();
           :aria-label="`Switch project, current project ${name}`"
         >
           <ProjectFace
-            v-if="bar.project"
-            :icon="bar.project.icon"
-            :image="bar.project.image"
+            v-if="front.project"
+            class="face"
+            :icon="front.project.icon"
+            :image="front.project.image"
             :name="name"
-            :project="bar.project.key"
+            :project="front.project.key"
             :tint="tint"
           />
           <span class="name">{{ name }}</span>
@@ -75,24 +81,33 @@ void task.loadProjects();
         <ChromeSideProject @close="close" />
       </template>
     </Popover>
-    <Tooltip kbd="⌘," label="Settings" side="bottom">
-      <IconButton :aria-pressed="cover.isSettings" icon="sliders" label="Settings" @click="cover.toggleSettings()" />
-    </Tooltip>
   </header>
 </template>
 
 <style scoped>
 .top {
-  @apply flex h-13 flex-none items-center justify-between gap-2 px-2;
+  @apply flex h-13 flex-none flex-row-reverse items-center justify-between gap-1 px-2;
 }
 
-/* The traffic lights stand in the panel's first 72 pt, so the project's name starts after them. */
+.bar {
+  @apply flex h-11 flex-none items-center justify-end;
+}
+
+/* The traffic lights share their row with Settings alone, so a long project name has a row to itself. */
 .shell[data-lights="true"] .top {
-  @apply pl-18;
+  @apply h-auto flex-col items-start justify-start gap-0 pb-1.5;
+}
+
+.shell[data-lights="true"] .bar {
+  @apply -mx-2 self-stretch px-2;
+}
+
+.top > :deep(.ink-popover__trigger) {
+  @apply max-w-full min-w-0;
 }
 
 .project {
-  @apply flex h-9 min-w-0 items-center gap-1 rounded-full border-0 bg-transparent pr-2 pl-3 ink-text-subheading text-ink transition-colors duration-quick ease-out hover:bg-surface-raised;
+  @apply flex h-9 min-w-0 items-center gap-2 rounded-full border-0 bg-transparent px-2 ink-text-subheading text-ink transition-colors duration-quick ease-out hover:bg-surface-raised;
 }
 
 .project[aria-expanded="true"] {
@@ -107,9 +122,22 @@ void task.loadProjects();
   @apply min-w-0 truncate;
 }
 
+.face {
+  @apply transition-[scale] duration-base ease-out;
+}
+
 @container side (max-width: 9rem) {
-  .top > * {
+  .bar > *,
+  .project > :not(.face) {
     @apply hidden;
+  }
+
+  .project {
+    @apply px-6.5;
+  }
+
+  .face {
+    scale: calc(36 / 28);
   }
 }
 </style>
