@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 const { status } = $setup();
-const done = computed(() => ClaudeProgress.doneOf(status.download));
 </script>
 
 <template>
@@ -10,16 +9,7 @@ const done = computed(() => ClaudeProgress.doneOf(status.download));
       <span class="from">{{ status.download?.from }}</span>
     </div>
     <div class="line">{{ ClaudeProgress.lineOf(status.download) }}</div>
-    <div
-      aria-label="Downloading Claude Code"
-      aria-valuemax="100"
-      aria-valuemin="0"
-      :aria-valuenow="Math.round(done * 100)"
-      class="track"
-      role="progressbar"
-    >
-      <div class="fill" :style="{ transform: `scaleX(${done})` }" />
-    </div>
+    <ProgressBar class="bar" label="Downloading Claude Code" :share="Downloads.doneOf(status.download)" />
   </div>
 </template>
 
@@ -36,11 +26,7 @@ const done = computed(() => ClaudeProgress.doneOf(status.download));
   @apply text-lg leading-7 font-normal tracking-normal text-ink-secondary tabular-nums;
 }
 
-.track {
-  @apply mt-2.5 mb-2 h-1 overflow-hidden rounded-full bg-line;
-}
-
-.fill {
-  @apply h-full origin-left rounded-full bg-invert transition-transform duration-slow ease-out motion-reduce:transition-none;
+.bar {
+  @apply mt-2.5 mb-2;
 }
 </style>

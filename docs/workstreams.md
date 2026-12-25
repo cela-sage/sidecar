@@ -111,11 +111,13 @@ sessions stay. The server stays up, and an @ or Wake up brings a conversation ba
 Settings shows the Claude Code version the server runs, read from `claude --version`, with the day its link
 was last repointed. Claude Code and Sidecar each update on their own, and neither waits for the other. The server asks the registry for
 `@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
-settings, `latest` by default. A newer version goes in by itself through `claude update`, one run at a time, and `claude.changed` carries its output line by
-line. That holds where Anthropic's installer put Claude Code, since npm and Homebrew write over the program that agents run on, and where
-nothing in Claude Code's settings or the server's environment turns its updates off (`DISABLE_AUTOUPDATER`, `DISABLE_UPDATES`,
+settings, `latest` by default. A newer version goes in by itself through `claude update`, one run at a time. That command prints nothing while
+it downloads, so `GET /api/claude/download` reads the file it writes in `~/.cache/claude/staging`, against the size in the release's own
+`manifest.json` (`SIDECAR_CLAUDE_RELEASES`), and Settings asks for it twice a second to show a bar, how much is in and the time left. That holds where
+Anthropic's installer put Claude Code, since npm and Homebrew write over the program that agents run on, and where nothing
+in Claude Code's settings or the server's environment turns its updates off (`DISABLE_AUTOUPDATER`, `DISABLE_UPDATES`,
 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`). Elsewhere, and once a version did not go in, Settings puts Update beside it with both versions, which
-is `POST /api/claude/update`, and it adds one to the Chief of Staff's count. A failure shows Claude Code's own words and changes nothing, and the next
+is `POST /api/claude/update`, and it adds one to the Chief of Staff's count. A failure says why under the row and changes nothing, and the next
 hourly look tries again. A test copy only looks. `SIDECAR_CLAUDE_REGISTRY` is the package's address in the registry, `SIDECAR_CLAUDE_CHECK_MS` the
 pace of the looks and `SIDECAR_CLAUDE_SWEEP_MS` that of the sweep below, which also notices a version that Claude Code put in by itself.
 

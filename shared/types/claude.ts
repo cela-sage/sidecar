@@ -1,4 +1,5 @@
 import type { LoginMethod } from "./account.ts";
+import type { Download } from "./download.ts";
 
 export interface ClaudeInstall {
   version: string;
@@ -16,7 +17,8 @@ export interface ClaudeState {
   latest?: string;
   checkedAt?: number;
   isUpdating: boolean;
-  output: string[];
+  /** Why the last update did not go in, until one does. */
+  failure?: string;
   isNew: boolean;
   /** Whether Sidecar puts the newer one in by itself. */
   isAutomatic: boolean;
@@ -28,23 +30,11 @@ export interface ClaudeState {
   restarting?: number;
 }
 
-/** The Claude Code on its way, as far as the installer has it. */
-export interface ClaudeDownload {
-  /** The host it comes from. */
-  from: string;
-  /** In bytes, as the total, which is missing where the release does not say how big it is. */
-  loaded: number;
-  total?: number;
-  /** At the speed so far. */
-  leftMs?: number;
-  version: string;
-}
-
 /** Whether Claude Code can work on this Mac, and what stands in its way. */
 export type ClaudeSetup =
   | { kind: "ready" }
   | { kind: "missing" }
-  | { kind: "installing"; download?: ClaudeDownload }
+  | { kind: "installing"; download?: Download }
   | { kind: "failed"; reason: string }
   | { kind: "signed-out"; reason?: string }
   | { kind: "signing-in"; method: LoginMethod };

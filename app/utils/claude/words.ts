@@ -1,4 +1,5 @@
 import type { ClaudeState } from "~~/shared/types/claude";
+import type { Download } from "~~/shared/types/download";
 
 /** What Chief of Staff says about the agents still on an older Claude Code. */
 export interface ClaudeOffer {
@@ -22,11 +23,16 @@ const offerOf = ({ agreed, behind, installed, restarting }: ClaudeState): Claude
   return behind && agreed !== installed?.version ? askOf(behind) : undefined;
 };
 
-const detailOf = (state: ClaudeState, offer?: ClaudeOffer): string | undefined => {
+interface ClaudeNews {
+  download?: Download;
+  offer?: ClaudeOffer;
+}
+
+const detailOf = (state: ClaudeState, { download, offer }: ClaudeNews): string | undefined => {
   const version = state.installed?.version;
   const next = ClaudeVersion.pending(state);
   if (!version) return undefined;
-  if (next) return `${version}, and ${next} is ${state.isUpdating ? "downloading from Anthropic" : "out"}`;
+  if (next) return `${version}, and ${next} ${state.isUpdating ? Downloads.stateOf(download) : "is out"}`;
   return offer ? `${version}${offer.label ? ", and" : "."} ${offer.ask}` : version;
 };
 

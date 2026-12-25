@@ -45,14 +45,20 @@ const ended = async (release: AppRelease, state: "cancelled" | "completed" | "in
   await rename(partOf(release), zipOf(release));
   if (await isHeld(release)) return hear({ kind: "downloaded" });
   await rm(folder(), { force: true, recursive: true });
-  throw new Refusal("The download came back as another file than the one that was released");
+  throw new Refusal("The download came back damaged");
+};
+
+const leftMs = ({ size }: AppRelease, item: DownloadItem): number | undefined => {
+  const pace = item.getCurrentBytesPerSecond();
+  return pace ? (Math.max(size - item.getReceivedBytes(), 0) / pace) * 1000 : undefined;
 };
 
 const follow = (release: AppRelease, item: DownloadItem): void => {
   going = { item, version: release.version };
   item.setSavePath(partOf(release));
   item.on("updated", (_event, state) => {
-    if (state === "progressing") return hear({ kind: "received", bytes: item.getReceivedBytes() });
+    if (state === "progressing")
+      return hear({ kind: "received", bytes: item.getReceivedBytes(), leftMs: leftMs(release, item) });
     broke(new Refusal("The connection broke"));
     lookIn(Env.update.againMs);
   });

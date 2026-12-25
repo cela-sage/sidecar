@@ -14,9 +14,9 @@ interface UpdateSteps {
   /** A checkout, which git updates, or a test copy with no next version of its own. */
   off: object;
   current: object;
-  downloading: { release: AppRelease; received: number };
+  downloading: { release: AppRelease; received: number; leftMs?: number };
   /** Its download stopped halfway, and goes on by itself. */
-  broken: { release: AppRelease; reason: string };
+  broken: { release: AppRelease; received: number; reason: string };
   ready: { release: AppRelease };
   installing: { release: AppRelease };
   /** Another try would only repeat it, so the user downloads the disk image. */
@@ -35,7 +35,8 @@ interface UpdateEvents {
   none: object;
   /** `isHeld` is its download lying on the disk already. */
   found: { release: AppRelease; isHeld: boolean };
-  received: { bytes: number };
+  /** `leftMs` is how long the rest takes at the speed it has now. */
+  received: { bytes: number; leftMs?: number };
   broke: { reason: string };
   downloaded: object;
   installing: object;

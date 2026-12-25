@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import * as Events from "../../db/events.ts";
 import type { ClaudePending, ClaudeState } from "../../../shared/types/claude.ts";
+import type { Download } from "../../../shared/types/download.ts";
 import { ClaudeVersion } from "../../../shared/utils/claude.ts";
 import { Host } from "../../../lib/claude.ts";
 import { Refusal } from "../../../lib/refusal.ts";
@@ -10,16 +11,18 @@ import { SessionCommands } from "../command.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
 import { ClaudeBook } from "./book.ts";
+import { ClaudeDownloads, type DownloadReader } from "./download.ts";
+import { updateFailure } from "./failure.ts";
 import { ClaudeInstalls } from "./install.ts";
 import { ClaudePolicy } from "./policy.ts";
 import { ClaudeProven } from "./proven.ts";
 import { ClaudeStates } from "./state.ts";
 
 const UPDATE_MS = 10 * 60_000;
-const KEPT_LINES = 200;
 
 const { change, checked, read } = ClaudeStates;
 const foundAt = new Map<string, number>();
+let reading: DownloadReader | undefined;
 let stuckOn: string | undefined;
 let noticedAt: number | undefined;
 
@@ -42,17 +45,17 @@ const look = async (): Promise<ClaudeState> => {
     isNew === state.isNew &&
     isAutomatic === state.isAutomatic;
   if (isSame) return checked();
-  return change({ agreed: ClaudeBook.agreed(), installed, latest, isNew, isAutomatic, checkedAt: Date.now() });
+  const failure = latest === stuckOn ? state.failure : undefined;
+  return change({ agreed: ClaudeBook.agreed(), failure, installed, latest, isNew, isAutomatic, checkedAt: Date.now() });
 };
 
 const update = async (isAsked: boolean): Promise<void> => {
   const was = read().installed?.version;
   const said: string[] = [];
   const hear = (line: string): void => {
-    if (!line.trim()) return;
-    said.push(line);
-    change({ output: said.slice(-KEPT_LINES) });
+    if (line.trim()) said.push(line.trim());
   };
+  reading = ClaudeDownloads.ofUpdate();
   const child = spawn(Host.binary(), ["update"], {
     env: Host.env(),
     stdio: ["ignore", "pipe", "pipe"],
@@ -74,21 +77,21 @@ const update = async (isAsked: boolean): Promise<void> => {
     installed && installed.version !== was
       ? `Claude Code is on ${installed.version}`
       : (said.at(-1) ?? "Claude Code is up to date");
-  const words = isOk ? upTo : said.slice(-3).join(" ") || `claude update ended with ${ended}`;
+  const words = isOk ? upTo : updateFailure(said, ended);
   const { latest } = read();
   stuckOn = isOk && installed && !ClaudeVersion.pending({ installed, latest }) ? undefined : latest;
   change({
     isUpdating: false,
-    ...(stuckOn ? { isAutomatic: false } : {}),
+    ...(stuckOn ? { failure: words, isAutomatic: false } : {}),
     ...(isOk && installed ? { installed, isNew: !ClaudeProven.has(installed.version) } : {}),
   });
-  if (!isOk) console.error("[claude] the update did not go in", new Error(words));
+  if (!isOk) console.error("[claude] the update did not go in", new Error(said.join("\n") || words));
   Events.publish({ topic: "claude.updated", key: "", data: { isAsked, isOk, words } });
 };
 
 const run = (isAsked = true): ClaudeState => {
   if (read().isUpdating) throw new Refusal("Claude Code is already updating");
-  const state = change({ isUpdating: true, output: [] });
+  const state = change({ failure: undefined, isUpdating: true });
   update(isAsked).catch((error: unknown) => {
     console.error("[claude] the update stopped unexpectedly", error);
     change({ isUpdating: false });
@@ -102,6 +105,9 @@ const check = async (): Promise<ClaudeState> => {
   const isDue = !!ClaudeVersion.pending(state) && !state.isUpdating && ClaudePolicy.isAutomatic();
   return isDue ? run(false) : state;
 };
+
+/** How far the update that runs has come. */
+const download = async (): Promise<Download | undefined> => (read().isUpdating ? reading?.() : undefined);
 
 /** Looks at once when another program put a version in, which Claude Code does by itself. */
 const notice = async (): Promise<void> => {
@@ -135,6 +141,7 @@ const pending = (): ClaudePending[] => {
 
 export const ClaudeUpdate = {
   check,
+  download,
   installedVersion: (): string | undefined => read().installed?.version,
   notice,
   pending,

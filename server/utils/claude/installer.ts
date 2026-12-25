@@ -1,22 +1,22 @@
 import { homedir } from "node:os";
 import { stripVTControlCharacters } from "node:util";
 import z from "zod";
-import type { ClaudeDownload } from "../../../shared/types/claude.ts";
+import type { Download } from "../../../shared/types/download.ts";
 import { CLAUDE_INSTALLER } from "../../../shared/utils/claude.ts";
 import { clip } from "../../../shared/utils/text.ts";
 import { Host } from "../../../lib/claude.ts";
-import { Command, type CommandOutput } from "../../../lib/command.ts";
+import { Command } from "../../../lib/command.ts";
 import { Env } from "../../../lib/env.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import { ClaudeDownloads } from "./download.ts";
+import { curl } from "./curl.ts";
+import { ClaudeDownloads, type DownloadReader } from "./download.ts";
 
-const ANSWER_MS = 30_000;
 const INSTALL_MS = 15 * 60_000;
 const KEPT_LINES = 3;
 const KEPT_CHARS = 200;
 const HTTP_ERROR = 22;
 
-let read: (() => Promise<ClaudeDownload | undefined>) | undefined;
+let read: DownloadReader | undefined;
 
 // external contract: node gives a process it killed a null code
 const Failed = z.object({
@@ -25,10 +25,6 @@ const Failed = z.object({
   stdout: z.string(),
   stderr: z.string(),
 });
-
-// curl rather than fetch, since it takes this Mac's proxy.
-const curl = (...args: string[]): Promise<CommandOutput> =>
-  Command.run(["curl", "-sSL", ...args], { env: Host.env(), timeoutMs: ANSWER_MS });
 
 // Read whole before bash, so half a script never runs.
 const script = async (): Promise<string> => {
@@ -54,7 +50,7 @@ const failureOf = ({ code, killed, stderr, stdout }: z.output<typeof Failed>): s
 const run = async (): Promise<void> => {
   read = undefined;
   const input = await script();
-  read = ClaudeDownloads.follow({ get: async (url) => (await curl("--fail", url)).stdout, script: input });
+  read = ClaudeDownloads.ofInstaller(input);
   await Command.run(["bash", "-s"], { cwd: homedir(), env: Host.env(), input, timeoutMs: INSTALL_MS }).catch(
     (error: unknown) => {
       throw new Refusal(failureOf(Failed.parse(error)));
@@ -64,6 +60,6 @@ const run = async (): Promise<void> => {
 };
 
 /** What the installer that runs has downloaded so far. */
-const download = async (): Promise<ClaudeDownload | undefined> => read?.();
+const download = async (): Promise<Download | undefined> => read?.();
 
 export const ClaudeInstaller = { download, run };

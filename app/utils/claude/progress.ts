@@ -1,18 +1,11 @@
-import type { ClaudeDownload } from "~~/shared/types/claude";
+import type { Download } from "~~/shared/types/download";
 import { CLAUDE_LINK } from "~~/shared/utils/claude";
 
-const isIn = ({ loaded, total }: ClaudeDownload): boolean => !!total && loaded >= total;
-
 /** What the installer is at, in one line. */
-const lineOf = (download?: ClaudeDownload): string => {
+const lineOf = (download?: Download): string => {
   if (!download) return "looking for the newest version";
-  if (isIn(download)) return `checking it, then putting it at ${CLAUDE_LINK}`;
-  const { leftMs, loaded, total } = download;
-  return [Count.loaded(loaded, total), leftMs && `${When.elapsed(leftMs)} left`].filter(Boolean).join(", ");
+  if (Downloads.isIn(download)) return `checking it, then putting it at ${CLAUDE_LINK}`;
+  return Downloads.amountOf(download);
 };
 
-/** How much of it is in, from 0 to 1. */
-const doneOf = (download?: ClaudeDownload): number =>
-  download?.total ? Math.min(download.loaded / download.total, 1) : 0;
-
-export const ClaudeProgress = { doneOf, lineOf };
+export const ClaudeProgress = { lineOf };

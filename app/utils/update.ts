@@ -1,9 +1,12 @@
+import type { Download } from "~~/shared/types/download";
 import type { UpdatePress, UpdateStep, UpdateStepKind } from "~~/shared/types/update";
 
 export interface NextVersion {
   version: string;
   /** How far it is, said after its version. */
   state: string;
+  /** What of it is here, until all of it is. */
+  download?: Download;
   /** What Chief of Staff says once it waits on the user. */
   ask?: string;
   press?: { label: string; does: UpdatePress };
@@ -12,7 +15,13 @@ export interface NextVersion {
 type Said = Omit<NextVersion, "version"> | undefined;
 type Words = { [K in UpdateStepKind]: (step: UpdateStep<K>, busy: number) => Said };
 
-const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
+const downloadOf = ({ leftMs, received, release }: UpdateStep<"downloading">): Download => ({
+  from: new URL(release.url).host,
+  leftMs,
+  loaded: received,
+  total: release.size,
+  version: release.version,
+});
 
 const CALM = "everyone keeps working";
 
@@ -23,11 +32,13 @@ const stopping = (busy: number): string =>
 const WORDS: Words = {
   off: () => undefined,
   current: () => undefined,
-  downloading: ({ received, release: { size, url } }) => ({
-    state: `is downloading, ${megabytes(received)} of ${megabytes(size)} MB from ${new URL(url).host}`,
-  }),
-  broken: ({ reason }) => ({
-    state: `is out. ${reason}, so Sidecar tries again by itself`,
+  downloading: (step) => {
+    const download = downloadOf(step);
+    return { state: Downloads.stateOf(download), download };
+  },
+  broken: ({ reason, received, release }) => ({
+    state: `is paused. ${reason}, and it goes on by itself soon`,
+    download: downloadOf({ kind: "downloading", received, release }),
     press: { label: "Try now", does: "again" },
   }),
   ready: (_step, busy) => ({

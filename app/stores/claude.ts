@@ -1,10 +1,11 @@
 import { useTimeoutFn } from "@vueuse/core";
 import type { ClaudeState, ClaudeUpdated } from "~~/shared/types/claude";
 
-const EMPTY: ClaudeState = { isAutomatic: false, isNew: false, isUpdating: false, output: [] };
+const EMPTY: ClaudeState = { isAutomatic: false, isNew: false, isUpdating: false };
 const THANKS_MS = 4000;
 
 export const $claude = defineStore(() => {
+  const cover = $cover();
   const sidecar = $sidecar();
   const toasts = $toasts();
   const { presence } = $conversation();
@@ -52,9 +53,9 @@ export const $claude = defineStore(() => {
         ),
     );
 
-  // One that went in by itself says nothing here, and one that failed to waits in Settings.
+  // One that went in by itself says nothing here, and Settings shows how it went beside its button.
   const updated = ({ isAsked, isOk, words }: ClaudeUpdated): void => {
-    if (!isAsked) return;
+    if (!isAsked || cover.isSettings) return;
     if (isOk) toasts.show(words, "success");
     else toasts.show(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
   };
