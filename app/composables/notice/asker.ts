@@ -18,7 +18,7 @@ export interface AskerDraft extends Pick<AttachedDraft, "attach" | "failure" | "
 /** The words typed under a question, which answer whoever asked it. */
 export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft => {
   const { waiting } = $notice();
-  const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+  const { attach, clear, failure, files, isPending, pieces, remove, take } = useAttached();
   const card = computed(cardOf);
 
   const text = computed({
@@ -40,12 +40,8 @@ export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft =
 
   const send = (): void => {
     if (!card.value || !canSend.value) return;
-    const said = AttachedFiles.append(
-      text.value,
-      files.value.map((one) => one.path),
-    );
+    const said = take(text.value);
     text.value = "";
-    clear();
     waiting.say(card.value, said);
   };
 

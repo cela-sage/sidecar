@@ -15,7 +15,7 @@ const tree = useOrgTree();
 const { list } = $command();
 const toasts = $toasts();
 const sidecarCommand = useSidecarCommand();
-const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
+const { attach, failure, files, isPending, pieces, remove, take } = useAttached();
 const commandFailure = ref<string>();
 // The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
 const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
@@ -111,13 +111,9 @@ const send = async (): Promise<void> => {
     }
     return;
   }
-  const { draft, thread } = channel;
-  const text = AttachedFiles.append(
-    draft,
-    files.value.map((one) => one.path),
-  );
+  const { thread } = channel;
+  const text = take(channel.draft);
   channel.draft = "";
-  clear();
   if (!(await channel.post({ text, ...filled({ thread }) })) && !channel.draft) channel.draft = text;
 };
 

@@ -18,12 +18,6 @@ export const usePromptPieces = (): ComputedRef<ComposerPieceItem[]> => {
         preview: pick.picture && UploadedFiles.srcOf(pick.picture),
       };
     }),
-    ...draft.files.map((one): ComposerPieceItem => ({
-      id: one.path,
-      icon: "paperclip",
-      label: one.name,
-      preview: one.preview,
-      tip: one.path,
-    })),
+    ...draft.files.map(Attachments.pieceOf),
   ]);
 };
