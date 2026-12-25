@@ -63,6 +63,7 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
           </Tooltip>
         </SettingsRow>
         <SettingsClaude />
+        <SettingsSidecar />
         <SettingsRest />
       </div>
     </div>

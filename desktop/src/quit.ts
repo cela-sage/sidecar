@@ -12,10 +12,10 @@ const LAST_LOOK_MS = 700;
 let phase: QuitPhase = "open";
 let question: AbortController | undefined;
 
-const step = (event: QuitEvent): QuitPhase => {
+const step = (event: QuitEvent, leave = (): void => app.quit()): QuitPhase => {
   const was = phase;
   phase = Quit.next(was, event);
-  if (phase === "leaving" && was !== "leaving") app.quit();
+  if (phase === "leaving" && was !== "leaving") leave();
   return phase;
 };
 
@@ -23,6 +23,12 @@ const step = (event: QuitEvent): QuitPhase => {
 const unasked = (): void => {
   question?.abort();
   step("unasked");
+};
+
+/** Leaves by `leave`, for an update that opens Sidecar again by itself, so the agents are no question. */
+const toReturn = (leave: () => void): void => {
+  question?.abort();
+  step("unasked", leave);
 };
 
 const online = async (): Promise<string[]> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys;
@@ -75,4 +81,4 @@ const guard = (): void => {
 };
 
 /** Quitting asks first when agents are online, unless a script or a shutdown is what quits. */
-export const Quitting = { guard, unasked };
+export const Quitting = { guard, toReturn, unasked };

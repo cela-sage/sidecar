@@ -10,6 +10,7 @@ import { Notices } from "./notices.ts";
 import { Popups, type Rect } from "./popup.ts";
 import { Quitting } from "./quit.ts";
 import { OwnServer } from "./server.ts";
+import { Updates } from "./update.ts";
 import { WebPages } from "./web.ts";
 import { SidecarWindow } from "./window.ts";
 
@@ -73,6 +74,7 @@ const launch = async (): Promise<void> => {
 
   const { bundle, entry, root } = app.isPackaged ? IN_APP : IN_REPO;
   await FirstRun.install({ app: bundle, plugin: root, server: entry, port: SidecarServer.port });
+  Updates.start({ isInstalled: FirstRun.isInstalled({ plugin: root }) });
   await OwnServer.start({ bundle, entry, root }).catch((error) => console.error(String(error)));
   void Hello.held();
   void Notices.listen(() => reopen([]));

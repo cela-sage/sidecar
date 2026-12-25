@@ -26,14 +26,17 @@ const SHIM_MARK = "# written by Sidecar";
 // What a shim carried before 0.269.3, so one an older build wrote is still Sidecar's own to rewrite.
 const SHIM_MARK_BEFORE = "# written by the Sidecar app";
 
-const isInApp = (path: string): boolean => /\.app\/Contents\/Resources\//.test(path);
+const pluginLink = (): string => join(configRoot(), "skills", "sidecar");
+
+const linkedTo = (link: string): string | undefined =>
+  lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() ? readlinkSync(link) : undefined;
 
 // A link into a checkout is someone working on Sidecar, so only a missing link or one into an app moves.
 const linkPlugin = ({ plugin }: Bundle): void => {
-  const link = join(configRoot(), "skills", "sidecar");
-  const held = lstatSync(link, { throwIfNoEntry: false });
-  const target = held?.isSymbolicLink() ? readlinkSync(link) : undefined;
-  if (target === plugin || (held && !(target && isInApp(target)))) return;
+  const link = pluginLink();
+  const target = linkedTo(link);
+  const isHeld = !!lstatSync(link, { throwIfNoEntry: false });
+  if (target === plugin || (isHeld && !(target && Desktop.isInApp(target)))) return;
   rmSync(link, { force: true });
   mkdirSync(dirname(link), { recursive: true });
   symlinkSync(plugin, link);
@@ -41,16 +44,17 @@ const linkPlugin = ({ plugin }: Bundle): void => {
 
 const linkCli = (): void => {
   const shim = join(homedir(), ".local", "bin", "sidecar");
-  const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(configRoot(), "skills", "sidecar", "bin", "sidecar")}" "$@"\n`;
+  const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(pluginLink(), "bin", "sidecar")}" "$@"\n`;
   const had = existsSync(shim) ? readFileSync(shim, "utf8") : undefined;
   if (had === wanted || (had && !had.includes(SHIM_MARK) && !had.includes(SHIM_MARK_BEFORE))) return;
   mkdirSync(dirname(shim), { recursive: true });
   writeFileSync(shim, wanted, { mode: 0o755 });
 };
 
+// The version makes the job another one after an update, so launchd ends the old server and starts the one the new app holds.
 const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Promise<void> => {
   const root = LaunchAgent.root();
-  if (root && !isInApp(root)) return;
+  if (root && !Desktop.isInApp(root)) return;
   await LaunchAgent.install({
     program: Desktop.serverProgram(bundle, server),
     root: plugin,
@@ -59,6 +63,7 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
       NITRO_PORT: port,
       SIDECAR_OWNER_CHECK: join(dirname(server), "..", "native", "Sidecar"),
       SIDECAR_ROOT: plugin,
+      SIDECAR_VERSION: app.getVersion(),
     },
     log: join(Sidecar.home(), "server.log"),
   });
@@ -72,4 +77,8 @@ const install = async (bundle: Bundle): Promise<void> => {
   await installServer(bundle).catch((error: unknown) => console.error("[first-run] the LaunchAgent", error));
 };
 
-export const FirstRun = { install };
+/** Whether this app is the Sidecar that runs here, and not one a checkout built, which git updates. */
+const isInstalled = ({ plugin }: Pick<Bundle, "plugin">): boolean =>
+  app.isPackaged && linkedTo(pluginLink()) === plugin;
+
+export const FirstRun = { install, isInstalled };

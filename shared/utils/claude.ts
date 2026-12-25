@@ -1,8 +1,7 @@
 import type { ClaudeState } from "../types/claude.ts";
+import { Update } from "./update.ts";
 
-const order = new Intl.Collator("en", { numeric: true });
-
-const isNewer = (candidate: string, than: string): boolean => order.compare(candidate, than) > 0;
+const { isNewer } = Update;
 
 const pending = ({ installed, latest }: Pick<ClaudeState, "installed" | "latest">): string | undefined =>
   installed && latest && isNewer(latest, installed.version) ? latest : undefined;
