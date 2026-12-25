@@ -1,7 +1,7 @@
 import { lowerFirst } from "es-toolkit";
 import type { LoginMethod } from "~~/shared/types/account";
 import type { ClaudeSetup } from "~~/shared/types/claude";
-import { CLAUDE_INSTALLER } from "~~/shared/utils/claude";
+import { CLAUDE_INSTALL, CLAUDE_LINK } from "~~/shared/utils/claude";
 import type { SetupAsking } from "./status";
 import type { StageLine } from "~/stores/project/talk/lines";
 import type { Reply } from "~/stores/project/talk/replies";
@@ -18,12 +18,12 @@ type SetupOf<K extends ClaudeSetup["kind"]> = Extract<ClaudeSetup, { kind: K }>;
 
 const APART = 0.4;
 const FIND = "which claude";
-const INSTALL = `curl -fsSL ${CLAUDE_INSTALLER} | bash`;
 const PATH = /(?:^|\s)['"]?[~/]/;
 const HINTS: Partial<Record<ClaudeSetup["kind"], string>> = {
   installing: "One moment",
   "signing-in": "Finish in your browser",
 };
+const PAY = "how do you pay for Claude?";
 const PAYS = "a plan like Pro or Max has it included, an API key is billed by what you use";
 
 const SIGNING: Record<LoginMethod, string> = {
@@ -49,6 +49,9 @@ export const $scene = defineStore(() => {
     status.asking = asking;
   };
 
+  const landed = (): string =>
+    status.download ? `Claude Code ${status.download.version} is in, at ${CLAUDE_LINK}` : "it's in";
+
   const SCENES: { [K in ClaudeSetup["kind"]]: (state: SetupOf<K>) => Scene } = {
     failed: ({ reason }) => ({
       answer: "i need Claude Code to answer that, and it didn't install",
@@ -56,18 +59,24 @@ export const $scene = defineStore(() => {
       says: saying("it didn't install, sorry", reason),
     }),
     installing: () => ({
-      answer:
-        "i'm running Anthropic's own installer from claude.ai, and it's getting Claude Code. it says nothing until it's done",
+      answer: `it's Anthropic's own installer. it downloads Claude Code and puts it at ${CLAUDE_LINK}, in your home folder`,
       replies: [],
-      says: then(saying("getting it from Anthropic now, it takes about a minute"), { look: "dots", text: "" }),
+      says: then(then(saying("getting it from Anthropic, this is what runs"), { look: "code", text: CLAUDE_INSTALL }), {
+        look: "download",
+        text: "",
+      }),
     }),
     missing: () => ({
-      answer: "i need Claude Code to answer that. it comes from Anthropic, and i can install it for you",
+      answer: `i need Claude Code to answer that. installing it downloads it from Anthropic and puts it at ${CLAUDE_LINK}, in your home folder`,
       replies: [now("Install it", status.install), now("I already have it", ask("path"))],
-      says: saying(
-        flow.isFirst
-          ? "i run on Claude Code, and this Mac doesn't have it yet"
-          : "i need Claude Code for it, and it's gone from this Mac",
+      says: then(
+        saying(
+          flow.isFirst
+            ? "i run on Claude Code, and this Mac doesn't have it yet"
+            : "i need Claude Code for it, and it's gone from this Mac",
+          "i can run Anthropic's own installer, a download of a few hundred MB",
+        ),
+        { look: "code", text: CLAUDE_INSTALL },
       ),
     }),
     ready: () => ({ replies: [], says: [] }),
@@ -77,9 +86,7 @@ export const $scene = defineStore(() => {
       says: reason
         ? saying("the sign-in didn't go through", reason)
         : saying(
-            status.isNew
-              ? "it's in. how do you pay for Claude?"
-              : "i run on Claude Code, and it's signed out on this Mac. how do you pay for Claude?",
+            ...(status.isNew ? [landed(), PAY] : [`i run on Claude Code, and it's signed out on this Mac. ${PAY}`]),
             PAYS,
           ),
     }),
@@ -103,8 +110,11 @@ export const $scene = defineStore(() => {
     }),
     self: () => ({
       answer: "i need Claude Code to answer that, and that line gets it",
-      replies: [now("Copy it", () => copy(INSTALL))],
-      says: then(saying("paste this in a terminal, i'll notice when it's there"), { look: "code", text: INSTALL }),
+      replies: [now("Copy it", () => copy(CLAUDE_INSTALL))],
+      says: then(saying("paste this in a terminal, i'll notice when it's there"), {
+        look: "code",
+        text: CLAUDE_INSTALL,
+      }),
     }),
   };
 

@@ -16,8 +16,8 @@ export interface StageLine {
   text: string;
   /** It is part of the talk, and not only about what is on screen. */
   isTalk?: boolean;
-  /** A command to type somewhere else, or a wait. */
-  look?: "code" | "dots";
+  /** A command, or how far a download is. */
+  look?: "code" | "download";
 }
 
 const line = (text: string, at = 0): StageLine => ({ at, text });
@@ -97,6 +97,8 @@ export const $lines = defineStore(() => {
     const at = before.length ? SECOND : 0.5;
     return [...before, editor.toFix ? line(fix, at) : talk(asks, at)];
   };
+  const ofDownload = (): StageLine[] =>
+    flow.step === "setup" ? scene.scene.says.filter(({ look }) => look === "download") : [];
   const ofSetup = (): StageLine[] => {
     const { says } = scene.scene;
     return isMet.value ? says : [hello.value, ...says.map((one) => ({ ...one, at: SECOND + one.at }))];
@@ -144,7 +146,7 @@ export const $lines = defineStore(() => {
   const list = computed((): StageLine[] => {
     if (!flow.step) return [];
     if (chief.saying) return [line(chief.saying)];
-    if (ask.said) return [line(ask.said)];
+    if (ask.said) return [line(ask.said), ...ofDownload()];
     return rules.open ? ofRules(rules.open) : LINES[flow.step]();
   });
 

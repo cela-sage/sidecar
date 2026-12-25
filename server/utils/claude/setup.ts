@@ -29,7 +29,7 @@ const isSignedIn = async (): Promise<boolean> => {
 };
 
 const state = async (): Promise<ClaudeSetup> => {
-  if (attempt?.kind === "installing") return attempt;
+  if (attempt?.kind === "installing") return { ...attempt, ...filled({ download: await ClaudeInstaller.download() }) };
   if (!Host.installed()) return attempt ?? { kind: "missing" };
   if (await isSignedIn()) return { kind: "ready" };
   const { method, refused: reason } = Account.signIn();

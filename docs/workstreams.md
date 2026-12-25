@@ -125,8 +125,11 @@ until a conversation has started on it and the mod has answered.
 `ready`, Chief of Staff asks for it on the way to a new project's folders, since nothing can read them without it, and goes on
 to the folders by itself once it is. `POST /api/claude/install` runs Anthropic's own installer, `https://claude.ai/install.sh` or
 `SIDECAR_CLAUDE_INSTALLER`, and only where there is no Claude Code. The script is read whole before any of it runs, so a page
-sent in its place, such as the one for a country without Claude Code, becomes a reason in plain words. The installer prints
-no progress, so there is none to show. `POST /api/claude/locate` takes the `path` that `which claude` prints, checks that
+sent in its place, such as the one for a country without Claude Code, becomes a reason in plain words. Nothing is downloaded
+before Install it, which stands under the command it runs. The installer prints nothing until the end, so `installing`
+carries a `download` read from the folder it downloads into, `~/.claude/downloads`: the version, the host, the bytes that are
+in, the total from the release's own `manifest.json` and the time left. Chief of Staff shows it as it grows, then says which
+version is in and where. `POST /api/claude/locate` takes the `path` that `which claude` prints, checks that
 Claude Code answers there and keeps it as `claudeBinary` in `config.json`. The sign-in is Claude Code's own, `claude auth login`.
 
 The server looks for Claude Code every 2 seconds (`SIDECAR_CLAUDE_LOOK_MS`), so one installed in a terminal is noticed too.

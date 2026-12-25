@@ -31,7 +31,7 @@ const isSending = computed(
 const isInstalling = computed(() => card.kind === "setup" && setup.state?.kind === "installing");
 const status = computed(() => {
   if (card.kind === "login" && logins.isSigning) return "Finish in your browser";
-  if (isInstalling.value) return "Installing it";
+  if (isInstalling.value) return ["Getting it from Anthropic", ClaudeProgress.lineOf(setup.download)].join(" · ");
   if (card.kind === "stopped") return card.status;
   if (card.kind === "dismiss") return card.detail.line;
   return undefined;
