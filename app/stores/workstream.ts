@@ -5,7 +5,7 @@ import type { Topics } from "~~/shared/types/events";
 import type { HistoryEntry, TaskDecided } from "~~/shared/types/workstream/history";
 import type { TaskState } from "~~/shared/types/workstream/state";
 import { Parts, type Part } from "~~/shared/utils/parts";
-import type { Decision } from "~/composables/api/workstream";
+import type { Decision } from "~~/shared/api/workstream";
 
 export type TaskFace = "document" | "history";
 

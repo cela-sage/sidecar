@@ -119,6 +119,9 @@ importers:
       nuxt:
         specifier: ^4.7.1
         version: 4.7.1(4124115a1d1c8847ec26bfdc164fbbf3)
+      ofetch:
+        specifier: ^1.5.1
+        version: 1.5.1
       parse5:
         specifier: ^8.1.1
         version: 8.1.1

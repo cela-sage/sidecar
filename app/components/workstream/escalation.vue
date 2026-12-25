@@ -2,7 +2,7 @@
 import { Icon, IconButton, QuestionCard, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
-import type { Decision } from "~/composables/api/workstream";
+import type { Decision } from "~~/shared/api/workstream";
 
 const {
   error,

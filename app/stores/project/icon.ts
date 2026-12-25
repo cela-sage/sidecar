@@ -1,5 +1,5 @@
 import { delay } from "es-toolkit";
-import type { IconAsked } from "~/composables/api/icon";
+import type { IconAsked } from "~~/shared/api/icon";
 import { FaceIcon, type IconLine } from "~~/shared/utils/project";
 
 export interface IconAsk extends IconAsked {

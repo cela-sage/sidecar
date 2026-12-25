@@ -1,5 +1,5 @@
 import type { PermissionRule, RuleCheck } from "~~/shared/types/permission";
-import type { RuleEdit } from "~/composables/api/permission";
+import type { RuleEdit } from "~~/shared/api/permission";
 
 const refusalOf = (error: unknown): { refusal: string } => ({
   refusal: failReason(error) ?? "The rules did not change",
