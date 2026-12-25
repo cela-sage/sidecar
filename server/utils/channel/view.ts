@@ -63,4 +63,4 @@ const of = ({ slug, title, folded, members, removed }: ViewInput): Channel => {
 };
 
 /** What a folded channel says to whoever reads it. */
-export const ChannelView = { of, raisedOf, reactionsFor };
+export const RoomView = { of, raisedOf, reactionsFor };

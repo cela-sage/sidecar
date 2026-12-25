@@ -5,7 +5,7 @@ import { Members } from "./members.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
-import { ChannelView } from "./view.ts";
+import { RoomView } from "./view.ts";
 
 export interface TakeInput {
   given: string;
@@ -22,7 +22,7 @@ interface Read {
 /** The channel as the page shows it, which marks nothing as read. */
 export const read = (given: string): Channel => {
   const { file, folded, sessions } = ChannelSync.sync(given);
-  return ChannelView.of({
+  return RoomView.of({
     slug: file.slug,
     title: file.title,
     folded,
@@ -46,7 +46,7 @@ const memberRead = ({ file, folded }: Synced, { reader, upto, fresh }: TakeInput
   const cursor = folded.reads.get(reader.by);
   const start = fresh ? folded.lines.findIndex((one) => one.id === cursor) + 1 : 0;
   const last = folded.lines.at(-1);
-  const reactions = upto ? [] : ChannelView.reactionsFor(folded, reader.by);
+  const reactions = upto ? [] : RoomView.reactionsFor(folded, reader.by);
   if (!upto && last && (cursor !== last.id || reactions.length))
     ChannelStore.append(file.slug, { kind: "read", key: reader.by, upto: last.id });
   return { lines: folded.lines.slice(start, end + 1), reactions };

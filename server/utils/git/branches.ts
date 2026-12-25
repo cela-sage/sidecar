@@ -3,7 +3,7 @@ import type { GitBranchList, GitBranchRow, GitCompare } from "../../../shared/ty
 import type { GitCrew, GitPerson } from "../../../shared/types/git/person.ts";
 import type { GitLanding } from "../../../shared/types/git/plan.ts";
 import type { GitRepo } from "../../../shared/types/git/repo.ts";
-import { shortSha } from "../../../shared/utils/text.ts";
+import { plural, shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import type { GitTreeRef } from "./parse.ts";
 import { Runs } from "./runs.ts";
@@ -232,7 +232,7 @@ const compare = async ({ left, right, root }: GitCompareOptions): Promise<GitCom
     left,
     right,
     rightSha,
-    scope: `${commitsWord(against.total)} on ${right}, ${onLeft} on ${left}, since ${shortSha(against.mergeBase)}`,
+    scope: `${plural(against.total, "commit")} on ${right}, ${onLeft} on ${left}, since ${shortSha(against.mergeBase)}`,
   };
 };
 

@@ -1,5 +1,6 @@
 import type {
   GitBlameLine,
+  GitCommit,
   GitCommitCard,
   GitLogFilter,
   GitLogPage,

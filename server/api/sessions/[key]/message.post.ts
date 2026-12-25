@@ -10,6 +10,7 @@ import type { Delivery } from "~~/shared/types/conversation/status";
 import { TaskCaller } from "~~/server/utils/workstream/caller";
 import { TaskNotes } from "~~/server/utils/workstream/notes";
 import { TicketMentions } from "~~/server/utils/ticket/mentions";
+import { filled } from "~~/shared/utils/filled";
 
 const Body = z.object({
   text: z.string().min(1),

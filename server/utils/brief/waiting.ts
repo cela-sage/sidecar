@@ -8,7 +8,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { clip } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { ChannelView } from "../channel/view.ts";
+import { RoomView } from "../channel/view.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { Threads } from "../comment/thread.ts";
 import { Blocked } from "../permission/blocked.ts";
@@ -23,7 +23,7 @@ const clipped = (text: string): string => clip(Plain.of(text), TEXT_CHARS);
 
 const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
   const folded = ChannelSync.refold(slug);
-  return ChannelView.raisedOf(folded).flatMap((id) => {
+  return RoomView.raisedOf(folded).flatMap((id) => {
     const post = folded.posts.get(id);
     return post
       ? [

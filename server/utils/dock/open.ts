@@ -119,4 +119,4 @@ const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: 
 };
 
 /** The ways a terminal is started: a shell, an attached conversation, a run or a command of the chat. */
-export const Opening = { isWaiting, row, run, session, shell };
+export const DockOpening = { isWaiting, row, run, session, shell };

@@ -34,11 +34,6 @@
       "count": 1
     }
   },
-  "app/components/git/view.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/markdown/code.vue": {
     "vue/no-v-html": {
       "count": 2
@@ -74,87 +69,7 @@
       "count": 1
     }
   },
-  "app/stores/git/tab.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/utils/notice/cards.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "desktop/src/main.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "lib/web/page/agent.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "lib/web/page/blocks.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/scripts/version-writer.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/channel/fold.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/channel/post.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/conversation/turn/receipts.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/conversation/turn/work.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/dock.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/git/change/plan.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/git/repo.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/notebook/runs.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/search/query.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/workstream/lane.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "shared/types/git.ts": {
     "max-lines": {
       "count": 1
     }

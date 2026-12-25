@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
 import { Env } from "../../../../lib/env.ts";
 
-export const KEY_LENGTH = 8;
+const KEY_LENGTH = 8;
 
 // Claude Code registers one file per live session process here, named by pid.
 export const registryHome = (): string => {

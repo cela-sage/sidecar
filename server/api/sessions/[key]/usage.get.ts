@@ -5,6 +5,7 @@ import { Param, route } from "~~/server/utils/route";
 import { Seats } from "~~/server/utils/team/seats";
 import { UsageStore } from "~~/server/utils/usage/store";
 import type { SessionUsage } from "~~/shared/types/usage";
+import { filled } from "~~/shared/utils/filled";
 
 const Query = z.object({ breakdown: z.literal("1").optional() });
 
