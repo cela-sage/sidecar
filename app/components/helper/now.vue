@@ -9,7 +9,7 @@ const nav = $nav();
 const key = computed(() => HelperJob.keyOf(helper));
 const talk = useTalk({ key });
 const isOpen = ref(false);
-const isWaiting = computed(() => helpers.isWaiting(helper));
+const isHeld = computed(() => helpers.isHeld(helper));
 
 // Whoever reads the result here can still ask about it, so the little one goes home once its thread is left.
 onBeforeUnmount(() => void helpers.see(helper));
@@ -17,7 +17,7 @@ onBeforeUnmount(() => void helpers.see(helper));
 
 <template>
   <button
-    v-if="isWaiting"
+    v-if="isHeld"
     class="asks plain-button focusable"
     type="button"
     @click="nav.go({ kind: 'conversation', key })"
@@ -25,6 +25,7 @@ onBeforeUnmount(() => void helpers.see(helper));
     Needs you to go on
     <Icon name="chevronRight" />
   </button>
+  <p v-else-if="helper.phase === 'waiting'" class="waits">Waits for you<HelperSendHome :helper="helper" /></p>
   <ConversationNow
     v-else-if="helper.phase === 'working' && talk.isTyping.value"
     v-model:open="isOpen"
@@ -41,6 +42,10 @@ onBeforeUnmount(() => void helpers.see(helper));
 .now,
 .asks {
   @apply ml-12;
+}
+
+.waits {
+  @apply m-0 ml-12 flex items-center gap-3 ink-text-body text-ink-secondary;
 }
 
 .asks {

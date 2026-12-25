@@ -1,7 +1,7 @@
 import type { Helper } from "~~/shared/types/helper";
 
 /**
- * The little ones Chief of Staff split off for long jobs, each at work, done or back home. While one leaves or comes
+ * The little ones Chief of Staff split off for long jobs, each at work, waiting, done or back home. While one leaves or comes
  * back a film draws Chief of Staff, so its real face steps aside for `isParting`.
  */
 export const $helper = defineStore(() => {
@@ -11,6 +11,7 @@ export const $helper = defineStore(() => {
   const { run: markSeen } = useAction(api.helper.seen);
   const isParting = ref(false);
   const parted = new Set<string>();
+  const onStage = ref<string>();
 
   // The first job opens the room, which the sidebar and the job's card then name.
   const load = async (): Promise<void> => {
@@ -24,11 +25,14 @@ export const $helper = defineStore(() => {
   /** Whether a conversation is a little one's, whose files its thread already shows. */
   const isAny = (key: string | undefined): boolean => !!key && all.value.some(({ keys }) => keys.includes(key));
 
-  const isWaiting = (helper: Helper): boolean => {
+  /** A question or a permission prompt holds it, which only its own chat answers. */
+  const isHeld = (helper: Helper): boolean => {
     const key = HelperJob.keyOf(helper);
-    if (helper.phase !== "working") return false;
+    if (!HelperJob.isOpen(helper)) return false;
     return !!busy.keys[key]?.asking || sc.sessions.value.some((one) => one.key === key && one.status === "waiting");
   };
+
+  const isWaiting = (helper: Helper): boolean => helper.phase === "waiting" || isHeld(helper);
 
   /** Says the user has read the result, which sends the little one home. */
   const see = async ({ id, phase }: Helper): Promise<void> => {
@@ -42,5 +46,21 @@ export const $helper = defineStore(() => {
     return true;
   };
 
-  return { all, claim, isAny, isParting, isWaiting, load, of, see };
+  /** Whether a little one's film may play now, one at a time, since each draws the same Chief of Staff. */
+  const takeStage = (key: string): boolean => {
+    onStage.value ??= key;
+    return onStage.value === key;
+  };
+
+  const leaveStage = (key: string): void => {
+    if (onStage.value === key) onStage.value = undefined;
+  };
+
+  /** The little ones a conversation split off, which only a Chief of Staff does. */
+  const startedBy = (key: string): Helper[] => {
+    const seat = sc.sessions.value.find((one) => one.key === key)?.seat;
+    return seat?.role === "EA" ? all.value.filter(({ project }) => project === seat.project) : [];
+  };
+
+  return { all, claim, isAny, isHeld, isParting, isWaiting, leaveStage, load, of, see, startedBy, takeStage };
 });

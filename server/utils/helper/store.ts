@@ -2,6 +2,7 @@ import z from "zod";
 import { HelperPhase, type Helper } from "../../../shared/types/helper.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
+import { HelperJob, type HelperEvent } from "../../../shared/utils/helper.ts";
 import { Moves } from "../conversation/list/move.ts";
 
 const KIND = "helper";
@@ -35,4 +36,10 @@ const put = (helper: Helper): Helper => {
   return helper;
 };
 
-export const HelperStore = { all, byKey, of, put };
+/** Moves a job on, and tells nobody where it stays as it was. */
+const move = (helper: Helper, event: HelperEvent): Helper => {
+  const phase = HelperJob.next(helper.phase, event);
+  return phase === helper.phase ? helper : put({ ...helper, phase });
+};
+
+export const HelperStore = { all, byKey, move, of, put };

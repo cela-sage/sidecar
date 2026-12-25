@@ -10,6 +10,6 @@ const talk = useTalk({ key: computed(() => conversation) });
 
 <style scoped>
 .line {
-  @apply breathe;
+  @apply breathe truncate;
 }
 </style>

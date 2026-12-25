@@ -1,11 +1,9 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Projects } from "../../../lib/project/store.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
-import { Plain } from "../../../shared/utils/plain.ts";
 import { Roles } from "../conversation/process/role.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HelperRoom } from "./room.ts";
@@ -18,23 +16,11 @@ export interface HelperBrief {
   brief: string;
 }
 
-interface Opening {
+interface Launching {
   project: Project;
-  room: string;
   title: string;
-  text: string;
-  by: string;
-}
-
-interface Launching extends Pick<Opening, "project" | "title" | "by"> {
   prompt: string;
-  /** Whether the prompt is the user's own words and nothing else. */
-  isHis?: boolean;
-}
-
-interface Opened {
-  helper: Helper;
-  post: ChannelPost;
+  by: string;
 }
 
 export interface HelperAgain {
@@ -43,15 +29,13 @@ export interface HelperAgain {
   text: string;
 }
 
-const TITLE_MAX = 60;
-
-const launch = async ({ project, title, prompt, by, isHis = false }: Launching): Promise<string> => {
+const launch = async ({ project, title, prompt, by }: Launching): Promise<string> => {
   const ran = await Roles.launch({
     seat: { role: "OA", project: project.key },
     name: title,
     prompt,
     by,
-    ...(by === "YOU" ? { isHis } : { from: by }),
+    ...(by === "YOU" ? {} : { from: by }),
   });
   if ("failed" in ran) throw new Refusal(`no little one started: ${ran.failed}`);
   if (!ran.key) throw new Refusal("claude started a conversation Sidecar could not name, so no job was opened");
@@ -64,13 +48,21 @@ const homeOf = (key?: string): Project => {
   return project;
 };
 
-// It starts before its post is written, so a start that fails leaves no job in the room.
-const open = async ({ project, room, title, text, by }: Opening): Promise<Opened> => {
-  const key = await launch({ project, title, prompt: text, by, isHis: by === "YOU" });
-  if (by !== "YOU") HelperRoom.join({ room, key: by, role: "EA", title: "Chief of Staff" });
+/**
+ * Chief of Staff gives a long job to a little one, which works on it in a thread of its room. It starts before its post
+ * is written, so a start that fails leaves no job in the room.
+ */
+const byChief = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
+  const { key: by, seat, who } = TaskCaller.of(session);
+  if (who !== "EA" || !by) throw new Refusal("only a Chief of Staff has little ones", 2);
+  const project = homeOf(seat?.project);
+  const room = HelperRoom.of(project).slug;
+  const text = `**${title}**\n\n${brief}`;
+  const key = await launch({ project, title, prompt: text, by });
+  HelperRoom.join({ room, key: by, role: "EA", title: "Chief of Staff" });
   HelperRoom.join({ room, key, role: "OA", title });
   const post = HelperThread.post({ room, by, text, to: key });
-  const helper = HelperStore.put({
+  return HelperStore.put({
     id: post.id,
     room,
     project: project.key,
@@ -79,36 +71,6 @@ const open = async ({ project, room, title, text, by }: Opening): Promise<Opened
     phase: "working",
     startedAt: post.at,
   });
-  return { helper, post };
-};
-
-/** Chief of Staff gives a long job to a little one, which works on it in a thread of its room. */
-const byChief = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
-  const { key, seat, who } = TaskCaller.of(session);
-  if (who !== "EA" || !key) throw new Refusal("only a Chief of Staff has little ones", 2);
-  const project = homeOf(seat?.project);
-  const room = HelperRoom.of(project).slug;
-  const { helper } = await open({ project, room, title, text: `**${title}**\n\n${brief}`, by: key });
-  return helper;
-};
-
-const titleOf = (text: string): string => {
-  const line = Plain.of(text.trim().split("\n")[0] ?? "");
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1).trimEnd()}…` : line || "A new job";
-};
-
-/** The user's own new thread in the room is a job too, with their words as its brief. */
-const byUser = async ({
-  project,
-  room,
-  text,
-}: {
-  project?: string;
-  room: string;
-  text: string;
-}): Promise<ChannelPost> => {
-  const { post } = await open({ project: homeOf(project), room, title: titleOf(text), text, by: "YOU" });
-  return post;
 };
 
 const nameOf = (one: MessageAttachment): string => {
@@ -144,4 +106,4 @@ const again = async (asked: HelperAgain): Promise<Helper> => {
   return { ...helper, keys: [...helper.keys, key] };
 };
 
-export const HelperStarts = { again, byChief, byUser };
+export const HelperStarts = { again, byChief };
