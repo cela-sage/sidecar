@@ -49,7 +49,6 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   >
     <OrgAgentIcon
       :born="speaker.face.born"
-      :icon="speaker.face.icon"
       :is-faded="isFaded"
       :is-stacked="isStacked"
       :name="speaker.name"
@@ -61,7 +60,6 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   <OrgAgentIcon
     v-else-if="speaker.face"
     :born="speaker.face.born"
-    :icon="speaker.face.icon"
     :is-faded="isFaded"
     :is-stacked="isStacked"
     :name="speaker.name"

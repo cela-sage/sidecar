@@ -1,3 +1,4 @@
+import { orderBy, union } from "es-toolkit";
 import type {
   AgentResult,
   ChannelResult,
@@ -211,7 +212,7 @@ const fuse = ({ worded: words, near, floor }: MergeInput): Fused[] => {
     add({ row: one.row, rank, weight: one.isWeak ? WEAK_WEIGHT : 1, worded: one });
   for (const [rank, one] of near.filter((each) => each.distance <= floor).entries())
     add({ row: one.row, rank, weight: 1 });
-  return [...scored.values()].sort((a, b) => b.score - a.score);
+  return orderBy([...scored.values()], ["score"], ["desc"]);
 };
 
 const readRows = (rows: number[]): Map<number, Row> => {
@@ -290,13 +291,12 @@ const slugOf = (row: SaidRow): string => (row.kind === "dm" ? (Slugs.parse(JSON.
 const agentsOf = (named: Map<string, Named>, authored: Map<string, Authored>): Groups["agents"] => {
   const live = liveAgents([...authored.keys()]);
   const knows = new Map([...authored].filter(([key]) => live.has(key)));
-  const ranked = [...new Set([...named.keys(), ...knows.keys()])]
-    .map((key) => {
-      const name = named.get(key);
-      const know = knows.get(key);
-      return { key, name, know, score: (name?.score ?? 0) + (know?.score ?? 0) };
-    })
-    .sort((a, b) => Number(!!b.name?.marks) - Number(!!a.name?.marks) || b.score - a.score);
+  const found = union([...named.keys()], [...knows.keys()]).map((key) => {
+    const name = named.get(key);
+    const know = knows.get(key);
+    return { key, name, know, isNamed: !!name?.marks, score: (name?.score ?? 0) + (know?.score ?? 0) };
+  });
+  const ranked = orderBy(found, ["isNamed", "score"], ["desc", "desc"]);
   const rows = ranked.slice(0, PER_KIND).flatMap(({ key, name, know }): AgentResult[] => {
     if (!know) return name ? [SHAPE.agent(name.row, name.marks)] : [];
     return [

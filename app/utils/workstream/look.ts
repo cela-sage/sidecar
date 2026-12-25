@@ -4,7 +4,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { ArtifactTask, TaskState } from "~~/shared/types/workstream/state";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { deslug } from "../text/label.ts";
+import { capital, deslug } from "../text/label.ts";
 import type { TaskStory } from "./timeline";
 
 // Violet runs on its own, hollow while it waits on someone else, red waits on you, grey is archived.
@@ -75,7 +75,6 @@ const stateBeforeArchive = (entries: HistoryEntry[]): TaskState => {
 const isWorkstream = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task;
 const isTask = (meta: ArtifactMeta): meta is TaskMeta =>
   isWorkstream(meta) && !Workstreams.isDomain(meta.task) && !Workstreams.isRoom(meta.task);
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const of = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isTask);
 const withDomains = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isWorkstream);
@@ -202,14 +201,10 @@ export interface TeamGroupsOptions {
 // Every list of teams reads alike: under its domain's title, the domains and the teams each in order of name.
 const teamGroupsOf = (catalogue: ArtifactMeta[], { project, query = "" }: TeamGroupsOptions): TeamGroup[] => {
   const words = query.trim().toLowerCase();
-  const groups = new Map<string, TaskMeta[]>();
-  for (const one of withDomains(catalogue)) {
-    if (!Workstreams.isTeam(one.task) || one.task.project !== project) continue;
-    if (words && !one.slug.includes(words)) continue;
-    const name = domainOf(catalogue, one)?.title ?? "No domain";
-    groups.set(name, [...(groups.get(name) ?? []), one]);
-  }
-  return [...groups]
+  const shown = withDomains(catalogue).filter(
+    ({ slug, task }) => Workstreams.isTeam(task) && task.project === project && slug.includes(words),
+  );
+  return [...Map.groupBy(shown, (one) => domainOf(catalogue, one)?.title ?? "No domain")]
     .map(([domain, teams]) => ({ domain, teams: teams.toSorted((a, b) => a.slug.localeCompare(b.slug)) }))
     .toSorted((a, b) => a.domain.localeCompare(b.domain));
 };

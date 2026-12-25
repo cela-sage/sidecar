@@ -1,3 +1,4 @@
+import { orderBy, sortBy, union } from "es-toolkit";
 import { gemoji, type Gemoji } from "gemoji";
 
 export interface EmojiTab {
@@ -45,10 +46,8 @@ const tabs = (): EmojiTab[] =>
   TABS.map(({ id, label, from }) => ({ id, label, emoji: gemoji.filter((one) => from.includes(one.category)) }));
 
 const frequent = (counts: Record<string, number>): Gemoji[] => {
-  const used = Object.entries(counts)
-    .toSorted(([, a], [, b]) => b - a)
-    .map(([emoji]) => emoji);
-  return [...new Set([...used, ...FREQUENT_DEFAULT])]
+  const used = orderBy(Object.entries(counts), [([, count]) => count], ["desc"]).map(([emoji]) => emoji);
+  return union(used, FREQUENT_DEFAULT)
     .slice(0, FREQUENT_MAX)
     .flatMap((emoji) => byEmoji.get(emoji) ?? []);
 };
@@ -63,10 +62,10 @@ const rankOf = (one: Gemoji, query: string): number => {
 const search = (query: string): Gemoji[] => {
   const word = query.trim().toLowerCase().replace(/^:|:$/g, "");
   if (!word) return [];
-  return gemoji
+  const found = gemoji
     .map((one) => ({ one, rank: rankOf(one, word) }))
-    .filter(({ one, rank }) => rank < 4 || one.description.includes(word))
-    .toSorted((a, b) => a.rank - b.rank)
+    .filter(({ one, rank }) => rank < 4 || one.description.includes(word));
+  return sortBy(found, ["rank"])
     .slice(0, RESULTS_MAX)
     .map(({ one }) => one);
 };

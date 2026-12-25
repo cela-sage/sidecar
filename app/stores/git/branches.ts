@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { GitBranchList, GitBranchRow, GitCompare, GitPanel } from "~~/shared/types/git";
 
 export type GitBranchField =
@@ -110,7 +111,7 @@ export const $gitBranches = defineStore(() => {
 
   const move = (by: number): void => {
     menuFor.value = undefined;
-    at.value = Math.min(Math.max(at.value + by, 0), selectable.value.length - 1);
+    at.value = clamp(at.value + by, 0, selectable.value.length - 1);
   };
 
   const post = (tail: string, body?: object): Promise<void> => {
@@ -254,7 +255,7 @@ export const $gitBranches = defineStore(() => {
   };
 
   const moveMenu = (by: number): void => {
-    menuAt.value = Math.min(Math.max(menuAt.value + by, 0), menu.value.length - 1);
+    menuAt.value = clamp(menuAt.value + by, 0, menu.value.length - 1);
   };
 
   watch(
@@ -284,16 +285,12 @@ export const $gitBranches = defineStore(() => {
     move,
     moveMenu,
     open,
-    openCompare,
     openMenu,
     pickRow,
     right,
     rows,
     search,
-    selectable,
     startNew,
-    submitField,
-    switchTo,
     toggle,
     update,
   };

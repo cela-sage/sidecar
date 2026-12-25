@@ -15,6 +15,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
 import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { oneLine } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
@@ -27,6 +28,7 @@ import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 
 const Asked = z.object({ session: z.string() });
+const Words = z.string().transform(oneLine).pipe(z.string().min(1));
 const OnTask = Asked.extend({ given: z.string().min(1) });
 
 export type Asked = z.infer<typeof Asked>;
@@ -274,4 +276,5 @@ export const LaneCli = {
   show,
   state,
   targetOf,
+  Words,
 };

@@ -1,3 +1,5 @@
+import { upperFirst } from "es-toolkit";
+
 interface ParsedModel {
   family: string;
   major: number;
@@ -11,7 +13,7 @@ const parse = (id?: string): ParsedModel | undefined => {
   return family && major ? { family, major: Number(major), minor: Number(minor ?? 0) } : undefined;
 };
 
-const labelOf = (family: string): string => family.charAt(0).toUpperCase() + family.slice(1);
+const labelOf = (family: string): string => upperFirst(family);
 
 // A bare family such as sonnet is Claude Code's alias for that family's newest model, so it reads as the family's name.
 const nameOf = (id: string): string => {

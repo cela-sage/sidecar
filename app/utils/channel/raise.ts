@@ -1,6 +1,7 @@
 import type { AskReply } from "../../../shared/types/asks.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { RaisedAsks } from "../../../shared/utils/raised-ask.ts";
+import { capital } from "../text/label.ts";
 
 export interface RaiseAnswer {
   label: string;
@@ -35,7 +36,7 @@ const clauseAfter = (text: string, at: number): string | undefined => {
   const clause = Plain.of(lead.replace(TO, "").replace(TAIL, ""));
   const least = TO.test(lead) ? 1 : 2;
   if (!clause || NAMED.test(clause) || clause.split(/\s+/u).length < least) return undefined;
-  return clause.charAt(0).toUpperCase() + clause.slice(1);
+  return capital(clause);
 };
 
 // "Your ✅ lands it" names a meaning, while "the ✅" or the first of "✅ and ❌" only names the reaction.

@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { ComputedRef, Ref } from "vue";
 import type { MentionSign, PickSources, PromptPick, Typed } from "~/utils/mentions";
 
@@ -54,7 +55,7 @@ export const usePromptMenu = ({ typed, sources, edit, hasShell }: PromptMenuOpti
     const step = STEPS[event.key];
     const row = picks.value[cursor.value];
     if (!row) return false;
-    if (step) cursor.value = Math.min(Math.max(cursor.value + step, 0), picks.value.length - 1);
+    if (step) cursor.value = clamp(cursor.value + step, 0, picks.value.length - 1);
     else if (event.key === "Tab" || (isPlainEnter(event) && !isWhole(row))) pick(row);
     else if (event.key === "Escape") dismiss();
     else return false;

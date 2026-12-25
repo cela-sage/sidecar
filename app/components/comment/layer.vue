@@ -26,8 +26,6 @@ const {
   threads?: ReviewThread[];
 }>();
 
-const emit = defineEmits<{ reload: [] }>();
-
 const route = useRoute();
 const artifact = $artifact();
 const noteCount = ref(0);
@@ -86,7 +84,6 @@ const inset = computed(() =>
         :slug="slug"
         :threads="threads"
         @notes="noteCount = $event"
-        @reload="emit('reload')"
       />
     </aside>
   </div>

@@ -1,5 +1,6 @@
 import type { Node } from "comark";
 import { Handles, type MentionRef } from "../../../../shared/utils/handles.ts";
+import { Spans } from "../../../../shared/utils/spans.ts";
 
 interface Hidden {
   text: string;
@@ -31,17 +32,13 @@ const hide = (text: string): Hidden => {
   return { text: hidden + text.slice(at), nodes };
 };
 
-const handlesIn = (text: string): Node[] => {
-  const out: Node[] = [];
-  let at = 0;
-  for (const { start, end, word } of Handles.of(text)) {
-    if (start > at) out.push(text.slice(at, start));
-    out.push(["mention-ref", { word }, text.slice(start, end)]);
-    at = end;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-};
+const handlesIn = (text: string): Node[] =>
+  Spans.cut({
+    text,
+    spans: Handles.of(text),
+    partOf: ({ word }, raw): Node => ["mention-ref", { word }, raw],
+    wordsOf: (words) => words,
+  });
 
 const split = (text: string, { hidden, withHandles = false }: Reading): Node[] => {
   const plain = (part: string): Node[] => {

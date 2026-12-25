@@ -1,4 +1,5 @@
 import { isRecord } from "~~/lib/text";
+import { capital } from "./label.ts";
 // The body's message first, because h3 strips anything outside ASCII from statusMessage.
 export const failReason = (error: unknown): string | undefined => {
   if (!isRecord(error)) return undefined;
@@ -17,8 +18,7 @@ export const failWith = (message: string): never => {
 export const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
 
 // A refusal is written lower case for the CLI, so after a head of its own it starts the second sentence on a capital.
-export const failSentence = (head: string, reason: string): string =>
-  asSentence(`${head}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`);
+export const failSentence = (head: string, reason: string): string => asSentence(`${head}. ${capital(reason)}`);
 
 /** What a failed press says: the server's own words, or what failed and why where those words only give the reason. */
 export const failLine = (error: unknown, what: string): string => {

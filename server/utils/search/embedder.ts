@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { sumBy } from "es-toolkit";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
 export interface Model {
@@ -31,12 +32,8 @@ const load = async (model: Model, onFetch: (fetched: Fetched) => void): Promise<
     progress_callback: ({ status, file, loaded, total }: Progress) => {
       if (status !== "progress" || !file || !total) return;
       files.set(file, { loaded: loaded ?? 0, total });
-      const sum: Fetched = { loaded: 0, total: 0 };
-      for (const one of files.values()) {
-        sum.loaded += one.loaded;
-        sum.total += one.total;
-      }
-      onFetch(sum);
+      const all = [...files.values()];
+      onFetch({ loaded: sumBy(all, (one) => one.loaded), total: sumBy(all, (one) => one.total) });
     },
   });
   return async (texts) => {

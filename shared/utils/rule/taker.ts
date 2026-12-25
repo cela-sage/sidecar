@@ -1,3 +1,5 @@
+import { escapeRegExp } from "es-toolkit";
+
 export interface RuleLine {
   taker?: string;
   text: string;
@@ -7,7 +9,7 @@ const LAST = /\s*\(([^()]+)\)\.?$/;
 const LETTER = "[\\p{L}\\p{N}]";
 
 const isNamed = (text: string, name: string): boolean => {
-  const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const word = escapeRegExp(name);
   return new RegExp(`(?<!${LETTER})${word}(?!${LETTER})`, "u").test(text);
 };
 

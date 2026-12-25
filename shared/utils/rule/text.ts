@@ -1,3 +1,4 @@
+import { upperFirst } from "es-toolkit";
 import { RuleChunks, type RuleChunk } from "./chunks.ts";
 import { RuleTaker, type RuleLine } from "./taker.ts";
 
@@ -51,8 +52,6 @@ const lineOf = ({ taker, text }: RuleLine): RuleLine => ({ ...(taker ? { taker }
 
 const isSame = (one: RuleLine, other: RuleLine): boolean => one.text === other.text && one.taker === other.taker;
 
-const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
-
 const cut = (chunks: RuleChunk[]): RuleChunk[][] => {
   const cuts: RuleChunk[][] = [[]];
   for (const chunk of chunks) {
@@ -69,7 +68,7 @@ const sectionOf = (chunks: RuleChunk[], names: string[]): RuleSection => {
   const section = emptyOf(head ? { head: head.head, id: id ?? "", name: head.name } : OPENING);
   const read = (words: string): RuleLine => (id === LEAVES.id ? RuleTaker.read(words, names) : { text: words });
   const said = head?.rest ? head.rest.split(SPLIT) : [];
-  section.blocks = said.map(capital).map((words) => ({ ...read(words), isItem: true, raw: `- ${words}`, tail: [] }));
+  section.blocks = said.map(upperFirst).map((words) => ({ ...read(words), isItem: true, raw: `- ${words}`, tail: [] }));
   for (const { kind, raw } of head ? chunks.slice(1) : chunks) {
     if (kind === "kept") (section.blocks.at(-1)?.tail ?? section.lead).push(raw);
     else section.blocks.push({ ...read(RuleChunks.wordsOf(raw)), isItem: kind === "item", raw, tail: [] });

@@ -44,11 +44,8 @@ const DENIED: Record<Extract<Claimed, { deny: string }>["deny"], string> = {
 const crewOf = (ticket: string | NamedWork, sessions: LiveSession[]): LiveSession[] =>
   sessions.filter((one) => Seated.worksOn(one.seat, ticket));
 
-const byLive = (a: LiveSession, b: LiveSession): number =>
-  Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
-
 const leadOf = (crew: LiveSession[]): LiveSession | undefined =>
-  crew.filter((one) => one.seat?.role === "AL").toSorted(byLive)[0];
+  Seated.latestFirst(crew.filter((one) => one.seat?.role === "AL"))[0];
 
 // The AL writes an owner by name in its native list and a claim writes the key, so both read as the key.
 const ownerOf = (owner: string, crew: LiveSession[]): string => {
@@ -117,20 +114,18 @@ export interface DomainListsOptions {
 const listsOf = ({ domain, sessions }: DomainListsOptions): DomainList[] => {
   const { project = "", domain: word = "" } = domain.task;
   const key = Projects.named(project)?.key ?? project;
-  return sessions
-    .filter(
-      (one) =>
-        (!one.archived || one.presence === "online") &&
-        one.seat?.role === "DL" &&
-        one.seat.project === key &&
-        one.seat.domain?.toLowerCase() === word.toLowerCase(),
-    )
-    .toSorted(byLive)
-    .flatMap((one): DomainList[] => {
-      const sessionId = Worked.sessionIdOf(one.key);
-      const tasks = sessionId ? listOf(sessionId) : [];
-      return tasks.length ? [{ lead: one.key, tasks }] : [];
-    });
+  const leads = sessions.filter(
+    (one) =>
+      (!one.archived || one.presence === "online") &&
+      one.seat?.role === "DL" &&
+      one.seat.project === key &&
+      one.seat.domain?.toLowerCase() === word.toLowerCase(),
+  );
+  return Seated.latestFirst(leads).flatMap((one): DomainList[] => {
+    const sessionId = Worked.sessionIdOf(one.key);
+    const tasks = sessionId ? listOf(sessionId) : [];
+    return tasks.length ? [{ lead: one.key, tasks }] : [];
+  });
 };
 
 export interface DomainTeamLinesOptions {

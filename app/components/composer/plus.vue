@@ -4,12 +4,7 @@ import { onClickOutside } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { MentionSign } from "~/utils/mentions";
 
-const {
-  label = "Add to your message",
-  shelf,
-  signs = [],
-} = defineProps<{
-  label?: string;
+const { shelf, signs = [] } = defineProps<{
   /** Where the rows stand inside the prompt. */
   shelf?: HTMLElement;
   signs?: MentionSign[];
@@ -17,6 +12,8 @@ const {
 const emit = defineEmits<{ files: [files: File[]]; sign: [sign: MentionSign] }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
+
+const ADD = "Add to your message";
 
 const SIGNS: Record<MentionSign, { icon: IconName; label: string }> = {
   "@": { icon: "atSign", label: "Mention someone" },
@@ -54,19 +51,19 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
   <span class="plus">
     <input ref="picker" class="picker" multiple type="file" @change="onPicked" />
     <span ref="toggle">
-      <Tooltip :label="isOpen ? 'Close' : label">
+      <Tooltip :label="isOpen ? 'Close' : ADD">
         <IconButton
           :aria-expanded="isOpen"
           class="toggle"
           :data-open="isOpen"
           icon="plus"
-          :label="isOpen ? 'Close' : label"
+          :label="isOpen ? 'Close' : ADD"
           @click="isOpen = !isOpen"
         />
       </Tooltip>
     </span>
     <ComposerShelf :open="isOpen" :to="shelf">
-      <MenuList data-region="composer-plus" flat :label="label">
+      <MenuList data-region="composer-plus" flat :label="ADD">
         <MenuItem icon="paperclip" @click="attach">Attach a file</MenuItem>
         <MenuItem v-for="sign in signs" :key="sign" :icon="SIGNS[sign].icon" @click="point(sign)">
           {{ SIGNS[sign].label }}

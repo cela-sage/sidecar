@@ -3,6 +3,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { TicketOwner } from "../../../shared/utils/ticket/owner.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Reach } from "../channel/reach.ts";
@@ -30,7 +31,7 @@ const tell = async (file: TaskFile, text: string): Promise<string[]> => {
   const hearers = named.length ? named : [owner].filter((one) => !!one);
   const told = await Promise.all(
     hearers.map(async (one) => ({
-      name: one.agent?.name ?? one.name ?? one.key,
+      name: Seated.nameOf(one),
       sent: await deliver({ key: one.key, text: noteOf(file, text), slug: file.slug, fromPlugin: ChannelNote.HIS }),
     })),
   );

@@ -1,3 +1,4 @@
+import { minBy } from "es-toolkit";
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
 import { When } from "./when.ts";
 
@@ -80,10 +81,9 @@ export interface UsageCompactedOptions {
 }
 
 const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageCompactedOptions): string => {
-  const [own] = measured
-    .filter((one) => Math.abs(one.at - at) <= MEASURED_WITHIN_MS)
-    .toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
-  const shown = own ?? sizes;
+  const awayFrom = (one: MeasuredCompaction): number => Math.abs(one.at - at);
+  const nearest = minBy(measured, awayFrom);
+  const shown = nearest && awayFrom(nearest) <= MEASURED_WITHIN_MS ? nearest : sizes;
   return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
 };
 

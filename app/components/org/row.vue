@@ -74,7 +74,6 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
           <OrgAgentIcon
             v-else-if="agent"
             :born="agent.born"
-            :icon="agent.icon"
             :name="agent.name"
             :presence="away"
             :role="role"

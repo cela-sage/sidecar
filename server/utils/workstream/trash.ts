@@ -36,4 +36,4 @@ const restore = (slug: string): boolean => {
 const trashRules = (project: string, rules: string): void =>
   move(rules, join(home(), "projects", `${project}-${Date.now()}`));
 
-export const TaskTrash = { holds, home, restore, trash, trashRules };
+export const TaskTrash = { holds, restore, trash, trashRules };

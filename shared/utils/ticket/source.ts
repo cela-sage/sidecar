@@ -19,4 +19,4 @@ const join = ({ head, body, tail }: TicketSourceParts): string =>
 
 const withBody = (source: string, body: string): string => join({ ...split(source), body });
 
-export const TicketSource = { join, split, withBody };
+export const TicketSource = { split, withBody };

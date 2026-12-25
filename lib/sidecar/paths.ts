@@ -49,7 +49,6 @@ export const Sidecar = {
     return isUnder(Sidecar.home()) && !isUnder(Sidecar.artifacts()) && !isUnder(Sidecar.uploads());
   },
   python: (): string => join(Sidecar.home(), "python"),
-  resolveRoot,
   root: (): string => process.env.SIDECAR_ROOT || resolveRoot(dirname(fileURLToPath(import.meta.url))),
   uploads: (): string => join(Sidecar.home(), "uploads"),
 };

@@ -57,4 +57,4 @@ const run = async ([given]: string[]): Promise<number> => {
   }
 };
 
-export const CheckCommand = { USAGE, run };
+export const CheckCommand = { run };

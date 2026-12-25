@@ -1,5 +1,6 @@
 import xterm from "@xterm/headless";
 import type { DockSize } from "../../../shared/types/dock.ts";
+import { TerminalText } from "../../../shared/utils/terminal.ts";
 
 export interface ShellPrinted {
   text: string;
@@ -26,15 +27,7 @@ const open = ({ cols, rows }: DockSize): ShellScreen => {
     wasFullScreen ||= type === "alternate";
   });
   const textOf = (): string => {
-    const { normal } = term.buffer;
-    const lines: string[] = [];
-    for (let at = 0; at < normal.length; at += 1) {
-      const line = normal.getLine(at);
-      if (!line) continue;
-      const text = line.translateToString(true);
-      if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
-      else lines.push(text);
-    }
+    const lines = TerminalText.linesOf(term.buffer.normal);
     while (lines.length && !lines.at(-1)?.trim()) lines.pop();
     return lines.join("\n");
   };

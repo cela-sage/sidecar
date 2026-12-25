@@ -4,6 +4,7 @@ import type { PluginAct, PluginScope } from "../types/conversation/plugin.ts";
 import type { Question } from "../types/question.ts";
 import type { AgentAct } from "../types/conversation/status.ts";
 import { AgentActs } from "./agent-acts.ts";
+import { andList } from "./text.ts";
 
 export interface CardAnswer {
   questions: Question[];
@@ -45,7 +46,6 @@ export interface DismissChoice {
   place?: string;
 }
 
-const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
 const PLURALS: Record<DismissKind, string> = {
   team: "teams",
   domain: "domains",
@@ -108,7 +108,7 @@ const saying = (lead: string, why: string): string | undefined =>
   why.startsWith("because ") ? `${lead}, ${why}.` : undefined;
 
 const namesOf = (kind: DismissKind, names: string[]): string =>
-  names.length > 3 ? `${names.length} ${PLURALS[kind]}` : LIST.format(names);
+  names.length > 3 ? `${names.length} ${PLURALS[kind]}` : andList(names);
 
 const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "place">): string => {
   const noun = kind === "domain" ? "lead" : "conversation";

@@ -1,3 +1,4 @@
+import { upperFirst } from "es-toolkit";
 import { When, type Moment } from "../when.ts";
 
 export const homePath = (cwd: string): string => {
@@ -34,10 +35,12 @@ export const basename = (path: string): string => {
   return path.split("/").filter(Boolean).at(-1) ?? path;
 };
 
+export const capital = (text: string): string => upperFirst(text);
+
 /** Slugs are the fallback when an artifact carries no title of its own. */
 export const deslug = (slug: string): string => {
   const words = slug.replace(/[-_]+/g, " ").trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : slug;
+  return capital(words) || slug;
 };
 
 export const relativeAge = (stamp?: string, now: number = Date.now()): string => When.age(stamp, now);
@@ -58,22 +61,7 @@ export const authorOf = (by: string): string => {
   return by === "user" ? "you" : by;
 };
 
-export const plural = (count: number, noun: string): string => {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
-};
-
 const COUNTS = "No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split(" ");
 
 /** A count that opens a sentence, in words as far as twelve. */
 export const countWord = (count: number): string => COUNTS[count] ?? String(count);
-
-export const andList = (names: string[]): string =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-
-export const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-
-/** Flattens first: a prompt's newlines would otherwise survive into a one-line label. */
-export const shorten = (text: string, max: number): string => {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-};

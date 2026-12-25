@@ -1,3 +1,4 @@
+import { omit } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Answer } from "~/stores/workstream";
 
@@ -15,8 +16,7 @@ export const useTaskDecide = (): TaskDecide => {
 
   const decide = async (thread: ReviewThread, answer: Answer): Promise<void> => {
     isSending.value = true;
-    const { [thread.id]: _, ...rest } = failures.value;
-    failures.value = rest;
+    failures.value = omit(failures.value, [thread.id]);
     const decided = await task.decide(thread.id, answer).catch((error: unknown) => {
       failures.value = { ...failures.value, [thread.id]: failLine(error, "The decision didn't save.") };
       return undefined;

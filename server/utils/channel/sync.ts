@@ -1,3 +1,4 @@
+import { sortBy } from "es-toolkit";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -94,32 +95,29 @@ const joinsOf = ({ file, folded, sessions }: Synced, { project, room }: Seating)
   const freshKeys = new Set(fresh.map((one) => one.session.key));
   const settled = sessions.filter((one) => !freshKeys.has(one.key));
   const added: Partial<Record<CappedSeat, number>> = {};
-  return fresh
-    .sort(
-      (a, b) => (a.session.startedAt ?? 0) - (b.session.startedAt ?? 0) || Members.rank(a.role) - Members.rank(b.role),
-    )
-    .map(({ session, role }) => {
-      const by = spawners.get(session.key);
-      const seat = isTeam && Teams.isCapped(role) ? role : undefined;
-      if (seat) added[seat] = (added[seat] ?? 0) + 1;
-      const note = seat
-        ? Teams.noteOf({
-            team: file,
-            seat,
-            held: Teams.heldBy({ team: file, sessions: settled, seat }) + (added[seat] ?? 0),
-          })
-        : undefined;
-      return {
-        kind: "join" as const,
-        key: session.key,
-        title: session.name ?? session.key,
-        role,
-        ...(by ? { by } : {}),
-        ...(session.presence === "offline" ? { offline: true as const } : {}),
-        ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
-        ...(note ? { note } : {}),
-      };
-    });
+  const inOrder = sortBy(fresh, [({ session }) => session.startedAt ?? 0, ({ role }) => Members.rank(role)]);
+  return inOrder.map(({ session, role }) => {
+    const by = spawners.get(session.key);
+    const seat = isTeam && Teams.isCapped(role) ? role : undefined;
+    if (seat) added[seat] = (added[seat] ?? 0) + 1;
+    const note = seat
+      ? Teams.noteOf({
+          team: file,
+          seat,
+          held: Teams.heldBy({ team: file, sessions: settled, seat }) + (added[seat] ?? 0),
+        })
+      : undefined;
+    return {
+      kind: "join" as const,
+      key: session.key,
+      title: session.name ?? session.key,
+      role,
+      ...(by ? { by } : {}),
+      ...(session.presence === "offline" ? { offline: true as const } : {}),
+      ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
+      ...(note ? { note } : {}),
+    };
+  });
 };
 
 const missing = (synced: Synced): NewEntry[] => {

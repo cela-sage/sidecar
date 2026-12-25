@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Button, Tabs } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
+import { sortBy } from "es-toolkit";
 import { isTyping } from "~~/lib/web/page/blocks";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/conversation/status";
@@ -35,7 +36,7 @@ const story = computed(() => Timeline.story(task.entries, status.value));
 const settled = computed(() => {
   if (!story.value.settledBy) return undefined;
   const decided = task.asks.filter((thread) => thread.ask?.kind === "escalation" && !!thread.ask.decision);
-  return decided.sort((a, b) => (a.ask?.decision?.at ?? "").localeCompare(b.ask?.decision?.at ?? "")).at(-1);
+  return sortBy(decided, [({ ask }) => ask?.decision?.at ?? ""]).at(-1);
 });
 
 const showHistory = (thread: ReviewThread): void => {

@@ -128,7 +128,6 @@ export const OpenQuestions = {
   isDismissed,
   open,
   questionsOf,
-  release,
   sinceOf,
   wait,
 };

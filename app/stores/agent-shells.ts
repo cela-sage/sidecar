@@ -1,4 +1,5 @@
 import { useIntervalFn } from "@vueuse/core";
+import { omit } from "es-toolkit";
 import type { StopDone, TaskOutput, TaskRow } from "~~/shared/types/conversation/background";
 import type { DockTab } from "~~/shared/types/dock";
 import type { AgentFace } from "~~/shared/types/conversation/status";
@@ -146,7 +147,7 @@ export const $agentShells = defineStore(() => {
 
   const close = (tab: DockTab): void => {
     kept.value = kept.value.filter((id) => id !== tab.id);
-    pinned.value = Object.fromEntries(Object.entries(pinned.value).filter(([one]) => one !== tab.id));
+    pinned.value = omit(pinned.value, [tab.id]);
   };
 
   return { close, reveal, shellOf, shells, stop, stopping, tabs };

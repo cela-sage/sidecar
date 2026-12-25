@@ -139,7 +139,7 @@ const docOf = ({ kind, text, theme }: VisualSource): string => {
 };
 
 const tipOf = (prompt: string): string => {
-  const chars = [...prompt.replace(/\s+/g, " ").trim()];
+  const chars = [...oneLine(prompt)];
   return `Ask: ${chars.length > 60 ? `${chars.slice(0, 59).join("")}…` : chars.join("")}`;
 };
 

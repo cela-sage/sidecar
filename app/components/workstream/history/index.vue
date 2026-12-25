@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Chip, Tooltip } from "@cela/design";
-import { useShortcuts } from "~/composables/chrome/shortcut";
+import { clamp } from "es-toolkit";
+import { stepKeys, useShortcuts } from "~/composables/chrome/shortcut";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
@@ -33,7 +34,7 @@ const pick = (index: number): void => {
 };
 
 const step = (by: number): void => {
-  pick(Math.min(Math.max(Math.max(at.value, 0) + by, 0), rows.value.length - 1));
+  pick(clamp(Math.max(at.value, 0) + by, 0, rows.value.length - 1));
 };
 
 watch(
@@ -54,15 +55,7 @@ watch(picked, () => {
   void nextTick(() => listEl.value?.querySelector("[aria-current='true']")?.scrollIntoView({ block: "nearest" }));
 });
 
-useShortcuts(
-  {
-    ArrowDown: { repeat: true, run: () => step(1) },
-    ArrowUp: { repeat: true, run: () => step(-1) },
-    J: { repeat: true, run: () => step(1) },
-    K: { repeat: true, run: () => step(-1) },
-  },
-  { when: () => shown.value && !sc.failure.value },
-);
+useShortcuts(stepKeys(step), { when: () => shown.value && !sc.failure.value });
 </script>
 
 <template>

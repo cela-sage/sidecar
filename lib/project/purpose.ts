@@ -3,6 +3,7 @@ import { readTextSafe } from "../file.ts";
 import { RuleStore } from "../rule/store.ts";
 import type { BriefPurposeSource } from "../../shared/types/brief.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
+import { clip } from "../../shared/utils/text.ts";
 
 export interface Purpose {
   text: string;
@@ -37,7 +38,7 @@ const summaryOf = (text: string): string | undefined => {
     .replace(/\*/g, "")
     .replace(/\.{2,}/g, ".");
   if (!said) return undefined;
-  return said.length > MAX_CHARS ? `${said.slice(0, MAX_CHARS - 1)}…` : said;
+  return clip(said, MAX_CHARS);
 };
 
 const of = ({ key, folder }: Project): Purpose | undefined => {

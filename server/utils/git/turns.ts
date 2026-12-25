@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { orderBy } from "es-toolkit";
 import type { GitBox, GitRows, GitTurnFile, GitTurnGroup, GitWorkChange } from "../../../shared/types/git.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
 import type { ParsedTurn } from "../conversation/turn/receipts.ts";
@@ -93,12 +94,8 @@ const of = async ({ root, turns, work }: GitTurnsOptions): Promise<GitTurnGroup[
     }
     for (const [turn, rows] of perTurn) add(turn, { ...base, box: boxOfRows(rows, staged), rows });
   }
-  return [...byTurn]
-    .sort(([a], [b]) => {
-      if (a === OUTSIDE) return 1;
-      return b === OUTSIDE ? -1 : b - a;
-    })
-    .map(([turn, files]) => ({ box: boxOfFiles(files), files, label: labelOf(turns, turn), turn }));
+  const newestFirst = orderBy([...byTurn], [([turn]) => turn !== OUTSIDE, ([turn]) => turn], ["desc", "desc"]);
+  return newestFirst.map(([turn, files]) => ({ box: boxOfFiles(files), files, label: labelOf(turns, turn), turn }));
 };
 
-export const TurnGroups = { OUTSIDE, of };
+export const TurnGroups = { of };

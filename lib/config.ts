@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { upperFirst } from "es-toolkit";
 import type { ProjectRow, Role } from "../shared/types/workstream/state.ts";
 import { readTextSafe, writeAtomic } from "./file.ts";
 import { errorText, isRecord } from "./text.ts";
@@ -70,6 +71,6 @@ const write = (patch: Settings): void => {
 
 const user = (): string => read().user?.trim() || "the user";
 
-const userAtStart = (): string => user().replace(/^./, (first) => first.toUpperCase());
+const userAtStart = (): string => upperFirst(user());
 
 export const SidecarConfig = { file, problem, read, user, userAtStart, write };

@@ -51,7 +51,7 @@ const saveContent = ({ key, path, text, base }: FileReach.Save): FileSave => {
   return reply;
 };
 
-export const FileReach = { contentOf, isReachable, isReadable, saveContent };
+export const FileReach = { contentOf, isReadable, saveContent };
 
 export namespace FileReach {
   export interface At {

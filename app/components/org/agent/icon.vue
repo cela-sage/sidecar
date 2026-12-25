@@ -3,11 +3,9 @@ import { type Agent, AgentAvatar } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 
-// icon is the old pixel face's index, kept so callers stay as they were: Ink draws the face from the name.
 const {
   born,
   isFaded = false,
-  isSelected = false,
   isStacked = false,
   name = "Agent",
   presence,
@@ -16,9 +14,7 @@ const {
   state = "idle",
 } = defineProps<{
   born?: string;
-  icon: number;
   isFaded?: boolean;
-  isSelected?: boolean;
   isStacked?: boolean;
   name?: string;
   presence?: AgentPresence;
@@ -34,14 +30,7 @@ const isAway = computed(() => !isAsleep.value && (isFaded || presence === "remov
 </script>
 
 <template>
-  <span
-    class="agent-icon"
-    role="img"
-    :aria-label="label"
-    :data-away="isAway"
-    :data-selected="isSelected"
-    :data-stacked="isStacked"
-  >
+  <span class="agent-icon" role="img" :aria-label="label" :data-away="isAway" :data-stacked="isStacked">
     <AgentAvatar
       aria-hidden="true"
       :animated="state !== 'idle' && state !== 'error'"
@@ -64,9 +53,5 @@ const isAway = computed(() => !isAsleep.value && (isFaded || presence === "remov
 
 .agent-icon[data-stacked="true"] {
   @apply rounded-full ring-2 ring-surface;
-}
-
-.agent-icon[data-selected="true"] {
-  @apply rounded-full outline-2 outline-offset-2 outline-ink;
 }
 </style>

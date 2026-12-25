@@ -11,13 +11,11 @@ const {
   answers = [],
   cast,
   failure,
-  isAnswering = false,
   item,
 } = defineProps<{
   answers?: QuestionOption[];
   cast: Cast;
   failure?: string;
-  isAnswering?: boolean;
   item: TicketSaid;
 }>();
 const emit = defineEmits<{ pick: [answer: string] }>();
@@ -77,13 +75,7 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
           :label="isOpen ? 'Less' : 'More'"
         />
         <template v-if="at === last && answers.length">
-          <QuestionAnswers
-            class="answers"
-            :is-answering="isAnswering"
-            :options="answers"
-            :question="item.text"
-            @pick="emit('pick', $event)"
-          />
+          <QuestionAnswers class="answers" :options="answers" :question="item.text" @pick="emit('pick', $event)" />
           <ErrorLine v-if="failure" class="failed" :text="failure" />
         </template>
         <template v-if="at === last" #aside>
@@ -104,13 +96,7 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
       <a v-for="one in files" :key="one.src" class="file" :href="one.src" rel="noopener" target="_blank">{{
         one.name
       }}</a>
-      <QuestionAnswers
-        v-if="hasOwnAnswers"
-        :is-answering="isAnswering"
-        :options="answers"
-        :question="item.text"
-        @pick="emit('pick', $event)"
-      />
+      <QuestionAnswers v-if="hasOwnAnswers" :options="answers" :question="item.text" @pick="emit('pick', $event)" />
     </ConversationBubble>
   </div>
 </template>

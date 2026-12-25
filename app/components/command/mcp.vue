@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
+import { delay, omit } from "es-toolkit";
 import type { McpAct, McpDone, McpList, McpServer } from "~~/shared/types/conversation/mcp";
 
 const { conversation } = defineProps<{ conversation: string }>();
@@ -36,8 +37,7 @@ const load = async (): Promise<void> => {
 const settleLogins = (): void => {
   for (const { name, state } of servers.value) {
     if (!waiting.value[name] || state === "auth") continue;
-    const { [name]: _done, ...rest } = waiting.value;
-    waiting.value = rest;
+    waiting.value = omit(waiting.value, [name]);
     loggedIn.value = name;
   }
 };
@@ -57,7 +57,7 @@ watch(isWaiting, (now) => (now ? resume() : pause()));
 onMounted(async () => {
   await load();
   for (let tries = 0; tries < SETTLE_TRIES && servers.value.some(({ state }) => state === "notin"); tries += 1) {
-    await new Promise((done) => setTimeout(done, SETTLE_MS));
+    await delay(SETTLE_MS);
     await load();
   }
 });
@@ -69,8 +69,7 @@ watch(
 
 const act = async ({ server, change }: Change): Promise<McpDone> => {
   working.value = server;
-  const { [server]: _gone, ...rest } = refused.value;
-  refused.value = rest;
+  refused.value = omit(refused.value, [server]);
   const done = await $fetch<McpDone>(url.value, { body: { act: change, server }, method: "POST" }).catch(
     (error: unknown): McpDone => ({ deny: failReason(error) ?? "This conversation did not answer" }),
   );

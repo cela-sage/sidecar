@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Badge, Button, ErrorLine, Tooltip } from "@cela/design";
 import { until, useDebounceFn } from "@vueuse/core";
+import { union } from "es-toolkit";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
 import type { WebArrival } from "~~/shared/types/web";
 import type { ArtifactDetail, ArtifactMeta, ReviewThread } from "~~/shared/types/artifact";
@@ -85,7 +86,7 @@ const refresh = async (reloaded: boolean): Promise<void> => {
       next.push(thread.id);
     answered.set(thread.id, claudeSaid(thread));
   }
-  if (next.length) fresh.value = [...new Set([...fresh.value, ...next])];
+  if (next.length) fresh.value = union(fresh.value, next);
 };
 
 const recheck = useDebounceFn(() => void refresh(true), 1200);
@@ -205,7 +206,6 @@ onScopeDispose(() => {
         scrolls
         :slug="slug"
         :threads="threads"
-        @reload="web.reload()"
       >
         <div class="live">
           <p v-if="unread" class="unread" role="alert">

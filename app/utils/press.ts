@@ -22,10 +22,8 @@ const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
   return domain ? `${name} in ${domain}` : name;
 };
 
-const nameOf = (session: LiveSession): string => session.agent?.name ?? session.name ?? session.key;
-
 const faceOfSession = (session: LiveSession): AskTarget["agent"] =>
-  faceOf({ name: nameOf(session), born: session.agent?.born, role: session.seat?.role });
+  faceOf({ name: Seated.nameOf(session), born: session.agent?.born, role: session.seat?.role });
 
 const teamsOf = (world: PressWorld): ReadonlyMap<string, string> =>
   new Map(
@@ -68,19 +66,23 @@ const seatsOf = (world: PressWorld, author?: Seat): PressSeats => ({
 
 const domainTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {
   const lead = domainLeadOf(world, meta);
-  return { id: meta.slug, label: meta.title, ...(lead ? { note: nameOf(lead), agent: faceOfSession(lead) } : {}) };
+  return {
+    id: meta.slug,
+    label: meta.title,
+    ...(lead ? { note: Seated.nameOf(lead), agent: faceOfSession(lead) } : {}),
+  };
 };
 
 const teamTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {
   const lead = teamLeadOf(world, meta);
-  return { id: meta.slug, label: spokenOf(world, meta.slug), note: lead ? nameOf(lead) : "no lead yet" };
+  return { id: meta.slug, label: spokenOf(world, meta.slug), note: lead ? Seated.nameOf(lead) : "no lead yet" };
 };
 
 const agentTarget = (session: LiveSession): AskTarget => {
   const role = session.seat?.role;
   return {
     id: session.key,
-    label: nameOf(session),
+    label: Seated.nameOf(session),
     agent: faceOfSession(session),
     ...(role ? { note: ROLE_NAME[role] } : {}),
   };
@@ -152,9 +154,9 @@ const ticketOf = (world: PressWorld, given: string): TaskMeta | undefined => {
 const leadNameOf = (world: PressWorld, to?: string): string | undefined => {
   const found = to ? find(world, to) : undefined;
   if (!found) return undefined;
-  if (found.kind === "agent") return nameOf(found.session);
+  if (found.kind === "agent") return Seated.nameOf(found.session);
   const lead = found.kind === "domain" ? domainLeadOf(world, found.meta) : teamLeadOf(world, found.meta);
-  return lead && nameOf(lead);
+  return lead && Seated.nameOf(lead);
 };
 
 const domainSlugOf = (world: PressWorld, seat?: Seat): string | undefined =>
@@ -195,9 +197,7 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
 // A returned card says its line quietly like a sent one, where a failure reads as a sentence above its press.
 const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined => {
   if (outcome?.state === "returned") return outcome.line;
-  return outcome?.state === "failed"
-    ? asSentence([lead, `${outcome.line.charAt(0).toUpperCase()}${outcome.line.slice(1)}`].filter(Boolean).join(" "))
-    : undefined;
+  return outcome?.state === "failed" ? asSentence([lead, capital(outcome.line)].filter(Boolean).join(" ")) : undefined;
 };
 
 const sentOf = (outcome?: PressOutcome): string | undefined =>
@@ -210,7 +210,6 @@ export const PressWorlds = {
   kickerOf,
   groupsOf,
   homeOf,
-  nameOf,
   runsOf,
   seatsOf,
   sentOf,

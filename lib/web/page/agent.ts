@@ -5,11 +5,10 @@ import {
   indexBlocks,
   indexedOf,
   measure,
-  originIn,
   pathOf,
   readAnchors,
   rectIn,
-  selectionIn,
+  selectionOf,
 } from "./blocks.ts";
 import { elementAt, findIn, nameOf, readElement } from "./element.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
@@ -24,7 +23,6 @@ import {
   type SidecarMessage,
   type WebHit,
   type WebOutline,
-  type WebSelection,
 } from "./protocol.ts";
 
 const nav = "navigation" in window ? window.navigation : undefined;
@@ -82,17 +80,8 @@ const outlinesOf = (): WebOutline[] => {
   return out;
 };
 
-const selectionOf = (doc: Document): WebSelection | undefined => {
-  const selection = selectionIn(doc);
-  const hit = selection?.block && hitOf(selection.block);
-  if (!selection || !hit) return undefined;
-  const { x, y } = originIn(doc, document);
-  const { bottom, left, right, top } = selection.end;
-  return { end: { bottom: bottom + y, left: left + x, right: right + x, top: top + y }, hit, quote: selection.quote };
-};
-
 const postSelection = (doc: Document): void => {
-  const selection = selectionOf(doc);
+  const selection = selectionOf(doc, hitOf);
   if (!selection && selectedIn !== doc) return;
   selectedIn = selection ? doc : undefined;
   post({ type: "select", selection });

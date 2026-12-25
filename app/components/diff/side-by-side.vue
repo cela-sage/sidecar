@@ -245,17 +245,13 @@ const build = async (): Promise<void> => {
   api = await Monaco.load();
   if (!host.value || diff) return;
   diff = api.editor.createDiffEditor(host.value, {
-    automaticLayout: true,
+    ...Monaco.look(),
     diffWordWrap: isWrapped ? "on" : "off",
-    fixedOverflowWidgets: true,
-    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
     fontSize: 12,
     glyphMargin: true,
     hideUnchangedRegions: { contextLineCount: 3, enabled: isCompact, minimumLineCount: 4, revealLineCount: 20 },
     ignoreTrimWhitespace: false,
     lineHeight: LINE_HEIGHT,
-    lineNumbersMinChars: 3,
-    minimap: { enabled: false },
     originalEditable: false,
     readOnly: !isEditable.value,
     renderGutterMenu: false,
@@ -265,7 +261,6 @@ const build = async (): Promise<void> => {
     renderSideBySide: true,
     renderSideBySideInlineBreakpoint: inlineBelow(blame),
     scrollbar: { alwaysConsumeMouseWheel: isFill },
-    scrollBeyondLastLine: false,
     useInlineViewWhenSpaceIsLimited: true,
     wordWrap: isWrapped ? "on" : "off",
   });

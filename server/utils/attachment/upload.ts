@@ -97,7 +97,7 @@ const copyTo = async ({ slug, source }: Uploads.Copy): Promise<TicketAttachment>
   return { name, path, src: `/uploads/${slug}/${name}`, size: info.size };
 };
 
-export const Uploads = { attach, copyTo, extensionOf, folderOf, isLink, isSafe, maxBytes, pathOf, safeNameOf, save };
+export const Uploads = { attach, copyTo, extensionOf, folderOf, isLink, isSafe, maxBytes, pathOf, save };
 
 export namespace Uploads {
   export interface Save {

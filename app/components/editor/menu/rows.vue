@@ -28,9 +28,7 @@ const isIcon = (name: string): name is IconName => Object.hasOwn(ICONS, name);
 
 const sections = computed(() => {
   if (title) return [{ heading: title, rows }];
-  const grouped = new Map<string, EditorRow[]>();
-  for (const row of rows) grouped.set(row.group, [...(grouped.get(row.group) ?? []), row]);
-  return [...grouped].map(([heading, held]) => ({ heading, rows: held }));
+  return [...Map.groupBy(rows, (row) => row.group)].map(([heading, held]) => ({ heading, rows: held }));
 });
 
 const raiseAt = (at: number): void => {

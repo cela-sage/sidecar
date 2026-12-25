@@ -1,3 +1,4 @@
+import { sortBy } from "es-toolkit";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 
 // Notes on the document go to whoever runs it, and with nobody on it yet to the conversation already in front.
@@ -7,7 +8,7 @@ export const useHolder = (
 ): ComputedRef<string | undefined> => {
   const sc = useSidecar();
   return computed(() => {
-    const oldest = [...rail()].sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
+    const oldest = sortBy(rail(), [({ startedAt }) => startedAt ?? 0]);
     const held =
       oldest.find((session) => nameOf(session) === lead()) ??
       oldest.find((session) => session.seat?.role === "IC") ??

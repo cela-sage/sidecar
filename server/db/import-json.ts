@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "no
 import { basename, join } from "node:path";
 import { desc } from "drizzle-orm";
 import type { NodeSQLiteDatabase } from "drizzle-orm/node-sqlite";
+import { chunk } from "es-toolkit";
 import z from "zod";
 import { readTextSafe } from "../../lib/file.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
@@ -156,7 +157,7 @@ const retire = (path: string): void => {
 };
 
 const inBatches = <T>(rows: T[], insert: (batch: T[]) => void): void => {
-  for (let at = 0; at < rows.length; at += BATCH) insert(rows.slice(at, at + BATCH));
+  for (const batch of chunk(rows, BATCH)) insert(batch);
 };
 
 const importEvents = (db: NodeSQLiteDatabase): void => {

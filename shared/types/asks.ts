@@ -23,8 +23,6 @@ export type AskType = (typeof AskType)[number];
 export const AskState = ["open", "answered", "dropped", "void"] as const;
 export type AskState = (typeof AskState)[number];
 
-export type AskAnswer = "seen" | "reply" | "pick";
-
 export type AskHow = "answered" | "decided" | "archived" | "done" | "read" | "approved" | "no";
 
 export interface AskOutcome {

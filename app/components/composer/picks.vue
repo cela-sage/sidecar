@@ -17,13 +17,7 @@ const emit = defineEmits<{ pick: [row: PromptPick]; point: [at: number] }>();
       @mousedown.prevent
     >
       <template v-if="row.agent" #lead>
-        <OrgAgentIcon
-          :born="row.agent.born"
-          :icon="row.agent.icon"
-          :name="row.agent.name"
-          :role="row.role"
-          :size="20"
-        />
+        <OrgAgentIcon :born="row.agent.born" :name="row.agent.name" :role="row.role" :size="20" />
       </template>
       <span class="name">{{ row.name }}</span>
       <template v-if="row.about" #end>

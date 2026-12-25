@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { ComputedRef, WritableComputedRef } from "vue";
 
 export interface PageWidth {
@@ -15,7 +16,7 @@ export const usePageWidth = (): PageWidth => {
   const limit = computed(() => Math.max(Pane.sidebar.min, layout.room - Pane.mainMin.x));
   const isCramped = computed(() => layout.room < Pane.mainMin.x + Pane.sidebar.min);
   const width = computed({
-    get: () => Math.max(Pane.sidebar.min, Math.min(chrome.view.width.value, limit.value)),
+    get: () => clamp(chrome.view.width.value, Pane.sidebar.min, limit.value),
     set: (next: number) => {
       chrome.view.width.value = next;
     },

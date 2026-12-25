@@ -42,11 +42,9 @@ export interface PillTipOptions {
   project: string;
 }
 
-const shortOf = (title: string): string => (title.length > TIP_TITLE ? `${title.slice(0, TIP_TITLE - 1)}…` : title);
-
 const pillTipOf = ({ terminals, shells, project }: PillTipOptions): string => {
   const yours = terminals ? [terminals === 1 ? "Your terminal" : `Your ${terminals} terminals`] : [];
-  const theirs = shells.map((one) => `${one.agent}'s ${shortOf(titleOf(one.task.command))}`);
+  const theirs = shells.map((one) => `${one.agent}'s ${clip(titleOf(one.task.command), TIP_TITLE)}`);
   const list = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format([...yours, ...theirs]);
   return `${list}. Switching back to ${project} shows them again`;
 };

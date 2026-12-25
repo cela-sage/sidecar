@@ -1,3 +1,4 @@
+import { orderBy } from "es-toolkit";
 import type { ComputedRef } from "vue";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
@@ -21,9 +22,7 @@ export const useMade = (): Made => {
 
   const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
   const entries = computed(() =>
-    Artifacts.listedBy({ catalogue: sc.catalogue.value, session: session.value }).sort(
-      (a, b) => lastTouched(b) - lastTouched(a),
-    ),
+    orderBy(Artifacts.listedBy({ catalogue: sc.catalogue.value, session: session.value }), [lastTouched], ["desc"]),
   );
   const picked = computed(() => {
     const slug = selected.value ?? entries.value[0]?.slug;

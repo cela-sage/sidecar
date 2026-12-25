@@ -66,7 +66,7 @@ const whereOf = (hunk: ReviewChange): { place: string; subject: string } => {
     hunk.newEnd - hunk.newStart === 1 ? `line ${hunk.newStart + 1}` : `lines ${hunk.newStart + 1}-${hunk.newEnd}`;
   return {
     place: `${span} on disk`,
-    subject: `${span.charAt(0).toUpperCase()}${span.slice(1)} ${hunk.newEnd - hunk.newStart === 1 ? "goes" : "go"}`,
+    subject: `${capital(span)} ${hunk.newEnd - hunk.newStart === 1 ? "goes" : "go"}`,
   };
 };
 

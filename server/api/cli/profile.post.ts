@@ -4,14 +4,9 @@ import { LaneCli } from "~~/server/utils/workstream/cli";
 import { ProfileRaise } from "~~/server/utils/tasks/profile-raise";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 
-const Words = z
-  .string()
-  .transform((text) => text.replace(/\s+/g, " ").trim())
-  .pipe(z.string().min(1));
-
 const Body = LaneCli.Asked.extend({
-  propose: z.object({ text: Words, source: Words, in: z.string().optional() }).optional(),
-  drop: z.object({ n: z.number().int().min(1), reason: Words }).optional(),
+  propose: z.object({ text: LaneCli.Words, source: LaneCli.Words, in: z.string().optional() }).optional(),
+  drop: z.object({ n: z.number().int().min(1), reason: LaneCli.Words }).optional(),
 });
 
 type Body = z.infer<typeof Body>;

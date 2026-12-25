@@ -1,3 +1,4 @@
+import { uniq } from "es-toolkit";
 import type { Channel, ChannelLine, ChannelPost } from "~~/shared/types/channel";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { When } from "../when.ts";
@@ -100,7 +101,7 @@ const paneOf = ({ channel, cast, root }: PaneOptions): ChannelItem[] => {
   const items: ChannelItem[] = [ChannelPosted.of(head, context)];
   for (const reply of replies) {
     const answered = reply.by === you.key ? asked.filter((one) => one.answered === reply.at) : [];
-    const picked = [...new Set(answered.map((one) => one.by))].filter((key) => reply.reach.notified.includes(key));
+    const picked = uniq(answered.map((one) => one.by)).filter((key) => reply.reach.notified.includes(key));
     const post = ChannelPosted.of(reply, context);
     items.push({ ...post, isFollowing: followsOn(items.at(-1), post) });
     if (picked.length)

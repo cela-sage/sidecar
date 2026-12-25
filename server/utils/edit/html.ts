@@ -1,4 +1,5 @@
 import { ENTITY, RV_LAYER_START } from "../artifact/page.ts";
+import { oneLine } from "../../../shared/utils/text.ts";
 
 const SKIP_TAGS = new Set(["script", "style", "svg", "template"]);
 const VOID_TAGS = new Set([
@@ -262,7 +263,7 @@ export const applyArtifactEdit = (input: {
   selection: string;
 }): ArtifactEditOutcome => {
   const path = input.path.trim();
-  const guard = input.selection.replace(/\s+/g, " ").trim();
+  const guard = oneLine(input.selection);
   if (!path || !guard || !input.replacement) return { ok: false, reason: "invalid" };
   const { page, tail } = pageOf(input.html);
   const found = locatePath(parseTree(page), path);

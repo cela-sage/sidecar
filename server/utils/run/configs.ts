@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { isDir, listDir, readTextSafe } from "../../../lib/file.ts";
 import { Json } from "../../../lib/json.ts";
@@ -42,7 +43,7 @@ const scriptsOf = (folder: string, repo: string): RunConfig[] => {
 
 const targetsOf = (folder: string, repo: string): RunConfig[] => {
   const text = readTextSafe(join(folder, "Makefile")) ?? "";
-  const names = [...new Set([...text.matchAll(TARGET)].map((hit) => hit[1] ?? ""))].filter(Boolean);
+  const names = uniq([...text.matchAll(TARGET)].flatMap(([, name]) => name || []));
   return names.map((name) => ({
     id: `Makefile:${repo}:${name}`,
     name,

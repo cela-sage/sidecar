@@ -1,3 +1,4 @@
+import { sortBy } from "es-toolkit";
 import type { ChannelMember, RemovedMember } from "../../../shared/types/channel.ts";
 import type { LiveSession, Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
@@ -105,30 +106,24 @@ const strays = ({ folded, sessions, project, room }: StrayInput): string[] => {
 // Whoever joined stays a member, offline or retitled, until its conversation is removed and no session is left.
 const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
   const byKey = new Map(sessions.map((one) => [one.key, one]));
-  return [...folded.joined.values()]
-    .flatMap(({ key, title, role, at }): ChannelMember[] => {
-      const session = byKey.get(key);
-      if (!session) return [];
-      const now = session.seat?.role;
-      return [
-        {
-          key,
-          role: now ?? role,
-          title: session.name ?? title,
-          presence: session.presence,
-          ...(session.status ? { status: session.status } : {}),
-          ...(session.agent ? { agent: session.agent } : {}),
-          joined: at,
-          ...(folded.guests.has(key) ? { guest: true as const } : {}),
-        },
-      ];
-    })
-    .sort(
-      (a, b) =>
-        Number(a.presence === "offline") - Number(b.presence === "offline") ||
-        rank(a.role) - rank(b.role) ||
-        a.joined.localeCompare(b.joined),
-    );
+  const members = [...folded.joined.values()].flatMap(({ key, title, role, at }): ChannelMember[] => {
+    const session = byKey.get(key);
+    if (!session) return [];
+    const now = session.seat?.role;
+    return [
+      {
+        key,
+        role: now ?? role,
+        title: session.name ?? title,
+        presence: session.presence,
+        ...(session.status ? { status: session.status } : {}),
+        ...(session.agent ? { agent: session.agent } : {}),
+        joined: at,
+        ...(folded.guests.has(key) ? { guest: true as const } : {}),
+      },
+    ];
+  });
+  return sortBy(members, [({ presence }) => presence === "offline", ({ role }) => rank(role), "joined"]);
 };
 
 const namedIn = (folded: Folded): Set<string> => {

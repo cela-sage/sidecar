@@ -2,7 +2,7 @@ import type { Channel } from "~~/shared/types/channel";
 import type { AgentFace, AgentPresence, LiveSession } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 import { Handles } from "../../../shared/utils/handles.ts";
-import { andList } from "../text/label.ts";
+import { andList } from "../../../shared/utils/text.ts";
 
 export type Tone = "agent" | "all" | "boss" | "out" | "removed";
 
@@ -140,4 +140,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tipOf, tonesOf, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tonesOf, you: YOU };

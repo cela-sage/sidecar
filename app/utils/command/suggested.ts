@@ -23,4 +23,4 @@ const withRefs = (nodes: Node[]): Node[] =>
     return !tag || VERBATIM.has(tag) ? node : [tag, attrs, ...withRefs(children)];
   });
 
-export const SuggestedCommand = { of, withRefs };
+export const SuggestedCommand = { withRefs };

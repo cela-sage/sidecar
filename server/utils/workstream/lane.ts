@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { orderBy } from "es-toolkit";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
@@ -18,7 +19,6 @@ import type {
 import { Parts } from "../../../shared/utils/parts.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { Projects } from "../project/index.ts";
 import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
 import { Ask } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
@@ -313,17 +313,6 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   return next;
 };
 
-const projectOf = (given: string): Project => {
-  const hit = Projects.named(given);
-  if (hit) return hit;
-  throw new Refusal(
-    `no project '${given}'. One of: ${Projects.list()
-      .map((one) => one.key)
-      .join(", ")}`,
-    2,
-  );
-};
-
 export interface LaneLandingOptions {
   file: TaskFile;
   asked: string;
@@ -334,8 +323,8 @@ export interface LaneLandingOptions {
 const landingOf = ({ file, asked, caller }: LaneLandingOptions): Landing => {
   const named = Domains.all().find((one) => one.slug === asked.toLowerCase());
   if (named?.task.project && named.task.domain)
-    return { project: projectOf(named.task.project), domain: named.task.domain };
-  const project = projectOf(asked);
+    return { project: Domains.projectOf(named.task.project), domain: named.task.domain };
+  const project = Domains.projectOf(asked);
   if (file.task.project === project.key && file.task.domain) return { project, domain: file.task.domain };
   const places = Domains.placesOf(project.key);
   const { seat } = caller;
@@ -439,9 +428,8 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
 
 const pending = (threads: Thread[], n?: string): AskThread => {
   const asks = asksOf(threads);
-  const [newest] = asks
-    .filter((one) => one.status !== "resolved")
-    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const open = asks.filter((one) => one.status !== "resolved");
+  const [newest] = orderBy(open, [({ at }) => String(at)], ["desc"]);
   const hit = n ? asks.find((one) => String(one.n) === n || one.id === n) : newest;
   if (!hit)
     throw new Refusal(n ? `no escalation or hire #${n} on this task` : "nothing on this task waits on a decision", 2);

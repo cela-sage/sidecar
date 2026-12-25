@@ -1,14 +1,12 @@
-export interface Handle {
-  start: number;
-  end: number;
+import { Spans, type Span } from "./spans.ts";
+
+export interface Handle extends Span {
   word: string;
 }
 
 export type RefKind = "conversation" | "ticket";
 
-export interface MentionRef {
-  start: number;
-  end: number;
+export interface MentionRef extends Span {
   kind: RefKind;
   title: string;
   id: string;
@@ -31,13 +29,7 @@ const blank = (text: string, pattern: RegExp): string => text.replace(pattern, (
 const refs = (text: string): MentionRef[] => {
   const plain = blank(text, CODE);
   return REFS.flatMap(({ kind, pattern }) =>
-    [...plain.matchAll(pattern)].map((hit) => ({
-      start: hit.index,
-      end: hit.index + hit[0].length,
-      kind,
-      title: hit[1] ?? "",
-      id: hit[2] ?? "",
-    })),
+    Spans.of(plain, pattern).map(({ hit, ...span }) => ({ ...span, kind, title: hit[1] ?? "", id: hit[2] ?? "" })),
   ).toSorted((a, b) => a.start - b.start);
 };
 
@@ -45,11 +37,7 @@ const refs = (text: string): MentionRef[] => {
 const of = (text: string): Handle[] => {
   let plain = blank(text, CODE);
   for (const { pattern } of REFS) plain = blank(plain, pattern);
-  return [...plain.matchAll(HANDLE)].map((hit) => ({
-    start: hit.index,
-    end: hit.index + hit[0].length,
-    word: hit[1] ?? "",
-  }));
+  return Spans.of(plain, HANDLE).map(({ hit, ...span }) => ({ ...span, word: hit[1] ?? "" }));
 };
 
 const titled = (text: string): string => {

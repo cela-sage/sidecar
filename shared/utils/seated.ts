@@ -1,4 +1,5 @@
-import type { Seat } from "../types/conversation/status.ts";
+import { orderBy } from "es-toolkit";
+import type { LiveSession, Seat } from "../types/conversation/status.ts";
 import type { Role } from "../types/workstream/state.ts";
 import { QaSeat } from "./qa.ts";
 
@@ -49,14 +50,21 @@ const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket 
 
 const tagOf = (role?: Role): Role | undefined => (role === "EA" || role === "OA" ? undefined : role);
 
+/** Who answers for a seat that several conversations have held: one that is awake, then the one last at work. */
+const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
+  orderBy(sessions, [({ presence }) => presence === "online", ({ lastActive }) => lastActive ?? 0], ["desc", "desc"]);
+
+const nameOf = ({ agent, key, name }: Pick<LiveSession, "agent" | "key" | "name">): string =>
+  agent?.name ?? name ?? key;
+
 export const Seated = {
   domainOf,
   isChief,
-  isLead,
   isOnDomain,
-  isQa,
   isTeamRole,
+  latestFirst,
   leadDomainOf,
+  nameOf,
   tagOf,
   testsOf,
   worksOn,

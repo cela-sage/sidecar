@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { union } from "es-toolkit";
 import { InkRegistry, type InkShape } from "../shared/utils/markdown/index.ts";
 
 const RULE = new URL("../rules/sidecar.md", import.meta.url);
@@ -9,7 +10,7 @@ const propsOf = ({ acts, flags = {}, props }: InkShape): string => {
   const keys = Object.entries(props.shape).filter(([key]) => !acts || key !== "id");
   const required = keys.flatMap(([key, schema]) => (schema.isOptional() ? [] : [flags[key]?.[0] ?? key]));
   const bare = Object.values(flags).flatMap(([first]) => (first ? [first] : []));
-  const words = [...new Set([...bare, ...required])];
+  const words = union(bare, required);
   if (!words.length && keys.length > 2) return `{${keys.map(([key]) => key).join("|")}}`;
   return words.length ? `{${words.join(" ")}}` : "";
 };

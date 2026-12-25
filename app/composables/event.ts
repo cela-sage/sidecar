@@ -9,15 +9,13 @@ export interface Events {
 
 type Handler = (event: SidecarEvent) => void;
 
-const RETRY_MS = 2000;
-
 // One stream for the whole app, open while any handler listens.
 const handlers = new Map<Topic, Set<Handler>>();
 const lost = new Set<() => void>();
 const ready = new Set<() => void>();
 let source: EventSource | undefined;
 let since: string | undefined;
-let retry = 0;
+let close: (() => void) | undefined;
 
 const isTopic = <T extends Topic>(event: SidecarEvent, topic: T): event is SidecarEvent & SidecarEvent<T> =>
   event.topic === topic;
@@ -39,17 +37,22 @@ const deliver = (message: MessageEvent<string>): void => {
   for (const handler of handlers.get(event.topic) ?? []) handler(event);
 };
 
-// A restarting server can answer with its loading page, which closes an EventSource for good.
-const connect = (): void => {
-  source = Stream.open(since ? `/api/events/stream?since=${since}` : "/api/events/stream");
-  source.addEventListener("ready", (message: MessageEvent<string>) => {
+const listen = (opened: EventSource): void => {
+  source = opened;
+  opened.addEventListener("ready", (message: MessageEvent<string>) => {
     since = message.lastEventId || since;
     for (const handler of ready) handler();
   });
-  for (const topic of handlers.keys()) source.addEventListener(topic, deliver);
-  source.addEventListener("error", () => {
-    for (const handler of lost) handler();
-    if (source?.readyState === EventSource.CLOSED) retry = window.setTimeout(connect, RETRY_MS);
+  for (const topic of handlers.keys()) opened.addEventListener(topic, deliver);
+};
+
+const connect = (): void => {
+  close = Stream.keep({
+    pathOf: () => (since ? `/api/events/stream?since=${since}` : "/api/events/stream"),
+    onOpen: listen,
+    onLost: () => {
+      for (const handler of lost) handler();
+    },
   });
 };
 
@@ -61,8 +64,7 @@ const off = (topic: Topic, handler: Handler): void => {
     source?.removeEventListener(topic, deliver);
   }
   if (handlers.size) return;
-  window.clearTimeout(retry);
-  source?.close();
+  close?.();
   source = undefined;
 };
 
@@ -86,5 +88,25 @@ export const useEvents = (): Events => {
       ready.add(handler);
       onScopeDispose(() => ready.delete(handler));
     },
+  };
+};
+
+/** Reads a key's book the first time it is asked for, then again whenever the server says that book changed. */
+export const useBookReads = (
+  topic: "press.changed" | "reaction.changed",
+  read: (key: string) => Promise<void>,
+): ((key: string) => void) => {
+  const events = useEvents();
+  const asked = new Set<string>();
+  events.on(topic, ({ data }) => {
+    if (asked.has(data.key)) void read(data.key);
+  });
+  events.onReady(() => {
+    for (const key of asked) void read(key);
+  });
+  return (key) => {
+    if (asked.has(key)) return;
+    asked.add(key);
+    void read(key);
   };
 };

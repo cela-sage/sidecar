@@ -1,3 +1,6 @@
+import { oneLine } from "../../../shared/utils/text.ts";
+import type { WebHit, WebSelection } from "./protocol.ts";
+
 export interface FrameAnchor {
   label: string;
   top: number;
@@ -70,9 +73,7 @@ const LABEL_MAX = 44;
 // Smaller than this a media element is an icon, which reads as part of its sentence.
 const MEDIA_MIN = 32;
 
-const norm = (text: string | undefined): string => {
-  return (text || "").replace(/\s+/g, " ").trim();
-};
+const norm = (text = ""): string => oneLine(text);
 
 const displayOf = (el: Element): string => {
   return el.ownerDocument?.defaultView?.getComputedStyle(el).display ?? "block";
@@ -179,7 +180,7 @@ export const selectionIn = (doc: Document): PageSelection | undefined => {
   return { block: blockAt(host) ?? boxOf(host) ?? blockAt(start), end: lastLine(range), quote };
 };
 
-export const originIn = (doc: Document, root: Document): { x: number; y: number } => {
+const originIn = (doc: Document, root: Document): { x: number; y: number } => {
   let x = 0;
   let y = 0;
   for (let at = doc; at !== root;) {
@@ -191,6 +192,16 @@ export const originIn = (doc: Document, root: Document): { x: number; y: number 
     at = frame.ownerDocument;
   }
   return { x, y };
+};
+
+/** What is selected in a page and the block it sits in, placed in the window rather than in the page's own frame. */
+export const selectionOf = (doc: Document, hitOf: (el: Element) => WebHit | undefined): WebSelection | undefined => {
+  const selection = selectionIn(doc);
+  const hit = selection?.block && hitOf(selection.block);
+  if (!selection || !hit) return undefined;
+  const { x, y } = originIn(doc, document);
+  const { bottom, left, right, top } = selection.end;
+  return { end: { bottom: bottom + y, left: left + x, right: right + x, top: top + y }, hit, quote: selection.quote };
 };
 
 export const rectIn = (el: Element, root: Document): DOMRect => {

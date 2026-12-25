@@ -1,8 +1,7 @@
 import type { Node } from "comark";
+import { Spans, type Span } from "../../../../shared/utils/spans.ts";
 
-export interface ConversationRef {
-  start: number;
-  end: number;
+export interface ConversationRef extends Span {
   key: string;
 }
 
@@ -20,23 +19,15 @@ const keyOf = (node: Node, titles?: ReadonlyMap<string, string>): string | undef
 };
 
 const of = (text: string): ConversationRef[] =>
-  [...text.matchAll(REF)].map((hit) => ({
-    start: hit.index,
-    end: hit.index + hit[0].length,
-    key: hit[2] ?? hit[3] ?? "",
-  }));
+  Spans.of(text, REF).map(({ hit, ...span }) => ({ ...span, key: hit[2] ?? hit[3] ?? "" }));
 
-const split = (text: string): Node[] => {
-  const out: Node[] = [];
-  let at = 0;
-  for (const ref of of(text)) {
-    if (ref.start > at) out.push(text.slice(at, ref.start));
-    out.push(["tag", { agent: ref.key }, text.slice(ref.start, ref.end)]);
-    at = ref.end;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-};
+const split = (text: string): Node[] =>
+  Spans.cut({
+    text,
+    spans: of(text),
+    partOf: ({ key }, raw): Node => ["tag", { agent: key }, raw],
+    wordsOf: (words) => words,
+  });
 
 const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =>
   nodes.flatMap((node): Node[] => {
@@ -48,4 +39,4 @@ const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =
     return [[tag, attrs, ...withRefs(children, titles)]];
   });
 
-export const ConversationRefs = { of, withRefs };
+export const ConversationRefs = { withRefs };

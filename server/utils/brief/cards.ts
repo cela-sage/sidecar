@@ -1,3 +1,4 @@
+import { partition, sortBy } from "es-toolkit";
 import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
@@ -18,17 +19,15 @@ const personOf = (session: LiveSession, seat: string): BriefPerson => ({
 });
 
 const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
-  sessions
-    .filter((one) => isKept(one) && one.seat?.project === key)
-    .flatMap((session) => {
-      const role = session.seat?.role;
-      return role && ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
-    })
-    .sort(
-      (a, b) =>
-        Number(a.presence === "offline") - Number(b.presence === "offline") ||
-        Number(a.seat === "AL") - Number(b.seat === "AL"),
-    );
+  sortBy(
+    sessions
+      .filter((one) => isKept(one) && one.seat?.project === key)
+      .flatMap((session) => {
+        const role = session.seat?.role;
+        return role && ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
+      }),
+    [({ presence }) => presence === "offline", ({ seat }) => seat === "AL"],
+  );
 
 export interface CardsWorkstreamOptions {
   file: TaskFile;
@@ -57,15 +56,16 @@ const groupedOf = ({
   sessions,
   project,
 }: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
-  const domains = new Map<string, BriefWorkstream[]>();
-  const workstreams: BriefWorkstream[] = [];
-  for (const file of files.filter(({ task }) => !Workstreams.isDomain(task) && !Workstreams.isRoom(task))) {
-    const row = workstreamOf({ file, sessions, ...(project ? { project } : {}) });
-    const { domain } = file.task;
-    if (!domain) workstreams.push(row);
-    else domains.set(domain, [...(domains.get(domain) ?? []), row]);
-  }
-  return { domains: [...domains].map(([name, teams]) => ({ name, teams })), workstreams };
+  const rowOf = (file: TaskFile): BriefWorkstream => workstreamOf({ file, sessions, ...(project ? { project } : {}) });
+  const [inDomain, alone] = partition(
+    files.filter(({ task }) => !Workstreams.isDomain(task) && !Workstreams.isRoom(task)),
+    ({ task }) => !!task.domain,
+  );
+  const domains = [...Map.groupBy(inDomain, ({ task }) => task.domain ?? "")];
+  return {
+    domains: domains.map(([name, teams]) => ({ name, teams: teams.map(rowOf) })),
+    workstreams: alone.map(rowOf),
+  };
 };
 
 export const BriefCards = { accountableOf, groupedOf };

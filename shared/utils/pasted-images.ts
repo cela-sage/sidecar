@@ -1,3 +1,5 @@
+import { Spans } from "./spans.ts";
+
 export type ImagePart = { kind: "text"; text: string } | { kind: "image"; number: number };
 
 const SOURCE = /\[Image: source: ([^\]\n]+)\]/g;
@@ -16,16 +18,12 @@ const numberOf = (path: string): number | undefined => {
   return hit ? Number(hit[1]) : undefined;
 };
 
-const partsOf = (text: string): ImagePart[] => {
-  const parts: ImagePart[] = [];
-  let at = 0;
-  for (const hit of text.matchAll(MARKER)) {
-    if (hit.index > at) parts.push({ kind: "text", text: text.slice(at, hit.index) });
-    parts.push({ kind: "image", number: Number(hit[1]) });
-    at = hit.index + hit[0].length;
-  }
-  if (at < text.length) parts.push({ kind: "text", text: text.slice(at) });
-  return parts;
-};
+const partsOf = (text: string): ImagePart[] =>
+  Spans.cut({
+    text,
+    spans: Spans.of(text, MARKER),
+    partOf: ({ hit }): ImagePart => ({ kind: "image", number: Number(hit[1]) }),
+    wordsOf: (words) => ({ kind: "text", text: words }),
+  });
 
 export const PastedImages = { numberOf, partsOf, sourcesOf };

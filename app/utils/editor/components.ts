@@ -4,12 +4,12 @@ import {
   Node,
   markInputRule,
   mergeAttributes,
-  type JSONContent,
   type MarkdownLexerConfiguration,
   type MarkdownToken,
   type MarkdownTokenizer,
 } from "@tiptap/core";
 import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
+import { heldAsWritten } from "./source-block.ts";
 
 type Read = (src: string, lexer: MarkdownLexerConfiguration) => MarkdownToken | undefined;
 
@@ -34,8 +34,6 @@ const reading =
   (read: Read): MarkdownTokenizer["tokenize"] =>
   (...[src, , lexer]) =>
     read(src, lexer);
-
-const textOf = ({ content = [] }: JSONContent): string => content.map(({ text = "" }) => text).join("");
 
 const isCard = (name: string): boolean => {
   const entry = InkRegistry.of(name);
@@ -67,26 +65,7 @@ const readCard: Read = (src) => {
 // A card holds the comark it was written as, so it writes back the bytes it read and draws from them.
 const Card = Node.create({
   name: "card",
-  group: "block",
-  content: "text*",
-  marks: "",
-  code: true,
-  defining: true,
-  addAttributes() {
-    return {
-      kind: {
-        default: "",
-        parseHTML: (element) => element.getAttribute("data-kind") ?? "",
-        renderHTML: ({ kind }) => ({ "data-kind": String(kind) }),
-      },
-    };
-  },
-  parseHTML() {
-    return [{ tag: "pre[data-card]", preserveWhitespace: "full" }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ["pre", mergeAttributes(HTMLAttributes, { "data-card": "" }), ["code", 0]];
-  },
+  ...heldAsWritten("card"),
   markdownTokenizer: {
     name: "card",
     level: "block",
@@ -95,7 +74,6 @@ const Card = Node.create({
   },
   parseMarkdown: (token, helpers) =>
     helpers.createNode("card", { kind: token.kind }, token.text ? [helpers.createTextNode(String(token.text))] : []),
-  renderMarkdown: (node) => textOf(node),
 });
 
 const chip = (name: Chip): Mark => {

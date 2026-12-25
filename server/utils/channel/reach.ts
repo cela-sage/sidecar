@@ -1,3 +1,4 @@
+import { uniq, uniqBy } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
@@ -76,9 +77,11 @@ export interface NoteInput {
 const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
   const lower = word.toLowerCase();
   if (isKey(lower)) return [{ key: Moves.latest(lower) }];
-  const named = (list: Named[]): Named[] => [
-    ...new Map(list.filter((one) => one.name?.toLowerCase() === lower).map((one) => [one.key, one])).values(),
-  ];
+  const named = (list: Named[]): Named[] =>
+    uniqBy(
+      list.filter((one) => one.name?.toLowerCase() === lower),
+      ({ key }) => key,
+    );
   return [members, everyone, left, removed].map(named).find((found) => found.length) ?? [];
 };
 
@@ -88,11 +91,11 @@ const mentioned = (text: string, roster: Roster): Mentioned => {
     .filter((word) => word !== "all" && word !== "boss")
     .map((word) => ({ word, named: resolve(word, roster) }));
   return {
-    keys: [...new Set(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : [])))],
+    keys: uniq(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : []))),
     all: words.includes("all"),
     boss: words.includes("boss"),
     ambiguous: resolved.filter(({ named }) => named.length > 1),
-    unknown: [...new Set(resolved.filter(({ named }) => !named.length).map(({ word }) => word))],
+    unknown: uniq(resolved.filter(({ named }) => !named.length).map(({ word }) => word)),
   };
 };
 
@@ -114,7 +117,7 @@ interface AsideInput {
 }
 
 const aside = ({ slug, outside, seatOf }: AsideInput): string => {
-  const relays = [...new Set(outside.flatMap((key) => seatOf(key) ?? []))].map(
+  const relays = uniq(outside.flatMap((key) => seatOf(key) ?? [])).map(
     (domain) => `sidecar relay --domain ${domain} "<text>"`,
   );
   const relay = relays.length ? `, so ask a lead of another domain with ${relays.join(" or ")}` : "";
@@ -158,7 +161,7 @@ const aim = (input: AimInput): PostMentions => {
   const isOpen = author.who === "YOU" && !others.length && !all;
   const hearer = isOpen ? Hearer.of({ isDomain, members, thread }) : undefined;
   return {
-    keys: [...new Set([...others.filter((key) => inside.has(key)), ...online, ...(hearer ? [hearer] : [])])],
+    keys: uniq([...others.filter((key) => inside.has(key)), ...online, ...(hearer ? [hearer] : [])]),
     outside,
     ...(all ? { all: true as const } : {}),
     ...(boss && author.who !== "YOU" ? { boss: true as const } : {}),

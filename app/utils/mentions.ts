@@ -1,4 +1,5 @@
 import type { IconName } from "@cela/design";
+import { orderBy } from "es-toolkit";
 import type { SessionCommand } from "../../shared/types/command.ts";
 import type { AgentFace } from "../../shared/types/conversation/status.ts";
 import type { Role } from "../../shared/types/workstream/state.ts";
@@ -120,14 +121,12 @@ const teamsOf = ({ domains }: PickSources): PromptPick[] =>
   );
 
 const ticketsOf = ({ tickets }: PickSources): PromptPick[] =>
-  tickets
-    .toSorted((a, b) => (b.updated ?? "").localeCompare(a.updated ?? ""))
-    .map(({ slug, title }) => ({
-      id: slug,
-      name: title,
-      text: `![${title.replace(/[[\]]/g, "")}] (${slug})`,
-      icon: "ticket" as const,
-    }));
+  orderBy(tickets, [({ updated }) => updated ?? ""], ["desc"]).map(({ slug, title }) => ({
+    id: slug,
+    name: title,
+    text: `![${title.replace(/[[\]]/g, "")}] (${slug})`,
+    icon: "ticket" as const,
+  }));
 
 const LISTS: Record<MentionSign, (sources: PickSources) => PromptPick[]> = {
   "@": agentsOf,

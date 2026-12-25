@@ -41,12 +41,6 @@ const sources = (): string[] =>
 
 const firstWord = (path: string): string => basename(path).split(/[-.]/)[0] ?? "";
 
-const groupBy = (paths: string[], key: (path: string) => string): Map<string, string[]> => {
-  const groups = new Map<string, string[]>();
-  for (const path of paths) groups.set(key(path), [...(groups.get(key(path)) ?? []), path]);
-  return groups;
-};
-
 const isListing = (node: ts.Node): boolean =>
   ts.isIdentifier(node) ||
   ts.isPropertyAccessExpression(node) ||
@@ -85,7 +79,7 @@ const depthInKind = (path: string): number => {
 };
 
 const measure = (paths: string[]): Misses => {
-  const byFolder = groupBy(paths, dirname);
+  const byFolder = Map.groupBy(paths, dirname);
   const folders = new Set(
     paths.flatMap((path) =>
       dirname(path)
@@ -94,7 +88,7 @@ const measure = (paths: string[]): Misses => {
     ),
   );
   const sharing = [...byFolder.values()].flatMap((siblings) =>
-    [...groupBy(siblings, firstWord).values()].filter((group) => group.length > 1).flat(),
+    [...Map.groupBy(siblings, firstWord).values()].filter((group) => group.length > 1).flat(),
   );
   return {
     "shared-first-word": sharing,

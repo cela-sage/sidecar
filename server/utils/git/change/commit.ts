@@ -1,5 +1,6 @@
 import type { GitLanding, GitRepo } from "../../../../shared/types/git.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
+import { plural } from "../../../../shared/utils/text.ts";
 import { Exec } from "../exec.ts";
 import { printed } from "./plan.ts";
 import { Repo } from "../repo.ts";
@@ -20,8 +21,6 @@ export interface GitCommitOptions {
 const COMMIT_MS = 5 * 60 * 1000;
 const LOCK_PREFIX = "commit:";
 
-const noun = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
-
 const placeOf = (repo: GitRepo, sha: string): string =>
   repo.isDetached ? `${sha}, a detached HEAD` : `${sha} on ${repo.label}`;
 
@@ -38,7 +37,7 @@ const leftNote = async (before: GitRepo, after: GitRepo): Promise<string | undef
   const partial = before.work.filter((one) => one.box === "mix");
   const [only] = partial;
   if (partial.length !== 1 || !only || !after.work.some((one) => one.path === only.path)) {
-    return `${noun(left, "change")} ${left === 1 ? "stays" : "stay"} in the working tree.`;
+    return `${plural(left, "change")} ${left === 1 ? "stays" : "stay"} in the working tree.`;
   }
   const [head, disk] = await Promise.all([
     Texts.atSpec(after.root, `HEAD:${only.path}`),
@@ -46,9 +45,9 @@ const leftNote = async (before: GitRepo, after: GitRepo): Promise<string | undef
   ]);
   const hunks = head && disk ? Lines.changes(Lines.split(head.text), Lines.split(disk.text)).length : 0;
   const others = left - 1;
-  const what = `${noun(hunks, "hunk")} of ${only.path}`;
+  const what = `${plural(hunks, "hunk")} of ${only.path}`;
   return others
-    ? `${what} and ${noun(others, "other change")} stay in the working tree.`
+    ? `${what} and ${plural(others, "other change")} stay in the working tree.`
     : `${what} ${hunks === 1 ? "stays" : "stay"} in the working tree.`;
 };
 
@@ -82,7 +81,7 @@ const commit = async ({
     timeoutMs: COMMIT_MS,
   };
   const landing = Runs.begin(repo.root, {
-    meta: `${noun(staged, "file")} · ${repo.label}`,
+    meta: `${plural(staged, "file")} · ${repo.label}`,
     steps: [{ command: printed(call), label: "Commit", mark: "todo", sub: "runs the repo's hooks" }],
     title: isAmend ? "Amending" : "Committing",
   });

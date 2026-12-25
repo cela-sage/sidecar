@@ -14,7 +14,7 @@ export const gitCrewOf = (me: string): GitCrew => ({
     .map(({ agent, cwd, key, name, presence, seat }) => ({
       cwd,
       born: agent?.born,
-      icon: agent?.icon,
+      isAgent: !!agent,
       isOnline: presence === "online",
       key,
       name: agent?.name ?? name,

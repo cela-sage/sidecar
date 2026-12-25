@@ -1,4 +1,4 @@
-import { useLocalStorage } from "@vueuse/core";
+import { refAutoReset, useLocalStorage } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { AskReply } from "~~/shared/types/asks";
 import type { Topics } from "~~/shared/types/events";
@@ -52,7 +52,7 @@ export const $channel = defineStore(() => {
   );
   const beside = ref<ChannelBeside>();
   const page = ref<string>();
-  const mark = ref<string>();
+  const mark = refAutoReset<string | undefined>(undefined, MARK_MS);
   const drafts = ref<Partial<Record<string, string>>>({});
   const focusAsked = ref(0);
   const since = ref<string>();
@@ -61,7 +61,6 @@ export const $channel = defineStore(() => {
   const kept = new Map<string, Channel>();
   let landing: Landing | undefined;
   let isFirstRead = false;
-  let markTimer: ReturnType<typeof setTimeout> | undefined;
 
   const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
 
@@ -152,8 +151,6 @@ export const $channel = defineStore(() => {
 
   const markOf = (id: string): void => {
     mark.value = id;
-    clearTimeout(markTimer);
-    markTimer = setTimeout(() => (mark.value = undefined), MARK_MS);
   };
 
   const besideOf = ({ thread: root, pair }: Partial<Landing> = {}): ChannelBeside | undefined => {

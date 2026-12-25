@@ -47,8 +47,6 @@ export interface DmResult extends Said {
   whom: string;
 }
 
-export type SearchResult = AgentResult | ChannelResult | ThreadResult | DmResult;
-
 export interface SearchGroup<T> {
   total: number;
   rows: T[];

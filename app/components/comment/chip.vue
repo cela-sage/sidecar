@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
+import { clamp } from "es-toolkit";
 import type { CSSProperties } from "vue";
 import type { CommentOffer } from "~/composables/chrome/state";
 
@@ -26,7 +27,7 @@ const place = computed((): CSSProperties => {
     const left = bubble.side === "mine" ? bubble.left - GAP : bubble.right + GAP;
     return { left: `${left}px`, top: `${(end.top + end.bottom) / 2}px` };
   }
-  const left = Math.min(Math.max(end.right, CHIP_W + EDGE), window.innerWidth - EDGE);
+  const left = clamp(end.right, CHIP_W + EDGE, window.innerWidth - EDGE);
   return { left: `${left}px`, top: `${side.value === "below" ? end.bottom : end.top}px` };
 });
 </script>

@@ -76,7 +76,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
     <template v-if="isLoaded">
       <template v-if="bar.project">
         <OrgRow
-          :agent="{ icon: 0, name: ROLE_NAME.EA }"
+          :agent="{ name: ROLE_NAME.EA }"
           :conversation="room?.key"
           :count="round.left"
           :is-front="isAtRoom"

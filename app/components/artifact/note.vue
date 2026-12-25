@@ -15,8 +15,6 @@ const {
   thread?: ReviewThread;
 }>();
 
-defineEmits<{ reload: [] }>();
-
 const prompt = $prompt();
 const sc = useSidecar();
 const draft = ref("");

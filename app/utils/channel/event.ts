@@ -1,5 +1,6 @@
 import type { Channel, SystemLine } from "~~/shared/types/channel";
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
+import { capital } from "../text/label.ts";
 import { ChannelCast, type Cast } from "./cast.ts";
 
 /** Who sleeps and who wakes shows on their face, so the channel never says it. */
@@ -30,7 +31,6 @@ interface SayOptions<K extends Kind> {
 const { namesOf, speaker, you } = ChannelCast;
 
 const who = (cast: Cast, by: string): string => (by === you.key ? "you" : speaker(cast, by).name);
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
   join: ({ line: { key, by, note }, cast }) => ({

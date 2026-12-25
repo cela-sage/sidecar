@@ -1,3 +1,4 @@
+import { clamp, isEqual } from "es-toolkit";
 import type {
   GitBox,
   GitChange,
@@ -184,7 +185,7 @@ export const $git = defineStore(() => {
     }).catch(() => undefined);
     const isStill =
       current.value?.path === here.path && current.value?.scope === here.scope && revs.to === revsNow.value.to;
-    if (got && isStill && JSON.stringify(got) !== JSON.stringify(diff.value)) diff.value = got;
+    if (got && isStill && !isEqual(got, diff.value)) diff.value = got;
   };
 
   const refresh = async (): Promise<void> => {
@@ -460,7 +461,7 @@ export const $git = defineStore(() => {
   const moveRow = (by: number): void => {
     const rows = ordered.value;
     const at = rows.findIndex((one) => one.path === current.value?.path);
-    const row = rows[Math.min(Math.max(at + by, 0), rows.length - 1)];
+    const row = rows[clamp(at + by, 0, rows.length - 1)];
     if (row) pickRow(row, scopeNow.value);
   };
 
@@ -484,7 +485,7 @@ export const $git = defineStore(() => {
 
   const moveHunk = (by: number): void => {
     const count = file.value?.changes.length ?? 0;
-    if (count) hunkAt.value = Math.min(Math.max(hunkAt.value + by, 0), count - 1);
+    if (count) hunkAt.value = clamp(hunkAt.value + by, 0, count - 1);
   };
 
   const enterDiff = (): void => {
@@ -731,7 +732,6 @@ export const $git = defineStore(() => {
     arm,
     body,
     button,
-    canCommit,
     capLine,
     chip,
     closeArms,
@@ -780,9 +780,6 @@ export const $git = defineStore(() => {
     tab,
     failure,
     tried,
-    enterDiff,
-    moveHunk,
-    moveRow,
     pickRow,
     rollKey,
     rollRow,
@@ -796,7 +793,6 @@ export const $git = defineStore(() => {
     toggleRow,
     toggleTurn,
     turnGroups,
-    undoCommit,
     undoLast,
     undoRollback,
     view,

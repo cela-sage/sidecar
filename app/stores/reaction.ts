@@ -11,10 +11,8 @@ export interface ReactionsOwed {
 }
 
 export const $reaction = defineStore(() => {
-  const events = useEvents();
   const books = shallowRef<Partial<Record<string, ChatReactions>>>({});
   const failures = ref<Partial<Record<string, string>>>({});
-  const asked = new Set<string>();
   const carried = new Map<string, number>();
 
   const keep = (key: string, book: ChatReactions): void => {
@@ -26,11 +24,7 @@ export const $reaction = defineStore(() => {
     if (got) keep(key, got);
   };
 
-  const load = (key: string): void => {
-    if (asked.has(key)) return;
-    asked.add(key);
-    void read(key);
-  };
+  const load = useBookReads("reaction.changed", read);
 
   const of = (key: string, spot: string): ChatReaction[] => books.value[key]?.[spot] ?? [];
 
@@ -74,13 +68,6 @@ export const $reaction = defineStore(() => {
   const dropped = (key: string): void => {
     carried.delete(key);
   };
-
-  events.on("reaction.changed", ({ data }: { data: { key: string } }) => {
-    if (asked.has(data.key)) void read(data.key);
-  });
-  events.onReady(() => {
-    for (const key of asked) void read(key);
-  });
 
   return { dropped, failures, load, of, ownOf, react, take };
 });

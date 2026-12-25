@@ -317,14 +317,9 @@ onMounted(async () => {
   api = await Monaco.load();
   if (!host.value) return;
   editor = api.editor.create(host.value, {
-    automaticLayout: true,
-    fixedOverflowWidgets: true,
-    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || undefined,
+    ...Monaco.look(),
     fontSize: 13,
-    lineNumbersMinChars: 3,
-    minimap: { enabled: false },
     quickSuggestions: false,
-    scrollBeyondLastLine: false,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });

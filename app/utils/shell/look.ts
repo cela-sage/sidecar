@@ -126,7 +126,6 @@ const outputText = ({ output }: ShellShown): string =>
 export const ShellLooks = {
   KEPT,
   blockStatus,
-  isFull,
   isHeld,
   ofRun: (run: ShellRun): ShellLook => runLooks[run.state](run),
   ofShown: shownLook,

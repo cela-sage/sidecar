@@ -17,7 +17,6 @@ export interface DrawInput {
   name?: string;
 }
 
-const ICONS = 64;
 const WORD = /^[\p{L}\p{N}_-]{1,24}$/u;
 const HELD = new Set(["all", "boss", "you"]);
 
@@ -26,11 +25,6 @@ const Line = z.object({
   project: z.string(),
   name: z.string().min(1),
   born: z.string().optional(),
-  icon: z
-    .number()
-    .int()
-    .min(0)
-    .max(ICONS - 1),
   removed: z.boolean().default(false),
 });
 
@@ -40,7 +34,7 @@ const KIND = "face";
 
 const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({ key, value }) => [key, value]));
 
-const faceOf = ({ name, born, icon }: Drawn): AgentFace => ({ name, icon, ...(born ? { born } : {}) });
+const faceOf = ({ name, born }: Drawn): AgentFace => ({ name, ...(born ? { born } : {}) });
 
 const nameFor = (taken: Set<string>, wanted?: string): string => {
   const free = GivenNames.free(taken);
@@ -59,7 +53,7 @@ const draw = ({ key, project, name }: DrawInput): AgentFace => {
   if (had) return faceOf(had);
   const bucket = project.toLowerCase();
   const held = [...all.values()].filter((one) => one.project === bucket && !one.removed);
-  const face = { name: nameFor(new Set(held.map((one) => one.name.toLowerCase())), name), icon: randomInt(ICONS) };
+  const face = { name: nameFor(new Set(held.map((one) => one.name.toLowerCase())), name) };
   write({ key, project: bucket, ...face, removed: false });
   People.mint(key);
   return face;

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { orderBy } from "es-toolkit";
 import type {
   GitCrew,
   GitLanding,
@@ -10,6 +11,7 @@ import type {
   GitTreeRemoval,
   GitTreeRow,
 } from "../../../shared/types/git.ts";
+import { plural } from "../../../shared/utils/text.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./change/plan.ts";
@@ -42,15 +44,13 @@ interface TreeFacts {
 
 type Refusal = Pick<GitStep, "command" | "label" | "refusal" | "sub"> & { intro: string; tip: string };
 
-const count = (amount: number, one: string): string => `${amount} ${one}${amount === 1 ? "" : "s"}`;
-
 const refsOf = async (root: string): Promise<GitTreeRef[]> => (await Status.treesOf(root)).filter((one) => !one.isBare);
 
 const shownOf = (path: string, base: string): string =>
   path.startsWith(`${base}/`) ? path.slice(base.length + 1) : tilde(path);
 
 const peopleAt = (refs: GitTreeRef[], people: GitPerson[]): Map<string, GitPerson[]> => {
-  const longestFirst = [...refs].sort((a, b) => b.path.length - a.path.length);
+  const longestFirst = orderBy(refs, [({ path }) => path.length], ["desc"]);
   const out = new Map<string, GitPerson[]>();
   for (const person of people) {
     const home = longestFirst.find((one) => person.cwd === one.path || person.cwd.startsWith(`${one.path}/`));
@@ -78,9 +78,9 @@ const standingOf = async ({ crew, root }: Omit<GitTreesOptions, "mainName">): Pr
   if (!people.length) return undefined;
   const leads = [
     ...(inBase.length
-      ? [`${count(inBase.length, "conversation")} ${inBase.length === 1 ? "runs" : "run"} in this checkout`]
+      ? [`${plural(inBase.length, "conversation")} ${inBase.length === 1 ? "runs" : "run"} in this checkout`]
       : []),
-    ...(cut.length ? [`${count(cut.length, "worktree")} ${cut.length === 1 ? "was" : "were"} cut from it`] : []),
+    ...(cut.length ? [`${plural(cut.length, "worktree")} ${cut.length === 1 ? "was" : "were"} cut from it`] : []),
   ];
   return { count: people.length, lead: leads.join(" and "), people };
 };
@@ -144,11 +144,11 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   if (changes) {
     return {
       command: printed({ args: ["-C", ref.path, "status", "--porcelain"] }),
-      intro: `It has ${count(changes, "uncommitted change")}, and removing it would lose them, so nothing ran.`,
+      intro: `It has ${plural(changes, "uncommitted change")}, and removing it would lose them, so nothing ran.`,
       label: "Check the worktree",
       refusal: status,
       sub: "it has to be clean",
-      tip: `It has ${count(changes, "uncommitted change")} · press to see why`,
+      tip: `It has ${plural(changes, "uncommitted change")} · press to see why`,
     };
   }
   if (isHeld) return undefined;
@@ -222,7 +222,7 @@ const rowOf = (facts: TreeFacts, isOnly: boolean): GitTreeRow => {
   };
   return {
     branch: ref.branch ?? `detached at ${ref.head.slice(0, 7)}`,
-    changes: changes ? count(changes, "change") : "clean",
+    changes: changes ? plural(changes, "change") : "clean",
     isHere,
     isLanded,
     path: ref.path,

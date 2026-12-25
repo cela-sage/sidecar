@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import type { GitLogRow } from "~~/shared/types/git";
 
 export type GitGraphTone = "ink" | "main" | "side";
@@ -77,7 +78,7 @@ const of = (rows: GitLogRow[], isFlat: boolean): GitGraphRow[] => {
       lines.push({ tone: toneOf(parent, target), x1: xOf(at), x2: xOf(target), y1: MID, y2: HEIGHT });
     }
     while (lanes.length && !lanes[lanes.length - 1]) lanes.pop();
-    const used = Math.min(Math.max(at + 1, lanes.length), MAX_LANES);
+    const used = clamp(lanes.length, at + 1, MAX_LANES);
     return { isHollow: row.isLocal, lines, tone, width: xOf(used), x: xOf(at) };
   });
 };

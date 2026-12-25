@@ -5,6 +5,8 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
+import { clip } from "../../../shared/utils/text.ts";
 import { ChannelFold } from "../channel/fold.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { Threads } from "../comment/thread.ts";
@@ -16,10 +18,7 @@ import { TaskLane } from "../workstream/lane.ts";
 const TEXT_CHARS = 280;
 const COMMENTS = /<!--[\s\S]*?-->/g;
 
-const clipped = (text: string): string => {
-  const plain = Plain.of(text);
-  return plain.length > TEXT_CHARS ? `${plain.slice(0, TEXT_CHARS - 1)}…` : plain;
-};
+const clipped = (text: string): string => clip(Plain.of(text), TEXT_CHARS);
 
 const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
   const folded = ChannelSync.refold(slug);
@@ -84,7 +83,7 @@ const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
   const prompts = new Map<string, BriefWaiting[]>();
   const add = (session: LiveSession, text: string): void => {
     const project = session.seat?.project ?? "";
-    const name = session.agent?.name ?? session.name ?? session.key;
+    const name = Seated.nameOf(session);
     prompts.set(project, [
       ...(prompts.get(project) ?? []),
       { kind: "prompt", key: session.key, name, text: clipped(text) },

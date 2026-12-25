@@ -1,12 +1,13 @@
+import { union, uniq } from "es-toolkit";
 import type { ReactionItem } from "~/types/reaction";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { andList, shorten } from "../../../shared/utils/text.ts";
 import { Bubbles } from "../conversation/bubbles.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
-import { andList, shorten } from "../text/label.ts";
 import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 
 export type Raise = "none" | "waiting" | "answered";
@@ -75,7 +76,7 @@ const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
 };
 
 const missedOf = ({ reach }: ChannelPost, cast: Cast): string | undefined => {
-  const keys = [...new Set([...reach.missed, ...reach.repeated])];
+  const keys = union(reach.missed, reach.repeated);
   return keys.length ? `Did not reach ${namesOf(cast, keys)}` : undefined;
 };
 
@@ -88,7 +89,7 @@ const summaryOf = (post: ChannelPost, { channel, cast, raised }: ChannelContext)
   return {
     root: post.thread ?? post.id,
     count: replies.length,
-    who: [...new Set(replies.map((one) => one.by))]
+    who: uniq(replies.map((one) => one.by))
       .filter((key) => key !== you.key)
       .slice(-3)
       .map((key) => speaker(cast, key)),

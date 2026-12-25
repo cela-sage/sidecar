@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../../shared/types/conversation/status.ts";
-import { Role, type LeadRole, type Project } from "../../../../shared/types/workstream/state.ts";
+import { Role, type Project } from "../../../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../../../shared/utils/project/index.ts";
 import { Personality } from "../../personality/index.ts";
 import { Projects } from "../../../../lib/project/store.ts";
@@ -76,11 +76,6 @@ const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => 
   if (!agent) return undefined;
   const file = pathOf(agent);
   return { agent: flagOf(agent), ...(file ? { file } : {}) };
-};
-
-const roleOf = (agent?: string): LeadRole => {
-  const seats: LeadRole[] = ["AL", "SL", "IC"];
-  return seats.find((seat) => agentOf(seat) === agent) ?? "IC";
 };
 
 const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
@@ -186,4 +181,4 @@ const started = async (): Promise<void> => {
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, launch, leadOf, relaunch, roleOf, seatOf, started };
+export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, launch, leadOf, relaunch, seatOf, started };

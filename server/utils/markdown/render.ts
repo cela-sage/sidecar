@@ -1,3 +1,4 @@
+import { escape as escapeHtml } from "es-toolkit";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
 import { Syntax } from "../../../shared/utils/highlight.ts";
@@ -18,9 +19,6 @@ const parse = MarkdownTree.parser({ surface: "documents" });
 
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "source", "track", "wbr"]);
 const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/;
-
-export const escapeHtml = (text: string): string =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // `$` is the parser's bookkeeping, and a bound `:disabled="true"` is how a task box arrives.
 const attrsOf = (props: Record<string, unknown>): string => {

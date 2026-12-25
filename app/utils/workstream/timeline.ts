@@ -1,3 +1,4 @@
+import { union } from "es-toolkit";
 import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../../../shared/types/workstream/history.ts";
 import type { TaskState, Who } from "../../../shared/types/workstream/state.ts";
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
@@ -76,7 +77,7 @@ const merged = ({ row, entry, key }: TimelineMergedOptions): TimelineRow => {
   const folded = [...row.folded, key];
   if (entry.kind === "turn") return { ...row, folded, chips: [`${folded.length} turns`] };
   if (entry.kind !== "content") return row;
-  const parts = [...new Set([...(row.parts ?? []), ...entry.parts])];
+  const parts = union(row.parts ?? [], entry.parts);
   return { ...row, folded, parts, text: HistoryLines.of({ ...entry, parts }).text };
 };
 

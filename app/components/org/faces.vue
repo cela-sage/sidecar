@@ -2,16 +2,18 @@
 import { Tooltip } from "@cela/design";
 import type { OrgConversation } from "~/utils/org/seat";
 
-const { max = 4, rows } = defineProps<{ max?: number; rows: OrgConversation[] }>();
+const SHOWN = 4;
+
+const { rows } = defineProps<{ rows: OrgConversation[] }>();
 
 const nav = $nav();
 
 const faced = computed(() => rows.filter((row) => row.agent));
-const shown = computed(() => faced.value.slice(0, max));
+const shown = computed(() => faced.value.slice(0, SHOWN));
 const more = computed(() => faced.value.length - shown.value.length);
 const moreTip = computed(() =>
   faced.value
-    .slice(max)
+    .slice(SHOWN)
     .map((row) => row.agent?.name)
     .join(", "),
 );
@@ -32,7 +34,6 @@ const open = (row: OrgConversation): void => nav.go({ kind: "conversation", key:
       >
         <OrgAgentIcon
           :born="row.agent.born"
-          :icon="row.agent.icon"
           :name="row.agent.name"
           :presence="Org.presenceOf(row)"
           :role="row.role"

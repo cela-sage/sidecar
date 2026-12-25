@@ -308,7 +308,6 @@ onScopeDispose(() => {
         :ready="measured && !showDiff"
         :slug="slug"
         :threads="threads"
-        @reload="bump"
       >
         <EditorDocument
           v-if="isWriting"

@@ -1,3 +1,4 @@
+import { delay } from "es-toolkit";
 import { Json } from "~~/lib/json";
 import { FollowTarget } from "~~/shared/types/review";
 
@@ -7,11 +8,6 @@ export type FollowPlace = Pick<FollowTarget, "face" | "key" | "slug">;
 const SWITCH_CAP_MS = 2000;
 // `sidecar open` points before the window it launches is listening, and what was pointed at longer ago is old news.
 const NEWS_MS = 30_000;
-const RETRY_MS = 2000;
-
-const wait = (ms: number): Promise<void> => {
-  return new Promise((done) => window.setTimeout(done, ms));
-};
 
 export const $follow = defineStore(() => {
   const chrome = useChrome();
@@ -34,11 +30,11 @@ export const $follow = defineStore(() => {
   const switchTo = async (change: () => void): Promise<void> => {
     const mine = ++switches;
     isSwitching.value = true;
-    await wait(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-quick")));
+    await delay(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--duration-quick")));
     if (mine !== switches) return;
     const rendered = new Promise<void>((done) => nuxtApp.hooks.hookOnce("page:finish", () => done()));
     change();
-    await Promise.race([rendered, wait(SWITCH_CAP_MS)]);
+    await Promise.race([rendered, delay(SWITCH_CAP_MS)]);
     if (mine === switches) isSwitching.value = false;
   };
 
@@ -53,25 +49,16 @@ export const $follow = defineStore(() => {
   };
 
   const listen = (): void => {
-    let source: EventSource | undefined;
-    let retry = 0;
-    // A restarting server can answer with its loading page, which closes an EventSource for good.
-    const connect = (): void => {
-      source = Stream.open("/api/follow/stream");
-      source.addEventListener("follow", (event: MessageEvent<string>) => {
-        const next = Json.parse(FollowTarget, event.data);
-        if (next) heard(next);
-        else console.error("The follow event carried a target that does not parse", event.data);
-      });
-      source.addEventListener("error", () => {
-        if (source?.readyState === EventSource.CLOSED) retry = window.setTimeout(connect, RETRY_MS);
-      });
-    };
-    connect();
-    onScopeDispose(() => {
-      window.clearTimeout(retry);
-      source?.close();
+    const close = Stream.keep({
+      pathOf: () => "/api/follow/stream",
+      onOpen: (source) =>
+        source.addEventListener("follow", (event: MessageEvent<string>) => {
+          const next = Json.parse(FollowTarget, event.data);
+          if (next) heard(next);
+          else console.error("The follow event carried a target that does not parse", event.data);
+        }),
     });
+    onScopeDispose(close);
   };
 
   return { isSwitching, listen, opening, show };

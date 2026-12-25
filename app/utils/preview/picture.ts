@@ -1,3 +1,5 @@
+import { clamp } from "es-toolkit";
+
 export interface Size {
   height: number;
   width: number;
@@ -27,22 +29,15 @@ const fitOf = ({ isSvg, natural, window }: { isSvg: boolean; natural: Size; wind
   return isSvg ? scale : Math.min(scale, 1);
 };
 
-export interface PictureViewBetweenOptions {
-  value: number;
-  low: number;
-  high: number;
-}
-
-const between = ({ value, low, high }: PictureViewBetweenOptions): number => Math.min(Math.max(value, low), high);
-
-const clamp = ({ pan, shown, window }: { pan: Point; shown: Size; window: Size }): Point => {
+// A picture that fits its window has nothing to pan, so it stays in the middle.
+const held = ({ pan, shown, window }: { pan: Point; shown: Size; window: Size }): Point => {
   const slack = (shown.width - window.width) / 2;
   const middle = centreOf(window).y;
   const low = window.height - middle - shown.height / 2;
   const high = shown.height / 2 - middle;
   return {
-    x: slack > 0 ? between({ value: pan.x, low: -slack, high: slack }) : 0,
-    y: low <= high ? between({ value: pan.y, low, high }) : 0,
+    x: slack > 0 ? clamp(pan.x, -slack, slack) : 0,
+    y: low <= high ? clamp(pan.y, low, high) : 0,
   };
 };
 
@@ -51,4 +46,4 @@ const zoomAbout = ({ at, pan, ratio }: { at: Point; pan: Point; ratio: number })
   y: at.y - (at.y - pan.y) * ratio,
 });
 
-export const PictureView = { centreOf, clamp, fitOf, padOf, zoomAbout };
+export const PictureView = { centreOf, fitOf, held, padOf, zoomAbout };

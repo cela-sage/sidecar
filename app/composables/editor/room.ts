@@ -1,3 +1,5 @@
+import { clamp } from "es-toolkit";
+
 export type MenuSide = "above" | "below";
 
 export interface MenuRoom {
@@ -38,5 +40,5 @@ export const useMenuRoom = ({ anchor, height, inside }: MenuRoomAsk): MenuRoom =
   const below = bottom - anchor.bottom;
   const above = anchor.top - top;
   const side: MenuSide = below >= Math.min(height, TALLEST) || below >= above ? "below" : "above";
-  return { room: Math.max(0, Math.min(TALLEST, side === "below" ? below : above)), side };
+  return { room: clamp(side === "below" ? below : above, 0, TALLEST), side };
 };

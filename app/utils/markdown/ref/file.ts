@@ -1,8 +1,7 @@
 import type { Node } from "comark";
+import { Spans, type Span } from "../../../../shared/utils/spans.ts";
 
-export interface FileRef {
-  start: number;
-  end: number;
+export interface FileRef extends Span {
   path: string;
 }
 
@@ -19,8 +18,7 @@ const VERBATIM = new Set(["a", "pre", "line-ref", "media-ref", "media-set", "tag
 const pathOf = (code: string): string | undefined =>
   CODE.test(code) && (code.includes("/") || KNOWN.test(code)) ? code : undefined;
 
-const of = (text: string): FileRef[] =>
-  [...text.matchAll(BARE)].map((hit) => ({ start: hit.index, end: hit.index + hit[0].length, path: hit[0] }));
+const of = (text: string): FileRef[] => Spans.of(text, BARE).map(({ hit, ...span }) => ({ ...span, path: hit[0] }));
 
 // The home folder is read off the working directory the way `homePath` does, since the page is not told it.
 const absolute = ({ path, cwd }: { path: string; cwd?: string }): string | undefined => {
@@ -32,17 +30,13 @@ const absolute = ({ path, cwd }: { path: string; cwd?: string }): string | undef
   return cwd && decodeURIComponent(new URL(path, `file://${cwd}/`).pathname);
 };
 
-const split = (text: string): Node[] => {
-  const out: Node[] = [];
-  let at = 0;
-  for (const ref of of(text)) {
-    if (ref.start > at) out.push(text.slice(at, ref.start));
-    out.push(["tag", { file: ref.path }, ref.path]);
-    at = ref.end;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-};
+const split = (text: string): Node[] =>
+  Spans.cut({
+    text,
+    spans: of(text),
+    partOf: ({ path }): Node => ["tag", { file: path }, path],
+    wordsOf: (words) => words,
+  });
 
 const withRefs = (nodes: Node[]): Node[] =>
   nodes.flatMap((node): Node[] => {
