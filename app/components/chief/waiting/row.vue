@@ -20,7 +20,8 @@ const who = computed(() => {
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
 const place = computed(() => {
   const asker = card.kind === "mention" ? `${card.name} in ${card.where.split(" · ").at(-1)}` : card.name;
-  return [asker, view.value.step].filter(Boolean).join(" · ");
+  const job = card.speaker?.role === "OA" ? card.speaker.work : undefined;
+  return [asker, job, view.value.step].filter(Boolean).join(" · ");
 });
 const canVisit = computed(() => !["dismiss", "login", "stopped"].includes(card.kind));
 

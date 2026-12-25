@@ -35,18 +35,18 @@ const ended = computed(() => {
       <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id">
         <HelperFace :key="String(isHome)" :is-asleep="isHome" :size="22" :state="state" />
       </span>
-      <span class="words">
-        <span class="title">{{ helper.title }}</span>
-        <span v-if="isWaiting" class="line">{{ HelperSays.WAITS }}</span>
-        <span v-else-if="helper.phase === 'working'" class="line">
-          {{ HelperSays.NAME }} · <HelperLine :helper="helper" />
+      <span class="about">
+        <span class="words">
+          <span class="title">{{ helper.title }}</span>
+          <span v-if="isWaiting" class="line">{{ HelperSays.WAITS }}</span>
+          <span v-else-if="helper.phase === 'working'" class="line">
+            {{ HelperSays.NAME }} · <HelperLine :helper="helper" />
+          </span>
+          <span v-else class="line">{{ ended }}</span>
         </span>
-        <span v-else class="line">{{ ended }}</span>
+        <span v-if="!isWaiting" class="room">{{ room }}</span>
       </span>
-      <template v-if="!isWaiting">
-        <span class="room">{{ room }}</span>
-        <Icon class="turn" name="chevronRight" />
-      </template>
+      <Icon v-if="!isWaiting" class="turn" name="chevronRight" />
     </button>
     <HelperSendHome v-if="isWaiting" class="home" :helper="helper" />
     <HelperParting v-if="film" v-bind="film" @end="end" />
@@ -55,7 +55,7 @@ const ended = computed(() => {
 
 <style scoped>
 .card {
-  @apply @container/card relative box-border flex h-16 w-full min-w-0 items-center text-ink;
+  @apply relative box-border flex h-16 w-full min-w-0 items-center text-ink;
 }
 
 /* It opens out of the face that lands in it. */
@@ -91,18 +91,22 @@ const ended = computed(() => {
   @apply invisible;
 }
 
-.words {
-  @apply relative flex min-w-0 flex-1 flex-col;
+/* A long job wraps the room out of sight, since the job is what tells two of them apart. */
+.about {
+  @apply relative flex h-10 min-w-0 flex-1 flex-wrap items-center gap-x-3 overflow-hidden;
 }
 
-.words,
-.room,
+.words {
+  @apply flex h-10 max-w-full min-w-0 flex-auto flex-col justify-center;
+}
+
+.about,
 .turn,
 .home {
   @apply transition-opacity delay-150 duration-slow ease-out;
 }
 
-.card[data-open="false"] :is(.words, .room, .turn, .home) {
+.card[data-open="false"] :is(.about, .turn, .home) {
   @apply opacity-0;
 }
 
@@ -111,18 +115,12 @@ const ended = computed(() => {
 }
 
 .line {
-  @apply truncate ink-text-small text-ink-secondary;
+  @apply w-0 min-w-full truncate ink-text-small text-ink-secondary;
 }
 
 .room,
 .turn {
   @apply relative flex-none ink-text-small text-ink-tertiary;
-}
-
-@container card (max-width: 22rem) {
-  .room {
-    @apply hidden;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

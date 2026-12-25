@@ -26,7 +26,7 @@ const asker = (sessions: LiveSession[], from?: string): LiveSession | undefined 
 const nameOf = (sessions: LiveSession[], from = ""): string => {
   const session = asker(sessions, from);
   if (session?.seat?.role === "EA") return CHIEF;
-  if (session?.seat?.role === "OA") return LITTLE;
+  if (session?.seat?.role === "OA") return [LITTLE, session.name].filter(Boolean).join(" · ");
   return session?.agent?.name ?? Faces.all().get(from)?.name ?? session?.name ?? (from || "An agent");
 };
 

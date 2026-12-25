@@ -903,7 +903,7 @@ A launch takes its model and effort from its seat's role and team, and a running
 | Solution Lead                    | 500k | Opus medium  |
 | Domain Lead                      | 750k | Opus high    |
 | Chief of Staff                   | none | Opus medium  |
-| Little Chief of Staff            | none | Opus high    |
+| Sprout, a little one             | none | Opus high    |
 
 `seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. `sidecar team seats` overrides it for one team, and only that moves a QA agent, through the QA team's Individual Contributor seat. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
 
@@ -1333,6 +1333,7 @@ posted twice is one row on its newest post, and what was built and never posted 
 A job that would keep Chief of Staff busy goes to a little one, a second conversation on the role file
 `agents/one-off-assistant.md`, seated `OA` on the project, so Chief of Staff goes on answering you. It has Chief of Staff's
 colours and eyes on a low tile with a leaf on top. On screen it is called Sprout, and Chief of Staff calls it its little one.
+Several can run at once, so the job stands on the line above or below that name, wherever it shows.
 Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
 and the job's card lands in its chat at once, whatever else it is writing. The little one splits off Chief of Staff's face at
 the prompt and lands in that card, one split at a time, and the split follows the card when the chat moves under it. The card
