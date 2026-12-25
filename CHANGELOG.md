@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.310.2
+
+### Fixed
+
+- Sidecar starts its server again by itself, and a little one says when it still works, waits or went home ([#63](../../pull/63))
+
 ## 0.310.1
 
 ### Changed
