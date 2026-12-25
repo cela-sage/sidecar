@@ -6,6 +6,7 @@ import { StoredComments } from "./store.ts";
 import { readRecord, writeRecord } from "../web/records.ts";
 import { Ask } from "../workstream/ask.ts";
 
+export const RV_LAYER_START = /<!-- rv:start -->/;
 export const RV_SEED = /<script type="application\/json" id="rv-seed">([\s\S]*?)<\/script>/;
 export const MD_SEED_START = "<!-- rv:seed\n";
 

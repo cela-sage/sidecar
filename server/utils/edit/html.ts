@@ -1,5 +1,5 @@
 import { oneLine } from "../../../shared/utils/text.ts";
-import { RV_LAYER_START } from "../artifact/page.ts";
+import { RV_LAYER_START } from "../comment/seed.ts";
 import { Html, type HtmlDocument, type HtmlElement, type HtmlSpan } from "../html.ts";
 
 export type ArtifactEditFail = "ambiguous" | "invalid" | "not-found" | "stale";
