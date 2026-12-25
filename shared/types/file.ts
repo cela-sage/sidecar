@@ -27,6 +27,10 @@ export type FileUnshown = "not-touched" | "missing" | "too-large" | "binary";
 // `hash` is what a save names as its base, so a write never lands over text the editor did not open.
 export type FileContent = { path: string; text: string; hash: string } | { path: string; reason: FileUnshown };
 
+export interface FilePassed {
+  pass: string;
+}
+
 export interface FileStat {
   path: string;
   size?: number;

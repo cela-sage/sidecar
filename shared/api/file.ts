@@ -1,4 +1,12 @@
-import type { FileContent, FileOpenReply, FileSave, FileStat, SessionFiles, TreeListing } from "../types/file.ts";
+import type {
+  FileContent,
+  FileOpenReply,
+  FilePassed,
+  FileSave,
+  FileStat,
+  SessionFiles,
+  TreeListing,
+} from "../types/file.ts";
 import { bytes, request, route, text } from "./request.ts";
 
 export interface FileOpen {
@@ -20,6 +28,9 @@ export const file = {
     (await request<{ path: string }>(route`/api/files/${slug}`, { method: "DELETE" })).path,
   list: (key: string): Promise<SessionFiles> => request(route`/api/sessions/${key}/files`),
   open: (body: FileOpen): Promise<FileOpenReply> => request("/api/files/open", { body, method: "POST" }),
+  /** What an address needs for a widget of the conversation to show its files. */
+  pass: async (key: string): Promise<string> =>
+    (await request<FilePassed>(route`/api/sessions/${key}/files/pass`)).pass,
   read: (key: string, path: string): Promise<FileContent> =>
     request(route`/api/sessions/${key}/files/content`, { query: { path } }),
   save: (key: string, body: FileEdit): Promise<FileSave> =>
