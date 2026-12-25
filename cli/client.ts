@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Host } from "../lib/claude.ts";
-import { until } from "../lib/polling.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/refusal.ts";
 import { CliSecret } from "../lib/sidecar/secret.ts";
@@ -113,21 +112,6 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   }
 };
 
-const ready = async (): Promise<void> => {
-  if (await SidecarServer.isUp()) return;
-  const seconds = waitMs() / 1000;
-  const kick = kicker();
-  console.error(WAITS.down(SidecarServer.url, seconds));
-  const isUp = await until(
-    async () => {
-      kick();
-      return SidecarServer.isUp();
-    },
-    { every: POLL_MS, within: waitMs() },
-  );
-  if (!isUp) throw new Refusal(GAVE_UP.down(SidecarServer.url, seconds));
-};
-
 const sessionOf = (): string => Host.session();
 
 // The server's working directory is not this one, so a relative path has to arrive whole.
@@ -142,6 +126,5 @@ export const ServerCall = {
   loopback: SidecarServer.loopback,
   onTask,
   post,
-  ready,
   sessionOf,
 };

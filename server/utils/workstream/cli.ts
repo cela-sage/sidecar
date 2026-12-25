@@ -13,7 +13,7 @@ import type {
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
-import type { AskKind, TaskFile, TaskState, Tester, WorkstreamKind } from "../../../shared/types/workstream/state.ts";
+import type { AskKind, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -188,10 +188,6 @@ const describe = async ({ description, ...asked }: OnTask & { description: strin
   file: TaskLane.describe({ ...targetOf(asked), description }),
 });
 
-const kind = async ({ kind: asked, ...rest }: OnTask & { kind: WorkstreamKind }): Promise<LaneFiled> => ({
-  file: TaskLane.setKind({ ...targetOf(rest), kind: asked }),
-});
-
 const allocate = async ({ key, tokens, ...rest }: OnTask & { key: string; tokens: number }): Promise<LaneFiled> => ({
   file: Allocations.set({ ...targetOf(rest), key, tokens }),
 });
@@ -265,7 +261,6 @@ export const LaneCli = {
   heard,
   allocate,
   judge,
-  kind,
   listDomains,
   openDomain,
   raise,

@@ -25,8 +25,3 @@ export interface ChatReacting {
   remove?: boolean;
   spot: string;
 }
-
-export interface CliChatReacted {
-  changed: boolean;
-  text: string;
-}

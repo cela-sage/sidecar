@@ -8,7 +8,6 @@ import { Priority, TicketLabel } from "~~/shared/types/workstream/state";
 const Body = LaneCli.OnTask.extend({
   label: z.enum(TicketLabel).optional(),
   priority: z.enum(Priority).optional(),
-  bug: z.boolean().optional(),
   team: z.string().min(1).optional(),
 });
 

@@ -1,11 +1,7 @@
 import { ServerCall } from "./client.ts";
 
-const USAGE = `usage: sidecar [command]
+const USAGE = `usage: sidecar <command>
 
-  open [key]  the default: point Sidecar at the conversation, and open the desktop app or bring it
-              to the front.
-              The conversation is the key given, else the Claude Code session this runs in, and
-              --artifact <slug|url> opens that page there, in Artifacts, an address as a new Web artifact
   comments <slug> [--reply <n> "text"] [--resolve <n> ["what changed"]] [--json]
               read the comment threads on an artifact, and answer or close one
   check <slug|path>
@@ -50,12 +46,8 @@ const USAGE = `usage: sidecar [command]
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since its project's Chief of Staff last read it
-  stamp <slug> [--title t] [--project p] [--state s] [--lead key]
-              write the stamp a workstream's lane reads, at the top of its .md
   title "<name>"
               name this conversation; where it sits is its seat, never its name
-  react <emoji|:shortcode:> [--remove]
-              put an emoji on the user's last message in this conversation, or take yours back
   run <project> [add "<name>" "<command>" [--folder <dir>] [--in <slug>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open Sidecar picks up; an agent's
@@ -79,16 +71,12 @@ const USAGE = `usage: sidecar [command]
               change a project, or ask to remove it; a Chief of Staff changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
-  terminal    follow Sidecar in this terminal: it opens on agent view, Attach on a conversation opens
-              it here with claude attach, the next Attach detaches it with Ctrl+Z first, so it keeps running,
-              and quitting agent view stops following
 
 It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
 const args = process.argv.slice(3);
 
 const COMMANDS = {
-  open: async () => (await import("./verbs/open.ts")).OpenCommand.run(args),
   comments: async () => (await import("./verbs/comments.ts")).CommentsCommand.run(args),
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
@@ -99,10 +87,8 @@ const COMMANDS = {
   relay: async () => (await import("./verbs/relay.ts")).RelayCommand.run(args),
   helper: async () => (await import("./verbs/conversation/helper.ts")).HelperCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
-  stamp: async () => (await import("./verbs/stamp.ts")).StampCommand.run(args),
   seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
   title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args, ServerCall.loopback),
-  react: async () => (await import("./verbs/conversation/react.ts")).ReactCommand.run(args),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
@@ -111,13 +97,12 @@ const COMMANDS = {
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
-  terminal: async () => (await import("./verbs/terminal.ts")).TerminalCommand.run(ServerCall.loopback),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<string, () => Promise<number>>;
 
 const isCommand = (word: string): word is keyof typeof COMMANDS => Object.hasOwn(COMMANDS, word);
 
-const asked = process.argv[2] ?? "open";
+const asked = process.argv[2] ?? "help";
 if (!isCommand(asked)) {
   console.error(`sidecar: no command '${asked}'\n\n${USAGE}`);
   process.exit(2);

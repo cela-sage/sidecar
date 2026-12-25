@@ -69,8 +69,7 @@ const NOUNS: Record<DismissKind, string> = {
 };
 
 const archive = async (slug: string): Promise<void> => {
-  TaskLane.setKind({ given: slug, caller: OWNER, kind: "temporary" });
-  await TaskLane.state({ given: slug, caller: OWNER, state: "archived" });
+  await TaskLane.dismiss({ given: slug, caller: OWNER });
 };
 
 // Lanes archive while the project exists, then go to the trash, so a project onboarded again gets their slugs.

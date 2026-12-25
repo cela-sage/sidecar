@@ -13,7 +13,6 @@ export interface Topics {
   "task.escalated": { slug: string; title: string; thread: string; kind: AskKind; question: string };
   "task.decided": { slug: string; thread: string; text: string; who: Who };
   "ticket.chat": { slug: string; live: boolean };
-  "terminal.changed": TerminalState;
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;
@@ -90,16 +89,6 @@ export interface QuestionChanged {
 export interface LoginChanged {
   keys: string[];
   since?: number;
-}
-
-export interface TerminalHeld {
-  key: string;
-  name?: string;
-}
-
-export interface TerminalState {
-  following: boolean;
-  held?: TerminalHeld;
 }
 
 export type Topic = keyof Topics;

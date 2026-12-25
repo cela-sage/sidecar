@@ -1,7 +1,7 @@
 # Workstreams
 
-A workstream is a `.md` in the artifacts folder whose stamp holds a state, which the Mode plugin writes with
-`sidecar stamp <slug> --project cela --state running`. The state is one of unassigned, backlog, todo,
+A workstream is a `.md` in the artifacts folder whose stamp holds a state, which `sidecar task` and Sidecar's server
+write. The state is one of unassigned, backlog, todo,
 running, blocked, waiting, review, finished and archived, and a workstream is unassigned exactly while its project is empty.
 Archived is your mark alone: an Individual Contributor's work ends in finished, and only you archive it. A workstream picked
 in the tree opens its channel in the main panel in place of the conversation, and Document, in the channel's More menu, opens the sheet, which shows where the workstream is in its
@@ -30,7 +30,7 @@ The window opens on what was in front when it last closed, kept in the browser a
 
 A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite, with one tick once Sidecar has yours and two once the agent has read it. An agent texts you: it sends a message when it has something to tell you, each one a bubble, with a picture, a file, a thread, a ticket, an agent or a link under the words. While it works, one line at the foot says what it is doing, in its own words where it wrote any, such as Checking how the labels are placed, and a press opens everything it did. Once the turn is over the line says Worked for 2 min and opens the same way. You can write while it works: it reads you as soon as the step under way is done, which is the second tick, answers and goes on. Whatever you write gets at least a message or a reaction: an agent that would end its turn without one is asked for it first, and if it still sends none, its last words stand as the answer. A long message shows its first part with More under it. What somebody else says to the agent, a post that names it or another agent's message, is one quiet line with their face, their name and their words, and a press opens it where it was said. The time beside a bubble says how long the turn took and what it cost when hovered. The head says who they are and where, with the plan, what they made and one menu. The one prompt sits at the foot, its face says who hears you, `+` holds files, and the row under it the branch, the lines to review, the mode, the model and the context. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
 
-Pointing at an agent's bubble shows React, Reply, Copy and the time beside it, and at yours the time, Reply, Edit and Copy. Every bubble leaves that room at its side, so the icons never stand on words, and in a narrow chat they stack there in two columns. React turns the row into five emojis, 👍 ❤️ 😂 🔥 👀, and a press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message, one or several, with the tool it texts you with or with `sidecar react <emoji>`. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
+Pointing at an agent's bubble shows React, Reply, Copy and the time beside it, and at yours the time, Reply, Edit and Copy. Every bubble leaves that room at its side, so the icons never stand on words, and in a narrow chat they stack there in two columns. React turns the row into five emojis, 👍 ❤️ 😂 🔥 👀, and a press puts your reaction on the bubble's corner and a second press takes it back. The agent reads it with the next text you send, as a quote of the message with the emoji under it, which the chat leaves out of your bubble. On the newest message, when it ends in a question and the agent is idle, a reaction is the answer: it goes by itself 1.2 seconds later, time enough to take a slip back. An agent puts its own on your newest message, one or several, with the tool it texts you with. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
 
 What an agent made opens beside the chat, from the button in the chat's head or a press on a page in a message, as one page under its own name. The name is a menu: every page the agent made, newest first, then Changes, Files, History and Git, and a link or a file to open. Beside it sit what the page can do, fullscreen on F and the cross that closes it. The pane is one width for everything in it, 760 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 470. The plan of a turn, a team or a domain opens from the chat's head too, headed by the team's or the domain's name with how much is done, and a task someone has now reads as a sentence, `Iris is labelling the steep valleys`. The list of a place, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`, and under that the place is its list until you pick from it, with a chevron before the name to go back. `?face=review` picks a place and `?task=<slug>` opens a workstream.
 
@@ -277,8 +277,7 @@ A job keeps Claude Code's own id beside its key, since `claude stop`, `rm` and `
 
 A conversation named by its key alone in backticks, as Sidecar's rule asks, or as `@<key>` or
 `@<title> (<key>)`, in the chat, a comment thread or a side question, draws as its tree
-row inline: the project's avatar, the row's mark, role, icon and name, and a terminal mark while your terminal holds
-it. Clicking the name brings it
+row inline: the project's avatar, the row's mark, role, icon and name. Clicking the name brings it
 in front, and hovering it says its role. Every form resolves by key against every conversation the tree lists, so an
 ended one shows its check, while a key the tree does not list stays code or plain text, and a key inside a link
 or other code stays as it is.
@@ -643,21 +642,6 @@ answers `no-live-session`. A workstream's message box, an escalation's answer an
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
 through the same function and prints `woke  <key>` before `delivered`.
 
-## Following the terminal
-
-`sidecar terminal`, started once in the terminal you use for Claude Code, owns a pty there that opens on agent
-view, `claude agents`, and listens on `/api/attach/stream`. Attach on the workstream's rail posts
-`POST /api/attach {key}`; the follower closes agent view, or writes Ctrl+Z to the conversation it
-holds, which detaches it with the session still running, and runs `claude attach <key>` for the next. When an
-attached conversation ends or you detach it, agent view comes back, and quitting agent view stops the follower.
-The rail's Attach on the one the terminal holds shows pressed, and a chip for it shows a terminal mark, while a
-switch you make inside Claude Code with the left arrow is not seen. With no follower running, the dot in the workstream rail's header says so and Attach copies the
-`claude attach` line instead. The stream opens with a `ready`
-event carrying what Sidecar thinks the terminal holds, so the follower corrects Sidecar when the two
-differ. A session draws at one size, so it has one holder: while the terminal dock is open Attach goes to the
-dock, and a conversation the dock takes gets a `release` event that sends the follower back to agent view, the
-same way an Attach to the follower detaches the dock's tab for that conversation.
-
 ## The terminal dock
 
 Each project has its own terminal, a dark island that spans the window under the tree and the main panel, opened from Run or Terminal in the project's
@@ -685,9 +669,9 @@ another project's conversation shows its tabs, while the shells you left keep ru
 `Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
 their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
 page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
-and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach while the
-dock is open runs `claude attach <key>` in a tab of Claude's, Ctrl+Z there detaches it, and a conversation in another project
-takes Sidecar there, the way any pick does. The terminal draws on the dark tokens in both themes, through
+and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
+`claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
+takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal draws on the dark tokens in both themes, through
 `data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
 described under Run configurations, and after them one tab for each background shell an agent started in that project's
 conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command
@@ -970,13 +954,12 @@ A workstream's life goes through `sidecar task`, which keeps its noun on the com
 Contributors and the Domain Lead call so the logic that comments the board and notifies you lives in one place:
 
 ```sh
-sidecar task new "Hook that blocks committing settings.local.json"  # an unassigned task with the four parts; prints its slug
+sidecar task new "Hook that blocks committing settings.local.json"  # an unassigned task with the four parts; prints its slug; --permanent opens one that never closes
 sidecar task <slug>                                   # its state, what waits on a decision, your decisions, the history
 sidecar task <slug> state waiting --on "the accountant" --reason "they confirm they have the invoice"
 sidecar task <slug> assign cela-product              # on Cela, in Product; a project alone takes your domain or its only one
 sidecar task <slug> rename "Right-click menu on the Tasks tree"  # a new title, the same slug for a ticket; a team or a domain takes the slug of its new name
 sidecar task <slug> describe "The org tree: who shows where and in what order"  # its one line; --clear takes it away
-sidecar task <slug> kind permanent                    # or temporary, the default; new takes --permanent
 sidecar task <slug> escalate "Which model runs an Individual Contributor?" --options "Sonnet xhigh" --options "Opus" --quote "the text it is about"  # --options a,b splits one-word options only
 sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> allocate <key> 400k  # an Individual Contributor's line until it is changed, up to 600k

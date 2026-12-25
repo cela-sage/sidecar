@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Tooltip } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { AgentState, TaskLook } from "~/utils/workstream/look";
@@ -13,7 +12,7 @@ const {
 
 const LOOK: Record<AgentState, TaskLook> = { working: "running", "needs input": "needs", idle: "archived" };
 
-const terminal = $terminal();
+const { holds } = useAttach();
 const picked = ref<string>();
 
 // The lead that escalated has ended its turn, so claude agents reads it as idle while it waits on the user.
@@ -23,13 +22,13 @@ const rows = computed(() =>
     const asked = asking.find((thread) => thread.ask?.from === name);
     const state: AgentState = asked ? "needs input" : Tasks.agentStateOf(session);
     const at = When.stamp(asked ? Date.parse(asked.at) : session.lastActive);
-    const isHeld = terminal.holds(session.key);
+    const isHeld = holds(session.key);
     return {
       key: session.key,
       name,
       isLead: session.seat?.role === "IC",
       isHeld,
-      state: isHeld ? `${state} · in your terminal` : state,
+      state: isHeld ? `${state} · in the terminal` : state,
       look: LOOK[state],
       agents: session.agents ?? [],
       detail: asked ? `${asked.body} It's on the workstream, waiting on you.` : session.detail,
@@ -44,12 +43,6 @@ const selected = computed(() => {
     ?.key;
 });
 
-const footTip = computed(() =>
-  terminal.state.following
-    ? "sidecar terminal is following, so Attach detaches the current conversation and opens the one you pick"
-    : "sidecar terminal isn't running, so Attach copies the claude attach line instead",
-);
-
 const pick = (row: { key: string; isLead: boolean }): void => {
   if (row.isLead) picked.value = row.key;
 };
@@ -60,9 +53,6 @@ const pick = (row: { key: string; isLead: boolean }): void => {
     <header class="head">
       <span class="title">Conversations</span>
       <span class="meta mono-meta">{{ rows.length }}</span>
-      <Tooltip class="foot" :label="footTip">
-        <span class="foot-dot" :data-following="terminal.state.following" />
-      </Tooltip>
     </header>
     <div class="rows">
       <p v-if="!rows.length" class="empty">
@@ -133,18 +123,6 @@ const pick = (row: { key: string; isLead: boolean }): void => {
 
 .row {
   @apply flex flex-none flex-col gap-1.5 rounded-xl border border-line py-2 pr-2 pl-2.5;
-}
-
-.foot {
-  @apply ml-auto flex-none;
-}
-
-.foot-dot {
-  @apply dot size-1.5 flex-none bg-ink-tertiary;
-}
-
-.foot-dot[data-following="true"] {
-  @apply breathe bg-invert;
 }
 
 .row[data-lead="true"] {

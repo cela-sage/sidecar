@@ -14,7 +14,6 @@ import type { HistoryEntry } from "../../../shared/types/workstream/history.ts";
 import {
   TaskState,
   Tester,
-  WorkstreamKind,
   type ArtifactTask,
   type AskThread,
   type TaskFile,
@@ -205,13 +204,6 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
       throw new Refusal('describe needs one line in quotes: describe "<line>", or describe --clear', 2);
     const { file } = await filed({ run, verb: "describe", fields: { description: run.values.clear ? "" : line } });
     console.log(file.description ? `${file.slug} reads: ${file.description}` : `${file.slug} has no description`);
-    return 0;
-  },
-  kind: async (run) => {
-    const kind = WorkstreamKind.find((one) => one === run.words[0]);
-    if (!kind) throw new Refusal(`kind is ${WorkstreamKind.join(" or ")}`, 2);
-    const { file } = await filed({ run, verb: "kind", fields: { kind } });
-    console.log(`${file.slug} is ${file.task.kind ?? "temporary"}`);
     return 0;
   },
   allocate: async (run) => {

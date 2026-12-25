@@ -186,8 +186,8 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **5. A page opening as a Web artifact.**
 
-1. `sidecar open --artifact <url>` (`cli/verbs/open.ts`) and `$web().open` in `app/stores/web.ts` both end in `openRecord` in `server/utils/web/records.ts`, which takes the record already on that address or writes a new one.
-2. The CLI then points the app at it through `/api/follow`, which `app/stores/follow.ts` listens to.
+1. `useLinks` in `app/composables/link.ts` hands a pressed link to `$web().open` in `app/stores/web.ts`, which ends in `openRecord` in `server/utils/web/records.ts`, and that takes the record already on that address or writes a new one.
+2. `$follow().show` in `app/stores/follow.ts` then turns the conversation to Artifacts with that record open.
 3. `app/components/web/frame.vue` draws a `<webview>` in the shell's own partition, the shell puts the page agent into it, and `useWebAgent` in `app/composables/web/agent.ts` turns what the agent says into comment targets, find hits and the page's trail.
 
 **6. What an agent does reaching the chat as it happens.**

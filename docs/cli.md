@@ -3,9 +3,7 @@
 `bin/sidecar` runs the CLI in `cli/` on the Node the app ships for its server. Agents reach Sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on Sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
-sidecar             # same as open
-sidecar open [key]  # point it at the conversation, and open the desktop app or bring it to the front
-sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
+sidecar             # print every command
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
@@ -23,9 +21,7 @@ sidecar relay [<key|name> "<text>"]  # list the live conversations or message on
 sidecar helper [start "<title>" "<brief>" | done ["<result>"]]  # a Chief of Staff's little ones: alone it lists them with their threads; start gives one long job to a new one and prints the thread to attach to a message; done is the little one's own word that its result is in the thread
 sidecar probe -- <command> [args...]  # run a check in a throwaway folder under ~/.claude/sidecar/probes, which owns every conversation the check starts, then remove them and the folder, whatever the exit
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project, or for a Chief of Staff its own project's card and the unassigned tickets: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since its project's Chief of Staff last read it
-sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]  # print where any conversation sits, or move it, which only you, its Domain Lead inside the domain or its Chief of Staff inside the project may
-sidecar react <emoji|:shortcode:> [--remove]  # put an emoji on your newest message in this conversation, or take it back
 sidecar title "<name>"  # name this conversation; the name says nothing about where it sits
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]  # read or write a rule of the store; --from-folders has Opus xhigh write a project's that has none from its folders' CLAUDE.md files
@@ -39,7 +35,6 @@ sidecar project draw <key> "<what it shows>"  # have Claude draw the project an 
 sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project with one Touch ID: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
-sidecar terminal    # run once in the terminal you use for Claude Code, so Attach opens a conversation there while the dock is hidden
 ```
 
 Working on Sidecar from a checkout, the server and the app have their own scripts:
@@ -69,9 +64,7 @@ Every build of a checkout reads `.nuxt` through the root tsconfig, and a build i
 At most two Nuxt builds of Sidecar run at once on the whole Mac, from any checkout, worktree or throwaway copy, because a burst of them pushes the Mac into swap. `pnpm build` and a restart's build each take a slot in one queue at `~/.claude/sidecar/build-queue`, a path read from the user's passwd entry, so a throwaway with its own `CLAUDE_CONFIG_DIR` still shares it. A build asked for while two run waits with no give-up and prints `waiting for a build slot, number 3 in the queue while pnpm build in /path/to/checkout, pid 85041 and pnpm build in /path/to/worktree, pid 85102 run`, again whenever its place changes, then how long it waited. A restart goes ahead of every queued build, because it carries a live fix, and a holder that died frees its slot at the next look. A build takes its slot before the checkout's lock, so a queued build never keeps `pnpm check` waiting, and `pnpm check` takes no slot. `SIDECAR_BUILD_SLOTS` changes the count, and nothing moves the folder, so no process leaves the one queue.
 Whatever listens on the port counts as Sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped, and `pnpm server:status` calls it up and slow to answer, with its pid. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
-The conversation `open` points at is the key given, else the Claude Code session it runs in, read
-from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
-`http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
+Sidecar's server answers at `http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
 `~/.claude/sidecar/server.log`. Stop only signals a server that answers as Sidecar, so another app
 on the port is left alone.
 

@@ -6,7 +6,6 @@ const chief = $chief();
 const chrome = useChrome();
 const follow = $follow();
 const task = $task();
-const terminal = $terminal();
 const busy = $busy();
 const presence = $presence();
 const questions = $questions();
@@ -150,7 +149,6 @@ watch(
 
 follow.listen();
 const events = useEvents();
-events.on("terminal.changed", ({ data }) => terminal.heard(data));
 events.on("conversation.changed", ({ data }) => {
   busy.heard(data);
   presence.heard(data);
@@ -203,7 +201,6 @@ events.onReady(() => {
 });
 
 onMounted(() => {
-  void terminal.load();
   window.addEventListener("keydown", onPromptKey, true);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
@@ -225,7 +222,6 @@ onMounted(() => {
   <OrgConversationMenu />
   <FileMenu />
   <CommentMode />
-  <ChromeVeil />
   <ChromeToaster />
   <PreviewOverlay />
   <SearchPanel v-if="search.isOpen" />

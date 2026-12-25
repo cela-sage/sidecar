@@ -15,7 +15,6 @@ export interface ReviewAsked extends OnTask {
 export interface TicketAsked extends OnTask {
   label?: TicketLabel;
   priority?: Priority;
-  bug?: boolean;
   team?: string;
 }
 
