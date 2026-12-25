@@ -31,6 +31,8 @@ export interface Moment {
   channel?: string;
   room?: Partial<Room>;
   files?: number;
+  /** The fence the user has to get, for a chat where they ask to see something. */
+  draws?: "html" | "svg";
   wants: string[];
   good: Texted[];
   dull: Texted[];

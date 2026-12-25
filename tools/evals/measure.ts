@@ -12,6 +12,9 @@ const ROOM: Room = { messages: 3, words: 60 };
 const CLOSING_WORDS = 12;
 // The whole of a card or a fence, whose words are drawn and not read as a text.
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
+const DRAWING = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
+const OWN_LOOK =
+  /<style\b|\b(?:fill|stroke|color|background(?:-color)?|font(?:-(?:family|size|weight))?)\s*[:=]\s*["']?(?!none\b)[#\w][^"';>]*/i;
 const PATH = /(?:^|[\s("'`])(?:~|\.{0,2})\/[\w.-]+(?:\/[\w.-]+)+/;
 const ID = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
 const TYPED_BY_NOBODY =
@@ -39,7 +42,18 @@ const heard = (moment: Moment, texted: Texted[]): Check[] => {
   return [check(HEARD, !isHeard && "the user got nothing")];
 };
 
-const texts = ({ room, files = 0 }: Moment, texted: Texted[]): Check[] => {
+const drawn = ({ draws }: Moment, sent: Texted[]): Check[] => {
+  const drawings = sent.flatMap(({ text = "" }) => [...text.matchAll(DRAWING)]);
+  const own = drawings.map(([, , , body = ""]) => found(OWN_LOOK, body)).find(Boolean);
+  const isDrawn = drawings.some(([, , kind]) => kind === draws);
+  return [
+    ...(draws ? [check(`it draws an ${draws} in the chat`, !isDrawn && "it drew none")] : []),
+    ...(drawings.length ? [check("a drawing leaves colours, font and sizes to Sidecar", own)] : []),
+  ];
+};
+
+const texts = (moment: Moment, texted: Texted[]): Check[] => {
+  const { room, files = 0 } = moment;
   const { messages, words } = { ...ROOM, ...room };
   const sent = texted.filter(({ text, attached }) => text || attached?.length);
   const longest = Math.max(0, ...sent.map(({ text }) => wordsOf(text)));
@@ -51,6 +65,7 @@ const texts = ({ room, files = 0 }: Moment, texted: Texted[]): Check[] => {
     check("what it shows is attached", shown < files && `${shown} of ${files} came along`),
     check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
     check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+    ...drawn(moment, sent),
   ];
 };
 
