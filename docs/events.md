@@ -65,7 +65,8 @@ behind it, the reply being written included, and the stream says so with `behind
 Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
 `turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
 `Edges`, so a row Sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
-`compacting` flag from its real start to its real end. A /clear moves the key with no `session.start`, so the server
+`compacting` flag from its real start to its real end. Where the login passes over the mod's word on a compaction, the
+plain `PreCompact` hook opens that flag for a `/compact`, and its end or the next row the conversation keeps closes it. A /clear moves the key with no `session.start`, so the server
 carries the mod's word to the new key. A row then only says a question is open: an open AskUserQuestion is
 a call with no result, which reads like any tool still running, so the mod tells the server it
 waits on you, and that marks the conversation asking. Each flip is

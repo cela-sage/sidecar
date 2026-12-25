@@ -8,6 +8,7 @@ import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { sizesOf, type CompactSizes } from "../conversation/turn/compaction.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
+import type { LiveEntry } from "../../../shared/types/conversation/turn/live.ts";
 
 const BOUNDARY = Buffer.from('"compact_boundary"');
 const LOOK_MS = 250;
@@ -45,7 +46,7 @@ const hide = (key: string): void => {
   TurnBus.edge(key, { compact: false, at: Date.now() });
 };
 
-/** Shows a conversation as compacting. No hook hears of a compaction that fails, so it shows for a few minutes at most. */
+/** Shows a conversation as compacting. A conversation closed meanwhile never says it is over, so it shows for a few minutes at most. */
 const show = (key: string): void => {
   hide(key);
   shown.set(key, setTimeout(hide, Env.context.compactMs, key).unref());
@@ -66,4 +67,9 @@ const land = async (key: string): Promise<void> => {
   LiveTurns.miss(key, path);
 };
 
-export const Compacted = { land, show };
+/** No hook hears of a compaction that fails, but no row is kept while one runs, so the next one says it is over. */
+const heard = (key: string, entries: LiveEntry[]): void => {
+  if (entries.some((entry) => entry.type !== "queue-operation")) hide(key);
+};
+
+export const Compacted = { heard, land, show };
