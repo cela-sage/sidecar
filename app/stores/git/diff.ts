@@ -1,5 +1,5 @@
 import { clamp, isEqual } from "es-toolkit";
-import type { GitDiff } from "~~/shared/types/git";
+import type { GitDiff } from "~~/shared/types/git/change";
 
 /** The picked file's two sides. The poll reads the same diff again and again, so an equal one keeps the old and draws nothing. */
 export const $gitDiff = defineStore(() => {

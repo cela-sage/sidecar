@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { orderBy } from "es-toolkit";
-import type { GitBox, GitRows, GitTurnFile, GitTurnGroup, GitWorkChange } from "../../../shared/types/git.ts";
+import type { GitBox, GitRows, GitTurnFile, GitTurnGroup, GitWorkChange } from "../../../shared/types/git/change.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
 import type { ParsedTurn } from "../conversation/receipts/turns.ts";
 import { Stage } from "./change/stage.ts";

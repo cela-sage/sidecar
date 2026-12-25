@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
-import type { GitBox } from "~~/shared/types/git";
+import type { GitBox } from "~~/shared/types/git/change";
 
 const {
   state,

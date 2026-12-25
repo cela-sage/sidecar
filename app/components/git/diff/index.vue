@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { GitChange } from "~~/shared/types/git";
+import type { GitChange } from "~~/shared/types/git/change";
 import type { ReviewFile } from "~~/shared/types/review";
 import type { PickMarks } from "~/utils/editor/code/picks";
 import type { GitPick } from "~/stores/git/list";

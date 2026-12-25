@@ -2,7 +2,7 @@
 import { Chip, CutText, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import { uniq } from "es-toolkit";
-import type { GitMaker } from "~~/shared/types/git";
+import type { GitMaker } from "~~/shared/types/git/person";
 
 const { isShort } = defineProps<{ isShort: boolean }>();
 

@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
-import type { GitBranchRow, GitCompare, GitPanel } from "~~/shared/types/git";
+import type { GitBranchRow, GitCompare } from "~~/shared/types/git/branch";
+import type { GitPanel } from "~~/shared/types/git/plan";
 import type { GitHeld } from "./arm";
 
 export type GitBranchField =

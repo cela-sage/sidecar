@@ -1,4 +1,5 @@
-import type { GitChange, GitPanel, GitStep } from "~~/shared/types/git";
+import type { GitChange } from "~~/shared/types/git/change";
+import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
 
 const KEPT = "Sidecar keeps the text, so Undo brings it back.";
 

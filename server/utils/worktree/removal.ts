@@ -1,4 +1,4 @@
-import type { GitLanding } from "../../../shared/types/git.ts";
+import type { GitLanding } from "../../../shared/types/git/plan.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
 

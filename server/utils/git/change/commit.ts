@@ -1,4 +1,5 @@
-import type { GitLanding, GitRepo } from "../../../../shared/types/git.ts";
+import type { GitLanding } from "../../../../shared/types/git/plan.ts";
+import type { GitRepo } from "../../../../shared/types/git/repo.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { plural } from "../../../../shared/utils/text.ts";
 import { Repo } from "../repo.ts";

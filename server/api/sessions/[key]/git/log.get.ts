@@ -1,5 +1,5 @@
 import z from "zod";
-import type { GitLogPage } from "~~/shared/types/git";
+import type { GitLogPage } from "~~/shared/types/git/log";
 import { GitTab } from "~~/server/utils/git";
 import { GitRefName, gitCrewOf, gitRoute } from "~~/server/utils/git/route";
 

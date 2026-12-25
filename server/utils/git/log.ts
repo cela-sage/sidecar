@@ -1,4 +1,10 @@
-import type { GitBlameLine, GitCommitCard, GitLogFilter, GitLogPage, GitLogRow } from "../../../shared/types/git.ts";
+import type {
+  GitBlameLine,
+  GitCommitCard,
+  GitLogFilter,
+  GitLogPage,
+  GitLogRow,
+} from "../../../shared/types/git/log.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Parse } from "./parse.ts";
 import { Git } from "../../../lib/git.ts";

@@ -1,5 +1,5 @@
 import { clamp } from "es-toolkit";
-import type { GitTreeRow } from "~~/shared/types/git";
+import type { GitTreeRow } from "~~/shared/types/git/tree";
 
 export const $gitTrees = defineStore(() => {
   const sidecar = $sidecar();

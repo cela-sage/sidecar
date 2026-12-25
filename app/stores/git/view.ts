@@ -1,4 +1,4 @@
-import type { GitPanel } from "~~/shared/types/git";
+import type { GitPanel } from "~~/shared/types/git/plan";
 import type { GitArmed } from "./arm";
 
 export type ReviewTab = "ledger" | "git";

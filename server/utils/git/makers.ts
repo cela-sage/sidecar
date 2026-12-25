@@ -1,6 +1,7 @@
 import { maxBy } from "es-toolkit";
 import { Pace } from "../../../lib/pace.ts";
-import type { GitLogRow, GitMaker, GitPerson } from "../../../shared/types/git.ts";
+import type { GitLogRow } from "../../../shared/types/git/log.ts";
+import type { GitMaker, GitPerson } from "../../../shared/types/git/person.ts";
 import type { ParsedTurn } from "../conversation/receipts/turns.ts";
 
 export interface GitMakersOptions {

@@ -1,13 +1,8 @@
 import { partition, sortBy } from "es-toolkit";
-import type {
-  GitBranchList,
-  GitBranchRow,
-  GitCompare,
-  GitCrew,
-  GitLanding,
-  GitPerson,
-  GitRepo,
-} from "../../../shared/types/git.ts";
+import type { GitBranchList, GitBranchRow, GitCompare } from "../../../shared/types/git/branch.ts";
+import type { GitCrew, GitPerson } from "../../../shared/types/git/person.ts";
+import type { GitLanding } from "../../../shared/types/git/plan.ts";
+import type { GitRepo } from "../../../shared/types/git/repo.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import type { GitTreeRef } from "./parse.ts";

@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
-import type { GitBlameLine, GitLogRow, GitMaker } from "~~/shared/types/git";
+import type { GitBlameLine, GitLogRow } from "~~/shared/types/git/log";
+import type { GitMaker } from "~~/shared/types/git/person";
 import type { GitLogAsk } from "~~/shared/api/git";
 
 export interface GitBlameShown {

@@ -1,6 +1,6 @@
 import { createError, getRouterParam, type H3Event } from "h3";
 import z from "zod";
-import type { GitCrew } from "../../../shared/types/git.ts";
+import type { GitCrew } from "../../../shared/types/git/person.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import * as Events from "../../db/events.ts";
 import { shownFolderOf } from "../file/tree.ts";

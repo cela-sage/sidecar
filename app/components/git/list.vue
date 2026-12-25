@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Chip, Disclosure, Icon, Tooltip } from "@cela/design";
-import type { GitRepo } from "~~/shared/types/git";
+import type { GitRepo } from "~~/shared/types/git/repo";
 import type { GitGroup } from "~/stores/git/list";
 
 const { repo } = defineProps<{ repo: GitRepo }>();

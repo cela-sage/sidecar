@@ -1,5 +1,5 @@
 import z from "zod";
-import type { GitTreeDetail } from "~~/shared/types/git";
+import type { GitTreeDetail } from "~~/shared/types/git/tree";
 import { GitTab } from "~~/server/utils/git";
 import { gitRoute } from "~~/server/utils/git/route";
 

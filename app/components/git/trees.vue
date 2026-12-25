@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, CutText, Icon, Tooltip } from "@cela/design";
-import type { GitTreeRow } from "~~/shared/types/git";
+import type { GitTreeRow } from "~~/shared/types/git/tree";
 
 const arm = $gitArm();
 const trees = $gitTrees();

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createError } from "h3";
-import type { GitFilePick, GitRows } from "../../../../shared/types/git.ts";
+import type { GitFilePick, GitRows } from "../../../../shared/types/git/change.ts";
 import type { ReviewChange } from "../../../../shared/types/review.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { Patch } from "./patch.ts";

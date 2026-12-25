@@ -1,4 +1,4 @@
-import type { GitStep } from "../../../../shared/types/git.ts";
+import type { GitStep } from "../../../../shared/types/git/plan.ts";
 import { Steps, type StepCall } from "../step.ts";
 import type { GitPlanFacts, GitWorktreeFacts } from "./facts.ts";
 

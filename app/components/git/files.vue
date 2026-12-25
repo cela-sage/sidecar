@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
-import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git";
+import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git/change";
 import type { TreeEntry } from "~~/shared/types/file";
 
 const {

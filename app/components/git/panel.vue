@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, IconButton, Tooltip } from "@cela/design";
-import type { GitPanel, GitStep } from "~~/shared/types/git";
+import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
 
 const { panel } = defineProps<{ panel: GitPanel }>();
 

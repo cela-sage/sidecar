@@ -1,5 +1,5 @@
 import type { GitStage } from "~~/shared/api/git";
-import type { GitBox, GitChange, GitTurnFile, GitTurnGroup, GitWorkChange } from "~~/shared/types/git";
+import type { GitBox, GitChange, GitTurnFile, GitTurnGroup, GitWorkChange } from "~~/shared/types/git/change";
 import type { GitDiffRow } from "~/utils/git";
 
 /** What goes into the next commit: a file, a hunk, a line, or all that one turn changed. */

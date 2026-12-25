@@ -1,18 +1,9 @@
-import type {
-  GitBlameLine,
-  GitBranchList,
-  GitCommitCard,
-  GitCompare,
-  GitDiff,
-  GitLanding,
-  GitLogPage,
-  GitRows,
-  GitScope,
-  GitTreeDetail,
-  GitTreeRow,
-  GitTurnGroup,
-  GitView,
-} from "../types/git.ts";
+import type { GitBranchList, GitCompare } from "../types/git/branch.ts";
+import type { GitDiff, GitRows, GitScope, GitTurnGroup } from "../types/git/change.ts";
+import type { GitBlameLine, GitCommitCard, GitLogPage } from "../types/git/log.ts";
+import type { GitLanding } from "../types/git/plan.ts";
+import type { GitView } from "../types/git/repo.ts";
+import type { GitTreeDetail, GitTreeRow } from "../types/git/tree.ts";
 import { request, route, type RequestOptions } from "./request.ts";
 
 export interface GitMessage {

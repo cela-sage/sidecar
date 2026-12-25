@@ -1,16 +1,8 @@
 import { existsSync } from "node:fs";
 import { orderBy } from "es-toolkit";
-import type {
-  GitCrew,
-  GitLanding,
-  GitPanel,
-  GitPerson,
-  GitStanding,
-  GitStep,
-  GitTreeDetail,
-  GitTreeRemoval,
-  GitTreeRow,
-} from "../../../shared/types/git.ts";
+import type { GitCrew, GitPerson, GitStanding } from "../../../shared/types/git/person.ts";
+import type { GitLanding, GitPanel, GitStep } from "../../../shared/types/git/plan.ts";
+import type { GitTreeDetail, GitTreeRemoval, GitTreeRow } from "../../../shared/types/git/tree.ts";
 import { plural, shortSha } from "../../../shared/utils/text.ts";
 import type { GitTreeRef } from "./parse.ts";
 import { Runs } from "./runs.ts";

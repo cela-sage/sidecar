@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createError } from "h3";
-import type { GitLanding, GitStep } from "../../../shared/types/git.ts";
+import type { GitLanding, GitStep } from "../../../shared/types/git/plan.ts";
 import type { GitMoveKind } from "./change/moves.ts";
 import type { GitPlanned } from "./change/plan.ts";
 import { Steps, type StepCall } from "./step.ts";

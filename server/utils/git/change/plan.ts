@@ -1,6 +1,7 @@
 import { lowerFirst } from "es-toolkit";
 import { homePath } from "../../../../lib/file.ts";
-import type { GitCommitPush, GitPlan, GitPushBlock, GitWorkChange } from "../../../../shared/types/git.ts";
+import type { GitWorkChange } from "../../../../shared/types/git/change.ts";
+import type { GitCommitPush, GitPlan, GitPushBlock } from "../../../../shared/types/git/plan.ts";
 import { plural } from "../../../../shared/utils/text.ts";
 import { Steps } from "../step.ts";
 import type { GitBranchFacts, GitMainFacts, GitPlanFacts, GitWorktreeFacts } from "./facts.ts";

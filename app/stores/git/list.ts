@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
-import type { GitChange, GitCommit, GitScope } from "~~/shared/types/git";
+import type { GitChange, GitScope } from "~~/shared/types/git/change";
+import type { GitCommit } from "~~/shared/types/git/log";
 
 export type GitZone = "commits" | "list" | "diff";
 

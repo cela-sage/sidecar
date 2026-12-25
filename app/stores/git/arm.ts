@@ -1,4 +1,4 @@
-import type { GitPanel } from "~~/shared/types/git";
+import type { GitPanel } from "~~/shared/types/git/plan";
 
 export interface GitHeld {
   id: string;

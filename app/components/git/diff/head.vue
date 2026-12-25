@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-import type { GitChange } from "~~/shared/types/git";
+import type { GitChange } from "~~/shared/types/git/change";
 import type { ReviewFile } from "~~/shared/types/review";
 import type { GitPick } from "~/stores/git/list";
 

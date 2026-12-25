@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { CutText, Icon, ListRow, Tooltip } from "@cela/design";
-import type { GitTurnFile } from "~~/shared/types/git";
+import type { GitTurnFile } from "~~/shared/types/git/change";
 
 const list = $gitList();
 const stage = $gitStage();

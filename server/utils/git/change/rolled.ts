@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
-import type { GitRolled } from "../../../../shared/types/git.ts";
+import type { GitRolled } from "../../../../shared/types/git/log.ts";
 import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { GitLanding } from "../../../../shared/types/git.ts";
+import type { GitLanding } from "../../../../shared/types/git/plan.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { Patch } from "./patch.ts";
 import { Repo } from "../repo.ts";
