@@ -40,6 +40,7 @@ export const useProjectOpening = (): ProjectOpening => {
   const flow = $projectFlow();
   const np = $newProject();
   const rules = $projectRule();
+  const outfits = $projectOutfits();
   const voices = $projectVoices();
   const film = shallowRef<(root: HTMLElement) => Film>();
   let runs: Animation[] = [];
@@ -55,6 +56,7 @@ export const useProjectOpening = (): ProjectOpening => {
     flow.forget();
     np.clear();
     rules.clear();
+    outfits.clear();
     voices.clear();
     creation.clear();
     flow.phase = "idle";

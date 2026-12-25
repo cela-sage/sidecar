@@ -71,6 +71,10 @@ const pick = (voice: VoicePick["name"]): void => {
 watch(job, (now) => now === "proposed" && play("nod"));
 watch(isTaking, (now) => now && play("nod"));
 watch(
+  () => domain.outfit?.worn.id,
+  (worn) => worn && play("hop"),
+);
+watch(
   () => domain.texts?.own?.line,
   (line) => line && flow.step === "voices" && play("nod"),
 );

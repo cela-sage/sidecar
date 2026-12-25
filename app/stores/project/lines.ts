@@ -23,6 +23,7 @@ export const $projectLines = defineStore(() => {
   const proposal = $projectProposal();
   const chart = $projectChart();
   const rules = $projectRule();
+  const outfits = $projectOutfits();
   const voices = $projectVoices();
   const creation = $projectCreation();
   const ask = $projectAsk();
@@ -105,9 +106,9 @@ export const $projectLines = defineStore(() => {
     const starting = made?.leads.find(({ state }) => state === "starting");
     if (starting) return [line(`waking up ${starting.lead}`, 1.2)];
     const [writing] = rules.coming;
-    return [
-      line(isMaking && writing ? `one sec, writing the rules of ${writing}` : "one sec, getting everyone in", 1.2),
-    ];
+    if (isMaking && writing) return [line(`one sec, writing the rules of ${writing}`, 1.2)];
+    const [bare] = outfits.coming;
+    return [line(isMaking && bare ? `one sec, ${bare} is getting dressed` : "one sec, getting everyone in", 1.2)];
   };
 
   const LINES: Record<FlowStep, () => StageLine[]> = {

@@ -11,6 +11,7 @@ const flow = $projectFlow();
 const setup = $setup();
 const proposal = $projectProposal();
 const rules = $projectRule();
+const outfits = $projectOutfits();
 const voices = $projectVoices();
 const creation = $projectCreation();
 const root = useTemplateRef<HTMLElement>("root");
@@ -26,6 +27,11 @@ const hasChart = computed(() => !np.draft.isAwaiting && !!flow.step && !BEFORE_C
 watch(
   () => hasChart.value && rules.isDue,
   (isDue) => isDue && rules.writeMissing(),
+  { immediate: true },
+);
+watch(
+  () => hasChart.value && !creation.isMaking && !creation.made && outfits.isDue,
+  (isDue) => isDue && void outfits.drawMissing(),
   { immediate: true },
 );
 watch(

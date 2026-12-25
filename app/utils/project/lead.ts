@@ -1,7 +1,7 @@
 import type { Lead, Who } from "@cela/design/film";
 import type { AgentLook, LookColor, LookHead, LookShape } from "~~/shared/types/look";
 import { GivenNames } from "~~/shared/utils/conversation/given-name";
-import { LookParts, Palette, ReadyLeads } from "~~/shared/utils/look";
+import { LookParts, Palette, ReadyLeads, type Drawing, type Outfit } from "~~/shared/utils/look";
 import type { DraftDomain } from "./draft";
 
 export interface DraftLead {
@@ -33,11 +33,35 @@ const headOf = (id: string, all: DraftDomain[]): LookHead | undefined => {
   }
 };
 
-const lookOf = ({ color, id, lead, name }: DraftDomain, all: DraftDomain[]): AgentLook => {
-  const [ready, eyes] = [ReadyLeads.of(name), ReadyLeads.eyesOf(lead)];
+/** What Ink has ready for this domain, which only the first of a kind in the project wears. */
+const readyFor = ({ id, name }: DraftDomain, all: DraftDomain[]): Drawing | undefined => {
+  const ready = ReadyLeads.of(name);
   const first = all.find((one) => ReadyLeads.of(one.name) === ready);
-  const wear = !first || first.id === id ? ready?.wear : undefined;
-  return { color, shape: headOf(id, all), ...filled({ eyes, wear }) };
+  return ready && (!first || first.id === id) ? ReadyLeads.drawingOf(ready) : undefined;
+};
+
+const isDressed = ({ name, outfit }: DraftDomain): boolean => outfit?.name === name;
+
+/** Sprout has to draw for it: nothing is ready, and nothing was drawn under the name it has now. */
+const isBare = (domain: DraftDomain, all: DraftDomain[]): boolean => !isDressed(domain) && !readyFor(domain, all);
+
+/** What was drawn for it, unless it wears something ready. After a rename the last one stays on until the next is there. */
+const outfitOf = (domain: DraftDomain, all: DraftDomain[]): Outfit | undefined => {
+  const { outfit } = domain;
+  if (!outfit || (!isDressed(domain) && readyFor(domain, all))) return undefined;
+  return { drawn: outfit.drawn, worn: outfit.worn };
+};
+
+/** Everything there is for it to wear, and what it has on. */
+const wardrobeOf = (domain: DraftDomain, all: DraftDomain[]): Partial<Outfit> => {
+  const ready = readyFor(domain, all);
+  return outfitOf(domain, all) ?? (ready ? { drawn: [ready], worn: ready } : {});
+};
+
+const lookOf = (domain: DraftDomain, all: DraftDomain[]): AgentLook => {
+  const { color, id, lead } = domain;
+  const wear = wardrobeOf(domain, all).worn?.wear;
+  return { color, shape: headOf(id, all), ...filled({ eyes: ReadyLeads.eyesOf(lead), wear }) };
 };
 
 const whoOf = (domain: DraftDomain, all: DraftDomain[]): Who => ({
@@ -56,4 +80,4 @@ const sample = (name: string, members: string[]): Lead => {
   };
 };
 
-export const DraftLeads = { lookOf, pick, sample, whoOf };
+export const DraftLeads = { isBare, lookOf, outfitOf, pick, sample, wardrobeOf, whoOf };

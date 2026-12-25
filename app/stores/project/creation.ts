@@ -25,6 +25,7 @@ export interface Creation {
 export const $projectCreation = defineStore(() => {
   const np = $newProject();
   const rules = $projectRule();
+  const outfits = $projectOutfits();
   const task = $task();
   const chief = $chief();
   const front = $frontProject();
@@ -63,14 +64,17 @@ export const $projectCreation = defineStore(() => {
     if (rules.miss) return failWith(rules.miss);
     const { domains, folders, icon, image, name, rule, token } = np.draft;
     return createProject({
-      domains: domains.map(({ color, icon: drawn, name: title, note, rule: text, teams }) => ({
-        color,
-        name: title,
-        note,
-        ...filled({ icon: drawn }),
-        rule: text,
-        teams: teams.map((one) => ({ name: one.name, ...filled({ rule: one.rule }) })),
-      })),
+      domains: domains.map((domain) => {
+        const { color, icon: drawn, name: title, note, rule: text, teams } = domain;
+        return {
+          color,
+          name: title,
+          note,
+          ...filled({ icon: drawn, outfit: DraftLeads.outfitOf(domain, domains) }),
+          rule: text,
+          teams: teams.map((one) => ({ name: one.name, ...filled({ rule: one.rule }) })),
+        };
+      }),
       folders,
       name: name.trim(),
       token: token.trim(),
@@ -93,6 +97,7 @@ export const $projectCreation = defineStore(() => {
     refusal.value = undefined;
     isMaking.value = true;
     await rules.settled();
+    await outfits.settled();
     const project = await post().catch((error: unknown) => {
       refusal.value = capital(failReason(error) ?? "The project was not created.");
       return undefined;

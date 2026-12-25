@@ -3,6 +3,7 @@ import { RuleStore, type RuleWrite } from "../../../lib/rule/store.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { LookColor } from "../../../shared/types/look.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
+import type { Outfit } from "../../../shared/utils/look/outfit.ts";
 import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -17,6 +18,7 @@ export interface OpenDomain {
   note?: string;
   scope?: Omit<RuleWrite, "address">;
   color?: LookColor;
+  outfit?: Outfit;
 }
 
 export interface DomainEmoji {
@@ -59,7 +61,7 @@ const projectOf = (given: string): Project => {
   );
 };
 
-const open = ({ name, project, note = "", scope, color }: OpenDomain): TaskFile => {
+const open = ({ name, project, note = "", scope, color, outfit }: OpenDomain): TaskFile => {
   const title = name.trim();
   if (!title) throw new Refusal('domain new needs the name in quotes: sidecar domain new "<name>" --project <key>', 2);
   const home = projectOf(project);
@@ -68,7 +70,7 @@ const open = ({ name, project, note = "", scope, color }: OpenDomain): TaskFile 
   if (TaskFiles.isTaken(slug)) throw new Refusal(`${slug} is taken already, so the domain was not opened`, 2);
   const rule = scope && { ...scope, text: RuleStore.demandScope({ name: title, text: scope.text }) };
   const domain = TaskFiles.createDomain({ slug, title, description: note, project: home.key, word });
-  DomainLooks.open({ file: domain, ...(color ? { color } : {}) });
+  DomainLooks.open({ file: domain, ...filled({ color, outfit }) });
   const address = { project: home.key, domain: word };
   if (rule) RuleStore.write({ address, ...rule });
   else RuleStore.create(address, `What every seat of the ${title} domain needs to know.`);

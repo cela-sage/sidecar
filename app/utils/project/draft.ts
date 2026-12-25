@@ -2,6 +2,7 @@ import { uniq } from "es-toolkit";
 import type { LookColor } from "~~/shared/types/look";
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
 import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
+import type { Outfit } from "~~/shared/utils/look";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
 import { DraftLeads, type DraftLead } from "./lead";
@@ -31,6 +32,13 @@ export interface DraftTexts {
   isDue?: boolean;
 }
 
+/** What Sprout drew for a lead, and the name its domain had then, since another name is another job. */
+export interface DraftOutfit extends Outfit {
+  name: string;
+  /** The user asked for it, so an undo takes it back. */
+  isAsked?: boolean;
+}
+
 export interface DraftDomain extends DraftTeam {
   folders: string[];
   /** Who leads it. The name is picked here because the face is drawn from it, and the lead starts under it. */
@@ -38,6 +46,7 @@ export interface DraftDomain extends DraftTeam {
   color: LookColor;
   teams: DraftTeam[];
   icon?: string;
+  outfit?: DraftOutfit;
   texts?: DraftTexts;
   /** Added by the user, so a new proposal keeps it. */
   isMine?: boolean;
@@ -155,8 +164,10 @@ const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
     const teams = one.teams.map(fresh);
     const last = now.find(({ id }) => id === one.id);
     if (last && teamIds(last) !== teamIds(one)) return { ...(last.isRuleTyped ? fresh(one) : one), teams };
+    const landed = last?.outfit?.isAsked ? undefined : last?.outfit;
+    const outfit = one.outfit?.name === one.name ? one.outfit : landed;
     const texts = last?.texts ?? one.texts;
-    return { ...fresh(one), ...filled({ texts }), teams };
+    return { ...fresh(one), ...filled({ outfit, texts }), teams };
   });
 };
 
@@ -219,12 +230,12 @@ const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
     const was = pool.find((old) => isSame(old.name, fresh.name)) ?? pool.find((old) => sameFolders(old, fresh));
     if (!was) return fresh;
     left.delete(was);
-    const { color, icon = fresh.icon, isMine, lead, texts } = was;
+    const { color, icon = fresh.icon, isMine, lead, outfit, texts } = was;
     const kids = fresh.teams.map((team) => {
       const same = was.teams.find((old) => isSame(old.name, team.name));
       return same ? kept(same, team) : team;
     });
-    const own = filled({ icon, isMine, texts });
+    const own = filled({ icon, isMine, outfit, texts });
     return { ...kept(was, fresh), color, lead, teams: kids, ...own };
   });
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);

@@ -4,6 +4,7 @@ const np = $newProject();
 const flow = $projectFlow();
 const proposal = $projectProposal();
 const rules = $projectRule();
+const outfits = $projectOutfits();
 const voices = $projectVoices();
 
 const isRunning = computed(() => np.draft.isAwaiting && proposal.phase !== "failed");
@@ -11,6 +12,7 @@ const domains = computed(() => np.draft.domains);
 
 const discard = (): void => {
   rules.clear();
+  outfits.clear();
   voices.clear();
   proposal.discard();
   flow.forget();

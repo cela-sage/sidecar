@@ -2,6 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { ColorPicks, LookColor } from "../../../shared/types/look.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import type { Outfit } from "../../../shared/utils/look/outfit.ts";
 import { Palette } from "../../../shared/utils/look/palette.ts";
 import { ReadyLeads } from "../../../shared/utils/look/ready.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -12,6 +13,8 @@ import { type DomainAt, type DomainLook, LookStore } from "./store.ts";
 export interface LookOpening {
   file: TaskFile;
   color?: LookColor;
+  /** What was drawn for its lead before the domain was there. */
+  outfit?: Outfit;
 }
 
 export interface Painting {
@@ -34,15 +37,16 @@ const keep = (file: TaskFile, look: DomainLook): DomainLook => {
   return look;
 };
 
-const open = ({ file, color }: LookOpening): DomainLook => {
+const open = ({ file, color, outfit }: LookOpening): DomainLook => {
   const ready = ReadyLeads.of(file.title);
   const others = besides(file).flatMap((one) => LookStore.get(atOf(one)) ?? []);
   const isFree = ready && !others.some(({ worn }) => worn?.wear === ready.wear);
   const wanted = color ?? ready?.color;
+  const worn = outfit?.worn ?? (isFree && ReadyLeads.drawingOf(ready));
   return keep(file, {
     color: Palette.free({ taken: others.map((one) => one.color), ...filled({ wanted }) }),
-    ...(isFree ? { worn: { id: ready.wear, object: ready.wear.replaceAll("-", " "), wear: ready.wear } } : {}),
-    drawn: [],
+    ...(worn ? { worn } : {}),
+    drawn: outfit?.drawn ?? [],
   });
 };
 
