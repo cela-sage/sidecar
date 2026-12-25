@@ -78,8 +78,10 @@ const quiet = computed(() => {
   const one = turn.value;
   if (!one || one.files.length) return "";
   const label = one.isOpen ? "This work" : `Turn ${one.turn}`;
-  if (one.state === "running") return `${label} is still running, and its changes show up here as ${who.value} makes them`;
-  if (one.state === "waiting") return `${label} is waiting on you, and its changes show up here as ${who.value} makes them`;
+  if (one.state === "running")
+    return `${label} is still running, and its changes show up here as ${who.value} makes them`;
+  if (one.state === "waiting")
+    return `${label} is waiting on you, and its changes show up here as ${who.value} makes them`;
   if (one.commands)
     return `${who.value} made no edits in this turn, and History can't see what its ${plural(one.commands, "command")} wrote`;
   return `${who.value} read and answered, and changed no file in this turn`;
@@ -137,21 +139,11 @@ watch(
 
 const faceRoot = useFaceRoot();
 
-useShortcuts(
-  stepKeys(step),
-  { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sidecar.failure },
-);
+useShortcuts(stepKeys(step), { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sidecar.failure });
 </script>
 
 <template>
-  <FaceSplit
-    data-region="history"
-    :count="asked"
-    icon="history"
-    label="Turns"
-    :picked="!!turn"
-    region="history-turns"
-  >
+  <FaceSplit data-region="history" :count="asked" icon="history" label="Turns" :picked="!!turn" region="history-turns">
     <template #list>
       <FaceActions>
         <Tooltip

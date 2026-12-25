@@ -13,9 +13,9 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
     <Reaction v-for="one in reactions" :key="one.emoji" v-bind="one" :locked="isLocked" @toggle="emit('toggle', one)" />
-    <Tooltip v-if="!isLocked" label="Add reaction"
-      ><IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))"
-    /></Tooltip>
+    <Tooltip v-if="!isLocked" label="Add reaction">
+      <IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))" />
+    </Tooltip>
   </div>
 </template>
 

@@ -76,7 +76,10 @@ defineExpose({ focus: () => searchField.value?.focus() });
       <Popover placement="bottom" width="w-56" @update:open="(open) => open && branches.load()">
         <template #trigger>
           <Tooltip label="Filter by branch">
-            <Chip :pressed="!!log.branch"> {{ branchLabel }}<Icon name="chevronDown" :size="12" /> </Chip>
+            <Chip :pressed="!!log.branch">
+              {{ branchLabel }}
+              <Icon name="chevronDown" :size="12" />
+            </Chip>
           </Tooltip>
         </template>
         <template #default="{ close }">
@@ -101,7 +104,8 @@ defineExpose({ focus: () => searchField.value?.focus() });
         <template #trigger>
           <Tooltip label="Filter by author">
             <Chip :pressed="!!log.author">
-              {{ log.author ? `Author: ${log.author}` : "Author" }}<Icon name="chevronDown" :size="12" />
+              {{ log.author ? `Author: ${log.author}` : "Author" }}
+              <Icon name="chevronDown" :size="12" />
             </Chip>
           </Tooltip>
         </template>
@@ -125,7 +129,8 @@ defineExpose({ focus: () => searchField.value?.focus() });
         <template #trigger>
           <Tooltip label="Filter by path">
             <Chip :pressed="!!log.path">
-              {{ log.path ? `Path: ${log.path}` : "Path" }}<Icon name="chevronDown" :size="12" />
+              {{ log.path ? `Path: ${log.path}` : "Path" }}
+              <Icon name="chevronDown" :size="12" />
             </Chip>
           </Tooltip>
         </template>
@@ -142,8 +147,14 @@ defineExpose({ focus: () => searchField.value?.focus() });
 
       <span class="spacer" />
       <span v-if="hasRemote" class="legend mono-meta">
-        <span class="key"><span class="dot" data-hollow="true" />only here</span>
-        <span class="key"><span class="dot" />on origin</span>
+        <span class="key">
+          <span class="dot" data-hollow="true" />
+          only here
+        </span>
+        <span class="key">
+          <span class="dot" />
+          on origin
+        </span>
       </span>
     </div>
 

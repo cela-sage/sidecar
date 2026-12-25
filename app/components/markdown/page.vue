@@ -77,10 +77,10 @@ watch(look.theme, tell);
       @keydown.space.prevent="open"
     >
       <!-- the page's own words, so its place is never empty while it loads -->
-      <span class="still" aria-hidden="true"
-        ><span class="title">{{ title }}</span
-        >{{ words }}</span
-      >
+      <span class="still" aria-hidden="true">
+        <span class="title">{{ title }}</span>
+        {{ words }}
+      </span>
       <iframe
         v-if="isSeen"
         ref="frame"

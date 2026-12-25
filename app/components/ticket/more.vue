@@ -112,19 +112,22 @@ const act = (run: () => void): void => {
     </MenuItem>
     <MenuItem v-if="isNext && meta.task.team" @click="start">Start</MenuItem>
     <MenuItem opens @click="pick('team')">
-      Team<template #end
-        ><span class="value">{{ team }}</span></template
-      >
+      Team
+      <template #end>
+        <span class="value">{{ team }}</span>
+      </template>
     </MenuItem>
     <MenuItem opens @click="pick('priority')">
-      Priority<template #end
-        ><span class="value">{{ meta.task.priority ?? "none" }}</span></template
-      >
+      Priority
+      <template #end>
+        <span class="value">{{ meta.task.priority ?? "none" }}</span>
+      </template>
     </MenuItem>
     <MenuItem v-if="isNext" opens @click="pick('testers')">
-      Tested by<template #end
-        ><span class="value">{{ tested }}</span></template
-      >
+      Tested by
+      <template #end>
+        <span class="value">{{ tested }}</span>
+      </template>
     </MenuItem>
     <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>
     <MenuSeparator />

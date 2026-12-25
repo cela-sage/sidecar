@@ -69,7 +69,8 @@ const send = (step: GitStep): void =>
             <pre class="refused">{{ step.refusal }}</pre>
             <Tooltip label="Adds these lines to the prompt">
               <Button class="send" size="sm" @click="send(step)">
-                <Icon name="arrowUp" :size="12" />Send to Claude
+                <Icon name="arrowUp" :size="12" />
+                Send to Claude
               </Button>
             </Tooltip>
           </div>

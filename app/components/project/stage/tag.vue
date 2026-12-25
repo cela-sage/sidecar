@@ -13,7 +13,8 @@ const flow = $projectFlow();
     <span class="what">{{ domain.name }}</span>
     <span v-if="flow.step === 'chart'" class="covers">{{ domain.note }}</span>
     <span v-if="flow.step === 'voices' && domain.texts" class="voice">
-      {{ DraftVoices.labelOf(domain.texts) }}<Icon class="opens" name="chevronDown" :size="14" />
+      {{ DraftVoices.labelOf(domain.texts) }}
+      <Icon class="opens" name="chevronDown" :size="14" />
     </span>
   </span>
 </template>

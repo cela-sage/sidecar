@@ -33,15 +33,16 @@ const wake = (): void => {
       :above="isStacked(at - 1)"
       :below="isStacked(at)"
       :side="one.isMine ? 'mine' : 'theirs'"
-      >{{ one.text }}</Bubble
     >
+      {{ one.text }}
+    </Bubble>
     <Bubble v-if="!isLiveSaid" class="turn" below side="theirs">{{ DraftTalk.LIVE }}</Bubble>
     <Bubble v-if="late.length" above below side="theirs">
       {{ names }} didn't wake up yet
       <Button class="wake" size="sm" @click="wake">Start {{ names }}</Button>
     </Bubble>
     <Bubble v-else above below side="theirs">everyone's getting started rn</Bubble>
-    <Bubble above side="theirs"> tell me what comes first, i'll ping you when it matters </Bubble>
+    <Bubble above side="theirs">tell me what comes first, i'll ping you when it matters</Bubble>
   </div>
 </template>
 

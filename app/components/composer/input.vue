@@ -212,10 +212,11 @@ defineExpose({ dismiss, focus, focusEnd, signs, start: (sign: MentionSign): void
     </TransitionGroup>
     <div class="area" :data-tall="isTall">
       <div ref="mirror" class="mirror" aria-hidden="true">
-        <template v-for="(one, at) in segments" :key="at"
-          ><mark v-if="one.kind === 'mention'" class="mention" :data-tone="one.tone">{{ one.text }}</mark
-          ><template v-else>{{ one.text }}</template></template
-        >&#8203;
+        <template v-for="(one, at) in segments" :key="at">
+          <mark v-if="one.kind === 'mention'" class="mention" :data-tone="one.tone">{{ one.text }}</mark>
+          <template v-else>{{ one.text }}</template>
+        </template>
+        &#8203;
       </div>
       <textarea
         ref="box"

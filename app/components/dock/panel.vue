@@ -131,114 +131,114 @@ useShortcuts({
         :style="{ height: `${dock.height}px` }"
       >
         <header class="bar">
-        <div
-          class="tabs"
-          role="tablist"
-          :aria-label="`${front.name}'s ${HOLDS[dock.tool]}`"
-        >
-          <div
-            v-for="tab in theirs"
-            :key="tab.id"
-            class="tab"
-            role="presentation"
-            :data-agent="!!tab.task"
-            :data-dragging="dragging?.id === tab.id"
-            :data-drop="hover?.id === tab.id ? hover.side : undefined"
-            :data-selected="tab.id === shown?.id"
-            @dragleave="hover = undefined"
-            @dragover="over($event, tab)"
-            @drop="drop($event, tab)"
-          >
-            <button
-              class="label focusable"
-              draggable="true"
-              role="tab"
-              type="button"
-              :aria-selected="tab.id === shown?.id"
-              :data-kind="tab.kind"
-              @click="dock.pick(tab)"
-              @dragend="letGo"
-              @dragstart="carry($event, tab)"
+          <div class="tabs" role="tablist" :aria-label="`${front.name}'s ${HOLDS[dock.tool]}`">
+            <div
+              v-for="tab in theirs"
+              :key="tab.id"
+              class="tab"
+              role="presentation"
+              :data-agent="!!tab.task"
+              :data-dragging="dragging?.id === tab.id"
+              :data-drop="hover?.id === tab.id ? hover.side : undefined"
+              :data-selected="tab.id === shown?.id"
+              @dragleave="hover = undefined"
+              @dragover="over($event, tab)"
+              @drop="drop($event, tab)"
             >
-              <template v-if="tab.kind === 'shell'">
-                <Icon name="terminal" :size="12" />
-                {{ tab.title }}
-              </template>
-              <DockAgentTab v-else-if="tab.task" :tab="tab" />
-              <template v-else-if="tab.kind === 'run'">
-                <RunStatusMark :status="tab.status" />
-                {{ tab.title }}
-              </template>
-              <template v-else>
-                <span v-if="dock.sessionOf(tab)?.role" class="role">{{ dock.sessionOf(tab)?.role }}</span>
-                {{ dock.sessionOf(tab)?.name ?? tab.key }}
-              </template>
-            </button>
-            <Tooltip :label="`Close ${dock.labelOf(tab)}`"><IconButton
-              class="close"
-              :data-empty="!!tab.task && tab.status === 'running'"
-              icon="x"
-              :label="`Close ${dock.labelOf(tab)}`"
-              size="sm"
-              @click="close(tab)"
-            /></Tooltip>
+              <button
+                class="label focusable"
+                draggable="true"
+                role="tab"
+                type="button"
+                :aria-selected="tab.id === shown?.id"
+                :data-kind="tab.kind"
+                @click="dock.pick(tab)"
+                @dragend="letGo"
+                @dragstart="carry($event, tab)"
+              >
+                <template v-if="tab.kind === 'shell'">
+                  <Icon name="terminal" :size="12" />
+                  {{ tab.title }}
+                </template>
+                <DockAgentTab v-else-if="tab.task" :tab="tab" />
+                <template v-else-if="tab.kind === 'run'">
+                  <RunStatusMark :status="tab.status" />
+                  {{ tab.title }}
+                </template>
+                <template v-else>
+                  <span v-if="dock.sessionOf(tab)?.role" class="role">{{ dock.sessionOf(tab)?.role }}</span>
+                  {{ dock.sessionOf(tab)?.name ?? tab.key }}
+                </template>
+              </button>
+              <Tooltip :label="`Close ${dock.labelOf(tab)}`">
+                <IconButton
+                  class="close"
+                  :data-empty="!!tab.task && tab.status === 'running'"
+                  icon="x"
+                  :label="`Close ${dock.labelOf(tab)}`"
+                  size="sm"
+                  @click="close(tab)"
+                />
+              </Tooltip>
+            </div>
+            <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
+              <Button
+                :disabled="agents.stopping.includes(agent.id)"
+                size="sm"
+                variant="secondary"
+                @click="agents.stop(agent)"
+              >
+                Stop
+              </Button>
+            </Tooltip>
+            <Tooltip v-if="isTerminal" kbd="⌘T" label="New terminal">
+              <IconButton :disabled="isOpening" icon="plus" label="New terminal" size="sm" @click="openShell" />
+            </Tooltip>
           </div>
-          <Tooltip v-if="agent?.isRunning" :label="`Stops ${agent.agent}'s shell`">
-            <Button
-              :disabled="agents.stopping.includes(agent.id)"
-              size="sm"
-              variant="secondary"
-              @click="agents.stop(agent)"
-            >
-              Stop
+          <Tooltip v-if="dock.tool === 'claude' && offer" :label="OFFERS[offer].tip">
+            <Button :disabled="isAttaching" size="sm" variant="ghost" @click="accept">
+              {{ OFFERS[offer].label }}
             </Button>
           </Tooltip>
-          <Tooltip v-if="isTerminal" kbd="⌘T" label="New terminal"><IconButton
-           
-            :disabled="isOpening"
-            icon="plus"
-            label="New terminal"
-            size="sm"
-            @click="openShell"
-          /></Tooltip>
-        </div>
-        <Tooltip v-if="dock.tool === 'claude' && offer" :label="OFFERS[offer].tip">
-          <Button :disabled="isAttaching" size="sm" variant="ghost" @click="accept">
-            {{ OFFERS[offer].label }}
-          </Button>
-        </Tooltip>
-        <ErrorLine v-if="closeFailure || failure" :text="closeFailure ?? failure ?? ''" />
-        <span class="spacer" />
-        <RunWidget v-if="dock.home.project" />
-        <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
-          <span class="kept">
-            <ProjectFace
-              v-if="one.where.project && one.where.tint"
-              :icon="one.where.project.icon" :image="one.where.project.image" :name="one.where.project.name" :project="one.where.project.key" :tint="one.where.tint" />
-            {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
-            <span v-if="one.faces.length" class="faces">
-              <OrgAgentIcon
-                v-for="face in one.faces"
-                :key="face.key"
-                :face="face.face"
-                :name="face.face.name"
-                :role="face.role"
-                :size="14"
+          <ErrorLine v-if="closeFailure || failure" :text="closeFailure ?? failure ?? ''" />
+          <span class="spacer" />
+          <RunWidget v-if="dock.home.project" />
+          <Tooltip v-for="one in kept" :key="one.where.key" :label="one.tip">
+            <span class="kept">
+              <ProjectFace
+                v-if="one.where.project && one.where.tint"
+                :icon="one.where.project.icon"
+                :image="one.where.project.image"
+                :name="one.where.project.name"
+                :project="one.where.project.key"
+                :tint="one.where.tint"
               />
+              {{ one.where.name }} · {{ one.count }} {{ one.count === 1 ? "shell" : "shells" }} still running
+              <span v-if="one.faces.length" class="faces">
+                <OrgAgentIcon
+                  v-for="face in one.faces"
+                  :key="face.key"
+                  :face="face.face"
+                  :name="face.face.name"
+                  :role="face.role"
+                  :size="14"
+                />
+              </span>
             </span>
-          </span>
-        </Tooltip>
-        <Tooltip kbd="⌥F12" label="Hide"><IconButton icon="chevronDown" label="Hide" size="sm" @click="dock.isOpen = false" /></Tooltip>
-      </header>
+          </Tooltip>
+          <Tooltip kbd="⌥F12" label="Hide">
+            <IconButton icon="chevronDown" label="Hide" size="sm" @click="dock.isOpen = false" />
+          </Tooltip>
+        </header>
 
-      <div class="body">
-        <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
-        <div class="screens">
-          <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
-          <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
-          <p v-if="!shown" class="state empty">{{ EMPTY[dock.tool]() }}</p>
+        <div class="body">
+          <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
+          <div class="screens">
+            <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
+            <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
+            <p v-if="!shown" class="state empty">{{ EMPTY[dock.tool]() }}</p>
+          </div>
         </div>
-      </div>
       </section>
     </div>
   </Teleport>

@@ -36,7 +36,8 @@ const press = ({ target }: MouseEvent): void => {
       <div ref="text"><MarkdownMessage class="text" :value="page.text" /></div>
     </div>
     <button class="open plain-button focusable" type="button" @click="emit('open')">
-      Read it all<Icon class="turn" name="chevronRight" />
+      Read it all
+      <Icon class="turn" name="chevronRight" />
     </button>
   </section>
 </template>

@@ -162,7 +162,7 @@ const moveFocus = (step: number, { target }: Partial<Pick<Event, "target">> = {}
 
     <CommandSheetNote v-if="!list">Reading your conversations</CommandSheetNote>
     <CommandSheetNote v-else-if="!rows.length && !typed">No conversations found in {{ where }}</CommandSheetNote>
-    <CommandSheetNote v-else-if="!rows.length && !deep"> No conversation matches {{ typed }} </CommandSheetNote>
+    <CommandSheetNote v-else-if="!rows.length && !deep">No conversation matches {{ typed }}</CommandSheetNote>
     <CommandSheetNote v-else-if="!rows.length && deep?.isDone">{{ nothingFound }}</CommandSheetNote>
     <CommandSheetBody v-else @scroll.passive="onScroll">
       <div ref="box" @keydown.down.prevent="moveFocus(1, $event)" @keydown.up.prevent="moveFocus(-1, $event)">

@@ -265,15 +265,18 @@ onBeforeUnmount(() => {
           icon="eye"
           :pressed="preview.inFiles"
           @click="preview.inFiles = !preview.inFiles"
-          >Preview</Chip
         >
+          Preview
+        </Chip>
       </Tooltip>
       <Tooltip :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘⇧K notes the selected lines'">
         <Button size="sm" @click="noteFile">Note</Button>
       </Tooltip>
       <template v-if="!isPreviewing">
         <Button v-if="isDirty || isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
-        <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">{{ isSaving ? "Saving…" : "Save" }}</Button>
+        <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">
+          {{ isSaving ? "Saving…" : "Save" }}
+        </Button>
       </template>
     </FaceActions>
     <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />

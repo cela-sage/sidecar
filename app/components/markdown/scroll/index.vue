@@ -7,9 +7,9 @@ const { end, start } = useScrollEdge(scroller, "x");
 
 <!-- It sits inside a pre, so its tags leave no space between them, which the pre would show as a blank line. -->
 <template>
-  <span class="ink-scroll-edge-x side" :data-edge-end="end" :data-edge-start="start"
-    ><span ref="scroller" class="scroller"><slot /></span
-  ></span>
+  <span class="ink-scroll-edge-x side" :data-edge-end="end" :data-edge-start="start">
+    <span ref="scroller" class="scroller"><slot /></span>
+  </span>
 </template>
 
 <style scoped>

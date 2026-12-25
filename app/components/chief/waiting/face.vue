@@ -18,9 +18,9 @@ const face = computed(() => askerFace(card));
 
 <template>
   <AgentAvatar v-if="face" :size="size" v-bind="face" />
-  <span v-else class="glyph" :style="{ width: `${size}px`, height: `${size}px` }"
-    ><Icon :name="card.kind === 'setup' ? 'terminal' : 'key'" :size="size / 2"
-  /></span>
+  <span v-else class="glyph" :style="{ width: `${size}px`, height: `${size}px` }">
+    <Icon :name="card.kind === 'setup' ? 'terminal' : 'key'" :size="size / 2" />
+  </span>
 </template>
 
 <style scoped>

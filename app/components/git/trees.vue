@@ -14,7 +14,11 @@ const isOnly = computed(() => trees.rows.length === 1);
 <template>
   <div class="trees" role="table" aria-label="Worktrees of this repo" data-region="review-git-trees">
     <div class="row head mono-meta" role="row">
-      <span>worktree</span><span>branch</span><span>conversation</span><span>state</span><span />
+      <span>worktree</span>
+      <span>branch</span>
+      <span>conversation</span>
+      <span>state</span>
+      <span />
     </div>
     <div
       v-for="row in trees.rows"
@@ -25,9 +29,9 @@ const isOnly = computed(() => trees.rows.length === 1);
       @click="trees.pick(row.path)"
     >
       <span class="stack">
-        <Tooltip :label="row.path"
-          ><span class="path">{{ row.shown }}</span></Tooltip
-        >
+        <Tooltip :label="row.path">
+          <span class="path">{{ row.shown }}</span>
+        </Tooltip>
         <span class="sub">{{ row.sub }}</span>
       </span>
       <CutText class="branch" :text="row.branch" />
@@ -47,7 +51,8 @@ const isOnly = computed(() => trees.rows.length === 1);
       </span>
       <span class="stack">
         <span class="state" :data-landed="row.isLanded">
-          <Icon v-if="row.isLanded" name="check" :size="12" />{{ row.state }}
+          <Icon v-if="row.isLanded" name="check" :size="12" />
+          {{ row.state }}
         </span>
         <span class="changes mono-meta">{{ row.changes }}</span>
       </span>

@@ -74,7 +74,8 @@ useShortcuts({ N: { run: start, when: () => !ticket.slug } });
           <TicketBoardNew v-if="isWriting && column.key === 'next'" :given="unfiled" @close="file" />
           <template v-for="meta in shownOf(column)" :key="meta.slug">
             <p v-if="ticket.leaving === meta.slug" class="gone">
-              Deleted<Button size="sm" variant="ghost" @click="ticket.keep">Undo</Button>
+              Deleted
+              <Button size="sm" variant="ghost" @click="ticket.keep">Undo</Button>
             </p>
             <TicketBoardCard
               v-else

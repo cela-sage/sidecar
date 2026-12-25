@@ -83,19 +83,19 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
         {{ row.text }}
       </Button>
       <p v-else class="words" :data-kind="row.kind">
-        <template v-for="(part, place) in partsOf(row.text)" :key="place"
-          ><ConversationYouImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" /><template
-            v-else
-            >{{ part.text }}</template
-          ></template
-        ><span
+        <template v-for="(part, place) in partsOf(row.text)" :key="place">
+          <ConversationYouImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" />
+          <template v-else>{{ part.text }}</template>
+        </template>
+        <span
           v-if="at === rows.length - 1"
           class="tick"
           role="img"
           :aria-label="isRead ? 'Read' : 'Sent'"
           :data-read="isRead"
-          ><Icon :name="isRead ? 'checks' : 'check'"
-        /></span>
+        >
+          <Icon :name="isRead ? 'checks' : 'check'" />
+        </span>
       </p>
     </template>
     <template v-if="$slots.aside" #aside>

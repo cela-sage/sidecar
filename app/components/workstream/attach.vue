@@ -21,8 +21,9 @@ const press = (): void => {
       size="sm"
       variant="secondary"
       @click.stop="press"
-      >Attach</Button
     >
+      Attach
+    </Button>
   </Tooltip>
 </template>
 

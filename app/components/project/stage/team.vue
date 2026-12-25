@@ -51,7 +51,8 @@ watch(isTyping, async (now) => {
           @click="hand.type(team.id)"
           @pointerdown="emit('lift', $event)"
         >
-          <i class="hash" aria-hidden="true">#</i><span class="words">{{ team.name }}</span>
+          <i class="hash" aria-hidden="true">#</i>
+          <span class="words">{{ team.name }}</span>
         </button>
       </Tooltip>
       <button
@@ -70,7 +71,8 @@ watch(isTyping, async (now) => {
       :data-landing="carried.isLanding"
       :style="{ '--x': `${carried.by[0]}px`, '--y': `${carried.by[1]}px` }"
     >
-      <i class="hash">#</i><span class="words">{{ team.name }}</span>
+      <i class="hash">#</i>
+      <span class="words">{{ team.name }}</span>
     </span>
   </li>
 </template>

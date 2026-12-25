@@ -72,17 +72,20 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
     <div ref="listEl" class="scroll">
       <div v-if="task.onlyDecisions" class="cold">
         <span class="eyebrow mono-meta">Your decisions</span>
-        <span class="said"
-          >The lane shows these to every Individual Contributor that escalates, so nothing gets asked twice.</span
-        >
+        <span class="said">
+          The lane shows these to every Individual Contributor that escalates, so nothing gets asked twice.
+        </span>
       </div>
       <div v-else-if="task.entries.length" class="cold" :data-loading="task.isStanding && !task.stands">
         <span class="eyebrow mono-meta">{{ standsEyebrow }}</span>
         <span v-if="task.stands" class="said">{{ task.stands.text }}</span>
-        <span v-else class="said quiet">{{
-          task.isStanding ? "Reading the history…" : "Couldn't write where it stands right now."
-        }}</span>
-        <span class="read mono-meta"><span class="read-dot dot" />{{ readLine }}</span>
+        <span v-else class="said quiet">
+          {{ task.isStanding ? "Reading the history…" : "Couldn't write where it stands right now." }}
+        </span>
+        <span class="read mono-meta">
+          <span class="read-dot dot" />
+          {{ readLine }}
+        </span>
       </div>
 
       <p v-if="!rows.length" class="state empty">

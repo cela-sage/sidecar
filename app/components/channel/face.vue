@@ -52,8 +52,9 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     role="img"
     :aria-label="speaker.name"
     :style="{ '--s': `${size}px` }"
-    >{{ speaker.name.charAt(0).toUpperCase() }}</span
   >
+    {{ speaker.name.charAt(0).toUpperCase() }}
+  </span>
   <OrgAgentIcon
     v-else
     :face="speaker.face"

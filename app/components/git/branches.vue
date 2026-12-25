@@ -123,9 +123,9 @@ const onEscape = (event: KeyboardEvent): void => {
               @click="pressAction(row)"
             >
               {{ row.label }}
-              <template #end
-                ><span class="sub">{{ row.sub }}</span></template
-              >
+              <template #end>
+                <span class="sub">{{ row.sub }}</span>
+              </template>
             </MenuItem>
           </Tooltip>
           <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row) ?? ''" :open="rowTip(row) ? undefined : false">

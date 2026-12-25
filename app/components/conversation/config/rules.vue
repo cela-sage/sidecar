@@ -1,5 +1,16 @@
 <script lang="ts">
-import { Button, Chip, IconButton, MenuItem, MenuLabel, MenuList, Tabs, TextField, Tooltip, type Tab } from "@cela/design";
+import {
+  Button,
+  Chip,
+  IconButton,
+  MenuItem,
+  MenuLabel,
+  MenuList,
+  Tabs,
+  TextField,
+  Tooltip,
+  type Tab,
+} from "@cela/design";
 import { watchDebounced } from "@vueuse/core";
 import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/permission";
 import { OwnerAsks } from "~~/shared/utils/owner";
@@ -150,7 +161,9 @@ const undo = async (id: string): Promise<void> => {
   const gone = removed.value.find((one) => one.id === id);
   if (!gone || isAsking.value) return;
   clearTimeout(gone.timer);
-  const refused = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(conversation, { ...gone.one, at: gone.at }));
+  const refused = await asking(OwnerAsks.ruleBack(gone.one), () =>
+    rules.add(conversation, { ...gone.one, at: gone.at }),
+  );
   if (refused) {
     refusal.value = OwnerAsks.saying("It stays removed", refused) ?? refused;
     gone.timer = setTimeout(() => forget(id), REMOVED_STANDS_MS);
@@ -191,8 +204,9 @@ onBeforeUnmount(() => {
         spellcheck="false"
       />
       <span v-if="answer" class="answer" :data-quiet="answer.isQuiet" role="status">
-        {{ answer.before }}<span v-if="answer.rule" class="answer-rule">{{ answer.rule }}</span
-        >{{ answer.after }}
+        {{ answer.before }}
+        <span v-if="answer.rule" class="answer-rule">{{ answer.rule }}</span>
+        {{ answer.after }}
       </span>
     </div>
 
@@ -204,9 +218,10 @@ onBeforeUnmount(() => {
     <TransitionGroup v-else :key="tab" class="rows" name="row" tag="div">
       <div v-for="row in rows" :key="row.id" class="row" :data-added="row.id === added" :data-gone="row.isGone">
         <template v-if="row.isGone">
-          <span class="removed" role="status"
-            >Removed <span class="rule-text">{{ row.rule }}</span></span
-          >
+          <span class="removed" role="status">
+            Removed
+            <span class="rule-text">{{ row.rule }}</span>
+          </span>
           <Button class="undo" size="sm" variant="ghost" @click="undo(row.id)">Undo</Button>
         </template>
         <template v-else>

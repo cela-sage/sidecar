@@ -40,7 +40,8 @@ const ended = computed(() => {
           <span class="title">{{ helper.title }}</span>
           <span v-if="isWaiting" class="line">{{ HelperSays.WAITS }}</span>
           <span v-else-if="helper.phase === 'working'" class="line">
-            {{ HelperSays.NAME }} · <HelperLine :helper="helper" />
+            {{ HelperSays.NAME }} ·
+            <HelperLine :helper="helper" />
           </span>
           <span v-else class="line">{{ ended }}</span>
         </span>

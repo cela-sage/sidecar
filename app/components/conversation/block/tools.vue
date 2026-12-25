@@ -54,8 +54,8 @@ const openFile = (file: ReadFile): void => void links.open(file.path, file.lines
           <div v-for="file in row.files" :key="`${file.path}:${file.lines}`">
             <Tooltip label="Open in Files">
               <Tag kind="file" @click="openFile(file)">
-                {{ homePath(file.path)
-                }}<span v-if="file.lines" class="lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
+                {{ homePath(file.path) }}
+                <span v-if="file.lines" class="lines">:{{ file.lines[0] }}–{{ file.lines[1] }}</span>
               </Tag>
             </Tooltip>
           </div>

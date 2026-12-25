@@ -25,7 +25,7 @@ const { branches } = $git();
       </Tooltip>
       <span class="spacer" />
       <Tooltip v-if="repo.isDiverged" label="Both sides moved, so a fast-forward can't work either way">
-        <span class="diverged"> diverged </span>
+        <span class="diverged">diverged</span>
       </Tooltip>
       <Tooltip v-if="repo.ahead" :label="repo.aheadTip ?? ''" :open="repo.aheadTip ? undefined : false">
         <span class="ahead">{{ repo.ahead }}</span>

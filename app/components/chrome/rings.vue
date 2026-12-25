@@ -18,9 +18,9 @@ const comment = $comment();
             width: `${ring.width}px`,
           }"
         />
-        <span class="chip" data-at="corner" :style="{ left: `${ring.left}px`, top: `${ring.top}px` }">{{
-          ring.label
-        }}</span>
+        <span class="chip" data-at="corner" :style="{ left: `${ring.left}px`, top: `${ring.top}px` }">
+          {{ ring.label }}
+        </span>
       </template>
     </template>
 

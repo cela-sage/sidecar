@@ -13,7 +13,8 @@ const shown = computed(() =>
 <template>
   <template v-for="one in shown" :key="one.at">
     <p v-if="SlashCommand.parse(one.text)" class="command">
-      <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ one.text }}</span>
+      <Icon class="arrow" name="chevronRight" :size="12" />
+      <span class="words">{{ one.text }}</span>
     </p>
     <ConversationYouSent v-else class="message" :text="one.text" />
   </template>

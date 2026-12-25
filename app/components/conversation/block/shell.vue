@@ -134,16 +134,16 @@ useResizeObserver(
       <div v-if="look.tail" class="tail">{{ look.tail }}</div>
     </div>
     <div v-if="saved && !showsTerminal" class="more">
-      <span class="more-text"
-        >{{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.</span
-      >
+      <span class="more-text">
+        {{ ShellLooks.sizeOf(saved.size) }}, so this is the first part and the rest is in a file.
+      </span>
       <Tooltip label="Open it in Files">
         <Button class="open" size="sm" variant="ghost" @click="links.open(saved.path)">Open</Button>
       </Tooltip>
     </div>
-    <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">{{
-      foot
-    }}</span>
+    <span v-if="foot" class="foot" :data-below="showsTerminal" :data-strong="isFootStrong" role="status">
+      {{ foot }}
+    </span>
   </figure>
 </template>
 

@@ -122,9 +122,9 @@ useEventListener(
         <template #trigger><IconButton icon="more" label="More" /></template>
         <template #default="{ close }">
           <MenuList label="More">
-            <MenuItem v-for="one in looks" :key="one.label" :checked="one.is" @click="one.turn">{{
-              one.label
-            }}</MenuItem>
+            <MenuItem v-for="one in looks" :key="one.label" :checked="one.is" @click="one.turn">
+              {{ one.label }}
+            </MenuItem>
             <MenuSeparator v-if="travels.length" />
             <MenuItem
               v-for="one in travels"

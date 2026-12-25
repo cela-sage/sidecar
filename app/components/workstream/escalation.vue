@@ -72,10 +72,10 @@ const sendWords = (): void => {
       <span class="meta mono-meta">{{ When.clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
-      <span v-else class="settled"
-        ><Icon name="check" :size="12" />{{ decision && Tasks.settledBy(decision) }} ·
-        {{ When.clock(decision?.at) }}</span
-      >
+      <span v-else class="settled">
+        <Icon name="check" :size="12" />
+        {{ decision && Tasks.settledBy(decision) }} · {{ When.clock(decision?.at) }}
+      </span>
     </header>
 
     <div class="body">
@@ -127,22 +127,22 @@ const sendWords = (): void => {
             placeholder="Or answer in your own words…"
             @keydown.enter.prevent="sendWords"
           />
-          <Tooltip v-if="words.trim()" label="Send"
-            ><IconButton icon="arrowUp" label="Send" size="sm" @click="sendWords"
-          /></Tooltip>
+          <Tooltip v-if="words.trim()" label="Send">
+            <IconButton icon="arrowUp" label="Send" size="sm" @click="sendWords" />
+          </Tooltip>
         </div>
       </div>
 
       <template v-else-if="decision">
         <div class="say">
-          <span class="badge" data-you="true">{{
-            recorder ? speaker({ title: decision.from, nobody: "" }).badge : byYou ? "YOU" : "DL"
-          }}</span>
+          <span class="badge" data-you="true">
+            {{ recorder ? speaker({ title: decision.from, nobody: "" }).badge : byYou ? "YOU" : "DL" }}
+          </span>
           <div class="lines">
             <span class="by">
-              <span class="title">{{
-                recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it"
-              }}</span>
+              <span class="title">
+                {{ recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it" }}
+              </span>
               <span class="state mono-meta">{{ When.clock(decision.at) }} · {{ later }} later</span>
             </span>
             <span class="text">{{ decision.text }}</span>
