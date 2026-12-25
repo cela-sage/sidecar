@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Fixed
+
+- A channel's row in the sidebar shows its newest message and its dot as they come, where it waited for a reload.
+
 ## 0.302.1
 
 ### Fixed
