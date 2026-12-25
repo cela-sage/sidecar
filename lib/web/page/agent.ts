@@ -1,19 +1,8 @@
-import {
-  framesIn,
-  hasClosest,
-  type Indexed,
-  indexBlocks,
-  indexedOf,
-  measure,
-  pathOf,
-  readAnchors,
-  rectIn,
-  selectionOf,
-} from "./blocks.ts";
-import { elementAt, findIn, nameOf, readElement } from "./element.ts";
-import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
+import { hasClosest } from "./blocks.ts";
+import { elementAt, findIn, framesIn, nameOf, pathOf, readElement, rectIn } from "./element.ts";
 import { pressOf } from "./keys.ts";
+import { type Indexed, indexBlocks, indexedOf, measure, readAnchors } from "./marks.ts";
 import {
   type AgentMessage,
   CHANNEL,
@@ -24,10 +13,9 @@ import {
   type WebHit,
   type WebOutline,
 } from "./protocol.ts";
+import { selectionOf } from "./selection.ts";
+import { Travel } from "./travel.ts";
 
-const nav = "navigation" in window ? window.navigation : undefined;
-
-let how: WebArrival = nav?.activation?.navigationType ?? "push";
 let isGreeted = false;
 let armed = false;
 let wide = false;
@@ -107,7 +95,7 @@ const layout = (): void => {
   const page = `${location.href}\n${document.title}\n${icon}`;
   if (page !== shown) {
     shown = page;
-    post({ type: "page", how, page: { icon, title: document.title, url: location.href } });
+    post({ type: "page", how: Travel.arrival(), page: { icon, title: document.title, url: location.href } });
   }
   post({
     type: "layout",
@@ -122,29 +110,6 @@ const layout = (): void => {
 const schedule = (reindex = false): void => {
   stale ||= reindex;
   if (!frame && isGreeted) frame = requestAnimationFrame(layout);
-};
-
-// A new tab or the window above would take the page out of Sidecar, so those links open in place.
-const leave = (event: MouseEvent): void => {
-  const link = hasClosest(event.target) ? event.target.closest("a[href]") : undefined;
-  if (!(link instanceof HTMLAnchorElement) || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
-  const target = link.target || document.querySelector<HTMLBaseElement>("base[target]")?.target || "";
-  if (!/^_(blank|parent|top)$/i.test(target) || !/^https?:$/.test(new URL(link.href, location.href).protocol)) return;
-  event.preventDefault();
-  location.assign(link.href);
-};
-
-// The frame's own entry when it is the page asked for, which keeps an app's state; a frame that forgot it loads it in place.
-const step = (by: -1 | 1, to: string): void => {
-  const index = nav?.currentEntry?.index ?? -1;
-  const next = index < 0 ? undefined : nav?.entries()[index + by];
-  if (!nav || next?.url !== to) {
-    location.replace(to);
-    return;
-  }
-  const { committed, finished } = nav.traverseTo(next.key);
-  committed?.catch(() => undefined);
-  finished?.catch(() => undefined);
 };
 
 // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
@@ -193,7 +158,7 @@ const bind = (doc: Document): void => {
   };
   const click = (event: MouseEvent): void => {
     if (!armed) {
-      if (doc === document) leave(event);
+      if (doc === document) Travel.leave(event);
       return;
     }
     const node = elementAt(event.target, event.altKey);
@@ -257,26 +222,7 @@ const bind = (doc: Document): void => {
 
 bind(document);
 window.addEventListener("resize", () => schedule());
-window.addEventListener("popstate", () => schedule(true));
-window.addEventListener("hashchange", () => schedule(true));
-nav?.addEventListener("currententrychange", (event) => {
-  how = event.navigationType ?? "push";
-  schedule();
-});
-nav?.addEventListener("navigate", (event) => {
-  if (!event.defaultPrevented && !event.destination.sameDocument && !event.hashChange)
-    post({ type: "busy", busy: true });
-});
-// A page that intercepts its own navigations never loads a new document, so it says when it is done instead.
-for (const type of ["navigatesuccess", "navigateerror"])
-  nav?.addEventListener(type, () => post({ type: "busy", busy: false }));
-for (const name of ["pushState", "replaceState"] as const) {
-  const native = history[name];
-  history[name] = function (this: History, ...args: Parameters<History["pushState"]>): void {
-    native.apply(this, args);
-    schedule(true);
-  };
-}
+Travel.watch({ busy: (busy) => post({ type: "busy", busy }), moved: schedule });
 new MutationObserver(() => schedule(true)).observe(document.documentElement, {
   characterData: true,
   childList: true,
@@ -301,7 +247,7 @@ const applySidecar = (message: Envelope<SidecarMessage>): void => {
     outlined = message.picks.map((one) => ({ ...one, el: held.get(one.id) }));
     schedule();
   } else if (message.type === "step") {
-    step(message.by, message.to);
+    Travel.step(message.by, message.to);
   } else if (message.type === "theme") {
     document.documentElement.setAttribute("data-theme", message.theme);
   }
