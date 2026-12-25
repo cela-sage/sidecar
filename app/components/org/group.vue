@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
-import type { OrgMoving } from "~/stores/org";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
 
@@ -14,13 +13,7 @@ const nav = $nav();
 const channel = $channel();
 const conversationMenu = $conversationMenu();
 const folds = useOrgFolds();
-const tree = useOrgTree();
-const order = $orgOrder();
 const { run: rename } = useAction(api.domain.rename);
-
-const projects = computed(() => tree.value.projects.map((one) => one.project.key));
-const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
-const isMoving = (key: string): boolean => order.moving?.key === key;
 
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
 
@@ -63,38 +56,17 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
   );
   await task.readTasks();
 };
-
-const over = (event: DragEvent): void => {
-  if (order.moving) order.aimAt(event, { target: asProject.value, shown: projects.value });
-};
-
-const drop = (event: DragEvent): void => {
-  if (order.moving) order.land(event);
-};
-
 </script>
 
 <template>
-  <div
-    class="group"
-    :data-bare="isBare"
-    :data-drop="order.sideOf(group.project.key)"
-    :data-ghost="isMoving(group.project.key)"
-    @dragleave="order.leave"
-    @dragover="over"
-    @drop="drop"
-  >
+  <div class="group" :data-bare="isBare" :data-id="group.project.key">
     <OrgHead
       v-if="!isBare"
-      class="project"
-      draggable="true"
       :is-open="isOpen"
       kind="project"
       :mark="isOpen ? undefined : group.mark"
       :name="group.project.name"
       @contextmenu.prevent="placeMenu?.openFor($event, { project: group.project })"
-      @dragend="order.letGo"
-      @dragstart="order.lift($event, asProject)"
       @fold="folds.toggle(group.project.key, isOpen)"
       @name="folds.toggle(group.project.key, isOpen)"
     >
@@ -102,7 +74,14 @@ const drop = (event: DragEvent): void => {
     </OrgHead>
 
     <template v-if="isOpen">
-      <template v-for="domain in group.domains" :key="domain.meta.slug">
+      <div
+        v-for="domain in group.domains"
+        :key="domain.meta.slug"
+        class="domain"
+        role="none"
+        :data-id="domain.meta.slug"
+        data-list="domains"
+      >
         <OrgDraft
           v-if="flow.renamingDomain === domain.meta.slug"
           action="Rename"
@@ -116,7 +95,7 @@ const drop = (event: DragEvent): void => {
         />
         <OrgHead
           v-else
-          class="domain"
+          data-grip="true"
           :depth="base"
           :faces="isDomainOpen(domain) ? [] : seatsOf(domain)"
           :is-front="nav.isAt({ kind: 'channel', slug: domain.meta.slug })"
@@ -153,13 +132,11 @@ const drop = (event: DragEvent): void => {
             v-for="one in domain.teams"
             :key="one.meta.slug"
             :depth="base"
-            :list="domain.meta.slug"
             :one="one"
-            :shown="domain.teams.map((team) => team.meta.slug)"
             @menu="(event, meta) => emit('menu', event, meta)"
           />
         </template>
-      </template>
+      </div>
 
       <OrgRow
         v-for="row in group.conversations"
@@ -190,33 +167,15 @@ const drop = (event: DragEvent): void => {
 
 <style scoped>
 .group {
-  @apply relative mt-1 flex flex-col rounded-lg outline-2 outline-offset-1 outline-transparent transition-colors duration-quick ease-out;
+  @apply relative mt-1 flex flex-col;
 }
 
 .group[data-bare="true"] {
   @apply mt-0;
 }
 
-.group[data-ghost="true"] {
-  @apply opacity-50;
-}
-
-.group[data-drop="before"]::before,
-.group[data-drop="after"]::after {
-  content: "";
-  @apply pointer-events-none absolute right-1 left-1 h-0.5 rounded-full bg-invert;
-}
-
-.group[data-drop="before"]::before {
-  @apply -top-1;
-}
-
-.group[data-drop="after"]::after {
-  @apply -bottom-1;
-}
-
-.project {
-  @apply cursor-grab;
+.domain {
+  @apply relative flex flex-col;
 }
 
 .carry {

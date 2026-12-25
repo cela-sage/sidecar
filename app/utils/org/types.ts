@@ -74,11 +74,16 @@ export interface OrgTree {
   projects: OrgProject[];
 }
 
+/** What you can put in order by hand. */
+export type OrgKept = "domains" | "seats" | "streams";
+
 export interface OrgOrder {
   projects: string[];
   /** By the project they are in. */
   domains: Partial<Record<string, string[]>>;
   streams: Partial<Record<string, string[]>>;
+  /** By the team they are in. */
+  seats: Partial<Record<string, string[]>>;
 }
 
 export interface OrgInput {

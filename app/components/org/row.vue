@@ -69,7 +69,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
   >
     <Tooltip class="fill" :label="tip ?? name" :open="agent || !tip ? false : undefined">
       <button class="open plain-button focusable" type="button" @click="emit('open')">
-        <span class="lead" :data-channel="isChannel" aria-hidden="true">
+        <span class="lead" :data-channel="isChannel" :data-face="!!agent" aria-hidden="true">
           <slot v-if="slots.lead" name="lead" />
           <OrgAgentIcon
             v-else-if="agent"
@@ -138,7 +138,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
 }
 
 .lead {
-  @apply grid size-7 flex-none place-items-center rounded-md text-ink-secondary transition-colors duration-quick ease-out;
+  @apply grid size-7 flex-none origin-left place-items-center rounded-md text-ink-secondary transition duration-base ease-out;
 }
 
 .lead[data-channel="true"] {
@@ -150,7 +150,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
 }
 
 .words {
-  @apply flex min-w-0 flex-1 flex-col;
+  @apply flex min-w-0 flex-1 flex-col transition-opacity duration-base ease-in;
 }
 
 .line {
@@ -162,7 +162,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
 }
 
 .at {
-  @apply flex-none ink-text-small text-ink-tertiary tabular-nums;
+  @apply flex-none ink-text-small text-ink-tertiary tabular-nums transition-opacity duration-quick ease-out;
 }
 
 .latest {
@@ -199,7 +199,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
   @apply bottom-2.5;
 }
 
-.row[data-said="true"]:has(.count, .flag) .latest {
+.row[data-said="true"]:not([data-closed="true"]):has(.count, .flag) .latest {
   @apply pr-6;
 }
 
@@ -214,6 +214,30 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
 .row:hover .folds,
 .folds:focus-within {
   @apply opacity-100;
+}
+
+/* While its team or domain is closed, a row is only its face at the end of that one's name, and its words come back last. */
+.row[data-tucked] {
+  @apply bg-transparent;
+}
+
+.row[data-tucked] .words {
+  @apply opacity-0 duration-instant ease-out;
+}
+
+.row[data-tucked="face"] .lead {
+  translate: var(--tuck-x) 0;
+  scale: calc(18 / 28);
+}
+
+.row[data-tucked="gone"] .lead,
+.row:is([data-tucked], [data-closed="true"]) :is(.count, .flag, .folds),
+.row[data-closed="true"] .at {
+  @apply opacity-0;
+}
+
+.row[data-closed="true"] .latest {
+  padding-right: var(--tuck-room);
 }
 
 @container side (max-width: 9rem) {

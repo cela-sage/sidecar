@@ -9,17 +9,14 @@ const {
   depth,
   failure,
   isHot = false,
-  isMovable = false,
   one,
-} = defineProps<{ depth: number; failure?: string; isHot?: boolean; isMovable?: boolean; one: OrgTask }>();
+} = defineProps<{ depth: number; failure?: string; isHot?: boolean; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
   over: [event: DragEvent];
   drop: [event: DragEvent];
   leave: [];
   menu: [event: MouseEvent];
-  lift: [event: DragEvent];
-  release: [];
 }>();
 
 const sc = useSidecar();
@@ -91,10 +88,9 @@ const said = computed((): LatestMessage | undefined => {
   <OrgRow
     v-else
     class="landing"
+    data-grip="true"
     :data-hot="isHot"
-    :data-movable="isMovable"
     :depth="depth"
-    :draggable="isMovable"
     :fold-tip="foldTip"
     is-channel
     :is-front="nav.isAt({ kind: 'channel', slug: one.meta.slug })"
@@ -103,10 +99,8 @@ const said = computed((): LatestMessage | undefined => {
     :mark="one.own ?? 'idle'"
     :name="one.meta.title || deslug(one.meta.slug)"
     @contextmenu.prevent="emit('menu', $event)"
-    @dragend="emit('release')"
     @dragleave="emit('leave')"
     @dragover="emit('over', $event)"
-    @dragstart="emit('lift', $event)"
     @drop="emit('drop', $event)"
     @fold="folds.toggle(asleepKey, isAsleepOpen)"
     @open="nav.go({ kind: 'channel', slug: one.meta.slug })"
@@ -124,6 +118,9 @@ const said = computed((): LatestMessage | undefined => {
     :key="row.key"
     :agent="row.agent"
     :conversation="row.key"
+    :data-grip="row.role === 'IC'"
+    :data-id="row.key"
+    :data-list="row.role === 'IC' ? 'seats' : undefined"
     :depth="depth + 1"
     :is-front="isAt(row)"
     :latest="row.latest"
@@ -144,10 +141,6 @@ const said = computed((): LatestMessage | undefined => {
 </template>
 
 <style scoped>
-.landing[data-movable="true"] {
-  @apply cursor-grab;
-}
-
 .landing[data-hot="true"] {
   @apply bg-surface-raised outline-2 outline-offset-1 outline-focus-ring outline-dashed;
 }

@@ -96,6 +96,10 @@ const emit = defineEmits<{ fold: []; name: [] }>();
   @apply opacity-0 transition-opacity duration-instant ease-out;
 }
 
+.head[data-closed="true"] :is(.chevron, .end) {
+  @apply opacity-0;
+}
+
 .chevron[data-open="true"] :deep(svg) {
   @apply rotate-90;
 }
