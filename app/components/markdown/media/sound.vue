@@ -6,7 +6,7 @@ const { media } = defineProps<{ media: ChatMedia }>();
 
 const links = useLinks();
 const player = useTemplateRef<HTMLMediaElement>("player");
-const { clock, isPlaying, isStarted, progress, read, seek, toggle } = usePlayer(player);
+const { clock, isPlaying, progress, read, seek, toggle } = usePlayer(player);
 </script>
 
 <template>
@@ -32,9 +32,7 @@ const { clock, isPlaying, isStarted, progress, read, seek, toggle } = usePlayer(
     <Tooltip class="tip" label="Open in Files">
       <a class="name" :href="media.path" @click.prevent="links.open(media.path)">{{ FileKind.nameOf(media.path) }}</a>
     </Tooltip>
-    <span v-if="isStarted" class="track" aria-hidden="true" @click="seek">
-      <span class="fill" :style="{ '--p': progress }" />
-    </span>
+    <MarkdownMediaWave class="wave" :progress="progress" :src="media.src" @seek="seek" />
     <span class="time">{{ clock }}</span>
   </div>
 </template>
@@ -45,7 +43,7 @@ const { clock, isPlaying, isStarted, progress, read, seek, toggle } = usePlayer(
 }
 
 .tip {
-  @apply min-w-0 flex-1;
+  @apply w-2/5 flex-none;
 }
 
 .name {
@@ -58,23 +56,8 @@ const { clock, isPlaying, isStarted, progress, read, seek, toggle } = usePlayer(
   }
 }
 
-.track {
-  @apply relative h-3 w-24 flex-none cursor-pointer;
-}
-
-.track::before,
-.fill {
-  @apply absolute top-1/2 left-0 h-0.75 -translate-y-1/2 rounded-xs;
-}
-
-.track::before {
-  content: "";
-  @apply w-full bg-line-strong;
-}
-
-.fill {
-  @apply bg-invert;
-  width: calc(var(--p) * 100%);
+.wave {
+  @apply h-5;
 }
 
 .time {

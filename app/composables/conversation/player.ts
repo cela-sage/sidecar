@@ -5,7 +5,6 @@ export interface Player {
   /** Its length, or how far it is once it began, "1:19". */
   clock: ComputedRef<string>;
   isPlaying: Ref<boolean>;
-  isStarted: ComputedRef<boolean>;
   length: ComputedRef<string>;
   /** How far along it is, 0 to 1. */
   progress: ComputedRef<number>;
@@ -48,7 +47,6 @@ export const usePlayer = (element: TemplateRef<HTMLMediaElement>): Player => {
   return {
     clock: computed(() => clockOf(isStarted.value ? at.value : duration.value)),
     isPlaying,
-    isStarted,
     length: computed(() => clockOf(duration.value)),
     progress: computed(() => (duration.value ? at.value / duration.value : 0)),
     read,

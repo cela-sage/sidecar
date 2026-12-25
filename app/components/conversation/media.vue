@@ -12,11 +12,9 @@ export interface ChatMedia {
 <script lang="ts" setup>
 const { media } = defineProps<{ media: ChatMedia }>();
 
-const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
-const { run: readBytes } = useAction(api.file.bytes);
 const openFailure = ref<string>();
 
 const openPath = async (): Promise<void> => {
@@ -27,37 +25,11 @@ const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
 const { clock, isPlaying, length, progress, read, seek, time, toggle } = usePlayer(player);
-const bars = ref<number[]>([]);
 
 const meta = computed(() =>
   [FileKind.extensionOf(media.path).toUpperCase(), media.size && sizeLabel(media.size)].filter(Boolean).join(" · "),
 );
-const played = computed(() => Math.round(progress.value * bars.value.length));
-
 const preview = (): void => overlay.open(Glances.of(media, byline?.value));
-
-// An offline context, since a live one created without a gesture warns in the console.
-const waveOf = async (body: ArrayBuffer): Promise<number[]> => {
-  const decoded = await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(body);
-  const samples = decoded.getChannelData(0);
-  const step = Math.max(1, Math.floor(samples.length / BARS));
-  const peaks = Array.from({ length: BARS }, (_, at) => {
-    let peak = 0;
-    for (let index = at * step; index < Math.min((at + 1) * step, samples.length); index++)
-      peak = Math.max(peak, Math.abs(samples[index] ?? 0));
-    return peak;
-  });
-  const top = Math.max(...peaks, 0.0001);
-  return peaks.map((peak) => Math.max(0.12, peak / top));
-};
-
-onMounted(async () => {
-  if (media.kind !== "audio") return;
-  const body = await readBytes(media.src).catch(() => undefined);
-  bars.value = body
-    ? await waveOf(body).catch(() => Array.from({ length: BARS }, () => 0.12))
-    : Array.from({ length: BARS }, () => 0.12);
-});
 </script>
 
 <template>
@@ -126,15 +98,7 @@ onMounted(async () => {
       <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
         <IconButton :icon="isPlaying ? 'pause' : 'play'" :label="isPlaying ? 'Pause' : 'Play'" @click="toggle" />
       </Tooltip>
-      <span class="wave" aria-hidden="true" @click="seek">
-        <span
-          v-for="(height, at) in bars"
-          :key="at"
-          class="bar"
-          :data-played="at < played"
-          :style="{ '--h': height }"
-        />
-      </span>
+      <MarkdownMediaWave class="wave" :progress="progress" :src="media.src" @seek="seek" />
       <span class="time">{{ clock }}</span>
     </div>
   </figure>
@@ -221,16 +185,7 @@ onMounted(async () => {
 }
 
 .wave {
-  @apply flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-0.5 overflow-hidden;
-}
-
-.bar {
-  @apply w-0.75 flex-none rounded-xs bg-line-strong;
-  height: calc(var(--h) * 100%);
-}
-
-.bar[data-played="true"] {
-  @apply bg-invert;
+  @apply h-7;
 }
 
 .sound .time {
