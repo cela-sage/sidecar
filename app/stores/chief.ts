@@ -22,7 +22,6 @@ export const $chief = defineStore(() => {
   const isCalled = ref(false);
   const since = ref(Date.now());
   const focusAsked = ref(0);
-  const newsAsked = ref(0);
   const started = ref<StartedChief>();
   const { run: startChief } = useAction(api.conversation.startChief);
   const firsts = useLocalStorage<Partial<Record<string, FirstStatus>>>("sc:chief-first", {});
@@ -81,7 +80,6 @@ export const $chief = defineStore(() => {
   const open = (): void => {
     dismiss();
     cover.close();
-    newsAsked.value += 1;
     if (key.value) return $nav().go({ kind: "conversation", key: key.value });
     $task().close();
     ticket.close();
@@ -116,7 +114,6 @@ export const $chief = defineStore(() => {
     isIts,
     isUnsaid,
     key,
-    newsAsked,
     open,
     since,
     start,

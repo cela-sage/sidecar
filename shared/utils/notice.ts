@@ -29,14 +29,16 @@ const whereOf = ({ seat, cwd }: LiveSession): string => {
 };
 
 // The boss mention and the handles beside it say who the post is for, so a raise reads from the first word after them.
-const raisedText = (text: string): string => {
+const raisedWords = (text: string): string => {
   let cursor = 0;
   for (const { start, end } of Handles.of(text)) {
     if (!/^[\s,:]*$/u.test(text.slice(cursor, start))) break;
     cursor = end;
   }
-  return Plain.of(text.slice(cursor).replace(/^[\s,:]+/u, ""));
+  return text.slice(cursor).replace(/^[\s,:]+/u, "");
 };
+
+const raisedText = (text: string): string => Plain.of(raisedWords(text));
 
 export const Notices = {
   askId,
@@ -48,6 +50,7 @@ export const Notices = {
   questionId,
   raiseId,
   raisedText,
+  raisedWords,
   stoppedId,
   updateId,
   whereOf,

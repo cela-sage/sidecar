@@ -16,7 +16,7 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   dismiss: ({ rows, text }) => ({ headline: AskWords.dismiss(rows.map(({ name }) => name)), why: text }),
   escalation: ({ text }) => AskWords.raised(text),
   login: ({ text }) => ({ headline: AskWords.login, why: text }),
-  mention: ({ text }) => AskWords.raised(text),
+  mention: ({ raise }) => AskWords.raised(raise.text),
   permission: ({ question, text, tool }) => ({
     code: text,
     headline: AskWords.permission(tool.name),
@@ -27,6 +27,10 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   stopped: ({ lines, text }) => ({ headline: AskWords.stopped(lines.length), why: text }),
   waits: () => AskWords.plan,
 };
+
+/** A press would answer what its row can't show, so it is opened and read first. */
+const hidesMore = ({ kind }: StackCard, { code, written }: AskView): boolean =>
+  kind === "dismiss" || !!code || !!written;
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);
 
@@ -47,4 +51,4 @@ const RANK: Record<StackCard["kind"], number> = {
 const inOrder = (a: StackCard, b: StackCard): number =>
   RANK[a.kind] - RANK[b.kind] || Date.parse(a.at) - Date.parse(b.at) || a.name.localeCompare(b.name);
 
-export const AskCards = { inOrder, viewOf };
+export const AskCards = { hidesMore, inOrder, viewOf };

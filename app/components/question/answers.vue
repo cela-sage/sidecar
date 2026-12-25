@@ -2,16 +2,17 @@
 import { Button, Tooltip } from "@cela/design";
 import type { QuestionOption } from "~~/shared/types/question";
 
-const LETTERED_PAST = { label: 32, options: 3 };
-
 const {
   isAnswering = false,
+  isInline = false,
   isMulti = false,
   options,
   question,
   write,
 } = defineProps<{
   isAnswering?: boolean;
+  /** They stand beside the question, where there is room for small buttons. */
+  isInline?: boolean;
   isMulti?: boolean;
   options: QuestionOption[];
   question: string;
@@ -20,13 +21,8 @@ const {
 }>();
 const emit = defineEmits<{ pick: [answer: string]; write: [] }>();
 
-// Answers that say more than a button holds stand under one another, each with its letter.
-const isLettered = computed(
-  () =>
-    isMulti ||
-    options.length > LETTERED_PAST.options ||
-    options.some(({ description, label }) => !!description || label.length > LETTERED_PAST.label),
-);
+const isLettered = computed(() => QuestionAnswer.isLettered(options, isMulti));
+const size = computed(() => (isInline ? "sm" : "md"));
 const lettered = computed(() => ({
   closed: true as const,
   options,
@@ -44,7 +40,7 @@ const lettered = computed(() => ({
     :question="lettered"
     @pick="emit('pick', $event)"
   />
-  <div v-if="(!isLettered && options.length) || write" class="answers">
+  <div v-if="(!isLettered && options.length) || write" class="answers" :data-inline="isInline">
     <template v-if="!isLettered">
       <Tooltip
         v-for="(one, at) in options"
@@ -52,12 +48,17 @@ const lettered = computed(() => ({
         :label="one.reason ?? ''"
         :open="one.reason ? undefined : false"
       >
-        <Button :disabled="isAnswering" :variant="at ? 'secondary' : 'primary'" @click="emit('pick', one.label)">{{
-          one.label
-        }}</Button>
+        <Button
+          :disabled="isAnswering"
+          :size="size"
+          :variant="at ? 'secondary' : 'primary'"
+          @click="emit('pick', one.label)"
+        >
+          {{ one.label }}
+        </Button>
       </Tooltip>
     </template>
-    <Button v-if="write" variant="secondary" @click="emit('write')">{{ write }}</Button>
+    <Button v-if="write" :size="size" variant="secondary" @click="emit('write')">{{ write }}</Button>
   </div>
 </template>
 
@@ -69,5 +70,9 @@ const lettered = computed(() => ({
 
 .answers {
   @apply mt-3 flex flex-wrap gap-2;
+}
+
+.answers[data-inline="true"] {
+  @apply mt-0 gap-1.5;
 }
 </style>

@@ -35,7 +35,7 @@ const Closed = z.object({
 
 const isFinished = (card: StackCard): card is MentionCard => card.kind === "mention" && !!card.raise.finished;
 
-/** Everything that waits on the user, which Chief of Staff asks in its chat. */
+/** Everything that waits on the user, which stands over Chief of Staff's chat. */
 export const $needs = defineStore(() => {
   const sc = useSidecar();
   const task = $task();

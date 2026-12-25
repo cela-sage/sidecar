@@ -17,14 +17,14 @@ export interface AskerDraft extends Pick<AttachedDraft, "attach" | "failure" | "
 
 /** The words typed under a question, which answer whoever asked it. */
 export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft => {
-  const round = $round();
+  const waiting = $waiting();
   const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
   const card = computed(cardOf);
 
   const text = computed({
-    get: () => (card.value && round.drafts[card.value.id]) ?? "",
+    get: () => (card.value && waiting.drafts[card.value.id]) ?? "",
     set: (now) => {
-      if (card.value) round.drafts[card.value.id] = now;
+      if (card.value) waiting.drafts[card.value.id] = now;
     },
   });
   const isCommand = computed(() => !!card.value && SlashCommand.isCall(text.value));
@@ -33,7 +33,7 @@ export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft =
     if (!card.value) return "";
     const { kind, name } = card.value;
     if (kind === "signOff") return `Or tell ${name} what to change`;
-    return round.pressesOf(card.value).length ? `Or tell ${name} something else` : `Reply to ${name}`;
+    return waiting.pressesOf(card.value).length ? `Or tell ${name} something else` : `Reply to ${name}`;
   });
   const canSend = computed(() => (!!text.value.trim() || !!files.value.length) && !isPending.value);
 
@@ -45,7 +45,7 @@ export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft =
     );
     text.value = "";
     clear();
-    round.say(card.value, said);
+    waiting.say(card.value, said);
   };
 
   watch(() => card.value?.id, clear);
