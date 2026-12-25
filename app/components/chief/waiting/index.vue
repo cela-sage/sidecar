@@ -2,7 +2,7 @@
 import { Icon } from "@cela/design";
 import { useElementHover } from "@vueuse/core";
 import { uniqBy } from "es-toolkit";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 
 const SHOWN = 5;
 const FACES = 3;

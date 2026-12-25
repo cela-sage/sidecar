@@ -1,7 +1,7 @@
 import type { Agent } from "@cela/design";
 import type { ComputedRef, WritableComputedRef } from "vue";
 import type { AttachedDraft } from "~/composables/attachment";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 import { useAttached } from "~/composables/attachment";
 import { agentOf } from "~/components/channel/face.vue";
 

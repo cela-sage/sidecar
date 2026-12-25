@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Agent, Button, ErrorLine, IconButton } from "@cela/design";
 import { askerFace } from "./face.vue";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 
 const { card } = defineProps<{ card: StackCard }>();
 

@@ -2,7 +2,7 @@ import { useDebounceFn } from "@vueuse/core";
 import { keyBy } from "es-toolkit";
 import z from "zod";
 import { NotSent, type StoppedResult, type StoppedRow } from "~~/shared/types/conversation/stopped";
-import type { StoppedBatch } from "~/utils/notice/cards";
+import type { StoppedBatch } from "~/utils/notice/card/kind";
 
 const Result = z.object({
   key: z.string(),

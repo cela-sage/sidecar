@@ -1,6 +1,6 @@
 import { AskWords } from "../../../shared/utils/ask-words.ts";
 import type { RaisedAsk } from "../../../shared/utils/raised-ask.ts";
-import type { StackCard } from "./cards.ts";
+import type { StackCard } from "./card/kind";
 
 /** An ask as its asker texts it. */
 export interface AskView extends RaisedAsk {

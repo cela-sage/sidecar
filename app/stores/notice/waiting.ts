@@ -3,7 +3,7 @@ import { omit, uniq } from "es-toolkit";
 import type { LoginMethod } from "~~/shared/types/account";
 import type { AskReply } from "~~/shared/types/asks";
 import type { QuestionOption } from "~~/shared/types/question";
-import type { MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice/cards";
+import type { MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice/card/kind";
 
 export interface Press {
   label: string;

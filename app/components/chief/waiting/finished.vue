@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { AgentAvatar, IconButton } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import type { MentionCard } from "~/utils/notice/cards";
+import type { MentionCard } from "~/utils/notice/card/kind";
 
 const SHOWN = 4;
 

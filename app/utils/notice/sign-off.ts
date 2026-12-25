@@ -2,7 +2,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskMeta } from "../workstream/look.ts";
 import { ChannelCast } from "../channel/cast.ts";
 import { Tasks } from "../workstream/look.ts";
-import type { SignOffCard } from "./cards.ts";
+import type { SignOffCard } from "./card/kind";
 
 export interface SignOffCardOptions {
   meta: TaskMeta;

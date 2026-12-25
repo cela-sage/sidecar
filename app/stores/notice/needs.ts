@@ -11,7 +11,7 @@ import type {
   SignOffCard,
   StackCard,
   StoppedCard,
-} from "~/utils/notice/cards";
+} from "~/utils/notice/card/kind";
 import { TicketBoard } from "~/utils/ticket/board";
 
 export interface Needs {

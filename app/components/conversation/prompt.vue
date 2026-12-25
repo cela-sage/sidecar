@@ -4,7 +4,7 @@ import { useElementVisibility } from "@vueuse/core";
 import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 import type { Talk } from "~/composables/conversation/talk";
 import type { PromptPanel } from "~/stores/command/forms";
 import { TicketBoard } from "~/utils/ticket/board";

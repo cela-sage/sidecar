@@ -1,7 +1,7 @@
 <script lang="ts">
 import { type Agent, AgentAvatar, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import type { StackCard } from "~/utils/notice/cards";
+import type { StackCard } from "~/utils/notice/card/kind";
 
 /** Who asks. A finished ticket is Chief of Staff's to bring, and nobody's face stands for a login. */
 export const askerFace = ({ kind, speaker }: StackCard): Agent | undefined => {

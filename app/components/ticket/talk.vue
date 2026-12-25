@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { Speaker } from "~/utils/channel/cast";
-import type { EscalationCard } from "~/utils/notice/cards";
+import type { EscalationCard } from "~/utils/notice/card/kind";
 import { TicketThread, type TicketSaid } from "~/utils/ticket/thread";
 import type { TaskMeta } from "~/utils/workstream/look";
 import type { QuestionOption } from "~~/shared/types/question";
