@@ -51,7 +51,7 @@ const idOf = ({ list, place, rule }: PermissionRule): string => `${list} ${place
 
 /** Adding, removing and putting back a conversation's permission rules, one write at a time. */
 export const useRuleEdits = ({ conversation, list, onWrite }: RuleEditsOptions): RuleEdits => {
-  const rules = $rules();
+  const { rules } = $permission();
   const typed = ref("");
   const place = ref<SavePlace>("local");
   const removed = ref<Removed[]>([]);

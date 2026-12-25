@@ -5,10 +5,7 @@ import type { Size } from "~/utils/project";
 const { room } = defineProps<{ room: Size }>();
 const emit = defineEmits<{ send: [] }>();
 
-const flow = $projectFlow();
-const proposal = $projectProposal();
-const rules = $projectRule();
-const voices = $projectVoices();
+const { flow, proposal, rules, voices } = $project();
 const scene = useTemplateRef<HTMLElement>("scene");
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, id: string) => void }>("menu");
 

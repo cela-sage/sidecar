@@ -14,9 +14,9 @@ const { name, shelf, talk } = defineProps<{
 const isOpen = defineModel<boolean>("open", { default: false });
 
 const sidecar = $sidecar();
-const choice = $choice();
-const draft = $draft();
-const commands = $commands();
+const { choice } = $conversation();
+const { draft } = $composer();
+const { list } = $command();
 const models = $models();
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(talk);
@@ -43,7 +43,7 @@ const pickModel = (id: string): void => {
 const pickLevel = (level: string): void => {
   close();
   if (isPicked.value || level !== running.value?.id)
-    void commands.run({ key: key.value, command: { name: "effort", args: level } });
+    void list.run({ key: key.value, command: { name: "effort", args: level } });
 };
 
 // A Stop drops what Claude Code had queued, a pick included, so a pick still missing once the conversation is idle goes once more.

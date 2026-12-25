@@ -45,7 +45,7 @@ export const useInlineEdits = (options: InlineEditsOptions): InlineEdits => {
   const { anchor, clearPick, isLive, isPage, isShown, reload } = options;
   const sidecar = $sidecar();
   const comment = $comment();
-  const draft = $draft();
+  const { draft } = $composer();
   const { run: send } = useAction(api.artifact.edit);
   const selection = ref<FrameSelection>();
   const pending = ref<FramePending[]>([]);

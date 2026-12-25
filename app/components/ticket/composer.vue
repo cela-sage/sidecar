@@ -10,8 +10,7 @@ const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const ticket = $ticket();
-const talk = $ticketTalk();
-const acts = $ticketActs();
+const { acts, talk } = $board();
 const { attach, clear, failure: attachFailure, files, isPending, pieces, remove } = useAttached();
 const input = useTemplateRef<ComposerInput>("input");
 

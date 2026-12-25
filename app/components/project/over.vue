@@ -7,11 +7,10 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 // Whether Claude Code is there decides the first button, and the opening waits this long at most to know.
 const SETUP_WAITS_MS = 800;
 
-const flow = $projectFlow();
+const { editor, flow } = $project();
 const sidecar = $sidecar();
-const setup = $setup();
+const { status } = $setup();
 const task = $task();
-const np = $newProject();
 const dropping = ref(0);
 const canPick = ShellPicks.canPick();
 const { arrive, film, open } = useProjectOpening();
@@ -23,9 +22,9 @@ const isEmpty = computed(() => flow.isFirst && !flow.isOpen);
 const acceptsFolders = computed(() => isEmpty.value || flow.step === "folders");
 
 const choose = async (): Promise<void> => {
-  if (setup.isNeeded) return flow.goTo("folders");
-  await np.pick();
-  if (np.hasDraft) await flow.goTo("folders");
+  if (status.isNeeded) return flow.goTo("folders");
+  await editor.pick();
+  if (editor.hasDraft) await flow.goTo("folders");
 };
 
 const foldersIn = (event: DragEvent): string[] => {
@@ -54,7 +53,7 @@ useEventListener(window, "drop", async (event: DragEvent) => {
   if (!canPick) return;
   const paths = foldersIn(event);
   if (!paths.length) return;
-  await np.addFolders(paths);
+  await editor.addFolders(paths);
   await flow.goTo("folders");
 });
 
@@ -65,7 +64,7 @@ useShortcuts(
 
 useShortcuts(
   { Enter: () => void choose() },
-  { layer: Layer.Surface, when: () => isEmpty.value && setup.isNeeded && canPick },
+  { layer: Layer.Surface, when: () => isEmpty.value && status.isNeeded && canPick },
 );
 
 // Held while onboarding is open, because the project it makes exists before its last screen is over.
@@ -78,10 +77,10 @@ watch(
 
 onMounted(async () => {
   await task.reloadProjects();
-  if (!task.projects.length) await Promise.race([setup.load(), delay(SETUP_WAITS_MS)]);
+  if (!task.projects.length) await Promise.race([status.load(), delay(SETUP_WAITS_MS)]);
   flow.isFirst = !task.projects.length;
   flow.isRead = true;
-  if (flow.isFirst && np.hasDraft) flow.openNew();
+  if (flow.isFirst && editor.hasDraft) flow.openNew();
 });
 </script>
 

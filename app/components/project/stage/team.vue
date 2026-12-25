@@ -7,8 +7,7 @@ const emit = defineEmits<{ lift: [event: PointerEvent]; menu: [event: MouseEvent
 
 const NAME_MOST = 60;
 
-const chart = $projectChart();
-const hand = $projectTeam();
+const { chart, hand } = $project();
 const field = useTemplateRef<HTMLInputElement>("field");
 const name = ref("");
 

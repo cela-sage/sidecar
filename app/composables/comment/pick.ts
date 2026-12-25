@@ -33,7 +33,7 @@ export const useCommentPick = ({
   const comment = $comment();
   const layout = $layout();
   const artifact = $artifact();
-  const draft = $draft();
+  const { draft } = $composer();
 
   let last: Layout | undefined;
   let selection: WebSelection | undefined;

@@ -2,6 +2,8 @@ import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { CommandCall } from "~~/shared/utils/command";
 import type { Draft } from "~/utils/composer";
 import type { PromptSent } from "./delivery";
+import { $delivery } from "./delivery.ts";
+import { $draft } from "./draft.ts";
 
 interface Outgoing {
   one: PromptSent;
@@ -27,7 +29,7 @@ export const $prompt = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
   const comment = $comment();
-  const commands = $commands();
+  const { list } = $command();
   const delivery = $delivery();
   const draft = $draft();
   const reaction = $reaction();
@@ -108,9 +110,9 @@ export const $prompt = defineStore(() => {
   };
 
   const sendCommand = async ({ key, command, went, where }: CommandGoing): Promise<void> => {
-    const ran = await commands.run({ key, command, where });
+    const ran = await list.run({ key, command, where });
     if (ran === "failed") return;
-    commands.used(command);
+    list.used(command);
     if (ran === "sent") delivery.note(key, SlashCommand.line(command));
     Attachments.release(went.files);
     draft.clear(key, went);

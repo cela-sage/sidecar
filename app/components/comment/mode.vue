@@ -30,7 +30,7 @@ interface Pointer {
 
 const route = useRoute();
 const comment = $comment();
-const remark = $remark();
+const { remark } = $composer();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;

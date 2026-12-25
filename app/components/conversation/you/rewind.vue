@@ -18,8 +18,8 @@ const { turn, text, images, ids } = defineProps<{
 const sidecar = $sidecar();
 const reset = $contextReset();
 const failure = ref<string>();
-const draft = $draft();
-const busy = $busy();
+const { draft } = $composer();
+const { busy } = $conversation();
 
 const key = computed(() => sidecar.sessionKey ?? "");
 const isShown = computed(() => !!turn.id && !turn.queued && !!sidecar.sessionOf(key.value)?.canRewind);

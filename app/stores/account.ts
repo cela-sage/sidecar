@@ -13,17 +13,17 @@ export const $account = defineStore(() => {
   // A command typed in a conversation's composer says its failure on that composer's line, and one typed nowhere in a toast.
   const refused = ({ name, error, key }: { name: string; error: unknown; key?: string }): CommandRan => {
     const line = failLine(error, `/${name} did not run.`);
-    if (key) $draft().fail(key, line);
+    if (key) $composer().draft.fail(key, line);
     else toasts.show(line, "destructive");
     return "failed";
   };
 
   const login = async (args: string, key?: string): Promise<CommandRan> => {
-    if (key) $draft().retry(key);
+    if (key) $composer().draft.retry(key);
     const method = args || "claudeai";
     if (!isMethod(method)) {
       const line = "Sign in with /login, /login console or /login sso.";
-      if (key) $draft().fail(key, line);
+      if (key) $composer().draft.fail(key, line);
       else toasts.show(line, "warning");
       return "failed";
     }
@@ -34,7 +34,7 @@ export const $account = defineStore(() => {
   };
 
   const logout = async (key?: string): Promise<CommandRan> => {
-    if (key) $draft().retry(key);
+    if (key) $composer().draft.retry(key);
     const done = await endLogin().catch((error: unknown) => refused({ name: "logout", error, key }));
     return done === "failed" ? "failed" : "shown";
   };
@@ -67,8 +67,8 @@ export const $logins = defineStore(() => {
   const signIn = async (method: LoginMethod, ask: string): Promise<void> => {
     isSigning.value = true;
     failure.value = undefined;
-    await $notices()
-      .answer(ask, { pick: method })
+    await $notice()
+      .bell.answer(ask, { pick: method })
       .catch((error: unknown) => {
         isSigning.value = false;
         failure.value = failReason(error) ?? "The sign-in did not start";

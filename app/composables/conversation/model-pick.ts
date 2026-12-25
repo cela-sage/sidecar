@@ -15,7 +15,7 @@ export interface ModelPick {
 
 /** The model and level a conversation runs with, where a pick stands in until a turn names what really runs. */
 export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
-  const choice = $choice();
+  const { choice } = $conversation();
   const now = useNow({ interval: 1000 });
   // A turn that lands after a pick names the model and the level the session really runs, switched, refused or lowered.
   const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
@@ -45,7 +45,7 @@ export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
 
 /** The mode a conversation runs in, where a move stands in until a turn names it. */
 export const useModePick = ({ key, live }: Talk): ComputedRef<string | undefined> => {
-  const choice = $choice();
+  const { choice } = $conversation();
   return computed(() => {
     const move = choice.modes[key.value];
     if (!move) return live.mode.value;

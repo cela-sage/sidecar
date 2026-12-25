@@ -7,10 +7,9 @@ const { conversation, current } = defineProps<{ conversation: string; current?: 
 
 const emit = defineEmits<{ done: []; rules: [tab: RulesTab] }>();
 
-const choice = $choice();
+const { choice } = $conversation();
 const { attach, tip } = useAttach();
-const rules = $rules();
-const blocked = $blocked();
+const { blocked, rules } = $permission();
 const asking = ref<string>();
 
 const ruleCount = computed(() => rules.of(conversation).length);

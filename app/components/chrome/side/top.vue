@@ -5,7 +5,7 @@ import { useShortcuts } from "~/composables/chrome/shortcut";
 const sidecar = $sidecar();
 const nav = $nav();
 const front = $frontProject();
-const flow = $projectFlow();
+const { flow } = $project();
 const cover = $cover();
 const task = $task();
 const { config, isRunning, run, stop } = useFrontRun();

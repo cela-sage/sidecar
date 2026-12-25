@@ -7,14 +7,11 @@ const { seat } = defineProps<{ seat: Seat }>();
 
 const FACE = 96;
 
-const flow = $projectFlow();
-const rules = $projectRule();
-const ask = $projectAsk();
-const icons = $projectIcon();
-const setup = $setup();
+const { ask, flow, icons, rules } = $project();
+const { status } = $setup();
 const root = useTemplateRef<HTMLElement>("root");
 
-const isInstalling = computed(() => flow.step === "setup" && setup.state?.kind === "installing");
+const isInstalling = computed(() => flow.step === "setup" && status.state?.kind === "installing");
 const state = computed(() => (ask.isTyping || isInstalling.value ? "thinking" : "idle"));
 const isFirstUp = computed(() => flow.step === "folders" || flow.step === "setup");
 const { said, scene } = useStageSaid();

@@ -3,15 +3,13 @@ import { IconButton, Tooltip } from "@cela/design";
 
 const { conversation } = defineProps<{ conversation: string }>();
 
-const boards = $boards();
-const turn = $turn();
-const busy = $busy();
-const presence = $presence();
+const { list } = $board();
+const { busy, presence, turn } = $conversation();
 const tree = useOrgTree();
 const isOpen = ref(false);
 
 const isRunning = computed(() => !presence.isOffline && !!busy.keys[conversation]?.doing);
-const domains = computed(() => Org.domainsOf(tree.value, conversation).flatMap((slug) => boards.domains[slug] ?? []));
+const domains = computed(() => Org.domainsOf(tree.value, conversation).flatMap((slug) => list.domains[slug] ?? []));
 // A lead's own steps are its domain's list, which the domain shows whole.
 const isListed = computed(() => domains.value.some((one) => one.lists.some(({ lead }) => lead === conversation)));
 const hasSteps = computed(() => !turn.team && !isListed.value && TurnBoard.isLive(turn.board));
@@ -19,10 +17,10 @@ const hasPlan = computed(() => !!turn.team || hasSteps.value || domains.value.le
 
 // A press elsewhere asks for one domain's board, which opens here once its lead's chat is the one in view.
 watch(
-  () => domains.value.some((one) => one.slug === boards.asked),
+  () => domains.value.some((one) => one.slug === list.asked),
   (isAsked) => {
     if (!isAsked) return;
-    boards.asked = undefined;
+    list.asked = undefined;
     isOpen.value = true;
   },
   { immediate: true },

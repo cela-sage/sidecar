@@ -69,8 +69,8 @@ export const $questions = defineStore(() => {
     if (live.questions.some((one) => !picks[one.question])) return;
     live.isAnswering = true;
     live.isAsking = !!OwnerAsks.card({ questions: live.questions, answers: picks });
-    const reply = await $notices()
-      .answerFor({ id: Notices.questionId(ref), reply: { answers: picks }, schema: Taken })
+    const reply = await $notice()
+      .bell.answerFor({ id: Notices.questionId(ref), reply: { answers: picks }, schema: Taken })
       .catch((error: unknown): Answered => ({
         taken: false,
         refusal: OwnerAsks.saying("It isn't saved", failReason(error) ?? ""),

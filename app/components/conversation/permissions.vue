@@ -3,8 +3,8 @@ import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
 const { conversation, mode } = defineProps<{ conversation: string; mode?: string }>();
 
-const blocked = $blocked();
-const forms = $commandForms();
+const { blocked } = $permission();
+const { forms } = $command();
 const panel = useTemplateRef<{ open: () => void }>("panel");
 const opensOn = ref<RulesTab>();
 

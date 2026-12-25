@@ -7,7 +7,7 @@ const comment = $comment();
 const shown = useFaceShown();
 const review = $review();
 const { preview } = $saved();
-const draft = $draft();
+const { draft } = $composer();
 const talker = useTalker(() => sidecar.sessionKey);
 const zoom = ref(1);
 

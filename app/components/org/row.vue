@@ -39,10 +39,10 @@ const {
 const emit = defineEmits<{ fold: []; open: [] }>();
 const slots = defineSlots<{ default?: () => unknown; lead?: () => unknown }>();
 
-const conversationMenu = $conversationMenu();
+const { menu } = $conversation();
 const saved = $saved();
 
-const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
+const isLit = computed(() => !!conversation && menu.lit === conversation);
 const away = computed(() => Org.presenceOf({ mark, presence }));
 const isNews = computed(() => Org.isNews(mark));
 const said = computed(() => (saved.org.hasLatest ? latest : undefined));

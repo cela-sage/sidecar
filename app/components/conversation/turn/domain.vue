@@ -5,15 +5,15 @@ import type { BoardLead } from "~/components/conversation/turn/mark.vue";
 
 const { board } = defineProps<{ board: DomainBoard }>();
 
-const boards = $boards();
+const { list } = $board();
 const nav = $nav();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const title = computed(() => sidecar.metaOf(board.slug)?.title ?? "The plan");
 onMounted(() => {
-  const wanted = boards.team;
+  const wanted = list.team;
   if (!wanted) return;
-  boards.team = undefined;
+  list.team = undefined;
   document.querySelector(`[data-region="domain-board"] [data-team="${wanted}"]`)?.scrollIntoView({ block: "nearest" });
 });
 
@@ -33,16 +33,16 @@ const lineOf = (task: BoardItem, lead: string): string | undefined =>
     :meta="Boards.domainLine(board)"
     region="domain-board"
   >
-    <template v-for="list in board.lists" :key="list.lead">
-      <span v-if="board.lists.length > 1" class="lead">{{ nameOf(list.lead) }}</span>
+    <template v-for="lane in board.lists" :key="lane.lead">
+      <span v-if="board.lists.length > 1" class="lead">{{ nameOf(lane.lead) }}</span>
       <ConversationTurnTask
-        v-for="task in list.tasks"
+        v-for="task in lane.tasks"
         :key="task.id"
         :is-running="false"
         :item="task"
-        :lead="leadOf(list.lead)"
-        :line="lineOf(task, list.lead)"
-        :tasks="list.tasks"
+        :lead="leadOf(lane.lead)"
+        :line="lineOf(task, lane.lead)"
+        :tasks="lane.tasks"
       />
     </template>
     <Tooltip v-for="team in board.teams" :key="team.slug" :label="`Open # ${team.title}`">

@@ -14,7 +14,7 @@ const {
   thread?: ReviewThread;
 }>();
 
-const draft = $draft();
+const { draft } = $composer();
 const sidecar = $sidecar();
 const { run: askModel } = useAction(api.model.fast);
 const { run: review } = useAction(api.artifact.review);

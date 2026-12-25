@@ -1,9 +1,16 @@
 import { delay } from "es-toolkit";
 import { until } from "@vueuse/core";
 import type { ChartChange, ChiefAct } from "~~/shared/utils/project";
-import type { ChiefAnswer } from "~/stores/project/chief";
-import type { IconDraft } from "~/stores/project/icon";
-import type { Reply } from "~/stores/project/replies";
+import type { ChiefAnswer } from "~/stores/project/talk/chief";
+import type { IconDraft } from "~/stores/project/icons";
+import type { Reply } from "~/stores/project/talk/replies";
+import { $chart } from "../chart.ts";
+import { $editor } from "../editor.ts";
+import { $flow } from "../flow.ts";
+import { $folders } from "../folders.ts";
+import { $icons } from "../icons.ts";
+import { $rules } from "../rules.ts";
+import { $voices } from "../voices.ts";
 
 type Of<K extends ChiefAct["kind"]> = Extract<ChiefAct, { kind: K }>;
 
@@ -16,14 +23,14 @@ export interface ChiefWork {
 const APART_MS = 420;
 
 /** What Chief of Staff does with an ask, one act at a time. */
-export const $projectAct = defineStore(() => {
-  const np = $newProject();
-  const flow = $projectFlow();
-  const chart = $projectChart();
-  const folders = $projectFolders();
-  const icons = $projectIcon();
-  const rules = $projectRule();
-  const voices = $projectVoices();
+export const $acts = defineStore(() => {
+  const editor = $editor();
+  const flow = $flow();
+  const chart = $chart();
+  const folders = $folders();
+  const icons = $icons();
+  const rules = $rules();
+  const voices = $voices();
   const { run: findImage } = useAction(api.project.logo);
 
   // What is asked while the ink still runs is answered after it, so nothing on the stage is cut short.
@@ -33,8 +40,8 @@ export const $projectAct = defineStore(() => {
   };
 
   const face = ({ name, tag }: Of<"project">): void => {
-    if (name) np.setName(name);
-    if (tag) np.setToken(tag);
+    if (name) editor.setName(name);
+    if (tag) editor.setToken(tag);
   };
 
   /** Draws an icon, which they can keep or have drawn again. */
@@ -49,12 +56,12 @@ export const $projectAct = defineStore(() => {
     };
   };
 
-  const chooseImage: Reply = { pace: "now", run: () => void np.pickImage(), say: "Choose an image" };
+  const chooseImage: Reply = { pace: "now", run: () => void editor.pickImage(), say: "Choose an image" };
 
   /** Puts up the favicon or logo that the folders hold, and asks for an image where they hold none. */
   const findLogo = async (signal: AbortSignal): Promise<Partial<ChiefAnswer> | undefined> => {
-    const path = await findImage(np.draft.folders, signal);
-    if (path) return void np.setFace({ image: path });
+    const path = await findImage(editor.draft.folders, signal);
+    if (path) return void editor.setFace({ image: path });
     if (!ShellPicks.canPick()) return { text: "couldn't find one in your folders" };
     return { replies: [chooseImage], text: "couldn't find one in your folders. got an image?" };
   };
@@ -74,7 +81,7 @@ export const $projectAct = defineStore(() => {
   // Several changes one after another come back with one undo.
   const change = async (one: ChartChange, ask: symbol): Promise<string | undefined> => {
     await filmed();
-    const words = np.editFor(ask, () => chart.run(one));
+    const words = editor.editFor(ask, () => chart.run(one));
     if (words && flow.step === "chart" && !Motion.isReduced()) await delay(APART_MS);
     return words;
   };
@@ -99,7 +106,7 @@ export const $projectAct = defineStore(() => {
     if (line.kind === "voice") return voices.change(line.told, line.name && rules.named(line.name));
     if (line.kind === "icon") {
       const { icon, name } = line;
-      return NameIcon.isIcon(icon) ? np.editFor(work.ask, () => icons.setDraft(iconOf(name), icon)) : undefined;
+      return NameIcon.isIcon(icon) ? editor.editFor(work.ask, () => icons.setDraft(iconOf(name), icon)) : undefined;
     }
     if (line.kind === "leave") {
       const path = folders.named(line.name);

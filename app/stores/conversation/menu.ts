@@ -14,7 +14,7 @@ export interface ConversationMenuAsk {
 const REVEAL_MS = 1600;
 
 // A conversation row is lit while its menu is open or the tree reveals it.
-export const $conversationMenu = defineStore(() => {
+export const $menu = defineStore(() => {
   const tree = useOrgTree();
   const folds = useOrgFolds();
   const asked = shallowRef<ConversationMenuAsk>();

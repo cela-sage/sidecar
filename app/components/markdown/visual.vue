@@ -21,7 +21,7 @@ const { kind, text } = defineProps<{ kind: VisualKind; text: string }>();
 const ASK_GAP_MS = 1000;
 
 const conversation = inject(ProseKeys.conversation, undefined);
-const delivery = $delivery();
+const { delivery } = $composer();
 const toasts = $toasts();
 const links = useLinks();
 const look = useTheme();

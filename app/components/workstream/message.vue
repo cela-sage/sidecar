@@ -5,7 +5,7 @@ import type { Delivery } from "~~/shared/types/conversation/status";
 
 const { conversation, name, slug } = defineProps<{ conversation: string; name: string; slug: string }>();
 
-const commands = $commands();
+const { list } = $command();
 const toasts = $toasts();
 const tree = useOrgTree();
 const words = ref("");
@@ -13,7 +13,7 @@ const { isPending: isSending, run: sendMessage } = useAction(api.conversation.me
 const failure = ref<string>();
 
 const candidates = computed(() => Org.mentionable(tree.value, conversation));
-const listed = computed(() => commands.of(conversation));
+const listed = computed(() => list.of(conversation));
 
 const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
   "no-live-session": "isn't running and didn't wake, so the message stays here.",
@@ -25,9 +25,9 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
 };
 
 const run = async (command: CommandCall): Promise<void> => {
-  const ran = await commands.run({ key: conversation, command, where: { slug } });
+  const ran = await list.run({ key: conversation, command, where: { slug } });
   if (ran === "failed") return;
-  commands.used(command);
+  list.used(command);
   words.value = "";
   if (ran === "docked") return toasts.show(`/${command.name} is open in ${name}'s terminal below`, "success");
   if (!SlashCommand.sidecarOf(listed.value, command)) toasts.show(`Ran /${command.name} in ${name}`, "success");
@@ -52,7 +52,7 @@ const send = async (): Promise<void> => {
   toasts.show(`Sent to ${name}, and it's in the workstream's history`, "success");
 };
 
-onMounted(() => void commands.load(conversation));
+onMounted(() => void list.load(conversation));
 </script>
 
 <template>

@@ -7,7 +7,7 @@ const SHOWN = 4;
 
 const { cards } = defineProps<{ cards: MentionCard[] }>();
 
-const needs = $needs();
+const { needs } = $notice();
 const left = computed(() => cards.length - SHOWN);
 
 // It only says so, so having been on screen is having been read.

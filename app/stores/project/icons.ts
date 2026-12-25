@@ -1,6 +1,8 @@
 import { delay } from "es-toolkit";
 import type { IconAsked } from "~~/shared/api/icon";
 import { FaceIcon, type IconLine } from "~~/shared/utils/project";
+import { $chart } from "./chart.ts";
+import { $editor } from "./editor.ts";
 
 export interface IconAsk extends IconAsked {
   /** The draft project or domain it is for, or a domain's channel. */
@@ -18,9 +20,9 @@ export interface IconDraft extends Omit<IconAsk, "name" | "now" | "put"> {
 const STROKE_MS = 1200;
 
 /** The icons Chief of Staff is drawing, each seen line by line until it is done. */
-export const $projectIcon = defineStore(() => {
-  const np = $newProject();
-  const chart = $projectChart();
+export const $icons = defineStore(() => {
+  const editor = $editor();
+  const chart = $chart();
   const asked = ref<string[]>([]);
   const sketches = ref<Record<string, string>>({});
   const saying = ref<string>();
@@ -58,13 +60,13 @@ export const $projectIcon = defineStore(() => {
   };
 
   const setDraft = (id: string, icon: string): void => {
-    if (id === ProjectDrafts.PROJECT) np.setFace({ icon });
+    if (id === ProjectDrafts.PROJECT) editor.setFace({ icon });
     else if (chart.find(id)) chart.setIcon(id, icon);
   };
 
   /** Draws the icon of the project that is being set up, or of a domain on its chart. */
   const drawDraft = ({ says, ...draft }: IconDraft): Promise<void> => {
-    const { icon, name } = chart.find(draft.id)?.domain ?? np.draft;
+    const { icon, name } = chart.find(draft.id)?.domain ?? editor.draft;
     saying.value = says;
     return draw({ ...draft, name, put: (made) => setDraft(draft.id, made), ...filled({ now: icon }) });
   };

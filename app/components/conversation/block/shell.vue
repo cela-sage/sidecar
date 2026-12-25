@@ -15,7 +15,7 @@ const FOOT = {
 
 const copyText = useCopy();
 const links = useLinks();
-const draft = $draft();
+const { draft } = $composer();
 const shell = $shell();
 const actFailure = ref<string>();
 

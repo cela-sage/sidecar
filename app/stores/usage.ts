@@ -9,8 +9,8 @@ const RETRY_MS = 2000;
 export const $usage = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
-  const draft = $draft();
-  const commands = $commands();
+  const { draft } = $composer();
+  const { list } = $command();
   const reading = ref<string>();
 
   // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
@@ -60,7 +60,7 @@ export const $usage = defineStore(() => {
   };
 
   const compact = (key: string, focus: string): Promise<unknown> =>
-    commands.run({ key, command: { name: "compact", args: focus.trim() } });
+    list.run({ key, command: { name: "compact", args: focus.trim() } });
 
   watch(
     shown,

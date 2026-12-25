@@ -2,6 +2,8 @@ import type { SessionCommand } from "~~/shared/types/command";
 import type { SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { Topics } from "~~/shared/types/events";
 import type { CommandCall } from "~~/shared/utils/command";
+import { $forms } from "./forms.ts";
+import { $screen } from "./screen.ts";
 
 export type CommandRan = "sent" | "docked" | "shown" | "failed";
 
@@ -15,14 +17,13 @@ const FRESH_MS = 60_000;
 const NONE: SessionCommand[] = [];
 
 /** The slash commands each conversation has, and running one. */
-export const $commands = defineStore(() => {
+export const $list = defineStore(() => {
   const chief = $chief();
-  const draft = $draft();
-  const delivery = $delivery();
-  const choice = $choice();
+  const { delivery, draft } = $composer();
+  const { choice } = $conversation();
   const dock = $dock();
-  const screen = $commandScreen();
-  const forms = $commandForms();
+  const screen = $screen();
+  const forms = $forms();
   const sidecarCommand = useSidecarCommand();
   const { run: readList } = useAction(api.command.list);
   const { run: sendCommand } = useAction(api.command.run);

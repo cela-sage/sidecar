@@ -3,7 +3,7 @@ import { Chip, IconButton, MenuItem, MenuLabel, MenuList, TextField, Tooltip } f
 import type { RunConfig, RunGroup } from "~~/shared/types/run";
 
 const runs = $runs();
-const prompt = $prompt();
+const { prompt } = $composer();
 const front = useFrontRun();
 const { config, isFailed, isRunning, project, refused, tab } = front;
 const filter = ref("");

@@ -21,7 +21,7 @@ const LANDS_MS = [2500, 6000];
 /** Would this command run? The session's own rules answer. */
 export const useRuleTest = ({ conversation, modeName }: RuleTestOptions): RuleTest => {
   const sidecar = $sidecar();
-  const rules = $rules();
+  const { rules } = $permission();
   const command = ref("");
   const answer = ref<RuleAnswer>();
 

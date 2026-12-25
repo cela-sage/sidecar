@@ -38,15 +38,13 @@ const LINE_MS = 900;
 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const sidecar = $sidecar();
-  const busy = $busy();
+  const { busy, presence, turn } = $conversation();
   const chief = $chief();
   const saved = $saved();
   const helpers = $helper();
-  const presence = $presence();
-  const delivery = $delivery();
+  const { delivery } = $composer();
   const questions = $questions();
   const shell = $shell();
-  const turn = $turn();
   const talker = useTalker(() => key.value);
   const live = useConversation(() => (!key.value || chief.isUnsaid(key.value) ? undefined : key.value));
 

@@ -5,7 +5,7 @@ const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
 export const $claude = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();
-  const presence = $presence();
+  const { presence } = $conversation();
   const { data: state, refresh: load } = useApi(api.claude.state, { default: () => EMPTY, immediate: false });
   const { run: lookForNewer } = useAction(api.claude.check);
   const { run: startUpdate } = useAction(api.claude.update);

@@ -7,8 +7,7 @@ import type { StackCard } from "~/utils/notice/card/kind";
 const SHOWN = 5;
 const FACES = 3;
 
-const needs = $needs();
-const waiting = $waiting();
+const { needs, waiting } = $notice();
 const saved = $saved();
 const isWhole = ref(false);
 

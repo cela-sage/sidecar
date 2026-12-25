@@ -2,7 +2,7 @@ import type { ComputedRef } from "vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 
 export const usePromptPieces = (): ComputedRef<ComposerPieceItem[]> => {
-  const draft = $draft();
+  const { draft } = $composer();
 
   return computed(() => [
     ...draft.blocks.map(({ id, isReply, label, pick, remark, text }): ComposerPieceItem => {

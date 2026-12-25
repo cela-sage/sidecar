@@ -6,7 +6,7 @@ import type { ClaudeSetup } from "~~/shared/types/claude";
 export type SetupAsking = "path" | "self";
 
 /** Whether Claude Code is on this Mac and signed in, looked at again when the user is back from a terminal. */
-export const $setup = defineStore(() => {
+export const $status = defineStore(() => {
   const { data: state, refresh: load } = useApi(api.claude.setup, { immediate: false });
   const { run: startInstall } = useAction(api.claude.install);
   const { run: sendPath } = useAction(api.claude.locate);

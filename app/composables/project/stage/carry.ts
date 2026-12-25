@@ -1,7 +1,7 @@
 import type { Point } from "@cela/design/film";
 import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import type { TeamPlace } from "~/stores/project/team";
+import type { TeamPlace } from "~/stores/project/hand";
 import type { ChartPlaces, Size } from "~/utils/project";
 
 export interface TeamCarryOptions {
@@ -25,8 +25,7 @@ const STARTS_PX = 5;
 
 /** Takes a team to a place under any lead, and back where it stood when no lead is under the pointer. */
 export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCarry => {
-  const chart = $projectChart();
-  const hand = $projectTeam();
+  const { chart, hand } = $project();
   let held: Held | undefined;
 
   const pointOf = ({ clientX, clientY }: PointerEvent): Point => {

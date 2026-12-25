@@ -10,7 +10,7 @@ const { emoji, icon, id, name, size } = defineProps<{
   icon?: string;
 }>();
 
-const icons = $projectIcon();
+const { icons } = $project();
 const sketch = computed(() => icons.sketchOf(id));
 const shown = computed(() => NameIcon.pick({ emoji, icon: sketch.value ?? icon, name }));
 </script>

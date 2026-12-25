@@ -10,9 +10,7 @@ const { icon, image, name, under } = defineProps<{
 }>();
 const emit = defineEmits<{ face: [face: { icon?: string; image?: string }] }>();
 
-const ask = $projectAsk();
-const flow = $projectFlow();
-const np = $newProject();
+const { ask, editor, flow } = $project();
 const canPick = ShellPicks.canPick();
 const isOver = ref(false);
 
@@ -22,7 +20,7 @@ const tip = computed(() =>
 
 const chooseImage = (close: () => void): void => {
   close();
-  void np.pickImage();
+  void editor.pickImage();
 };
 
 const pickIcon = (close: () => void, next: string): void => {

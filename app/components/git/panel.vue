@@ -5,7 +5,7 @@ import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
 const { panel } = defineProps<{ panel: GitPanel }>();
 
 const { arm, tab, view } = $git();
-const draft = $draft();
+const { draft } = $composer();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
 const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoTip === "string" ? panel.undoTip : ""));

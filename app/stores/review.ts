@@ -14,7 +14,7 @@ export type ReviewNote =
 export const $review = defineStore(() => {
   const sidecar = $sidecar();
   const stage = $face();
-  const busy = $busy();
+  const { busy } = $conversation();
   const { view } = $git();
 
   const key = computed(() => sidecar.sessionKey);

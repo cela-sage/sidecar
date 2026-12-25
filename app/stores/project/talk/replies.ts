@@ -1,6 +1,13 @@
 import type { ChartChange } from "~~/shared/utils/project";
-import type { IconDraft } from "~/stores/project/icon";
+import type { IconDraft } from "~/stores/project/icons";
 import type { FlowStep } from "~/utils/project";
+import { $chart } from "../chart.ts";
+import { $creation } from "../creation.ts";
+import { $editor } from "../editor.ts";
+import { $flow } from "../flow.ts";
+import { $proposal } from "../proposal.ts";
+import { $rules } from "../rules.ts";
+import { $voices } from "../voices.ts";
 
 export interface Reply {
   /** `now` has nobody to answer it, `read` is only seen, and `typed` waits for the answer to be typed. */
@@ -27,20 +34,20 @@ const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase()
 const isKnown = ({ does, draws, pace, run }: Reply): boolean => pace === "now" || !!(does ?? draws ?? run);
 
 /** What there is to answer on each step, the first being the way on. */
-export const $projectReplies = defineStore(() => {
-  const np = $newProject();
-  const flow = $projectFlow();
-  const proposal = $projectProposal();
-  const chart = $projectChart();
-  const rules = $projectRule();
-  const voices = $projectVoices();
-  const creation = $projectCreation();
-  const setup = $setupScene();
+export const $replies = defineStore(() => {
+  const editor = $editor();
+  const flow = $flow();
+  const proposal = $proposal();
+  const chart = $chart();
+  const rules = $rules();
+  const voices = $voices();
+  const creation = $creation();
+  const { scene } = $setup();
   const asked = ref<Reply[]>();
 
   const read = (): void => {
-    if (proposal.isCurrent && np.draft.domains.length) return void flow.goTo("chart");
-    np.draft.talk = DraftTalk.restarted(np.draft.talk);
+    if (proposal.isCurrent && editor.draft.domains.length) return void flow.goTo("chart");
+    editor.draft.talk = DraftTalk.restarted(editor.draft.talk);
     void proposal.read();
     void flow.goTo("reading");
   };
@@ -71,8 +78,8 @@ export const $projectReplies = defineStore(() => {
     ChartSuggestions.fitting({
       canAdd: chart.canAdd,
       domains: chart.domains,
-      gone: np.gone,
-      suggestions: np.draft.suggestions,
+      gone: editor.gone,
+      suggestions: editor.draft.suggestions,
     }).map(({ does, suggest }): Reply => ({ does, pace: "typed", say: suggest })),
   );
   const ofChart = (): Reply[] => {
@@ -88,7 +95,9 @@ export const $projectReplies = defineStore(() => {
     return voices.isBusy ? [] : [{ pace: "typed", run: () => void flow.goTo("name"), say: "They're perfect" }];
   };
 
-  const isNamed = computed(() => !!np.draft.name.trim() && np.isTokenValid && !np.tokenClash && !np.nameClash);
+  const isNamed = computed(
+    () => !!editor.draft.name.trim() && editor.isTokenValid && !editor.tokenClash && !editor.nameClash,
+  );
 
   const ofRunning = (): Reply[] => {
     if (creation.refusal)
@@ -105,8 +114,9 @@ export const $projectReplies = defineStore(() => {
 
   const LISTS: Record<FlowStep, () => Reply[]> = {
     chart: ofChart,
-    folders: () => (np.scanned.length && !np.toFix ? [{ pace: "read", run: read, say: "That's all of it" }] : []),
-    name: () => (isNamed.value ? [{ pace: "typed", run: make, say: `${np.draft.name.trim()} it is` }] : []),
+    folders: () =>
+      editor.scanned.length && !editor.toFix ? [{ pace: "read", run: read, say: "That's all of it" }] : [],
+    name: () => (isNamed.value ? [{ pace: "typed", run: make, say: `${editor.draft.name.trim()} it is` }] : []),
     reading: () =>
       proposal.phase === "failed"
         ? [
@@ -115,7 +125,7 @@ export const $projectReplies = defineStore(() => {
           ]
         : [],
     running: ofRunning,
-    setup: () => setup.scene.replies,
+    setup: () => scene.scene.replies,
     voices: ofVoices,
   };
   const ofStep = computed(() => (flow.step ? LISTS[flow.step]() : []));

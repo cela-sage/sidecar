@@ -26,7 +26,7 @@ const THEMES = new Set(["dark", "light"]);
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
 
 // Claude Code draws these only in a terminal, and Sidecar has its own form of each.
-export const $commandForms = defineStore(() => {
+export const $forms = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();
   const stage = $face();
@@ -59,7 +59,7 @@ export const $commandForms = defineStore(() => {
     (ask: (key: string) => void): Form =>
     async (key) => {
       if (!key) return "failed";
-      if ($draft().key !== key) await show(key);
+      if ($composer().draft.key !== key) await show(key);
       ask(key);
       return "shown";
     };
@@ -79,7 +79,7 @@ export const $commandForms = defineStore(() => {
   const openPast = async (row: ResumableRow, how: "open" | "read" | "resume"): Promise<void> => {
     await navigateTo(`/c/${row.key}`);
     stage.reveal();
-    if (how === "resume") void $presence().resume(row.key);
+    if (how === "resume") void $conversation().presence.resume(row.key);
   };
 
   const resumeNamed =
@@ -106,7 +106,10 @@ export const $commandForms = defineStore(() => {
     const command = { name: "export", args: exportName(new Date()) };
     const sent = await sendCommand(key, command).catch(() => undefined);
     if (sent) return "shown";
-    $draft().fail(key, "/export did not reach the conversation. Send it again once the conversation is running.");
+    $composer().draft.fail(
+      key,
+      "/export did not reach the conversation. Send it again once the conversation is running.",
+    );
     return "failed";
   };
 
@@ -115,7 +118,7 @@ export const $commandForms = defineStore(() => {
     if (!key) return "failed";
     await show(key);
     setTimeout(() => {
-      const draft = $draft();
+      const { draft } = $composer();
       draft.text = "/";
       draft.focus();
     });
@@ -127,13 +130,13 @@ export const $commandForms = defineStore(() => {
     async (key) => {
       const back = Number(args || 1);
       if (!key || !Number.isInteger(back) || back < 1) {
-        if (key) $draft().fail(key, "Copy the last answer with /copy, or an older one with /copy 2.");
+        if (key) $composer().draft.fail(key, "Copy the last answer with /copy, or an older one with /copy 2.");
         return "failed";
       }
       const { turns } = await readTurns(key);
       const answer = turns.filter((one) => one.text && (one.kind === "answer" || one.kind === "message")).at(-back);
       if (!answer) {
-        $draft().fail(key, "There is no answer to copy there.");
+        $composer().draft.fail(key, "There is no answer to copy there.");
         return "shown";
       }
       await copyText(answer.text, "Copied the answer");
@@ -144,7 +147,7 @@ export const $commandForms = defineStore(() => {
     (args: string): Form =>
     async (key) => {
       if (args && !THEMES.has(args)) {
-        if (key) $draft().fail(key, "Pick one with /theme dark or /theme light.");
+        if (key) $composer().draft.fail(key, "Pick one with /theme dark or /theme light.");
         else toasts.show("Pick one with /theme dark or /theme light.", "warning");
         return "failed";
       }

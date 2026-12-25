@@ -2,6 +2,8 @@ import { until } from "@vueuse/core";
 import z from "zod";
 import type { ScopeLine } from "~~/shared/types/project";
 import { RuleSize } from "~~/shared/utils/rule";
+import { $chart } from "./chart.ts";
+import { $editor } from "./editor.ts";
 
 export type RuleJob =
   | { kind: "writing"; text: string }
@@ -33,9 +35,9 @@ const Line: z.ZodType<ScopeLine> = z.discriminatedUnion("kind", [
   z.object({ failure: z.string(), kind: z.literal("failed") }),
 ]);
 
-export const $projectRule = defineStore(() => {
-  const np = $newProject();
-  const chart = $projectChart();
+export const $rules = defineStore(() => {
+  const editor = $editor();
+  const chart = $chart();
   const open = ref<string>();
   const isTyping = ref(false);
   const jobs = ref<Record<string, RuleJob>>({});
@@ -45,11 +47,11 @@ export const $projectRule = defineStore(() => {
   const project = computed((): Target => ({
     id: ProjectDrafts.PROJECT,
     level: "project",
-    name: np.draft.name,
-    text: np.draft.rule,
+    name: editor.draft.name,
+    text: editor.draft.rule,
   }));
   const targets = computed((): Target[] => {
-    const { domains } = np.draft;
+    const { domains } = editor.draft;
     const teams = domains.flatMap((home) =>
       home.teams.map(({ id, name, rule }): Target => ({ home: home.name, id, level: "team", name, text: rule })),
     );
@@ -78,8 +80,8 @@ export const $projectRule = defineStore(() => {
   const miss = computed(() => targets.value.map(({ id }) => missOf(id)).find(Boolean));
 
   const store = (id: string, { isTyped, rule }: { isTyped: boolean; rule: string }): void => {
-    if (id === ProjectDrafts.PROJECT) np.setRule(rule, isTyped);
-    else np.amend(id, { isRuleTyped: isTyped, rule });
+    if (id === ProjectDrafts.PROJECT) editor.setRule(rule, isTyped);
+    else editor.amend(id, { isRuleTyped: isTyped, rule });
   };
 
   const forget = (id: string): void => {
@@ -96,11 +98,11 @@ export const $projectRule = defineStore(() => {
 
   const streamed = async ({ signal, target, told }: Writing): Promise<string> => {
     const { home, id, level, name, text } = target;
-    const { draft } = np;
+    const { draft } = editor;
     const asked = {
       current: ProjectDrafts.namesOf(draft.domains),
       folders: draft.folders,
-      gone: np.gone,
+      gone: editor.gone,
       level,
       name,
       project: draft.name,
@@ -113,7 +115,7 @@ export const $projectRule = defineStore(() => {
     const onLine = (line: ScopeLine): void => {
       if (line.kind === "failed") return failWith(line.failure);
       if (line.kind === "done") isDone = true;
-      if (line.kind === "note" && noteOf(id) === "") np.amend(id, { note: line.note });
+      if (line.kind === "note" && noteOf(id) === "") editor.amend(id, { note: line.note });
       if (line.kind !== "block") return;
       blocks.push(line.text);
       const job = jobOf(id);
@@ -217,7 +219,7 @@ export const $projectRule = defineStore(() => {
   const startOver = (): void => {
     for (const [id, { kind }] of Object.entries(jobs.value)) if (kind === "writing") forget(id);
   };
-  watch(() => np.gone.join(), startOver, { flush: "sync" });
+  watch(() => editor.gone.join(), startOver, { flush: "sync" });
 
   return {
     change,

@@ -26,10 +26,9 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const claude = $claude();
   const desk = $desk();
   const reset = $contextReset();
-  const draft = $draft();
-  const presence = $presence();
+  const { draft } = $composer();
+  const { menu, presence } = $conversation();
   const toasts = $toasts();
-  const conversationMenu = $conversationMenu();
 
   const nameOf = (one: ConversationTarget): string => one.title || one.key;
   const agentOf = (one: ConversationTarget): AgentFace | undefined => sidecar.sessionOf(one.key)?.agent;
@@ -83,7 +82,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
         },
         ...(one.isInTree
           ? []
-          : [{ id: "reveal" as const, label: "Show in the sidebar", run: () => conversationMenu.reveal(one.key) }]),
+          : [{ id: "reveal" as const, label: "Show in the sidebar", run: () => menu.reveal(one.key) }]),
       ],
       [
         ...(isChief ? [] : [{ id: "rename" as const, label: "Rename", run: renaming }]),

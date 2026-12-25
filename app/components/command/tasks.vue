@@ -9,7 +9,7 @@ const emit = defineEmits<{ close: [] }>();
 const POLL_MS = 2000;
 
 const dock = $dock();
-const presence = $presence();
+const { presence } = $conversation();
 
 const {
   data: tasks,

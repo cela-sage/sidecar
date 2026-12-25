@@ -17,7 +17,7 @@ export interface Tray {
 }
 
 export const useTray = (): Tray => {
-  const draft = $draft();
+  const { draft } = $composer();
 
   const items = computed<TrayItem[]>(() =>
     draft.blocks.flatMap(({ id, label, note }) =>

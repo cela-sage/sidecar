@@ -13,8 +13,7 @@ const {
 } = defineProps<{ conversation: string; mode?: string; opensOn?: RulesTab }>();
 
 const sidecar = $sidecar();
-const rules = $rules();
-const blocked = $blocked();
+const { blocked, rules } = $permission();
 
 const tab = ref<RulesTab>(opensOn);
 const list = computed(() => (tab.value === "blocked" ? undefined : tab.value));

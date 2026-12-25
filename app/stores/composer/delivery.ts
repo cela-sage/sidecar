@@ -1,4 +1,5 @@
 import type { Delivery } from "~~/shared/types/conversation/status";
+import { $draft } from "./draft.ts";
 
 export interface PromptSent {
   key: string;
@@ -24,7 +25,7 @@ export interface MessageBody {
 export const $delivery = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
-  const busy = $busy();
+  const { busy } = $conversation();
   const draft = $draft();
   const { run: sendMessage } = useAction(api.conversation.message);
   const { run: sendStop } = useAction(api.conversation.stop);

@@ -13,6 +13,7 @@ import type {
   StoppedCard,
 } from "~/utils/notice/card/kind";
 import { TicketBoard } from "~/utils/ticket/board";
+import { $bell } from "./bell.ts";
 
 export interface Needs {
   /** What waits on an answer, in the order it is asked. */
@@ -39,15 +40,15 @@ const isFinished = (card: StackCard): card is MentionCard => card.kind === "ment
 export const $needs = defineStore(() => {
   const sidecar = $sidecar();
   const task = $task();
-  const blocked = $blocked();
+  const { blocked } = $permission();
   const changes = $changes();
   const channel = $channel();
   const front = $frontProject();
   const logins = $logins();
   const nav = $nav();
-  const notices = $notices();
+  const bell = $bell();
   const questions = $questions();
-  const stopped = $stopped();
+  const { stopped } = $conversation();
   const ticket = $ticket();
   const sending = ref<Partial<Record<string, boolean>>>({});
   const failures = ref<Partial<Record<string, string>>>({});
@@ -59,7 +60,7 @@ export const $needs = defineStore(() => {
 
   const cards = computed(() =>
     NoticeCards.cardsOf({
-      asks: notices.asks,
+      asks: bell.asks,
       asked: Object.values(questions.open),
       askedAt: questions.askedAt,
       blocked: blocked.rows.filter((one) => !isApproving(one.state)),
@@ -104,7 +105,7 @@ export const $needs = defineStore(() => {
     const failure = await run().catch((error: unknown) => failLine(error, fallback));
     failures.value = { ...failures.value, [id]: failure };
     sending.value = { ...sending.value, [id]: false };
-    await notices.load();
+    await bell.load();
   };
 
   const reply = (card: StackCard, said: AskReply): Promise<void> =>
@@ -112,7 +113,7 @@ export const $needs = defineStore(() => {
       fallback: "Your answer did not send",
       id: card.id,
       run: async () => {
-        await notices.answer(card.id, said);
+        await bell.answer(card.id, said);
         return undefined;
       },
     });
@@ -133,8 +134,8 @@ export const $needs = defineStore(() => {
 
   /** A report that work is done is read once it was seen. */
   const seen = async (list: MentionCard[]): Promise<void> => {
-    await Promise.all(list.map(({ id }) => notices.answer(id, { pick: "read" }).catch(() => undefined)));
-    await notices.load();
+    await Promise.all(list.map(({ id }) => bell.answer(id, { pick: "read" }).catch(() => undefined)));
+    await bell.load();
   };
 
   const approve = (card: BlockedCard): Promise<void> =>
@@ -142,7 +143,7 @@ export const $needs = defineStore(() => {
       fallback: "It did not reach the conversation",
       id: card.id,
       run: async () => {
-        const sent = await notices.answerFor({ id: card.id, reply: { pick: "Approve" }, schema: Delivered });
+        const sent = await bell.answerFor({ id: card.id, reply: { pick: "Approve" }, schema: Delivered });
         await blocked.load();
         return sent.delivered ? undefined : "It did not reach the conversation. Try again in a moment.";
       },
@@ -153,7 +154,7 @@ export const $needs = defineStore(() => {
       fallback: "It did not go through",
       id: card.id,
       run: async () => {
-        await notices.answerFor({ id: card.id, reply: { pick }, schema: Closed });
+        await bell.answerFor({ id: card.id, reply: { pick }, schema: Closed });
         return undefined;
       },
     });

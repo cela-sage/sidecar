@@ -1,5 +1,7 @@
 import { Chief, type ChiefLine } from "~~/shared/utils/project";
-import type { Reply } from "~/stores/project/replies";
+import type { Reply } from "~/stores/project/talk/replies";
+import { $acts } from "./acts.ts";
+import { $editor } from "../editor.ts";
 
 export interface ChiefExchange {
   told: string;
@@ -30,25 +32,25 @@ const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say"
 const DONE = "there you go";
 
 /** Chief of Staff on a project that is being set up, who does what it is asked and says so. */
-export const $projectChief = defineStore(() => {
-  const np = $newProject();
-  const acts = $projectAct();
+export const $chief = defineStore(() => {
+  const editor = $editor();
+  const acts = $acts();
   const { run: askServer } = useAction(api.project.ask);
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
   const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
-    const { domains, folders, icon, image, name, proposalId, summary, token } = np.draft;
+    const { domains, folders, icon, image, name, proposalId, summary, token } = editor.draft;
     const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders,
-      gone: np.gone,
+      gone: editor.gone,
       leads: domains.map(({ lead, name: domain, texts }) => ({
         domain,
         name: lead,
         ...(texts ? { text: DraftVoices.lineOf(texts) } : {}),
       })),
       name,
-      step: np.draft.step,
+      step: editor.draft.step,
       summary,
       tag: token,
       talk,

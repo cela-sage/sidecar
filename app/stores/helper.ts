@@ -6,7 +6,7 @@ import type { Helper } from "~~/shared/types/helper";
  */
 export const $helper = defineStore(() => {
   const sidecar = $sidecar();
-  const busy = $busy();
+  const { busy } = $conversation();
   const { data: all, refresh } = useApi(api.helper.list, { default: () => [], immediate: false });
   const { run: markSeen } = useAction(api.helper.seen);
   const isParting = ref(false);

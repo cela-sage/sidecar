@@ -4,8 +4,7 @@ import type { Size } from "~/utils/project";
 
 const { isOver, room } = defineProps<{ isOver: boolean; room: Size }>();
 
-const np = $newProject();
-const proposal = $projectProposal();
+const { editor, proposal } = $project();
 
 // How long either part takes is anybody's guess, so the line heads for the end of the part it is in and slows down.
 const READ_SHARE = 0.5;
@@ -20,7 +19,7 @@ const top = computed(() => Math.max(TOP.least, room.height * TOP.share - TOP.up)
 const share = computed(() => {
   if (isDone.value) return 1;
   if (isProposing.value) return 0.95;
-  const { length } = np.scanned;
+  const { length } = editor.scanned;
   const read = reads.value.filter(({ state }) => state === "failed" || state === "read").length;
   return (READ_SHARE * Math.min(length, read + 0.9)) / Math.max(1, length);
 });
@@ -31,7 +30,7 @@ useIntervalFn(() => (turn.value += 1), FACT_MS);
 // What each folder is comes first, then what is in it, one line at a time for as long as the wait is.
 const facts = computed(() => {
   const read = reads.value.filter((one) => one.state === "read");
-  const isMany = np.scanned.length > 1;
+  const isMany = editor.scanned.length > 1;
   const what = read.flatMap(({ digest, name }) => (digest ? [isMany ? `${name}: ${digest}` : digest] : []));
   return [...what, ...read.flatMap(({ notes = "" }) => notes.split("\n"))]
     .map((fact) => fact.replace(/^[-*\s]+/, "").trim())

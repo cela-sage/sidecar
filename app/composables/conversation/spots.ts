@@ -49,8 +49,7 @@ const bubblesOf = (block: ConversationBlock): { spot: string; text: string }[] =
 
 /** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
 export const provideChatSpots = (talk: Talk): void => {
-  const prompt = $prompt();
-  const draft = $draft();
+  const { draft, prompt } = $composer();
   const reaction = $reaction();
   const talker = useTalker(() => talk.key.value);
   const marked = ref<string>();

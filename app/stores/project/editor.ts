@@ -18,7 +18,7 @@ interface Past {
 
 const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
 
-export const $newProject = defineStore(() => {
+export const $editor = defineStore(() => {
   const task = $task();
   const { draft } = toRefs($saved().project);
   const scans = ref<Record<string, FolderScan>>({});

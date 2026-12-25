@@ -1,7 +1,15 @@
 import { delay, lowerFirst } from "es-toolkit";
-import type { ChiefAnswer, ChiefExchange } from "~/stores/project/chief";
-import type { IconDraft } from "~/stores/project/icon";
-import type { Reply } from "~/stores/project/replies";
+import { $acts } from "./acts.ts";
+import { $chart } from "../chart.ts";
+import { $chief, type ChiefAnswer } from "./chief.ts";
+import { $editor } from "../editor.ts";
+import { $flow } from "../flow.ts";
+import { $folders } from "../folders.ts";
+import { $icons, type IconDraft } from "../icons.ts";
+import { $kept } from "./kept.ts";
+import { $replies, type Reply } from "./replies.ts";
+import { $rules } from "../rules.ts";
+import { $voices } from "../voices.ts";
 
 /** The user's last message, over the prompt until it is answered. */
 export interface ProjectMine {
@@ -13,23 +21,22 @@ export interface ProjectMine {
 type Work = (signal: AbortSignal) => Promise<ChiefAnswer | undefined>;
 
 const BEAT = { answer: 2000, read: 380, start: 1100, typing: 1000 };
-const TALK_MOST = 6;
 const LOST = "that didn't go through. send it again?";
 
 /** What the prompt under every step of onboarding does with what the user says. */
-export const $projectAsk = defineStore(() => {
-  const np = $newProject();
-  const flow = $projectFlow();
-  const chart = $projectChart();
-  const folders = $projectFolders();
-  const acts = $projectAct();
-  const rules = $projectRule();
-  const voices = $projectVoices();
-  const replies = $projectReplies();
-  const chief = $projectChief();
-  const icons = $projectIcon();
-  const claude = $setup();
-  const setup = $setupScene();
+export const $ask = defineStore(() => {
+  const editor = $editor();
+  const flow = $flow();
+  const chart = $chart();
+  const folders = $folders();
+  const acts = $acts();
+  const rules = $rules();
+  const voices = $voices();
+  const replies = $replies();
+  const chief = $chief();
+  const kept = $kept();
+  const icons = $icons();
+  const { scene, status } = $setup();
   const text = ref("");
   const mine = ref<ProjectMine>();
   const said = ref<string>();
@@ -37,13 +44,7 @@ export const $projectAsk = defineStore(() => {
   const isBusy = ref(false);
   const nods = ref(0);
   const caret = ref<{ at: number }>();
-  let talk: ChiefExchange[] = [];
-  let question: string | undefined;
   let stopper = new AbortController();
-
-  const remember = (one: ChiefExchange): void => {
-    talk = [...talk, one].slice(-TALK_MOST);
-  };
 
   const settle = (answer?: ChiefAnswer): void => {
     if (mine.value) mine.value = { ...mine.value, isGone: true };
@@ -52,26 +53,18 @@ export const $projectAsk = defineStore(() => {
     icons.saying = undefined;
     said.value = answer?.text;
     replies.asked = answer?.replies;
-    question = undefined;
+    kept.answered();
   };
 
   /** What Chief of Staff answers stays in the talk, where what a lead says about its rules does not. */
   const reply = (answer: ChiefAnswer): void => {
-    np.draft.talk = DraftTalk.said(np.draft.talk, { isMine: false, step: flow.step, text: answer.text });
+    kept.say(answer.text);
     settle(answer);
-  };
-
-  /** Keeps the user's words in the talk, under what a change made by hand had asked them. */
-  const keep = (told: string, isOn = false): void => {
-    const { step } = flow;
-    if (question) np.draft.talk = DraftTalk.said(np.draft.talk, { isMine: false, step, text: question });
-    question = undefined;
-    np.draft.talk = DraftTalk[isOn ? "once" : "said"](np.draft.talk, { isMine: true, isOn, step, text: told });
   };
 
   /** Stops whoever is still on what was said last. */
   const stop = (): void => {
-    if (isBusy.value && mine.value) remember({ told: mine.value.told });
+    if (isBusy.value && mine.value) kept.remember({ told: mine.value.told });
     stopper.abort();
     stopper = new AbortController();
     if (rules.open && rules.jobOf(rules.open)?.kind === "changing") rules.forget(rules.open);
@@ -104,16 +97,16 @@ export const $projectAsk = defineStore(() => {
 
   const have = async (told: string, work: Work): Promise<void> => {
     const signal = hear(told, true);
-    keep(told);
+    kept.tell(told);
     const answer = work(signal).catch((failure: unknown): ChiefAnswer => {
       if (!signal.aborted) text.value ||= told;
       return { isLost: true, text: failReason(failure) ?? LOST };
     });
     const [heard] = await Promise.all([answer, delay(BEAT.answer)]);
     if (signal.aborted) return;
-    remember({ told, ...(heard ? { said: heard.text } : {}) });
+    kept.remember({ told, ...(heard ? { said: heard.text } : {}) });
     if (heard && !heard.isLost) return reply(heard);
-    if (heard) np.draft.talk = DraftTalk.takenBack(np.draft.talk, told);
+    if (heard) kept.takeBack(told);
     settle(heard);
   };
 
@@ -124,7 +117,7 @@ export const $projectAsk = defineStore(() => {
     }
     const isTyped = pace === "typed";
     const signal = hear(say, isTyped);
-    keep(say, !replies.asked);
+    kept.tell(say, !replies.asked);
     await delay(isTyped ? BEAT.answer : BEAT.start);
     await acts.filmed();
     if (signal.aborted) return;
@@ -143,6 +136,17 @@ export const $projectAsk = defineStore(() => {
         { pace: "typed", run: () => reply({ text: ChartSaid.kept(lead) }), say: `Keep ${lead}` },
       ],
       text: ChartSaid.alone(words, lead),
+    };
+  };
+
+  const naming = (told: string): Work | undefined => {
+    if (FaceAsks.isLogo(told)) return async (signal) => ({ text: "found it 👌", ...(await acts.findLogo(signal)) });
+    const name = FaceAsks.nameOf(told);
+    if (!name) return undefined;
+    return async () => {
+      await delay(BEAT.answer);
+      editor.setName(name);
+      return { text: `${name}, love it` };
     };
   };
 
@@ -169,17 +173,9 @@ export const $projectAsk = defineStore(() => {
     if (step === "folders" || step === "reading")
       return async (signal) => {
         const words = await folders.tell(told);
-        return words ? { text: words } : chief.ask({ signal, talk, told });
+        return words ? { text: words } : chief.ask({ signal, talk: kept.recent, told });
       };
-    if (step !== "name") return undefined;
-    if (FaceAsks.isLogo(told)) return async (signal) => ({ text: "found it 👌", ...(await acts.findLogo(signal)) });
-    const name = FaceAsks.nameOf(told);
-    if (!name) return undefined;
-    return async () => {
-      await delay(BEAT.answer);
-      np.setName(name);
-      return { text: `${name}, love it` };
-    };
+    return step === "name" ? naming(told) : undefined;
   };
 
   const tellLead = async (id: string, told: string): Promise<void> => {
@@ -211,9 +207,9 @@ export const $projectAsk = defineStore(() => {
   // Nothing said about Claude Code is about the project, so it stays out of the talk.
   const tellSetup = async (told: string): Promise<void> => {
     const signal = hear(told, true);
-    const answer = setup.tell(told).catch((error: unknown) => {
+    const answer = scene.tell(told).catch((error: unknown) => {
       if (!signal.aborted) text.value ||= told;
-      return setup.refusalOf(error);
+      return scene.refusalOf(error);
     });
     const [words] = await Promise.all([answer, delay(BEAT.answer)]);
     if (!signal.aborted) settle(words ? { text: words } : undefined);
@@ -244,12 +240,12 @@ export const $projectAsk = defineStore(() => {
     if (flow.step === "voices" && voices.open && !run && !DraftVoices.isForAll(told))
       return tellVoice(voices.open, told);
     voices.close();
-    await have(told, run ?? ((signal) => chief.ask({ signal, talk, told })));
+    await have(told, run ?? ((signal) => chief.ask({ signal, talk: kept.recent, told })));
   };
 
   /** Sends one of the replies on offer, in the user's own voice. */
   const answer = async (offer: Reply): Promise<void> => {
-    const { name } = np.draft;
+    const { name } = editor.draft;
     const say = offer.say.startsWith(name.trim() || " ") ? offer.say : lowerFirst(offer.say);
     return replies.isKnown(offer) ? act({ ...offer, say }) : send(say);
   };
@@ -272,21 +268,19 @@ export const $projectAsk = defineStore(() => {
     if (!words) return;
     const now = answer ? changed(answer) : { text: words };
     settle(now);
-    if (!now.replies) return;
-    remember({ said: now.text, told: "(a change made on the chart itself)" });
-    question = now.text;
+    if (now.replies) kept.ask(now.text);
   };
 
   /** Brings back what the last change took. */
   const undo = (): void => {
     hush();
-    if (np.undo()) settle({ text: ChartSaid.BACK });
+    if (editor.undo()) settle({ text: ChartSaid.BACK });
   };
 
   // What was said belongs to the step it was said on, and Reading goes on to the chart by itself.
   const onStep = (now: unknown, was?: string): void => {
     if (was !== "reading") hush();
-    if (now === "reading") talk = [];
+    if (now === "reading") kept.forget();
     voices.close();
     rules.close();
   };
@@ -294,7 +288,7 @@ export const $projectAsk = defineStore(() => {
   const onOpen = (): void => {
     if (!isBusy.value) hush();
   };
-  watch([() => rules.open, () => voices.open, () => claude.scene], onOpen);
+  watch([() => rules.open, () => voices.open, () => status.scene], onOpen);
 
   return { answer, begin, caret, draw, hush, isBusy, isTyping, made, mine, nods, said, send, text, undo };
 });

@@ -10,9 +10,7 @@ const { chart, cues, domain, isHung } = defineProps<{
 }>();
 const emit = defineEmits<{ lift: [event: PointerEvent, id: string]; menu: [event: MouseEvent, id: string] }>();
 
-const flow = $projectFlow();
-const rules = $projectRule();
-const hand = $projectTeam();
+const { flow, hand, rules } = $project();
 
 const homeAt = computed(() => domain.teams.findIndex(({ id }) => id === hand.carried?.id));
 /** The place that waits for the team in hand, which is where it stood while no lead is under it. */

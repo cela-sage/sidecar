@@ -35,7 +35,7 @@ const read = (reader: ConversationReader, rows: unknown[]): void => {
 
 export const useConversation = (keyOf: () => string | undefined): Conversation => {
   const sidecar = $sidecar();
-  const busy = $busy();
+  const { busy } = $conversation();
   const session = computed(() => sidecar.sessionOf(keyOf()));
   const reader = createReader();
   const isReplayed = ref(false);

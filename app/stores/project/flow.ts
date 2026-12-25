@@ -1,6 +1,7 @@
 import { Space } from "@cela/design";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { DraftStep, FlowStep } from "~/utils/project";
+import { $editor } from "./editor.ts";
 
 export type FlowPlace = { view: "closed" } | { view: "new"; step: DraftStep };
 
@@ -18,10 +19,10 @@ const BEFORE: Partial<Record<FlowStep, DraftStep>> = {
   voices: "chart",
 };
 
-export const $projectFlow = defineStore(() => {
+export const $flow = defineStore(() => {
   const task = $task();
-  const np = $newProject();
-  const setup = $setup();
+  const editor = $editor();
+  const { status } = $setup();
   const toasts = $toasts();
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
@@ -47,11 +48,11 @@ export const $projectFlow = defineStore(() => {
   const coversBar = computed(() => isShown.value && phase.value !== "opening");
   const step = computed((): FlowStep | undefined => {
     if (place.value.view === "closed") return undefined;
-    return place.value.step === "folders" && setup.isNeeded ? "setup" : place.value.step;
+    return place.value.step === "folders" && status.isNeeded ? "setup" : place.value.step;
   });
 
   const show = (next: DraftStep): void => {
-    np.draft.step = next;
+    editor.draft.step = next;
     place.value = { step: next, view: "new" };
   };
 
@@ -64,7 +65,7 @@ export const $projectFlow = defineStore(() => {
 
   // Nothing is made by the draft of a project, so one left while it starts goes back to the step before that.
   const stepLeft = (): DraftStep => {
-    const { domains, isAwaiting, step: left } = np.draft;
+    const { domains, isAwaiting, step: left } = editor.draft;
     if (isAwaiting) return "reading";
     if (!domains.length || left === "reading") return "folders";
     return left === "running" ? "name" : left;

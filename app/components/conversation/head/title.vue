@@ -13,7 +13,7 @@ const restart = async (): Promise<void> => {
   restartFailure.value = undefined;
   restartFailure.value = await claude.restart(session.key);
 };
-const busy = $busy();
+const { busy } = $conversation();
 const restartsOn = computed(() => claude.restartsOn(session.key));
 
 const talker = useTalker(() => session.key);

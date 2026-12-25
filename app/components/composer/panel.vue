@@ -10,7 +10,7 @@ const { title, toggle } = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-const draft = $draft();
+const { draft } = $composer();
 const panel = useTemplateRef<HTMLElement>("panel");
 
 const close = (): void => {

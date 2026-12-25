@@ -12,9 +12,7 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const events = useEvents();
-const newProject = $newProject();
-const creation = $projectCreation();
-const flow = $projectFlow();
+const { creation, editor, flow } = $project();
 const list = useTemplateRef<HTMLElement>("list");
 const { phase, press } = useOrgCarry(() => list.value ?? undefined);
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
@@ -23,7 +21,7 @@ const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const chief = $chief();
-const waiting = $waiting();
+const { waiting } = $notice();
 const cover = $cover();
 const ticket = $ticket();
 
@@ -106,7 +104,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
         @menu="(event, meta) => menu?.openFor(event, meta)"
       />
 
-      <ProjectTreeDraft v-if="newProject.hasDraft && !creation.made" />
+      <ProjectTreeDraft v-if="editor.hasDraft && !creation.made" />
       <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organization out">
         <Button class="new" size="sm" variant="ghost" @click="flow.openNew()">
           <Icon name="plus" :size="14" />

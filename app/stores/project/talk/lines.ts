@@ -1,4 +1,13 @@
 import type { FlowStep } from "~/utils/project";
+import { $ask } from "./ask.ts";
+import { $chart } from "../chart.ts";
+import { $creation } from "../creation.ts";
+import { $editor } from "../editor.ts";
+import { $flow } from "../flow.ts";
+import { $icons } from "../icons.ts";
+import { $proposal } from "../proposal.ts";
+import { $rules } from "../rules.ts";
+import { $voices } from "../voices.ts";
 
 export interface StageLine {
   /** Seconds into the step. */
@@ -17,17 +26,17 @@ const talk = (text: string, at = 0): StageLine => ({ at, isTalk: true, text });
 const SECOND = 1.3;
 
 /** What is said to the user on each step, over the face of the one who says it. */
-export const $projectLines = defineStore(() => {
-  const np = $newProject();
-  const flow = $projectFlow();
-  const proposal = $projectProposal();
-  const chart = $projectChart();
-  const rules = $projectRule();
-  const voices = $projectVoices();
-  const creation = $projectCreation();
-  const ask = $projectAsk();
-  const icons = $projectIcon();
-  const setup = $setupScene();
+export const $lines = defineStore(() => {
+  const editor = $editor();
+  const flow = $flow();
+  const proposal = $proposal();
+  const chart = $chart();
+  const rules = $rules();
+  const voices = $voices();
+  const creation = $creation();
+  const ask = $ask();
+  const icons = $icons();
+  const { scene, status } = $setup();
 
   const ofRules = (id: string): StageLine[] => {
     const domain = chart.find(id)?.domain;
@@ -55,8 +64,11 @@ export const $projectLines = defineStore(() => {
     },
     { flush: "sync" },
   );
-  const { scene } = storeToRefs($setup());
-  watch(scene, () => (isMet.value = true), { flush: "sync" });
+  watch(
+    () => status.scene,
+    () => (isMet.value = true),
+    { flush: "sync" },
+  );
   watch(
     () => rules.open,
     (open) => open && (isPoured.value = false),
@@ -75,24 +87,24 @@ export const $projectLines = defineStore(() => {
   const hello = computed(() => talk(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5));
 
   const ofFolders = (): StageLine[] => {
-    const isOne = np.toFix === 1;
+    const isOne = editor.toFix === 1;
     const fix = isOne ? "one of these needs a fix first" : "a few of these need a fix first";
-    const asks = np.scanned.length ? "is this everything?" : "what are we working on?";
+    const asks = editor.scanned.length ? "is this everything?" : "what are we working on?";
     const opens = isMet.value ? [] : [hello.value];
     const before = isSetUp.value ? [talk("all set", 0.5)] : opens;
     const at = before.length ? SECOND : 0.5;
-    return [...before, np.toFix ? line(fix, at) : talk(asks, at)];
+    return [...before, editor.toFix ? line(fix, at) : talk(asks, at)];
   };
   const ofSetup = (): StageLine[] => {
-    const { says } = setup.scene;
+    const { says } = scene.scene;
     return isMet.value ? says : [hello.value, ...says.map((one) => ({ ...one, at: SECOND + one.at }))];
   };
 
-  const proposed = computed(() => np.draft.proposed.name ?? ProjectDrafts.nameFrom(np.draft.folders[0]));
+  const proposed = computed(() => editor.draft.proposed.name ?? ProjectDrafts.nameFrom(editor.draft.folders[0]));
   const ofName = (): StageLine[] => {
-    const { nameClash, tokenClash } = np;
+    const { nameClash, tokenClash } = editor;
     if (nameClash) return [talk(`you already have a ${nameClash.name}. what else?`)];
-    if (tokenClash) return [talk(`${tokenClash.name} uses the tag ${np.draft.token} already. another one?`)];
+    if (tokenClash) return [talk(`${tokenClash.name} uses the tag ${editor.draft.token} already. another one?`)];
     return [talk(`last thing. i'd call it ${proposed.value}`, 1.3)];
   };
 

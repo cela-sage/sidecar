@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 const { spot } = defineProps<{ spot: string }>();
 
-const remark = $remark();
+const { remark } = $composer();
 </script>
 
 <!-- In the flow under its message, so it moves the chat and covers none of it. -->

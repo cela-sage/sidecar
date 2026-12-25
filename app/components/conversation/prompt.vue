@@ -24,19 +24,15 @@ const {
   talk?: Talk;
 }>();
 
-const remark = $remark();
-const draft = $draft();
-const prompt = $prompt();
-const delivery = $delivery();
-const commands = $commands();
+const { delivery, draft, prompt, remark } = $composer();
+const { forms, list } = $command();
 const chief = $chief();
-const forms = $commandForms();
 const helpers = $helper();
 const sidecar = $sidecar();
 const task = $task();
 const tree = useOrgTree();
-const busy = $busy();
-const waiting = $waiting();
+const { busy } = $conversation();
+const { waiting } = $notice();
 const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
@@ -206,7 +202,7 @@ onMounted(settle);
           ref="input"
           v-model="text"
           :candidates="candidates"
-          :commands="commands.of(draft.key)"
+          :commands="list.of(draft.key)"
           :has-shell="!asked"
           is-tall
           :label="placeholder"

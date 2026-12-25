@@ -24,7 +24,7 @@ const HELP: Partial<Record<StoppedCause, string>> = {
 const MOVED_ON = "It moved on before your press, so nothing was sent";
 
 const { conversation, isLast, turn } = defineProps<{ conversation: string; isLast: boolean; turn: ConversationTurn }>();
-const stopped = $stopped();
+const { stopped } = $conversation();
 
 const cause = computed(() => turn.fault?.cause ?? "other");
 const row = computed(() => stopped.rows.find((one) => one.key === conversation && one.at === turn.at));

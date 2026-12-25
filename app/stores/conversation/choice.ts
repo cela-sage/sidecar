@@ -1,4 +1,5 @@
 import { omit } from "es-toolkit";
+import { $busy } from "./busy.ts";
 
 interface Chosen {
   at: number;
@@ -25,7 +26,7 @@ export interface ModeChoice {
 export const $choice = defineStore(() => {
   const busy = $busy();
   const toasts = $toasts();
-  const screen = $commandScreen();
+  const { screen } = $command();
   const { run: sendModel } = useAction(api.model.pick);
   const models = ref<Partial<Record<string, ChosenModel>>>({});
   const efforts = ref<Partial<Record<string, Chosen>>>({});
@@ -38,8 +39,8 @@ export const $choice = defineStore(() => {
 
   const setMode = async ({ key, mode, command }: ModeChoice): Promise<void> => {
     const call = { name: command, args: "" };
-    if ((await $commands().run({ key, command: call })) !== "sent") return;
-    const { at } = $delivery().note(key, SlashCommand.line(call));
+    if ((await $command().list.run({ key, command: call })) !== "sent") return;
+    const { at } = $composer().delivery.note(key, SlashCommand.line(call));
     modes.value = { ...modes.value, [key]: { at, value: mode } };
   };
 

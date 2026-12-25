@@ -11,7 +11,7 @@ const ticket = $ticket();
 const layout = $layout();
 const cover = $cover();
 const stage = $face();
-const flow = $projectFlow();
+const { flow } = $project();
 
 const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };

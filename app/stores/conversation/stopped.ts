@@ -34,8 +34,8 @@ export const $stopped = defineStore(() => {
 
   // A Continue that failed keeps its sentence by conversation, for the stopped row to show under it.
   const sent = ({ key, at }: StoppedRow): Promise<StoppedResult> =>
-    $notices()
-      .answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
+    $notice()
+      .bell.answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
       .catch((error: unknown): StoppedResult => {
         failures.value = {
           ...failures.value,

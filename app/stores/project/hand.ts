@@ -1,4 +1,7 @@
 import type { Point } from "@cela/design/film";
+import { $ask } from "./talk/ask.ts";
+import { $chart } from "./chart.ts";
+import { $flow } from "./flow.ts";
 
 export interface TeamPlace {
   /** Its place among the other teams there. */
@@ -16,10 +19,10 @@ export interface TeamCarried extends TeamPlace {
 }
 
 /** The team the user has in hand on the chart, to give it another name or another place. */
-export const $projectTeam = defineStore(() => {
-  const flow = $projectFlow();
-  const chart = $projectChart();
-  const ask = $projectAsk();
+export const $hand = defineStore(() => {
+  const flow = $flow();
+  const chart = $chart();
+  const ask = $ask();
   const typing = ref<string>();
   const carried = ref<TeamCarried>();
   const isDragging = ref(false);

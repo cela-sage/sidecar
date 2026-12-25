@@ -9,9 +9,8 @@ import type { TicketComment } from "~~/shared/types/ticket";
 const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 
 const sidecar = $sidecar();
-const needs = $needs();
-const talk = $ticketTalk();
-const acts = $ticketActs();
+const { needs } = $notice();
+const { acts, talk } = $board();
 const { isLive, line, steps } = useTicketSteps(() => meta);
 
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));

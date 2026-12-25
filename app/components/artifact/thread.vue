@@ -7,7 +7,7 @@ const { adrift = false, pin, slug } = defineProps<{ adrift?: boolean; pin: Pin; 
 
 const emit = defineEmits<{ close: [] }>();
 
-const draft = $draft();
+const { draft } = $composer();
 const at = ref(0);
 const words = ref("");
 

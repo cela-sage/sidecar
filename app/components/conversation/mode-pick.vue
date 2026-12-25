@@ -15,7 +15,7 @@ const { name, shelf, talk } = defineProps<{
 const isOpen = defineModel<boolean>("open", { default: false });
 
 const sidecar = $sidecar();
-const draft = $draft();
+const { draft } = $composer();
 const mode = useModePick(talk);
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");

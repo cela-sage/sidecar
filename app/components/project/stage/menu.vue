@@ -3,9 +3,7 @@ import { MenuBack, MenuItem, MenuList } from "@cela/design";
 
 type Page = "icon" | "into" | "root";
 
-const ask = $projectAsk();
-const chart = $projectChart();
-const hand = $projectTeam();
+const { ask, chart, hand } = $project();
 const { isOpen, openAt, point } = useMenuAt();
 const id = ref("");
 const page = ref<Page>("root");

@@ -30,15 +30,14 @@ const stateOf = (one: TaskMeta): TicketStepState => {
 
 export const useTicketSteps = (metaOf: () => TaskMeta): TicketSteps => {
   const sidecar = $sidecar();
-  const boards = $boards();
-  const talk = $ticketTalk();
+  const { list, talk } = $board();
 
   const nameBy = (key?: string): string | undefined => {
     const session = sidecar.sessionOf(key);
     return session && (session.agent?.name ?? nameOf(session));
   };
 
-  const tasks = computed(() => (metaOf().task.state === "running" ? TicketBoard.subtasksOf(boards.all, metaOf()) : []));
+  const tasks = computed(() => (metaOf().task.state === "running" ? TicketBoard.subtasksOf(list.all, metaOf()) : []));
   const steps = computed((): TicketStep[] => [
     ...TicketBoard.childrenOf(sidecar.catalogue, metaOf().slug).map((one) => ({
       key: one.slug,

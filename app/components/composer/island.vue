@@ -1,9 +1,7 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
 
-const remark = $remark();
-const draft = $draft();
-const prompt = $prompt();
+const { draft, prompt, remark } = $composer();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const pieces = usePromptPieces();

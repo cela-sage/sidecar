@@ -11,8 +11,7 @@ const ROOM_BELOW = 180;
 const GAP = 8;
 const EDGE = 12;
 
-const draft = $draft();
-const remark = $remark();
+const { draft, remark } = $composer();
 const talker = useTalker(() => draft.key);
 const root = useTemplateRef<HTMLElement>("root");
 const field = useTemplateRef<HTMLTextAreaElement>("field");

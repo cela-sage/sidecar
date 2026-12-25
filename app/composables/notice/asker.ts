@@ -17,7 +17,7 @@ export interface AskerDraft extends Pick<AttachedDraft, "attach" | "failure" | "
 
 /** The words typed under a question, which answer whoever asked it. */
 export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft => {
-  const waiting = $waiting();
+  const { waiting } = $notice();
   const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
   const card = computed(cardOf);
 

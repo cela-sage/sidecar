@@ -15,7 +15,7 @@ const MORE_WITHIN_PX = 240;
 const TICK_MS = 1000;
 const ROW = ".past";
 
-const forms = $commandForms();
+const { forms } = $command();
 
 const { run: readResumable } = useAction(api.conversation.resumable);
 const list = ref<ResumableList>();

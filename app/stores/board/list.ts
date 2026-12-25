@@ -1,6 +1,6 @@
 import type { DomainBoard, TeamBoard } from "~~/shared/types/board";
 
-export const $boards = defineStore(() => {
+export const $list = defineStore(() => {
   const events = useEvents();
   const { data: boards, refresh } = useApi(api.board.list, {
     default: () => ({ domains: {}, teams: {} }),

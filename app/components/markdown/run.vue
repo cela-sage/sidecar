@@ -4,7 +4,7 @@ import { IconButton, Tooltip } from "@cela/design";
 const { command } = defineProps<{ command: string }>();
 
 const conversation = inject(ProseKeys.conversation, undefined);
-const presence = $presence();
+const { presence } = $conversation();
 const shell = $shell();
 const toasts = $toasts();
 const root = useTemplateRef<HTMLElement>("root");

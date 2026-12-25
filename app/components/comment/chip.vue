@@ -8,7 +8,7 @@ const { offer } = defineProps<{ offer: CommentOffer }>();
 
 const comment = $comment();
 const layout = $layout();
-const draft = $draft();
+const { draft } = $composer();
 const talker = useTalker(() => draft.key);
 
 // Room for the chip above the line, and its widest label, so it never clips at the top or the inline start.

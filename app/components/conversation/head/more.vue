@@ -9,7 +9,7 @@ type View = "details" | "rename" | "root";
 
 const LABEL = "More";
 
-const turn = $turn();
+const { turn } = $conversation();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const isOpen = ref(false);
 const view = ref<View>("root");

@@ -4,7 +4,7 @@ import type { DockTab } from "~~/shared/types/dock";
 
 const { lines, tab } = defineProps<{ lines: string[]; tab: DockTab }>();
 
-const draft = $draft();
+const { draft } = $composer();
 
 const send = (): void => draft.attach({ label: `${tab.title} failed`, text: lines.join("\n") });
 </script>

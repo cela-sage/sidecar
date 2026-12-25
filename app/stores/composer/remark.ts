@@ -1,5 +1,6 @@
 import type { ViewBox } from "~/types/frame";
 import type { PromptRemark } from "~/utils/composer";
+import { $draft } from "./draft.ts";
 
 export interface OpenRemark {
   /** The piece in the composer it was opened again from, which it stands over. */

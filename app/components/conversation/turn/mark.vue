@@ -23,8 +23,7 @@ const {
 const emit = defineEmits<{ failed: [failure: string | undefined] }>();
 
 const desk = $desk();
-const presence = $presence();
-const turn = $turn();
+const { presence, turn } = $conversation();
 const sidecar = $sidecar();
 const talker = useTalker(() => sidecar.sessionKey);
 

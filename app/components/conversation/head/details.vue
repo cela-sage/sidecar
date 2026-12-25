@@ -8,7 +8,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const toasts = $toasts();
 const dock = $dock();
-const turn = $turn();
+const { turn } = $conversation();
 const stopping = ref<string>();
 const stopFailed = ref<Partial<Record<string, string>>>({});
 

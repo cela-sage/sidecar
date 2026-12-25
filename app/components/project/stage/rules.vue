@@ -4,8 +4,7 @@ import type { DraftDomain, Size } from "~/utils/project";
 
 const { domain, room } = defineProps<{ domain: DraftDomain; room: Size }>();
 
-const chart = $projectChart();
-const rules = $projectRule();
+const { chart, rules } = $project();
 const { guess, isWritten, lines, parts, proposed, shape, takers } = useLeadRules(() => domain);
 
 const agent = computed(() => chart.leadFace(domain));

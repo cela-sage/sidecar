@@ -12,7 +12,7 @@ const helpers = $helper();
 const task = $task();
 const sidecar = $sidecar();
 const tree = useOrgTree();
-const commands = $commands();
+const { list } = $command();
 const toasts = $toasts();
 const sidecarCommand = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
@@ -57,7 +57,7 @@ const reader = computed(() => {
   if (isJobs.value) return hearer.value?.presence === "online" ? hearer.value.key : undefined;
   return channel.room?.members.find((one) => one.presence === "online")?.key;
 });
-const listed = computed(() => commands.of(reader.value));
+const listed = computed(() => list.of(reader.value));
 
 const command = computed<CommandCall | undefined>(() => {
   const typed = files.value.length ? undefined : SlashCommand.parse(channel.draft);
@@ -92,7 +92,7 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
     toasts.show(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
     return false;
   }
-  const ran = await commands.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
+  const ran = await list.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
   if (ran === "docked") toasts.show(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
   if (ran === "sent") toasts.show(`Ran /${typed.name} in ${aim.name}`, "success");
   return ran !== "failed";
@@ -106,7 +106,7 @@ const send = async (): Promise<void> => {
     const isRun = await runCommand(typed);
     isRunning.value = false;
     if (isRun) {
-      commands.used(typed);
+      list.used(typed);
       channel.draft = "";
     }
     return;
@@ -124,7 +124,7 @@ const send = async (): Promise<void> => {
 watch(
   reader,
   (key) => {
-    if (key) void commands.load(key);
+    if (key) void list.load(key);
   },
   { immediate: true },
 );
