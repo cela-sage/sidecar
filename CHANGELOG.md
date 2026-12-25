@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.320.0
+
+### Added
+
+- Chief of Staff installs Claude Code and signs you in when the Mac doesn't have it, and Waits for you says when it's gone ([#70](../../pull/70))
+
 ## 0.319.1
 
 ### Changed
