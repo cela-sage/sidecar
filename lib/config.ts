@@ -24,6 +24,7 @@ export interface Settings {
   teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
   designCheckout?: string;
+  globalConfig?: boolean;
   macNotices?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];

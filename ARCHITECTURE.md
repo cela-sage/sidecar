@@ -52,6 +52,7 @@ Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, an
   - `entries` holds the streams that only grow, such as a channel or a person's history (`server/db/streams.ts`).
   - `asks` holds what waits on the user (`server/utils/asks/store.ts`), and `search_docs` the search index (`server/utils/search/store.ts`).
 - `config.json` is what the user edits by hand (`lib/config.ts`).
+- `agent-settings.json` is what agents keep of the user's own `settings.json`, written again as one starts or wakes (`server/utils/claude/global-config.ts`).
 - `artifacts/` holds pages, notebooks and each workstream's `.md`, with its stamp (`lib/artifact/stamp.ts`).
 - `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`), and a project's folder there is where its Chief of Staff and leads run (`server/utils/project/home.ts`).
 - `log/` holds a file per day of what broke, was refused or was slow, for the last seven (`lib/log/day.ts`).

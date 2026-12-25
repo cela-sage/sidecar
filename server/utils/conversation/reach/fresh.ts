@@ -6,6 +6,7 @@ import { Board } from "../../board/file.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import type { MoveInput } from "../../channel/post.ts";
 import { Follows } from "../list/follow.ts";
 import { freshJobOf, jobSessionIdOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
@@ -54,7 +55,9 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
   const seat = held?.role;
   const team = held?.team;
   const terms = seat ? Seats.termsOf(seat, team) : undefined;
-  const agent = flagOf(flags, "--agent") ?? Roles.agentFor(held)?.agent;
+  const isYours = GlobalConfig.isYours({ key, seat: held });
+  const ran = flagOf(flags, "--agent");
+  const agent = (isYours ? ran : Roles.known(ran)) ?? Roles.agentFor(held)?.agent;
   const model = tier.model ?? flagOf(flags, "--model") ?? terms?.model;
   const effort = tier.effort ?? flagOf(flags, "--effort") ?? terms?.effort;
   const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
@@ -66,6 +69,7 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
     job,
     name,
     prompt: told ? `${note}\n\n${told}` : note,
+    isYours,
     cwd: held?.probe ? job.cwd : await ProjectHome.folderAgain(held ?? {}, job.cwd),
     ...(held?.project && !held.probe ? { project: held.project } : {}),
     ...filled({ agent, model, effort }),

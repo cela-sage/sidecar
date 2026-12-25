@@ -8,6 +8,7 @@ import { sessionOf } from "../list/index.ts";
 import { heldJobOf, jobSessionIdOf, jobStateOf, refreshJobs } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
 import { AgentLog } from "../../log/index.ts";
@@ -69,11 +70,17 @@ const start = async (session: LiveSession): Promise<string> => {
   const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
   if (job && isHome) {
+    GlobalConfig.renew(session.key);
     await Host.run(["respawn", job], { cwd, timeoutMs: START_MS });
     return session.key;
   }
   const { project, probe } = session.seat ?? {};
-  const ran = await Job.start({ cwd, args: resumeArgs(session), ...(project && !probe ? { project } : {}) });
+  const ran = await Job.start({
+    cwd,
+    args: resumeArgs(session),
+    isYours: GlobalConfig.isYours(session),
+    ...(project && !probe ? { project } : {}),
+  });
   if ("failed" in ran) throw new Error(ran.failed);
   const to = isHome ? undefined : ran.key;
   if (!to || to === session.key) return session.key;
