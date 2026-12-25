@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.329.0
+
+### Added
+
+- Selecting words in a chat opens a reply bar over them, which follows as you scroll and puts your reply in the prompt with ↵ ([#87](../../pull/87))
+
 ## 0.328.0
 
 ### Added
