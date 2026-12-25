@@ -104,5 +104,6 @@ Without the desktop app, launchd runs the login shell directly and the prompts n
 | What the CLI and an agent's notes call you | The same key, defaulting to "the user", except the review notes in `server/utils/review/keep/apply.ts`, which always say "the user" |
 | What runs a notebook   | `SIDECAR_PYTHON`, then the venv `~/.claude/sidecar/python`              |
 | When an unheard specialist's open turn reads idle | `SIDECAR_SPECIALIST_STALE_MS`, then ten minutes with no write |
+| Whether agents get your global Claude config | `globalConfig` in `~/.claude/sidecar/config.json`, off by default |
 | What a workstream's on | `projects` in `~/.claude/sidecar/config.json`                           |
 | Which `@cela/design` a build reads | `designCheckout` in `~/.claude/sidecar/config.json`, a local checkout of the package that holds the commit `pnpm-lock.yaml` pins, then the installed package. A checkout that is missing or lacks that commit prints one line and falls back, and a restart whose build fails on the checkout prints one line naming its log and builds again from the installed package |
