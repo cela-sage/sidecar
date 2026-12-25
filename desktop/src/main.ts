@@ -13,6 +13,7 @@ import { api } from "./api.ts";
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
+import { AppLog } from "./log.ts";
 import { Notices } from "./notices.ts";
 import { OwnServer } from "./server.ts";
 
@@ -212,6 +213,7 @@ const createWindow = (): void => {
   allowPinchZoom(win.webContents);
   keepActualSize(win.webContents);
   mainWindow = win;
+  AppLog.watch(win);
   Hello.prove(win);
   void win.loadURL(`${SidecarServer.url}/`);
 };
@@ -316,6 +318,7 @@ const importOnly = async (): Promise<void> => {
 
 const launch = async (): Promise<void> => {
   await app.whenReady();
+  AppLog.start();
   powerMonitor.on("shutdown", quitUnasked);
   webviewSession();
   app.userAgentFallback = chromeUserAgent();
