@@ -1,315 +1,55 @@
 <script lang="ts" setup>
-// The ⌘⇧K action registers after Monaco's own keys, so it tunes instead of deleting the line, as the Files editor's note does.
-import { useDebounceFn, useEventListener, useResizeObserver } from "@vueuse/core";
-import type * as MonacoApi from "monaco-editor";
-import type { TunePhase } from "~/components/workstream/tune.vue";
-import { SideZones } from "~/utils/monaco/side-zones";
-import type { FileContent } from "~~/shared/types/file";
 import { Button, ErrorLine } from "@cela/design";
+import { useEventListener } from "@vueuse/core";
+import type { CodePane } from "~/utils/editor/code/monaco";
 
 const { slug } = defineProps<{ slug: string }>();
 
 const emit = defineEmits<{ saved: [at: string] }>();
 
-interface Disk {
-  hash: string;
-  text: string;
-}
-
-interface Tune {
-  phase: TunePhase;
-  first: number;
-  last: number;
-  paragraph: string;
-  selection: string;
-  scope: string;
-  sections: string[];
-  instruction: string;
-  proposal?: string;
-  id?: string;
-  failure?: string;
-}
-
-interface TuneHandle {
-  focus: () => void;
-}
-
-const SAVE_MS = 800;
-const ZONE = "tune";
-const PASTED = "Pasted image";
-
-const toasts = $toasts();
 const task = $task();
 const host = useTemplateRef<HTMLElement>("host");
-const handle = useTemplateRef<TuneHandle>("handle");
-const zone = document.createElement("div");
-zone.className = "side-zone";
-zone.dataset.surface = "task";
-
-const disk = shallowRef<Disk>();
-const draft = ref("");
-const pending = ref<string>();
+const box = useTemplateRef<{ focus: () => void }>("box");
+const pane = shallowRef<CodePane>();
 const unread = ref<string>();
-const isStale = ref(false);
-const failure = ref<string>();
-const tune = ref<Tune>();
+const at = { pane, slug: () => slug };
 
-let editor: MonacoApi.editor.IStandaloneCodeEditor | undefined;
-let monaco: typeof MonacoApi | undefined;
-let zones: ReturnType<typeof SideZones.attach> | undefined;
-let marks: MonacoApi.editor.IEditorDecorationsCollection | undefined;
-let asking: AbortController | undefined;
-let saving: Promise<boolean> = Promise.resolve(true);
-
-const { run: readSource } = useAction(api.artifact.source);
-const { run: saveSource } = useAction(api.artifact.save);
-const { run: edit } = useAction(api.artifact.edit);
-const { run: uploadImage } = useAction(api.artifact.upload);
-const { run: askModel } = useAction(api.model.fast);
-const words = computed<[number, number] | undefined>(() =>
-  tune.value?.proposal
-    ? [Paragraphs.wordsIn(tune.value.paragraph), Paragraphs.wordsIn(tune.value.proposal)]
-    : undefined,
-);
-
-const read = (): Promise<FileContent> => readSource(slug).catch((): FileContent => ({ path: slug, reason: "missing" }));
-
-const write = async (text: string): Promise<boolean> => {
-  const opened = disk.value;
-  if (!opened || text === opened.text) return true;
-  failure.value = undefined;
-  const reply = await saveSource(slug, { base: opened.hash, text }).catch(() => undefined);
-  if (!reply) {
-    failure.value = "The save never reached Sidecar. Save again once Sidecar is back.";
-    return false;
-  }
-  if (!reply.saved) {
-    isStale.value = reply.reason === "changed-on-disk";
-    failure.value = isStale.value
-      ? "The file changed on disk since you opened it. Discard to load it again."
-      : "The save failed.";
-    return false;
-  }
-  disk.value = { hash: reply.hash, text };
-  isStale.value = false;
-  emit("saved", When.clock(Date.now()));
-  return true;
-};
-
-const writeAfter = async (previous: Promise<boolean>, text: string): Promise<boolean> => {
-  await previous;
-  return write(text);
-};
-
-// The text is taken now, since an unmount disposes the model before the queued write runs.
-const save = (): Promise<boolean> => {
-  const model = editor?.getModel();
-  if (!model) return saving;
-  const text = model.getValue();
-  saving = writeAfter(saving, text);
-  return saving;
-};
-
-const autosave = useDebounceFn(() => {
-  if (tune.value?.phase !== "proposed") void save();
-}, SAVE_MS);
-
-const discard = async (): Promise<void> => {
-  const got = await read();
-  if (!("text" in got)) return;
-  disk.value = { hash: got.hash, text: got.text };
-  editor?.getModel()?.setValue(got.text);
-  isStale.value = false;
-  failure.value = undefined;
-};
-
-const rangeOf = (first: number, last: number): MonacoApi.Range | undefined => {
-  const model = editor?.getModel();
-  return monaco && model ? new monaco.Range(first, 1, last, model.getLineMaxColumn(last)) : undefined;
-};
-
-const mark = (className?: string): void => {
-  const held = tune.value;
-  const range = held && rangeOf(held.first, held.last);
-  marks?.set(className && range ? [{ options: { inlineClassName: className }, range }] : []);
-};
-
-const closeTune = (): void => {
-  asking?.abort();
-  zones?.remove(ZONE);
-  zones?.light([]);
-  marks?.clear();
-  editor?.updateOptions({ readOnly: false });
-  tune.value = undefined;
-  pending.value = undefined;
-  editor?.focus();
-};
+const text = useWorkstreamText({ ...at, onSaved: (when) => emit("saved", when) });
+const { discard, draft, failure, isStale } = text;
+const tuning = useTune({ ...at, text });
+const { pending, tune, words, zone } = tuning;
+const paste = useImagePaste({ ...at, text });
 
 const openTune = (): void => {
-  if (tune.value) return handle.value?.focus();
-  const model = editor?.getModel();
-  const at = editor?.getSelection();
-  if (!model || !at) return;
-  const lines = model.getLinesContent();
-  const touched = Paragraphs.touched({ lines, from: at.startLineNumber, to: at.endLineNumber });
-  const [first] = touched;
-  const last = touched.at(-1);
-  if (!first || !last) {
-    toasts.show("Put the cursor in a paragraph to tune it");
-    return;
-  }
-  if (first.text.startsWith("<!--")) {
-    toasts.show("That is the stamp or the comments, not a paragraph");
-    return;
-  }
-  const from = Paragraphs.sectionOf(lines, first.first);
-  const to = Paragraphs.sectionOf(lines, last.first);
-  tune.value = {
-    phase: touched.length > 1 ? "split" : "typed",
-    first: first.first,
-    last: last.last,
-    paragraph: first.text,
-    selection: model.getValueInRange(at) || first.text,
-    scope: from ?? "this",
-    sections: from && to && from !== to ? [from, to] : ["one paragraph", "the next"],
-    instruction: "",
-  };
-  zones?.place({ id: ZONE, afterLine: last.last, host: zone });
-  zones?.light([{ isPointed: false, lines: [first.first, last.last] }]);
-};
-
-const runTune = async (): Promise<void> => {
-  const held = tune.value;
-  if (!held || held.phase !== "typed" || !held.instruction.trim()) return;
-  held.phase = "tuning";
-  held.failure = undefined;
-  mark("monaco-tune-dim");
-  const back = (reason?: string): void => {
-    if (reason) held.failure = reason;
-    if (tune.value !== held) return;
-    held.phase = "typed";
-    mark();
-  };
-  if (!(await save())) return back();
-  const controller = new AbortController();
-  asking = controller;
-  const { instruction, paragraph: context, selection } = held;
-  const asked = askModel({ context, instruction, selection, task: "tune" }, controller.signal);
-  const reply = await asked.catch((error: unknown) => {
-    if (!controller.signal.aborted) back(failLine(error, "The assistant could not tune that."));
-    return undefined;
-  });
-  if (tune.value !== held || held.phase !== "tuning" || !reply) return;
-  if (reply.kind !== "edit") return back("The assistant answered instead of tuning.");
-  const proposal = reply.replacement.trim().replace(/\n\s*\n+/g, "\n");
-  const applied = await edit(slug, { action: "apply", replacement: proposal, selection: held.paragraph }).catch(
-    (error: unknown) => back(failLine(error, "The tuned paragraph could not be placed.")),
-  );
-  if (!applied?.id) return;
-  if (tune.value !== held || held.phase !== "tuning") {
-    void edit(slug, { action: "revert", id: applied.id });
-    return;
-  }
-  const got = await read();
-  if ("text" in got) {
-    disk.value = { hash: got.hash, text: got.text };
-    pending.value = got.text;
-  }
-  Object.assign(held, { id: applied.id, phase: "proposed", proposal });
-  editor?.updateOptions({ readOnly: true });
-  mark("monaco-tune-old");
-};
-
-const stopTune = (): void => {
-  asking?.abort();
-  if (tune.value?.phase !== "tuning") return;
-  tune.value.phase = "typed";
-  mark();
-};
-
-const settle = async (action: "accept" | "revert"): Promise<void> => {
-  const held = tune.value;
-  if (!held?.id) return closeTune();
-  held.failure = undefined;
-  try {
-    await edit(slug, { action, id: held.id });
-  } catch (error: unknown) {
-    held.failure = failLine(error, "That change could not be settled.");
-    return;
-  }
-  const got = await read();
-  editor?.updateOptions({ readOnly: false });
-  const range = rangeOf(held.first, held.last);
-  if (action === "accept" && range && held.proposal) editor?.executeEdits("tune", [{ range, text: held.proposal }]);
-  if ("text" in got) {
-    disk.value = { hash: got.hash, text: got.text };
-    const model = editor?.getModel();
-    if (model && model.getValue() !== got.text) model.setValue(got.text);
-  }
-  closeTune();
-};
-
-const insertImage = (link: string): void => {
-  const model = editor?.getModel();
-  const at = editor?.getSelection();
-  if (!monaco || !model || !at) return;
-  const line = model.getLineContent(at.startLineNumber);
-  const isMid = at.startColumn > 1;
-  const above = at.startLineNumber > 1 && !!model.getLineContent(at.startLineNumber - 1).trim();
-  const below = !!line.slice(at.endColumn - 1).trim();
-  const lead = above ? "\n" : "";
-  const before = isMid ? "\n\n" : lead;
-  editor?.executeEdits("paste", [
-    { forceMoveMarkers: true, range: at, text: `${before}![${PASTED}](${link})${below ? "\n\n" : "\n"}` },
-  ]);
-  const row = at.startLineNumber + before.length;
-  const column = (before ? 1 : at.startColumn) + 2;
-  editor?.setSelection(new monaco.Range(row, column, row, column + PASTED.length));
-};
-
-const paste = async (event: ClipboardEvent): Promise<void> => {
-  const images = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith("image/"));
-  if (!images.length || tune.value?.phase === "proposed") return;
-  event.preventDefault();
-  event.stopPropagation();
-  failure.value = undefined;
-  for (const image of images) {
-    const got = await uploadImage(slug, image).catch((error: unknown) => {
-      failure.value = failLine(error, "The image did not upload.");
-      return undefined;
-    });
-    if (got) insertImage(got.link);
-  }
+  if (tune.value) box.value?.focus();
+  else tuning.open();
 };
 
 const finish = async (): Promise<boolean> => {
-  if (tune.value && tune.value.phase !== "proposed") closeTune();
-  return save();
+  if (tune.value && !text.isHeld.value) tuning.close();
+  return text.save();
 };
 
-useResizeObserver(zone, ([entry]) => zones?.fit(ZONE, Math.ceil(entry?.borderBoxSize[0]?.blockSize ?? 0)));
-
+useEventListener(host, "paste", (event) => void paste(event), { capture: true });
 useEventListener(window, "beforeunload", (event: BeforeUnloadEvent) => {
-  if (editor?.getModel()?.getValue() !== disk.value?.text) event.preventDefault();
+  if (text.isUnsaved()) event.preventDefault();
 });
 
-watch(
-  () => task.tuneAsks,
-  () => openTune(),
-);
+watch(() => task.tuneAsks, openTune);
 
+// The ⌘⇧K action registers after Monaco's own keys, so it tunes instead of deleting the line.
 onMounted(async () => {
-  monaco = await Monaco.load();
+  const monaco = await Monaco.load();
   if (!host.value) return;
-  editor = monaco.editor.create(host.value, {
+  const editor = monaco.editor.create(host.value, {
     ...Monaco.look(),
     fontSize: 13,
     quickSuggestions: false,
     wordBasedSuggestions: "off",
     wordWrap: "on",
   });
-  zones = SideZones.attach({ api: monaco, editor });
-  marks = editor.createDecorationsCollection();
+  pane.value = { api: monaco, editor };
+  tuning.attach(pane.value);
   editor.addAction({
     contextMenuGroupId: "navigation",
     contextMenuOrder: 0,
@@ -318,28 +58,21 @@ onMounted(async () => {
     label: "Tune with the assistant",
     run: openTune,
   });
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
-  editor.onDidChangeModelContent(() => {
-    draft.value = editor?.getModel()?.getValue() ?? "";
-    autosave();
-  });
-  host.value.addEventListener("paste", (event) => void paste(event), { capture: true });
-  const got = await read();
-  if (!("text" in got)) {
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void text.save());
+  editor.onDidChangeModelContent(text.edited);
+  const got = await text.pull();
+  if (!got) {
     unread.value = "The workstream's markdown could not be read.";
     return;
   }
-  disk.value = { hash: got.hash, text: got.text };
   editor.setModel(monaco.editor.createModel(got.text, "markdown"));
   editor.focus();
 });
 
 onBeforeUnmount(() => {
-  asking?.abort();
-  if (editor?.getModel()?.getValue() !== disk.value?.text) void save();
-  zones?.dispose();
-  editor?.getModel()?.dispose();
-  editor?.dispose();
+  if (text.isUnsaved()) void text.save();
+  pane.value?.editor.getModel()?.dispose();
+  pane.value?.editor.dispose();
 });
 
 defineExpose({ finish });
@@ -358,19 +91,19 @@ defineExpose({ finish });
     <WorkstreamPreview :slug="slug" :text="pending ?? draft" />
     <Teleport v-if="tune" :to="zone">
       <WorkstreamTune
-        ref="handle"
+        ref="box"
         v-model="tune.instruction"
+        :error="tune.failure"
         :phase="tune.phase"
         :proposal="tune.proposal"
         :scope="tune.scope"
-        :error="tune.failure"
         :sections="tune.sections"
         :words="words"
-        @cancel="tune.phase === 'proposed' ? settle('revert') : closeTune()"
-        @discard="settle('revert')"
-        @keep="settle('accept')"
-        @stop="stopTune"
-        @tune="runTune"
+        @cancel="tuning.cancel"
+        @discard="tuning.settle('revert')"
+        @keep="tuning.settle('accept')"
+        @stop="tuning.stop"
+        @tune="tuning.run"
       />
     </Teleport>
   </div>

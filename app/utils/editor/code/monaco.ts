@@ -2,6 +2,12 @@ import { Monaco as InkMonaco } from "@cela/design/editor";
 import { pick } from "es-toolkit";
 import type * as MonacoApi from "monaco-editor";
 
+/** An editor on the page, with the Monaco it was made by. */
+export interface CodePane {
+  api: typeof MonacoApi;
+  editor: MonacoApi.editor.IStandaloneCodeEditor;
+}
+
 let loading: Promise<typeof MonacoApi> | undefined;
 
 // Monaco sends a link to a browser tab until the app hands it the Artifacts opener.
