@@ -21,11 +21,10 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
-## 0.300.0
+## Unreleased
 
 ### Added
 
-- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
 - **Review what an agent changed, from the prompt.** Under the prompt stand the branch or the worktree the agent works in, and the lines it changed that you haven't kept. Press the lines and its files open above the prompt, with Undo and Keep on each and for all of them, and Review goes through them one by one beside the chat, down to a single change. An undone file waits with Put back until the agent's next turn, and `⌘Z` steps back.
 
 ### Changed
@@ -33,6 +32,19 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - **Undo takes back only that agent's lines**, where Reject put the whole file back and took everyone's later lines with it. When two agents changed the same lines you see who, and choose. Work that is already committed is undone with a new commit, so the history stays as it was, and while the agent works Keep and Undo wait.
 - Changes lists its files over the prompt, in place of a folder tree, with Undo and Keep in place of Reject and Approve.
 - The permission mode sits under the prompt, where it was in the `+` menu, and the branch there in place of Details.
+
+### Fixed
+
+- Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
+
+## 0.300.0
+
+### Added
+
+- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
+
+### Changed
+
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
 
 ### Fixed
@@ -40,7 +52,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - While a question waits in Chief of Staff's chat, `/` opens the commands and runs them there, and the model and the ring stay under the prompt. Other words still answer the question.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
-- Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
 
 ## 0.299.0
 
