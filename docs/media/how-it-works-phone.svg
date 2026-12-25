@@ -8,14 +8,14 @@ text { fill: var(--ink); font: 500 15px Geist, system-ui, sans-serif; text-ancho
 .note { fill: var(--ink-secondary); font-size: 14px; font-weight: 400; }
 .start { text-anchor: start; }
 .end { text-anchor: end; }
-.arrow, .head, .you { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.arrow, .head, .ring { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .arrow { marker-end: url(#head); }
 .dashed { stroke-dasharray: 4 4; }
-.you { fill: var(--surface); }
+.ring { fill: var(--surface); }
 .face { --body: var(--agent-orchid); stroke-linejoin: round; }
 .body { fill: var(--body); }
 .white { fill: var(--canvas); }
-.pupil, .message { fill: var(--ink); }
+.pupil { fill: var(--ink); }
 .chief { --body: var(--chief-edge); }
 .chief .skin, .chief .pupil { fill: var(--chief); }
 .chief .white { fill: var(--chief-eye); }
@@ -24,41 +24,59 @@ text { fill: var(--ink); font: 500 15px Geist, system-ui, sans-serif; text-ancho
 .face:nth-of-type(3n) .eyes { animation-delay: -4.1s; }
 .face:nth-of-type(5n) .eyes { animation-delay: -5.2s; }
 @keyframes blink { 0%, 97%, 100% { transform: none; } 98.5% { transform: scaleY(0.05); } }
-@media (prefers-reduced-motion: reduce) { .eyes { animation: none; } .message { display: none; } }
+@media (prefers-reduced-motion: reduce) { .eyes { animation: none; } }
+.message { animation: turn 10s var(--turn) cubic-bezier(0.2, 0, 0, 1) infinite backwards; opacity: 0; }
+.message path { fill: var(--ink); }
+.message.team path { fill: var(--agent-orchid); }
+.message text { fill: var(--canvas); font-size: 14px; }
+.words { animation: turn-words 10s var(--turn) ease-out infinite; }
+.last.message { animation-name: last; }
+.last.words { animation-name: last-words; }
+.gaze { animation: 10s cubic-bezier(0.2, 0, 0, 1) infinite; }
+@keyframes turn { 0% { opacity: 1; transform: scale(0); } 5.00%, 9.50% { opacity: 1; transform: none; } 12.00%, 100% { opacity: 0; transform: none; } }
+@keyframes turn-words { 0%, 12.00%, 100% { opacity: 1; } 1.25%, 9.50% { opacity: 0; } }
+@keyframes last { 0% { opacity: 1; transform: scale(0); } 5.00%, 19.00% { opacity: 1; transform: none; } 21.50%, 100% { opacity: 0; transform: none; } }
+@keyframes last-words { 0%, 21.50%, 100% { opacity: 1; } 1.25%, 19.00% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .message, .words, .gaze { animation: none; } }
+@keyframes look-0 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(-1.03px, -1.35px); } 18.70%, 25.00% { transform: translate(-1.19px, 1.21px); } 28.20%, 34.50% { transform: translate(-0.40px, 1.65px); } 37.70%, 44.00% { transform: translate(-0.21px, 1.69px); } 47.20%, 53.50% { transform: translate(0.35px, 1.66px); } 56.70%, 63.00% { transform: translate(0.40px, 1.65px); } 66.20%, 72.50% { transform: translate(1.08px, 1.31px); } 75.70%, 91.50% { transform: translate(1.33px, -1.06px); } }
+@keyframes look-1 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(-0.41px, -1.65px); } 18.70%, 25.00% { transform: translate(-1.18px, -1.23px); } 28.20%, 34.50% { transform: translate(-1.04px, 1.35px); } 37.70%, 44.00% { transform: translate(-0.33px, 1.67px); } 47.20%, 53.50% { transform: translate(0.55px, 1.61px); } 56.70%, 63.00% { transform: translate(1.04px, 1.35px); } 66.20%, 72.50% { transform: translate(1.07px, -1.32px); } 75.70%, 91.50% { transform: translate(0.65px, -1.57px); } }
+@keyframes look-2 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(-0.24px, -1.68px); } 18.70%, 25.00% { transform: translate(-0.47px, -1.63px); } 28.20%, 34.50% { transform: translate(-0.76px, -1.52px); } 37.70%, 44.00% { transform: translate(-0.96px, 1.40px); } 47.20%, 53.50% { transform: translate(1.30px, 1.10px); } 56.70%, 63.00% { transform: translate(0.76px, -1.52px); } 66.20%, 72.50% { transform: translate(0.40px, -1.65px); } 75.70%, 91.50% { transform: translate(0.38px, -1.66px); } }
+@keyframes look-3 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(0.02px, -1.70px); } 18.70%, 25.00% { transform: translate(-0.05px, -1.70px); } 28.20%, 34.50% { transform: translate(0.06px, -1.70px); } 37.70%, 44.00% { transform: translate(0.33px, -1.67px); } 47.20%, 53.50% { transform: translate(1.55px, -0.69px); } 56.70%, 63.00% { transform: translate(0.73px, -1.54px); } 66.20%, 72.50% { transform: translate(0.51px, -1.62px); } 75.70%, 91.50% { transform: translate(0.47px, -1.63px); } }
+@keyframes look-4 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(-0.18px, -1.69px); } 18.70%, 25.00% { transform: translate(-0.31px, -1.67px); } 28.20%, 34.50% { transform: translate(-0.36px, -1.66px); } 37.70%, 44.00% { transform: translate(-1.02px, -1.36px); } 47.20%, 53.50% { transform: translate(1.35px, -1.03px); } 56.70%, 63.00% { transform: translate(0.36px, -1.66px); } 66.20%, 72.50% { transform: translate(0.26px, -1.68px); } 75.70%, 91.50% { transform: translate(0.29px, -1.68px); } }
+@keyframes look-5 { 0%, 6.00%, 94.70%, 100% { transform: none; } 9.20%, 15.50% { transform: translate(-0.36px, -1.66px); } 18.70%, 25.00% { transform: translate(-0.56px, -1.61px); } 28.20%, 34.50% { transform: translate(-0.73px, -1.54px); } 37.70%, 44.00% { transform: translate(-1.47px, -0.86px); } 47.20%, 53.50% { transform: translate(0.57px, -1.60px); } 56.70%, 63.00% { transform: translate(-0.06px, -1.70px); } 66.20%, 72.50% { transform: translate(-0.00px, -1.70px); } 75.70%, 91.50% { transform: translate(0.10px, -1.70px); } }
 </style>
 <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M1 1 7 4 1 7"/></marker>
 <rect width="400" height="672" rx="20" style="fill:var(--surface)"/>
 <rect x="60" y="408" width="324" height="248" rx="16" style="fill:var(--surface-raised)"/>
 <path class="arrow" d="M186 98V152"/>
-<path class="arrow" d="M206 152V98"/>
 <path class="arrow" d="M186 232V286"/>
-<path class="arrow" d="M206 286V232"/>
 <path class="arrow" d="M186 368V442"/>
-<path class="arrow" d="M206 442V368"/>
 <path class="arrow" d="M186 526V580"/>
 <path class="arrow" d="M206 580V526"/>
+<path class="arrow" d="M206 442V368"/>
+<path class="arrow" d="M206 286V232"/>
+<path class="arrow" d="M206 152V98"/>
 <path class="arrow dashed" d="M156 492H40A16 16 0 0 1 24 476V208A16 16 0 0 1 40 192H156"/>
-<path class="message" d="M-4-6H4A5.5 5.5 0 0 1 4 5H0L-5 8V4.9A5.5 5.5 0 0 1-4-6Z"><animateMotion dur="10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0.5;0.5;1;1" keyTimes="0;0.42;0.5;0.92;1" path="M186 56V612H206V56Z"/></path>
-<circle class="you" cx="196" cy="56" r="32"/>
-<g class="face chief" transform="translate(166 162) scale(1.875)"><path class="body" d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><path class="skin" d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" transform="translate(16 16) scale(0.93) translate(-16 -16)"/><g class="eyes" style="transform-origin:16px 14.5px"><g class="white"><circle cx="10" cy="14.5" r="5"/><circle cx="22" cy="14.5" r="5"/></g><g class="pupil"><circle cx="10" cy="14.5" r="2.1"/><circle cx="22" cy="14.5" r="2.1"/></g></g></g>
-<g class="face" transform="translate(166 298) scale(1.875)"><path class="body" d="M2 13A3.4 3.4 0 0 1 5.4 9.6L26.6 9.6A3.4 3.4 0 0 1 30 13L30 27.6A3.4 3.4 0 0 1 26.6 31L5.4 31A3.4 3.4 0 0 1 2 27.6z"/><g class="eyes" style="transform-origin:16px 21px"><g class="white"><path transform="translate(10 21)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/><path transform="translate(22 21) scale(-1 1)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/></g><g class="pupil"><circle cx="10" cy="21.8" r="2"/><circle cx="22" cy="21.8" r="2"/></g></g><g transform="translate(0 0)"><rect x="2.4" y="9" width="27.2" height="3" rx="0.6" style="fill:color-mix(in oklab, var(--body) 76%, var(--canvas));stroke:none"/><path d="M2 11.4L-2.9 5.2Q-3.8 3.8-2 3.5L10.6 2.6Q11.8 2.6 12.3 3.6L16 11.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/><path d="M30 11.4L34.9 5.2Q35.8 3.8 34 3.5L21.4 2.6Q20.2 2.6 19.7 3.6L16 11.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/></g></g>
-<g class="face" transform="translate(166 458) scale(1.875)"><path class="body" d="M0 20.5A16 15.6 0 0 1 32 20.5V25.5A4 4 0 0 1 28 29.5H4A4 4 0 0 1 0 25.5z"/><g class="eyes" style="transform-origin:16px 19px"><g class="white"><circle cx="10.4" cy="19" r="3"/><circle cx="21.6" cy="19" r="3"/></g><g class="pupil"><circle cx="10.4" cy="19" r="1"/><circle cx="21.6" cy="19" r="1"/></g></g><g transform="translate(0 -7.9)"><path d="M16 16V3" stroke-width="2.2" stroke-linecap="round" style="fill:none;stroke:color-mix(in oklab, var(--body) 50%, var(--ink))"/><path d="M16 2.6L25.6 5.6Q26.4 5.9 25.6 6.3L16 10.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/></g></g>
-<g class="face" transform="translate(118 590) scale(1.375)"><path class="body" d="M16 2.6a14.4 14.4 0 0 1 0 28.8a14.4 14.4 0 0 1 0-28.8z"/><g class="eyes" style="transform-origin:16px 15.4px"><g class="white"><path transform="translate(10 15.4)" d="M-4.2-2.71L4.96-0.6A5 5 0 1 1-4.2-2.71z"/><path transform="translate(22 15.4) scale(-1 1)" d="M-4.2-2.71L4.96-0.6A5 5 0 1 1-4.2-2.71z"/></g><g class="pupil"><circle cx="10" cy="16.2" r="2"/><circle cx="22" cy="16.2" r="2"/></g></g></g>
-<g class="face" transform="translate(174 590) scale(1.375)"><path class="body" d="M22.39 7.97L28.51 18.47A7.4 7.4 0 0 1 22.12 29.6H9.88A7.4 7.4 0 0 1 3.49 18.47L9.61 7.97A7.4 7.4 0 0 1 22.39 7.97z"/><g class="eyes" style="transform-origin:16px 19.8px"><g class="white"><path transform="translate(10 19.8)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/><path transform="translate(22 19.8) scale(-1 1)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/></g><g class="pupil"><circle cx="10" cy="20.6" r="2"/><circle cx="22" cy="20.6" r="2"/></g></g></g>
-<g class="face" transform="translate(230 590) scale(1.375)"><path class="body" d="M6 0H26A6 6 0 0 1 32 6V16Q32 26 18.5 31.2Q16 32.2 13.5 31.2Q0 26 0 16V6A6 6 0 0 1 6 0z"/><g class="eyes" style="transform-origin:16px 14.5px"><g class="white"><rect x="7" y="9" width="7" height="11" rx="3.5"/><rect x="18" y="9" width="7" height="11" rx="3.5"/></g><g class="pupil"><circle cx="10.5" cy="14.5" r="2.1"/><circle cx="21.5" cy="14.5" r="2.1"/></g></g></g>
+<circle class="ring" cx="196" cy="56" r="32"/>
+<g class="face chief" transform="translate(166 162) scale(1.875)"><path class="body" d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z"/><path class="skin" d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" transform="translate(16 16) scale(0.93) translate(-16 -16)"/><g class="gaze" style="animation-name:look-0"><g class="eyes" style="transform-origin:16px 14.5px"><g class="white"><circle cx="10" cy="14.5" r="5"/><circle cx="22" cy="14.5" r="5"/></g><g class="pupil"><circle cx="10" cy="14.5" r="2.1"/><circle cx="22" cy="14.5" r="2.1"/></g></g></g></g>
+<g class="face" transform="translate(166 298) scale(1.875)"><path class="body" d="M2 13A3.4 3.4 0 0 1 5.4 9.6L26.6 9.6A3.4 3.4 0 0 1 30 13L30 27.6A3.4 3.4 0 0 1 26.6 31L5.4 31A3.4 3.4 0 0 1 2 27.6z"/><g class="gaze" style="animation-name:look-1"><g class="eyes" style="transform-origin:16px 21px"><g class="white"><path transform="translate(10 21)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/><path transform="translate(22 21) scale(-1 1)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/></g><g class="pupil"><circle cx="10" cy="21.8" r="2"/><circle cx="22" cy="21.8" r="2"/></g></g></g><g transform="translate(0 0)"><rect x="2.4" y="9" width="27.2" height="3" rx="0.6" style="fill:color-mix(in oklab, var(--body) 76%, var(--canvas));stroke:none"/><path d="M2 11.4L-2.9 5.2Q-3.8 3.8-2 3.5L10.6 2.6Q11.8 2.6 12.3 3.6L16 11.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/><path d="M30 11.4L34.9 5.2Q35.8 3.8 34 3.5L21.4 2.6Q20.2 2.6 19.7 3.6L16 11.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/></g></g>
+<g class="face" transform="translate(166 458) scale(1.875)"><path class="body" d="M0 20.5A16 15.6 0 0 1 32 20.5V25.5A4 4 0 0 1 28 29.5H4A4 4 0 0 1 0 25.5z"/><g class="gaze" style="animation-name:look-2"><g class="eyes" style="transform-origin:16px 19px"><g class="white"><circle cx="10.4" cy="19" r="3"/><circle cx="21.6" cy="19" r="3"/></g><g class="pupil"><circle cx="10.4" cy="19" r="1"/><circle cx="21.6" cy="19" r="1"/></g></g></g><g transform="translate(0 -7.9)"><path d="M16 16V3" stroke-width="2.2" stroke-linecap="round" style="fill:none;stroke:color-mix(in oklab, var(--body) 50%, var(--ink))"/><path d="M16 2.6L25.6 5.6Q26.4 5.9 25.6 6.3L16 10.4Z" style="fill:color-mix(in oklab, var(--body) 50%, var(--ink));stroke:none"/></g></g>
+<g class="face" transform="translate(118 590) scale(1.375)"><path class="body" d="M16 2.6a14.4 14.4 0 0 1 0 28.8a14.4 14.4 0 0 1 0-28.8z"/><g class="gaze" style="animation-name:look-3"><g class="eyes" style="transform-origin:16px 15.4px"><g class="white"><path transform="translate(10 15.4)" d="M-4.2-2.71L4.96-0.6A5 5 0 1 1-4.2-2.71z"/><path transform="translate(22 15.4) scale(-1 1)" d="M-4.2-2.71L4.96-0.6A5 5 0 1 1-4.2-2.71z"/></g><g class="pupil"><circle cx="10" cy="16.2" r="2"/><circle cx="22" cy="16.2" r="2"/></g></g></g></g>
+<g class="face" transform="translate(174 590) scale(1.375)"><path class="body" d="M22.39 7.97L28.51 18.47A7.4 7.4 0 0 1 22.12 29.6H9.88A7.4 7.4 0 0 1 3.49 18.47L9.61 7.97A7.4 7.4 0 0 1 22.39 7.97z"/><g class="gaze" style="animation-name:look-4"><g class="eyes" style="transform-origin:16px 19.8px"><g class="white"><path transform="translate(10 19.8)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/><path transform="translate(22 19.8) scale(-1 1)" d="M-4.97-0.51L4.15-2.79A5 5 0 1 1-4.97-0.51z"/></g><g class="pupil"><circle cx="10" cy="20.6" r="2"/><circle cx="22" cy="20.6" r="2"/></g></g></g></g>
+<g class="face" transform="translate(230 590) scale(1.375)"><path class="body" d="M6 0H26A6 6 0 0 1 32 6V16Q32 26 18.5 31.2Q16 32.2 13.5 31.2Q0 26 0 16V6A6 6 0 0 1 6 0z"/><g class="gaze" style="animation-name:look-5"><g class="eyes" style="transform-origin:16px 14.5px"><g class="white"><rect x="7" y="9" width="7" height="11" rx="3.5"/><rect x="18" y="9" width="7" height="11" rx="3.5"/></g><g class="pupil"><circle cx="10.5" cy="14.5" r="2.1"/><circle cx="21.5" cy="14.5" r="2.1"/></g></g></g></g>
 <text class=" " x="196" y="61">You</text>
 <text class=" start" x="240" y="197">Chief of Staff</text>
 <text class=" start" x="240" y="334">Domain Lead</text>
 <text class=" start" x="240" y="497">Accountable Lead</text>
 <text class=" start" x="286" y="617">Builders</text>
 <text class="note start" x="220" y="436"># The team's channel</text>
-<text class="note end" x="172" y="130">one text</text>
-<text class="note start" x="220" y="130">what waits for you</text>
-<text class="note end" x="172" y="264">hands it over</text>
-<text class="note start" x="220" y="264">a sign-off</text>
-<text class="note end" x="172" y="396">a ticket</text>
-<text class="note start" x="220" y="396">verified</text>
-<text class="note end" x="172" y="558">a task</text>
-<text class="note start" x="220" y="558">done, with proof</text>
 <text class="note start" x="34" y="333">@user, a question</text>
+<text class="note words end" style="--turn: 0.60s" x="172" y="130">one text</text><g class="message you" style="--turn: 0.60s; transform-origin: 182px 138px"><path d="M120 112h50a12 12 0 0 1 12 12v10a4 4 0 0 1-4 4h-58a12 12 0 0 1-12-12v-2a12 12 0 0 1 12-12z"/><text class="end" x="172" y="130">one text</text></g>
+<text class="note words end" style="--turn: 1.55s" x="172" y="264">hands it over</text><g class="message chief" style="--turn: 1.55s; transform-origin: 182px 272px"><path d="M90 246h80a12 12 0 0 1 12 12v10a4 4 0 0 1-4 4h-88a12 12 0 0 1-12-12v-2a12 12 0 0 1 12-12z"/><text class="end" x="172" y="264">hands it over</text></g>
+<text class="note words end" style="--turn: 2.50s" x="172" y="396">a ticket</text><g class="message team" style="--turn: 2.50s; transform-origin: 182px 404px"><path d="M125 378h45a12 12 0 0 1 12 12v10a4 4 0 0 1-4 4h-53a12 12 0 0 1-12-12v-2a12 12 0 0 1 12-12z"/><text class="end" x="172" y="396">a ticket</text></g>
+<text class="note words end" style="--turn: 3.45s" x="172" y="558">a task</text><g class="message team" style="--turn: 3.45s; transform-origin: 182px 566px"><path d="M133 540h37a12 12 0 0 1 12 12v10a4 4 0 0 1-4 4h-45a12 12 0 0 1-12-12v-2a12 12 0 0 1 12-12z"/><text class="end" x="172" y="558">a task</text></g>
+<text class="note words start" style="--turn: 4.40s" x="220" y="558">done, with proof</text><g class="message team" style="--turn: 4.40s; transform-origin: 210px 566px"><path d="M222 540h102a12 12 0 0 1 12 12v2a12 12 0 0 1-12 12h-110a4 4 0 0 1-4-4v-10a12 12 0 0 1 12-12z"/><text class="start" x="220" y="558">done, with proof</text></g>
+<text class="note words start" style="--turn: 5.35s" x="220" y="396">verified</text><g class="message team" style="--turn: 5.35s; transform-origin: 210px 404px"><path d="M222 378h45a12 12 0 0 1 12 12v2a12 12 0 0 1-12 12h-53a4 4 0 0 1-4-4v-10a12 12 0 0 1 12-12z"/><text class="start" x="220" y="396">verified</text></g>
+<text class="note words start" style="--turn: 6.30s" x="220" y="264">a sign-off</text><g class="message team" style="--turn: 6.30s; transform-origin: 210px 272px"><path d="M222 246h59a12 12 0 0 1 12 12v2a12 12 0 0 1-12 12h-67a4 4 0 0 1-4-4v-10a12 12 0 0 1 12-12z"/><text class="start" x="220" y="264">a sign-off</text></g>
+<text class="note words start last" style="--turn: 7.25s" x="220" y="130">what waits for you</text><g class="message chief last" style="--turn: 7.25s; transform-origin: 210px 138px"><path d="M222 112h116a12 12 0 0 1 12 12v2a12 12 0 0 1-12 12h-124a4 4 0 0 1-4-4v-10a12 12 0 0 1 12-12z"/><text class="start" x="220" y="130">what waits for you</text></g>
 </svg>

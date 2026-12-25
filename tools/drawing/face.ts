@@ -39,7 +39,8 @@ const eyesOf = ({ eyes, shape, wear }: InkAvatarLook): string => {
   return `<g class="eyes" style="transform-origin:16px ${y}px">${parts.join("")}</g>`;
 };
 
-export const faceSvg = ({ look, x, y, size }: Face): string => {
+/** A face, whose eyes move by the keyframes named `gaze`. */
+export const faceSvg = ({ look, x, y, size }: Face, gaze: string): string => {
   const { InkAvatar } = globalThis;
   const head = InkAvatar.head(look.shape, look.wear);
   if (!head) throw new Error(`Drawing: Ink has no ${look.shape}`);
@@ -52,7 +53,7 @@ export const faceSvg = ({ look, x, y, size }: Face): string => {
     `<g class="face${isChief ? " chief" : ""}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 32})">`,
     `<path class="body" d="${head.path}"/>`,
     ...(isChief ? [`<path class="skin" d="${head.path}" transform="${inside}"/>`] : []),
-    eyesOf(look),
+    `<g class="gaze" style="animation-name:${gaze}">${eyesOf(look)}</g>`,
     ...(worn.length ? [`<g transform="translate(${right} ${down})">${worn.map(partOf).join("")}</g>`] : []),
     `</g>`,
   ].join("");

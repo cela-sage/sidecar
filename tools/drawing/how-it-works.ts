@@ -1,7 +1,9 @@
 import "@cela/design/utils/ink-avatar";
 import type { InkAvatarLook } from "@cela/design/utils/ink-avatar";
+import { zipWith } from "es-toolkit";
 import { writeFileSync } from "node:fs";
 import { draw, type Drawing } from "./draw.ts";
+import type { Message, Place, Said } from "./message.ts";
 
 const { InkAvatar } = globalThis;
 const color = "orchid";
@@ -14,50 +16,55 @@ const iris: InkAvatarLook = { ...InkAvatar.look("Iris"), color };
 const kai: InkAvatarLook = { ...InkAvatar.look("Kai"), color };
 const sol: InkAvatarLook = { ...InkAvatar.look("Sol"), color };
 
+// In the order they are said, each as wide as Geist sets it at 14px.
+const SAID: Said[] = [
+  { text: "one text", width: 54, by: "you" },
+  { text: "hands it over", width: 84, by: "chief" },
+  { text: "a ticket", width: 49, by: "team" },
+  { text: "a task", width: 41, by: "team" },
+  { text: "done, with proof", width: 106, by: "team" },
+  { text: "verified", width: 49, by: "team" },
+  { text: "a sign-off", width: 63, by: "team" },
+  { text: "what waits for you", width: 120, by: "chief" },
+];
+
+const placed = (places: Place[]): Message[] => zipWith(SAID, places, (said, place) => ({ ...said, ...place }));
+
 const wide: Drawing = {
-  width: 920,
+  width: 936,
   height: 332,
   you: { x: 66, y: 156 },
   faces: [
     { look: chief, x: 284, y: 156, size: 64 },
     { look: nora, x: 474, y: 156, size: 64 },
     { look: theo, x: 672, y: 156, size: 64 },
-    { look: iris, x: 850, y: 98, size: 44 },
-    { look: kai, x: 850, y: 156, size: 44 },
-    { look: sol, x: 850, y: 214, size: 44 },
+    { look: iris, x: 866, y: 98, size: 44 },
+    { look: kai, x: 866, y: 156, size: 44 },
+    { look: sol, x: 866, y: 214, size: 44 },
   ],
-  channel: { x: 598, y: 24, width: 298, height: 250 },
-  arrows: [
-    "M108 146H242",
-    "M242 166H108",
-    "M326 146H432",
-    "M432 166H326",
-    "M516 146H630",
-    "M630 166H516",
-    "M714 146H818",
-    "M818 166H714",
-  ],
+  channel: { x: 598, y: 24, width: 314, height: 250 },
+  messages: placed([
+    { way: "M108 146H242", x: 175, y: 134 },
+    { way: "M326 146H432", x: 379, y: 134 },
+    { way: "M516 146H630", x: 555, y: 134 },
+    { way: "M714 146H834", x: 774, y: 134 },
+    { way: "M834 166H714", x: 774, y: 187 },
+    { way: "M630 166H516", x: 555, y: 187 },
+    { way: "M432 166H326", x: 379, y: 187 },
+    { way: "M242 166H108", x: 175, y: 187 },
+  ]),
   dashed: ["M672 222V288A16 16 0 0 1 656 304H300A16 16 0 0 1 284 288V224"],
   names: [
     { text: "You", x: 66, y: 161 },
     { text: "Chief of Staff", x: 284, y: 211 },
     { text: "Domain Lead", x: 474, y: 211 },
     { text: "Accountable Lead", x: 672, y: 211 },
-    { text: "Builders", x: 850, y: 257 },
+    { text: "Builders", x: 866, y: 257 },
   ],
   notes: [
     { text: "# The team's channel", x: 614, y: 52, from: "start" },
-    { text: "one text", x: 175, y: 134 },
-    { text: "what waits for you", x: 175, y: 187 },
-    { text: "hands it over", x: 379, y: 134 },
-    { text: "a sign-off", x: 379, y: 187 },
-    { text: "a ticket", x: 555, y: 134 },
-    { text: "verified", x: 555, y: 187 },
-    { text: "a task", x: 766, y: 134 },
-    { text: "done, with proof", x: 766, y: 187 },
     { text: "@user, a question", x: 478, y: 294 },
   ],
-  messageWay: "M66 146H850V166H66Z",
 };
 
 const phone: Drawing = {
@@ -73,16 +80,16 @@ const phone: Drawing = {
     { look: sol, x: 252, y: 612, size: 44 },
   ],
   channel: { x: 60, y: 408, width: 324, height: 248 },
-  arrows: [
-    "M186 98V152",
-    "M206 152V98",
-    "M186 232V286",
-    "M206 286V232",
-    "M186 368V442",
-    "M206 442V368",
-    "M186 526V580",
-    "M206 580V526",
-  ],
+  messages: placed([
+    { way: "M186 98V152", x: 172, y: 130, from: "end" },
+    { way: "M186 232V286", x: 172, y: 264, from: "end" },
+    { way: "M186 368V442", x: 172, y: 396, from: "end" },
+    { way: "M186 526V580", x: 172, y: 558, from: "end" },
+    { way: "M206 580V526", x: 220, y: 558, from: "start" },
+    { way: "M206 442V368", x: 220, y: 396, from: "start" },
+    { way: "M206 286V232", x: 220, y: 264, from: "start" },
+    { way: "M206 152V98", x: 220, y: 130, from: "start" },
+  ]),
   dashed: ["M156 492H40A16 16 0 0 1 24 476V208A16 16 0 0 1 40 192H156"],
   names: [
     { text: "You", x: 196, y: 61 },
@@ -93,17 +100,8 @@ const phone: Drawing = {
   ],
   notes: [
     { text: "# The team's channel", x: 220, y: 436, from: "start" },
-    { text: "one text", x: 172, y: 130, from: "end" },
-    { text: "what waits for you", x: 220, y: 130, from: "start" },
-    { text: "hands it over", x: 172, y: 264, from: "end" },
-    { text: "a sign-off", x: 220, y: 264, from: "start" },
-    { text: "a ticket", x: 172, y: 396, from: "end" },
-    { text: "verified", x: 220, y: 396, from: "start" },
-    { text: "a task", x: 172, y: 558, from: "end" },
-    { text: "done, with proof", x: 220, y: 558, from: "start" },
     { text: "@user, a question", x: 34, y: 333, from: "start" },
   ],
-  messageWay: "M186 56V612H206V56Z",
 };
 
 const save = (name: string, svg: string): void =>
