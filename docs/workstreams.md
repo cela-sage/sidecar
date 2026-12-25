@@ -456,7 +456,7 @@ which names the model the session really runs.
 The same pill holds the effort, as a segment under the models: `Opus 5.5 · Extra high`. A click, or `/effort` or
 `/model` typed bare, opens it. A level picked there or typed as `/effort max` is held by the mod for this session, in
 `$.store` under the session id, and a `turn.step` hook sends it on each request of the main loop, so it survives a stop and a
-resume and writes no setting. Claude Code's own `/effort` never runs, so its `Change effort level?` never opens on an older
+resume, a clear carries it to the new id, and it writes no setting. Claude Code's own `/effort` never runs, so its `Change effort level?` never opens on an older
 model with a warm cache, and the chat says `Effort set to max for this session only`. The cost that confirm warned of stays, so
 on those models the pill says the next reply re-reads the history. The mod answers `/effort <level>`, `/effort auto`, which lets
 go of the level, and `/effort status`, in the terminal too. A bare `/effort` in the terminal still draws Claude Code's dialog,
@@ -894,17 +894,22 @@ Every conversation Sidecar starts gets a seat in the database: the role it holds
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
-| Seat                    | Line  | Spawn         |
-| ----------------------- | ----- | ------------- |
-| Individual Contributor  | 250k  | Sonnet high   |
-| Accountable Lead        | 600k  | Opus high     |
-| Solution Lead           | 750k  | Opus xhigh    |
-| Domain Lead             | none  | Opus xhigh    |
-| Chief of Staff          | none  | Sonnet xhigh  |
+| Seat                             | Line | Spawn        |
+| -------------------------------- | ---- | ------------ |
+| Individual Contributor           | 400k | Opus medium  |
+| Individual Contributor, raised   | 600k | Opus high    |
+| QA agent                         | 500k | Sonnet xhigh |
+| Accountable Lead                 | 400k | Opus medium  |
+| Solution Lead                    | 500k | Opus medium  |
+| Domain Lead                      | 750k | Opus high    |
+| Chief of Staff                   | none | Opus medium  |
+| Little Chief of Staff            | none | Opus high    |
 
-`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
+`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. `sidecar team seats` overrides it for one team, and only that moves a QA agent, through the QA team's Individual Contributor seat. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
 
-An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus xhigh with a line at the allocation ceiling. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. A raise changes no effort, since no control message sets one. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
+An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus high with a line at the allocation ceiling, and never lower than its team already starts on. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends and the effort, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
+
+Effort follows the work within a seat. `sidecar agent tier <@name|key> --effort low|medium|high` lets an Accountable Lead turn its own team's Individual Contributor up or down, and a Domain Lead one of its domain, with no Touch ID (`server/utils/team/efforts.ts`). It holds from the next step, in the middle of a task too, and the tick takes it back to what the seat runs on, or once the agent is next awake. The mod keeps it beside the level you pick, which wins, and Extra high and Max stay yours.
 
 When a turn ends with the reading past the line, the server sends `/compact` through the mod. It never does while the turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it. Claude Code's own auto-compact setting is left alone.
 
@@ -1088,7 +1093,7 @@ branch, here or as last fetched from origin, holds its work, a squash merge incl
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
 At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
-on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first
+on Sonnet at xhigh with a 500k line unless its team's seats say otherwise, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
 pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
