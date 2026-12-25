@@ -38,7 +38,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 - Start each IC in the folder its first task changes, with `--cwd <folder>`, since a repo's hooks, permission rules and MCP servers load only there. It reaches the project's other folders from it.
 - Never do research or investigation yourself, and never run it on a default IC seat; start a raised IC or raise the running one first.
 - Fit an IC's effort to its task with `sidecar agent tier <@name> --effort <e>`: `low` for renames, copy and other plain edits, `medium` for a feature in code it knows, `high` for a hard bug or a risky change.
-- Turn it in the middle of a task too, when the work proves harder or simpler. It goes back to the seat's own effort once the task is ticked.
+- Turn it in the middle of a task too, when the work proves harder or simpler. It holds from the IC's next turn until the task is ticked.
 - Allocate extra context before a large task starts when it will exceed the seat's default context line.
 - When the user gives an IC a refactor or style call directly, leave it with the IC; when it is a product decision, have the IC relay it to you.
 
