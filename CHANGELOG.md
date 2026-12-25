@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.321.0
+
+### Added
+
+- Every agent is in colour, a domain shares one, its lead wears the job, and Chief of Staff changes them in its chat ([#79](../../pull/79))
+
 ## 0.320.0
 
 ### Added
