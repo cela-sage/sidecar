@@ -5,7 +5,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Place } from "~~/shared/types/place";
 
-type RecentPlace = Extract<Place, { kind: "conversation" | "channel" }>;
+export type RecentPlace = Extract<Place, { kind: "conversation" | "channel" }>;
 
 export type SearchKind = "all" | "agents" | "channels" | "threads";
 

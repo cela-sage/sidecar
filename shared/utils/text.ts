@@ -2,7 +2,9 @@ const AND = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 export const andList = (names: string[]): string => AND.format(names);
 
-export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
+const many = (noun: string): string => (/[^aeiou]y$/.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`);
+
+export const plural = (count: number, noun: string): string => `${count} ${count === 1 ? noun : many(noun)}`;
 
 export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
