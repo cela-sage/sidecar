@@ -26,6 +26,7 @@ export const $saved = defineStore(() => {
   const chat = reactive({
     detail: kept<ChatDetail>("cela-chat-view", "default"),
     firsts: kept<Partial<By<FirstStatus>>>("sc:chief-first", {}),
+    isWaitingFolded: kept("sc:waiting-folded", false),
   });
 
   const dock = reactive({
