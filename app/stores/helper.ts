@@ -22,9 +22,6 @@ export const $helper = defineStore(() => {
 
   const of = (post: string): Helper | undefined => all.value.find(({ id }) => id === post);
 
-  /** Whether a conversation is a little one's, whose files its thread already shows. */
-  const isAny = (key: string | undefined): boolean => !!key && all.value.some(({ keys }) => keys.includes(key));
-
   /** Whether a conversation is one of a little one that went home, also while it is still being deleted. */
   const isGone = (key: string): boolean => all.value.some((one) => HelperJob.goneOf(one).includes(key));
 
@@ -65,5 +62,5 @@ export const $helper = defineStore(() => {
     return seat?.role === "EA" ? all.value.filter(({ project }) => project === seat.project) : [];
   };
 
-  return { all, claim, isAny, isGone, isHeld, isParting, isWaiting, leaveStage, load, of, see, startedBy, takeStage };
+  return { all, claim, isGone, isHeld, isParting, isWaiting, leaveStage, load, of, see, startedBy, takeStage };
 });

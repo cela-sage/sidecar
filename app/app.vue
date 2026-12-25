@@ -3,7 +3,6 @@ import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
 const chief = $chief();
-const toasts = $toasts();
 const follow = $follow();
 const task = $task();
 const { busy, presence, seen, stopped } = $conversation();
@@ -24,7 +23,6 @@ const account = $account();
 const claude = $claude();
 const { status } = $setup();
 const { flow, proposal } = $project();
-const sidecar = $sidecar();
 const comment = $comment();
 
 // The installed app's title bar takes the canvas, so it follows the theme toggle rather than the OS.
@@ -123,15 +121,6 @@ const onBlur = (): void => {
     comment.disarm();
   }, BLUR_SETTLE_MS);
 };
-
-useEvents().on("artifact.created", ({ data, key = sidecar.sessionKey }) => {
-  if (data.isLink || helpers.isAny(key)) return;
-  const elsewhere = key === sidecar.sessionKey ? undefined : sidecar.sessionOf(key);
-  toasts.notify({
-    open: () => follow.show({ key, slug: data.slug }),
-    text: elsewhere ? `New artifact in ${nameOf(elsewhere)} · ${data.title}` : `New artifact · ${data.title}`,
-  });
-});
 
 const route = useRoute();
 watch(

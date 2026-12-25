@@ -3,6 +3,7 @@ import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import { useIntervalFn } from "@vueuse/core";
 import type { LatestMessage } from "~~/shared/types/conversation/status";
+import type { Mark } from "~/utils/org";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const READ_MS = 5000;
@@ -37,6 +38,9 @@ const latest = computed((): LatestMessage | undefined => {
   const text = waiting.left === 1 ? "One thing needs you" : `${waiting.left} things need you`;
   return { at: waiting.newest, by: "agent", text };
 });
+
+// What waits on you is the count's to say, so the dot is only for what it finished since you looked.
+const mark = computed((): Mark => (room.value?.mark === "unseen" ? "unseen" : "idle"));
 
 const isAtRoom = computed(() => !nav.here || (!!chief.key && nav.isAt({ kind: "conversation", key: chief.key })));
 const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
@@ -84,7 +88,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
           :count="waiting.left"
           :is-front="isAtRoom"
           :latest="latest"
-          mark="idle"
+          :mark="mark"
           :name="ROLE_NAME.EA"
           data-region="chief-place"
           role="EA"

@@ -46,8 +46,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "artifact.created": (data) => {
     const slug = text(data.slug);
     const path = text(data.path);
-    const isLink = data.isLink === true ? { isLink: true as const } : {};
-    return slug && path ? { slug, path, title: text(data.title) || slug, ...isLink } : undefined;
+    return slug && path ? { slug, path, title: text(data.title) || slug } : undefined;
   },
   "task.changed": (data) => {
     const slug = text(data.slug);
