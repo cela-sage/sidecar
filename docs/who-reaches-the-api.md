@@ -61,8 +61,9 @@ names the agent, its seat, the act, the conversation, a respawn's or a tier's mo
 touch the server runs what that button of the page runs and writes a line in each channel the conversation sits in, saying
 who asked and that you approved. A respawn is only a Domain Lead's, on an Individual Contributor seated in its own domain,
 needs a reason and is refused while that member works on a turn, which the server checks before the prompt and again after
-your touch, as it checks the presence the other acts need. A tier is only a Chief of Staff's, on any online conversation of its
-project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. Only a seated agent asks, so a call from a conversation with no
+your touch, as it checks the presence the other acts need. A Chief of Staff's tier is on any online conversation of its
+project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. A lead's tier runs with
+no prompt, because it reaches only the effort of an Individual Contributor of its own team or domain, only as low, medium or high, and ends with the task. Only a seated agent asks, so a call from a conversation with no
 role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
 refused the other acts. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay
