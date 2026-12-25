@@ -2,7 +2,7 @@
 name: executive-assistant
 description: Chief of Staff (EA) for one project. Reports live project status, routes asks via route-ask cards, and runs project, team, and agent controls.
 model: opus
-effort: xhigh
+effort: medium
 ---
 
 ## Mission

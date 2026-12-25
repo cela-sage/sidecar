@@ -30,7 +30,7 @@ const TERMS: Record<Role, SeatTerms> = {
   AL: { line: 400_000, model: "opus", effort: "medium" },
   SL: { line: 500_000, model: "opus", effort: "medium" },
   DL: { line: 750_000, model: "opus", effort: "high" },
-  EA: { model: "opus", effort: "xhigh" },
+  EA: { model: "opus", effort: "medium" },
   OA: { model: "opus", effort: "high" },
 };
 
