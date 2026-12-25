@@ -20,6 +20,7 @@ const SAYS: Partial<Record<string, (input: Input) => string>> = {
   Glob: () => "looking through the files",
   Grep: () => "searching the files",
   Read: reading,
+  look: () => "checking how it looks",
   frames: ({ path = "" }) => `watching ${basename(path)}`,
 };
 
