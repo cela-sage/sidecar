@@ -154,7 +154,10 @@ onMounted(() => {
     <blockquote v-if="source === 'prose' && thread.anchor.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
 
     <div v-if="state === 'sent'" class="sent" role="status">
-      <span class="sent-title"><Icon name="check" :size="12" />Sent to the conversation</span>
+      <span class="sent-title">
+        <Icon name="check" :size="12" />
+        Sent to the conversation
+      </span>
       <span class="sent-line">Claude acts on it next. {{ went }}</span>
     </div>
 
@@ -169,7 +172,11 @@ onMounted(() => {
           <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
           <template v-else>
             <p class="thinking">Reading the file…</p>
-            <span v-if="thread.turns.length === 1" class="bones" aria-hidden="true"><span /><span /><span /></span>
+            <span v-if="thread.turns.length === 1" class="bones" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
           </template>
         </template>
       </div>

@@ -80,9 +80,9 @@ defineExpose({ focus });
             placeholder="Shorter, and lead with what it costs you."
             rows="2"
           />
-          <span class="help"
-            >The assistant rewrites this paragraph and nothing else, and you keep it or throw it away.</span
-          >
+          <span class="help">
+            The assistant rewrites this paragraph and nothing else, and you keep it or throw it away.
+          </span>
         </template>
         <template v-else-if="phase === 'split'">
           <span class="said">
@@ -95,9 +95,9 @@ defineExpose({ focus });
           <span class="asked">{{ instruction }}</span>
           <span v-if="phase === 'tuning'" class="working">Rewriting the {{ scope }} paragraph</span>
           <span v-else class="changed mono-meta">
-            <span class="dot" />1 paragraph changed<template v-if="words">
-              · {{ words[0] }} to {{ words[1] }} words</template
-            >
+            <span class="dot" />
+            1 paragraph changed
+            <template v-if="words">· {{ words[0] }} to {{ words[1] }} words</template>
           </span>
         </template>
         <ErrorLine v-if="error" :text="error" />
@@ -112,14 +112,15 @@ defineExpose({ focus });
               :disabled="phase === 'split' || !instruction.trim()"
               size="sm"
               @click="emit('tune')"
-              >Tune</Button
             >
+              Tune
+            </Button>
           </Tooltip>
           <Button v-if="phase === 'tuning'" kbd="esc" size="sm" variant="secondary" @click="emit('stop')">Stop</Button>
           <template v-if="phase === 'proposed'">
-            <Button data-flow="tune-discard" kbd="esc" size="sm" variant="secondary" @click="emit('discard')"
-              >Discard</Button
-            >
+            <Button data-flow="tune-discard" kbd="esc" size="sm" variant="secondary" @click="emit('discard')">
+              Discard
+            </Button>
             <Button data-flow="tune-keep" kbd="↵" size="sm" @click="emit('keep')">Keep</Button>
           </template>
         </footer>

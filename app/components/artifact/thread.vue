@@ -84,9 +84,9 @@ const onKey = (event: KeyboardEvent): void => {
     <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
-      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">{{
-        initialOf(message.by)
-      }}</span>
+      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">
+        {{ initialOf(message.by) }}
+      </span>
       <AgentAvatar
         v-else
         :animated="false"

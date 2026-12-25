@@ -130,7 +130,8 @@ watch(glance, async (now, was) => {
           <span v-if="path" class="control">
             <Tooltip label="Open in Files">
               <Button data-region="preview-open" size="sm" variant="ghost" @click="openInPane">
-                <Icon name="external" :size="12" />Open
+                <Icon name="external" :size="12" />
+                Open
               </Button>
             </Tooltip>
           </span>

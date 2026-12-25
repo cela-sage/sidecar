@@ -71,7 +71,8 @@ const pick = (): void => search.pick(row);
 
 <template>
   <div v-if="row.type === 'head'" class="head">
-    {{ row.label }}<Badge>{{ row.count }}</Badge>
+    {{ row.label }}
+    <Badge>{{ row.count }}</Badge>
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
@@ -96,11 +97,14 @@ const pick = (): void => search.pick(row);
     <span class="line">
       <span v-for="(one, at) in row.result.line" :key="at" :data-hit="!!one.hit">{{ one.text }}</span>
       <template v-if="row.result.knows">
-        · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went to sleep" : "" }}</template
-      >
+        · {{ postsOf(row.result.knows.posts) }}{{ wentOff ? ", then went to sleep" : "" }}
+      </template>
     </span>
     <template v-if="!row.result.knows">
-      <span v-if="agentParts.status === 'busy'" class="status"><span class="dot ink-breathe" />working</span>
+      <span v-if="agentParts.status === 'busy'" class="status">
+        <span class="dot ink-breathe" />
+        working
+      </span>
       <span v-else-if="agentParts.status === 'waiting'" class="needs">waits on you</span>
       <span v-if="agentParts.where" class="where">{{ agentParts.where }}</span>
     </template>
@@ -118,10 +122,10 @@ const pick = (): void => search.pick(row);
     @click="pick"
   >
     <ChannelHash class="hash" :slug="row.result.slug" />
-    <span class="slug"
-      >{{ placeOf(row.result.slug).name
-      }}<span v-if="placeOf(row.result.slug).domain" class="domain"> {{ placeOf(row.result.slug).domain }}</span></span
-    >
+    <span class="slug">
+      {{ placeOf(row.result.slug).name }}
+      <span v-if="placeOf(row.result.slug).domain" class="domain">{{ placeOf(row.result.slug).domain }}</span>
+    </span>
     <span v-if="isArchived(row.result.slug)" class="chip">Archived</span>
     <span class="line">{{ row.result.title === placeOf(row.result.slug).name ? "" : row.result.title }}</span>
     <span class="where">{{ whereOf(row.result.slug) }}</span>
@@ -138,17 +142,17 @@ const pick = (): void => search.pick(row);
     <ChannelFace :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
     <span class="said">
       <span class="said-head">
-        <span class="name" :data-removed="!sidecar.sessionOf(row.result.by) && row.result.by !== 'YOU'">{{
-          row.result.who
-        }}</span>
+        <span class="name" :data-removed="!sidecar.sessionOf(row.result.by) && row.result.by !== 'YOU'">
+          {{ row.result.who }}
+        </span>
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
         <span class="to">in</span>
-        <Tag class="in-slug" kind="channel"
-          >{{ placeOf(SearchRows.slugOf(row.result, search.here)).name
-          }}<span v-if="placeOf(SearchRows.slugOf(row.result, search.here)).domain" class="domain">
-            {{ placeOf(SearchRows.slugOf(row.result, search.here)).domain }}</span
-          ></Tag
-        >
+        <Tag class="in-slug" kind="channel">
+          {{ placeOf(SearchRows.slugOf(row.result, search.here)).name }}
+          <span v-if="placeOf(SearchRows.slugOf(row.result, search.here)).domain" class="domain">
+            {{ placeOf(SearchRows.slugOf(row.result, search.here)).domain }}
+          </span>
+        </Tag>
         <time class="at">{{ When.stamp(row.result.at) }}</time>
         <span class="spacer" />
         <Tooltip v-if="metaOf(row.result)?.tip" :label="metaOf(row.result)?.tip ?? ''">

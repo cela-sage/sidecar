@@ -37,9 +37,9 @@ const close = async (): Promise<void> => {
       </span>
       <template v-if="canLeave">
         <Tooltip label="Answers it with a no, and the agent goes on without your pick">
-          <Button :disabled="ask.isAnswering" size="sm" variant="ghost" @click="questions.reject(ask.ref)"
-            >Reject</Button
-          >
+          <Button :disabled="ask.isAnswering" size="sm" variant="ghost" @click="questions.reject(ask.ref)">
+            Reject
+          </Button>
         </Tooltip>
         <Tooltip label="Takes the card away, and the agent hears the question was dismissed">
           <Button :disabled="ask.isAnswering" size="sm" variant="ghost" @click="close">Close</Button>

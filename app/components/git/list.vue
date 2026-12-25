@@ -53,7 +53,7 @@ const treeGroups = computed(() => {
           <span v-if="tab.stagedCount" class="sub mono-meta">· {{ tab.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
-            <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)"> By turn </Chip>
+            <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)">By turn</Chip>
           </Tooltip>
         </div>
         <template v-if="!closed.has('work')">

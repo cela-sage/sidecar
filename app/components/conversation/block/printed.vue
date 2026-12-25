@@ -15,9 +15,12 @@ const pieces = computed(() => {
 </script>
 
 <template>
-  <pre
-    class="printed"
-  ><template v-for="(piece, at) in pieces" :key="at"><MarkdownFile v-if="piece.path" :path="piece.path">{{ piece.text }}</MarkdownFile><template v-else>{{ piece.text }}</template></template></pre>
+  <div class="printed">
+    <template v-for="(piece, at) in pieces" :key="at">
+      <MarkdownFile v-if="piece.path" :path="piece.path">{{ piece.text }}</MarkdownFile>
+      <template v-else>{{ piece.text }}</template>
+    </template>
+  </div>
 </template>
 
 <style scoped>

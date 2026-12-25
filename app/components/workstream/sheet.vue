@@ -120,8 +120,9 @@ onBeforeUnmount(() => (task.isEditing = false));
           size="sm"
           variant="secondary"
           @click="done"
-          >Done</Button
         >
+          Done
+        </Button>
         <ChromeAction
           v-else
           data-region="task-edit"

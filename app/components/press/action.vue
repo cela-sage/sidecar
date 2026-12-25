@@ -221,14 +221,16 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
       </p>
       <p v-if="single.sentence" class="sentence">{{ single.sentence }}</p>
       <p v-if="single.act === 'create' && home.domain" class="where">
-        Backlog of <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel><template
-          v-if="home.team"
-          >, for <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel></template
-        >
+        Backlog of
+        <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel>
+        <template v-if="home.team">
+          <span>{{ ", for " }}</span>
+          <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel>
+        </template>
       </p>
       <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
-        <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>,
-        {{ testedBy(single) }}
+        <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>
+        <span>, {{ testedBy(single) }}</span>
       </p>
       <TextField v-if="single.act === 'review'" v-model="note" label="Why it goes back, if it does" />
     </div>

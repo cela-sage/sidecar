@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Tag, IconButton, Tooltip } from "@cela/design";
+import { escape } from "es-toolkit";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const {
@@ -26,7 +27,8 @@ const text = ref(written());
 onBeforeUpdate(() => {
   text.value = written();
 });
-const html = ref<string>();
+const colored = ref<string>();
+const html = computed(() => colored.value || escape(text.value));
 const diagram = shallowRef<DrawnDiagram>();
 const isDrawing = ref(false);
 const showsSource = ref(false);
@@ -35,7 +37,9 @@ const caption = computed(() => ProseTree.captionOf({ filename, meta }));
 // A fence that names its file quotes code, so it stays code even when the code is html.
 const visual = computed(() => (VisualFrame.isKind(language) && !isOpen && !caption.value ? language : undefined));
 const picture = computed(() =>
-  diagram.value ? ({ icon: "workflow", label: "Show the diagram" } as const) : ({ icon: "appWindow", label: "Show the visual" } as const),
+  diagram.value
+    ? ({ icon: "workflow", label: "Show the diagram" } as const)
+    : ({ icon: "appWindow", label: "Show the visual" } as const),
 );
 const diffFile = computed(() => (language === "diff" ? /(?:^|\s)file=(\S+)/.exec(meta ?? "")?.[1] : undefined));
 const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
@@ -48,7 +52,7 @@ const open = (): void => {
 watch(
   text,
   async (value) => {
-    html.value = await Syntax.code(value, language);
+    colored.value = await Syntax.code(value, language);
   },
   { immediate: true },
 );
@@ -87,7 +91,8 @@ watch(
     <figcaption class="bar">
       <Tooltip v-if="caption" class="fill" label="Open in Files">
         <Tag kind="file" :title="caption.path" @click="open">
-          {{ caption.path }}<span class="file-range"> {{ caption.range }}</span>
+          {{ caption.path }}
+          <span class="file-range">{{ caption.range }}</span>
         </Tag>
       </Tooltip>
       <span v-else class="language">{{ language }}</span>
@@ -98,9 +103,9 @@ watch(
         <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
       </Tooltip>
     </figcaption>
-    <pre class="body"><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
+    <pre class="body"><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
   </figure>
-  <pre v-else><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
+  <pre v-else><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
 </template>
 
 <style scoped>
@@ -125,7 +130,7 @@ watch(
 }
 
 .language {
-  @apply min-w-0 flex-1 truncate font-mono ink-text-meta text-ink-tertiary;
+  @apply min-w-0 flex-1 truncate ink-text-meta font-mono text-ink-tertiary;
 }
 
 .code .body {

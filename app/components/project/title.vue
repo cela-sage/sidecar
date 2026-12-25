@@ -31,9 +31,9 @@ const roll = (el: Element): void => {
     <span v-for="(word, index) in words" :key="index" class="mask ink-kinetic__mask" aria-hidden="true">
       <Transition name="roll" @enter="roll">
         <span :key="rolls.get(index) ?? 0" class="word">
-          <span class="ink-cue ink-rise" :style="{ '--at': rolls.has(index) ? -1 : cueOf(index), '--for': 0.7 }">{{
-            word
-          }}</span>
+          <span class="ink-cue ink-rise" :style="{ '--at': rolls.has(index) ? -1 : cueOf(index), '--for': 0.7 }">
+            {{ word }}
+          </span>
         </span>
       </Transition>
     </span>

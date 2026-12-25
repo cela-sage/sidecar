@@ -109,7 +109,8 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
       <ProjectTreeDraft v-if="newProject.hasDraft && !creation.made" />
       <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organization out">
         <Button class="new" size="sm" variant="ghost" @click="flow.openNew()">
-          <Icon name="plus" :size="14" />New project
+          <Icon name="plus" :size="14" />
+          New project
         </Button>
       </Tooltip>
     </template>

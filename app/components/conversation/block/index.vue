@@ -60,7 +60,8 @@ const usage = $usage();
   </div>
   <div v-else-if="block.kind === 'ran'" class="ran">
     <p v-if="block.line" class="line">
-      <Icon class="arrow" name="chevronRight" :size="12" /><span class="words">{{ block.line }}</span>
+      <Icon class="arrow" name="chevronRight" :size="12" />
+      <span class="words">{{ block.line }}</span>
     </p>
     <ConversationBlockPrinted v-for="(text, at) in block.printed" :key="at" :conversation="conversation" :text="text" />
   </div>

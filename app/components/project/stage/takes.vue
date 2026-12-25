@@ -21,9 +21,10 @@ const takes = computed(() => DraftVoices.takesOf(texts));
       @mousedown.prevent
     >
       <span class="label">{{ one.label }}</span>
-      <span class="words"
-        ><ProjectDots v-if="isWriting && one.isOn" /><template v-else>{{ one.line }}</template></span
-      >
+      <span class="words">
+        <ProjectDots v-if="isWriting && one.isOn" />
+        <template v-else>{{ one.line }}</template>
+      </span>
     </button>
   </div>
 </template>

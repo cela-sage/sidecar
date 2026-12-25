@@ -174,7 +174,8 @@ onScopeDispose(() => {
     <div v-if="!shell" class="blank">
       <p v-if="!sidecar.ready" class="state ink-breathe">Reading the page…</p>
       <p v-else class="state error">
-        <b>{{ slug }}</b> could not be read from Sidecar's web entries.
+        <b>{{ slug }}</b>
+        could not be read from Sidecar's web entries.
       </p>
     </div>
 
@@ -206,7 +207,8 @@ onScopeDispose(() => {
       >
         <div class="live">
           <p v-if="unread" class="unread" role="alert">
-            <b>{{ slug }}</b> could not be read from Sidecar's web entries.
+            <b>{{ slug }}</b>
+            could not be read from Sidecar's web entries.
           </p>
           <WebFrame
             :can-ask="canAsk"

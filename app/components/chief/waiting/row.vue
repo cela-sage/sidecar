@@ -89,9 +89,9 @@ const choose = (said: string): void => {
         <button v-if="isOpen && canVisit" class="place plain-button focusable" type="button" @click="needs.open(card)">
           {{ place }}
         </button>
-        <span v-else class="place">{{
-          [place, status ?? (isOpen ? undefined : (view.code ?? view.why))].filter(Boolean).join(" · ")
-        }}</span>
+        <span v-else class="place">
+          {{ [place, status ?? (isOpen ? undefined : (view.code ?? view.why))].filter(Boolean).join(" · ") }}
+        </span>
       </div>
       <template v-if="!isOpen">
         <Button v-if="reading" size="sm" variant="secondary" @click="waiting.turn(card.id)">{{ reading }}</Button>

@@ -44,7 +44,8 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
 <template>
   <div class="said" :data-side="side" :style="{ '--ink-who': color }">
     <span v-if="item.isNamed" class="by">
-      <ChannelFace is-openable look="plain" :size="20" :speaker="item.speaker" />{{ item.speaker.name }}
+      <ChannelFace is-openable look="plain" :size="20" :speaker="item.speaker" />
+      {{ item.speaker.name }}
     </span>
     <ConversationYouSent
       v-if="side === 'mine' && shown.text"
@@ -87,9 +88,9 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
     <Bubble v-if="hasFiles" :above="!!bubbles.length || item.hasAbove" :below="item.hasBelow" :side="side" wide>
       <MarkdownMediaSet v-if="shown.paths.length" :paths="shown.paths.join('\n')" />
       <ConversationMedia v-for="one in media" :key="one.src" :media="one" />
-      <a v-for="one in files" :key="one.src" class="file" :href="one.src" rel="noopener" target="_blank">{{
-        one.name
-      }}</a>
+      <a v-for="one in files" :key="one.src" class="file" :href="one.src" rel="noopener" target="_blank">
+        {{ one.name }}
+      </a>
       <QuestionAnswers v-if="hasOwnAnswers" :options="answers" :question="item.text" @pick="emit('pick', $event)" />
     </Bubble>
   </div>

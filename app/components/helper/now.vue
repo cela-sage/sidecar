@@ -33,7 +33,10 @@ onBeforeUnmount(() => void helpers.see(helper));
     Needs you to go on
     <Icon name="chevronRight" />
   </button>
-  <p v-else-if="helper.phase === 'waiting'" class="waits">{{ HelperSays.WAITS }}<HelperSendHome :helper="helper" /></p>
+  <p v-else-if="helper.phase === 'waiting'" class="waits">
+    {{ HelperSays.WAITS }}
+    <HelperSendHome :helper="helper" />
+  </p>
   <p v-else-if="helper.phase === 'home'" class="waits">{{ HelperSays.homeOf(helper) }}</p>
   <ConversationNow
     v-else-if="helper.phase === 'working' && line"

@@ -20,18 +20,18 @@ const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? tic
 </script>
 
 <template>
-  <MentionTicket v-if="ticket" :slug="ticket"
-    ><slot>{{ ticket }}</slot></MentionTicket
-  >
-  <MarkdownConversation v-else-if="key" :conversation="key"
-    ><slot>{{ agent }}</slot></MarkdownConversation
-  >
-  <MarkdownChannel v-else-if="channel" :slug="channel"
-    ><slot>#{{ channel }}</slot></MarkdownChannel
-  >
-  <MarkdownFile v-else-if="file" :path="file"
-    ><slot>{{ file }}</slot></MarkdownFile
-  >
+  <MentionTicket v-if="ticket" :slug="ticket">
+    <slot>{{ ticket }}</slot>
+  </MentionTicket>
+  <MarkdownConversation v-else-if="key" :conversation="key">
+    <slot>{{ agent }}</slot>
+  </MarkdownConversation>
+  <MarkdownChannel v-else-if="channel" :slug="channel">
+    <slot>#{{ channel }}</slot>
+  </MarkdownChannel>
+  <MarkdownFile v-else-if="file" :path="file">
+    <slot>{{ file }}</slot>
+  </MarkdownFile>
   <Tooltip v-else-if="pageMeta" :label="pageMeta.path">
     <Tag kind="page" @click="links.open(pageMeta.path)">{{ cutAtWord(pageMeta.title) }}</Tag>
   </Tooltip>

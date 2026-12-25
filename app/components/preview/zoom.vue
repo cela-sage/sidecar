@@ -7,25 +7,27 @@ const zoom = defineModel<number>({ required: true });
 
 <template>
   <span class="zoom" data-region="preview-zoom" role="group" aria-label="Zoom">
-    <Tooltip label="Zoom out"
-      ><IconButton
+    <Tooltip label="Zoom out">
+      <IconButton
         icon="minus"
         label="Zoom out"
         :disabled="Zoom.step(zoom, -1) === zoom"
         size="sm"
         @click="zoom = Zoom.step(zoom, -1)"
-    /></Tooltip>
-    <Tooltip label="Back to fit">
-      <Button class="level" size="sm" variant="ghost" @click="zoom = 1"> {{ Math.round(zoom * 100) }}% </Button>
+      />
     </Tooltip>
-    <Tooltip label="Zoom in"
-      ><IconButton
+    <Tooltip label="Back to fit">
+      <Button class="level" size="sm" variant="ghost" @click="zoom = 1">{{ Math.round(zoom * 100) }}%</Button>
+    </Tooltip>
+    <Tooltip label="Zoom in">
+      <IconButton
         icon="plus"
         label="Zoom in"
         :disabled="Zoom.step(zoom, 1) === zoom"
         size="sm"
         @click="zoom = Zoom.step(zoom, 1)"
-    /></Tooltip>
+      />
+    </Tooltip>
   </span>
 </template>
 

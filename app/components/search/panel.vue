@@ -126,8 +126,8 @@ const onKey = (event: KeyboardEvent): void => {
       <div class="input-row">
         <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
-          <span class="token-key">{{ chip.key }}:</span
-          ><span class="token-value">{{ chip.key === "in" ? "#" : "@" }}{{ chip.value }}</span>
+          <span class="token-key">{{ chip.key }}:</span>
+          <span class="token-value">{{ chip.key === "in" ? "#" : "@" }}{{ chip.value }}</span>
         </span>
         <input
           ref="input"
@@ -139,8 +139,8 @@ const onKey = (event: KeyboardEvent): void => {
           role="combobox"
           spellcheck="false"
         />
-        <Tooltip v-if="search.text || search.chips.length" label="Clear"
-          ><IconButton
+        <Tooltip v-if="search.text || search.chips.length" label="Clear">
+          <IconButton
             icon="x"
             label="Clear"
             size="sm"
@@ -148,13 +148,15 @@ const onKey = (event: KeyboardEvent): void => {
               search.text = '';
               search.chips = [];
             "
-        /></Tooltip>
+          />
+        </Tooltip>
       </div>
 
       <div v-if="band" class="band" role="status">
         <span v-if="!band.isRetry" aria-hidden="true" class="dot ink-breathe" />
         <span class="band-text">
-          <span class="band-title">{{ band.title }}</span>{{ band.meta }} {{ band.text }}
+          <span class="band-title">{{ band.title }}</span>
+          <span>{{ band.meta }} {{ band.text }}</span>
         </span>
         <Button v-if="band.isRetry" size="sm" variant="secondary" @click="search.retry()">Retry</Button>
         <span
@@ -179,7 +181,10 @@ const onKey = (event: KeyboardEvent): void => {
       </div>
 
       <div class="foot">
-        <span class="key"><kbd class="ink-kbd">tab</kbd>{{ search.offer ? "take it" : "kind" }}</span>
+        <span class="key">
+          <kbd class="ink-kbd">tab</kbd>
+          {{ search.offer ? "take it" : "kind" }}
+        </span>
         <span class="spacer" />
         <span class="narrowers">in:#channel · from:@name</span>
       </div>

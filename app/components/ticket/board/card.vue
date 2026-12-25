@@ -23,7 +23,10 @@ const face = computed(() =>
 <template>
   <button class="card plain-button focusable" :data-done="column === 'done'" type="button" @click="emit('open')">
     <span class="title">{{ meta.title }}</span>
-    <span class="who"><AgentAvatar :size="24" v-bind="face" />{{ owner.name }}</span>
+    <span class="who">
+      <AgentAvatar :size="24" v-bind="face" />
+      {{ owner.name }}
+    </span>
   </button>
 </template>
 

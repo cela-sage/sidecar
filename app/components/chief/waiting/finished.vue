@@ -28,7 +28,8 @@ onBeforeUnmount(() => void needs.seen(last));
       type="button"
       @click="needs.open(card)"
     >
-      <AgentAvatar v-if="card.speaker" :size="16" v-bind="agentOf(card.speaker)" />{{ card.name }}
+      <AgentAvatar v-if="card.speaker" :size="16" v-bind="agentOf(card.speaker)" />
+      {{ card.name }}
     </button>
     <template v-if="left > 0">and {{ left }} more</template>
     got it done

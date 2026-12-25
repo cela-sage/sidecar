@@ -15,13 +15,5 @@ structure-suppressions.json
 
 # Failed prettier on 12 Nov. A domain pass deletes its folder's lines, then runs prettier --write on that folder.
 /CHANGELOG.md
-/app/components/channel/post/index.vue
-/app/components/conversation/config/rules.vue
-/app/components/dock/panel.vue
-/app/components/file/editor.vue
-/app/components/markdown/code.vue
-/app/components/org/group.vue
-/app/components/project/rule/body.vue
-/app/components/version/view.vue
 /knip.jsonc
 /tools/server.ts

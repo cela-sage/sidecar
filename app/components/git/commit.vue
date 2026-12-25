@@ -139,7 +139,7 @@ useShortcuts(
 
     <div class="actions">
       <Tooltip v-if="!commit.isPushArmed && !commit.isDrafting" :label="commit.amendTip">
-        <Chip :pressed="commit.isAmend" @click="commit.toggleAmend()"> Amend </Chip>
+        <Chip :pressed="commit.isAmend" @click="commit.toggleAmend()">Amend</Chip>
       </Tooltip>
       <span class="spacer" />
       <Tooltip

@@ -13,9 +13,9 @@ const picture = computed(() => (element.picture ? UploadedFiles.srcOf(element.pi
       <img v-if="picture" alt="" class="picture" :src="picture" />
       <span class="line">
         <Icon class="icon" name="selectArea" :size="12" />
-        <span class="words" :data-mono="!!element.label">{{
-          element.label ?? element.text ?? `<${element.tag}>`
-        }}</span>
+        <span class="words" :data-mono="!!element.label">
+          {{ element.label ?? element.text ?? `<${element.tag}>` }}
+        </span>
       </span>
     </span>
   </Tooltip>

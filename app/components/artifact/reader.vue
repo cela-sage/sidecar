@@ -278,7 +278,8 @@ onScopeDispose(() => {
 
     <div v-else-if="sidecar.missing === slug && !held" class="blank">
       <p class="state">
-        <b>{{ slug }}</b> could not be read from the artifacts directory.
+        <b>{{ slug }}</b>
+        could not be read from the artifacts directory.
       </p>
       <slot name="blank" />
     </div>

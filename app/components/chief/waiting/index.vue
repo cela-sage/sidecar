@@ -48,7 +48,8 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
             <span v-if="open.length > 1" class="count">and {{ open.length - 1 }} more</span>
           </template>
           <template v-else>
-            <b>Waits for you</b><span v-if="open.length" class="count">{{ open.length }}</span>
+            <b>Waits for you</b>
+            <span v-if="open.length" class="count">{{ open.length }}</span>
           </template>
           <Icon class="turn" :name="saved.chat.isWaitingFolded ? 'chevronDown' : 'chevronUp'" :size="16" />
         </button>

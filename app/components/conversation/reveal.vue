@@ -7,7 +7,8 @@ const isOpen = defineModel<boolean>("open", { default: false });
 
 <template>
   <button class="reveal plain-button focusable" type="button" :aria-expanded="isOpen" @click="isOpen = !isOpen">
-    {{ label }}<Icon class="chevron" name="chevronDown" />
+    {{ label }}
+    <Icon class="chevron" name="chevronDown" />
   </button>
 </template>
 

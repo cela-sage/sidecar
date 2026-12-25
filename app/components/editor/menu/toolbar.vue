@@ -164,7 +164,8 @@ onBeforeUnmount(() => {
           @click="isTurning = !isTurning"
           @mousedown.prevent
         >
-          {{ current.label }}<Icon name="chevronDown" :size="14" />
+          {{ current.label }}
+          <Icon name="chevronDown" :size="14" />
         </Button>
         <span v-if="current" class="sep" />
         <Tooltip v-for="button in BUTTONS" :key="button.mark" :kbd="button.kbd" :label="button.label">
@@ -185,7 +186,8 @@ onBeforeUnmount(() => {
       <template v-if="onComment">
         <span v-if="canFormat" class="sep" />
         <Button class="word" size="sm" variant="ghost" @click="comment" @mousedown.prevent>
-          <Icon name="message" :size="14" />Comment
+          <Icon name="message" :size="14" />
+          Comment
         </Button>
       </template>
     </div>

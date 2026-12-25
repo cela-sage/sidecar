@@ -136,7 +136,10 @@ const resolve = async (): Promise<void> => {
       <MarkdownMessage class="body" :value="row.text" />
     </div>
 
-    <p v-if="notice" class="notice" role="status"><Icon name="check" :size="12" />{{ notice }}</p>
+    <p v-if="notice" class="notice" role="status">
+      <Icon name="check" :size="12" />
+      {{ notice }}
+    </p>
 
     <ArtifactCompose v-model="draft" :disabled="!!busy" placeholder="Reply…" @save="onReply" />
 

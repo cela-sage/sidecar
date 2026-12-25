@@ -17,7 +17,8 @@ const open = (): void => channel.land({ slug });
 <template>
   <MentionTicket v-if="ticket.isTicket(slug)" :slug="slug"><slot /></MentionTicket>
   <Tag v-else-if="meta" :aria-label="`Open ${spoken}`" kind="channel" @click="open">
-    {{ place.name }}<span v-if="place.domain" class="domain"> {{ place.domain }}</span>
+    {{ place.name }}
+    <span v-if="place.domain" class="domain">{{ place.domain }}</span>
   </Tag>
   <template v-else><slot /></template>
 </template>

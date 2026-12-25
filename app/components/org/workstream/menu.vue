@@ -51,8 +51,9 @@ defineExpose({ openFor });
         <Tooltip v-if="teamProject" label="This team's rule, and what its agents load">
           <MenuItem
             @click="act(close, (meta) => teamProject && cover.openRules({ project: teamProject, team: meta.slug }))"
-            >Rules</MenuItem
           >
+            Rules
+          </MenuItem>
         </Tooltip>
         <MenuItem @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuItem>
         <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
@@ -62,9 +63,9 @@ defineExpose({ openFor });
             <MenuItem @click="act(close, restore)">Restore</MenuItem>
           </Tooltip>
           <Tooltip v-else-if="online.length" :label="offlineTip">
-            <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))"
-              >Put its {{ plural(online.length, "agent") }} to sleep</MenuItem
-            >
+            <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))">
+              Put its {{ plural(online.length, "agent") }} to sleep
+            </MenuItem>
           </Tooltip>
         </template>
       </MenuList>

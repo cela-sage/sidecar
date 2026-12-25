@@ -72,9 +72,10 @@ const roll = (entry: TreeEntry): void => {
     <template #trailing="{ entry }">
       <template v-if="changeOf(entry)">
         <Tooltip v-if="changeOf(entry)?.from" :label="`Renamed from ${changeOf(entry)?.from}`">
-          <span class="from mono-meta"
-            ><Icon name="arrowLeft" :size="12" />{{ basename(changeOf(entry)?.from ?? "") }}</span
-          >
+          <span class="from mono-meta">
+            <Icon name="arrowLeft" :size="12" />
+            {{ basename(changeOf(entry)?.from ?? "") }}
+          </span>
         </Tooltip>
         <Tooltip :label="GitKinds.WORD[changeOf(entry)?.kind ?? 'M']">
           <span class="kind" :data-kind="changeOf(entry)?.kind">{{ changeOf(entry)?.kind }}</span>

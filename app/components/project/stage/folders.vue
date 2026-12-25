@@ -63,7 +63,8 @@ onMounted(() => (isSettled.value = true));
           type="button"
           @click="add"
         >
-          <Icon name="plus" :size="18" />{{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
+          <Icon name="plus" :size="18" />
+          {{ canPick ? "Add a folder" : ShellPicks.staleFor("folders") }}
         </button>
       </ProjectPickGate>
     </div>

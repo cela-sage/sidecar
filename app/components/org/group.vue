@@ -27,9 +27,7 @@ const holdsInView = computed(
 );
 
 // A project or domain head marks what is under it only while folded, since open, each row under it shows its own.
-const isOpen = computed(
-  () => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value),
-);
+const isOpen = computed(() => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value));
 const base = computed(() => (isBare ? 0 : 1));
 
 const domainFold = (one: OrgDomain): string => `domain:${one.meta.slug}`;
@@ -70,7 +68,15 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
       @fold="folds.toggle(group.project.key, isOpen)"
       @name="folds.toggle(group.project.key, isOpen)"
     >
-      <template #lead><ProjectFace :icon="group.project.icon" :image="group.project.image" :name="group.project.name" :project="group.project.key" :tint="group.tint" /></template>
+      <template #lead>
+        <ProjectFace
+          :icon="group.project.icon"
+          :image="group.project.image"
+          :name="group.project.name"
+          :project="group.project.key"
+          :tint="group.tint"
+        />
+      </template>
     </OrgHead>
 
     <template v-if="isOpen">
@@ -104,7 +110,10 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
           :mark="isDomainOpen(domain) ? undefined : domain.mark"
           :name="domain.meta.title"
           @contextmenu.prevent="
-            placeMenu?.openFor($event, { project: group.project, domain: { slug: domain.meta.slug, word: domain.word } })
+            placeMenu?.openFor($event, {
+              project: group.project,
+              domain: { slug: domain.meta.slug, word: domain.word },
+            })
           "
           @fold="folds.toggle(domainFold(domain), isDomainOpen(domain))"
           @name="nav.go({ kind: 'channel', slug: domain.meta.slug })"
@@ -159,7 +168,6 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
         @dragstart="desk.carry($event, row)"
         @open="openConversation(row)"
       />
-
     </template>
     <ProjectMenu ref="placeMenu" />
   </div>

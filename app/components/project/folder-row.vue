@@ -34,8 +34,9 @@ const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/
         v-if="issue === 'taken' && scan.heldBy"
         size="sm"
         @click="scan.heldBy && emit('openProject', scan.heldBy.key)"
-        >Open {{ scan.heldBy.name }}</Button
       >
+        Open {{ scan.heldBy.name }}
+      </Button>
       <Tooltip label="Leave it out">
         <IconButton icon="x" :label="`Leave ${scan.name} out`" size="sm" @click="emit('leave')" />
       </Tooltip>

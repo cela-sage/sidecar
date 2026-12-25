@@ -35,9 +35,9 @@ const noteFile = (): void =>
     :data-cmt-excerpt="homePath(file.path)"
   >
     <div class="line">
-      <Tooltip :label="homePath(file.path)"
-        ><span class="title path">{{ current.path }}</span></Tooltip
-      >
+      <Tooltip :label="homePath(file.path)">
+        <span class="title path">{{ current.path }}</span>
+      </Tooltip>
       <span class="churn mono-meta">
         <span data-mark="add">+{{ churn.added }}</span>
         <span data-mark="remove">−{{ churn.removed }}</span>

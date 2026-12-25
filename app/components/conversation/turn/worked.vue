@@ -33,7 +33,8 @@ const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
         type="button"
         @click="isOpen = !isOpen"
       >
-        {{ line }}<Icon v-if="work.length" class="chevron" name="chevronDown" :size="14" />
+        {{ line }}
+        <Icon v-if="work.length" class="chevron" name="chevronDown" :size="14" />
       </button>
     </Tooltip>
     <ConversationBlockWork
