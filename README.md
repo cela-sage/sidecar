@@ -169,7 +169,7 @@ pnpm dev
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+The code is MIT, as [LICENSE](LICENSE) says. Sidecar's name, logo, characters and agent faces are all rights reserved, and [BRAND.md](BRAND.md) says what you can do with them.
 
 ## Star history
 
