@@ -1,7 +1,7 @@
 import { uniq } from "es-toolkit";
 import type { Channel, ChannelLine, ChannelPost } from "~~/shared/types/channel";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { When } from "../when.ts";
+import { When } from "../../../shared/utils/when.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
 import { ChannelEvent, type NoteItem, type ToldLine } from "./event.ts";
 import { ChannelPosted, type ChannelContext, type PostItem } from "./post.ts";

@@ -17,6 +17,7 @@ import { HelperRoom } from "./room.ts";
 import { HelperStarts } from "./start.ts";
 import { HelperStore } from "./store.ts";
 import { HelperThread } from "./thread.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface HelperWords {
   room: string;
@@ -105,8 +106,9 @@ const hear = async ({ room, author, text, thread }: HelperWords): Promise<Channe
 const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> => {
   const helper = HelperStore.byKey(post.by);
   if (!helper || !HelperJob.isOpen(helper) || HelperJob.keyOf(helper) !== post.by) return;
-  const at = new Date(post.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const text = QuoteNotes.textOf([{ source: `About your answer at ${at}:`, quote: post.text, note: emoji }]);
+  const text = QuoteNotes.textOf([
+    { source: `About your answer at ${When.clock(post.at)}:`, quote: post.text, note: emoji },
+  ]);
   if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, { event: "texted" });
 };
 

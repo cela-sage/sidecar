@@ -5,7 +5,7 @@ import { CommentKind, type TicketComment } from "../../../shared/types/ticket.ts
 import { Priority, TicketLabel, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { clock } from "../../../lib/clock.ts";
+import { When } from "../../../shared/utils/when.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
 import { LaneVerbs } from "./workstream.ts";
@@ -31,7 +31,7 @@ const reviewed = async (run: Run, fields: object): Promise<TaskFile> =>
   (await LaneVerbs.filed({ run, verb: "review", fields })).file;
 
 const formatComment = ({ at, who, from, kind, text, attachments }: TicketComment): string => {
-  const head = [clock(at), from ? `${from} (${who})` : who, ...(kind ? [`[${kind}]`] : [])].join(" · ");
+  const head = [When.stamp(at), from ? `${from} (${who})` : who, ...(kind ? [`[${kind}]`] : [])].join(" · ");
   const files = (attachments ?? []).map((one) => `  attachment: ${one.name} (${one.path})`);
   return [head, ...(text ? [text] : []), ...files].join("\n");
 };

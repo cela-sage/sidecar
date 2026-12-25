@@ -4,7 +4,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TaskState, Tester } from "~~/shared/types/workstream/state";
-import { When } from "../when.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface TicketSaid {
   kind: "said";

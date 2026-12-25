@@ -34,6 +34,7 @@ import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./r
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
 import { Env } from "../../../lib/env.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface PostInput {
   given: string;
@@ -347,8 +348,7 @@ const outsideRead = ({ file, folded }: Synced, { reader, upto }: TakeInput): Cha
   const token = upto ? folded.posts.get(upto)?.reach.outside.find((one) => one.key === reader.by) : undefined;
   if (!upto || !token)
     throw new Refusal(`you are not in #${file.slug}, so you read it only from a message that mentions you`, 2);
-  const spent = token.read && new Date(token.read).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  if (spent) throw new Refusal(`you spent your one read of #${file.slug} on ${spent}`, 2);
+  if (token.read) throw new Refusal(`you spent your one read of #${file.slug} at ${When.stamp(token.read)}`, 2);
   ChannelStore.append(file.slug, { kind: "read", key: reader.by, upto, post: upto });
   return folded.lines.slice(0, folded.lines.findIndex((one) => one.id === upto) + 1);
 };

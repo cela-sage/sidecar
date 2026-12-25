@@ -11,6 +11,7 @@ import { TaskFiles } from "../workstream/file.ts";
 import { BriefCards } from "./cards.ts";
 import { ChannelDigest, type ChannelWindow } from "./digest.ts";
 import { BriefWaits } from "./waiting.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface BriefInput {
   since?: string;
@@ -22,12 +23,6 @@ const DAY_MS = 86_400_000;
 
 const sinceOf = (date?: string): Date =>
   date ? new Date(`${date}T00:00:00`) : new Date(Date.now() - DECISION_DAYS * DAY_MS);
-
-const nowText = (): string => {
-  const now = new Date();
-  const when = now.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
-  return `${when}, ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
-};
 
 const unassigned = (): Project => ({ key: "", name: "No project", token: "", folder: "", folders: [] });
 
@@ -96,7 +91,7 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
     sinceIso: sinceDate.toISOString(),
   };
   const cards = [...projects, unassigned()].map((project) => cardOf(project, sources)).filter(hasContent);
-  return { now: nowText(), since: sinceDate.toISOString(), cards };
+  return { now: When.full(), since: sinceDate.toISOString(), cards };
 };
 
 export const Brief = { of };

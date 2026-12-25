@@ -107,7 +107,7 @@ interface LineText<K extends ChannelLine["kind"]> {
 }
 
 const lineOf = <K extends ChannelLine["kind"]>({ kind, line, who }: LineText<K>): string =>
-  `  ${clock(line.at).padEnd(13)} ${LINES[kind](line, who)}`;
+  `  ${clock(line.at).padEnd(15)} ${LINES[kind](line, who)}`;
 
 const whoIn = ({ members, removed }: Taken): Who => {
   const names = Faces.names();

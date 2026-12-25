@@ -1,3 +1,5 @@
+import { plural } from "./text.ts";
+
 export type Moment = Date | number | string;
 
 const MINUTE = 60_000;
@@ -6,6 +8,8 @@ const DAY = 24 * HOUR;
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const FULL = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeStyle: "short" });
+const ISO_DAY = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short" });
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,6 +62,12 @@ const age = (at?: Moment, now: Moment = Date.now()): string => {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 };
 
+/** The day and time here with their zone, as an agent is told what now is. */
+const full = (at: Moment = Date.now()): string => `${FULL.format(new Date(at))} (${FULL.resolvedOptions().timeZone})`;
+
+/** The day here as a document's header holds it, 2026-12-25. */
+const isoDay = (at: Moment = Date.now()): string => ISO_DAY.format(new Date(at));
+
 // How long work has run, with no seconds past the first minute, so a running line does not tick.
 const elapsed = (ms: number): string => {
   if (ms < MINUTE) return `${Math.floor(Math.max(ms, 0) / 1000)} s`;
@@ -74,4 +84,4 @@ const span = (ms: number): string => {
   return plural(count, unit);
 };
 
-export const When = { age, brief, clock, day, elapsed, isToday, named, span, stamp };
+export const When = { age, brief, clock, day, elapsed, full, isToday, isoDay, named, span, stamp };

@@ -183,6 +183,11 @@ const restricted = [
   { selector: "TSEnumDeclaration", message: "Use a string union or an as const object." },
   { selector: "ExportAllDeclaration", message: "Export a curated list, never export *." },
   { selector: "CallExpression[callee.name='useState']", message: "Shared state is a Pinia store." },
+  {
+    selector: "CallExpression[callee.property.name=/^toLocale/] Property[key.name=/^(dateStyle|timeStyle|day|hour)$/]",
+    message: "Say a time with When.",
+  },
+  { selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']", message: "Say a time with When." },
 ];
 
 const SERVER = "Ask the server through a function of api, which app/ hands to useApi, useApiBook or useAction.";
@@ -284,6 +289,7 @@ export default withNuxt(
     rules: { "no-restricted-syntax": ["error", ...restricted, ...looseFetches] },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
+  { files: ["shared/utils/when.ts"], rules: { "no-restricted-syntax": "off" } },
   { files: ["app/stores/saved.ts", "lib/command.ts"], rules: { "no-restricted-imports": "off" } },
   { files: ["lib/env.ts", "tools/migrations/**"], rules: { "no-restricted-properties": "off" } },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.

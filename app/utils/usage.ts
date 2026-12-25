@@ -1,6 +1,6 @@
 import { minBy } from "es-toolkit";
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
-import { When } from "./when.ts";
+import { When } from "../../shared/utils/when.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
