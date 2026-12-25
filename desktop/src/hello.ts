@@ -51,6 +51,11 @@ const held = (): Promise<string | undefined> => {
   return asking;
 };
 
+// A 401 says the server restarted and the token went with it.
+const forget = (): void => {
+  token = undefined;
+};
+
 type RequestDetails = Pick<OnBeforeSendHeadersListenerDetails, "frame" | "webContentsId">;
 
 const isTopFrameOf = (win: BrowserWindow, { frame, webContentsId }: RequestDetails): boolean =>
@@ -67,9 +72,9 @@ const prove = (win: BrowserWindow): void => {
     done(proof ? { requestHeaders: { ...details.requestHeaders, [Desktop.hello.header]: proof } } : {});
   });
   webRequest.onHeadersReceived(filter, (details, done) => {
-    if (details.statusCode === 401 && isTopFrameOf(win, details)) token = undefined;
+    if (details.statusCode === 401 && isTopFrameOf(win, details)) forget();
     done({});
   });
 };
 
-export const Hello = { held, prove };
+export const Hello = { forget, held, prove };

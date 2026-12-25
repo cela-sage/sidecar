@@ -4,9 +4,12 @@ import tokens from "@cela/design/tokens.json" with { type: "json" };
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
+import { failureText } from "../../lib/text.ts";
 import { Reach } from "../../lib/web/reach.ts";
+import { failReason } from "../../shared/api/refusal.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
+import { api } from "./api.ts";
 import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
@@ -23,7 +26,7 @@ const SERVER_ENTRY = app.isPackaged
   : join(REPO, ".output", "server", "index.mjs");
 const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
 const BUNDLE = app.isPackaged ? join(process.resourcesPath, "..", "..") : Desktop.app();
-const STOP_ALL_URL = `${SidecarServer.loopback}/api/sessions/stop-all`;
+const COUNT_MS = 2000;
 const STOP_ALL_MS = 40_000;
 
 interface Rect {
@@ -229,31 +232,30 @@ const quitUnasked = (): void => {
   quitStep("unasked");
 };
 
-const agentsOnline = async (): Promise<number> => {
-  const reply = await fetch(STOP_ALL_URL, { signal: AbortSignal.timeout(2000) }).catch(() => undefined);
-  return Quit.onlineIn(reply?.ok ? await reply.json().catch(() => undefined) : undefined);
+const agentsOnline = async (): Promise<number> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys.length;
+
+const stopAgents = async (): Promise<void> => {
+  await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
 };
 
-const stopAgents = async (): Promise<boolean> => {
-  const reply = await fetch(STOP_ALL_URL, {
-    method: "POST",
-    signal: AbortSignal.timeout(STOP_ALL_MS),
-  }).catch(() => undefined);
-  return !!reply?.ok;
-};
+const refusalOf = (error: unknown): string => failReason(error) ?? failureText(error);
 
 const askAboutAgents = async (): Promise<void> => {
   quitStep("quit");
-  const online = await agentsOnline();
+  const online = await agentsOnline().catch(() => 0);
   if (quitStep(online ? "some-online" : "none-online") !== "asking") return;
   quitQuestion = new AbortController();
   const options = { ...Quit.question(online), noLink: true, signal: quitQuestion.signal, type: "warning" as const };
   const [window] = BrowserWindow.getAllWindows();
   const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
   if (quitStep(Quit.answerOf(response)) !== "stopping") return;
-  const isStopped = await stopAgents();
-  quitStep(isStopped ? "stopped" : "stop-failed");
-  if (!isStopped) dialog.showErrorBox("Could not stop the agents", "Sidecar stays open, and its menu can try again.");
+  const failure = await stopAgents().catch(refusalOf);
+  quitStep(failure ? "stop-failed" : "stopped");
+  if (failure)
+    dialog.showErrorBox(
+      "Could not stop the agents",
+      `${failure}\n\nSidecar stays open. Put everyone to sleep, in Settings, tries again.`,
+    );
 };
 
 const menu = (): Menu => {

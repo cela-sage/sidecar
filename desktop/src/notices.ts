@@ -5,6 +5,7 @@ import { BrowserWindow, Notification } from "electron";
 import { Json } from "../../lib/json.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { MacNotice } from "../../shared/types/notice.ts";
+import { api } from "./api.ts";
 
 const RETRY_MS = 2000;
 
@@ -13,11 +14,9 @@ const shown = new Map<string, Notification>();
 
 const point = async (place: MacNotice["place"]): Promise<void> => {
   if (!place) return;
-  await fetch(`${SidecarServer.loopback}/api/follow`, {
-    body: JSON.stringify({ place }),
-    headers: { "content-type": "application/json" },
-    method: "POST",
-  }).catch((error: unknown) => console.error("[notice] the click did not reach Sidecar's server", error));
+  await api.follow
+    .point(place)
+    .catch((error: unknown) => console.error("[notice] the click did not reach Sidecar's server", error));
 };
 
 const show = ({ body, id, place, title }: MacNotice, open: () => void): void => {

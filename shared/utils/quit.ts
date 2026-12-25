@@ -1,4 +1,3 @@
-import { isObject } from "../../lib/text.ts";
 export type QuitPhase = "open" | "counting" | "asking" | "stopping" | "leaving";
 
 export type QuitEvent =
@@ -41,7 +40,4 @@ const question = (online: number): QuitQuestion => ({
 
 const answerOf = (response: number): (typeof ANSWERS)[number] => ANSWERS[response] ?? "cancel";
 
-const onlineIn = (body: unknown): number =>
-  isObject(body) && "keys" in body && Array.isArray(body.keys) ? body.keys.length : 0;
-
-export const Quit = { FLAG, REACH, answerOf, next, onlineIn, question };
+export const Quit = { FLAG, REACH, answerOf, next, question };

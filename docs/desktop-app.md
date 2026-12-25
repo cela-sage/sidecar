@@ -20,5 +20,6 @@ scratch may still be refused inside any embedded browser, with an Open in Chrome
 the escape hatch. A normal quit, ⌘Q or Quit from the menu or the Dock, asks when an agent is online, with Keep running and
 quit as the default, Stop all and quit, and Cancel, and it leaves with no question when none is. A logout or a shutdown never
 asks, and neither does `pnpm app:install`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
-once, since no app can catch SIGKILL, so the agents keep running and the More menu stops them.
+once, since no app can catch SIGKILL, so the agents keep running and Put everyone to sleep, in Settings, stops them. A stop that fails
+keeps Sidecar open and says why.
 The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app:install`, and a release carries it prebuilt.
