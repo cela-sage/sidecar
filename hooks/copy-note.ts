@@ -1,29 +1,18 @@
 import type { EngineInterface, On } from "claude-code";
 
 import { tellBroken } from "./broken";
-import { isText, owedRules } from "./start";
-
-interface CopyNote {
-  texts: string[];
-  seen: unknown;
-}
+import { type SeatTexts, seatTextsOf } from "./seat-texts";
+import { owedRules } from "./start";
+import { ask } from "./tell";
 
 const WAIT_MS = 3000;
 
-const noteOf = (value: unknown): CopyNote | undefined =>
-  !!value && typeof value === "object" && "texts" in value && Array.isArray(value.texts) && "seen" in value
-    ? { texts: value.texts.filter(isText), seen: value.seen }
-    : undefined;
-
-async function ask($: EngineInterface, { api, body }: { api: string; body: object }): Promise<CopyNote | undefined> {
-  const id = await $.session.id();
-  const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/seat-file`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    timeoutMs: WAIT_MS,
-  });
-  return reply.ok ? noteOf(JSON.parse(reply.text)) : undefined;
+async function noteOf(
+  $: EngineInterface,
+  { api, body }: { api: string; body: object },
+): Promise<SeatTexts | undefined> {
+  const said = await ask($, { api, path: "seat-file", body, timeoutMs: WAIT_MS });
+  return seatTextsOf(JSON.parse(said ?? "null"));
 }
 
 // A prompt never waits on Sidecar, so a note that fails is dropped here and asked for again on the next prompt.
@@ -32,8 +21,8 @@ export const registerCopyNote = (on: On, api: string): void => {
     const answer = await next(e);
     if (answer.block) return answer;
     const rules = await owedRules($, api).catch(() => []);
-    const note = await ask($, { api, body: {} }).catch(() => undefined);
-    if (note) void ask($, { api, body: { seen: note.seen } }).catch(() => undefined);
+    const note = await noteOf($, { api, body: {} }).catch(() => undefined);
+    if (note) void noteOf($, { api, body: { seen: note.seen } }).catch(() => undefined);
     const told = [...rules, ...(note?.texts ?? [])];
     return told.length ? { ...answer, additionalContext: [...(answer.additionalContext ?? []), ...told] } : answer;
   }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.UserPromptSubmit", next }));

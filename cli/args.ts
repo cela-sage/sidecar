@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { Refusal } from "../lib/refusal.ts";
 
 export interface Flags<Text extends string, List extends string, Switch extends string> {
   text?: readonly Text[];
@@ -27,6 +28,10 @@ function read(args: string[], { text = [], lists = [], switches = [] }: Flags<st
 }
 
 /** What a flag such as `--from` names: a file, or with `-` what is piped in. */
-const textOf = (from: string): string => readFileSync(from === "-" ? 0 : from, "utf8");
+const textOf = (from: string): string => {
+  if (from === "-") return readFileSync(0, "utf8");
+  if (!existsSync(from)) throw new Refusal(`there is no file at ${from}`, 2);
+  return readFileSync(from, "utf8");
+};
 
 export const Args = { read, textOf };

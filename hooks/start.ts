@@ -3,14 +3,10 @@ import type { ClassicEventOf, EngineInterface, On } from "claude-code";
 import { tellBroken } from "./broken";
 import { holdRule } from "./compaction-rule";
 import { type Forwarded, forward } from "./forward";
+import { isText, seatTextsOf } from "./seat-texts";
 import { tell } from "./tell";
 
 type Start = Pick<ClassicEventOf["classic.SessionStart"], "cwd" | "session_id" | "source">;
-
-interface StartRules {
-  texts: string[];
-  seen: unknown;
-}
 
 // Waiting for a server that restarts spends the hook's own 10 s, and an answer may take 20 s while a new agent's personality is written.
 const AT_START = { waitMs: 8000, answerMs: 25_000 };
@@ -21,13 +17,6 @@ const REPLAYS = new Set(["resume", "fork"]);
 let owed: Start | undefined;
 let rule: string | undefined;
 
-export const isText = (value: unknown): value is string => typeof value === "string";
-
-const rulesOf = (value: unknown): StartRules | undefined =>
-  !!value && typeof value === "object" && "texts" in value && Array.isArray(value.texts) && "seen" in value
-    ? { texts: value.texts.filter(isText), seen: value.seen }
-    : undefined;
-
 interface Ask extends Pick<Forwarded, "api" | "waitMs" | "answerMs"> {
   start: Start;
 }
@@ -37,7 +26,7 @@ async function ask($: EngineInterface, { start, ...how }: Ask): Promise<string[]
   const body = { cwd, session, source };
   const said = await forward($, { ...how, path: "start", body });
   const answer: unknown = JSON.parse(said ?? "null");
-  const rules = rulesOf(answer);
+  const rules = seatTextsOf(answer);
   if (rules) await holdRule($, answer).catch(() => undefined);
   if (rules) void tell($, { api: how.api, path: "seat-file", body: { seen: rules.seen } }).catch(() => undefined);
   return rules?.texts;
