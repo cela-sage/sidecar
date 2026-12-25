@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.307.0
+
+### Added
+
+- What an agent attaches sits inside its message, not under it as one more bubble ([#54](../../pull/54))
+
 ## 0.306.2
 
 ### Fixed
