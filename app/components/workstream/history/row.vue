@@ -42,7 +42,7 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
     @click="emit('pick')"
   >
     <span class="at mono-meta">{{ at }}</span>
-    <ChannelFace class="face" look="plain" :size="20" :speaker="speaker" />
+    <ChannelFace class="face" :size="20" :speaker="speaker" />
     <span class="body">
       <Tooltip v-if="hasKey" :label="speaker.key">
         <span class="name">{{ speaker.name }}</span>

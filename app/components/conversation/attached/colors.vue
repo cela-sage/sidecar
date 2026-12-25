@@ -47,7 +47,13 @@ const pick = async (color: LookColor): Promise<void> => {
   <section v-if="picks" class="card" :aria-label="`Colors for ${picks.title}`">
     <div class="people">
       <div v-for="(one, at) in people" :key="one.key" class="person" :data-lead="at === 0">
-        <OrgAgentIcon :face="one.agent" :name="one.agent?.name" :role="one.role" :size="at ? 40 : 64" />
+        <OrgAgentIcon
+          :face="one.agent"
+          :name="one.agent?.name"
+          :presence="Org.presenceOf(one)"
+          :role="one.role"
+          :size="at ? 40 : 64"
+        />
         <span class="name">{{ one.agent?.name }}</span>
       </div>
     </div>

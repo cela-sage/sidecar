@@ -7,6 +7,7 @@ import type { GitMaker } from "~~/shared/types/git/person";
 const { isShort } = defineProps<{ isShort: boolean }>();
 
 const { branches, log, tab } = $git();
+const sidecar = $sidecar();
 const searchField = useTemplateRef<HTMLInputElement>("searchField");
 const table = useTemplateRef<HTMLElement>("table");
 const pathDraft = ref("");
@@ -198,6 +199,7 @@ defineExpose({ focus: () => searchField.value?.focus() });
               v-if="row.maker.isAgent"
               :face="row.maker.face"
               :name="row.maker.name"
+              :presence="sidecar.sessionOf(row.maker.key)?.presence"
               :role="row.maker.role"
               :size="16"
             />

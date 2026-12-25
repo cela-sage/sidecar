@@ -22,7 +22,6 @@ const {
 const root = useTemplateRef<HTMLElement>("root");
 const shown = computed(() => faceOf({ ...face, name, role, state }));
 const label = computed(() => [name, presence].filter(Boolean).join(", "));
-const isAsleep = computed(() => presence === "offline" || presence === "removed");
 
 useLookPop(root, () => shown.value);
 </script>
@@ -32,7 +31,7 @@ useLookPop(root, () => shown.value);
     <AgentAvatar
       aria-hidden="true"
       :animated="state !== 'idle' && state !== 'error'"
-      :asleep="isAsleep"
+      :asleep="isShut(role, presence)"
       v-bind="shown"
       :size="size"
     />
