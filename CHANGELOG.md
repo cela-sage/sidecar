@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Fixed
+
+- **Claude Code loads Sidecar's mod again.** In 0.300.0 and 0.301.0 a new or reloaded agent ran without it, so it couldn't text you or hear you from Sidecar.
+
 ## 0.301.0
 
 ### Added
