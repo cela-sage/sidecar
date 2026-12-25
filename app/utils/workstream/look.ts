@@ -73,7 +73,8 @@ const stateBeforeArchive = (entries: HistoryEntry[]): TaskState => {
 };
 
 const isWorkstream = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task;
-const isTask = (meta: ArtifactMeta): meta is TaskMeta => isWorkstream(meta) && !Workstreams.isDomain(meta.task);
+const isTask = (meta: ArtifactMeta): meta is TaskMeta =>
+  isWorkstream(meta) && !Workstreams.isDomain(meta.task) && !Workstreams.isRoom(meta.task);
 
 const of = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isTask);
 const withDomains = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isWorkstream);

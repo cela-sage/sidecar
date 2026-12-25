@@ -22,6 +22,7 @@ import { failureText } from "../../../../lib/text.ts";
 
 interface Start {
   agent?: string;
+  name?: string;
   cwd: string;
   prompt: string;
   by: string;
@@ -39,15 +40,14 @@ export interface Launch extends Start {
   voice?: VoicePick;
 }
 
-export interface Relaunch extends Start {
-  name?: string;
-}
+export type Relaunch = Start;
 
 export type Launched = { key?: string } | { failed: string };
 
 const START_MS = 30_000;
 const AGENTS: Record<Role, string> = {
   EA: "executive-assistant",
+  OA: "one-off-assistant",
   DL: "domain-lead",
   SL: "solution-lead",
   AL: "accountable-lead",

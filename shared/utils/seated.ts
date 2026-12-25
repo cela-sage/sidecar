@@ -25,6 +25,9 @@ const namesOf = (work: string | NamedWork): string[] => {
 
 const isLead = (seat?: Seat): boolean => !!seat?.role && LEADS.includes(seat.role);
 
+/** Chief of Staff and the little ones that split off it, who share one face and one name. */
+const isChief = (seat?: Seat): boolean => seat?.role === "EA" || seat?.role === "OA";
+
 const isTeamRole = (seat?: Seat): boolean => !!seat?.role && TEAM_ROLES.includes(seat.role);
 
 const worksOn = (seat: Seat | undefined, work: string | NamedWork): boolean => {
@@ -45,7 +48,7 @@ const isQa = (seat?: Seat): boolean => seat?.agent === QaSeat.AGENT;
 
 const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
 
-const tagOf = (role?: Role): Role | undefined => (role === "EA" ? undefined : role);
+const tagOf = (role?: Role): Role | undefined => (role === "EA" || role === "OA" ? undefined : role);
 
 /** Who answers for a seat that several conversations have held: one that is awake, then the one last at work. */
 const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
@@ -56,6 +59,7 @@ const nameOf = ({ agent, key, name }: Pick<LiveSession, "agent" | "key" | "name"
 
 export const Seated = {
   domainOf,
+  isChief,
   isOnDomain,
   isTeamRole,
   latestFirst,

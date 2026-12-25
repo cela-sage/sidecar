@@ -115,7 +115,7 @@ const task = (stamped: StampFields): ArtifactTask | undefined => {
     state: project ? parsed.data : "unassigned",
     ...(project ? { project } : {}),
     ...(lead ? { lead } : {}),
-    ...(kind === "permanent" || kind === "domain" ? { kind } : {}),
+    ...(kind === "permanent" || kind === "domain" || kind === "room" ? { kind } : {}),
     ...(domain ? { domain } : {}),
     ...(emoji ? { emoji } : {}),
     ...(icon ? { icon } : {}),

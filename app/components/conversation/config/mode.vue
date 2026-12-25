@@ -60,7 +60,7 @@ const attach = (): void => {
       </Tooltip>
     </span>
   </div>
-  <MenuList v-else label="Permission mode">
+  <MenuList v-else flat label="Permission mode">
     <MenuLabel>Mode</MenuLabel>
     <Tooltip
       v-for="one in SessionModes.listed"

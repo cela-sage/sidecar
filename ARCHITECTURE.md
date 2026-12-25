@@ -1,6 +1,6 @@
 # Architecture
 
-Where to start reading Sidecar. The guides in `docs/` say how to install and use it, and this file says how it is built. Every path here is relative to the repo root.
+How Sidecar's parts fit together, for whoever is about to change one. What a file does is in the file, and the guides in `docs/` say how to install and use Sidecar. Every path here is relative to the repo root.
 
 ## The processes
 
@@ -31,198 +31,48 @@ flowchart LR
   SRV -- "reads" --> FS
 ```
 
-**The Electron shell** (`desktop/src/main.ts`) is the only way the app runs. On ready it installs the LaunchAgent on first run (`desktop/src/first-run.ts`), starts the server through launchd or spawns `.output/server/index.mjs` on the Node it ships in `Contents/Helpers/Sidecar Server.app`, with SIGUSR1 off (`startServer`, `spawnServer`), imports Chrome cookies into the `persist:sidecar` partition once (`desktop/src/cookies.ts`), and opens one window on `http://sidecar.localhost:4747/`. `desktop/src/preload-ui.ts` gives the app `window.sidecarShell` (popups, folder and image pickers, the traffic lights). `desktop/src/preload-webview.ts` is forced onto every `<webview>` and injects the page agent. `desktop/src/notices.ts` shows the notifications Sidecar's server decides on and hands a click back to it. A quit asks about online agents through `GET /api/sessions/stop-all`, with the phases in `shared/utils/quit.ts`.
+- **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
+- **The server**, `server/`, is the Nitro half of the Nuxt app and the only process that opens the database. Routes are `server/api`, logic is `server/utils`, and what runs for as long as it does starts in `server/plugins`. `server/middleware` lets only Sidecar's own hosts in, and `server/plugins/loopbacks.ts` holds the port on both loopbacks.
+- **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is Chief of Staff's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
+- **The CLI**, `bin/sidecar`, runs `cli/main.ts`, which maps each verb to a module in `cli/verbs`. Every verb goes through `ServerCall` in `cli/client.ts` with the secret in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route.
+- **The mod**, `hooks/register.tsx`, runs inside each Claude Code session, with the repo root as the plugin. It tells the server what the session does, takes what the server delivers, races questions and permission dialogs against the app, and allows a seated conversation's own `sidecar` commands. `tools/mod/module.ts` puts a hash of the code it loads into the server's build, which is how a server that starts knows the agents that still run other code.
+- **The page agent**, `lib/web/page/agent.ts`, runs in the page of a Web artifact and tells the app its blocks, selections and links. `lib/web/page/framed.ts` does the same in a page Sidecar frames sandboxed (`server/utils/frame.ts`). `lib/web/page/protocol.ts` holds what both sides say.
 
-**The server** is the Nitro half of the Nuxt app (`nuxt.config.ts`, `ssr: false`). Routes are `server/api`, two raw routes are `server/routes` (`/artifact/<slug>`, `/uploads/...`), logic is `server/utils`, and long-lived watchers start in `server/plugins` (the turn bus, the artifact list watcher, the team board sweep). `server/middleware/cors.ts` and `host.ts` let only Sidecar's own hosts in. It holds Sidecar's port on `127.0.0.1` and `[::1]`, Nitro on the address `NITRO_HOST` resolves to and `server/plugins/loopbacks.ts` on the other, so no other process can take either loopback. It is the only process that opens the database.
-
-**The app** is the Vue SPA in `app/`, entered at `app/app.vue` with the layout `app/layouts/default.vue` and one page, `app/pages/c/[key]/`, which is Chief of Staff's chat until an address names a conversation, so `/` leads there. Shared state is Pinia stores in `app/stores`, defined through the local `defineStore` module in `app/utils/define-store/`. Components from `@cela/design` are imported by name where they are used, and the Design section of `CLAUDE.md` says what the app adds on top.
-
-**The CLI** is `bin/sidecar`, a shell script that runs `cli/main.ts` on the Node the app ships for its server, and without one under `node` from PATH or, when PATH has none, from the login shell. `cli/main.ts` maps each verb to a module in `cli/verbs`, and every verb talks to the server through `ServerCall.post` in `cli/client.ts`, with the secret `lib/sidecar/secret.ts` keeps in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route, which waits up to 30 s for a server that is down or older and kicks launchd while it waits. No route hands a page a file Sidecar keeps for itself, meaning anything in `~/.claude/sidecar` but the artifacts and uploads folders, because `Sidecar.isPrivate` in `lib/sidecar/paths.ts` refuses it in `FileReach`, which every conversation file route asks, in git's path guard, in `Tracked.isTrackable`, which decides what `files/open` and a conversation's links enter as an artifact and which artifacts from outside the folder are served, and in a project's picture.
-
-**The mod** is a Claude Code hooks module, `hooks/register.tsx`, loaded through `hooks/hooks.json` with the repo root as the plugin (`.claude-plugin/plugin.json`). It reports each session to the server over HTTP, unwraps what the server delivers (`hooks/conversation/delivery.ts`), races AskUserQuestion and permission dialogs against the app (`hooks/question/register.ts`, `hooks/question/race.ts`, `hooks/permission/dialog.ts`), allows a seated conversation's own `sidecar` commands at `tool.check` so the auto mode classifier never holds them (`hooks/permission/allow.ts`) and hands the server each edit, turn and prompt on `/api/cli/review` and `/api/cli/lane/heard` with the CLI's secret (`hooks/forward.ts`). As a conversation starts it asks `/api/cli/start` for `rules/sidecar.md` and the rules on the conversation's path and adds them (`hooks/start.ts`), and as it stops it asks Claude for a name when the server knows none (`hooks/title.ts`).
-
-**The page agent** is `lib/web/page/agent.ts`, which `desktop/build.ts` bundles into `desktop/src/generated/agent.ts`, a file only the build writes and `desktop/.gitignore` keeps out of git, and the preload injects it into the real page's world. It indexes blocks, selections and links (`lib/web/page/blocks.ts`) and posts `AgentMessage`s up through the preload to `app/components/web/frame.vue`, which answers with `SidecarMessage`s. The protocol is `lib/web/page/protocol.ts`. `lib/web/page/framed.ts` is the framed page's agent, which `tools/framed-agent/module.ts` bundles at build and `server/utils/framed-page.ts` puts first in every page Sidecar frames sandboxed. The reader, the ticket views and Files talk to it through `useFramedPage` in `app/composables/frame.ts`, with `FramedTold` down and `FramedSaid` from `lib/web/page/said.ts` up.
+No route hands a page a file Sidecar keeps for itself, which is anything in `~/.claude/sidecar` but the artifacts and uploads: whatever serves or tracks a file asks `Sidecar.isPrivate` in `lib/sidecar/paths.ts`.
 
 ## Where state lives
 
-Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()` in `lib/sidecar/paths.ts`, and `CLAUDE_CONFIG_DIR` moves the whole `~/.claude`.
+Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, and `CLAUDE_CONFIG_DIR` moves the whole `~/.claude`.
 
-| Where                                                                 | What                                                                                                                                           | Owned by                                                                                                                                                                                  |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sidecar.db` table `events`                                           | the event log: one row per topic, key and payload, pushed to every window                                                                      | `server/db/events.ts` `publish`, `read`, `subscribe`                                                                                                                                      |
-| `sidecar.db` table `documents`                                        | one JSON value per kind and key: web records, comments, notices, faces, seats, persons, usage, run configs, transcript names and more          | `server/db/documents.ts` `Documents`                                                                                                                                                      |
-| `sidecar.db` table `entries`                                          | append-only streams: `channel:<slug>`, a workstream's history, conversation moves, `person:<id>` for each person's history                     | `server/db/streams.ts` `Streams`                                                                                                                                                          |
-| `sidecar.db` table `search_docs`                                      | the search index, with a sqlite-vec table its migration creates                                                                                | `server/utils/search/store.ts`                                                                                                                                                            |
-| `config.json`                                                         | settings you edit by hand, read without the server                                                                                             | `lib/sidecar/config.ts` `SidecarConfig`                                                                                                                                                   |
-| `artifacts/`                                                          | pages, notebooks and workstream `.md` files with their stamp                                                                                   | `lib/sidecar/paths.ts` `Sidecar.artifacts()`, `lib/sidecar/stamp.ts`                                                                                                                      |
-| `projects/<project>/.../rule.md`                                      | the rules a project, domain or team loads                                                                                                      | `lib/sidecar/rules.ts` `RuleStore`                                                                                                                                                        |
-| `conversations/<key>`                                                 | an empty marker per conversation, so an ended one still lists                                                                                  | `server/utils/sessions/index.ts` `seenKeys`                                                                                                                                               |
-| `versions/<key>/tree`                                                 | a git repo per conversation holding each file version                                                                                          | `server/utils/sessions/versions.ts`, which runs `server/scripts/version-writer.ts` as a child process                                                                                     |
-| `review/<session id>/`                                                | what you review: each agent's lines and what you last kept, blobs by hash                                                                      | `server/utils/review/keep/book.ts`                                                                                                                                                        |
-| `uploads/`, `rollbacks/`, `trash/`, `models/`, `python/`, `imported/` | pasted files, discarded git text, removed workstreams, the embedding model, the notebook venv, old JSON stores already moved into the database | `server/utils/uploads.ts`, `server/utils/git/rolled.ts`, `server/utils/tasks/trash.ts`, `server/utils/search/embedder.ts`, `server/utils/notebooks/python.ts`, `server/db/import-json.ts` |
+- `sidecar.db`, with its schema in `server/db/schema.ts` and its migrations in `server/db/migrations`:
+  - `events` is the event log every window follows (`server/db/events.ts`).
+  - `documents` holds one JSON value per kind and key, for whatever has no table of its own (`server/db/documents.ts`).
+  - `entries` holds the streams that only grow, such as a channel or a person's history (`server/db/streams.ts`).
+  - `asks` holds what waits on the user (`server/utils/asks/store.ts`), and `search_docs` the search index (`server/utils/search/store.ts`).
+- `config.json` is what the user edits by hand (`lib/config.ts`).
+- `artifacts/` holds pages, notebooks and each workstream's `.md`, with its stamp (`lib/artifact/stamp.ts`).
+- `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`).
+- `versions/<key>` is a git repo of each file a conversation wrote (`server/utils/version/repo.ts`), and `review/` what the user last kept of it (`server/utils/review/keep/book.ts`).
 
-The schema is `server/db/schema.ts`, and `server/db/index.ts` opens the file in WAL mode, runs `server/db/migrations` and imports old JSON stores on first open.
+Claude Code's own files are read where they are: the registry of live processes in `~/.claude/sessions`, with each one's inbox socket (`server/utils/conversation/list/registry.ts`), the transcripts in `~/.claude/projects` (`server/utils/conversation/list/transcripts.ts`), background jobs in `~/.claude/jobs`, task boards in `~/.claude/tasks` (`server/utils/board/file.ts`) and `settings.json` (`server/utils/permission/rule.ts`).
 
-Claude Code's own files are read, and a few are written:
+A conversation is known by its key, the first 8 hex of its session id (`keyOf` in `server/utils/conversation/list/paths.ts`).
 
-| Where                                  | What                                                                                                                                  | Read by                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `~/.claude/sessions/<pid>.json`        | the registry of live processes, with each one's inbox socket                                                                          | `server/utils/sessions/registry.ts` `liveEntries`                          |
-| `~/.claude/projects/<slug>/<id>.jsonl` | the transcript, read when a chat is opened and for what was said while Sidecar was closed, since the mod tells the rest as it happens | `server/utils/sessions/transcripts.ts`                                     |
-| `~/.claude/jobs/<id>/state.json`       | background jobs and their names                                                                                                       | `server/utils/sessions/jobs.ts`                                            |
-| `~/.claude/artifacts/session-<key>`    | the pages each conversation wrote                                                                                                     | `lib/sidecar/lists.ts` `ArtifactLists`                                     |
-| `~/.claude/tasks/<session>/`           | each conversation's task board                                                                                                        | `server/utils/sessions/board.ts`                                           |
-| `~/.claude/settings.json`              | permission rules and the default model                                                                                                | `server/utils/sessions/rules.ts`, `server/utils/sessions/default-model.ts` |
+## Where code goes
 
-A conversation is known by its key, the first 8 hex of its session id (`keyOf` in `server/utils/sessions/paths.ts`).
+A path reads kind, domain, thing, so one domain has the same word in every kind folder, and `ls` of a kind lists its domains.
 
-## The kind folders
-
-### server/utils
-
-| Domain               | What it is for                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Open first                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| `sessions/`          | everything about one Claude Code conversation, 69 files, grouped below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `sessions/index.ts`             |
-| `tasks/`             | the workstream lane: state, escalate, judge, decide, domains, teams, hires, history, trash                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `tasks/lane.ts`                 |
-| `channels/`          | a workstream's channel: posts, reactions, members, guests, mentions that wake a conversation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `channels/index.ts`             |
-| `git/`               | every git command the server runs: status, stage, commit, land, log, branches, worktrees                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `git/index.ts`                  |
-| `review/`            | what you review of each agent's edits under `keep/`, and in `place.ts` the branch or worktree it works in                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `review/keep/index.ts`          |
-| `desk/`              | the asks waiting on you, and handing a workstream to a lead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `desk/index.ts`                 |
-| `brief/`             | a card per project, its own only for a Chief of Staff: purpose, waits, decisions, channel digest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `brief/index.ts`                |
-| `project-proposals/` | New project: read the folders, propose domains and teams, onboard                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `project-proposals/index.ts`    |
-| `rules/`             | a project's, domain's or team's rule: read, draft, ask                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `rules/index.ts`                |
-| `search/`            | the semantic index of agents, channels, posts and DMs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `search/index.ts`               |
-| `markdown/`          | `.md` to HTML with diagrams, the workstream page and edit proposals                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `markdown/index.ts`             |
-| `edits/`             | ⌘⇧K proposals written into a page as `del` and `ins`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `edits/index.ts`                |
-| `comments/`          | the threads of a `.md`, kept in the database                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `comments/threads.ts`           |
-| `notebooks/`         | `.ipynb` rendering and a Jupyter kernel in a venv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `notebooks/index.ts`            |
-| `web/`               | Web artifact records, page heads, site icons, link previews                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `web/records.ts`                |
-| `models/`            | the fast model and the agent runner                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `models/index.ts`               |
-| `personality/`       | an agent's voice drafted at spawn from a trait mix or picked by the user, held by key until the agent layer reads it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `personality/index.ts`          |
-| `notice/`            | what waits on you: read, done, and `ring.ts`, which decides what the Mac notifies you of                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `notice/index.ts`               |
-| `shell/`             | `!` commands run from the chat, their screen and ledger                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `shell/runs.ts`                 |
-| `runs/`              | run configurations and a failing run's output                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `runs/configs.ts`               |
-| `claude/`            | the installed Claude Code version, its update and restart, and `control.ts`, which asks it a question no model answers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `claude/update.ts`              |
-| `dock/`, `tree/`     | the terminal dock's tabs, and a folder listing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `dock/tabs.ts`, `tree/index.ts` |
-| loose files          | `artifacts.ts` lists, reads and writes pages, `threads.ts` keeps the threads inside a page's `rv:seed` block, `resolve.ts` turns a slug into a path, `commands.ts` backs `sidecar comments` and `sidecar open --artifact`, `own-page.ts` tells the page's request from an agent's, `framed-page.ts` sandboxes a page and puts the framed page's agent first in it, `owner.ts` is the Touch ID gate, `projects.ts` re-exports `Projects` from `lib/` so Nitro auto-imports it, `tracked.ts` keeps local files a link opened, `watched.ts` emits file changes, `uploads.ts`, `media.ts`, `terminal.ts`, `account.ts`, `project-edit.ts`, `project-scan.ts`, `listeners.ts` | `artifacts.ts`                  |
-
-Inside `sessions/`:
-
-| Group                 | Files                                                                                                                                                                                                           |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| finding conversations | `index.ts` (`liveSessions`), `registry.ts`, `jobs.ts`, `transcripts.ts`, `paths.ts`, `presence.ts`, `moves.ts`, `follows.ts`, `slug.ts`, `identity.ts`, `faces.ts`, `people.ts`, `title.ts`, `roles.ts`         |
-| reaching one          | `inbox.ts` (`deliver`, `sendToInbox`), `relay.ts`, `relay-cli.ts`, `wake.ts`, `holds.ts`, `commands.ts`, `speaker.ts`                                                                                           |
-| its turn and chat     | `conversation.ts`, `busy.ts`, `turn-state.ts`, `calls.ts`, `receipts.ts`, `worked.ts`, `summary.ts`, `compaction.ts`, `questions.ts`, `asked.ts`, `blocked.ts`, `stopped.ts`, `goal.ts`, `idle.ts`, `agents.ts` |
-| starting and stopping | `spawn.ts`, `spawns.ts`, `chief-of-staff.ts`, `lifecycle.ts`, `removal.ts`, `stop-all.ts`, `resumable.ts`, `background.ts`                                                                                      |
-| seats and boards      | `seating.ts`, `seats.ts`, `team-boards.ts`, `board.ts`, `board-marks.ts`, `seat-file.ts`                                                                                                                        |
-| its configuration     | `config.ts`, `settings-file.ts`, `rules.ts`, `mcp.ts`, `plugins.ts`, `hooks.ts`, `default-model.ts`, `usage.ts`, `prices.ts`, `logins.ts`                                                                       |
-| its files             | `files.ts`, `versions.ts`, `store.ts`, `artifact-lists.ts`, `links.ts`, `sent-images.ts`, `mentioned.ts`, `seen.ts`, `feedback.ts`, `ask-claude/blank.ts`                                                       |
-
-### server/api
-
-| Route folder                                                                                         | What it serves                                                                                                          | Open first                       |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `sessions/[key]/`                                                                                    | one conversation, 104 routes: message, command, stream, conversation, git, files, review, shell, rules, versions, usage | `sessions/[key]/message.post.ts` |
-| `sessions.get.ts`, `sessions/*.ts`                                                                   | the list, busy and unseen keys, stop all, the slug-routed message                                                       | `sessions.get.ts`                |
-| `cli/`                                                                                               | one route per CLI verb: channel, lane, board, domain, relay, run, rule, stamp, comments, review                         | `cli/channel/post.post.ts`       |
-| `tasks/[slug]/`                                                                                      | a workstream from the app: channel, react, decide, history, lead, offline, kill, resume                                 | `tasks/[slug]/channel.post.ts`   |
-| `artifacts/`                                                                                         | the catalogue and one page: raw, source, render, edit, review threads, stream                                           | `artifacts/index.get.ts`         |
-| `web/`                                                                                               | open, rename, remove a Web artifact, icons and link previews                                                            | `web/index.post.ts`              |
-| `events/`, `follow/`, `usage/`                                                                       | the event stream, and the ones that point the app at a conversation and tell the plan's limits                          | `events/stream.get.ts`           |
-| `projects/`                                                                                          | projects, their rules, onboarding and proposals                                                                         | `projects/index.get.ts`          |
-| `dock/`, `attach/`, `runs/`                                                                          | terminal tabs, `sidecar terminal`, run configurations                                                                   | `dock/index.get.ts`              |
-| `questions/`, `blocked/`, `stopped/`, `notices/`                                                     | open questions, blocked tool calls, stopped turns, the asks                                                             | `questions/index.get.ts`         |
-| `notebooks/`, `files/`, `search/`, `models/`, `claude/`, `logins/`, `account/`, `channels/`, `desk/` | one surface each                                                                                                        | the `index` route in each        |
-| loose routes                                                                                         | `assistant`, `brief`, `boards`, `spawn`, `uploads`, `diagram`, `feedback`, `owner`, `search`                            | `assistant.post.ts`              |
-
-### app/components
-
-One folder per surface, plus `prose.vue` and 15 `prose-*.vue` at the root, where `prose.vue` maps each Comark Markdown node to its component.
-
-| Folder                                                                               | What it draws                                                                                         | Open first                            |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `conversation/`                                                                      | the chat: its head, your messages under `you/`, turns, tools, the plan under `turn/`                  | `conversation/view.vue`               |
-| `org/`                                                                               | the tree of projects, domains, teams and conversations                                                | `org/tree.vue`                        |
-| `channel/`                                                                           | a team's or a domain's channel: its threads, one thread, what they made and what they told each other | `channel/front.vue`                   |
-| `ticket/`, `workstream/`                                                             | the board and a ticket's thread, and a workstream's document with its history                         | `ticket/front.vue`                    |
-| `artifact/`, `artifacts/`                                                            | one open page with its threads and versions, and the catalogue                                        | `artifact/sheet.vue`                  |
-| `web/`                                                                               | a Web artifact: the `<webview>` and its popups                                                        | `web/frame.vue`                       |
-| `composer/`                                                                          | the prompt and the lists that open inside it                                                          | `composer/dock.vue`                   |
-| `chrome/`                                                                            | the window frame: sidebar, comment mode, toasts                                                       | `chrome/side/index.vue`               |
-| `chief/`                                                                             | Chief of Staff's chat before its first message, and what needs you in it                              | `chief/news.vue`                      |
-| `review/`                                                                            | the files to review over the prompt and beside the chat, and the branch and lines under it            | `review/view.vue`                     |
-| `project/`                                                                           | a project's rules, and New project: `step/`, `chart/`, the first run                                  | `project/flow.vue`                    |
-| `question/`, `side-question/`                                                        | an AskUserQuestion, a side question card                                                              | `question/ask.vue`                    |
-| `dock/`, `run/`, `preview/`, `history/`, `files/`, `file/`, `search/`, `notebook/`   | one surface each                                                                                      | the folder's `view.vue` or first file |
-| `comment/`, `face/`, `claude/`, `diff/`, `pane/`, `reaction/`, `settings/`, `usage/` | one or two pieces each                                                                                | the one file                          |
-
-### app/stores
-
-Each file is one Pinia store named after it, so `git-log.ts` exports `$gitLog`. The domains:
-
-| Domain                    | Stores                                                                                                      | Open first       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------- |
-| sending to a conversation | `prompt`, `notes`, `command-forms`, `command-screen`, `side-question`, `shell`, `terminal`                  | `prompt.ts`      |
-| a conversation's state    | `turn`, `busy`, `presence`, `seen`, `stopped`, `blocked`, `questions`, `usage`, `models`, `rules`, `claude` | `turn.ts`        |
-| workstreams and the tree  | `workstream`, `channel`, `ticket`, `board/`, `chief`, `desk`, `org`                                         | `channel.ts`     |
-| git                       | `git`, `git-log`, `git-branches`, `git-trees`                                                               | `git.ts`         |
-| pages                     | `artifact`, `web`, `preview`, `preview-overlay`, `find`                                                     | `web.ts`         |
-| the window                | `layout`, `nav`, `dock`, `follow`, `notice/`, `conversation/menu`                                           | `nav.ts`         |
-| projects and accounts     | `project/`, `runs`, `search`, `account`, `logins`                                                           | `project/new.ts` |
-
-### app/composables
-
-46 files flat, plus `chrome/`. `useSidecar.ts` holds the session list, the catalogue and the conversation in front, and `useEvents.ts` is the one event stream. `useChrome.ts` gathers the window chrome, with comment mode in `chrome/comment.ts`. The rest by domain: the tree (`useOrgTree`, `useOrgFolds`, `useBoardFold`), the chat (`useConversation`, `useChatDetail`, `useScrollAnchor`, `useSlashMenu`, `useSidecarCommand`, `useTray`, `useAttached`), pages (`useWebAgent`, `useWebviewShell`, `useBrowserFrame`, `useBrowserKeys`, `useFrameFind`, `useArtifactAddress`, `useArtifactChanges`, `useReadVersions`, `useCommentPick`, `useLinks`, `useNotebook`), files and review (`useFiles`, `useFileTree`, `useHistory`, `useReview`, `useHighlightedRows`), workstreams (`useTaskDecide`), the dock and shell (`useDockFollow`, `useShellGate`, `useScreen`), and the rest of the window (`useTheme`, `usePaneWidth`, `useSheetFullscreen`, `useFaceShown`, `seen-once`).
-
-### app/utils
-
-85 files flat, auto-imported. By prefix:
-
-| Domain               | Files                                                                                                                                                                                                    | Open first               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| the tree             | `org.ts` with `org/tree.ts`, `org/conversation.ts`, `org/types.ts`, plus `tasks.ts`, `order.ts`, `tint.ts`, `agent-icons.ts`                                                                             | `org.ts`                 |
-| the chat             | `turns.ts`, `conversation-turn.ts`, `conversation-blocks.ts`, `tool-rows.ts`, `tool-group.ts`, `transcript.ts`, `timeline.ts`, `turn-board.ts`, `turn-figures.ts`, `doing.ts`, `receipt.ts`, `stream.ts` | `turns.ts`               |
-| channels             | `channel-view.ts`, `channel-members.ts`, `channel-cast.ts`, `channel-link.ts`, `channel-picker.ts`, `channel-refs.ts`, `channel-artifacts.ts`                                                            | `channel-view.ts`        |
-| references in text   | `file-refs.ts`, `media-refs.ts`, `mention-refs.ts`, `conversation-refs.ts`, `mentions.ts`, `anchors.ts`, `paragraphs.ts`, `prose-keys.ts`, `prose-tree.ts`                                               | `file-refs.ts`           |
-| framed pages         | `page-frame.ts`, `visual-frame.ts`, `picture-view.ts`, `preview.ts`, `web.ts`, `artifacts.ts`                                                                                                            | `page-frame.ts`          |
-| a session's settings | `session-config.ts`, `session-modes.ts`, `session-rules.ts`, `suggested-command.ts`                                                                                                                      | `session-config.ts`      |
-| the shell and dock   | `shell.ts`, `shell-block.ts`, `shell-shown.ts`, `shell-terminals.ts`, `terminal-page.ts`, `dock-follow.ts`, `runs.ts`                                                                                    | `shell.ts`               |
-| git and diffs        | `git.ts`, `git-graph.ts`, `diff.ts`, `review.ts`, `monaco.ts` with `monaco/`                                                                                                                             | `git.ts`                 |
-| notices              | `notice/cards.ts`                                                                                                                                                                                        | `notice-cards.ts`        |
-| small helpers        | `label.ts`, `number-word.ts`, `emoji-groups.ts`, `fail.ts`, `tokens.ts`, `usage.ts`, `sheet-time.ts`, `nav.ts`, `tree.ts`, `search-rows.ts`, `spawn-where.ts`, `attachments.ts`, `ask-claude.ts`         | none                     |
-| build                | `define-store/`, the Nuxt module behind `$store`                                                                                                                                                         | `define-store/module.ts` |
-
-### shared
-
-Code both the server and the app import. `shared/types/` holds the wire types, one file per domain: account, artifact, ask-claude, assistant, background, blocked, brief, channel, claude, command, config, conversation, desk, diagram, dock, events, feedback, files, git, history, hooks, mcp, models, notebook, notices, plugins, project-proposal, question, receipts, relay, resumable, review, rules, runs, search, session, shell, spawn, stopped, task, tree, turn, usage, versions, web. `shared/types/events.ts` is the one to open first, because `Topics` names every event. `shared/utils/` holds 40 logic modules both sides run. Open `seated.ts` first, the questions every reader asks of a conversation's seat: whether it works on a workstream, the domain it sits on, and whether it is a QA agent. The rest: attached-files, blocked-words, board-note, boards, busy (turn edges), channel-note, claude-version, emoji, faults, file-kind, handles, highlight, history, lines, model-ids, notices, own-host, owner-asks, parts, pasted-images, plain, project-folders, question, quit, rule-syntax, seated, session-models (the effort levels and which model lacks one), sessions, shell-row, signed-relay, slash-command, trail, uploaded-files, workstream, zoom.
-
-### lib
-
-Code the server, the CLI, the mod and the shell all import, with no Nuxt in it.
-
-| Domain      | What it is for                                                                                                                                                                                                                                                                                                                    | Open first          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `sidecar/`  | paths, config, projects and their purpose, the workstream stamp and the lane's reply types (`lane.ts`), the rule store and its layers, each conversation's page list (`lists.ts`), a `.md`'s comment seed, launchd, the app's bundle id, the lock, the server address, the refusal error, and the CSS pages share under `assets/` | `sidecar/paths.ts`  |
-| `web/`      | the page agent and its protocol, and parsing an address                                                                                                                                                                                                                                                                           | `web/page/agent.ts` |
-| `browser/`  | headless Chrome over CDP, for `sidecar check`                                                                                                                                                                                                                                                                                     | `browser/chrome.ts` |
-| `host/`     | the Claude Code binary, its env and the current session id                                                                                                                                                                                                                                                                        | `host/claude.ts`    |
-| loose files | `files.ts` (safe reads, `writeAtomic`), `json.ts` (`Json`, parsing JSON text through a schema), `text.ts` (`errorText`, `isObject`), `pty.ts`                                                                                                                                                                                     | `files.ts`          |
-
-### cli
-
-`cli/main.ts` maps verbs to `cli/verbs/<verb>.ts`, and `cli/verbs/task/` holds `sidecar task`, split into `lane.ts`, `channel.ts` and `board.ts`. `cli/claude/plugin.ts` is the lane the mod forwards into. Open `cli/client.ts` first, because every verb goes through `ServerCall`.
-
-### hooks
-
-`hooks/register.tsx` wires every domain: `conversation/delivery.ts` unwraps what the server sends, `conversation/relay.ts` and `conversation/control.ts` parse it, `question/register.ts`, `question/race.ts`, `question/long-poll.ts`, `permission/dialog.ts` and `permission/always-allow.ts` race dialogs against the app, `permission/allow.ts` reads a Bash line and allows it when every part is Sidecar's CLI and the conversation is seated, `command/answer.ts` answers the commands Sidecar prints itself, `pick.ts` and `model/effort.ts` keep a `/model` or `/effort` pick to one session, `tell.ts` is the one POST to the server, `message.ts` gives the agent the tool it texts the user with, `review.tsx` forwards each edit to the review, `conversation/turn.ts`, `conversation/running.ts` and `conversation/subagents.ts` report turns, `usage.ts` reports usage, `account.ts` reruns a message after a login, `shell.ts` and `command/sheet.ts` run `!` commands and MCP actions, `start.ts` adds the rules a starting conversation does not hold, `title.ts` asks for a conversation's name, `copy-note.ts` adds the line that says a rule or a role file changed to the next prompt, and `forward.ts` hands the server each edit, turn and prompt on the CLI's routes, with the CLI's secret. Open `register.tsx` first.
-
-### Outside the kinds
-
-`desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install`, `pnpm try`, `pnpm release`, the build's rule size check, the checks on how agents text (`pnpm evals`, open `tools/evals/run.ts` first) and the version bump `.github/workflows/version.yml` runs on every push to `main`, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
+- `server/utils/<domain>` is the logic, and `server/api` the routes that call it. `/api/sessions/[key]` is one conversation, `/api/tasks/[slug]` one workstream, and `/api/cli` one route per CLI verb.
+- `app/components/<domain>` draws it, `app/stores` holds its shared state, `app/composables` its behaviour in a component, and `app/utils` its logic with no state.
+- `shared/types` holds every wire type, where `shared/types/events.ts` names every event, and `shared/utils` the logic both the server and the app run.
+- `lib` is what the server, the CLI, the mod and the shell import, with no Nuxt in it.
+- `hooks` is the mod, `cli` the CLI and `desktop` the shell.
+- `agents/` holds the role files and `rules/sidecar.md` what every session is told.
+- `tools/` holds the scripts behind `package.json` and `.github/workflows`, and `native/owner-check.swift` is the Touch ID helper the build compiles.
 
 ## Names
 
-A path says what a file holds before anyone opens it, so it reads kind, domain, thing, as in `server/utils/conversation/turn/receipts.ts`. Every file's target path is in the target tree, `~/.claude/sidecar/artifacts/sidecar-target-tree.md`, and each domain pass moves its files there. `pnpm check:structure` counts the misses of the first five rules.
+Every file's target path is in the target tree, `~/.claude/sidecar/artifacts/sidecar-target-tree.md`, and each domain pass moves its files there. `pnpm check:structure` counts the misses of the first five rules.
 
 1. A shared first word is a folder, and a file never repeats its folder's word, so `app/stores/git-log.ts` becomes `app/stores/git/log.ts`.
 2. A file never sits beside a folder of its own word. A domain with one file in a kind is `<domain>.ts`, and a domain with more is a folder.
@@ -236,122 +86,120 @@ A path says what a file holds before anyone opens it, so it reads kind, domain, 
 
 A component's tag comes from its path, with a repeated word dropped, so `channel/post/bar.vue` is `<ChannelPostBar>`, the same as `channel/post-bar.vue`. A composable keeps its export and a store its variable, which is its id. `app/components/prose/` is taken, because `@comark/nuxt` registers it as global components with no prefix, and so are the tags `<Markdown>` and `<MarkdownDocument>`, which it registers from `@comark/vue` over `app/components/markdown/index.vue`, so Sidecar's renderer is `markdown/message.vue`, `<MarkdownMessage>`. Nitro auto-imports all of `server/utils`, but composables, `app/utils`, stores and `shared` reach only their top level. So a folder there auto-imports through its `index.ts` once `nuxt.config.ts` has `*/index.ts` in `imports.dirs` and in `nitro.imports.dirs`, and nested stores need `pinia.storesDirs`.
 
-| Word            | What it is                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `account`       | the Claude account, its logins and its plan                                                                     |
-| `artifact`      | a page or notebook in the artifacts folder, the catalogue, and each conversation's list of pages                |
-| `attachment`    | a file pasted, attached or uploaded with a message                                                              |
-| `board`         | a conversation's task board and its marks, where `task` is one item on it                                       |
-| `brief`         | a card per project, its own only for a Chief of Staff                                                           |
-| `channel`       | a workstream's channel: posts, reactions, members, guests and who a mention reaches                             |
-| `chief`         | a project's Chief of Staff: starting it, what needs you in its chat, and the prompt that ⌘K turns to it         |
-| `chrome`        | the window frame: sidebar, nav, toasts, theme                                                                   |
-| `claude`        | the installed Claude Code: its binary, version, update and restart                                              |
-| `command`       | a slash command and its sheet, in the app, the server and the mod                                               |
-| `comment`       | the threads on a page                                                                                           |
-| `composer`      | the prompt box, its pieces and its mentions                                                                     |
-| `config`        | `config.json`, the settings edited by hand                                                                      |
-| `conversation`  | one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config` |
-| `desk`          | the asks waiting on you, and handing a workstream to a lead                                                     |
-| `desktop`       | the Electron shell as the app and `lib` see it: `window.sidecarShell` and the bundle id                         |
-| `diff`          | two texts side by side and their hunks                                                                          |
-| `dock`          | the terminal dock and its tabs                                                                                  |
-| `edit`          | a ⌘⇧K proposal written into a page                                                                              |
-| `editor`        | the code editor in Files, Monaco today, and the block editor's blocks and its patch save                        |
-| `emoji`         | emoji and their groups                                                                                          |
-| `event`         | the event log and the streams that carry it                                                                     |
-| `face`          | the view a conversation shows: chat, files, git or review                                                       |
-| `file`          | a file on disk as the app shows it: the tree, the editor, the files a conversation touched                      |
-| `follow`        | pointing the app at a conversation                                                                              |
-| `frame`         | a page drawn inside the app: in the chat, the reader or a preview                                               |
-| `git`           | the Git tab and every git command                                                                               |
-| `link`          | a link a conversation printed, and the local files a link opened                                                |
-| `markdown`      | Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it   |
-| `model`         | the model and effort a conversation runs on, and the fast model the server asks                                 |
-| `notebook`      | a `.ipynb` and its Jupyter kernel                                                                               |
-| `notice`        | the asks' lines                                                                                                 |
-| `org`           | the tree of projects, domains, teams, workstreams and conversations                                             |
-| `owner`         | the Touch ID gate and the asks only the owner answers                                                           |
-| `person`        | an agent's person: memory, career, the layer handed at spawn, and the user's profile                            |
-| `personality`   | an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land                       |
-| `permission`    | a tool call waiting on a yes, and the allow and deny rules in `settings.json`                                   |
-| `preview`       | the overlay that shows a page or a picture large                                                                |
-| `press`         | a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did   |
-| `project`       | a project, its folders, purpose and domains, and New project                                                    |
-| `question`      | an AskUserQuestion: the app's answer and the mod's long-poll                                                    |
-| `review`        | what an agent changed that you have not kept                                                                    |
-| `rule`          | the `rule.md` a project, domain or team loads                                                                   |
-| `run`           | a run configuration and its output                                                                              |
-| `search`        | the semantic index                                                                                              |
-| `server`        | Sidecar's server as a process: its address, launchd, the lock                                                   |
-| `shell`         | a `!` command run from the chat                                                                                 |
-| `side-question` | a blank Claude asked beside a comment                                                                           |
-| `team`          | a permanent workstream in a domain: its seats, hires, raises and board sweep                                    |
-| `terminal`      | a pty and its screen                                                                                            |
-| `text`          | words and numbers formatted for the reader                                                                      |
-| `ticket`        | a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks    |
-| `title`         | the conversation title grammar the tree and the channels read                                                   |
-| `usage`         | a conversation's context and cost, and the plan's limits                                                        |
-| `version`       | each version of a file a conversation wrote, and restoring one                                                  |
-| `web`           | a Web artifact, a real page in a `<webview>`                                                                    |
-| `workstream`    | a workstream and its lane: state, escalate, history, spinoff, trash                                             |
+- `account`: the Claude account, its logins and its plan
+- `artifact`: a page or notebook in the artifacts folder, the catalogue, and each conversation's list of pages
+- `attachment`: a file pasted, attached or uploaded with a message
+- `board`: a conversation's task board and its marks, where `task` is one item on it
+- `brief`: a card per project, its own only for a Chief of Staff
+- `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
+- `chief`: a project's Chief of Staff: starting it, what needs you in its chat, and the prompt that ⌘K turns to it
+- `chrome`: the window frame: sidebar, nav, toasts, theme
+- `claude`: the installed Claude Code: its binary, version, update and restart
+- `command`: a slash command and its sheet, in the app, the server and the mod
+- `comment`: the threads on a page
+- `composer`: the prompt box, its pieces and its mentions
+- `config`: `config.json`, the settings edited by hand
+- `conversation`: one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config`
+- `desk`: the asks waiting on you, and handing a workstream to a lead
+- `desktop`: the Electron shell as the app and `lib` see it: `window.sidecarShell` and the bundle id
+- `diff`: two texts side by side and their hunks
+- `dock`: the terminal dock and its tabs
+- `edit`: a ⌘⇧K proposal written into a page
+- `editor`: the code editor in Files, Monaco today, and the block editor's blocks and its patch save
+- `emoji`: emoji and their groups
+- `event`: the event log and the streams that carry it
+- `face`: the view a conversation shows: chat, files, git or review
+- `file`: a file on disk as the app shows it: the tree, the editor, the files a conversation touched
+- `follow`: pointing the app at a conversation
+- `frame`: a page drawn inside the app: in the chat, the reader or a preview
+- `git`: the Git tab and every git command
+- `helper`: a little Chief of Staff on one long job: starting it, its thread in the room, its card and its way home
+- `link`: a link a conversation printed, and the local files a link opened
+- `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
+- `model`: the model and effort a conversation runs on, and the fast model the server asks
+- `notebook`: a `.ipynb` and its Jupyter kernel
+- `notice`: the asks' lines
+- `org`: the tree of projects, domains, teams, workstreams and conversations
+- `owner`: the Touch ID gate and the asks only the owner answers
+- `person`: an agent's person: memory, career, the layer handed at spawn, and the user's profile
+- `personality`: an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land
+- `permission`: a tool call waiting on a yes, and the allow and deny rules in `settings.json`
+- `preview`: the overlay that shows a page or a picture large
+- `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
+- `project`: a project, its folders, purpose and domains, and New project
+- `question`: an AskUserQuestion: the app's answer and the mod's long-poll
+- `review`: what an agent changed that you have not kept
+- `rule`: the `rule.md` a project, domain or team loads
+- `run`: a run configuration and its output
+- `search`: the semantic index
+- `server`: Sidecar's server as a process: its address, launchd, the lock
+- `shell`: a `!` command run from the chat
+- `side-question`: a blank Claude asked beside a comment
+- `team`: a permanent workstream in a domain: its seats, hires, raises and board sweep
+- `terminal`: a pty and its screen
+- `text`: words and numbers formatted for the reader
+- `ticket`: a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks
+- `title`: the conversation title grammar the tree and the channels read
+- `usage`: a conversation's context and cost, and the plan's limits
+- `version`: each version of a file a conversation wrote, and restoring one
+- `web`: a Web artifact, a real page in a `<webview>`
+- `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
-## Seven walks through the code
+## Eight walks through the code
 
-**1. A message the user sends from the app reaching a conversation.**
+**1. A message from the app reaching a conversation.**
 
-1. `app/components/composer/input.vue` emits `send`, and `app/components/conversation/prompt.vue` calls `send` on `$prompt` in `app/stores/prompt.ts`, which composes the draft and calls `deliver(key, "message", { text })`.
-2. That posts to `server/api/sessions/[key]/message.post.ts`, which calls `deliver` in `server/utils/sessions/inbox.ts` and, for a workstream's conversation, `TaskLane.heard` so the message lands in its history.
-3. `deliver` finds the process in the registry (`entryOf`), wakes it when it is offline (`server/utils/sessions/wake.ts`), waits until its mod has reported (`modHeard`) and for any hold (`Holds.until`), then `sendToInbox` writes an auth line and a user line to the process's `messagingSocketPath`, wrapped by `marked` in `server/utils/sessions/relay.ts`.
-4. In Claude Code, `hooks/delivery.ts` takes it at `session.receive`: `Relay.unwrap` drops the marker, a control such as stop or a command runs in the mod, and anything else goes on as the user's words after telling the server it `landed`. The two `session.append` handlers take Claude Code's peer frame off the stored row.
-5. Back in `sendToInbox`, `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so a message Claude Code dropped as a repeat comes back as `dropped-as-repeat` and the prompt keeps the words.
+1. `app/components/composer/input.vue` emits `send`, and `$prompt` in `app/stores/composer/prompt.ts` queues the draft and posts it to `server/api/sessions/[key]/message.post.ts`.
+2. `deliver` in `server/utils/conversation/reach/inbox.ts` finds the process in the registry, wakes it when it is offline, waits until its mod has reported and for any hold, and writes the words to the process's inbox socket with Sidecar's marker (`server/utils/conversation/reach/marker.ts`).
+3. `hooks/conversation/delivery.ts` takes it at `session.receive`: a control such as a stop or a command runs in the mod, and anything else goes on as the user's words.
+4. `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so the prompt keeps words that Claude Code dropped as a repeat.
 
 **2. An agent's `sidecar task <slug> post` reaching a channel and the page.**
 
-1. `cli/main.ts` runs `TaskCommand` in `cli/verbs/task/index.ts`, which hands `post` to `cli/verbs/task/channel.ts`, whose `ask` calls `ServerCall.onTask` with the path `/api/cli/channel/post`, the slug and the caller's session id.
-2. `server/api/cli/channel/post.post.ts` validates the body and calls `ChannelCli.post` in `server/utils/channels/cli.ts`, which opens the workstream file and the author, then `Channels.post` in `server/utils/channels/index.ts`.
-3. `Channels.post` resolves mentions with `Reach.aim` (`server/utils/channels/reach.ts`), appends the post with `ChannelStore.append` to the `channel:<slug>` stream (`server/utils/channels/store.ts`), sends each mentioned conversation a note through `deliver`, and appends a `reach` entry with who was notified, missed or asleep.
-4. `ChannelSync.changed` in `server/utils/channels/sync.ts` publishes `channel.changed`, and an `@boss` post also publishes `channel.raised`, through `publish` in `server/db/events.ts`.
-5. `server/api/events/stream.get.ts` pushes the row to every window, `useEvents` in `app/composables/useEvents.ts` hands it to the `heard` handler in `app/stores/channel.ts`, which reads `/api/tasks/<slug>/channel` again for `app/components/channel/messages.vue`.
+1. `cli/verbs/task/channel.ts` posts to `server/api/cli/channel/post.post.ts`, and `ChannelCli.post` in `server/utils/channel/cli.ts` opens the workstream and the author.
+2. `Channels.post` in `server/utils/channel/post.ts` finds who it mentions (`server/utils/channel/reach.ts`), appends it to the `channel:<slug>` stream and sends each of them a note through `deliver`.
+3. `ChannelSync.changed` in `server/utils/channel/sync.ts` publishes `channel.changed`, `server/api/events/stream.get.ts` pushes it to every window, and `app/stores/channel.ts` reads the channel again.
 
-**3. A comment on an artifact going back to its author.** Two real flows exist, and neither looks the author up from the page's own stamp.
+**3. A comment on an artifact going back to its author.**
 
-1. In the app, comment mode's `take` in `app/composables/chrome/comment.ts` puts the pick in the prompt as a piece with `$prompt().attach`, and `$prompt().send` saves its thread through `usePickThreads` with `POST /api/artifacts/<slug>/review`, with the words he sent, before the message goes.
-2. `server/api/artifacts/[slug]/review.post.ts` reads the page and writes the thread through `applyReviewChange`, `applyStoredReview` or `applyWebReview` in `server/utils/threads.ts`, which keeps it in the page's `rv:seed` block, the database or the web record.
-3. The prompt's Send posts the message, which names each saved thread, to `/api/sessions/<key>/message` for the conversation in front, and from there it is walk 1. On a workstream's document, `app/components/task/front.vue` picks the conversation instead: the stamp's `lead`, else the oldest Individual Contributor.
-4. Outside the app, the review layer the Mode plugin puts in a page posts to `POST /api/sessions/message` with the slug. `server/api/sessions/message.post.ts` finds every conversation whose list holds that slug (`keysWithArtifacts`, `artifactsOf`), picks the live one updated last, and calls `sendToInbox` directly.
+1. Comment mode in `app/composables/comment/mode.ts` puts the pick in the prompt, and `usePickThreads` in `app/composables/pick-threads.ts` saves its thread to `server/api/artifacts/[slug]/review.post.ts` before the message goes.
+2. `server/utils/comment/seed.ts` keeps the thread in the page's own `rv:seed` block, in the database or on the Web artifact's record.
+3. The message names each saved thread and takes walk 1 to the conversation in front.
+4. A page open outside the app posts to `server/api/sessions/message.post.ts` with its slug, which picks the live conversation that holds the page and was updated last.
 
-**4. A conversation appearing in the tree with its role and its team.**
+**4. A conversation appearing in the tree.**
 
-1. Claude Code writes the registry file and the transcript, and the title arrives as a `custom-title` row: `sidecar title` (`cli/verbs/title.ts`) or a rename calls `PATCH /api/sessions/<key>`, and `retitle` in `server/utils/sessions/title.ts` appends that row and renames the job.
-2. `useSidecar` in `app/composables/useSidecar.ts` polls `GET /api/sessions` with `scope=live` and pulls the full list once, and `server/api/sessions.get.ts` calls `liveSessions` in `server/utils/sessions/index.ts`.
-3. `liveSessions` joins the registry, the jobs, the transcripts, the conversation markers, each conversation's pages and its seat from `Seating.all` by key, and `build` takes the name from the transcript's custom title while it runs, which `customTitleOf` finds by searching back from the end. Each transcript's identity and title stay in `documents`, so a restart reads again only a transcript that changed.
-4. `useOrgTree` in `app/composables/useOrgTree.ts` feeds sessions, the catalogue and projects to `Org.treeOf`, which is `treeOf` in `app/utils/org/tree.ts`.
-5. `treeOf` places each conversation by its seat and never reads its title: `EA` goes to `assistants`, a `DL` or `SL` sits on the domain its seat names, an `AL` or `IC` under the team its seat names, and a conversation with no role under the project its seat names or whose folder holds it. A workstream's domain comes from its stamp in the catalogue (`Tasks.withDomains`).
-6. `app/components/org/tree.vue` draws the result, and `app/components/org/row.vue` draws each conversation.
+1. `app/composables/conversation/list.ts` asks `server/api/sessions.get.ts` once for every conversation, and then again and again for the live ones.
+2. `liveSessions` in `server/utils/conversation/list/live.ts` joins the registry, the jobs, the transcripts, each conversation's pages and its seat (`server/utils/team/seating.ts`) by key.
+3. `Org.treeOf` in `app/utils/org/tree.ts` places each one by its seat and never by its title, and one with no role under the project that holds its folder. `app/components/org/tree.vue` draws the result.
 
 **5. A page opening as a Web artifact.**
 
-1. From an agent, `sidecar open --artifact <url>` runs `slugOf` in `cli/verbs/open.ts`, which posts to `/api/cli/artifact`, and `Commands.artifact` in `server/utils/commands.ts` calls `openRecord`. From the app, `$web().open` in `app/stores/web.ts` posts to `server/api/web/index.post.ts`, which calls the same `openRecord`.
-2. `openRecord` in `server/utils/web/records.ts` reuses a record already on that address or writes a new one under the `web` kind in `documents`, and `ArtifactLists.record` adds its slug to the conversation's list.
-3. The CLI then launches the app and points it with `POST /api/follow` (`pointAt` in `server/utils/follow.ts`), and the app follows through `/api/follow/stream` in `app/stores/follow.ts`.
-4. `app/components/web/frame.vue` renders a `<webview>` on the `persist:sidecar` partition. The shell forces `desktop/src/preload-webview.ts` onto it, which injects `lib/web/page/agent.ts` into the page's own world.
-5. The agent posts block, selection and navigation messages up, the preload relays them with `sendToHost`, and `useWebAgent` in `app/composables/useWebAgent.ts` turns them into comment targets, find hits and the page's trail, sending its answers back through `view.send`.
+1. `sidecar open --artifact <url>` (`cli/verbs/open.ts`) and `$web().open` in `app/stores/web.ts` both end in `openRecord` in `server/utils/web/records.ts`, which takes the record already on that address or writes a new one.
+2. The CLI then points the app at it through `/api/follow`, which `app/stores/follow.ts` listens to.
+3. `app/components/web/frame.vue` draws a `<webview>` in the shell's own partition, the shell puts the page agent into it, and `useWebAgent` in `app/composables/web/agent.ts` turns what the agent says into comment targets, find hits and the page's trail.
 
 **6. What an agent does reaching the chat as it happens.**
 
-1. In Claude Code, `hooks/conversation/live/register.ts` hears every row the conversation keeps at `session.append` and every piece of the reply being written at `turn.step`. Claude Code runs none of a mod's hooks on the mod's own calls, so what a command prints goes through `appendLive`, which keeps the row and tells it too. `entry.ts` gives a row the shape the transcript keeps it in, `draft.ts` holds the reply so far, and `outbox.ts` posts both to `POST /api/sessions/<key>/live`, one post at a time and in order, every 80 ms while someone has the chat open and every second while nobody has.
-2. `LiveTurns.hear` in `server/utils/conversation/turn/live.ts` reads the rows into turns with the reader the transcript goes through, keeps the newest 400 and tells the turn bus, the links, the cards and the newest line of the list through `LiveTurns.heard`.
-3. `server/api/sessions/[key]/stream.get.ts` sends the open chat `turns` for rows, `written` for the reply so far and `missed` when only the transcript has something. Each event carries its place in line, so a window that reconnects gets what it missed.
-4. `app/composables/conversation/view.ts` opens the chat with one read of the transcript and follows the stream from there. `reader.ts` puts a row in the place of the words the chat saw being written, and `fold` in `app/utils/conversation/fold.ts` leaves the messages in the chat and puts everything else an agent did for a turn behind one line at its end. `Activity.lineOf` in `app/utils/conversation/turn/activity.ts` writes that line while the turn runs.
-5. A mod that loads into a conversation with rows in it says so, and the chat reads the transcript once more. An agent that started on a mod from before this one loads the new one by itself: `LiveMods.refresh` in `server/utils/conversation/process/mod.ts` runs `/reload-plugins` in it when Sidecar's server starts, and Claude Code waits with that until the agent is idle.
+1. `hooks/conversation/live/register.ts` hears every row the conversation keeps and every piece of the reply being written, and `hooks/conversation/live/outbox.ts` posts them in order to `POST /api/sessions/<key>/live`, faster while someone has the chat open. Claude Code runs none of a mod's hooks on the mod's own calls, so what a command prints goes through `appendLive`.
+2. `LiveTurns.hear` in `server/utils/conversation/turn/live.ts` reads the rows with the transcript's own reader and tells everything that follows a turn through `LiveTurns.heard`.
+3. `server/api/sessions/[key]/stream.get.ts` sends them to the open chat. Each event carries its place in line, so a window that reconnects gets what it missed.
+4. `app/composables/conversation/view.ts` reads the transcript once and follows the stream from there. `fold` in `app/utils/conversation/fold.ts` leaves the messages in the chat and puts everything else a turn did behind one line, which `app/utils/conversation/turn/activity.ts` writes.
+5. When the server starts, `LiveMods.refresh` in `server/utils/conversation/process/mod.ts` runs `/reload-plugins` in every agent whose mod has other code, and Claude Code waits with that until the agent is idle. The chat leaves the lines of such a reload out (`server/utils/conversation/row/reload.ts`).
 
 **7. An agent texting the user.**
 
-1. `hooks/message.ts` registers the tool `message` at `session.start`, in every conversation that is open to the user, with `text`, `attach` and `react`. Its description tells the agent that the user reads these messages and nothing else.
-2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` checks every attachment and emoji. What does not hold is refused in words the agent can act on, and nothing of that message lands. The emojis go to the user's newest message through `Reactions`.
-3. The message itself comes with its row, as in walk 6. `saidOf` in `server/utils/conversation/row/said.ts` reads the call as a turn of kind `message`, and `app/components/conversation/attached/` draws a file, a thread, a ticket, an agent or a link under its words.
-4. Nothing the user writes goes unanswered. `hooks/conversation/owed.ts` keeps what they wrote in the running turn, and when the agent would stop, `classic.Stop` in `hooks/question/register.ts` asks `POST /api/sessions/<key>/owed` whether they heard back. `Owed.of` in `server/utils/conversation/reach/owed.ts` looks for a reaction, or for an answer in the channel or on the ticket they wrote in. Without one, and with no message sent, the turn goes on with what is still owed, up to three times.
-5. `createClosing` in `shared/utils/conversation/closing.ts` says what the last words of a turn are. An agent that sent no message is heard through them, and after a message they stay behind the line. The tool's description has the agent close such a turn with "Done.", because Claude Code asks an agent that ends on a tool call to say everything again. `readRow` in `server/utils/conversation/row/entry.ts` leaves that prompt out of the chat.
+1. `hooks/message.ts` registers the tool `message`, whose description tells the agent that the user reads these messages and nothing else.
+2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` refuses what does not hold in words the agent can act on. The message itself comes with its row, as in walk 6, and `server/utils/conversation/row/said.ts` reads it.
+3. Nothing the user writes goes unanswered: when the agent would stop, `hooks/question/register.ts` asks the server whether they heard back (`server/utils/conversation/reach/owed.ts`), and without an answer the turn goes on, up to three times.
+4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
+
+**8. A little Chief of Staff doing one long job.**
+
+1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
+2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.
+3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a thread it is delivered to the little one there, and the user's own new post is a new job. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `done` and `home`.
+4. `sidecar helper done` tells Chief of Staff through `deliver`, and `app/components/helper/card.vue` draws the thread as the job's card.
+5. Once the result was read, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
