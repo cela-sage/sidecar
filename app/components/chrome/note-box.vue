@@ -1,70 +1,70 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
-import { onClickOutside } from "@vueuse/core";
-import { clamp } from "es-toolkit";
+import { Icon, Quote, Tooltip } from "@cela/design";
+import { onClickOutside, useResizeObserver } from "@vueuse/core";
 import type { OpenRemark } from "~/stores/composer/remark";
 
 const { remarking } = defineProps<{ remarking: OpenRemark }>();
 
-const BOX_W = 340;
-const ROOM_BELOW = 180;
-const GAP = 8;
-const EDGE = 12;
-
-const { draft, remark } = $composer();
-const talker = useTalker(() => draft.key);
+const { remark } = $composer();
+const talker = useTalker(() => remarking.key);
+const place = useNotePlace(remarking);
 const root = useTemplateRef<HTMLElement>("root");
 const field = useTemplateRef<HTMLTextAreaElement>("field");
-const note = ref(remarking.remark.note);
 
-// Below the passage so it stays readable, and above whatever leaves no room under it, such as a chip in the composer.
-const place = computed(() => {
-  const { at } = remarking;
-  if (!at) return undefined;
-  const left = `${clamp(at.left, EDGE, window.innerWidth - BOX_W - EDGE)}px`;
-  if (window.innerHeight - at.bottom > ROOM_BELOW) return { left, top: `${at.bottom + GAP}px` };
-  return { bottom: `${window.innerHeight - at.top + GAP}px`, left };
-});
+const label = computed(() => `Reply to ${talker.value.name}`);
+const does = computed(() => (remarking.words ? "Add the reply to your message" : "Save the note"));
 
-const keep = (): void => {
-  remark.keep(note.value);
-};
-
-const onKey = (event: KeyboardEvent): void => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    event.stopPropagation();
-    remark.drop();
-    return;
-  }
-  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+const onEnter = (event: KeyboardEvent): void => {
+  if (event.shiftKey || event.isComposing) return;
   event.preventDefault();
-  event.stopPropagation();
-  keep();
+  remark.keep();
 };
 
-onClickOutside(root, remark.drop);
-onMounted(() => {
-  field.value?.focus({ preventScroll: true });
-  if (!remarking.at) root.value?.scrollIntoView({ block: "nearest" });
-});
+// The field took the selection from the passage, so with nothing selected in it a copy is still the passage's.
+const onCopy = (event: ClipboardEvent): void => {
+  if (!field.value || field.value.selectionStart !== field.value.selectionEnd) return;
+  event.preventDefault();
+  event.clipboardData?.setData("text/plain", remarking.remark.quote);
+};
+
+// The bar rides over the chat, so a scroll that starts on it is the chat's unless its own text has more to show.
+const onWheel = ({ deltaY }: WheelEvent): void => {
+  const isTall = !!field.value && field.value.scrollHeight > field.value.clientHeight;
+  if (!isTall) remarking.words?.pane.scrollBy({ top: deltaY });
+};
+
+// A chat that goes out of sight, for a page or another chat, leaves its pane with no size.
+useResizeObserver(
+  () => remarking.words?.pane,
+  ([entry]) => !entry?.contentRect.width && remark.setAside(),
+);
+onClickOutside(root, remark.leave);
+onMounted(() => field.value?.focus({ preventScroll: true }));
 </script>
 
 <template>
-  <div ref="root" class="box" data-region="note-box" :data-floating="!!remarking.at" :style="place">
-    <blockquote class="passage">{{ remarking.remark.quote }}</blockquote>
+  <div ref="root" class="box" data-region="note-box" :style="place.style" @wheel.passive="onWheel">
+    <div class="fold" :data-open="place.isAway">
+      <div class="clip">
+        <Quote class="passage" :lines="2" size="sm">{{ remarking.remark.quote }}</Quote>
+      </div>
+    </div>
     <div class="row">
       <textarea
         ref="field"
-        v-model="note"
-        :aria-label="`Note for ${talker.name}`"
+        v-model="remark.note"
+        :aria-label="label"
         class="field"
-        :placeholder="`Note for ${talker.name}`"
+        :placeholder="label"
         rows="1"
-        @keydown="onKey"
+        @copy="onCopy"
+        @keydown.enter.stop="onEnter"
+        @keydown.esc.prevent.stop="remark.drop"
       />
-      <Tooltip kbd="↵" label="Keep the note">
-        <IconButton icon="arrowUp" label="Keep the note" size="sm" @click="keep" />
+      <Tooltip v-if="!remark.isBlank" kbd="↵" :label="does">
+        <button class="ink-composer__send" :aria-label="does" type="button" @click="remark.keep">
+          <Icon name="arrowUp" />
+        </button>
       </Tooltip>
     </div>
   </div>
@@ -72,27 +72,32 @@ onMounted(() => {
 
 <style scoped>
 .box {
-  @apply pointer-events-auto box-border flex w-85 max-w-full flex-col gap-2 rounded-lg border border-line bg-surface-raised p-2.5 font-sans text-ink [--ink-fill:var(--surface)];
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
+  @apply pointer-events-auto fixed z-35 box-border flex flex-col rounded-xl bg-surface-raised p-1.5 font-sans text-ink shadow-float [--ink-fill:var(--surface)];
+  animation: bubble-in var(--duration-base) var(--ease-out) both;
 }
 
-.box[data-floating="true"] {
-  @apply fixed z-35 shadow-float;
+/* A 0fr row opening to 1fr is the one height transition that needs no measuring. */
+.fold {
+  @apply grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-base ease-out motion-reduce:transition-none;
 }
 
-.box[data-floating="false"] {
-  @apply my-1 scroll-mb-4;
+.fold[data-open="true"] {
+  @apply grid-rows-[1fr] opacity-100;
+}
+
+.clip {
+  @apply min-h-0 overflow-hidden;
 }
 
 .passage {
-  @apply quote line-clamp-2 bg-transparent py-0.5 ink-text-small whitespace-pre-line select-none;
+  @apply mx-2.5 mt-1.5 mb-1 whitespace-pre-line select-none;
 }
 
 .row {
-  @apply flex items-end gap-1.5;
+  @apply flex items-end gap-0.5;
 }
 
 .field {
-  @apply m-0 box-border [field-sizing:content] max-h-26 min-h-8 w-full flex-1 resize-none rounded-md border-0 bg-surface px-2.5 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring;
+  @apply m-0 box-border [field-sizing:content] max-h-26 min-h-8 min-w-0 flex-1 resize-none border-0 bg-transparent px-2.5 py-1.5 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 </style>

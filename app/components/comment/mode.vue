@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import type { CommentBubble, CommentOffer, CommentTarget } from "~/composables/comment/spot";
+import type { CommentTarget } from "~/composables/comment/spot";
 import { blockAt } from "~~/lib/web/page/blocks";
-import { type PageBox, selectionIn } from "~~/lib/web/page/selection";
 
 const BLOCKS = "blockquote, figure, h1, h2, h3, h4, h5, h6, img, li, ol, p, pre, table, tr, ul";
 const KINDS: Record<string, string> = {
@@ -31,11 +30,11 @@ interface Pointer {
 const route = useRoute();
 const comment = $comment();
 const { remark } = $composer();
+usePassageNote();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;
 let pointer: Pointer | undefined;
-let offered: CommentOffer | undefined;
 
 // A figure's bar holds its controls, so its words are those of what it shows, or the title of the frame it draws.
 const wordsOf = (el: Element): string => {
@@ -112,64 +111,6 @@ const onMove = (event: MouseEvent): void => {
   relight(pointer);
 };
 
-const withdraw = (): void => {
-  comment.withdraw(offered);
-  offered = undefined;
-};
-
-const isShown = (box: Element, end: PageBox): boolean => {
-  for (let up = box.parentElement; up; up = up.parentElement) {
-    if (!["auto", "scroll"].includes(getComputedStyle(up).overflowY)) continue;
-    const pane = up.getBoundingClientRect();
-    return end.bottom > pane.top && end.top < pane.bottom;
-  }
-  return true;
-};
-
-// The note keeps the passage's lines, which selectionIn flattens for a one-line excerpt.
-const passageOf = (text: string): string =>
-  text
-    .split("\n")
-    .map((line) => line.trimEnd())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-const bubbleOf = (box: HTMLElement, end: PageBox): CommentBubble | undefined => {
-  for (const one of [box, ...box.querySelectorAll<HTMLElement>("[data-spot]")]) {
-    const { bottom, left, right, top } = one.getBoundingClientRect();
-    const { side, spot } = one.dataset;
-    if (spot && end.top >= top && end.top < bottom)
-      return { left, right, side: side === "mine" ? "mine" : "theirs", spot };
-  }
-  return undefined;
-};
-
-const offerSelection = (): void => {
-  withdraw();
-  const selection = selectionIn(document);
-  const box = selection?.block?.closest<HTMLElement>("[data-cmt-blocks]");
-  const found = box && describe(box);
-  if (!selection || !box || !found || !isShown(box, selection.end)) return;
-  const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
-  const spot = { ...found, excerpt: selection.quote, kind: "selection", message: box.dataset.cmtLabel, quote };
-  offered = { bubble: bubbleOf(box, selection.end), end: selection.end, spot };
-  comment.offer(offered);
-};
-
-// The selection settles after the release, so it is read on the next frame.
-const onPointerUp = (): void => {
-  requestAnimationFrame(offerSelection);
-};
-
-const onScroll = (): void => {
-  if (offered) offerSelection();
-};
-
-const onSelection = (): void => {
-  if (offered && document.getSelection()?.isCollapsed !== false) withdraw();
-};
-
 // pointer events fire before mouse events, so this is the only place a card's own drag can be stopped.
 const onPointerDown = (event: PointerEvent): void => {
   if (!(event.target instanceof Element && event.target.closest("[data-region='select-ask']")))
@@ -223,22 +164,13 @@ watch(
 onMounted(() => {
   document.addEventListener("mousemove", onMove, true);
   document.addEventListener("pointerdown", onPointerDown, true);
-  document.addEventListener("pointerup", onPointerUp, true);
   document.addEventListener("mousedown", onDown, true);
   document.addEventListener("click", onClick, true);
-  document.addEventListener("keyup", offerSelection, true);
-  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  document.addEventListener("selectionchange", onSelection);
   onScopeDispose(() => {
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("pointerdown", onPointerDown, true);
-    document.removeEventListener("pointerup", onPointerUp, true);
     document.removeEventListener("mousedown", onDown, true);
     document.removeEventListener("click", onClick, true);
-    document.removeEventListener("keyup", offerSelection, true);
-    document.removeEventListener("scroll", onScroll, true);
-    document.removeEventListener("selectionchange", onSelection);
-    withdraw();
   });
 });
 </script>
@@ -246,5 +178,5 @@ onMounted(() => {
 <template>
   <ChromeRings />
   <CommentChip v-if="comment.offered" :offer="comment.offered" />
-  <ChromeNoteBox v-if="remark.open?.at" :key="remark.open.id ?? remark.open.remark.quote" :remarking="remark.open" />
+  <ChromeNoteBox v-if="remark.open" :key="remark.open.id" :remarking="remark.open" />
 </template>

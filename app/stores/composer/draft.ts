@@ -75,12 +75,16 @@ export const $draft = defineStore(() => {
   };
 
   // A piece that is there already changes where it stands.
-  const put = (block: PromptBlock): void => {
-    const draft = front();
-    if (!draft) return;
+  const place = (at: string, block: PromptBlock): void => {
+    const draft = of(at);
     draft.blocks = draft.blocks.some((one) => one.id === block.id)
       ? draft.blocks.map((one) => (one.id === block.id ? block : one))
       : [...draft.blocks, block];
+  };
+
+  const put = (block: PromptBlock): void => {
+    if (!key.value) return;
+    place(key.value, block);
     focusAsked.value += 1;
   };
 
@@ -191,6 +195,7 @@ export const $draft = defineStore(() => {
     picks,
     picture,
     picturesLanded,
+    place,
     put,
     putBack,
     remove,

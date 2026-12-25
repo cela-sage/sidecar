@@ -101,10 +101,8 @@ export const $comment = defineStore(() => {
     if (!at) return false;
     offered.value = undefined;
     const key = sidecar.sessionKey;
-    const { ask, message, quote = "", tell } = at.spot;
-    const { spot } = at.bubble ?? {};
+    const { ask } = at.spot;
     if (ask && key) sides.open({ anchor: ask, key });
-    else if (message && spot) $composer().remark.start({ remark: { message, note: "", quote, source: tell }, spot });
     else take(at.spot);
     return true;
   };

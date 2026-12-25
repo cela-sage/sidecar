@@ -66,25 +66,22 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
           />
         </template>
         <template #aside>
-          <ConversationBeside :spot="bubble.spot">
-            <ConversationTools
-              :can-react="!!spots && !!bubble.text"
-              :can-reply="!!spots && !!bubble.text"
-              :reactions="bubble.reactions"
-              @react="spots?.react(bubble, $event)"
-              @reply="spots?.reply(bubble)"
-            >
-              <template v-if="at === last">
-                <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
-                <Tooltip :label="cost" :open="cost ? undefined : false">
-                  <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
-                </Tooltip>
-              </template>
-            </ConversationTools>
-          </ConversationBeside>
+          <ConversationTools
+            :can-react="!!spots && !!bubble.text"
+            :can-reply="!!spots && !!bubble.text"
+            :reactions="bubble.reactions"
+            @react="spots?.react(bubble, $event)"
+            @reply="spots?.reply(bubble)"
+          >
+            <template v-if="at === last">
+              <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
+              <Tooltip :label="cost" :open="cost ? undefined : false">
+                <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
+              </Tooltip>
+            </template>
+          </ConversationTools>
         </template>
       </Bubble>
-      <ConversationNote :spot="bubble.spot" />
     </template>
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>

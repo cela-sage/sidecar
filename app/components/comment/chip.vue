@@ -15,19 +15,11 @@ const talker = useTalker(() => draft.key);
 const LIFT = 40;
 const CHIP_W = 72;
 const EDGE = 12;
-const GAP = 8;
 
 const isAsk = computed(() => !!offer.spot.ask);
-const side = computed((): "above" | "below" | "left" | "right" => {
-  if (offer.bubble) return offer.bubble.side === "mine" ? "left" : "right";
-  return offer.end.top - LIFT < layout.stageTop ? "below" : "above";
-});
+const side = computed((): "above" | "below" => (offer.end.top - LIFT < layout.stageTop ? "below" : "above"));
 const place = computed((): CSSProperties => {
-  const { bubble, end } = offer;
-  if (bubble) {
-    const left = bubble.side === "mine" ? bubble.left - GAP : bubble.right + GAP;
-    return { left: `${left}px`, top: `${(end.top + end.bottom) / 2}px` };
-  }
+  const { end } = offer;
   const left = clamp(end.right, CHIP_W + EDGE, window.innerWidth - EDGE);
   return { left: `${left}px`, top: `${side.value === "below" ? end.bottom : end.top}px` };
 });
@@ -49,13 +41,5 @@ const place = computed((): CSSProperties => {
 
 .chip[data-place="below"] {
   @apply mt-1.5 translate-y-0;
-}
-
-.chip:is([data-place="left"], [data-place="right"]) {
-  @apply mt-0 -translate-y-1/2;
-}
-
-.chip[data-place="right"] {
-  @apply translate-x-0;
 }
 </style>

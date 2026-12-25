@@ -91,8 +91,10 @@ body {
   background-color: color-mix(in oklch, var(--ink) 16%, transparent);
 }
 
-@utility quote {
-  @apply m-0 rounded-l-none rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-body text-ink-secondary;
+/* The words a note is being written on keep the look of a selection, which the note's field takes from them. */
+::highlight(sidecar-selection) {
+  background-color: Highlight;
+  color: HighlightText;
 }
 
 /* Laid over a row's right end on its --row-bg, so the name runs under the actions and never rewraps. */

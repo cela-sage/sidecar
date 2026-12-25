@@ -175,7 +175,7 @@ const onKey = (event: KeyboardEvent): void => {
     emit("escape", event);
   } else if (isPlainEnter(event)) {
     event.preventDefault();
-    emit("send");
+    if (!event.repeat) emit("send");
   }
 };
 

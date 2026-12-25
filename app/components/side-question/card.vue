@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, Quote, Tooltip } from "@cela/design";
 import { revealLines } from "~/components/markdown/line.vue";
 import type { SideThread } from "~/utils/side-question";
 import type { LineSpan } from "~/utils/editor/code/notes";
@@ -124,7 +124,7 @@ onMounted(() => {
       </Tooltip>
     </header>
 
-    <blockquote v-if="source === 'prose' && thread.anchor.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
+    <Quote v-if="source === 'prose' && thread.anchor.quote" :lines="3">{{ thread.anchor.quote }}</Quote>
 
     <div v-if="state === 'sent'" class="sent" role="status">
       <span class="sent-title">
@@ -194,10 +194,6 @@ onMounted(() => {
 
 .only {
   @apply flex-none text-ink-tertiary;
-}
-
-.quote {
-  @apply quote line-clamp-3;
 }
 
 .sent {

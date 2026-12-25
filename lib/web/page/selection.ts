@@ -14,6 +14,7 @@ export interface PageSelection {
   /** The last line selected, in its own document's viewport, which is where the chip sits. */
   end: PageBox;
   quote: string;
+  range: Range;
 }
 
 // A triple click ends the range on an empty box at the start of the next block, which is not where the words end.
@@ -32,7 +33,12 @@ export const selectionIn = (doc: Document): PageSelection | undefined => {
   const host = hasClosest(common) ? common : common.parentElement;
   if (!quote || !host || isTyping(host)) return undefined;
   const start = range.startContainer.parentElement ?? undefined;
-  return { block: blockAt(host) ?? boxOf(host) ?? blockAt(start), end: lastLine(range), quote };
+  return {
+    block: blockAt(host) ?? boxOf(host) ?? blockAt(start),
+    end: lastLine(range),
+    quote,
+    range: range.cloneRange(),
+  };
 };
 
 /** What is selected in a page and the block it sits in, placed in the window rather than in the page's own frame. */
