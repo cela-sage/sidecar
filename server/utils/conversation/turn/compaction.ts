@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import { until } from "../../../../lib/polling.ts";
+import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { transcriptOf } from "../list/transcripts.ts";
@@ -68,7 +68,7 @@ const shorten = async (key: string): Promise<void> => {
   const asked = Date.now();
   console.info(`[context] compacting ${key} at ${tokens}, its work is over`);
   if (!(await compact(key))) return;
-  if (!(await until(() => hasCompacted(key, asked), { every: POLL_MS, within: Env.context.compactMs })))
+  if (!(await Pace.until(() => hasCompacted(key, asked), { every: POLL_MS, within: Env.context.compactMs })))
     console.error(`[context] ${key} said nothing of its compaction, so it keeps what it holds`);
 };
 
