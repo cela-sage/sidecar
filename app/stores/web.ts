@@ -94,14 +94,11 @@ export const $web = defineStore(() => {
     sidecar.catalogue = await readCatalogue();
   };
 
-  // The server records it against the conversation, and the next poll would only say so seconds later.
   const open = async (url: string, { reuse = false }: WebOpenOptions = {}): Promise<WebOpenReply> => {
     const key = sidecar.sessionKey;
     const got = await openPage({ reuse, session: key, url });
     await reread();
-    sidecar.sessions = sidecar.sessions.map((one) =>
-      one.key === key && !one.artifacts.includes(got.slug) ? { ...one, artifacts: [got.slug, ...one.artifacts] } : one,
-    );
+    sidecar.addArtifact(key, got.slug);
     return got;
   };
 

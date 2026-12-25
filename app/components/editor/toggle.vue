@@ -8,15 +8,9 @@ const isOpen = ref(false);
 
 const title = computed(() => String(props.node.attrs.title ?? ""));
 
-const isCaretIn = (): boolean => {
-  const at = props.getPos();
-  const { from, to } = props.editor.state.selection;
-  return typeof at === "number" && from > at && to < at + props.node.nodeSize;
-};
-
 // A toggle opens folded, the way a trace folds, and the caret reaching its body by any key unfolds it.
 const follow = (): void => {
-  if (isCaretIn()) isOpen.value = true;
+  if (EditorCaret.isIn(props)) isOpen.value = true;
 };
 
 const name = (event: Event): void => {

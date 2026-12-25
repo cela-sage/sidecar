@@ -21,10 +21,6 @@ const isAsking = computed(() => !decision.value);
 const byYou = computed(() => decision.value?.who === "YOU");
 const recorder = computed(() => decision.value?.recordedBy);
 const isTheUsers = computed(() => byYou.value || !!recorder.value);
-const settledBy = computed(() => {
-  if (recorder.value) return `Settled by ${recorder.value}, on your word`;
-  return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
-});
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
 const options = computed(() =>
@@ -77,7 +73,8 @@ const sendWords = (): void => {
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
       <span v-else class="settled"
-        ><Icon name="check" :size="12" />{{ settledBy }} · {{ When.clock(decision?.at) }}</span
+        ><Icon name="check" :size="12" />{{ decision && Tasks.settledBy(decision) }} ·
+        {{ When.clock(decision?.at) }}</span
       >
     </header>
 

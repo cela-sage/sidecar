@@ -73,11 +73,7 @@ export const useLinks = (): Links => {
         follow.show({ face: "files", key });
         return;
       }
-      sidecar.sessions = sidecar.sessions.map((one) =>
-        one.key === key && !one.artifacts.includes(got.slug)
-          ? { ...one, artifacts: [got.slug, ...one.artifacts] }
-          : one,
-      );
+      sidecar.addArtifact(key, got.slug);
       follow.show({ key, slug: got.slug });
     } catch (error) {
       const failure = withNextStep(

@@ -1,7 +1,7 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
 import type { LiveSession } from "~~/shared/types/conversation/status";
-import type { ArtifactTask, TaskState } from "~~/shared/types/workstream/state";
+import type { ArtifactTask, AskDecision, TaskState } from "~~/shared/types/workstream/state";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { capital, deslug } from "../text/label.ts";
@@ -214,6 +214,12 @@ const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSessio
     .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))
     .sort(agentOrder);
 
+/** Whose word settled an escalation. */
+const settledBy = ({ recordedBy, who }: AskDecision): string => {
+  if (recordedBy) return `Settled by ${recordedBy}, on your word`;
+  return who === "YOU" ? "Settled by you" : "Settled by the Domain Lead";
+};
+
 export const Tasks = {
   agentOrder,
   agentStateOf,
@@ -223,6 +229,7 @@ export const Tasks = {
   order,
   railOf,
   saidOf,
+  settledBy,
   stateBeforeArchive,
   stepsOf,
   teamGroupsOf,

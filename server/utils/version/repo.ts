@@ -14,6 +14,7 @@ import { Lines } from "../../../shared/utils/lines.ts";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Command } from "../../../lib/command.ts";
+import { VersionRow } from "./row.ts";
 
 const BUDGET_MS = 120_000;
 
@@ -27,18 +28,6 @@ const Gap = z.enum([
 const Target = z.union([z.number(), z.literal("head"), z.literal("next")]) satisfies z.ZodType<DiffTarget>;
 const Span = { path: z.string(), from: z.number(), to: Target };
 const Missed = z.looseObject({ ...Span, computed: z.literal(false), reason: Gap });
-const Version = z.looseObject({
-  path: z.string(),
-  turn: z.number(),
-  at: z.number(),
-  by: z.string(),
-  sha: z.string(),
-  bytes: z.number(),
-  added: z.number(),
-  removed: z.number(),
-  created: z.boolean().optional(),
-  deleted: z.boolean().optional(),
-});
 const Listed = z.looseObject({
   key: z.string(),
   turns: z.number(),
@@ -48,7 +37,7 @@ const Listed = z.looseObject({
     z.looseObject({
       path: z.string(),
       baseline: z.enum(["absent", "exact", "reconstructed", "unknown"]),
-      versions: z.array(Version),
+      versions: z.array(VersionRow),
       skipped: z.string().optional(),
     }),
   ),

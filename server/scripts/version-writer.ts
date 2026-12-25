@@ -27,6 +27,7 @@ import {
 } from "../utils/conversation/turn/receipts.ts";
 import { identityOf, transcriptOf } from "../utils/conversation/list/transcripts.ts";
 import { planOf, storePath } from "../utils/version/plan.ts";
+import { VersionRow } from "../utils/version/row.ts";
 import type {
   BaselineOrigin,
   ConversationVersions,
@@ -77,19 +78,6 @@ const git = (key: string, args: string[]): string => {
   return execFileSync("git", args, { cwd: treeDir(key), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 };
 
-const FileVersionShape = z.object({
-  path: z.string(),
-  turn: z.number(),
-  at: z.number(),
-  by: z.string(),
-  sha: z.string(),
-  bytes: z.number(),
-  added: z.number(),
-  removed: z.number(),
-  created: z.boolean().optional(),
-  deleted: z.boolean().optional(),
-});
-
 const StoreIndexShape = z.object({
   key: z.string(),
   id: z.string(),
@@ -103,7 +91,7 @@ const StoreIndexShape = z.object({
       baseline: z.enum(["absent", "exact", "reconstructed", "unknown"]),
       base: z.string().optional(),
       skipped: z.string().optional(),
-      versions: z.array(FileVersionShape),
+      versions: z.array(VersionRow),
     }),
   ),
 }) satisfies z.ZodType<StoreIndex>;

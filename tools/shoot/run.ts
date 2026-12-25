@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { parseArgs } from "node:util";
 import { uniq } from "es-toolkit";
 import z from "zod";
+import { ShootArgs } from "./args.ts";
 import { Areas, isArea, storageOf, type Area } from "./area.ts";
 import { Manifest, type Entry } from "./manifest.ts";
 import { launchShooter, type Shooter } from "./page.ts";
@@ -12,27 +13,20 @@ import { describeStep } from "./step.ts";
 const USAGE =
   "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat,readme] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two|write|readme]";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const CHECKOUT = resolve(import.meta.dirname, "../..");
-
-const list = <T extends z.ZodType>(item: T) =>
-  z.preprocess((text) => (typeof text === "string" ? text.split(",").filter(Boolean) : text), z.array(item).min(1));
 
 const Args = z.object({
   url: z.url().refine((url) => LOOPBACK.has(new URL(url).hostname), "only a page served on this Mac"),
   out: z
     .string()
     .refine(isAbsolute, "an absolute folder")
-    .refine(
-      (folder) => relative(CHECKOUT, folder).startsWith(".."),
-      "a folder outside the checkout, so no shot reaches git",
-    ),
-  area: list(
+    .refine(ShootArgs.isOutside, "a folder outside the checkout, so no shot reaches git"),
+  area: ShootArgs.list(
     z.custom<Area>((name) => typeof name === "string" && isArea(name), "frame, board, chat or readme"),
   ).default(["frame", "board", "chat"]),
-  only: list(z.string()).optional(),
-  width: list(z.coerce.number().int().positive()).default([1000, 1512]),
+  only: ShootArgs.list(z.string()).optional(),
+  width: ShootArgs.list(z.coerce.number().int().positive()).default([1000, 1512]),
   height: z.coerce.number().int().positive().default(949),
-  theme: list(z.enum(["light", "dark"])).default(["light", "dark"]),
+  theme: ShootArgs.list(z.enum(["light", "dark"])).default(["light", "dark"]),
   seed: SeedName.default("first"),
 });
 
