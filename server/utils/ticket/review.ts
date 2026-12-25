@@ -42,12 +42,12 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
   return { state: "review", review: first };
 };
 
-// Until the user signs a finished ticket off, the sign-off is a review step of their own, which only sends back.
-const stepOf = ({ task, slug }: TaskFile, { verdict, caller }: Pick<ReviewInput, "verdict" | "caller">): Tester => {
+// Until the user signs a finished ticket off, the sign-off is a review step of their own.
+const stepOf = ({ task, slug }: TaskFile, caller: Caller): Tester => {
   const was = task.state;
-  const isSignOff = was === "finished" && verdict === "back" && Workstreams.isTicket(task);
+  const isSignOff = was === "finished" && Workstreams.isTicket(task);
   if (isSignOff && caller.who !== "YOU")
-    throw new Refusal(`${slug} is finished, and only ${SidecarConfig.user()} sends it back before the sign-off`, 2);
+    throw new Refusal(`${slug} is finished, and only ${SidecarConfig.user()} signs it off or sends it back`, 2);
   if (isSignOff) return "you";
   if (was !== "review" || !task.review) throw new Refusal(`${slug} is ${was}, so it has no review step to judge`, 2);
   return task.review;
@@ -56,7 +56,7 @@ const stepOf = ({ task, slug }: TaskFile, { verdict, caller }: Pick<ReviewInput,
 const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => {
   const file = TaskFiles.open(given);
   const was = file.task.state;
-  const step = stepOf(file, { verdict, caller });
+  const step = stepOf(file, caller);
   if (step !== "qa" && caller.who !== "YOU")
     throw new Refusal(`the ${STEP_NAME[step]} step of ${file.slug} is ${SidecarConfig.user()}'s`, 2);
   const said = note.trim();
