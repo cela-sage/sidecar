@@ -8,6 +8,7 @@ import type { ShellSaved } from "../../../../shared/utils/shell.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
+import { OwnReloads } from "../row/reload.ts";
 import { readRange, transcriptOf } from "../list/transcripts.ts";
 
 // Narration and answer share the provider's `text` block, told apart only by position.
@@ -130,10 +131,11 @@ export const conversationOf = ({
   const read = path ? readRange({ path, from: start, to: until }) : undefined;
   if (!read) return { turns: [], offset: path ? start : 0 };
   const turnsOf = createTurnReader();
-  const turns = splitLines(read.text).flatMap((line) => {
+  const told = splitLines(read.text).flatMap((line) => {
     const entry = Json.recordOf(line);
     return entry ? turnsOf(entry) : [];
   });
+  const turns = OwnReloads.without(key, told);
   settle(turns);
   return { turns, offset: read.end };
 };

@@ -5,6 +5,7 @@ import { Moves } from "../list/move.ts";
 import { keyOf } from "../list/paths.ts";
 import { liveEntries } from "../list/registry.ts";
 import { deliver } from "../reach/inbox.ts";
+import { OwnReloads } from "../row/reload.ts";
 
 const KIND = "live-mod";
 // One more each time running agents have to load the mod again, since a kept record of a lower one no longer reads.
@@ -14,6 +15,7 @@ const Begun = z.object({ at: z.number(), mod: z.literal(MOD) });
 const begin = (key: string): void => {
   const at = Date.now();
   Documents.put({ kind: KIND, key, value: { at, mod: MOD }, at });
+  OwnReloads.end(key, at);
 };
 
 const begunAt = (key: string): number =>
@@ -25,8 +27,10 @@ const refresh = async (): Promise<void> => {
     const key = keyOf(id);
     if (SessionCommands.heardAt(key) < startedAt || begunAt(key) >= startedAt) continue;
     const text = JSON.stringify({ do: "command", name: "reload-plugins", args: "" });
+    const from = Date.now();
     const sent = await deliver({ key, text, canWake: false });
-    if (!sent.delivered) console.error(`[mod] ${key} keeps its old mod until it restarts, because of ${sent.reason}`);
+    if (sent.delivered) OwnReloads.ask(key, from);
+    else console.error(`[mod] ${key} keeps its old mod until it restarts, because of ${sent.reason}`);
   }
 };
 
