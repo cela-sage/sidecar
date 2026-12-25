@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.331.0
+
+### Added
+
+- Agents ask with answers you press, the songs and pictures they send play and pack together, and every card that waits for you says who gets it ([#92](../../pull/92))
+
 ## 0.330.0
 
 ### Added
