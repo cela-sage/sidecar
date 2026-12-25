@@ -1,10 +1,10 @@
-import { ALWAYS_ALLOW } from "../../hooks/permission/always-allow.ts";
 import type { DismissKind } from "../types/asks.ts";
 import type { PluginAct, PluginScope } from "../types/conversation/plugin.ts";
 import type { Question } from "../types/question.ts";
 import type { AgentAct } from "../types/conversation/status.ts";
 import { AgentActs } from "./agent-acts.ts";
 import { Count } from "./count.ts";
+import { ALWAYS_ALLOW } from "./permission.ts";
 import { andList } from "./text.ts";
 
 export interface CardAnswer {

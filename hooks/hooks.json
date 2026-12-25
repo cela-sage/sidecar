@@ -30,6 +30,30 @@
           }
         ]
       }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "permission"],
+            "timeout": 604800
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "denied"],
+            "async": true
+          }
+        ]
+      }
     ]
   }
 }

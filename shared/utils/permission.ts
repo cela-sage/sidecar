@@ -1,3 +1,5 @@
+export const ALWAYS_ALLOW = "Allow always";
+
 const OPENING = 'Permission granted for this exact command only, as one whole string: "';
 const CLOSING =
   '". This does not approve any other command, any part of this one, or running it with added options such as turning off the sandbox, extra network access, or running in the background. You may now retry this exact command if you would like.';
@@ -11,7 +13,19 @@ const commandOf = (row: string): string | undefined =>
 const told = (command: string): string =>
   `Told Claude it may retry ${command}. Auto mode checks it again; this adds no rule.`;
 
-export const BlockedWords = { commandOf, grant, told };
+const fieldOf = (input: unknown, name: string): string | undefined => {
+  if (!input || typeof input !== "object" || !(name in input)) return undefined;
+  const value: unknown = Reflect.get(input, name);
+  return typeof value === "string" ? value : undefined;
+};
+
+/** A tool call as one line, which is how a blocked one, its retry and its run are known to be the same. */
+const callOf = (tool: string, input: unknown): string =>
+  (tool === "Bash" ? fieldOf(input, "command") : undefined) ?? `${tool} ${JSON.stringify(input)}`;
+
+const aimOf = (input: unknown): string | undefined => fieldOf(input, "description");
+
+export const BlockedWords = { aimOf, callOf, commandOf, grant, told };
 
 const FORM = /^(?:[A-Z]\w*|mcp__[\w-]+)(?:\(.*\))?$/s;
 
