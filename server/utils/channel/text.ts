@@ -116,7 +116,7 @@ const whoIn = ({ members, removed }: Taken): Who => {
     const gone = removed.find((one) => one.key === key);
     const role = (members.find((one) => one.key === key) ?? gone)?.role;
     if (role === "EA") return "Chief of Staff";
-    if (role === "OA") return "Little Chief of Staff";
+    if (role === "OA") return "Sprout";
     return [names[key] ?? key, role, gone ? "(removed)" : ""].filter(Boolean).join(" ");
   };
 };
