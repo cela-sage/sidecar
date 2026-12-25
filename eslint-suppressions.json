@@ -4,74 +4,9 @@
       "count": 1
     }
   },
-  "app/components/artifact/reader.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/conversation/config/rules.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/diff/side-by-side.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/dock/panel.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/file/editor.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/git/log.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/markdown/code.vue": {
     "vue/no-v-html": {
       "count": 2
-    }
-  },
-  "app/components/search/row.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/side-question/card.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/version/view.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/components/workstream/editor.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/composables/version/restore.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/stores/composer/prompt.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/utils/notice/cards.ts": {
-    "max-lines": {
-      "count": 1
     }
   }
 }

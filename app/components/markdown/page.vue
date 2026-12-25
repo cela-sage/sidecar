@@ -1,19 +1,14 @@
 <script lang="ts" setup>
-import { ErrorLine, IconButton, Tooltip, useSeenOnce } from "@cela/design";
+import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
 const sidecar = $sidecar();
 const copy = useCopy();
 const links = useLinks();
-const look = useTheme();
+const { isLoaded, isSeen, onLoad, theme } = useThemedFrame();
 const { run: readText } = useAction(api.file.text);
 const files = own ?? inject(ProseKeys.files, undefined);
-const root = useTemplateRef<HTMLElement>("root");
-const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useSeenOnce(root);
-const isLoaded = ref(false);
-const firstTheme = look.theme.value;
 
 const meta = computed(() => sidecar.metaOf(slug));
 const file = computed(() => meta.value?.path ?? path);
@@ -29,7 +24,7 @@ const pageSrc = computed(() => {
   return UploadedFiles.srcOf(path) ?? (files && Preview.srcOf({ conversation: files, path }));
 });
 
-const src = computed(() => pageSrc.value && PageFrame.srcOf(pageSrc.value, firstTheme));
+const src = computed(() => pageSrc.value && PageFrame.srcOf(pageSrc.value, theme));
 
 const sourceSrc = computed(() => {
   const at = file.value;
@@ -53,15 +48,6 @@ const copySource = async (): Promise<void> => {
   }
   await copy(text);
 };
-
-const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value });
-
-const onLoad = (): void => {
-  isLoaded.value = true;
-  tell();
-};
-
-watch(look.theme, tell);
 </script>
 
 <template>

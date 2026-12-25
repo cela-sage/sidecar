@@ -23,8 +23,7 @@ const has = (lines: Line[], { taker, text }: Line): boolean =>
 
 /** One lead's rules as lines to type in, with what a text to it would change shown beside them until it is kept or dropped. */
 export const useLeadRules = (domain: () => DraftDomain): LeadRules => {
-  const chart = $projectChart();
-  const rules = $projectRule();
+  const { chart, rules } = $project();
   const id = computed(() => domain().id);
   const base = ref(rules.storedOf(id.value));
   const edited = ref<RuleLines>({});

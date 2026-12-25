@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { parseArgs } from "node:util";
 import z from "zod";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 import { filled } from "../../shared/utils/filled.ts";
 
@@ -12,16 +11,7 @@ const USAGE = `usage: sidecar rule <project> [--domain d | --team t] [--from <fi
 const Shown = z.object({ text: z.string() });
 
 const run = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      domain: { type: "string" },
-      team: { type: "string" },
-      from: { type: "string" },
-      "from-folders": { type: "boolean" },
-    },
-  });
+  const { positionals, values } = Args.read(args, { text: ["domain", "from", "team"], switches: ["from-folders"] });
   const [project] = positionals;
   if (!project) return (console.log(USAGE), 0);
   const { domain, team, from } = values;
@@ -29,7 +19,7 @@ const run = async (args: string[]): Promise<number> => {
   const body = {
     project,
     ...filled({ domain, team }),
-    ...(from ? { written: { text: readFileSync(from === "-" ? 0 : from, "utf8") } } : {}),
+    ...(from ? { written: { text: Args.textOf(from) } } : {}),
     ...filled({ isFromFolders }),
   };
   const shown = await ServerCall.ask({

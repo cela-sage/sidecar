@@ -6,9 +6,17 @@ import { Sidecar } from "~~/lib/sidecar/paths.ts";
 import { listArtifacts } from "~~/server/utils/artifact/page";
 import { Watched } from "~~/server/utils/file/watch";
 
+/** The app reads the catalogue as soon as these land, so the file they name is read again rather than waiting on the watch. */
+const followWrites = (): (() => void) =>
+  Events.follow(["task.changed", "artifact.created"], (landed) => {
+    for (const one of landed) {
+      if (one.topic === "task.changed") Watched.wrote(join(Sidecar.artifacts(), `${one.data.slug}.md`));
+      if (one.topic === "artifact.created") Watched.wrote(one.data.path);
+    }
+  });
+
 export default defineNitroPlugin((nitro) => {
   let seen: Set<string> | undefined;
-  let offset = Events.end();
 
   // A conversation lists a page it may have written a moment ago, before the folder's watch reports it.
   const announce = async (key: string): Promise<void> => {
@@ -32,16 +40,7 @@ export default defineNitroPlugin((nitro) => {
   };
   void start();
 
-  // The app reads the catalogue as soon as these land, so the file they name is read again rather than waiting on the watch.
-  const markWrites = (): void => {
-    const slice = Events.read(offset, ["task.changed", "artifact.created"]);
-    offset = slice.offset;
-    for (const one of slice.events) {
-      if (one.topic === "task.changed") Watched.wrote(join(Sidecar.artifacts(), `${one.data.slug}.md`));
-      if (one.topic === "artifact.created") Watched.wrote(one.data.path);
-    }
-  };
-  const stop = Events.subscribe(markWrites);
+  const stop = followWrites();
 
   mkdirSync(ArtifactLists.home(), { recursive: true });
   const watcher = watch(ArtifactLists.home(), (_, name) => {

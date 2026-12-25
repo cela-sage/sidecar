@@ -45,7 +45,7 @@ export default defineNuxtConfig({
   imports: {
     dirs: ["composables/*/index.ts", "utils/*/index.ts", "~~/shared/utils/*/index.ts", "~~/shared/types/*/index.ts"],
   },
-  pinia: { storesDirs: ["./stores/*.ts", "./stores/git/index.ts", "./stores/!(git)/*.ts"] },
+  pinia: { storesDirs: ["./stores/*.ts", "./stores/*/index.ts"] },
   nitro: {
     // The server imports its own code by name, or a name two files export reaches whichever one Nitro scanned last.
     modules: [

@@ -112,6 +112,12 @@ const keyOf = (tree: OrgTree, written: string): string | undefined => {
   return rows.length === 1 ? rows[0]?.key : undefined;
 };
 
+/** The card of an agent as it is written, by its key or its name. */
+const cardNamed = (tree: OrgTree, written: string): AgentCardInfo | undefined => {
+  const key = keyOf(tree, written);
+  return key ? cardOf(tree, key) : undefined;
+};
+
 const titles = (tree: OrgTree): Map<string, string> => {
   const keys = new Map<string, string | undefined>();
   for (const { key, title } of conversationsOf(tree)) {
@@ -122,6 +128,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 };
 
 export const Org = {
+  cardNamed,
   cardOf,
   domainsOf,
   everyone,

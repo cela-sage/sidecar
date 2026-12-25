@@ -24,9 +24,7 @@ const CREATE = { apart: 0.06, first: 1.08 };
 
 /** The ink that runs from one step into the next, with everyone in it. */
 export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): StageSteps => {
-  const np = $newProject();
-  const flow = $projectFlow();
-  const proposal = $projectProposal();
+  const { editor, flow, proposal } = $project();
   const isReadingOver = ref(false);
 
   const everyone = (): string[] => [CHIEF, ...drawn.value.map(({ lead }) => lead)];
@@ -46,7 +44,7 @@ export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): 
 
   const playReading = (): void => {
     const root = scene();
-    const folders = np.scanned.map(({ name, path }) => ({ from: root && spotOf(root, path), name, path }));
+    const folders = editor.scanned.map(({ name, path }) => ({ from: root && spotOf(root, path), name, path }));
     const { chief } = cast.folders.value;
     isReadingOver.value = false;
     const pace = readingPace({

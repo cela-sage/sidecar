@@ -2,6 +2,7 @@ import { minBy } from "es-toolkit";
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
 import { When } from "../../shared/utils/when.ts";
 import { Count } from "../../shared/utils/count.ts";
+import { plural } from "../../shared/utils/text.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -29,8 +30,7 @@ const span = (ms: number, minuteWord = "minutes"): string => {
   const minutes = Math.max(1, Math.round(ms / MINUTE));
   if (minutes < 60) return `${minutes} ${minuteWord}`;
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`;
-  const days = Math.round(ms / DAY);
-  return `${days} ${days === 1 ? "day" : "days"}`;
+  return plural(Math.round(ms / DAY), "day");
 };
 
 const until = (ms: number): string => `in ${span(ms, "min")}`;

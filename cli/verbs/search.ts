@@ -1,8 +1,8 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar search "<words>" [in:#channel] [from:@name] [--mode both|words|meaning] [--json]
@@ -43,11 +43,7 @@ const print = (answer: SearchAnswer): void => {
 };
 
 const run = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { json: { type: "boolean" }, rebuild: { type: "boolean" }, mode: { type: "string" } },
-  });
+  const { positionals, values } = Args.read(args, { text: ["mode"], switches: ["json", "rebuild"] });
   if (values.rebuild) {
     await ServerCall.post({
       path: "/api/search/rebuild",

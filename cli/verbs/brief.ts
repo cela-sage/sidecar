@@ -1,4 +1,3 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import type {
   Brief,
@@ -9,6 +8,8 @@ import type {
   BriefWorkstream,
 } from "../../shared/types/brief.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Refusal } from "../../lib/refusal.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 import { isObject } from "../../lib/text.ts";
 
@@ -104,11 +105,9 @@ const ask = (since?: string): Promise<Brief> =>
   });
 
 const run = async (args: string[]): Promise<number> => {
-  const { values } = parseArgs({
-    args,
-    options: { since: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" } },
-  });
+  const { positionals, values } = Args.read(args, { text: ["since"], switches: ["help", "json"] });
   if (values.help) return (console.log(USAGE), 0);
+  if (positionals.length) throw new Refusal(USAGE, 2);
   if (values.since && !z.iso.date().safeParse(values.since).success) {
     console.error(`--since takes a date as yyyy-mm-dd\n\n${USAGE}`);
     return 2;

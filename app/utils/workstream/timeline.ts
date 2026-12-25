@@ -2,6 +2,7 @@ import { union } from "es-toolkit";
 import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../../../shared/types/workstream/history.ts";
 import type { TaskState, Who } from "../../../shared/types/workstream/state.ts";
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
+import { plural } from "../../../shared/utils/text.ts";
 
 export interface TimelineRow {
   key: number;
@@ -107,8 +108,7 @@ const span = (from: string, to: string): string => {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours} h`;
-  const days = Math.round(hours / 24);
-  return `${days} ${days === 1 ? "day" : "days"}`;
+  return plural(Math.round(hours / 24), "day");
 };
 
 const story = (entries: HistoryEntry[], state: TaskState): TaskStory => {

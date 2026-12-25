@@ -15,7 +15,7 @@ const FOOT = {
 
 const copyText = useCopy();
 const links = useLinks();
-const prompt = $prompt();
+const { draft } = $composer();
 const shell = $shell();
 const actFailure = ref<string>();
 
@@ -60,7 +60,7 @@ watch(
     if (held && held.host.parentElement !== host) host.append(held.host);
     else if (!held && tab && run?.state === "running") {
       const isReattach = Date.now() - (run?.ranAt ?? 0) > REPLAY_AFTER_MS;
-      ShellTerminals.open({ id: now, tab, isReattach, onLeft: () => prompt.focus() }, host);
+      ShellTerminals.open({ id: now, tab, isReattach, onLeft: () => draft.focus() }, host);
     }
     terminal.value = ShellTerminals.of(now);
     terminal.value?.fit();

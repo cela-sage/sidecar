@@ -1,11 +1,11 @@
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { OnboardReport, ProjectProposal } from "../../shared/types/project.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
@@ -21,7 +21,6 @@ Rename, tag, icon, draw, image and folder change the project at once: a Chief of
 const POLL_MS = 3000;
 
 const Reply = z.custom<{ proposal?: ProjectProposal; report?: OnboardReport }>();
-const Said = z.object({ said: z.string() });
 const Changed = z.custom<Project>();
 
 const FIELDS: Record<string, string> = {
@@ -68,17 +67,6 @@ const printed = ({
       kept.map(({ level, name }) => `${level} ${name}`),
     ),
   ].join("\n");
-
-const remove = async (project: string, reason?: string): Promise<number> => {
-  const { said } = await ServerCall.ask({
-    path: "project/remove",
-    body: { targets: [project], ...filled({ reason }) },
-    reply: Said,
-    isOnce: true,
-  });
-  console.log(said);
-  return 0;
-};
 
 interface FolderChange {
   add?: string;
@@ -135,19 +123,11 @@ const onboard = async (project: string, told?: string): Promise<number> => {
 };
 
 const run = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: {
-      told: { type: "string" },
-      reason: { type: "string" },
-      add: { type: "string" },
-      remove: { type: "string" },
-    },
-  });
+  const { positionals, values } = Args.read(argv, { text: ["add", "reason", "remove", "told"] });
   const [verb = "", key, value] = positionals;
   if (!key) throw new Refusal(USAGE, 2);
-  if (verb === "remove") return remove(key, values.reason);
+  if (verb === "remove")
+    return ServerCall.say("project/remove", { targets: [key], ...filled({ reason: values.reason }) });
   if (verb === "folder") return change(key, folderOf(values));
   const field = fieldOf(verb, value);
   if (field) return change(key, field);

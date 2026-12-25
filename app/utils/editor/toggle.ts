@@ -1,5 +1,6 @@
-import { Node, type MarkdownToken } from "@tiptap/core";
+import { Node } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
+import { EditorMarkdown } from "./markdown.ts";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -74,7 +75,7 @@ export const Toggle = Node.create({
     name: "toggle",
     level: "block",
     start: (src) => src.search(/(?<=\n)(?:::toggle\{|<details>)/),
-    tokenize: (...[src, , lexer]): MarkdownToken | undefined => {
+    tokenize: EditorMarkdown.reading((src, lexer) => {
       const read = readOf(src);
       return (
         read && {
@@ -85,16 +86,10 @@ export const Toggle = Node.create({
           tokens: lexer.blockTokens(read.body),
         }
       );
-    },
+    }),
   },
-  parseMarkdown: (token, helpers) => {
-    const blocks = helpers.parseChildren(token.tokens ?? []);
-    return helpers.createNode(
-      "toggle",
-      { form: token.form, title: token.title },
-      blocks.length ? blocks : [helpers.createNode("paragraph")],
-    );
-  },
+  parseMarkdown: (token, helpers) =>
+    helpers.createNode("toggle", { form: token.form, title: token.title }, EditorMarkdown.blocksOf(token, helpers)),
   renderMarkdown: (node, helpers) => {
     const body = helpers.renderChildren(node.content ?? [], "\n\n");
     const title = String(node.attrs?.title ?? "");

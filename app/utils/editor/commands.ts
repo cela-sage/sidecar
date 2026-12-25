@@ -1,7 +1,7 @@
 import { CommandManager, type ChainedCommands, type Editor, type JSONContent, type Range } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { InkRegistry, type InkName } from "../../../shared/utils/markdown/index.ts";
-import { SourceBlock } from "./source-block.ts";
+import { SourceBlock } from "./source/held.ts";
 
 export interface EditorKind {
   name: InkName;

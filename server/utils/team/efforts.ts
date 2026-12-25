@@ -19,10 +19,7 @@ const levelOf = (effort: string): EffortLevel => {
   throw new Refusal(`${effort} is no effort level`, 2);
 };
 
-const lentTo = (given: string): string | undefined => {
-  const key = Moves.latest(given);
-  return Documents.all(KIND, Lent).find((one) => Moves.latest(one.key) === key)?.key;
-};
+const lentTo = (key: string): string | undefined => Moves.keptFor({ key, kind: KIND, schema: Lent })?.key;
 
 const forget = (given: string): void => {
   const held = lentTo(given);

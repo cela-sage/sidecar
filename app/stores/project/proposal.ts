@@ -1,12 +1,13 @@
 import { useThrottleFn } from "@vueuse/core";
 import type { ProjectProposal, ProposalPhase } from "~~/shared/types/project";
+import { $editor } from "./editor.ts";
 
 const LISTEN_MS = 120;
 
 const isSameList = (one: string[], other: string[]): boolean => [...one].sort().join() === [...other].sort().join();
 
-export const $projectProposal = defineStore(() => {
-  const np = $newProject();
+export const $proposal = defineStore(() => {
+  const editor = $editor();
   const made = ref<ProjectProposal>();
   const failure = ref<string>();
   const { run: start } = useAction(api.proposal.start);
@@ -16,32 +17,32 @@ export const $projectProposal = defineStore(() => {
   const { run: drop } = useAction(api.proposal.drop);
 
   const phase = computed<ProposalPhase>(() => {
-    if (!np.draft.isAwaiting) return "ready";
+    if (!editor.draft.isAwaiting) return "ready";
     return failure.value ? "failed" : (made.value?.phase ?? "reading");
   });
-  const isCurrent = computed(() => isSameList(np.draft.folders, np.draft.counted));
+  const isCurrent = computed(() => isSameList(editor.draft.folders, editor.draft.counted));
 
   const land = ({ domains, face = {}, reads, suggestions = [], summary, teams }: ProjectProposal): void => {
-    const held = np.draft;
+    const held = editor.draft;
     held.isAwaiting = false;
     held.counted = reads.map((one) => one.path);
     if (summary) held.summary = summary;
     held.domains = ProjectDrafts.adopted({ before: held.domains, domains, teams });
     held.suggestions = suggestions;
     if (!held.isRuleTyped) held.rule = "";
-    np.adoptFace(face);
+    editor.adoptFace(face);
   };
 
   const adopt = (next: ProjectProposal): void => {
     made.value = next;
-    np.draft.proposalId = next.id;
-    if (!np.draft.isAwaiting) return;
+    editor.draft.proposalId = next.id;
+    if (!editor.draft.isAwaiting) return;
     if (next.phase === "ready") return land(next);
     if (next.phase === "failed") failure.value = next.failure ?? "The last part did not finish.";
   };
 
   const send = async (run: () => Promise<ProjectProposal>): Promise<void> => {
-    np.draft.isAwaiting = true;
+    editor.draft.isAwaiting = true;
     failure.value = undefined;
     adopt(await run());
   };
@@ -52,7 +53,7 @@ export const $projectProposal = defineStore(() => {
 
   /** Reads what is not read yet. A proposal the server no longer holds starts over. */
   const read = async (): Promise<void> => {
-    const { folders, proposalId: id } = np.draft;
+    const { folders, proposalId: id } = editor.draft;
     made.value = undefined;
     await send(async () => {
       const again = id && (await setFolders(id, folders).catch(() => undefined));
@@ -61,39 +62,39 @@ export const $projectProposal = defineStore(() => {
   };
 
   const retry = async (): Promise<void> => {
-    const id = np.draft.proposalId;
+    const id = editor.draft.proposalId;
     if (!id) return read();
     await send(() => retryProposal(id)).catch(read);
   };
 
   const load = async (): Promise<void> => {
-    const id = np.draft.proposalId;
-    if (!id || !np.draft.isAwaiting) return;
+    const id = editor.draft.proposalId;
+    if (!id || !editor.draft.isAwaiting) return;
     const next = await readProposal(id).catch(() => undefined);
     if (next) return adopt(next);
-    np.draft.proposalId = undefined;
-    if (np.draft.domains.length) np.draft.isAwaiting = false;
+    editor.draft.proposalId = undefined;
+    if (editor.draft.domains.length) editor.draft.isAwaiting = false;
     else await read();
   };
 
   const listen = useThrottleFn(() => void load(), LISTEN_MS, true);
 
   const heard = ({ id }: { id: string }): void => {
-    if (id === np.draft.proposalId) void listen();
+    if (id === editor.draft.proposalId) void listen();
   };
 
   const writeOwn = (): void => {
-    np.draft.isAwaiting = false;
-    np.draft.counted = [...np.draft.folders];
+    editor.draft.isAwaiting = false;
+    editor.draft.counted = [...editor.draft.folders];
     failure.value = undefined;
   };
 
   const discard = (): void => {
-    const id = np.draft.proposalId;
+    const id = editor.draft.proposalId;
     if (id) void drop(id).catch(() => undefined);
     made.value = undefined;
     failure.value = undefined;
-    np.clear();
+    editor.clear();
   };
 
   void load();

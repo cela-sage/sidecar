@@ -44,12 +44,6 @@ export interface Draft {
   blocks: PromptBlock[];
 }
 
-export interface DraftWordsOptions {
-  /** Reactions the agent has not read yet, which go ahead of the notes. */
-  reactions?: QuoteNote[];
-  threads?: Map<string, PickThreadRef>;
-}
-
 // A send can take seconds, so what was typed or attached while it was on its way stays and only what went is gone.
 const leftAfter = (now: Draft, went: Draft): Draft => ({
   text: now.text.startsWith(went.text) ? now.text.slice(went.text.length).trimStart() : now.text,
@@ -57,20 +51,17 @@ const leftAfter = (now: Draft, went: Draft): Draft => ({
   blocks: now.blocks.filter((one) => !went.blocks.includes(one)),
 });
 
-const quoteOf = (one: PromptBlock, thread?: PickThreadRef): string =>
-  [
-    `${one.label}:\n\n\`\`\`\n${one.text}\n\`\`\``,
-    ...(thread ? [`Saved as note ${thread.n} on ${thread.slug}`] : []),
-  ].join("\n");
+const quoteOf = ({ label, text, thread }: PromptBlock): string =>
+  [`${label}:\n\n\`\`\`\n${text}\n\`\`\``, ...(thread ? [`Saved as note ${thread.n} on ${thread.slug}`] : [])].join(
+    "\n",
+  );
 
-// An emoji reads as a reaction only alone under its quote, so with one what else goes stands after the rule.
-const wordsOf = (
-  { text, files, blocks }: Draft,
-  { reactions = [], threads = new Map() }: DraftWordsOptions = {},
-): string => {
+// Reactions the agent has not read yet go ahead of the notes, and an emoji reads as one only alone under its quote, so what else goes stands after the rule.
+const wordsOf = ({ text, files, blocks }: Draft, reactions: QuoteNote[] = []): string => {
+  const threads = new Map(blocks.flatMap((one) => (one.thread ? [[one.id, one.thread] as const] : [])));
   const picks = blocks.flatMap((one) => (one.pick ? [one.pick] : []));
   const notes = [...reactions, ...blocks.flatMap((one) => (one.remark ? [one.remark] : []))];
-  const extras = blocks.filter((one) => !one.pick && !one.remark).map((one) => quoteOf(one, threads.get(one.id)));
+  const extras = blocks.filter((one) => !one.pick && !one.remark).map(quoteOf);
   const said = reactions.length
     ? [QuoteNotes.textOf(notes, [text.trim(), ...extras].filter(Boolean).join("\n\n"))]
     : [QuoteNotes.textOf(notes, text.trim()), ...extras];

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { Speaker } from "~/utils/channel/cast";
-import type { EscalationCard } from "~/utils/notice/cards";
+import type { EscalationCard } from "~/utils/notice/card/kind";
 import { TicketThread, type TicketSaid } from "~/utils/ticket/thread";
 import type { TaskMeta } from "~/utils/workstream/look";
 import type { QuestionOption } from "~~/shared/types/question";
@@ -9,9 +9,8 @@ import type { TicketComment } from "~~/shared/types/ticket";
 const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 
 const sidecar = $sidecar();
-const needs = $needs();
-const talk = $ticketTalk();
-const acts = $ticketActs();
+const { needs } = $notice();
+const { acts, talk } = $board();
 const { isLive, line, steps } = useTicketSteps(() => meta);
 
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));

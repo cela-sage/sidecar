@@ -3,7 +3,7 @@ import { MenuList } from "@cela/design";
 import { useConversationActions, type ConversationAction } from "~/composables/conversation/actions";
 import type { ConversationTarget } from "~/stores/conversation/menu";
 
-const conversationMenu = $conversationMenu();
+const { menu } = $conversation();
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<ConversationTarget>();
 const isRenaming = ref(false);
@@ -23,10 +23,10 @@ const rename = (title: string): void => {
   actions.rename(title);
 };
 
-watch(isOpen, (open) => !open && conversationMenu.closed());
+watch(isOpen, (open) => !open && menu.closed());
 
 watch(
-  () => conversationMenu.asked,
+  () => menu.asked,
   (asked) => {
     if (!asked) return;
     target.value = asked.target;

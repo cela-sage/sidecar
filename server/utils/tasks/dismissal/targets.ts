@@ -4,6 +4,7 @@ import type { LiveSession } from "../../../../shared/types/conversation/status.t
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { plural } from "../../../../shared/utils/text.ts";
 import { Members } from "../../channel/members.ts";
 import { Reach } from "../../channel/reach.ts";
 import { Projects } from "../../project/index.ts";
@@ -95,7 +96,7 @@ const domainLeadsOf = (file: TaskFile): LiveSession[] =>
 
 const countOf = (count: number, noun: string): string => {
   if (!count) return `no ${noun}s`;
-  return count === 1 ? `its one ${noun} goes` : `its ${count} ${noun}s go`;
+  return count === 1 ? `its one ${noun} goes` : `its ${plural(count, noun)} go`;
 };
 
 const placeOf = ({ seat }: LiveSession): string => {

@@ -25,19 +25,8 @@ const decidedOf = (file: TaskFile): AskSettled[] =>
   Ask.of(Threads.read(file.path).threads).flatMap((one): AskSettled[] => {
     const { decision } = one.ask;
     if (!decision) return [];
-    const question = String(one.body ?? "");
-    const ask: DeskAsk = {
-      slug: file.slug,
-      title: file.title,
-      ...filled({ project: file.task.project }),
-      thread: String(one.id),
-      kind: one.ask.kind,
-      question,
-      options: one.ask.options,
-      ...filled({ from: one.ask.from }),
-      at: String(one.at),
-    };
-    return [{ seed: seedOf(ask), outcome: { how: "decided", at: decision.at, text: question } }];
+    const ask = Desk.askOf(file, one);
+    return [{ seed: seedOf(ask), outcome: { how: "decided", at: decision.at, text: ask.question } }];
   });
 
 export const EscalationSource: AskSource = {

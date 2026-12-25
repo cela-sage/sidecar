@@ -104,7 +104,6 @@ const start = (): (() => void) => {
   Asks.prune();
   runAll(Object.keys(SOURCES).filter(isSource));
   const topics = Object.keys(FOLLOWED).filter(Events.isTopic);
-  let offset = Events.end();
   let pending: Pending = { whole: new Set(), bySlug: new Map() };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const flush = (): void => {
@@ -114,10 +113,8 @@ const start = (): (() => void) => {
     runAll(whole);
     runAll(bySlug.keys(), bySlug);
   };
-  const stop = Events.subscribe(() => {
-    const slice = Events.read(offset, topics);
-    offset = slice.offset;
-    for (const event of slice.events) {
+  const stop = Events.follow(topics, (landed) => {
+    for (const event of landed) {
       const slug = "slug" in event.data && typeof event.data.slug === "string" ? event.data.slug : undefined;
       for (const name of FOLLOWED[event.topic] ?? []) {
         if (SOURCES[name].bySlug && slug) pending.bySlug.set(name, (pending.bySlug.get(name) ?? new Set()).add(slug));

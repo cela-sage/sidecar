@@ -3,7 +3,7 @@ import type { ChartPlaces } from "~/utils/project";
 
 const { places } = defineProps<{ places: ChartPlaces }>();
 
-const flow = $projectFlow();
+const { flow } = $project();
 const GAP = 10;
 
 const trunk = computed(() => {

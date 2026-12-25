@@ -3,7 +3,7 @@ import type { GitBranchList, GitBranchRow, GitCompare } from "../../../shared/ty
 import type { GitCrew, GitPerson } from "../../../shared/types/git/person.ts";
 import type { GitLanding } from "../../../shared/types/git/plan.ts";
 import type { GitRepo } from "../../../shared/types/git/repo.ts";
-import { plural, shortSha } from "../../../shared/utils/text.ts";
+import { does, plural, shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import type { GitTreeRef } from "./parse.ts";
 import { Runs } from "./runs.ts";
@@ -117,7 +117,7 @@ const stoppedByChanges = async (repo: GitRepo, title: string): Promise<GitLandin
   const count = Status.changesIn(dirty);
   if (!count) return undefined;
   return Runs.stop(repo.root, {
-    intro: `${count} uncommitted ${count === 1 ? "change stands" : "changes stand"} in the way, so nothing ran. Commit them or roll them back in the working tree, and they stay yours until you do.`,
+    intro: `${plural(count, "uncommitted change")} ${does(count, "stands")} in the way, so nothing ran. Commit them or roll them back in the working tree, and they stay yours until you do.`,
     steps: [
       {
         command: Steps.printed({ args: ["-C", repo.root, "status", "--porcelain"] }),

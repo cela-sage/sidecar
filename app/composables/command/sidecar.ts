@@ -2,14 +2,14 @@ import type { Ref } from "vue";
 import type { Spawned, SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { LeadRole } from "~~/shared/types/workstream/state";
 import type { SidecarCall, SidecarName } from "~~/shared/utils/command";
-import type { PromptRun } from "~/stores/composer/prompt";
+import type { CommandRan } from "~/stores/command/list";
 
 type Runner = (call: SidecarCall, where: SpawnWhere) => Promise<boolean>;
 
 export interface SidecarCommand {
   /** The last run's failure, for the composer that ran it to show. */
   failure: Ref<string | undefined>;
-  run: (call: SidecarCall, where: SpawnWhere) => Promise<PromptRun>;
+  run: (call: SidecarCall, where: SpawnWhere) => Promise<CommandRan>;
 }
 
 const SEATS: Record<LeadRole, string> = {
@@ -126,7 +126,7 @@ export const useSidecarCommand = (): SidecarCommand => {
     respawn,
   };
 
-  const run = async (call: SidecarCall, where: SpawnWhere): Promise<PromptRun> => {
+  const run = async (call: SidecarCall, where: SpawnWhere): Promise<CommandRan> => {
     failure.value = undefined;
     return (await RUN[call.name](call, where)) ? "sent" : "failed";
   };

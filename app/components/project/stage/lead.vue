@@ -31,11 +31,7 @@ const MOVES: Record<VoicePick["name"], string> = {
   straight: "nod",
 };
 
-const flow = $projectFlow();
-const leads = $projectChart();
-const rules = $projectRule();
-const voices = $projectVoices();
-const hand = $projectTeam();
+const { chart: leads, flow, hand, rules, voices } = $project();
 const root = useTemplateRef<HTMLElement>("root");
 
 const isRuled = computed(() => rules.open === domain.id);

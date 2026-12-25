@@ -6,28 +6,24 @@ const chief = $chief();
 const toasts = $toasts();
 const follow = $follow();
 const task = $task();
-const busy = $busy();
-const presence = $presence();
+const { busy, presence, seen, stopped } = $conversation();
 const questions = $questions();
 const logins = $logins();
-const seen = $seen();
 const raised = $raised();
 const helpers = $helper();
 const channel = $channel();
-const notices = $notices();
+const { bell } = $notice();
 const dock = $dock();
 const runs = $runs();
 const shell = $shell();
 const { tab } = $git();
-const blocked = $blocked();
-const stopped = $stopped();
-const prompt = $prompt();
+const { blocked } = $permission();
+const { list } = $command();
 const usage = $usage();
 const account = $account();
 const claude = $claude();
-const setup = $setup();
-const flow = $projectFlow();
-const proposal = $projectProposal();
+const { status } = $setup();
+const { flow, proposal } = $project();
 const sidecar = $sidecar();
 const comment = $comment();
 
@@ -160,13 +156,13 @@ events.on("dock.changed", ({ data }) => dock.heard(data));
 events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
 events.on("look.changed", () => void channel.load());
-events.on("channel.raised", () => void notices.load());
-events.on("channel.changed", ({ data }) => notices.heard(data));
-events.on("task.changed", () => void notices.load());
-events.on("task.escalated", () => void notices.load());
-events.on("task.decided", () => void notices.load());
+events.on("channel.raised", () => void bell.load());
+events.on("channel.changed", ({ data }) => bell.heard(data));
+events.on("task.changed", () => void bell.load());
+events.on("task.escalated", () => void bell.load());
+events.on("task.decided", () => void bell.load());
 events.on("helper.changed", () => void helpers.load());
-events.on("notices.changed", () => void notices.load());
+events.on("notices.changed", () => void bell.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
 events.on("proposal.changed", ({ data }) => proposal.heard(data));
@@ -176,17 +172,17 @@ events.on("blocked.changed", () => void blocked.load());
 events.on("conversation.changed", () => void stopped.hear());
 events.on("agent.changed", () => void stopped.hear());
 events.on("question.changed", ({ data }) => questions.hear(data));
-events.on("commands.changed", ({ data }) => prompt.heard(data));
+events.on("commands.changed", ({ data }) => list.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
 // Where Chief of Staff asked for the sign-in, it says itself how that went.
 events.on("account.changed", ({ data }) => {
   if (flow.step !== "setup") account.heard(data);
   logins.account(data);
-  void setup.load();
+  void status.load();
 });
 events.on("login.changed", ({ data }) => logins.hear(data));
 events.on("claude.changed", ({ data }) => claude.heard(data));
-events.on("setup.changed", ({ data }) => setup.heard(data));
+events.on("setup.changed", ({ data }) => status.heard(data));
 events.on("claude.updated", ({ data }) => claude.updated(data));
 // A restarted server's bus starts empty, so every open of the stream takes its snapshot again.
 events.onReady(() => {
@@ -195,7 +191,7 @@ events.onReady(() => {
   void seen.load();
   void raised.load();
   void helpers.load();
-  void notices.load();
+  void bell.load();
   void channel.load();
   void dock.load();
   shell.heard();
@@ -204,7 +200,7 @@ events.onReady(() => {
   void questions.load();
   void logins.load();
   void claude.load();
-  void setup.load();
+  void status.load();
 });
 
 onMounted(() => {

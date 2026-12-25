@@ -13,10 +13,9 @@ export interface ProjectMenuTarget {
 }
 
 const cover = $cover();
-const flow = $projectFlow();
-const prompt = $prompt();
+const { flow, icons } = $project();
+const { prompt } = $composer();
 const toasts = $toasts();
-const icons = $projectIcon();
 const sidecar = $sidecar();
 const task = $task();
 const { run: setIcon } = useAction(api.domain.setIcon);

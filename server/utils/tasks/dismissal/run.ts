@@ -18,7 +18,7 @@ import { TaskLane } from "../../workstream/lane.ts";
 import { TaskTrash } from "../../workstream/trash.ts";
 import { Projects } from "../../project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
-import { andList, plural } from "../../../../shared/utils/text.ts";
+import { andList, does, plural } from "../../../../shared/utils/text.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
@@ -88,13 +88,11 @@ const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
   project: endProject,
 };
 
-const isAre = (many: unknown[]): string => (many.length === 1 ? "is" : "are");
-
 const saidOf = (kind: DismissKind, { rows, names }: Pick<Removed, "rows" | "names">): string => {
-  const gone = names.length ? `${andList(names)} ${isAre(names)} removed` : "";
+  const gone = names.length ? `${andList(names)} ${does(names.length, "is")} removed` : "";
   if (kind === "agent") return gone || "nothing was removed";
   const labels = rows.filter((one) => one.isDone).map((one) => one.name);
-  const done = `${andList(labels)} ${isAre(labels)} dismissed and archived`;
+  const done = `${andList(labels)} ${does(labels.length, "is")} dismissed and archived`;
   return gone ? `${done}, and ${gone}` : done;
 };
 

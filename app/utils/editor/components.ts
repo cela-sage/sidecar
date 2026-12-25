@@ -1,17 +1,7 @@
-import {
-  InputRule,
-  Mark,
-  Node,
-  markInputRule,
-  mergeAttributes,
-  type MarkdownLexerConfiguration,
-  type MarkdownToken,
-  type MarkdownTokenizer,
-} from "@tiptap/core";
+import { InputRule, Mark, Node, markInputRule, mergeAttributes } from "@tiptap/core";
 import { InkRegistry } from "../../../shared/utils/markdown/index.ts";
-import { heldAsWritten } from "./source-block.ts";
-
-type Read = (src: string, lexer: MarkdownLexerConfiguration) => MarkdownToken | undefined;
+import { EditorMarkdown, type Read } from "./markdown.ts";
+import { heldAsWritten } from "./source/held.ts";
 
 type Chip = "badge" | "command" | "key";
 
@@ -29,11 +19,6 @@ const CHIPS: Record<Chip, ChipHtml> = {
   command: { attrs: {}, tag: "span" },
   key: { attrs: { class: "ink-kbd" }, tag: "kbd" },
 };
-
-const reading =
-  (read: Read): MarkdownTokenizer["tokenize"] =>
-  (...[src, , lexer]) =>
-    read(src, lexer);
 
 const isCard = (name: string): boolean => {
   const entry = InkRegistry.of(name);
@@ -70,7 +55,7 @@ const Card = Node.create({
     name: "card",
     level: "block",
     start: (src) => src.search(/(?<=\n)::[a-z]/),
-    tokenize: reading(readCard),
+    tokenize: EditorMarkdown.reading(readCard),
   },
   parseMarkdown: (token, helpers) =>
     helpers.createNode("card", { kind: token.kind }, token.text ? [helpers.createTextNode(String(token.text))] : []),
@@ -95,7 +80,7 @@ const chip = (name: Chip): Mark => {
       name,
       level: "inline",
       start: (src) => src.indexOf(`:${name}[`),
-      tokenize: reading((src, lexer) => {
+      tokenize: EditorMarkdown.reading((src, lexer) => {
         const [raw, text] = read.exec(src) ?? [];
         return raw && text ? { type: name, raw, text, tokens: lexer.inlineTokens(text) } : undefined;
       }),
@@ -143,7 +128,7 @@ const atom = (name: Atom): Node => {
       name,
       level: "inline",
       start: (src) => src.indexOf(`:${name}{`),
-      tokenize: reading((src) => {
+      tokenize: EditorMarkdown.reading((src) => {
         const [raw, props] = read.exec(src) ?? [];
         return raw ? { type: name, raw, props } : undefined;
       }),

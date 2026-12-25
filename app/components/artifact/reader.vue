@@ -1,14 +1,8 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Tooltip } from "@cela/design";
-// Armed from the button, comment mode is sticky and global, so a new document disarms it.
+import { useEventListener } from "@vueuse/core";
 import type { FramedPage } from "~/composables/frame";
 import type { FindTarget } from "~/stores/find";
-import type { FrameHit, FrameMark, FramePending, FrameSelection } from "~/types/frame";
-import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { DiffGap } from "~~/shared/types/version";
-import { FileKind } from "~~/shared/utils/file";
-
-type Stage = "live" | "reading" | "unreadable" | "version";
+import type { FrameMark } from "~/types/frame";
 
 interface FrameHandle {
   clearPick: () => void;
@@ -25,76 +19,45 @@ interface DocumentHandle {
 
 const { conversation, slug } = defineProps<{ conversation: string; slug: string }>();
 
-const GAP: Record<DiffGap, string> = {
-  "missing-content": "no version of this file was stored for this turn",
-  skipped: "this file is not versioned — it was over the size budget",
-  "store-failed": "the version store could not be read",
-  "unknown-baseline": "what stood before this file was first touched could not be reconstructed",
-  "unresolved-target": "there is no version of this file at the point being asked for",
-};
-
 const sidecar = $sidecar();
 const web = $web();
-const sides = $sideQuestion();
-const shown = useFaceShown();
+const artifact = $artifact();
+const comment = $comment();
+const isShown = useOpenPage(() => ({ conversation, slug }));
+const { run: readArtifact } = useAction(api.artifact.read);
 
 const frame = ref<FrameHandle>();
 const page = ref<DocumentHandle>();
 const isUnmapped = ref(false);
-const artifact = $artifact();
 const marks = ref<FrameMark[]>([]);
-const measured = ref(false);
-const panel = ref<FrameSelection>();
-const pendingEdits = ref<FramePending[]>([]);
-const settleFailed = ref<Partial<Record<string, string>>>({});
+const isMeasured = ref(false);
 const edition = ref(0);
-const awaiting = ref(false);
-const closedIds = new Set<string>();
-const frameReady = ref(false);
 const zoom = ref(1);
-const comment = $comment();
-const prompt = $prompt();
-const { run: sendEdit } = useAction(api.artifact.edit);
-const { run: readArtifact } = useAction(api.artifact.read);
 
-// The last page stays in sidecar.artifact until the next one lands, and none of it belongs to this slug.
-const held = computed(() => (sidecar.artifact?.slug === slug ? sidecar.artifact : undefined));
-// The list already holds the path, format and kind, so the frame stands before the read of the page answers.
-const shell = computed<ArtifactMeta | undefined>(() => held.value ?? sidecar.metaOf(slug));
-const path = computed(() => shell.value?.path);
-// An escalation or a hire draws as its own card on the task, so it never pins a note in the margin too.
-const threads = computed(() => (held.value?.threads ?? []).filter((thread) => !thread.ask));
-const format = computed(() => shell.value?.format);
+const { format, held, media, meta, path, threads } = useShownArtifact(() => slug);
 const isPage = computed(() => format.value === "html");
-const markdown = computed(() => format.value === "md");
+const isMarkdown = computed(() => format.value === "md");
 const isNotebook = computed(() => format.value === "ipynb");
-const media = computed(() => (format.value === "media" && path.value ? FileKind.of(path.value) : undefined));
-const versions = useReadVersions({ path, sessionKey: toRef(sidecar, "sessionKey"), diffable: markdown });
-const live = computed(() => !versions.at.value);
+
+const versions = useReadVersions({ path, sessionKey: toRef(sidecar, "sessionKey"), diffable: isMarkdown });
+const turn = computed(() => versions.at.value);
+const isLive = computed(() => !turn.value);
 const versionSrc = computed(() =>
-  versions.at.value
-    ? `/artifact/${slug}?session=${encodeURIComponent(conversation)}&turn=${versions.at.value}`
-    : undefined,
+  turn.value ? `/artifact/${slug}?session=${encodeURIComponent(conversation)}&turn=${turn.value}` : undefined,
 );
 const mediaSrc = computed(() => `/api/artifacts/${encodeURIComponent(slug)}/raw?v=${edition.value}`);
 // A live .md is written in place, and a past version or one the editor cannot map keeps the read view.
-const isWriting = computed(() => markdown.value && live.value && !isUnmapped.value);
-const createdVersion = computed(() => versions.list.value.find((one) => one.turn === versions.at.value)?.created);
+const isWriting = computed(() => isMarkdown.value && isLive.value && !isUnmapped.value);
 // A .md a turn created has nothing to diff against, so it keeps the full rendered view.
-const showDiff = computed(() => markdown.value && !!versions.at.value && !createdVersion.value);
-
-const stage = computed<Stage>(() => {
-  if (!versions.at.value) return "live";
-  if (showDiff.value) return versions.diffState.value ? "version" : "reading";
-  const got = versions.content.value;
-  if (!got) return "reading";
-  return got.found ? "version" : "unreadable";
-});
-
+const isDiff = computed(
+  () => isMarkdown.value && !isLive.value && !versions.list.value.find((one) => one.turn === turn.value)?.created,
+);
+const diff = computed(() => (isDiff.value ? versions.diffState.value : undefined));
 const gap = computed(() => {
   const got = versions.content.value;
-  return got && !got.found ? GAP[got.reason] : "";
+  return !isDiff.value && got && !got.found ? got.reason : undefined;
 });
+const isFramed = computed(() => isLive.value || (!isDiff.value && !!versions.content.value?.found));
 
 const anchor = useScrollAnchor({ frame: () => frame.value?.element(), marks: () => marks.value });
 const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
@@ -105,91 +68,36 @@ const writtenFind = usePageFind(() => {
 useBrowserKeys();
 useFrameFind(() => (isWriting.value ? writtenFind : frame.value?.find));
 
-const onMarks = (next: FrameMark[]): void => {
-  marks.value = next;
-  measured.value = true;
-};
-
-const toSelection = (hit: FrameHit): FrameSelection => {
-  return {
-    bottom: hit.top + hit.height,
-    left: hit.left + hit.width / 2,
-    mark: {
-      height: hit.height,
-      key: hit.key,
-      label: hit.label,
-      left: hit.left,
-      text: hit.text,
-      top: hit.top,
-      width: hit.width,
-    },
-    path: hit.path,
-    quote: hit.text,
-    top: hit.top,
-  };
-};
-
-const bump = (): void => {
+const reload = (): void => {
   anchor.hold();
-  frameReady.value = false;
   edition.value += 1;
 };
 
-const closeInline = (): void => {
-  awaiting.value = false;
-  panel.value = undefined;
-  frame.value?.clearPick();
-};
+const inline = useInlineEdits({
+  anchor,
+  clearPick: () => frame.value?.clearPick(),
+  isLive: () => isLive.value,
+  isPage: () => isPage.value,
+  isShown: () => isShown.value,
+  reload,
+});
 
-const takePending = (next: FramePending[]): void => {
-  pendingEdits.value = next.filter((edit) => !closedIds.has(edit.id));
+const onMarks = (next: FrameMark[]): void => {
+  marks.value = next;
+  isMeasured.value = true;
 };
 
 const onReady = (): void => {
-  frameReady.value = true;
   anchor.restore();
-  awaiting.value = pendingEdits.value.length > 0;
-  if (isNotebook.value && live.value) notebook.attach(frame.value?.page);
-};
-
-// The change lands on the page and not in a message, so the pick's piece leaves the prompt.
-const openInline = (): void => {
-  const hit = comment.pick;
-  if (!hit || !isPage.value) return;
-  const waiting = prompt.blocks.find((one) => one.note?.mark === hit.key);
-  if (waiting) prompt.unattach(waiting.id);
-  panel.value = toSelection(hit);
-};
-
-const onApplied = (): void => {
-  awaiting.value = true;
-  bump();
-};
-
-const settle = async (action: "accept" | "revert", edit: FramePending): Promise<void> => {
-  const at = sidecar.slug;
-  if (!at) return;
-  settleFailed.value = { ...settleFailed.value, [edit.id]: undefined };
-  anchor.hold();
-  frameReady.value = false;
-  try {
-    await sendEdit(at, { action, id: edit.id });
-    closedIds.add(edit.id);
-    pendingEdits.value = pendingEdits.value.filter((row) => row.id !== edit.id);
-    if (!pendingEdits.value.length) closeInline();
-    bump();
-  } catch (error) {
-    anchor.drop();
-    frameReady.value = true;
-    settleFailed.value = { ...settleFailed.value, [edit.id]: failLine(error, "That change could not be settled") };
-  }
+  inline.landed();
+  if (isNotebook.value && isLive.value) notebook.attach(frame.value?.page);
 };
 
 const onDisk = async (): Promise<void> => {
   const got = await readArtifact(slug).catch(() => undefined);
   if (got && sidecar.slug === slug) sidecar.artifact = got;
   if (isWriting.value) await page.value?.refresh();
-  else if (live.value) bump();
+  else if (isLive.value) reload();
 };
 
 useArtifactChanges(
@@ -200,81 +108,43 @@ useArtifactChanges(
 watch(
   () => web.edition,
   () => {
-    if (shown.value) bump();
+    if (isShown.value) reload();
   },
 );
 
-watch([() => comment.pick, live, isPage], ([hit, on, page]) => {
-  if (shown.value) comment.isInlineArmed = Boolean(hit) && on && page;
-});
-
-watch(
-  () => comment.isInlineAsk,
-  (ask) => {
-    if (!ask) return;
-    comment.isInlineAsk = false;
-    openInline();
-  },
-);
-
-// Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
-watch(
-  [() => conversation, () => slug, () => sidecar.sessions, shown],
-  () => {
-    if (!shown.value) return;
-    sidecar.sessionKey = conversation;
-    sidecar.slug = slug;
-  },
-  { immediate: true },
-);
-
-watch([() => sidecar.slug, () => versions.at.value], () => {
+// Armed from the button, comment mode is sticky and global, so a new document disarms it.
+watch([() => sidecar.slug, turn], () => {
   marks.value = [];
-  measured.value = false;
-  panel.value = undefined;
-  pendingEdits.value = [];
-  awaiting.value = false;
-  closedIds.clear();
+  isMeasured.value = false;
   isUnmapped.value = false;
   zoom.value = 1;
+  inline.reset();
   anchor.drop();
   comment.disarm();
 });
 
 watchEffect(() => {
-  if (shown.value) artifact.isWriting = isWriting.value;
+  if (isShown.value) artifact.isWriting = isWriting.value;
 });
 
-const onWin = (event: KeyboardEvent): void => {
-  if (event.key !== "Escape" || !shown.value || event.defaultPrevented) return;
+// Heard from the mount on, so the app's own Escape comes first and puts the picker away before a second one reverts.
+const onEscape = (event: KeyboardEvent): void => {
+  if (event.key !== "Escape" || !isShown.value || event.defaultPrevented) return;
   if (isWriting.value && page.value?.revert()) return event.preventDefault();
-  const [edit] = pendingEdits.value;
+  const [edit] = inline.pending.value;
   if (!edit) return;
   event.preventDefault();
-  void settle("revert", edit);
+  void inline.settle("revert", edit);
 };
 
-onMounted(() => {
-  window.addEventListener("keydown", onWin);
-});
+onMounted(() => useEventListener("keydown", onEscape));
 
-watch(
-  () => slug,
-  (_, left) => sides.leave({ key: conversation, surface: "artifact", place: left }),
-);
-
-onScopeDispose(() => {
-  window.removeEventListener("keydown", onWin);
-  artifact.isWriting = false;
-  comment.isInlineArmed = false;
-  comment.disarm();
-  sides.leave({ key: conversation, surface: "artifact", place: slug });
-});
+onScopeDispose(() => (artifact.isWriting = false));
 </script>
 
 <template>
   <div class="page" data-region="artifact-view" :data-media="!!media">
-    <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
+    <PreviewStage v-if="meta && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
     <div v-else-if="sidecar.missing === slug && !held" class="blank">
       <p class="state">
@@ -284,7 +154,7 @@ onScopeDispose(() => {
       <slot name="blank" />
     </div>
 
-    <template v-else-if="shell">
+    <template v-else-if="meta">
       <ArtifactVersions
         v-model="versions.at.value"
         :baseline="versions.baseline.value"
@@ -296,13 +166,13 @@ onScopeDispose(() => {
         :unreachable="versions.unreachable.value"
       />
 
-      <NotebookBar v-if="isNotebook && live" :view="notebook" />
+      <NotebookBar v-if="isNotebook && isLive" :view="notebook" />
 
       <CommentLayer
         v-slot="{ canAsk, inset }"
-        :live="live"
+        :live="isLive"
         :marks="marks"
-        :ready="measured && !showDiff"
+        :ready="isMeasured && !isDiff"
         :slug="slug"
         :threads="threads"
       >
@@ -318,15 +188,10 @@ onScopeDispose(() => {
           @unmapped="isUnmapped = true"
         />
 
-        <ArtifactDiff
-          v-else-if="showDiff && stage === 'version'"
-          data-region="artifact-page"
-          :path="path!"
-          :state="versions.diffState.value!"
-        />
+        <ArtifactDiff v-else-if="diff" data-region="artifact-page" :path="path!" :state="diff" />
 
         <ArtifactFrame
-          v-else-if="stage === 'live' || stage === 'version'"
+          v-else-if="isFramed"
           ref="frame"
           data-region="artifact-page"
           :can-ask="canAsk"
@@ -336,46 +201,33 @@ onScopeDispose(() => {
           :inset="inset"
           :slug="slug"
           :src="versionSrc"
-          :version="versions.at.value"
-          @edit="openInline"
+          :version="turn"
+          @edit="inline.open"
           @marks="onMarks"
-          @pending="takePending"
+          @pending="inline.take"
           @ready="onReady"
         />
 
-        <div v-if="stage === 'reading' || stage === 'unreadable'" class="gap" data-region="version-gap">
-          <p v-if="stage === 'reading'" class="state">Reading turn {{ versions.at.value }}…</p>
-          <template v-else>
-            <p class="state">This version could not be read back. {{ gap }}.</p>
-            <Button size="sm" @click="versions.at.value = undefined">Back to latest</Button>
-          </template>
-        </div>
+        <ArtifactGap v-else :turn="turn" :why="gap" @latest="versions.at.value = undefined" />
 
-        <ArtifactInline
-          v-if="panel"
-          :held="awaiting || pendingEdits.length > 0"
-          :live="live"
-          :selection="panel"
+        <ArtifactInlineAsk
+          v-if="inline.selection.value"
+          :held="inline.isHeld.value"
+          :live="isLive"
+          :selection="inline.selection.value"
           :slug="slug"
-          @applied="onApplied"
-          @done="closeInline"
+          @applied="inline.applied"
+          @done="inline.close"
         />
 
-        <div
-          v-for="edit in pendingEdits"
+        <ArtifactInlineSettle
+          v-for="edit in inline.pending.value"
           :key="edit.id"
-          class="settle"
-          data-region="inline-panel"
-          :style="{ left: `${edit.left}px`, top: `${edit.top}px` }"
-        >
-          <Tooltip label="Keep the new text">
-            <Button size="sm" variant="primary" @click="settle('accept', edit)">Accept</Button>
-          </Tooltip>
-          <Tooltip label="Restore the old text">
-            <Button size="sm" variant="ghost" @click="settle('revert', edit)">Revert</Button>
-          </Tooltip>
-          <ErrorLine v-if="settleFailed[edit.id]" class="settle-failed" :text="settleFailed[edit.id] ?? ''" />
-        </div>
+          :edit="edit"
+          :failure="inline.failures.value[edit.id]"
+          @accept="inline.settle('accept', edit)"
+          @revert="inline.settle('revert', edit)"
+        />
       </CommentLayer>
     </template>
 
@@ -397,7 +249,6 @@ onScopeDispose(() => {
   @apply mx-auto w-full max-w-(--page-w) px-(--gutter);
 }
 
-.gap,
 .blank {
   @apply mx-auto flex w-full max-w-(--page-w) flex-col items-center gap-3 px-7 py-10;
 }
@@ -408,14 +259,5 @@ onScopeDispose(() => {
 
 .opening {
   @apply py-10;
-}
-
-.settle {
-  @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-1 rounded-full bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
-}
-
-/* The pill holds only its two presses, so a failed one hangs under it on the same raised surface. */
-.settle-failed {
-  @apply absolute top-full left-0 mt-1 w-72 rounded-md bg-surface-raised px-2.5 py-1.5 shadow-float;
 }
 </style>

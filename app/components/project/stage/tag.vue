@@ -4,7 +4,7 @@ import type { DraftDomain } from "~/utils/project";
 
 const { domain } = defineProps<{ domain: DraftDomain }>();
 
-const flow = $projectFlow();
+const { flow } = $project();
 </script>
 
 <template>

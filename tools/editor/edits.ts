@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { SourceBlock, type EditorSource } from "../../app/utils/editor/index.ts";
+import { SourceBlock, type EditorSource } from "../../app/utils/editor/source/index.ts";
 
 const WORD = /\b[A-Za-z]{4,}\b/;
 

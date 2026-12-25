@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const sidecar = $sidecar();
-const forms = $commandForms();
+const { forms } = $command();
 
 const conversation = computed(() => (forms.sheetAsked?.key === sidecar.sessionKey ? forms.sheetAsked?.key : undefined));
 const screen = computed(() => (conversation.value ? forms.sheetAsked?.screen : undefined));
@@ -13,7 +13,7 @@ watch(
 
 const close = (): void => {
   forms.sheetAsked = undefined;
-  $prompt().focus();
+  $composer().draft.focus();
 };
 </script>
 

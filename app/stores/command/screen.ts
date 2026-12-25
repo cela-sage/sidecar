@@ -10,11 +10,11 @@ interface Expected {
 }
 
 // A screen in a background session holds every later message until someone presses Esc there, and each Claude Code release can add a command no list knows.
-export const $commandScreen = defineStore(() => {
+export const $screen = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();
   const dock = $dock();
-  const busy = $busy();
+  const { busy } = $conversation();
   const expected = new Map<string, Expected>();
 
   const show = async (key: string, name: string): Promise<void> => {

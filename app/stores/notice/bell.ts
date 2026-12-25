@@ -8,7 +8,7 @@ export interface NoticeAnswerOptions<T> {
   schema: z.ZodType<T>;
 }
 
-export const $notices = defineStore(() => {
+export const $bell = defineStore(() => {
   const { data: asks, refresh: load } = useApi(api.notice.asks, { default: () => [], immediate: false });
   const { run: answer } = useAction(api.notice.answer);
 

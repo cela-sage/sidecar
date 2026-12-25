@@ -1,6 +1,8 @@
 import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
 import { omit } from "es-toolkit";
 import type { BoardItem, BoardStatus, TeamBoard, TurnState } from "~~/shared/types/board";
+import { $busy } from "./busy.ts";
+import { $presence } from "./presence.ts";
 
 const POLL_MS = 1000;
 const SETTLE_MS = 1500;
@@ -17,7 +19,7 @@ export const $turn = defineStore(() => {
   const sidecar = $sidecar();
   const busy = $busy();
   const presence = $presence();
-  const boards = $boards();
+  const { list } = $board();
 
   const key = computed(() => sidecar.sessionKey ?? "");
   const {
@@ -56,7 +58,7 @@ export const $turn = defineStore(() => {
   });
   const team = computed<TeamBoard | undefined>(() => {
     if (!teamSlug.value) return undefined;
-    const held = boards.all[teamSlug.value] ?? { slug: teamSlug.value, tasks: [] };
+    const held = list.all[teamSlug.value] ?? { slug: teamSlug.value, tasks: [] };
     return { ...held, tasks: held.tasks.map((item) => marked(item, held.lead ?? "")) };
   });
   const running = computed(() => (presence.isOffline ? [] : state.value.running));
@@ -145,7 +147,7 @@ export const $turn = defineStore(() => {
     } catch (error) {
       return failReason(error) ?? "The mark did not save";
     } finally {
-      await Promise.all([read(), boards.read()]);
+      await Promise.all([read(), list.read()]);
       if (marking.value[held] === status) marking.value = omit(marking.value, [held]);
     }
   };

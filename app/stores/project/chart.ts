@@ -1,7 +1,8 @@
 import type { Agent } from "@cela/design";
 import type { ChartChange } from "~~/shared/utils/project";
-import type { TeamPlace } from "~/stores/project/team";
+import type { TeamPlace } from "~/stores/project/hand";
 import type { DraftDomain, DraftTeam } from "~/utils/project";
+import { $editor } from "./editor.ts";
 
 interface Found {
   domain: DraftDomain;
@@ -24,18 +25,18 @@ const isNamed =
   (one: { name: string }): boolean =>
     ProjectDrafts.isSame(one.name, name);
 
-export const $projectChart = defineStore(() => {
-  const np = $newProject();
+export const $chart = defineStore(() => {
+  const editor = $editor();
   const note = ref<string>();
 
-  const domains = computed(() => np.draft.domains);
+  const domains = computed(() => editor.draft.domains);
   const leadFace = (domain: DraftDomain, state?: Agent.State): Agent =>
     faceOf({ ...DraftLeads.lookOf(domain, domains.value), name: domain.lead, role: "DL", state });
   const canAdd = computed(() => domains.value.length < MOST);
   const canRemove = computed(() => domains.value.length > 1);
 
   const emptied = computed((): DraftDomain | undefined => {
-    const hadTeams = new Set(np.before?.flatMap(({ id, teams }) => (teams.length ? [id] : [])));
+    const hadTeams = new Set(editor.before?.flatMap(({ id, teams }) => (teams.length ? [id] : [])));
     return canRemove.value ? domains.value.find(({ id, teams }) => !teams.length && hadTeams.has(id)) : undefined;
   });
 
@@ -71,14 +72,14 @@ export const $projectChart = defineStore(() => {
       return undefined;
     }
     const made = ProjectDrafts.newDomain({ name, note: covers, taken: domains.value });
-    np.edit([...domains.value, made]);
+    editor.edit([...domains.value, made]);
     return ChartSaid.joined(made);
   };
 
   const addTeam = (home: DraftDomain, { covers, name }: NewPiece): string | undefined => {
     const twin = teamNamed(name);
     if (twin) return refuse(twin);
-    np.edit(withTeams(home.id, (teams) => [...teams, ProjectDrafts.newTeam(name, covers)]));
+    editor.edit(withTeams(home.id, (teams) => [...teams, ProjectDrafts.newTeam(name, covers)]));
     return ChartSaid.given(home, name);
   };
 
@@ -88,7 +89,7 @@ export const $projectChart = defineStore(() => {
     const { domain, team } = found;
     if (team) {
       const left = withTeams(domain.id, (teams) => teams.filter((one) => one.id !== id));
-      np.cut({ domains: left, homeId: domain.id, names: [team.name] });
+      editor.cut({ domains: left, homeId: domain.id, names: [team.name] });
       return ChartSaid.left(team.name);
     }
     if (!canRemove.value) {
@@ -96,7 +97,7 @@ export const $projectChart = defineStore(() => {
       return undefined;
     }
     const names = [domain, ...domain.teams].map(({ name }) => name);
-    np.cut({ domains: domains.value.filter((one) => one.id !== id), names });
+    editor.cut({ domains: domains.value.filter((one) => one.id !== id), names });
     return ChartSaid.left(domain.name);
   };
 
@@ -107,7 +108,7 @@ export const $projectChart = defineStore(() => {
     const { domain, team } = found;
     const twin = team ? teamNamed(name, id) : domainNamed(name, id);
     if (twin) return refuse(twin);
-    np.edit(
+    editor.edit(
       ProjectDrafts.amended(domains.value, { change: { name, rule: ProjectDrafts.renamed(team ?? domain, name) }, id }),
     );
     return ChartSaid.renamed(name);
@@ -117,7 +118,7 @@ export const $projectChart = defineStore(() => {
     const [from, into] = [find(fromId), find(intoId)];
     if (!from || !into || from.domain === into.domain) return undefined;
     const joined = ProjectDrafts.merged(into.domain, from.domain);
-    np.edit(domains.value.filter((one) => one.id !== fromId).map((one) => (one.id === intoId ? joined : one)));
+    editor.edit(domains.value.filter((one) => one.id !== fromId).map((one) => (one.id === intoId ? joined : one)));
     return ChartSaid.merged(joined);
   };
 
@@ -129,7 +130,7 @@ export const $projectChart = defineStore(() => {
     const isHome = from.domain === to.domain;
     const moved = isHome || team.isRuleTyped ? team : { ...team, rule: "" };
     const without = withTeams(from.domain.id, (teams) => teams.filter((one) => one.id !== teamId));
-    np.edit(without.map((one) => (one.id === into ? { ...one, teams: one.teams.toSpliced(at, 0, moved) } : one)));
+    editor.edit(without.map((one) => (one.id === into ? { ...one, teams: one.teams.toSpliced(at, 0, moved) } : one)));
     return isHome ? undefined : ChartSaid.given(to.domain, team.name);
   };
 
@@ -139,7 +140,7 @@ export const $projectChart = defineStore(() => {
   };
 
   const setIcon = (id: string, icon: string): void =>
-    np.edit(domains.value.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
+    editor.edit(domains.value.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
 
   const add = ({ home, name, note: covers }: Extract<ChartChange, { kind: "add" }>): string | undefined => {
     if (!home) return addDomain({ covers, name });
@@ -150,7 +151,7 @@ export const $projectChart = defineStore(() => {
   /** Makes one change that names what it touches, and answers with what there is to say about it. */
   const run = (change: ChartChange): string | undefined => {
     note.value = undefined;
-    if (change.kind === "undo") return np.undo() ? ChartSaid.BACK : undefined;
+    if (change.kind === "undo") return editor.undo() ? ChartSaid.BACK : undefined;
     if (change.kind === "add") return add(change) ?? note.value;
     const id = (domainNamed(change.name) ?? teamNamed(change.name))?.id;
     if (!id) return undefined;

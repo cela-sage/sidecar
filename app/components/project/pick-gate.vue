@@ -6,7 +6,7 @@ const {
   what = "folders",
 } = defineProps<{ isLabelled?: boolean; tip?: string; what?: string }>();
 
-const flow = $projectFlow();
+const { flow } = $project();
 const canPick = ShellPicks.canPick();
 
 const shownTip = computed(() => {

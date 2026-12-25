@@ -5,7 +5,6 @@ import {
   type AnyExtension,
   type MarkdownLexerConfiguration,
   type MarkdownToken,
-  type MarkdownTokenizer,
 } from "@tiptap/core";
 import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
@@ -16,9 +15,10 @@ import StarterKit from "@tiptap/starter-kit";
 import { EditorComponents } from "./components.ts";
 import { Proposal } from "./proposal.ts";
 import { Callout } from "./callout.ts";
+import { EditorMarkdown } from "./markdown.ts";
 import { Literal } from "./literal.ts";
 import { PathBreaks } from "./path-breaks.ts";
-import { SourceBlock } from "./source-block.ts";
+import { SourceBlock } from "./source/held.ts";
 import { Toggle } from "./toggle.ts";
 
 export const BlockTone = ["error", "success"] as const;
@@ -30,13 +30,6 @@ const COLUMNS = /^::columns[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;
 const COLUMN = /:::column[ \t]*\n([\s\S]*?)\n:::[ \t]*(?:\n|$)/g;
 const MOST_COLUMNS = 3;
 const MARKDOWN_LINK = /^(?:https?:\/\/|www\.)|@/i;
-
-type Read = (src: string, lexer: MarkdownLexerConfiguration) => MarkdownToken | undefined;
-
-const reading =
-  (read: Read): MarkdownTokenizer["tokenize"] =>
-  (...[src, , lexer]) =>
-    read(src, lexer);
 
 // The chat draws each block inside ::columns as one column, while the editor's own columns wrap each in :::column.
 const columnsOf = (inner: string, lexer: MarkdownLexerConfiguration): { form: string; columns: MarkdownToken[] } => {
@@ -74,7 +67,7 @@ const ToneMark = Mark.create({
     name: "tone",
     level: "inline",
     start: (src) => src.search(TONED_AHEAD),
-    tokenize: reading((src, lexer) => {
+    tokenize: EditorMarkdown.reading((src, lexer) => {
       const [raw, text, tone] = TONED.exec(src) ?? [];
       return raw && text ? { type: "tone", raw, text, tone, tokens: lexer.inlineTokens(text) } : undefined;
     }),
@@ -115,7 +108,7 @@ const Columns = Node.create({
     name: "columns",
     level: "block",
     start: (src) => src.search(/(?<=\n)::columns/),
-    tokenize: reading((src, lexer) => {
+    tokenize: EditorMarkdown.reading((src, lexer) => {
       const [raw, inner] = COLUMNS.exec(src) ?? [];
       if (!raw || !inner) return undefined;
       const { columns, form } = columnsOf(inner, lexer);
@@ -128,10 +121,7 @@ const Columns = Node.create({
     helpers.createNode(
       "columns",
       { form: token.form },
-      (token.tokens ?? []).map((column) => {
-        const blocks = helpers.parseChildren(column.tokens ?? []);
-        return helpers.createNode("column", {}, blocks.length ? blocks : [helpers.createNode("paragraph")]);
-      }),
+      (token.tokens ?? []).map((column) => helpers.createNode("column", {}, EditorMarkdown.blocksOf(column, helpers))),
     ),
   // A bare column holds one block, so columns read bare are written bare until a column holds more.
   renderMarkdown: (node, helpers) => {

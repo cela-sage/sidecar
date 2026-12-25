@@ -2,6 +2,8 @@ import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { VoicePick } from "~~/shared/utils/project";
 import type { AgentLook } from "~~/shared/types/look";
 import type { DraftDomain } from "~/utils/project";
+import { $editor } from "./editor.ts";
+import { $rules } from "./rules.ts";
 
 export interface LeadStart {
   /** Its domain's id in the draft. */
@@ -22,9 +24,9 @@ export interface Creation {
   project: ProjectCreated;
 }
 
-export const $projectCreation = defineStore(() => {
-  const np = $newProject();
-  const rules = $projectRule();
+export const $creation = defineStore(() => {
+  const editor = $editor();
+  const rules = $rules();
   const task = $task();
   const chief = $chief();
   const front = $frontProject();
@@ -39,7 +41,7 @@ export const $projectCreation = defineStore(() => {
   const late = computed(() => (isSettled.value && made.value?.leads.filter(({ state }) => state === "failed")) || []);
 
   const handoverOf = ({ note, title }: LeadStart): string =>
-    `You lead ${title} in ${np.draft.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
+    `You lead ${title} in ${editor.draft.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
 
   const startLead = async (lead: LeadStart): Promise<void> => {
     lead.state = "starting";
@@ -61,7 +63,7 @@ export const $projectCreation = defineStore(() => {
 
   const post = async (): Promise<ProjectCreated> => {
     if (rules.miss) return failWith(rules.miss);
-    const { domains, folders, icon, image, name, rule, token } = np.draft;
+    const { domains, folders, icon, image, name, rule, token } = editor.draft;
     return createProject({
       domains: domains.map(({ color, icon: drawn, name: title, note, rule: text, teams }) => ({
         color,
@@ -99,7 +101,7 @@ export const $projectCreation = defineStore(() => {
     });
     isMaking.value = false;
     if (!project) return;
-    made.value = { leads: leadsOf(project, np.draft.domains), project };
+    made.value = { leads: leadsOf(project, editor.draft.domains), project };
     $orgOrder().begin(project);
     await task.reloadProjects();
     await startAll(made.value.leads);
@@ -112,7 +114,7 @@ export const $projectCreation = defineStore(() => {
     front.pick(project.key);
     chief.begin(project.key, {
       leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
-      talk: np.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
+      talk: editor.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
     });
     chief.open();
   };

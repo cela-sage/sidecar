@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { RelayRow, RelayOutcome } from "../../shared/types/conversation/relay.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 import { Env } from "../../lib/env.ts";
 import { Count } from "../../shared/utils/count.ts";
@@ -25,38 +25,10 @@ const row = ({ key, status, name, cwd, isSelf }: RelayRow): string =>
 
 const list = (rows: RelayRow[]): void => console.log(rows.map(row).join("\n") || "no live session");
 
-export interface RelayAskOptions<T> {
-  verb: string;
-  body: object;
-  reply: z.ZodType<T>;
-}
-
-const ask = <T>({ verb, body, reply }: RelayAskOptions<T>): Promise<T> =>
-  ServerCall.ask({
-    path: `relay/${verb}`,
-    body,
-    reply,
-    isOnce: verb !== "list",
-  });
-
 const run = async (argv: string[]): Promise<number> => {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    options: {
-      slug: { type: "string" },
-      new: { type: "boolean" },
-      self: { type: "boolean" },
-      cwd: { type: "string" },
-      model: { type: "string" },
-      effort: { type: "string" },
-      agent: { type: "string" },
-      team: { type: "string" },
-      ticket: { type: "string" },
-      raised: { type: "boolean" },
-      domain: { type: "string" },
-      help: { type: "boolean" },
-    },
-    allowPositionals: true,
+  const { values, positionals } = Args.read(argv, {
+    text: ["agent", "cwd", "domain", "effort", "model", "slug", "team", "ticket"],
+    switches: ["help", "new", "raised", "self"],
   });
   const { help, new: isNew, self: isSelf, slug, domain, raised: isRaised, ...options } = values;
   if (help) return (console.log(USAGE), 0);
@@ -65,14 +37,11 @@ const run = async (argv: string[]): Promise<number> => {
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
     const cwd = options.cwd ? resolve(options.cwd) : undefined;
     const { probe } = Env.sidecar;
-    const started = await ask({
-      verb: "new",
-      body: {
-        ...options,
-        text,
-        ...filled({ cwd, domain, isRaised, probe }),
-      },
+    const started = await ServerCall.ask({
+      path: "relay/new",
+      body: { ...options, text, ...filled({ cwd, domain, isRaised, probe }) },
       reply: Started,
+      isOnce: true,
     });
     const { key, note, raised } = started;
     console.log(`started  ${key}  ${started.cwd}`);
@@ -82,13 +51,14 @@ const run = async (argv: string[]): Promise<number> => {
   }
   const [who = "", text = ""] = isSelf || domain ? ["", ...positionals] : positionals;
   if (!who && !isSelf && !domain) {
-    list((await ask({ verb: "list", body: {}, reply: Rows })).rows);
+    list((await ServerCall.ask({ path: "relay/list", reply: Rows })).rows);
     return 0;
   }
-  const sent = await ask({
-    verb: "send",
+  const sent = await ServerCall.ask({
+    path: "relay/send",
     body: { who, text, ...filled({ slug, isSelf, domain }) },
     reply: Sent,
+    isOnce: true,
   });
   if (sent.kind === "unmatched") {
     console.error(sent.why);

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
 
-const presence = $presence();
+const { presence } = $conversation();
 const online = ref<number>();
 const isAsking = ref(false);
 

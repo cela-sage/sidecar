@@ -2,7 +2,15 @@ const AND = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 export const andList = (names: string[]): string => AND.format(names);
 
-export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
+const many = (noun: string): string => (/[^aeiou]y$/.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`);
+
+export const plural = (count: number, noun: string): string => `${count} ${count === 1 ? noun : many(noun)}`;
+
+const VERBS: Record<string, string> = { has: "have", is: "are", was: "were" };
+
+/** The verb after a count: "is" or "are", "stays" or "stay". */
+export const does = (count: number, verb: string): string =>
+  count === 1 ? verb : (VERBS[verb] ?? verb.replace(/(?<=ch|o)es$|s$/, ""));
 
 export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 

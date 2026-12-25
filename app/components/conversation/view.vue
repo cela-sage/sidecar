@@ -6,7 +6,7 @@ const SHELL_PANE_INSET = 30;
 const sidecar = $sidecar();
 const shell = $shell();
 const chief = $chief();
-const waiting = $waiting();
+const { waiting } = $notice();
 
 const key = computed(() => sidecar.sessionKey ?? chief.talk);
 const talk = useTalk({ key });

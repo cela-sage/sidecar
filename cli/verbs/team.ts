@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { parseArgs } from "node:util";
-import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 import { filled } from "../../shared/utils/filled.ts";
 
@@ -14,8 +12,6 @@ A Domain Lead runs new, rename, move and seats in its own project, and a Chief o
 seats sets the model, the effort and the line that the team's Accountable Lead or Individual Contributors start on, over their role's terms, and with none of the three it puts that seat back on its role's terms.
 new takes the team's scope from a Markdown file, or stdin with -, which becomes its rule under "# <name>": an "**Owns:**" line on what lands in the team, which is when a ticket goes to it, a "**Leaves to others:**" line on what it does not do and where that goes, and then "## Rules" with what no CLAUDE.md on its path says.
 dismiss asks the user to remove each team's Accountable Lead and Individual Contributors and archive it, as one ask with one Touch ID, and returns at once. A Chief of Staff asks about any team of its own project and a Domain Lead about the teams of its own domain, and you hear the answer as a message. The user's own terminal lands it at once, with no reason.`;
-
-const Done = z.object({ said: z.string() });
 
 interface Values {
   domain?: string;
@@ -33,10 +29,7 @@ const needs = (word: string | undefined, what: string): string => {
   throw new Refusal(`${what} is missing\n\n${USAGE}`, 2);
 };
 
-const scopeOf = (given: string | undefined): string => {
-  const from = needs(given, "--scope, the team's scope,");
-  return readFileSync(from === "-" ? 0 : from, "utf8");
-};
+const scopeOf = (given?: string): string => Args.textOf(needs(given, "--scope, the team's scope,"));
 
 const SIZES: Record<string, number> = { "": 1, k: 1000, m: 1_000_000 };
 
@@ -82,34 +75,13 @@ const ASKS: Record<string, (words: string[], values: Values) => object> = {
 };
 
 const run = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: {
-      domain: { type: "string" },
-      effort: { type: "string" },
-      line: { type: "string" },
-      model: { type: "string" },
-      project: { type: "string" },
-      reason: { type: "string" },
-      scope: { type: "string" },
-      seat: { type: "string" },
-    },
+  const { positionals, values } = Args.read(argv, {
+    text: ["domain", "effort", "line", "model", "project", "reason", "scope", "seat"],
   });
   const [verb = "", ...words] = positionals;
   const asked = ASKS[verb];
   if (!asked) throw new Refusal(USAGE, 2);
-  const { said } = await ServerCall.ask({
-    path: "team",
-    body: {
-      ...asked(words, values),
-      ...filled({ project: values.project }),
-    },
-    reply: Done,
-    isOnce: true,
-  });
-  console.log(said);
-  return 0;
+  return ServerCall.say("team", { ...asked(words, values), ...filled({ project: values.project }) });
 };
 
 export const TeamCommand = { run };

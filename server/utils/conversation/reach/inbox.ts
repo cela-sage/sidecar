@@ -20,7 +20,7 @@ import { Env } from "../../../../lib/env.ts";
 const HANG_BUDGET_MS = 2000;
 const MOD_POLL_MS = 100;
 
-export interface SendOptions {
+interface SendOptions {
   socketPath: string;
   token: string;
   text: string;
@@ -31,9 +31,11 @@ export interface SendOptions {
   isMarked?: boolean;
 }
 
-export type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
+type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
 
-export type DeliverOptions = Omit<SendOptions, "socketPath" | "token"> & {
+type Words = Omit<SendOptions, "socketPath" | "token">;
+
+export type DeliverOptions = Words & {
   key: string;
   canWake?: boolean;
   isHis?: boolean;
@@ -53,6 +55,14 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
   return isHeard();
 };
 
+/** Sends words to a running conversation, through the socket its process holds open. */
+export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
+  const token = readTextSafe(keyFileOf(entry.pid))?.trim();
+  if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
+  const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...words });
+  return result.ok ? { delivered: true, session: keyOf(entry.id) } : { delivered: false, reason: result.reason };
+};
+
 const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
   const isOwn = isHis || !!given.from || !!given.fromPlugin || given.isMarked === false || isControl(given.text);
   const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
@@ -61,11 +71,7 @@ const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOpt
   if (!found) return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
   if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
   if (!isControl(sent.text)) await Holds.until(key);
-  const entry = entryOf(key) ?? found;
-  const token = readTextSafe(keyFileOf(entry.pid))?.trim();
-  if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
-  const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...sent });
-  return result.ok ? { delivered: true, session: keyOf(entry.id) } : { delivered: false, reason: result.reason };
+  return sendTo(entryOf(key) ?? found, sent);
 };
 
 const byOf = ({ from, fromPlugin, isHis }: DeliverOptions): DeliveredMessage["by"] => {
@@ -91,8 +97,7 @@ const isControl = (text: string): boolean => {
   return isObject(value) && "do" in value && typeof value.do === "string";
 };
 
-// Nitro auto-imports every server util, so a bare `send` would shadow h3's own response helper.
-export const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
+const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
   const { text, slug, from, isRelay = true } = options;
   if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
   const to = recipientOf(options.socketPath);

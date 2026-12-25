@@ -38,7 +38,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
   const web = $web();
   const find = $find();
   const artifact = $artifact();
-  const prompt = $prompt();
+  const { draft } = $composer();
   const comment = $comment();
   const look = useTheme();
   const shown = useFaceShown();
@@ -103,7 +103,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
   };
 
   const outlined = computed(() =>
-    prompt.picks.filter((pick) => pick.page === address()).map(({ id, selector }) => ({ id, selector })),
+    draft.picks.filter((pick) => pick.page === address()).map(({ id, selector }) => ({ id, selector })),
   );
 
   // The down page says so while it parses, which lands before the agent is ready and before the load.
@@ -138,7 +138,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
       ? { block: element.text, label: hit.label, page, quote: element.text, selector: element.selector, slug }
       : undefined;
     comment.compose({ ...element, anchor, id, page });
-    prompt.picture(
+    draft.picture(
       id,
       pictureOf(element).catch((error: unknown) => {
         console.error("[web] the pick's picture did not upload", error);

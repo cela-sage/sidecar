@@ -6,7 +6,7 @@ import { Git } from "../../../lib/git.ts";
 import type { GitAgainst } from "../../../shared/types/git/branch.ts";
 import type { GitLast } from "../../../shared/types/git/log.ts";
 import type { GitFact, GitRepo } from "../../../shared/types/git/repo.ts";
-import { plural, shortSha } from "../../../shared/utils/text.ts";
+import { does, plural, shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import { Facts, type GitPlanFacts } from "./change/facts.ts";
 import { Plan, type GitPlanned } from "./change/plan.ts";
@@ -99,7 +99,7 @@ const logScopeOf = async ({ remote, root, status }: Checkout, facts?: GitPlanFac
     const fork = await Git.forkOf(root, "HEAD", upstream);
     return `${branch} and ${upstream} have both moved${fork ? ` since ${shortSha(fork)}` : ""}`;
   }
-  if (upstream && behind) return `${plural(behind, "commit")} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
+  if (upstream && behind) return `${plural(behind, "commit")} on ${upstream} ${does(behind, "is")} not here`;
   if (facts?.seat === "worktree")
     return facts.commits ? `${plural(facts.commits, "commit")} would go to ${facts.main} on origin` : "Nothing to push";
   if (upstream) return ahead ? `${plural(ahead, "commit")} would go to ${upstream}` : "Nothing to push";

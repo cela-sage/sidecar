@@ -2,7 +2,7 @@ import { useDebounceFn } from "@vueuse/core";
 import { keyBy } from "es-toolkit";
 import z from "zod";
 import { NotSent, type StoppedResult, type StoppedRow } from "~~/shared/types/conversation/stopped";
-import type { StoppedBatch } from "~/utils/notice/cards";
+import type { StoppedBatch } from "~/utils/notice/card/kind";
 
 const Result = z.object({
   key: z.string(),
@@ -34,8 +34,8 @@ export const $stopped = defineStore(() => {
 
   // A Continue that failed keeps its sentence by conversation, for the stopped row to show under it.
   const sent = ({ key, at }: StoppedRow): Promise<StoppedResult> =>
-    $notices()
-      .answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
+    $notice()
+      .bell.answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })
       .catch((error: unknown): StoppedResult => {
         failures.value = {
           ...failures.value,

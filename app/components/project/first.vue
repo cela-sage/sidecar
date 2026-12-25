@@ -5,8 +5,8 @@ import { firstRun, type FirstRun } from "@cela/design/film";
 const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
 
-const flow = $projectFlow();
-const setup = $setup();
+const { flow } = $project();
+const { status } = $setup();
 const canPick = ShellPicks.canPick();
 // It plays once, so coming back finds its last picture.
 const clock = flow.isFirstSeen ? { clock: "frame" as const, now: 60 } : {};
@@ -46,13 +46,13 @@ const play = (root: HTMLElement): ReturnType<typeof firstRun> => firstRun(root, 
         <Button
           :disabled="!canPick"
           data-space="folders"
-          :kbd="setup.isNeeded ? '↵' : '⌘O'"
+          :kbd="status.isNeeded ? '↵' : '⌘O'"
           variant="primary"
           @click="emit('choose')"
         >
           <template v-if="dropping">Drop to add {{ plural(dropping, "folder") }}</template>
           <template v-else-if="!canPick">{{ ShellPicks.staleFor("folders") }}</template>
-          <template v-else>{{ setup.isNeeded ? "Get started" : "Choose folders" }}</template>
+          <template v-else>{{ status.isNeeded ? "Get started" : "Choose folders" }}</template>
         </Button>
       </ProjectPickGate>
     </div>

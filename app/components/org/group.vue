@@ -11,7 +11,7 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const channel = $channel();
-const conversationMenu = $conversationMenu();
+const { menu } = $conversation();
 const folds = useOrgFolds();
 const { run: rename } = useAction(api.domain.rename);
 
@@ -38,9 +38,9 @@ const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation",
 const openConversation = (row: OrgConversation): void => nav.go({ kind: "conversation", key: row.key });
 
 const menuFor = (event: MouseEvent, row: OrgConversation): void =>
-  conversationMenu.openFor(event, { key: row.key, title: row.title, isInTree: true });
+  menu.openFor(event, { key: row.key, title: row.title, isInTree: true });
 
-const flow = $projectFlow();
+const { flow } = $project();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
 
 // A rename that fails says so under the domain's row, until the next rename starts.

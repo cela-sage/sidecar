@@ -5,15 +5,13 @@ import type { FoldersPlaces } from "~/utils/project";
 
 const { places } = defineProps<{ places: FoldersPlaces }>();
 
-const np = $newProject();
-const ask = $projectAsk();
-const flow = $projectFlow();
+const { ask, editor, flow } = $project();
 const front = $frontProject();
 const canPick = ShellPicks.canPick();
 
 const FIRST = 0.15;
 const APART = 0.08;
-const folders = np.draft.folders.length;
+const folders = editor.draft.folders.length;
 const isSettled = ref(false);
 
 const openProject = (key: string): void => {
@@ -22,18 +20,18 @@ const openProject = (key: string): void => {
 };
 
 const leave = ({ name, path }: FolderScan): void => {
-  np.removeFolder(path);
+  editor.removeFolder(path);
   ask.made(`ok, ${name} is out`);
 };
 
 const add = (): void => {
   ask.hush();
-  void np.pick();
+  void editor.pick();
 };
 
 const locate = async (scan: FolderScan): Promise<void> => {
   const [picked] = await ShellPicks.folders();
-  if (picked) await np.replaceFolder(scan.path, picked);
+  if (picked) await editor.replaceFolder(scan.path, picked);
 };
 
 onMounted(() => (isSettled.value = true));
@@ -43,7 +41,7 @@ onMounted(() => (isSettled.value = true));
   <div class="folders" :style="{ '--h': `${places.list.h}px`, '--y': `${places.list.y}px` }" @click.stop>
     <div class="list" data-space="folders">
       <TransitionGroup name="ink-fold" role="list" tag="div">
-        <div v-for="(scan, index) in np.scanned" :key="scan.path" class="ink-fold">
+        <div v-for="(scan, index) in editor.scanned" :key="scan.path" class="ink-fold">
           <div class="ink-fold__body">
             <ProjectFolderRow
               :at="isSettled ? FIRST : FIRST + APART * index"

@@ -17,10 +17,10 @@ export interface Tray {
 }
 
 export const useTray = (): Tray => {
-  const prompt = $prompt();
+  const { draft } = $composer();
 
   const items = computed<TrayItem[]>(() =>
-    prompt.blocks.flatMap(({ id, label, note }) =>
+    draft.blocks.flatMap(({ id, label, note }) =>
       note
         ? [
             {

@@ -26,7 +26,6 @@ import { TicketWorktrees } from "./worktree.ts";
 const RETRY_MS = 60_000;
 
 const tries = Pace.tries(RETRY_MS);
-const making = new Set<string>();
 
 const sinceOf = ({ slug }: TaskFile): string =>
   TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "todo")?.at ?? "";
@@ -70,11 +69,8 @@ const leadAsk = (team: TaskFile, project: Project): string =>
   `Sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because a ticket of the team reached todo. Its document is ${team.path}. Sidecar sends you the ticket next.`;
 
 // A lead that registers late is not started twice, because the retry window outlasts it.
-const startLead = async (team: TaskFile): Promise<void> => {
-  const id = `lead:${team.slug}`;
-  if (making.has(id) || !tries.take(id)) return;
-  making.add(id);
-  try {
+const startLead = (team: TaskFile): Promise<void> =>
+  tries.run(`lead:${team.slug}`, async () => {
     const project = Projects.find(team.task.project);
     if (!project?.folder) throw new Error(`${team.slug} has no project folder to start in`);
     const { model, effort, line } = Seats.termsOf("AL", team.slug);
@@ -87,10 +83,7 @@ const startLead = async (team: TaskFile): Promise<void> => {
     });
     if ("failed" in ran) throw new Error(ran.failed);
     if (ran.key && line) Allocations.give({ key: ran.key, tokens: line, slug: team.slug });
-  } finally {
-    making.delete(id);
-  }
-};
+  });
 
 // The lead hears the brief before the ticket moves, so a brief that never lands leaves the ticket in todo for the next sweep.
 const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {

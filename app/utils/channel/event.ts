@@ -1,5 +1,6 @@
 import type { Channel, SystemLine } from "~~/shared/types/channel";
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
+import { does } from "../../../shared/utils/text.ts";
 import { capital } from "../text/label.ts";
 import { ChannelCast, type Cast } from "./cast.ts";
 
@@ -50,7 +51,7 @@ const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
     meta: "you approved it with Touch ID",
   }),
   removed: ({ line: { keys }, cast }) => ({
-    text: `${namesOf(cast, keys)} ${keys.length === 1 ? "was" : "were"} removed`,
+    text: `${namesOf(cast, keys)} ${does(keys.length, "was")} removed`,
     meta: "the posts stay, and an @ no longer reaches them",
   }),
   leave: ({ line: { keys }, cast }) => ({

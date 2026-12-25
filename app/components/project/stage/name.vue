@@ -7,10 +7,9 @@ const emit = defineEmits<{ send: [] }>();
 const NAME_PX = 72;
 const ASIDE = 96;
 
-const np = $newProject();
-const flow = $projectFlow();
+const { editor, flow } = $project();
 const words = useTemplateRef<HTMLInputElement>("words");
-const name = computed({ get: () => np.draft.name, set: np.setName });
+const name = computed({ get: () => editor.draft.name, set: editor.setName });
 
 // A long name is set smaller, so all of it stays on the stage.
 const size = computed(() => {
@@ -23,11 +22,11 @@ const size = computed(() => {
   <div class="name" :data-filming="flow.filming === 'name'" :style="{ '--y': `${mark.at[1] - mark.size / 2}px` }">
     <span class="mark">
       <ProjectFacePick
-        :icon="np.draft.icon"
-        :image="np.draft.image"
+        :icon="editor.draft.icon"
+        :image="editor.draft.image"
         :name="name"
         :under="words ?? undefined"
-        @face="np.setFace"
+        @face="editor.setFace"
       />
     </span>
     <input

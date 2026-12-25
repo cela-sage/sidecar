@@ -50,10 +50,10 @@ const rangeOf = (column: Element, { message, quote }: PromptRemark): Range | und
 
 /** Keeps every passage a note waits on highlighted in the conversation until the message goes. */
 export const usePassageMarks = (column: MaybeComputedElementRef): void => {
-  const prompt = $prompt();
+  const { draft, remark: writing } = $composer();
   const remarks = computed(() => [
-    ...prompt.blocks.flatMap(({ isReply, remark }) => (remark && !isReply ? [remark] : [])),
-    ...(prompt.remarking ? [prompt.remarking.remark] : []),
+    ...draft.blocks.flatMap(({ isReply, remark }) => (remark && !isReply ? [remark] : [])),
+    ...(writing.open ? [writing.open.remark] : []),
   ]);
   let frame = 0;
 

@@ -4,7 +4,7 @@ import type { FirstStatus } from "~/types/chief";
 
 const { status } = defineProps<{ status: FirstStatus }>();
 
-const prompt = $prompt();
+const { prompt } = $composer();
 const front = $frontProject();
 const tree = useOrgTree();
 

@@ -20,7 +20,6 @@ export interface ArtifactAddress {
 }
 
 export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): ArtifactAddress => {
-  const sidecar = $sidecar();
   const web = $web();
   const toasts = $toasts();
   const links = useLinks();
@@ -29,10 +28,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
   const draft = ref("");
   const { run: openOutside } = useAction(api.artifact.openOutside);
 
-  const meta = computed(() => {
-    const held = sidecar.artifact;
-    return held?.slug === toValue(slug) ? held : sidecar.metaOf(toValue(slug));
-  });
+  const { meta } = useShownArtifact(() => toValue(slug));
   const isWeb = computed(() => meta.value?.kind === "web");
   const path = computed(() => (isWeb.value ? "" : (meta.value?.path ?? "")));
   const address = computed(() => {

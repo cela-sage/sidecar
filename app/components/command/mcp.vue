@@ -18,7 +18,7 @@ interface Change {
 
 const toasts = $toasts();
 const dock = $dock();
-const presence = $presence();
+const { presence } = $conversation();
 
 const { data: list, refresh: load } = useApi(
   () => api.command.mcp(conversation).catch((): McpList => ({ state: "older" })),

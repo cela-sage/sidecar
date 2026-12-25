@@ -7,8 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined));
-const { earlier, face, name, pressed, record, seat, send, shownOf, whenOf, world } = usePressCard(() => press);
-const outcome = computed(() => record.value.card);
+const { earlier, face, kickerOf, outcome, pressed, send, shownOf, whenOf } = usePressCard(() => press);
 </script>
 
 <template>
@@ -20,7 +19,7 @@ const outcome = computed(() => record.value.card);
     :danger="card.isDanger"
     :earlier="earlier"
     :error="PressWorlds.failedOf(outcome, 'Not sent.')"
-    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} asks` })"
+    :kicker="kickerOf('asks')"
     :pressed="pressed"
     :reason="card.reason"
     :risk="card.risk"

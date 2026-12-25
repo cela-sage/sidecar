@@ -6,7 +6,6 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { LookParts } from "../../../shared/utils/look/parts.ts";
 import { ReadyLeads } from "../../../shared/utils/look/ready.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
-import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { Seating } from "../team/seating.ts";
 import { TaskFiles } from "../workstream/file.ts";
@@ -39,10 +38,7 @@ const teamHomes = (): ReadonlyMap<string, string> => {
     return held.teams;
   }
   const offset = Events.end();
-  const teams = TaskFiles.all().flatMap(({ slug, task }) =>
-    Workstreams.isTeam(task) && task.domain ? [[slug.toLowerCase(), task.domain] as const] : [],
-  );
-  held = { offset, teams: new Map(teams) };
+  held = { offset, teams: Seated.homesOf(TaskFiles.all()) };
   return held.teams;
 };
 

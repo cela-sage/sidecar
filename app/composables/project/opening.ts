@@ -35,12 +35,8 @@ const TREE = '[data-region="org-tree"]';
 
 /** The stage becomes the window: the sidebar slides in, everyone flies to the seat they keep there, and the prompt stays where it is. */
 export const useProjectOpening = (): ProjectOpening => {
-  const creation = $projectCreation();
-  const prompt = $prompt();
-  const flow = $projectFlow();
-  const np = $newProject();
-  const rules = $projectRule();
-  const voices = $projectVoices();
+  const { creation, editor, flow, rules, voices } = $project();
+  const { draft } = $composer();
   const film = shallowRef<(root: HTMLElement) => Film>();
   let runs: Animation[] = [];
   let seats: HTMLElement[] = [];
@@ -53,12 +49,12 @@ export const useProjectOpening = (): ProjectOpening => {
     runs = [];
     film.value = undefined;
     flow.forget();
-    np.clear();
+    editor.clear();
     rules.clear();
     voices.clear();
     creation.clear();
     flow.phase = "idle";
-    prompt.focus();
+    draft.focus();
   };
 
   const landedOn = (stage: HTMLElement): Landed => {

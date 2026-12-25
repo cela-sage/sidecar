@@ -26,7 +26,7 @@ const nav = $nav();
 const desk = $desk();
 const raised = $raised();
 const folds = useOrgFolds();
-const conversationMenu = $conversationMenu();
+const { menu } = $conversation();
 // A rename or a Restore pressed on this row fails under it, and a drop on it fails from the stream that took the drop.
 const own = ref<string>();
 const line = computed(() => own.value ?? failure);
@@ -130,7 +130,7 @@ const said = computed((): LatestMessage | undefined => {
     :role="row.role"
     :tip="row.title"
     @contextmenu.prevent="
-      conversationMenu.openFor($event, {
+      menu.openFor($event, {
         key: row.key,
         title: row.title,
         isInTree: true,
