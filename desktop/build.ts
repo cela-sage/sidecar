@@ -19,6 +19,7 @@ import { build, type BuildOptions } from "esbuild";
 import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
+import { LogSourceMap } from "../tools/log/source-map.ts";
 import { generate } from "./generate.ts";
 import { Signing, type Signer } from "./signing.ts";
 
@@ -247,8 +248,11 @@ const main = async (): Promise<void> => {
     outExtension: { ".js": ".cjs" },
     outdir: dist,
     platform: "node",
+    sourcemap: "external",
+    sourcesContent: false,
     target: "node22",
   });
+  for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });
   console.info(`built ${dist}`);
   if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
   const who = Signing.identity();

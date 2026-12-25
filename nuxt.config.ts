@@ -19,6 +19,8 @@ export default defineNuxtConfig({
   compatibilityDate: "2026-09-01",
   // Non-negotiable: this whole app renders client side, never on the server.
   ssr: false,
+  // The log reads them to say where in the code a thing went wrong, once tools/log/module.ts has cut them down.
+  sourcemap: { client: "hidden", server: true },
   // Its own port, so a dev server on the usual 3000 never takes it; read it at sidecar.localhost:4747.
   devServer: { port: 4747 },
   // Framed by another site, a page of ours would still run in our origin, with the API.
@@ -36,6 +38,7 @@ export default defineNuxtConfig({
     "./modules/store/module",
     "./tools/icons/module",
     "./tools/framed-agent/module",
+    "./tools/log/module",
     "./tools/mod/module",
   ],
   imports: {

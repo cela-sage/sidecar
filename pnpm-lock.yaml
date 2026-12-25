@@ -92,6 +92,9 @@ importers:
       drizzle-orm:
         specifier: 1.0.0-rc.5
         version: 1.0.0-rc.5(@opentelemetry/api@1.9.1)(zod@4.6.7)
+      error-stack-parser-es:
+        specifier: ^2.0.1
+        version: 2.0.1
       es-toolkit:
         specifier: ^1.54.0
         version: 1.54.0
@@ -147,6 +150,9 @@ importers:
       '@clack/prompts':
         specifier: ^1.9.0
         version: 1.9.0
+      '@jridgewell/sourcemap-codec':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
@@ -8520,8 +8526,7 @@ snapshots:
 
   error-stack-parser-es@1.0.5: {}
 
-  error-stack-parser-es@2.0.1:
-    optional: true
+  error-stack-parser-es@2.0.1: {}
 
   errx@0.1.2: {}
 
