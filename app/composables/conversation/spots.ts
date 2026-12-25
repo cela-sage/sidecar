@@ -30,9 +30,6 @@ export interface ChatSpots {
 const KEY: InjectionKey<ChatSpots> = Symbol("chat-spots");
 const QUOTE_MAX = 200;
 const MARK_MS = 1600;
-// Long enough to take a slip back before its agent reads it.
-const ANSWERS_AFTER_MS = 1200;
-const ASKS = /\?[\s"'”’)*_]*$/;
 
 // A message is known by how it opens, and one that answers another by its own words.
 const quoteOf = (text: string): string => {
@@ -49,7 +46,7 @@ const bubblesOf = (block: ConversationBlock): { spot: string; text: string }[] =
 
 /** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
 export const provideChatSpots = (talk: Talk): void => {
-  const { draft, prompt } = $composer();
+  const { draft } = $composer();
   const reaction = $reaction();
   const talker = useTalker(() => talk.key.value);
   const marked = ref<string>();
@@ -57,28 +54,15 @@ export const provideChatSpots = (talk: Talk): void => {
 
   watch(talk.key, (key) => key && !$chief().isUnsaid(key) && reaction.load(key), { immediate: true });
 
-  // The line that says how long a turn took stands under its last words and says nothing itself.
-  const isWaiting = (spot: string): boolean => {
-    const last = talk.blocks.value.findLast(({ kind }) => kind !== "worked");
-    const newest = last?.kind === "said" ? bubblesOf(last).at(-1) : undefined;
-    return !talk.isBusy.value && newest?.spot === spot && ASKS.test(newest.text);
-  };
-
-  const react = async ({ source, spot, text }: ChatBubble, emoji: string): Promise<void> => {
+  const react = ({ source, spot, text }: ChatBubble, emoji: string): void => {
     const key = talk.key.value;
     const remove = reaction.ownOf(key, spot).some((one) => one.emoji === emoji);
-    const isAnswer = !remove && isWaiting(spot);
-    const isKept = await reaction.react({
-      about: { quote: quoteOf(text), source },
-      emoji,
-      key,
-      spot,
-      ...filled({ remove }),
-    });
-    if (!isKept || !isAnswer) return;
-    setTimeout(() => {
-      if (reaction.ownOf(key, spot).some((one) => !one.isHeard)) prompt.nod(key);
-    }, ANSWERS_AFTER_MS);
+    void reaction.react({ about: { quote: quoteOf(text), source }, emoji, key, spot, ...filled({ remove }) });
+  };
+
+  const missedOf = (spot: string): string | undefined => {
+    const missed = reaction.ownOf(talk.key.value, spot).findLast((one) => one.missed);
+    return missed && `Your ${missed.emoji} did not reach ${talker.value.name}, because ${missed.missed}.`;
   };
 
   const reactionsOf = (spot: string): ReactionItem[] => {
@@ -101,10 +85,10 @@ export const provideChatSpots = (talk: Talk): void => {
   };
 
   provide(KEY, {
-    failureOf: (spot) => reaction.failures[spot],
+    failureOf: (spot) => reaction.failures[spot] ?? missedOf(spot),
     isMarked: (spot) => marked.value === spot,
     jump,
-    react: (bubble, emoji) => void react(bubble, emoji),
+    react,
     reactionsOf,
     reply: ({ message, source, text }) => draft.reply({ key: talk.key.value, message, quote: quoteOf(text), source }),
     spotOf: (quote) => {

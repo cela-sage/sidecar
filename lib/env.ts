@@ -59,6 +59,8 @@ export const Env = {
   machine: { chrome: read("CHROME_PATH"), path: read("PATH") ?? "", shell: read("SHELL") ?? "/bin/zsh" },
   message: {
     modMs: wait("SIDECAR_MOD_MS", 60_000),
+    /** Long enough to take a slip back before its agent reads it. */
+    reactionMs: wait("SIDECAR_CHAT_REACTION_MS", 1200),
     sentMs: every("SIDECAR_SENT_MS", 120_000),
     verdictMs: wait("SIDECAR_VERDICT_MS", 3000),
   },

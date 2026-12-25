@@ -1,5 +1,6 @@
 import z from "zod";
 import { isKey } from "~~/server/utils/conversation/list/paths";
+import { UserWords } from "~~/server/utils/conversation/reach/user";
 import { Reactions } from "~~/server/utils/conversation/turn/reactions";
 import { Param, ownRoute } from "~~/server/utils/route";
 import type { ChatReacting, ChatReactions } from "~~/shared/types/reaction";
@@ -11,12 +12,8 @@ const Body = z.object({
   spot: z.string().min(1),
 }) satisfies z.ZodType<ChatReacting>;
 
-const reacted = async (asked: ChatReacting & { key: string }): Promise<ChatReactions> => {
-  Reactions.write({ ...asked, by: "you" });
-  return Reactions.all(asked.key);
-};
-
-export default ownRoute({ key: Param, body: Body }, ({ key, body }): Promise<ChatReactions> => {
+export default ownRoute({ key: Param, body: Body }, ({ key, body }): ChatReactions => {
   if (!isKey(key)) throw createError({ statusCode: 400, statusMessage: "invalid key" });
-  return reacted({ ...body, key });
+  if (Reactions.write({ ...body, by: "you", key }) && !body.remove) UserWords.reacted(key);
+  return Reactions.all(key);
 });

@@ -7,8 +7,6 @@ import { $draft } from "./draft.ts";
 
 interface Outgoing {
   one: PromptSent;
-  /** The newest reaction it carries, which its agent has read once it lands. */
-  reactedTo?: number;
   went: Draft;
 }
 
@@ -32,7 +30,6 @@ export const $prompt = defineStore(() => {
   const { list } = $command();
   const delivery = $delivery();
   const draft = $draft();
-  const reaction = $reaction();
   const shell = $shell();
   const pickThreads = usePickThreads();
   const outbox = new Map<string, Outgoing[]>();
@@ -52,7 +49,6 @@ export const $prompt = defineStore(() => {
   const bounce = (key: string): void => {
     const failed = outbox.get(key) ?? [];
     outbox.delete(key);
-    reaction.dropped(key);
     delivery.drop(...failed.map(({ one }) => one));
     draft.putBack(
       key,
@@ -64,8 +60,8 @@ export const $prompt = defineStore(() => {
     if (isDraining.has(key)) return;
     isDraining.add(key);
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
-      const { one, reactedTo, went } = next;
-      if (await delivery.message(key, { text: one.text, ...filled({ reactedTo, slug: aboutOf(key) }) })) {
+      const { one, went } = next;
+      if (await delivery.message(key, { text: one.text, ...filled({ slug: aboutOf(key) }) })) {
         Attachments.release(went.files);
         outbox.set(key, (outbox.get(key) ?? []).slice(1));
       } else bounce(key);
@@ -73,16 +69,9 @@ export const $prompt = defineStore(() => {
     isDraining.delete(key);
   };
 
-  const enqueue = (key: string, { text, ...going }: Omit<Outgoing, "one"> & { text: string }): void => {
-    outbox.set(key, [...(outbox.get(key) ?? []), { ...going, one: delivery.note(key, text) }]);
+  const enqueue = (key: string, went: Draft): void => {
+    outbox.set(key, [...(outbox.get(key) ?? []), { one: delivery.note(key, PromptDrafts.wordsOf(went)), went }]);
     void drain(key);
-  };
-
-  /** Sends the reactions its agent has not read as a message of their own, which is how one answers a question. */
-  const nod = (key: string): void => {
-    const { notes, to } = reaction.take(key);
-    if (notes.length)
-      enqueue(key, { reactedTo: to, text: QuoteNotes.textOf(notes), went: { text: "", files: [], blocks: [] } });
   };
 
   // A pick or a note on a page is kept as a thread there before it goes, so its agent can answer it in place.
@@ -94,9 +83,8 @@ export const $prompt = defineStore(() => {
 
   const sendMessage = async (key: string): Promise<void> => {
     await keepThreads(draft.of(key));
-    const { notes, to } = reaction.take(key);
     const went = { ...draft.of(key) };
-    enqueue(key, { reactedTo: to, text: PromptDrafts.wordsOf(went, notes), went });
+    enqueue(key, went);
     comment.disarm();
     draft.clear(key, went);
   };
@@ -137,5 +125,5 @@ export const $prompt = defineStore(() => {
     draft.write(chief.talk, said);
   };
 
-  return { compose, isSending, nod, send };
+  return { compose, isSending, send };
 });
