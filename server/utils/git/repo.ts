@@ -60,8 +60,8 @@ const worktreeFacts = async ({
     Git.isAncestor(root, { commit: main, of: "HEAD" }),
     hasOrigin ? Git.isAncestor(root, { commit: origin, of: "HEAD" }) : true,
     hasOrigin ? Git.isAncestor(root, { commit: "HEAD", of: origin }) : false,
-    Git.count(root, `HEAD..${main}`),
-    hasOrigin ? Git.count(root, `HEAD..${origin}`) : 0,
+    Git.count(root, `HEAD..${main}`).catch(() => 0),
+    hasOrigin ? Git.count(root, `HEAD..${origin}`).catch(() => 0) : 0,
   ]);
   return {
     base,
@@ -182,8 +182,8 @@ const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScope
   const { ahead = 0, behind = 0, branch, upstream } = status;
   if (!branch) return `Detached at ${shortHead}, so no branch holds these commits`;
   if (upstream && ahead && behind) {
-    const since = shortSha((await Git.forkOf(root, "HEAD", upstream)) ?? "");
-    return `${branch} and ${upstream} have both moved since ${since}`;
+    const fork = await Git.forkOf(root, "HEAD", upstream);
+    return `${branch} and ${upstream} have both moved${fork ? ` since ${shortSha(fork)}` : ""}`;
   }
   if (upstream && behind) return `${commitsWord(behind)} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
   const facts = planned?.facts;
@@ -191,7 +191,7 @@ const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScope
     return facts.commits ? `${commitsWord(facts.commits)} would go to ${facts.main} on origin` : "Nothing to push";
   }
   if (!upstream) {
-    const only = await Git.count(root, "HEAD", "--not", "--remotes=origin");
+    const only = await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0);
     return only === 1
       ? "No upstream, so this commit is not on origin under this name"
       : `No upstream, so none of these ${only} is on origin under this name`;
@@ -307,7 +307,9 @@ const read = async (cwd: string): Promise<GitRead> => {
       ? { base: root, commits: status.ahead ?? 0, hasPrePush, main, remote, seat: "main" }
       : {
           base: root,
-          commits: status.upstream ? (status.ahead ?? 0) : await Git.count(root, "HEAD", "--not", "--remotes=origin"),
+          commits: status.upstream
+            ? (status.ahead ?? 0)
+            : await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0),
           hasPrePush,
           main: status.branch,
           remote,

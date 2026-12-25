@@ -66,10 +66,10 @@ const pushOf = async ({ path, branch }: Tree): Promise<string> => {
 };
 
 const unpushedIn = async (path: string): Promise<number> =>
-  (await Git.ask(path, "remote")) ? Git.count(path, "HEAD", "--not", "--remotes") : 0;
+  (await Git.ask(path, "remote")) ? Git.count(path, "HEAD", "--not", "--remotes").catch(() => 0) : 0;
 
 const demandClean = async (slug: string, tree: Tree): Promise<void> => {
-  if (!(await Git.isClean(tree.path)))
+  if (await Git.ask(tree.path, "status", "--porcelain"))
     throw new Refusal(
       `${slug} goes to review from clean worktrees, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
       2,

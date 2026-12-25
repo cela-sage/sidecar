@@ -5,7 +5,6 @@ import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./chang
 import { Steps, type StepCall } from "./step.ts";
 import type { CommandAnswer } from "../../../lib/command.ts";
 import { Git } from "../../../lib/git.ts";
-import { shortSha } from "../../../shared/utils/text.ts";
 
 export interface GitStopOptions {
   facts: GitPlanned["facts"];
@@ -50,7 +49,8 @@ const saidBy = ({ stderr, stdout }: CommandAnswer): string =>
     .filter((line) => line.trim() && !line.startsWith("hint:"))
     .join("\n");
 
-const shaOf = async (dir: string, ref: string): Promise<string> => shortSha((await Git.shaOf(dir, ref)) ?? "");
+const shaOf = async (dir: string, ref: string): Promise<string> =>
+  (await Git.read(dir, "rev-parse", "--short=7", ref)).trim();
 
 const whyBaseRefused = (said: string): string => {
   if (/untracked working tree files/.test(said)) return "an untracked file there is in the way";

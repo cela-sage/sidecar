@@ -40,10 +40,12 @@ const read = async (dir: string, ...args: string[]): Promise<string> => {
   return stdout;
 };
 
-/** What a command prints, or nothing when git refuses it. */
+const unbroken = (printed: string): string => printed.replace(/\n+$/, "");
+
+/** What a command prints, without the line break it ends on, or nothing when git refuses it. */
 const ask = async (dir: string, ...args: string[]): Promise<string | undefined> => {
   const { isOk, stdout } = await answer({ args: ["-C", dir, ...args] });
-  return isOk ? stdout.trim() : undefined;
+  return isOk ? unbroken(stdout) : undefined;
 };
 
 /** Whether git says yes, for a command that answers with its exit. */
@@ -64,7 +66,7 @@ const readSync = (dir: string, ...args: string[]): string => sync({ args, dir })
 
 const askSync = (dir: string, ...args: string[]): string | undefined => {
   try {
-    return readSync(dir, ...args).trim();
+    return unbroken(readSync(dir, ...args));
   } catch {
     return undefined;
   }
@@ -88,9 +90,9 @@ const isAncestor = (dir: string, { commit, of }: { commit: string; of: string })
 const forkOf = (dir: string, ...[left, right]: [string, string]): Promise<string | undefined> =>
   ask(dir, "merge-base", left, right);
 
-/** How many commits a range holds, and none where git knows no such range. */
+/** How many commits a range holds, and an error where git knows no such range. */
 const count = async (dir: string, ...range: string[]): Promise<number> =>
-  Number((await ask(dir, "rev-list", "--count", ...range)) ?? 0);
+  Number(await read(dir, "rev-list", "--count", ...range));
 
 const isClean = async (dir: string): Promise<boolean> => !(await read(dir, "status", "--porcelain")).trim();
 
