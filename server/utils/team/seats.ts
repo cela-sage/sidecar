@@ -35,6 +35,7 @@ const TERMS: Record<Role, SeatTerms> = {
 };
 
 const RAISED = { model: "opus", effort: "high" };
+const TESTER: Required<SeatTerms> = { line: 500_000, model: "sonnet", effort: "xhigh" };
 // Fable and Mythos share the rank above Opus, so a raise to Opus moves a seat on neither.
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -61,6 +62,9 @@ const teamOwn = (seat: Role, team?: string): Partial<SeatTerms> =>
   team && isTeamSeat(seat) ? overrideOf(SidecarConfig.read().teamSeats?.[team]?.[seat]) : {};
 
 const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...own(seat), ...teamOwn(seat, team) });
+
+// A tester sits as its team's Individual Contributor, so only that team's own terms move it, never the builders' seat.
+const testerTerms = (team?: string): Required<SeatTerms> => ({ ...TESTER, ...teamOwn("IC", team) });
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
@@ -169,6 +173,7 @@ export const Seats = {
   setTeam,
   teamOf,
   termsOf,
+  testerTerms,
   toldAtStart,
   toldRaised,
 };
