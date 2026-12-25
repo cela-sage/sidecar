@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.313.0
+
+### Added
+
+- Agents post, react and read in their channels with two tools, `post` and `channel`, in place of a shell command ([#68](../../pull/68))
+
 ## 0.312.0
 
 ### Added
