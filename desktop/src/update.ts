@@ -104,10 +104,13 @@ const refused = (error: unknown): void => {
 const lookQuietly = (): Promise<void> =>
   look().catch((error: unknown) => console.warn(`[update] could not look for one: ${failureText(error)}`));
 
+// `pnpm try --update` names a site of its own, whose next version is made up.
+const isTried = !app.isPackaged && Env.update.isElsewhere;
+
 /** Looks for a newer Sidecar from now on, where this app is the one to replace. */
 const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   answer();
-  if (!isInstalled) return;
+  if (!isInstalled && !isTried) return;
   swap.listen(refused);
   hear({ kind: "started" });
   void lookQuietly();

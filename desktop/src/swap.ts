@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, autoUpdater } from "electron";
 import type { AppRelease } from "../../shared/types/update.ts";
+import { Update } from "../../shared/utils/update.ts";
 import { Quitting } from "./quit.ts";
 
 export interface Swap {
@@ -33,5 +34,12 @@ const squirrel: Swap = {
   },
 };
 
+// A test copy is unsigned, so macOS would replace nothing: it closes, and `pnpm try` opens it again as the new version.
+const tried: Swap = {
+  flaw: () => undefined,
+  listen: () => undefined,
+  put: async () => Quitting.toReturn(() => app.exit(Update.REOPENS)),
+};
+
 /** What puts a downloaded version in the place of this one. */
-export const swap = squirrel;
+export const swap = app.isPackaged ? squirrel : tried;

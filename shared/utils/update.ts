@@ -2,6 +2,9 @@ import type { UpdateEvent, UpdateEventKind, UpdateStep } from "../types/update.t
 
 type Moves = { [K in UpdateEventKind]: (from: UpdateStep, event: UpdateEvent<K>) => UpdateStep };
 
+// The exit code a test copy leaves by, so `pnpm try` opens it again as the next version.
+const REOPENS = 64;
+
 const order = new Intl.Collator("en", { numeric: true });
 
 const isNewer = (candidate: string, than: string): boolean => order.compare(candidate, than) > 0;
@@ -27,4 +30,4 @@ const next = <K extends UpdateEventKind>(from: UpdateStep, event: UpdateEvent<K>
   MOVES[event.kind](from, event);
 
 /** The way to Sidecar's own next version. */
-export const Update = { isNewer, next };
+export const Update = { isNewer, next, REOPENS };

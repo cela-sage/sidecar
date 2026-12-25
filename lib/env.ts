@@ -96,6 +96,8 @@ export const Env = {
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
   update: {
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
+    /** Whether the releases are read from another site than Sidecar's own. */
+    isElsewhere: !!read("SIDECAR_UPDATE_SITE"),
     /** Where the releases are. */
     site: read("SIDECAR_UPDATE_SITE") ?? "https://sidecar.madong.me",
   },

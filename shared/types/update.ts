@@ -11,7 +11,7 @@ export const AppRelease = z.object({
 export type AppRelease = z.infer<typeof AppRelease>;
 
 interface UpdateSteps {
-  /** A checkout or a test copy, which git updates. */
+  /** A checkout, which git updates, or a test copy with no next version of its own. */
   off: object;
   current: object;
   available: { release: AppRelease };
