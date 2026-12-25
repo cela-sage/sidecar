@@ -45,11 +45,12 @@ const nameOf = ({ spawnargs, spawnfile }: ChildProcess): string | undefined => {
   return verb && VERB.test(verb) ? `${program} ${verb}` : program;
 };
 
+// Claude Code exits with a code of its own when Sidecar ends it, which is no failure.
 const over = (child: ChildProcess, ms: number): void => {
   const name = nameOf(child);
   if (!name || QUIET.has(name)) return;
   const { exitCode, killed: isEndedHere, signalCode } = child;
-  const isFailed = name.startsWith("claude") && (!!exitCode || (!!signalCode && !isEndedHere));
+  const isFailed = name.startsWith("claude") && !isEndedHere && (!!exitCode || !!signalCode);
   if (isFailed)
     Log.note({
       kind: "failed",
