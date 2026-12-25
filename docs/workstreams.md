@@ -1323,7 +1323,7 @@ posted twice is one row on its newest post, and what was built and never posted 
 
 A job that would keep Chief of Staff busy goes to a little one, a second conversation on the role file
 `agents/one-off-assistant.md`, seated `OA` on the project, so Chief of Staff goes on answering you. It has Chief of Staff's
-face, smaller, and is called Little Chief of Staff. Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
+colours and eyes on a low tile with a leaf on top, and is called Little Chief of Staff. Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
 and texts you a card of the job. The little one splits off Chief of Staff's face at the prompt and lands in the card, which
 then says what it is doing, Needs you when a question or a permission prompt holds it, and how long it took once it is done.
 

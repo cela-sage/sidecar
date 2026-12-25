@@ -22,6 +22,7 @@ import {
   type Ink,
   type Pose,
   type Stage,
+  type Who,
 } from "@cela/design/film";
 
 import { between, bodyOf, FACE, without } from "./body";
@@ -48,8 +49,11 @@ const WIDE = 1.12;
 /** Straight up it would leave through the top of the head, so it goes by the corner. */
 const CORNER = -0.29 * Math.PI;
 
-const eyesOnly = (stage: Stage): Actor => {
-  const face = actor(stage.cast, CHIEF);
+const AIDE: Who = { name: ROLE_NAME.OA, rank: "aide" };
+
+/** A face without its body, which is ink here. */
+const faceOnly = (stage: Stage, who: Who): Actor => {
+  const face = actor(stage.cast, who);
   for (const body of face.node.querySelectorAll(":scope > g > path")) body.remove();
   return face;
 };
@@ -86,7 +90,7 @@ export const parting =
     const stand = { chief: standIn(root, "chief"), husk: standIn(root, "husk"), little: standIn(root, "little") };
 
     const pour = skinOf(stage, chief.width * RIM);
-    const [chiefFace, littleFace] = [eyesOnly(stage), eyesOnly(stage)];
+    const [chiefFace, littleFace] = [faceOnly(stage, CHIEF), faceOnly(stage, AIDE)];
     const tile = chiefFace.silhouette;
     const [large, small] = [chief.width, little.width];
     const drop = small * ROUND;
@@ -193,7 +197,7 @@ export const parting =
       const [rise, fall] = [between([spot, over], flight), between([over, [chief.x, chief.y]], flight)];
       const [x, y] = between([rise, fall], flight);
       const sunk = 1 - 0.75 * share(home, RETURN.meet - 0.1, 0.2);
-      const shape = blend(circle(FACE * ROUND * (size / drop)), tile, formed * (1 - curled));
+      const shape = blend(circle(FACE * ROUND * (size / drop)), littleFace.silhouette, formed * (1 - curled));
       const open = since > LEAVE.wake + 0.1 ? spring(since - LEAVE.wake - 0.1, { damping: 0.55, hz: 3.4 }) : 0;
       const shut = 1 - share(home, RETURN.crouch + 0.08, 0.1);
       const jump = hop(since - LEAVE.hop, 6);
@@ -223,7 +227,7 @@ export const parting =
           now,
         ),
       );
-      littleFace.act({ open: Math.max(0, open * shut), pose, shape: tile, size: small, x, y });
+      littleFace.act({ open: Math.max(0, open * shut), pose, size: small, x, y });
     };
 
     const render = (now: number): void => {

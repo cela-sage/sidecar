@@ -23,14 +23,15 @@ export const bodyOf = ({ goo, knocks = [], pose, pull, shape, size, x, y }: Figu
   const { lift = 0, squash = 0, yaw = 0 } = pose;
   const lean = (LEAN * Math.sin((yaw * Math.PI) / 180) * Math.PI) / 180;
   const isPulled = !!pull && pull.by > Math.abs(squash);
+  const foot = ((shape[Math.round(shape.length / 4)] ?? FACE / 2) * size) / FACE;
   return {
     angle: isPulled ? pull.angle : Math.PI / 2,
     goo,
     shape: scaled(rippled(shape, knocks, now), size / FACE),
     stretch: isPulled ? 1 + pull.by : 1 + squash,
     turn: lean,
-    x: x + (size / 2) * Math.sin(lean),
-    y: y - (size / 2) * squash - (lift * size) / FACE,
+    x: x + foot * Math.sin(lean),
+    y: y - foot * squash - (lift * size) / FACE,
   };
 };
 

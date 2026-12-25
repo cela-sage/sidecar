@@ -18,7 +18,7 @@ export const ROLE_NAME: Record<Role, string> = {
   IC: "Individual Contributor",
 };
 
-const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", OA: "chief", SL: "lead" };
+const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", OA: "aide", SL: "lead" };
 
 // The rank no longer picks the silhouette, since a lead and a member draw from the same five, but only the chief draws the tile, so every face still names its role.
 export const faceOf = ({ name, born, role, state = "idle" }: FaceOf): Agent => {
