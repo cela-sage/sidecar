@@ -10,7 +10,16 @@ import {
   type AskTargetGroup,
 } from "@cela/design";
 
-const { find, groups, picked } = defineProps<{ find: string; groups: AskTargetGroup[]; picked?: string }>();
+const {
+  find,
+  groups,
+  leftOut = [],
+} = defineProps<{
+  find: string;
+  groups: AskTargetGroup[];
+  /** Where it goes already, which the button says. */
+  leftOut?: string[];
+}>();
 const emit = defineEmits<{ pick: [id: string] }>();
 
 const isOpen = ref(false);
@@ -18,7 +27,9 @@ const query = ref("");
 const shown = computed(() => {
   const words = query.value.trim().toLowerCase();
   return groups.flatMap(({ label, targets }) => {
-    const found = targets.filter((one) => `${one.label} ${one.note ?? ""}`.toLowerCase().includes(words));
+    const found = targets.filter(
+      ({ id, label: name, note = "" }) => !leftOut.includes(id) && `${name} ${note}`.toLowerCase().includes(words),
+    );
     return found.length ? [{ label, targets: found }] : [];
   });
 });
@@ -41,7 +52,7 @@ watch(isOpen, () => (query.value = ""));
       </MenuHead>
       <template v-for="group in shown" :key="group.label">
         <MenuLabel>{{ group.label }}</MenuLabel>
-        <MenuItem v-for="one in group.targets" :key="one.id" :checked="one.id === picked" radio @click="pick(one.id)">
+        <MenuItem v-for="one in group.targets" :key="one.id" @click="pick(one.id)">
           <template #lead>
             <AgentAvatar v-if="one.agent" v-bind="one.agent" :animated="false" :size="20" />
             <span v-else class="hash"><Icon name="hash" :size="14" /></span>

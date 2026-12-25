@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, Fold, Icon, type AskRow } from "@cela/design";
-import { PressCards, type PressStamp } from "~~/shared/utils/press/index.ts";
+import { AgentAvatar, Fold, Icon, Tooltip, type AskRow } from "@cela/design";
+import type { PressStamp } from "~~/shared/utils/press/index.ts";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,7 +18,6 @@ const to = computed(() => picked.value ?? card.value?.to);
 const hand = computed(() => PressWorlds.handOf(world.value, to.value));
 const project = computed(() => seat.value?.project);
 const groups = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: true, project: project.value }));
-const lines = computed(() => PressCards.linesOf(card.value?.handover ?? []));
 
 const rows = computed<AskRow[]>(() =>
   (card.value?.rows ?? []).map((row, at) => {
@@ -76,7 +75,7 @@ const openThread = (): void => {
       <PressPlace
         find="Find a team or domain"
         :groups="places"
-        :picked="row.target?.id"
+        :left-out="row.target ? [row.target.id] : []"
         @pick="pickRow(row.id, $event)"
       >
         <button class="ink-ask__to" :data-empty="!row.target" :disabled="isLocked" type="button">
@@ -103,19 +102,31 @@ const openThread = (): void => {
     @no="send({ act: 'no' })"
     @open="openThread"
   >
-    <template v-if="lines.length" #aside>
+    <template v-if="card.handover.length" #aside>
       <button class="gets plain-button focusable" :aria-expanded="isOpen" type="button" @click="isOpen = !isOpen">
         <span>What {{ hand?.name ?? "they" }} {{ hand ? "gets" : "get" }}</span>
         <Icon class="chevron" name="chevronDown" :size="12" />
       </button>
     </template>
-    <p v-if="card.why" class="words">{{ card.why }}</p>
-    <Fold v-if="lines.length" class="handover" :open="isOpen">
-      <p v-for="(line, at) in lines" :key="at" class="words">{{ line }}</p>
-    </Fold>
-    <template v-if="isChief" #more="{ isLocked }">
-      <PressPlace find="Find an agent, team or domain" :groups="groups" :picked="to" @pick="picked = $event">
-        <Button :disabled="isLocked">{{ hand ? "Someone else" : "Pick who" }}</Button>
+    <p v-if="card.why" class="why">{{ card.why }}</p>
+    <Fold v-if="card.handover.length" class="handover" :open="isOpen"><slot /></Fold>
+    <template v-if="isChief" #face="{ isLocked }">
+      <PressPlace find="Find an agent, team or domain" :groups="groups" :left-out="hand?.ids" @pick="picked = $event">
+        <Tooltip :label="hand ? 'Someone else' : 'Pick who'">
+          <button
+            class="who plain-button focusable"
+            :aria-label="hand ? `Someone else than ${hand.name}` : 'Pick who'"
+            :disabled="isLocked"
+            type="button"
+          >
+            <AgentAvatar v-if="hand?.face" v-bind="hand.face" class="face" :size="44" />
+            <span v-else class="blank"><Icon :name="hand ? 'hash' : 'plus'" :size="16" /></span>
+            <span v-if="hand" class="named">
+              <span class="name">{{ hand.name }}</span>
+              <span class="says">{{ hand.says }}</span>
+            </span>
+          </button>
+        </Tooltip>
       </PressPlace>
     </template>
   </PressCard>
@@ -131,15 +142,74 @@ const openThread = (): void => {
   @apply rotate-180;
 }
 
+.who {
+  @apply -m-1 flex flex-none items-center rounded-lg p-1 text-left text-ink-secondary transition-colors duration-quick ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .who:hover {
+    @apply bg-surface-raised text-ink;
+  }
+}
+
+.face {
+  @apply flex-none;
+}
+
+.blank {
+  @apply grid size-11 flex-none place-items-center rounded-md bg-surface-raised;
+}
+
+/* The title beside the face says who it is, until the open menu makes its first line of this button. */
+.named {
+  @apply hidden;
+}
+
+.ink-popover__mouth .who {
+  @apply m-0;
+}
+
+.ink-popover__mouth .named {
+  @apply flex min-w-0 flex-1 flex-col pl-3;
+}
+
+.name {
+  @apply truncate ink-text-body-strong text-ink;
+}
+
+.says {
+  @apply truncate ink-text-small text-ink-secondary;
+}
+
 .handover[data-open="false"] {
   @apply -mt-4;
 }
 
-.words {
-  @apply m-0 ink-text-small text-pretty text-ink-secondary;
+.handover {
+  @apply ink-text-body-lg text-pretty text-ink;
 }
 
-.words + .words {
+.handover :deep(:is(p, ul, ol)) {
+  @apply m-0;
+}
+
+.handover :deep(:is(p, ul, ol) + *) {
   @apply mt-2;
+}
+
+.handover :deep(:is(ul, ol)) {
+  @apply list-disc pl-4.5;
+}
+
+.handover :deep(code) {
+  @apply ink-text-body-lg;
+}
+
+.handover :deep(a) {
+  @apply text-ink underline underline-offset-2;
+}
+
+.why {
+  @apply m-0 ink-text-small text-pretty text-ink-secondary;
 }
 </style>

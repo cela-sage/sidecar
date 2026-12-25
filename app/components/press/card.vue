@@ -36,9 +36,9 @@ const emit = defineEmits<{ go: []; no: []; open: []; row: [id: string] }>();
 
 const slots = defineSlots<{
   default?: () => unknown;
+  face?: (held: { isLocked: boolean }) => unknown;
   line?: () => unknown;
   aside?: () => unknown;
-  more?: (held: { isLocked: boolean }) => unknown;
   place?: (held: { row: AskRow; isLocked: boolean }) => unknown;
 }>();
 
@@ -70,7 +70,9 @@ const does = computed(() => {
   />
   <section v-else class="ink-ask card" :aria-label="label" data-region="press-card">
     <div class="head">
-      <AgentAvatar v-if="face" v-bind="face" class="face" :size="44" />
+      <slot :is-locked="isLocked" name="face">
+        <AgentAvatar v-if="face" v-bind="face" class="face" :size="44" />
+      </slot>
       <div class="says">
         <h3 class="title">
           {{ title }}
@@ -125,7 +127,6 @@ const does = computed(() => {
       >
         {{ does }}
       </Button>
-      <slot :is-locked="isLocked" name="more" />
       <Button
         :aria-busy="held === 'dismiss'"
         :aria-disabled="held === 'dismiss'"

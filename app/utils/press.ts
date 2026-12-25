@@ -152,6 +152,8 @@ const whereOf = (world: PressWorld, seat?: Seat): string | undefined => {
 };
 
 export interface PressHand {
+  /** Every place that comes down to them, such as a domain and who leads it. */
+  ids: string[];
   name: string;
   says: string;
   face?: Agent;
@@ -165,7 +167,12 @@ const handOfAgent = (world: PressWorld, session: LiveSession): PressHand => {
   const where = whereOf(world, seat);
   const role = seat?.role ? ROLE_NAME[seat.role] : "An agent";
   const says = where ? `${role} in ${where}` : role;
-  return { name, face: faceOfSession(session), says: where && LEADS.has(seat?.role) ? `${name} leads ${where}` : says };
+  return {
+    ids: [session.key],
+    name,
+    face: faceOfSession(session),
+    says: where && LEADS.has(seat?.role) ? `${name} leads ${where}` : says,
+  };
 };
 
 // Who gets what is handed over, by the name the user knows them by, or the place itself while nobody leads it.
@@ -174,7 +181,9 @@ const handOf = (world: PressWorld, to?: string): PressHand | undefined => {
   if (!found) return undefined;
   if (found.kind === "agent") return handOfAgent(world, found.session);
   const lead = found.kind === "domain" ? domainLeadOf(world, found.meta) : teamLeadOf(world, found.meta);
-  return lead ? handOfAgent(world, lead) : { name: spokenOf(world, found.meta.slug), says: "Nobody leads it yet" };
+  const { slug } = found.meta;
+  if (!lead) return { ids: [slug], name: spokenOf(world, slug), says: "Nobody leads it yet" };
+  return { ...handOfAgent(world, lead), ids: [slug, lead.key] };
 };
 
 export interface PressKicker {
