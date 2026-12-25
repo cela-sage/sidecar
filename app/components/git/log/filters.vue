@@ -53,7 +53,7 @@ defineExpose({ focus: () => field.value?.focus() });
     </GitLogFilter>
 
     <span class="spacer" />
-    <span v-if="tab.repo?.hasRemote" class="legend mono-meta">
+    <span v-if="tab.repo?.hasRemote" class="legend ink-text-caption">
       <span class="key">
         <span class="dot" data-hollow="true" />
         only here
@@ -100,7 +100,7 @@ defineExpose({ focus: () => field.value?.focus() });
 }
 
 .legend {
-  @apply inline-flex flex-none items-center gap-2.5 text-ink-secondary normal-case;
+  @apply inline-flex flex-none items-center gap-2.5 text-ink-secondary;
 }
 
 .key {

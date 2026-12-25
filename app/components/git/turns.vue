@@ -17,7 +17,7 @@ const isCurrent = (file: GitTurnFile): boolean => list.current?.path === file.pa
           @toggle="stage.toggleTurn(group)"
         />
         <CutText class="label" :text="group.label" />
-        <span class="count mono-meta">{{ group.files.length }}</span>
+        <span class="count ink-text-caption">{{ group.files.length }}</span>
       </div>
       <ListRow
         v-for="file in group.files"
@@ -52,7 +52,7 @@ const isCurrent = (file: GitTurnFile): boolean => list.current?.path === file.pa
 }
 
 .count {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply flex-none text-ink-secondary;
 }
 
 .row {

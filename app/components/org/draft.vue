@@ -62,7 +62,7 @@ onMounted(() => {
 
 <style scoped>
 .draft {
-  @apply box-border flex h-9 flex-none items-center gap-2 rounded-md border border-line-strong bg-surface pr-0.75 pl-2.25 outline-2 outline-offset-2 outline-focus-ring;
+  @apply box-border flex h-9 flex-none items-center gap-2 rounded-lg border border-line-strong bg-surface pr-0.75 pl-2.25 outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .draft[data-depth="1"] {

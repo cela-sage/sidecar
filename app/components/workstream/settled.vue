@@ -14,7 +14,7 @@ const at = computed(() => When.clock(decision.value?.at));
   <div v-if="decision" class="row" role="status" data-region="task-settled">
     <Icon class="check" name="check" :size="12" />
     <span class="who">{{ Tasks.settledBy(decision) }}</span>
-    <span class="when mono-meta">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
+    <span class="when ink-text-caption">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
     <span class="said">{{ decision.text }}</span>
     <Button size="sm" variant="ghost" @click="emit('history')">
       {{ isHistoric ? "See it in the history" : "Read it" }}
@@ -36,7 +36,7 @@ const at = computed(() => When.clock(decision.value?.at));
 }
 
 .when {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply flex-none text-ink-secondary;
 }
 
 .said {

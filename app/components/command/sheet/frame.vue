@@ -63,7 +63,7 @@ useShortcuts({}, { dismiss, layer: Layer.Overlay, when: isShown });
 }
 
 .screen {
-  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-float;
+  @apply flex h-180 max-h-[calc(100%_-_--spacing(12))] w-160 max-w-[calc(100%_-_--spacing(8))] flex-col overflow-hidden rounded-xl bg-surface shadow-float;
 }
 
 .screen[data-short="true"] {

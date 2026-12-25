@@ -87,7 +87,7 @@ watchEffect(() => {
       :aria-expanded="row.kind === 'entry' && row.entry.kind === 'dir' ? row.isOpen : undefined"
       :data-selected="row.kind === 'entry' && row.entry.path === selected"
     >
-      <span v-if="row.kind === 'loading'" class="row loading mono-meta" :style="{ '--depth': row.depth }">
+      <span v-if="row.kind === 'loading'" class="row loading ink-text-caption" :style="{ '--depth': row.depth }">
         <span class="reading">Reading…</span>
       </span>
       <Tooltip v-else class="row-tip" :delay="700" :label="homePath(row.entry.path)">
@@ -143,7 +143,7 @@ watchEffect(() => {
 }
 
 .row {
-  @apply relative min-h-6.5 gap-1.25 rounded-sm py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] ink-text-small text-ink;
+  @apply relative min-h-6.5 gap-1.25 rounded-md py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] ink-text-small text-ink;
 }
 
 .item {
@@ -201,7 +201,7 @@ watchEffect(() => {
 /* The sweep sits on the text, so the row's hover background can't erase it and the band spans only the words. */
 
 .loading {
-  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary normal-case settle-late;
+  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary settle-late;
 }
 
 .chevron {

@@ -38,7 +38,7 @@ watch(() => nav.here, cover.close);
 }
 
 .find .ink-kbd {
-  @apply border-0 opacity-0 transition-opacity duration-quick ease-out;
+  @apply opacity-0 transition-opacity duration-quick ease-out;
 }
 
 .find:is(:hover, :focus-visible) .ink-kbd {

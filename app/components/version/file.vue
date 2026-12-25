@@ -73,7 +73,7 @@ const tell = computed(() => {
       <Tooltip :label="homePath(file.path)">
         <span class="path">{{ shown }}</span>
       </Tooltip>
-      <span v-if="file.churn" class="churn mono-meta">
+      <span v-if="file.churn" class="churn ink-text-caption">
         <span data-tone="add">+{{ file.churn.added }}</span>
         <span data-tone="remove">−{{ file.churn.removed }}</span>
       </span>

@@ -122,7 +122,14 @@ const onKey = (event: KeyboardEvent): void => {
 <template>
   <Teleport to="body">
     <div aria-hidden="true" class="layer scrim" @click="search.close()" />
-    <div aria-label="Search" class="panel" data-region="search-panel" role="dialog" :style="at" @keydown="onKey">
+    <div
+      aria-label="Search"
+      class="panel ink-float"
+      data-region="search-panel"
+      role="dialog"
+      :style="at"
+      @keydown="onKey"
+    >
       <div class="input-row">
         <Icon class="glass" name="search" :size="14" />
         <span v-for="chip in search.chips" :key="chip.key" class="token">
@@ -198,7 +205,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .panel {
-  @apply fixed z-41 flex w-160 flex-col overflow-hidden rounded-lg bg-surface-raised shadow-float [--ink-fill:var(--surface)];
+  @apply fixed z-41 flex w-160 flex-col overflow-hidden;
   max-height: min(45rem, calc(100vh - --spacing(20)));
 }
 
@@ -211,7 +218,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .token {
-  @apply flex h-5.5 flex-none items-center rounded-md bg-surface-raised px-1.75 ink-text-meta whitespace-nowrap;
+  @apply flex h-5.5 flex-none items-center rounded-md bg-surface px-1.75 ink-text-meta whitespace-nowrap;
 }
 
 .token-key {
@@ -227,7 +234,7 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .band {
-  @apply relative box-border flex min-h-9 flex-none items-center gap-2.25 border-b border-b-line bg-surface-raised px-3.5 py-2;
+  @apply relative box-border flex min-h-9 flex-none items-center gap-2.25 border-b border-b-line px-3.5 py-2;
 }
 
 .band-text {
@@ -271,10 +278,10 @@ const onKey = (event: KeyboardEvent): void => {
 }
 
 .key {
-  @apply inline-flex items-center gap-1.5 ink-text-meta text-ink-tertiary;
+  @apply inline-flex items-center gap-1.5 ink-text-caption text-ink-tertiary;
 }
 
 .narrowers {
-  @apply ink-text-meta tracking-widest text-ink-tertiary;
+  @apply ink-text-caption text-ink-tertiary;
 }
 </style>

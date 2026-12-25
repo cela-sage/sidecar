@@ -45,12 +45,12 @@ const tell = computed(() => {
       :data-cmt-excerpt="turn.prompt"
       @click="emit('pick')"
     >
-      <span class="number mono-meta">{{ turn.isOpen ? "" : turn.turn }}</span>
+      <span class="number ink-text-caption">{{ turn.isOpen ? "" : turn.turn }}</span>
       <span class="body">
         <span class="ask">{{ ask }}</span>
         <VersionMeta :turn="turn" has-agents />
       </span>
-      <span class="age mono-meta">{{ age }}</span>
+      <span class="age ink-text-caption">{{ age }}</span>
     </ListRow>
 
     <FileList
@@ -105,7 +105,7 @@ const tell = computed(() => {
 }
 
 .age {
-  @apply pt-0.5 whitespace-nowrap text-ink-tertiary normal-case;
+  @apply pt-0.5 whitespace-nowrap text-ink-tertiary;
 }
 
 .files {

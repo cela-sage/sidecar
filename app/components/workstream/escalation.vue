@@ -43,7 +43,7 @@ const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } =
 const asker = computed(() => speaker({ title: ask.value?.from, nobody: "The Individual Contributor" }));
 const judge = computed(() => speaker({ title: ask.value?.verdict?.from, nobody: "The Domain Lead" }));
 const asked = computed(() =>
-  isAsking.value ? `needs input · ${When.age(thread.at, now.value)}` : `asked at ${When.clock(thread.at)}`,
+  isAsking.value ? `Needs input · ${When.age(thread.at, now.value)}` : `Asked at ${When.clock(thread.at)}`,
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
 
@@ -69,7 +69,7 @@ const sendWords = (): void => {
       <span v-if="isAsking" class="needs-dot dot" />
       <Icon v-else class="check" name="check" :size="12" />
       <span class="what">{{ what }}</span>
-      <span class="meta mono-meta">{{ When.clock(thread.at) }} · notified you</span>
+      <span class="meta ink-text-caption">{{ When.clock(thread.at) }} · notified you</span>
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
       <span v-else class="settled">
@@ -80,7 +80,7 @@ const sendWords = (): void => {
 
     <div class="body">
       <div v-if="thread.anchor?.quote" class="about">
-        <span v-if="thread.anchor.label" class="eyebrow mono-meta">{{ thread.anchor.label }}</span>
+        <span v-if="thread.anchor.label" class="eyebrow ink-label">{{ thread.anchor.label }}</span>
         <Quote>{{ thread.anchor.quote }}</Quote>
       </div>
 
@@ -89,7 +89,7 @@ const sendWords = (): void => {
         <div class="lines">
           <span class="by">
             <span class="title">{{ asker.name }}</span>
-            <span class="state mono-meta" :data-asking="isAsking">{{ asked }}</span>
+            <span class="state ink-text-caption" :data-asking="isAsking">{{ asked }}</span>
           </span>
           <span class="text">{{ thread.body }}</span>
         </div>
@@ -111,7 +111,7 @@ const sendWords = (): void => {
         <div class="lines">
           <span class="by">
             <span class="title">{{ judge.name }}</span>
-            <span class="state mono-meta">{{ decision && !isTheUsers ? "settled it" : "judged it yours" }}</span>
+            <span class="state ink-text-caption">{{ decision && !isTheUsers ? "Settled it" : "Judged it yours" }}</span>
           </span>
           <span class="text">{{ ask.verdict.text }}</span>
         </div>
@@ -143,7 +143,7 @@ const sendWords = (): void => {
               <span class="title">
                 {{ recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it" }}
               </span>
-              <span class="state mono-meta">{{ When.clock(decision.at) }} · {{ later }} later</span>
+              <span class="state ink-text-caption">{{ When.clock(decision.at) }} · {{ later }} later</span>
             </span>
             <span class="text">{{ decision.text }}</span>
           </div>

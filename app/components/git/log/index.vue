@@ -36,7 +36,7 @@ defineExpose({ focus: () => filters.value?.focus() });
 <template>
   <div class="log" :data-short="isShort" data-region="review-git-log">
     <GitLogFilters ref="filters" />
-    <p v-if="scope" class="scope mono-meta">{{ scope }}</p>
+    <p v-if="scope" class="scope ink-text-caption">{{ scope }}</p>
     <div ref="table" class="rows" role="list" aria-label="Commits">
       <p v-if="!log.rows.length && log.isFiltering" class="state-list">{{ none }}</p>
       <GitLogRow v-for="(row, at) in log.rows" :key="row.sha" :graph="graph[at]" :row="row" />
@@ -54,7 +54,7 @@ defineExpose({ focus: () => filters.value?.focus() });
 }
 
 .scope {
-  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-ink-secondary normal-case;
+  @apply m-0 flex-none truncate px-3.5 pt-1.5 pb-1 text-ink-secondary;
 }
 
 .rows {

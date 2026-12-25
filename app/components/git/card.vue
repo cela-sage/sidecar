@@ -17,7 +17,7 @@ const facts = computed(() => [
     <div class="subject">{{ card.subject }}</div>
     <div v-if="card.body" class="body">{{ card.body }}</div>
     <div v-for="fact in facts" :key="fact.k" class="fact">
-      <span class="k mono-meta">{{ fact.k }}</span>
+      <span class="k ink-text-caption">{{ fact.k }}</span>
       <CutText class="v" :text="fact.v" />
     </div>
   </div>
@@ -41,7 +41,7 @@ const facts = computed(() => [
 }
 
 .k {
-  @apply w-14 flex-none text-ink-tertiary normal-case;
+  @apply w-14 flex-none text-ink-tertiary;
 }
 
 .v {

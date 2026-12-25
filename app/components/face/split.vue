@@ -134,6 +134,6 @@ provide(
 }
 
 .tool[data-place="open"] {
-  @apply absolute top-(--open-top) right-2 bottom-2 z-28 w-80 rounded-lg border border-line bg-surface shadow-float;
+  @apply absolute top-(--open-top) right-2 bottom-2 z-28 w-80 rounded-xl bg-surface shadow-float;
 }
 </style>

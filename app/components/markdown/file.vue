@@ -89,9 +89,9 @@ const menuFor = (event: MouseEvent): void => {
       <Icon class="icon" :name="icon" :size="12" />
       <span class="words">
         <span class="title">{{ name }}</span>
-        <span class="where mono-meta">{{ folder }}</span>
+        <span class="where ink-text-meta">{{ folder }}</span>
       </span>
-      <span class="meta mono-meta">{{ sizeLabel(size) }}</span>
+      <span class="meta ink-text-caption">{{ sizeLabel(size) }}</span>
     </span>
   </Popover>
   <span v-else><slot /></span>
@@ -123,7 +123,7 @@ const menuFor = (event: MouseEvent): void => {
 }
 
 .where {
-  @apply truncate text-ink-secondary normal-case;
+  @apply truncate text-ink-secondary;
 }
 
 .meta {

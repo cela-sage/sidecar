@@ -8,7 +8,7 @@ const emit = defineEmits<{ open: [] }>();
 
 <template>
   <section class="fold" aria-label="The workstream" data-region="task-fold">
-    <span class="label mono-meta">The workstream</span>
+    <span class="label ink-label">The workstream</span>
     <ListRow
       v-for="(part, i) in parts"
       :key="part.name"
@@ -16,7 +16,7 @@ const emit = defineEmits<{ open: [] }>();
       class="part focusable"
       @click="emit('open')"
     >
-      <span class="n mono-meta">{{ String(i + 1).padStart(2, "0") }}</span>
+      <span class="n ink-text-caption">{{ String(i + 1).padStart(2, "0") }}</span>
       <span class="name">{{ part.name }}</span>
       <span class="lead">{{ part.lead }}</span>
     </ListRow>
@@ -37,7 +37,7 @@ const emit = defineEmits<{ open: [] }>();
 }
 
 .n {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .name {

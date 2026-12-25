@@ -105,6 +105,6 @@ const attachIt = (): void => {
 }
 
 .count {
-  @apply flex-none ink-text-meta text-ink-secondary;
+  @apply flex-none ink-text-caption text-ink-secondary tabular-nums;
 }
 </style>

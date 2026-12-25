@@ -49,8 +49,8 @@ const treeGroups = computed(() => {
           <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
           <GitBox :state="allBox" tip="Include every change · A" @toggle="stage.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
-          <span class="count mono-meta">{{ repo.work.length }}</span>
-          <span v-if="tab.stagedCount" class="sub mono-meta">· {{ tab.stagedCount }} staged</span>
+          <span class="count ink-text-caption">{{ repo.work.length }}</span>
+          <span v-if="tab.stagedCount" class="sub ink-text-caption">· {{ tab.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
             <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)">By turn</Chip>
@@ -80,7 +80,7 @@ const treeGroups = computed(() => {
     </template>
     <template v-else>
       <GitCard v-if="tab.chip === 'log' && log.card" :card="log.card" />
-      <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
+      <p v-if="listScope" class="scope ink-text-caption">{{ listScope }}</p>
       <p v-if="!list.groups.length" class="state-list">{{ empty }}</p>
       <Disclosure
         v-for="group in list.groups"
@@ -104,7 +104,7 @@ const treeGroups = computed(() => {
 }
 
 .scope {
-  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary normal-case;
+  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary;
 }
 
 .group {
@@ -130,11 +130,11 @@ const treeGroups = computed(() => {
 }
 
 .count {
-  @apply text-ink-secondary normal-case;
+  @apply text-ink-secondary;
 }
 
 .sub {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .spacer {

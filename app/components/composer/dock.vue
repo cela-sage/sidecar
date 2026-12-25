@@ -90,11 +90,6 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
   @apply bg-surface text-ink;
 }
 
-.call .ink-kbd,
-.key .ink-kbd {
-  @apply border-0 ink-text-meta;
-}
-
 .call:hover {
   @apply bg-surface text-ink;
 }

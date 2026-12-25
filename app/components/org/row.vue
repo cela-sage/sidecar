@@ -108,7 +108,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
 }
 
 .row {
-  @apply relative box-border flex h-9 flex-none items-center gap-2 rounded-md px-2 text-ink transition-colors duration-quick ease-out;
+  @apply relative box-border flex h-9 flex-none items-center gap-2 rounded-lg px-2 text-ink transition-colors duration-quick ease-out;
 }
 
 .row[data-tall="true"] {

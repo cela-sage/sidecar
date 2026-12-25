@@ -13,11 +13,11 @@ const isOnly = computed(() => trees.rows.length === 1);
 
 <template>
   <div class="trees" role="table" aria-label="Worktrees of this repo" data-region="review-git-trees">
-    <div class="row head mono-meta" role="row">
-      <span>worktree</span>
-      <span>branch</span>
-      <span>conversation</span>
-      <span>state</span>
+    <div class="row head ink-text-caption" role="row">
+      <span>Worktree</span>
+      <span>Branch</span>
+      <span>Conversation</span>
+      <span>State</span>
       <span />
     </div>
     <div
@@ -54,7 +54,7 @@ const isOnly = computed(() => trees.rows.length === 1);
           <Icon v-if="row.isLanded" name="check" :size="12" />
           {{ row.state }}
         </span>
-        <span class="changes mono-meta">{{ row.changes }}</span>
+        <span class="changes ink-text-caption">{{ row.changes }}</span>
       </span>
       <span class="end">
         <Tooltip v-if="row.removal" :label="removeTip(row)">
@@ -82,12 +82,12 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .row {
-  @apply grid min-h-10 cursor-pointer items-center gap-x-2.5 rounded-md px-2;
+  @apply grid min-h-10 cursor-pointer items-center gap-x-2.5 rounded-lg px-2;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 150px 120px 132px;
 }
 
 .row.head {
-  @apply min-h-6.5 cursor-default text-ink-tertiary lowercase;
+  @apply min-h-6.5 cursor-default text-ink-tertiary;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -133,7 +133,7 @@ const isOnly = computed(() => trees.rows.length === 1);
 }
 
 .changes {
-  @apply text-ink-secondary normal-case;
+  @apply text-ink-secondary;
 }
 
 .end {

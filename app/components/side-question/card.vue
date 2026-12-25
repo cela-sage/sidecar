@@ -118,9 +118,9 @@ onMounted(() => {
 
   <div v-else class="card" data-region="side-question" :data-source="source" :data-state="state" @keydown="onKey">
     <header class="head">
-      <span class="target mono-meta">{{ thread.anchor.label }}</span>
+      <span class="target ink-text-caption">{{ thread.anchor.label }}</span>
       <Tooltip v-if="state !== 'sent'" label="A side question. The session isn't told until you send it.">
-        <span class="only mono-meta" tabindex="0">only you</span>
+        <span class="only ink-text-caption" tabindex="0">Only you</span>
       </Tooltip>
     </header>
 

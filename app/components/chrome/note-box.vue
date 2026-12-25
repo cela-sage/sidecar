@@ -43,7 +43,7 @@ onMounted(() => field.value?.focus({ preventScroll: true }));
 </script>
 
 <template>
-  <div ref="root" class="box" data-region="note-box" :style="place.style" @wheel.passive="onWheel">
+  <div ref="root" class="box ink-float" data-region="note-box" :style="place.style" @wheel.passive="onWheel">
     <div class="fold" :data-open="place.isAway">
       <div class="clip">
         <Quote class="passage" :lines="2" size="sm">{{ remarking.remark.quote }}</Quote>
@@ -72,7 +72,7 @@ onMounted(() => field.value?.focus({ preventScroll: true }));
 
 <style scoped>
 .box {
-  @apply pointer-events-auto fixed z-35 box-border flex flex-col rounded-xl bg-surface-raised p-1.5 font-sans text-ink shadow-float [--ink-fill:var(--surface)];
+  @apply pointer-events-auto fixed z-35 flex flex-col p-1.5 font-sans text-ink;
   animation: bubble-in var(--duration-base) var(--ease-out) both;
 }
 

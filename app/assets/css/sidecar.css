@@ -74,10 +74,6 @@ body {
   @apply overflow-hidden;
 }
 
-@utility mono-meta {
-  @apply ink-label;
-}
-
 @utility dot {
   @apply size-(--dot-size) flex-none rounded-full;
 }
@@ -160,7 +156,7 @@ body {
 
 /* An empty list says so in one line at its top, where its first row would be. */
 @utility state-list {
-  @apply state-line p-2;
+  @apply state-line px-2.5 py-2;
 }
 
 /* An empty pane says so in one line at its centre. */
@@ -251,9 +247,9 @@ body {
     center / contain no-repeat;
 }
 
-/* Monaco's hover keeps a bare <kbd> but strips its class, so the cap is styled from here. */
+/* Monaco's hover keeps a bare <kbd> but strips its class, so the key is styled from here. */
 .monaco-hover kbd {
-  @apply rounded-xs border border-current px-1 align-middle ink-label opacity-70;
+  @apply ink-text-caption opacity-60;
 }
 
 .monaco-noted {

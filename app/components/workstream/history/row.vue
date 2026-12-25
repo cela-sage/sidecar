@@ -41,7 +41,7 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
     :data-you="row.who === 'YOU'"
     @click="emit('pick')"
   >
-    <span class="at mono-meta">{{ at }}</span>
+    <span class="at ink-text-caption">{{ at }}</span>
     <ChannelFace class="face" :size="20" :speaker="speaker" />
     <span class="body">
       <Tooltip v-if="hasKey" :label="speaker.key">
@@ -53,10 +53,10 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
         <span>{{ row.text }}</span>
       </span>
       <span v-if="row.chips.length" class="chips">
-        <span v-for="chip in row.chips" :key="chip" class="chip mono-meta">{{ chip }}</span>
+        <span v-for="chip in row.chips" :key="chip" class="chip ink-text-caption">{{ chip }}</span>
         <span
           v-if="row.where"
-          class="chip link mono-meta"
+          class="chip link ink-text-caption"
           role="link"
           tabindex="0"
           @click.stop="open(row.where)"
@@ -79,7 +79,7 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
 }
 
 .at {
-  @apply pt-1.25 text-ink-secondary normal-case;
+  @apply pt-1.25 text-ink-secondary;
 }
 
 .row[data-picked="true"] .at {
@@ -116,7 +116,7 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
 }
 
 .chip {
-  @apply rounded-full bg-surface-raised px-1.75 py-px tracking-normal text-ink-secondary normal-case;
+  @apply rounded-full bg-surface-raised px-1.75 py-px text-ink-secondary;
 }
 
 .row[data-picked="true"] .chip {

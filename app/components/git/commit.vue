@@ -74,7 +74,7 @@ useShortcuts(
 
 <template>
   <footer class="box" data-region="review-git-commit">
-    <div v-if="commit.isRecentOpen" class="recent" role="listbox" aria-label="Recent messages">
+    <div v-if="commit.isRecentOpen" class="recent ink-float" role="listbox" aria-label="Recent messages">
       <div class="recent-title">Recent messages in this repo</div>
       <div
         v-for="(one, index) in recent"
@@ -85,9 +85,9 @@ useShortcuts(
         :data-on="index === recentAt"
         @click="pickRecent(one.subject)"
       >
-        <span class="sha mono-meta">{{ one.sha }}</span>
+        <span class="sha ink-text-meta">{{ one.sha }}</span>
         <CutText class="text" :text="one.subject" />
-        <span class="when mono-meta">{{ whenOf(one.at) }}</span>
+        <span class="when ink-text-caption">{{ whenOf(one.at) }}</span>
       </div>
     </div>
 
@@ -175,23 +175,23 @@ useShortcuts(
 }
 
 .recent {
-  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-lg border border-line-strong bg-surface p-1;
+  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 max-w-[calc(100%_-_--spacing(6))] flex-col p-1.5;
 }
 
 .recent-title {
-  @apply px-2 pt-1 pb-1.5 ink-text-meta text-ink-tertiary;
+  @apply px-2.5 pt-1.5 pb-1 ink-label text-ink-tertiary;
 }
 
 .recent-row {
-  @apply flex min-h-6.5 cursor-pointer items-center gap-2 rounded-md px-2;
+  @apply flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5;
 }
 
 .recent-row[data-on="true"] {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .sha {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply flex-none text-ink-secondary;
 }
 
 .text {
@@ -199,7 +199,7 @@ useShortcuts(
 }
 
 .when {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .cap {

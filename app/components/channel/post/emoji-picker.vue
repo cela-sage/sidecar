@@ -178,7 +178,7 @@ onMounted(() => input.value?.focus());
 }
 
 .cell:focus-visible {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .none {

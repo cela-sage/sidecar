@@ -72,7 +72,7 @@ const roll = (entry: TreeEntry): void => {
     <template #trailing="{ entry }">
       <template v-if="changeOf(entry)">
         <Tooltip v-if="changeOf(entry)?.from" :label="`Renamed from ${changeOf(entry)?.from}`">
-          <span class="from mono-meta">
+          <span class="from ink-text-caption">
             <Icon name="arrowLeft" :size="12" />
             {{ basename(changeOf(entry)?.from ?? "") }}
           </span>
@@ -92,7 +92,7 @@ const roll = (entry: TreeEntry): void => {
 
 <style scoped>
 .from {
-  @apply inline-flex flex-none items-center gap-0.5 text-ink-secondary normal-case;
+  @apply inline-flex flex-none items-center gap-0.5 text-ink-secondary;
 }
 
 .kind {

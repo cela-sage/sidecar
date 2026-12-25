@@ -61,7 +61,7 @@ const kept = computed((): Kept[] => {
 
 <style scoped>
 .kept {
-  @apply inline-flex h-6 flex-none items-center gap-1.5 rounded-full bg-surface-raised px-2.25 ink-text-meta tracking-wider text-ink-secondary;
+  @apply inline-flex h-6 flex-none items-center gap-1.5 rounded-full bg-surface-raised px-2.25 ink-text-caption text-ink-secondary;
 }
 
 .faces {

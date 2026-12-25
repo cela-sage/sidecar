@@ -87,12 +87,12 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
 
 <template>
   <div class="card" data-region="comment-card" :data-busy="busy" :data-live="live">
-    <p v-if="label" class="where mono-meta">{{ label }}</p>
+    <p v-if="label" class="where ink-text-caption">{{ label }}</p>
     <Quote v-if="quote">{{ quote }}</Quote>
     <MarkdownMessage class="body" :value="body" />
 
     <div v-for="row in replies" :key="row.id" class="reply" data-region="comment-reply" :data-by="row.by">
-      <span class="who mono-meta">{{ row.by }}</span>
+      <span class="who ink-text-caption">{{ row.by }}</span>
       <MarkdownMessage class="body" :value="row.text" />
     </div>
 

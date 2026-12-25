@@ -23,7 +23,7 @@ watch(
   <div ref="scroller" class="turns" data-region="side-question-thread" @wheel.stop>
     <template v-for="turn in turns" :key="turn.id">
       <div class="asked">
-        <span class="mono-meta">You asked</span>
+        <span class="asker">You asked</span>
         <span class="asked-text">{{ turn.question }}</span>
       </div>
       <MarkdownMessage v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
@@ -49,8 +49,8 @@ watch(
   @apply flex flex-none flex-col gap-0.5;
 }
 
-.asked .mono-meta {
-  @apply text-ink-secondary;
+.asker {
+  @apply ink-text-caption text-ink-secondary;
 }
 
 .asked-text {

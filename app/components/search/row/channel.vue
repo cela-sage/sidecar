@@ -31,6 +31,6 @@ const where = computed(() => {
 }
 
 .chip {
-  @apply flex-none rounded-full bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary uppercase;
+  @apply flex-none rounded-full bg-surface px-1.5 py-px ink-text-caption text-ink-secondary;
 }
 </style>

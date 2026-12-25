@@ -57,7 +57,7 @@ const eyebrow = computed(() =>
     .filter(Boolean)
     .join(" · "),
 );
-const editing = computed(() => (savedAt.value ? `editing · saved ${savedAt.value}` : "editing · markdown"));
+const editing = computed(() => (savedAt.value ? `Editing · saved ${savedAt.value}` : "Editing · markdown"));
 
 const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) task.isEditing = false;
@@ -110,7 +110,7 @@ onBeforeUnmount(() => (task.isEditing = false));
           label="The workstream"
           :tabs="faces.map((one) => ({ id: one.value, label: one.label, count: one.count }))"
         />
-        <span v-else class="saved mono-meta">{{ editing }}</span>
+        <span v-else class="saved ink-text-caption">{{ editing }}</span>
         <span class="spacer" />
         <Button
           v-if="task.isEditing"
@@ -165,7 +165,7 @@ onBeforeUnmount(() => (task.isEditing = false));
         <article v-else class="doc">
           <div class="lead">
             <div class="head">
-              <span class="eyebrow mono-meta">{{ eyebrow }}</span>
+              <span class="eyebrow ink-label">{{ eyebrow }}</span>
               <h1 class="title">{{ title }}</h1>
               <WorkstreamStrip :meta="meta" :status="status" :story="story" />
             </div>

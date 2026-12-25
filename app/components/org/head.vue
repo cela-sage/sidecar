@@ -73,7 +73,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
 }
 
 .head {
-  @apply relative box-border flex min-h-9 flex-none items-center gap-2.5 rounded-md px-2 text-ink-secondary transition-colors duration-quick ease-out;
+  @apply relative box-border flex min-h-9 flex-none items-center gap-2.5 rounded-lg px-2 text-ink-secondary transition-colors duration-quick ease-out;
 }
 
 .head[data-depth="1"] {

@@ -70,7 +70,7 @@ const meta = computed((): { label: string; tip?: string } | undefined => {
 }
 
 .meta {
-  @apply flex-none ink-text-meta text-ink-tertiary;
+  @apply flex-none ink-text-caption text-ink-tertiary tabular-nums;
 }
 
 .spacer {
