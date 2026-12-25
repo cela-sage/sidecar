@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.306.2
+
+### Fixed
+
+- Code in Files, Review and History shows in Geist Mono, like the rest of Sidecar ([#52](../../pull/52))
+
 ## 0.306.1
 
 ### Fixed
