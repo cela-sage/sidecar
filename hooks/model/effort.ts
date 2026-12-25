@@ -15,8 +15,12 @@ interface Levels {
 const ownKey = (id: string): string => `effort:${id}`;
 const seatKey = (id: string): string => `seat-effort:${id}`;
 
-// A clear goes on under a new id, so the levels wait here between the two.
-let cleared: Levels = {};
+interface Cleared {
+  from: string;
+  levels: Levels;
+}
+
+let cleared: Cleared | undefined;
 
 // Function declarations, because the mod validator follows $ past an import into nothing else.
 async function levelsOf($: EngineInterface, id: string): Promise<Levels> {
@@ -24,29 +28,40 @@ async function levelsOf($: EngineInterface, id: string): Promise<Levels> {
   return { ...(Control.isLevel(own) ? { own } : {}), ...(Control.isLevel(seat) ? { seat } : {}) };
 }
 
+// A clear goes on under a new id that no event names, so the first to ask under it takes the levels along.
+async function heldId($: EngineInterface): Promise<string> {
+  const id = await $.session.id();
+  if (!cleared || cleared.from === id) return id;
+  const { own, seat } = cleared.levels;
+  if (own) await $.store.set(ownKey(id), own);
+  if (seat) await $.store.set(seatKey(id), seat);
+  cleared = undefined;
+  return id;
+}
+
 // The user's own pick wins over what a lead or a raise set.
 async function heldLevel($: EngineInterface): Promise<EffortLevel | undefined> {
-  const { own, seat } = await levelsOf($, await $.session.id());
+  const { own, seat } = await levelsOf($, await heldId($));
   return own ?? seat;
 }
 
 // A bare /effort in the terminal draws Claude Code's own dialog, whose pick a held level would silently override.
 async function letGoOfLevels($: EngineInterface): Promise<void> {
-  const id = await $.session.id();
+  const id = await heldId($);
   await $.store.delete(ownKey(id));
   await $.store.delete(seatKey(id));
 }
 
 /** The level a lead or a raise sets, which the user's own pick wins over. */
 export async function holdSeatLevel($: EngineInterface, level: EffortLevel | "auto"): Promise<void> {
-  const key = seatKey(await $.session.id());
+  const key = seatKey(await heldId($));
   await (level === "auto" ? $.store.delete(key) : $.store.set(key, level));
 }
 
 /** The level the user picked for this conversation, in Sidecar's menu or with /effort. */
 export async function holdOwnLevel($: EngineInterface, level: EffortLevel | "auto"): Promise<void> {
   if (level === "auto") await letGoOfLevels($);
-  else await $.store.set(ownKey(await $.session.id()), level);
+  else await $.store.set(ownKey(await heldId($)), level);
 }
 
 // /effort asks first on a model without per-message effort and saves a default, so a level is held here and turn.step sends it.
@@ -87,15 +102,7 @@ export const registerEffort = (on: On, api: string): void => {
   }).catch(($, _e, next) => tellBroken($, { api, hook: "command.run", next }));
 
   on("session.end", { reason: "clear" }, async ($, e, next) => {
-    cleared = await levelsOf($, e.sessionId);
+    cleared = { from: e.sessionId, levels: await levelsOf($, e.sessionId) };
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "session.end", next }));
-
-  on("classic.SessionStart", { source: "clear" }, async ($, e, next) => {
-    const { own, seat } = cleared;
-    cleared = {};
-    if (own) await $.store.set(ownKey(e.session_id), own);
-    if (seat) await $.store.set(seatKey(e.session_id), seat);
-    return next(e);
-  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.SessionStart", next }));
 };

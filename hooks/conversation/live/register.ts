@@ -5,9 +5,10 @@ import { tellBroken } from "../../broken";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
+import { tellRan } from "../../permission/blocked";
 import { beginCall, endCall } from "../words";
 import { entryOf, type HeardRow, type Waited } from "./entry";
-import { flush, flushSoon, Outbox, type Waiting } from "./outbox";
+import { flush, flushSoon, Outbox } from "./outbox";
 
 // The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
@@ -19,7 +20,8 @@ interface LiveStep {
 }
 
 const WAITING_MAX = 50;
-const OWN_WORDS = "<synthetic>";
+// What a call carries beside the tool's own input.
+const RESERVED = new Set(["tool", "tool_use_id", "agentId", "consent", "requestMeta"]);
 const MODED = new Set(["prompt", "tool-result"]);
 
 const results = new Map<string, unknown>();
@@ -29,8 +31,6 @@ let effort: string | undefined;
 let parent: string | undefined;
 let sizes: HeardRow["sizes"];
 let isSummaryNext = false;
-// Claude Code writes an API error as a reply of its own and says what kind it is only a moment later.
-let failed: Waiting | undefined;
 
 async function transcriptOf($: EngineInterface): Promise<string> {
   return (await $.session.info()).transcriptPath;
@@ -40,6 +40,9 @@ async function modeOf($: EngineInterface, door: string): Promise<string | undefi
   if (!MODED.has(door)) return undefined;
   return (await $.state.get({ plugin: "engine", key: "mode" })).value;
 }
+
+const givenOf = (call: object): object =>
+  Object.fromEntries(Object.entries(call).filter(([name]) => !RESERVED.has(name)));
 
 const refOf = (row: HeardRow["row"]): string | undefined => {
   const [block] = row.message.content;
@@ -105,10 +108,7 @@ export async function* writtenStep(
 
 /** A turn that ended leaves nothing being written, whether its reply landed or was stopped. */
 export async function endLive($: EngineInterface, api: string): Promise<void> {
-  if (failed) Outbox.add(failed);
-  const isLeft = Draft.clear();
-  if (!failed && !isLeft) return;
-  failed = undefined;
+  if (!Draft.clear()) return;
   Outbox.redraft(await transcriptOf($));
   void flush($, api);
 }
@@ -163,28 +163,20 @@ export const registerLive = (on: On, api: string): void => {
     if (e.door !== "queue") parent = kept.uuid;
     if (e.door === "response")
       Draft.land(row.message.content[0]?.type === "tool_use" ? "tool" : (row.message.content[0]?.type ?? ""));
-    if (entry && "model" in e.origin && e.origin.model === OWN_WORDS) failed = { path, entry };
-    else if (entry) {
+    if (entry) {
       Outbox.add({ path, entry });
       void flush($, api);
     }
     return kept;
   }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 
-  on("classic.StopFailure", async ($, e, next) => {
-    if (failed && !e.agent_id) {
-      Outbox.add({ ...failed, entry: { ...failed.entry, isApiErrorMessage: true, error: e.error } });
-      failed = undefined;
-      void flush($, api);
-    }
-    return next(e);
-  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.StopFailure", next }));
-
   on("tool.call", async ($, e, next) => {
     if (!e.agentId) workedOn(e.tool);
     if (!e.agentId) beginCall(e.tool_use_id);
     const done = await next(e).finally(() => endCall(e.tool_use_id));
     if (!e.agentId && done.result) results.set(e.tool_use_id, done.result);
+    const error = done.deny ?? (done.isError ? done.text : undefined);
+    void tellRan($, { api, tool: e.tool, input: givenOf(e), error }).catch(() => undefined);
     return done;
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 };

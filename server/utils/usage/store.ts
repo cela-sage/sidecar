@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { sumBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
@@ -63,6 +64,23 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
   if (!isDeepStrictEqual(before, next)) Events.publish({ topic: "usage.changed", key, data: { key } });
 };
 
+const hasCompacted = (key: string, since: number): boolean => (held(key)?.compactions?.at(-1)?.at ?? 0) >= since;
+
+/** A compaction as the transcript measured it, which counts only the messages it kept, so what stays outside them is added. */
+const compacted = (key: string, { before, after }: { before: number; after: number }): void => {
+  const usage = held(key);
+  if (!usage) return;
+  const { breakdown, context, rateLimits } = usage;
+  const fixed = breakdown?.parts.filter(({ kind }) => kind !== "conversation" && kind !== "summary") ?? [];
+  const tokens = after + sumBy(fixed, (part) => part.tokens);
+  const percent = Math.round((tokens / context.window) * 100);
+  answer(key, {
+    context: { ...context, tokens, percent },
+    rateLimits,
+    compaction: { before, after: tokens, summary: after },
+  });
+};
+
 // A mod older than the one that posts usage would read the ask as a message to Claude, so only a conversation that has posted is asked.
 const askAgain = (key: string): void => {
   const own = held(key);
@@ -77,4 +95,4 @@ const askBreakdown = (key: string): void => {
   if (!held(key)?.breakdown) askAgain(key);
 };
 
-export const UsageStore = { answer, askAgain, askBreakdown, held, Post };
+export const UsageStore = { answer, askAgain, askBreakdown, compacted, hasCompacted, held, Post };

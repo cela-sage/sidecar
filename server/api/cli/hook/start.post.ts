@@ -1,5 +1,6 @@
 import z from "zod";
 import { ClaudeHook } from "~~/server/utils/claude/hook";
+import { Compacted } from "~~/server/utils/usage/compacted";
 import { route } from "~~/server/utils/route";
 import { Copies } from "~~/server/utils/rule/copy";
 import { StartRules } from "~~/server/utils/rule/start";
@@ -16,6 +17,8 @@ const Body = z.object({
 export default route({ body: Body }, async ({ body: { input, page, pages }, event }): Promise<HookReply> => {
   const key = ClaudeHook.key(input);
   const { cwd, source } = input;
+  if (source === "compact" && page === 1)
+    void Compacted.land(key).catch((error: unknown) => console.error(`[context] ${key} compacted unread`, error));
   const told = await StartRules.page({ key, cwd, source, page, pages });
   if (!told || event.node.res.closed) return {};
   for (const one of told.seen) Copies.keep({ ...one, key });

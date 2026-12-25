@@ -1,6 +1,6 @@
 import type { EngineInterface } from "claude-code";
 
-import { heldRule } from "../compaction-rule";
+import { heldLine } from "../compaction-rule";
 import { configFolder } from "../config-folder";
 import { answerEffort } from "../model/effort";
 import { Usage } from "../usage";
@@ -63,8 +63,7 @@ async function fast($: EngineInterface): Promise<string> {
 async function autocompact($: EngineInterface): Promise<string> {
   const window = await $.settings.read({ key: "autoCompactWindow" });
   const { context } = await $.session.usage({ breakdown: "summary" });
-  const { line } = heldRule();
-  return Usage.autocompact({ context, line, window: typeof window === "number" ? window : undefined });
+  return Usage.autocompact({ context, line: heldLine(), window: typeof window === "number" ? window : undefined });
 }
 
 async function goal($: EngineInterface, api: string): Promise<string> {
