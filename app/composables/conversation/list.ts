@@ -28,15 +28,16 @@ export interface Sidecar {
 const REFRESH_MS = 5000;
 const DOWN_MS = 1000;
 
+// Both lists hold everything the user ever had and are only ever replaced whole, so neither is tracked field by field.
 export const useSidecar = (): Sidecar => {
   return {
     artifact: maybeState<ArtifactDetail>("sc:artifact"),
-    catalogue: useState<ArtifactMeta[]>("sc:catalogue", () => []),
+    catalogue: useState<ArtifactMeta[]>("sc:catalogue", () => shallowRef([])),
     failure: maybeState<string>("sc:failure"),
     missing: maybeState<string>("sc:missing"),
     ready: useState<boolean>("sc:ready", () => false),
     sessionKey: maybeState<string>("sc:session-key"),
-    sessions: useState<LiveSession[]>("sc:sessions", () => []),
+    sessions: useState<LiveSession[]>("sc:sessions", () => shallowRef([])),
     slug: maybeState<string>("sc:slug"),
   };
 };

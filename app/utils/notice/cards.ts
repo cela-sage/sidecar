@@ -129,14 +129,6 @@ export interface CardsInput {
 
 type Context = Pick<CardsInput, "sessions" | "projectOf" | "nameOf">;
 
-export interface NoticeCardsSpeakerOptions {
-  sessions: LiveSession[];
-  key: string;
-}
-
-const speakerOf = ({ sessions, key }: NoticeCardsSpeakerOptions): Speaker =>
-  ChannelCast.speaker(ChannelCast.castOf({ members: [], removed: [] }, sessions), key);
-
 export interface NoticeCardsSpeakerByTitleOptions {
   sessions: LiveSession[];
   from?: string;
@@ -144,7 +136,7 @@ export interface NoticeCardsSpeakerByTitleOptions {
 
 const speakerByTitle = ({ sessions, from = "" }: NoticeCardsSpeakerByTitleOptions): Speaker => {
   const session = sessions.find((one) => one.key === from || one.name === from);
-  if (session) return speakerOf({ sessions, key: session.key });
+  if (session) return ChannelCast.speakerIn({ sessions, key: session.key });
   const name = from || "An agent";
   return { key: from, kind: "agent", name, work: "", isMember: false, presence: "offline" };
 };
@@ -173,7 +165,7 @@ const mentionOf = (
   { sessions, projectOf, nameOf }: Context,
 ): MentionCard => {
   const removed = raise.speaker ? [{ key: raise.from, ...raise.speaker }] : [];
-  const speaker = ChannelCast.speaker(ChannelCast.castOf({ members: [], removed }, sessions), raise.from);
+  const speaker = ChannelCast.speakerIn({ key: raise.from, removed, sessions });
   const place = placed(projectOf({ slug: raise.slug }), `# ${nameOf(raise.slug)}`);
   return { id, kind: "mention", at: raise.at, name: speaker.name, ...place, text: what, speaker, raise };
 };
@@ -194,7 +186,7 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
   const step = stepOf(ask);
   if (!step) return [];
   const session = context.sessions.find((one) => one.key === ask.key);
-  const speaker = speakerOf({ sessions: context.sessions, key: ask.key });
+  const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key: ask.key });
   const { question } = step;
   const base = {
     id: `question:${ask.ref}`,
@@ -224,7 +216,7 @@ const askedOf = (ask: AskedQuestion, context: Context): StackCard[] => {
 // A block more than an hour old is for the list, or the first load after a release would raise a month of them.
 const blockedOf = (row: BlockedRow, context: Context): BlockedCard[] => {
   if (row.isGone || Date.now() - row.at > BLOCK_RAISED_MS) return [];
-  const speaker = speakerOf({ sessions: context.sessions, key: row.key });
+  const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key: row.key });
   const session = context.sessions.find((one) => one.key === row.key);
   const line = BLOCK_LINES[row.state] ?? `Auto mode: ${Blocked.categoryOf(row.reason)}. Approving adds no rule.`;
   return [
@@ -269,7 +261,7 @@ const decisionOf = (
 };
 
 const waitsOf = ({ id, at, detail: { key } }: AskOf<"prompt">, context: Context): WaitsCard => {
-  const speaker = speakerOf({ sessions: context.sessions, key });
+  const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key });
   const place = sessionPlace({ session: context.sessions.find((one) => one.key === key), context });
   const text = "Its plan waits on your answer, and only its conversation can take this one.";
   return { id, kind: "waits", at, name: speaker.name, speaker, ...place, tag: "Plan", text, key };
@@ -296,10 +288,10 @@ const loginOf = (asks: AskOf<"login">[]): LoginCard[] => {
 };
 
 const dismissOf = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, context: Context): DismissCard => {
-  const speaker = speakerOf({ sessions: context.sessions, key: from });
+  const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key: from });
   const place = sessionPlace({ session: context.sessions.find((one) => one.key === from), context });
   const rows = detail.rows.map((row) =>
-    row.isPlace ? row : { ...row, speaker: speakerOf({ sessions: context.sessions, key: row.key }) },
+    row.isPlace ? row : { ...row, speaker: ChannelCast.speakerIn({ sessions: context.sessions, key: row.key }) },
   );
   return {
     id,
@@ -323,7 +315,7 @@ export interface NoticeCardsLineOfStoppedOptions {
 }
 
 const lineOfStopped = ({ row, batch, context }: NoticeCardsLineOfStoppedOptions): StoppedLine => {
-  const speaker = speakerOf({ sessions: context.sessions, key: row.key });
+  const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key: row.key });
   const session = context.sessions.find((one) => one.key === row.key);
   const result = batch?.results[row.key];
   const base = {

@@ -10,7 +10,6 @@ export {
   type NoticeCardsLineOfStoppedOptions,
   type NoticeCardsSessionPlaceOptions,
   type NoticeCardsSpeakerByTitleOptions,
-  type NoticeCardsSpeakerOptions,
   type PermissionCard,
   type QuestionCard,
   type SignOffCard,
