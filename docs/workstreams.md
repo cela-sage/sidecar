@@ -1108,16 +1108,23 @@ first tester. `done` also checks every worktree the ticket was built in: those o
 each owner of its subtasks, read from where their transcripts worked since the ticket moved to running, so a lead in
 its project folder still answers for its builders' worktrees. It refuses while one has uncommitted changes or commits
 on no remote, naming the git command that clears it, and Sidecar removes each one once its conversation goes
-offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
+offline, never forced, so only its branch stays. One that holds changes nobody committed stays, and once its ticket is
+finished Sidecar has it asked about, as below. A ticket sent back carries the `git worktree add` that brings it back
 in its lead's brief.
 
 Every other worktree an agent works in ends with its job too. The first change a background agent makes in a worktree under a
 repo's `.claude/worktrees/` puts it in Sidecar's book (`server/utils/worktree/book.ts`), with who works in it and for which ticket.
 Once a minute Sidecar removes each one whose agents were all dismissed, or whose ticket is archived with its agents
-offline, never forced. One with uncommitted changes stays, and the project's Chief of Staff asks the user once whether to
-keep them or throw them away. The branch goes later: when it was made in that worktree, its ticket is archived and the main
+offline, never forced. One with uncommitted changes stays, and is asked about too. The branch goes later: when it was made in that worktree, its ticket is archived and the main
 branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
+
+What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's Chief of Staff gets one note,
+with the files and an id, looks at the change, and asks the user once on a card with that id and two answers, "Keep it" and
+"Throw it away". On "Keep it" Chief of Staff commits the change, so the folder goes and the branch keeps the work. On "Throw
+it away" Sidecar's server deletes the folder itself, on that press and on nothing else: an answer in words, a card without
+the id or a press from outside the signed app deletes nothing, and neither does the press where a file changed after the
+question, which is then asked again. The branch and its commits stay either way.
 
 An agent that did nothing for two weeks is asleep, and what it holds is asked about once (`server/utils/sleeper/`). Sidecar
 measures its scratch folder under `~/.claude/jobs` and its worktrees, and when they take over 1 GB the project's Chief of

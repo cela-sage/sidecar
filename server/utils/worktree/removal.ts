@@ -7,10 +7,21 @@ export interface WorktreeAt {
   path: string;
 }
 
-/** Removes a worktree the way the Git view does, never forced. A removal runs on after `Worktrees.remove` returns, so each change it reports wakes the wait for its last phase. */
-export const removeWorktree = async ({ base, path }: WorktreeAt): Promise<GitLanding> => {
+export interface WorktreeRemoval extends WorktreeAt {
+  /** The user threw away the changes in it. */
+  isDiscarded?: boolean;
+}
+
+/** Removes a worktree the way the Git view does, forced only past changes the user threw away. A removal runs on after `Worktrees.remove` returns, so each change it reports wakes the wait for its last phase. */
+export const removeWorktree = async ({ base, path, isDiscarded }: WorktreeRemoval): Promise<GitLanding> => {
   let wake = (): void => {};
-  const landing = await Worktrees.remove({ root: base, crew: gitCrewOf(""), path, onChange: () => wake() });
+  const landing = await Worktrees.remove({
+    root: base,
+    crew: gitCrewOf(""),
+    path,
+    isDiscarded,
+    onChange: () => wake(),
+  });
   while (landing.phase === "running") await new Promise<void>((resolve) => (wake = resolve));
   return landing;
 };

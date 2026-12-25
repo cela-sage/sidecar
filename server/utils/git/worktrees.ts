@@ -20,6 +20,8 @@ export interface GitTreesOptions {
 
 export interface GitTreeRemoveOptions extends GitTreesOptions {
   path: string;
+  /** Its changes go with it, which only the user's own press says. */
+  isDiscarded?: boolean;
   onChange: () => void;
 }
 
@@ -154,8 +156,8 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   };
 };
 
-const removeCall = ({ base, ref }: TreeFacts): { args: string[] } => ({
-  args: ["-C", base, "worktree", "remove", ref.path],
+const removeCall = ({ base, ref }: TreeFacts, isDiscarded = false): { args: string[] } => ({
+  args: ["-C", base, "worktree", "remove", ...(isDiscarded ? ["--force"] : []), ref.path],
 });
 
 const whatStays = ({ ahead, isLanded, mainName, ref }: TreeFacts): Pick<GitPanel, "intro" | "meta"> => {
@@ -241,13 +243,18 @@ const detail = async ({ mainName, path }: { mainName?: string; path: string }): 
   return { changes, commits, path, total };
 };
 
-const remove = async ({ onChange, path, ...options }: GitTreeRemoveOptions): Promise<GitLanding> => {
+const remove = async ({
+  isDiscarded = false,
+  onChange,
+  path,
+  ...options
+}: GitTreeRemoveOptions): Promise<GitLanding> => {
   const all = await factsOf(options);
   const facts = all.find((one) => one.ref.path === path);
   if (!facts || facts.isBase) throw Runs.refuse("That worktree can't be removed from here.");
   const { base, ref, root } = facts;
   const shown = shownOf(ref.path, base);
-  const refusal = refusalOf(facts);
+  const refusal = refusalOf(isDiscarded ? { ...facts, status: "" } : facts);
   if (refusal) {
     const { command, intro, label, refusal: said, sub } = refusal;
     return Runs.stop(root, {
@@ -270,7 +277,13 @@ const remove = async ({ onChange, path, ...options }: GitTreeRemoveOptions): Pro
       title: `Can't remove ${shown}`,
     }),
     root,
-    steps: [{ call: removeCall(facts), label: "Remove the worktree", sub: "never forced" }],
+    steps: [
+      {
+        call: removeCall(facts, isDiscarded),
+        label: "Remove the worktree",
+        sub: isDiscarded ? "with its changes" : "never forced",
+      },
+    ],
     title: "Removing",
   });
 };

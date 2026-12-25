@@ -2,7 +2,8 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
 import type { PressAskCard, PressQuestionCard } from "../../../shared/utils/press/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
-import { PressSettle, type PressContext } from "./settle.ts";
+import { WorktreeAsk } from "../worktree/ask.ts";
+import { PressSettle, type PressContext, type PressMade } from "./settle.ts";
 import { PressTell } from "./tell.ts";
 
 const SENDER = { fromPlugin: OwnPage.ORIGIN };
@@ -11,35 +12,44 @@ interface Said<Card extends PressAskCard | PressQuestionCard> {
   context: PressContext<Card>;
   on: string;
   said: string;
-  isDeclined?: boolean;
 }
 
-const settle = <Card extends PressAskCard | PressQuestionCard>({
+const tell = async <Card extends PressAskCard | PressQuestionCard>({
   context,
   on,
   said,
-  isDeclined = false,
-}: Said<Card>): Promise<PressRecord> =>
-  PressSettle.settle(context.spot, {
-    slot: "card",
-    isDeclined,
-    run: async () => {
-      await PressTell.tell(context, { text: `On your ${on}: ${said}`, what: "the answer", sender: SENDER });
-      return { line: said };
-    },
-  });
+}: Said<Card>): Promise<PressMade> => {
+  await PressTell.tell(context, { text: `On your ${on}: ${said}`, what: "the answer", sender: SENDER });
+  return { line: said };
+};
 
 const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
-  const { card, ask: asked } = context;
+  const { card, ask: asked, spot } = context;
   const said = asked.act === "go" ? card.action : "Not now";
-  return settle({ context, on: `card "${card.title}"`, said, isDeclined: asked.act === "no" });
+  return PressSettle.settle(spot, {
+    slot: "card",
+    isDeclined: asked.act === "no",
+    run: () => tell({ context, on: `card "${card.title}"`, said }),
+  });
+};
+
+// Sidecar acts itself on a question it had the agent ask, so the agent hears from Sidecar what was done.
+const act = async (context: PressContext<PressQuestionCard>, pick: string): Promise<PressMade | undefined> => {
+  const answered = context.id ? await WorktreeAsk.answer({ id: context.id, pick }) : undefined;
+  if (!answered) return undefined;
+  await PressTell.tell(context, { text: answered.told, what: "the answer" });
+  return { line: answered.line };
 };
 
 const question = (context: PressContext<PressQuestionCard>): Promise<PressRecord> => {
-  const { card, ask: asked } = context;
-  const said = (asked.pick && card.options.includes(asked.pick) ? asked.pick : undefined) ?? asked.text?.trim();
+  const { card, ask: asked, spot } = context;
+  const pick = asked.pick && card.options.includes(asked.pick) ? asked.pick : undefined;
+  const said = pick ?? asked.text?.trim();
   if (!said) throw new Refusal("this card takes one of its options or your own words", 2);
-  return settle({ context, on: `question "${card.question}"`, said });
+  return PressSettle.settle(spot, {
+    slot: "card",
+    run: async () => (pick && (await act(context, pick))) || tell({ context, on: `question "${card.question}"`, said }),
+  });
 };
 
 export const PressAnswers = { ask, question };
