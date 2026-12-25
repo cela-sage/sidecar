@@ -33,7 +33,7 @@ const isRefused = ({ method, node }: H3Event): boolean => {
 const over = (event: H3Event, ms: number): void => {
   const { res } = event.node;
   const route = routeOf(event);
-  if (route === LogRoute.PATH) return;
+  if (route === LogRoute.PATH && !isRefused(event)) return;
   const key = event.context.params?.key ?? "";
   const by = askerOf(event);
   const asked = { ...(isKey(key) ? { key } : {}), ...(route ? { ask: `${event.method} ${route}` } : {}) };
