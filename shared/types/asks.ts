@@ -14,6 +14,7 @@ export const AskType = [
   "finished",
   "stopped",
   "login",
+  "setup",
   "update",
   "dismiss",
   "soul",
@@ -93,6 +94,11 @@ export interface LoginAsk extends SessionAsk {
   since: number;
 }
 
+/** Since when there has been no Claude Code on this Mac. */
+export interface SetupAsk {
+  since: number;
+}
+
 export interface AskDetails {
   mention: NoticeRaise;
   escalation: DeskAsk;
@@ -104,6 +110,7 @@ export interface AskDetails {
   finished: NoticeFinished;
   stopped: SessionAsk;
   login: LoginAsk;
+  setup: SetupAsk;
   update: ClaudePending;
   dismiss: DismissDetail;
   soul: SoulChange;

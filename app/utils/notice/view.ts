@@ -23,6 +23,7 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
     ...filled({ why: question.line }),
   }),
   question: ({ tag, text }) => ({ headline: text, ...filled({ step: tag }) }),
+  setup: () => AskWords.setup,
   signOff: ({ text }) => ({ headline: text, why: AskWords.signOff }),
   stopped: ({ lines, text }) => ({ headline: AskWords.stopped(lines.length), why: text }),
   waits: () => AskWords.plan,
@@ -34,18 +35,19 @@ const hidesMore = ({ kind }: StackCard, { code, written }: AskView): boolean =>
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);
 
-// What stops an agent comes first, then what was asked longest ago, and a finished ticket stops no one.
+// Nobody works without Claude Code, then comes what stops an agent, then what was asked longest ago, and a finished ticket stops no one.
 const RANK: Record<StackCard["kind"], number> = {
-  blocked: 0,
-  login: 0,
-  permission: 0,
-  question: 0,
-  stopped: 0,
-  waits: 0,
-  dismiss: 1,
-  escalation: 1,
-  mention: 1,
-  signOff: 2,
+  setup: 0,
+  blocked: 1,
+  login: 1,
+  permission: 1,
+  question: 1,
+  stopped: 1,
+  waits: 1,
+  dismiss: 2,
+  escalation: 2,
+  mention: 2,
+  signOff: 3,
 };
 
 const inOrder = (a: StackCard, b: StackCard): number =>

@@ -32,6 +32,7 @@ export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft =
   const placeholder = computed(() => {
     if (!card.value) return "";
     const { kind, name } = card.value;
+    if (kind === "setup") return "Run which claude in a terminal and paste what it says";
     if (kind === "signOff") return `Or tell ${name} what to change`;
     return waiting.pressesOf(card.value).length ? `Or tell ${name} something else` : `Reply to ${name}`;
   });

@@ -1,7 +1,9 @@
 import type { AskSeedOf } from "../../../../shared/types/asks.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
+import { AskWords } from "../../../../shared/utils/ask-words.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { ClaudeSetups } from "../../claude/setup.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
 import { Blocked } from "../../permission/blocked.ts";
 import { TurnBus } from "../../conversation/turn/bus.ts";
@@ -107,6 +109,24 @@ export const LoginSource: AskSource = {
       at: iso(since),
     })),
   }),
+};
+
+export const SetupSource: AskSource = {
+  kinds: ["setup"],
+  read: () => {
+    const since = ClaudeSetups.goneSince();
+    if (!since) return { open: [] };
+    const seed: AskSeedOf<"setup"> = {
+      id: Notices.setupId(since),
+      kind: "setup",
+      from: "Claude Code",
+      source: "claude",
+      what: AskWords.setup.headline,
+      detail: { since },
+      at: iso(since),
+    };
+    return { open: [seed] };
+  },
 };
 
 export const UpdateSource: AskSource = {

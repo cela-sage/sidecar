@@ -47,6 +47,7 @@ interface Now extends Said {
 const UNDO_MS = 4000;
 const LEAVING_MS = 3000;
 const LINGERS_MS = 2500;
+const BACK = "Claude Code is back";
 const METHODS: { label: string; method: LoginMethod }[] = [
   { label: "Claude account", method: "claudeai" },
   { label: "Console", method: "console" },
@@ -153,6 +154,7 @@ export const $waiting = defineStore(() => {
   const say = (card: StackCard, text: string): void => {
     writingTo.value = undefined;
     if (card.kind === "question") return pick(card, text);
+    if (card.kind === "setup") return void press({ card, line: BACK, run: () => needs.reply(card, { text }) });
     if (card.kind !== "signOff") return answer({ card, reply: { text }, said: text });
     tell({ card, line: `You told ${card.name}: ${text}`, send: () => needs.sendBack(card, text) });
   };
@@ -196,6 +198,10 @@ export const $waiting = defineStore(() => {
       })),
     permission: picks,
     question: picks,
+    setup: (card) => [
+      now({ card, label: "Install it", line: BACK, run: () => needs.reply(card, { pick: "install" }) }),
+      { label: "I already have it", run: () => writeBack(card.id) },
+    ],
     signOff: (card) => [
       {
         label: "Sign it off",

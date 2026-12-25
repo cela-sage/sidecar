@@ -121,14 +121,21 @@ conversations restart, since a terminal session has no job to respawn. The confi
 until a conversation has started on it and the mod has answered.
 
 `GET /api/claude/setup` says whether Claude Code can work on this Mac: `ready`, `missing`, `installing`, `failed` with a
-`reason`, or `signed-out`. `POST /api/claude/install` runs Anthropic's own installer, `https://claude.ai/install.sh` or
-`SIDECAR_CLAUDE_INSTALLER`, and only where there is no Claude Code, and `setup.changed` says when it starts and how it ends.
-The script is read whole before any of it runs, so a page sent in its place, such as the one for a country without
-Claude Code, becomes a reason in plain words. The installer prints no progress, so there is none to show.
+`reason`, `signed-out`, with a `reason` when the last sign-in was refused, or `signing-in` with its `method`. While it isn't
+`ready`, Chief of Staff asks for it on the way to a new project's folders, since nothing can read them without it, and goes on
+to the folders by itself once it is. `POST /api/claude/install` runs Anthropic's own installer, `https://claude.ai/install.sh` or
+`SIDECAR_CLAUDE_INSTALLER`, and only where there is no Claude Code. The script is read whole before any of it runs, so a page
+sent in its place, such as the one for a country without Claude Code, becomes a reason in plain words. The installer prints
+no progress, so there is none to show. `POST /api/claude/locate` takes the `path` that `which claude` prints, checks that
+Claude Code answers there and keeps it as `claudeBinary` in `config.json`. The sign-in is Claude Code's own, `claude auth login`.
+
+The server looks for Claude Code every 2 seconds (`SIDECAR_CLAUDE_LOOK_MS`), so one installed in a terminal is noticed too.
+One gone for 10 seconds, longer than an update leaves it away, puts a row first in Waits for you while there is a project,
+with Install it and I already have it, and `setup.changed` tells every window.
 
 Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
 question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a
-Claude Code update and a dismissal. A row holds only the waiting, its kind and the line its chat shows, and points at its
+missing Claude Code, a Claude Code update and a dismissal. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
 and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
 (`SIDECAR_ASKS_SWEEP_MS`) and syncs them all at boot. A row the source no longer lists closes, as answered when the source
@@ -143,8 +150,8 @@ connection error stopped. `GET /api/notices` answers the open asks and the ones 
 count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, where Waits for you stands over
 the messages: one row for each ask, with the asker's face, the question, where it comes from and its answers as buttons, so
 you answer them in any order. Five rows show and the rest stand behind a count. The list folds to one line that still says
-the first question, takes at most three fifths of the chat, and is gone once nothing waits. What stops an agent comes
-first, then what was asked longest ago, and no row changes places while the pointer is on the list or one is open. An ask
+the first question, takes at most three fifths of the chat, and is gone once nothing waits. A missing Claude Code comes
+first, then what stops an agent, then what was asked longest ago, and no row changes places while the pointer is on the list or one is open. An ask
 its row can't hold, a command, a list, several paragraphs or answers that explain themselves, has Read it or Choose instead,
 which opens it in the asker's colour as it was written, with its answers under it. Write back turns the prompt to the asker
 for your own words, while a line that starts a command goes to Chief of Staff, whose model and context stay under it. An

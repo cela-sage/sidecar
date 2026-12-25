@@ -49,6 +49,7 @@ export type EscalationCard = Base & {
 };
 export type WaitsCard = Base & { kind: "waits"; key: string; tag: string };
 export type LoginCard = Base & { kind: "login"; ask: string };
+export type SetupCard = Base & { kind: "setup" };
 export type TargetLine = DismissRow & { speaker?: Speaker };
 export type DismissCard = Base & {
   kind: "dismiss";
@@ -97,6 +98,7 @@ export type StackCard =
   | EscalationCard
   | WaitsCard
   | LoginCard
+  | SetupCard
   | StoppedCard
   | DismissCard
   | SignOffCard;
@@ -287,6 +289,15 @@ const loginOf = (asks: AskOf<"login">[]): LoginCard[] => {
   ];
 };
 
+const setupOf = ({ at, id, what }: AskOf<"setup">): SetupCard => ({
+  id,
+  kind: "setup",
+  at,
+  name: "Claude Code",
+  where: "",
+  text: what,
+});
+
 const dismissOf = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, context: Context): DismissCard => {
   const speaker = ChannelCast.speakerIn({ sessions: context.sessions, key: from });
   const place = sessionPlace({ session: context.sessions.find((one) => one.key === from), context });
@@ -405,6 +416,7 @@ const cardsOf = ({
     ...asks.flatMap((ask): StackCard[] => {
       if (ask.kind === "mention") return [mentionOf(ask, context)];
       if (ask.kind === "escalation" || ask.kind === "hire") return [decisionOf(ask, context)];
+      if (ask.kind === "setup") return [setupOf(ask)];
       if (ask.kind === "dismiss") return [dismissOf(ask, context)];
       return ask.kind === "prompt" && !isExplained(ask) ? [waitsOf(ask, context)] : [];
     }),

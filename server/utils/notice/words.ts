@@ -77,6 +77,7 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     ...chatOf(key),
   }),
   question: ({ detail: { key }, what }, sessions) => ({ title: nameOf(sessions, key), body: what, ...chatOf(key) }),
+  setup: (_ask, sessions) => ({ title: CLAUDE, body: linesOf(AskWords.setup), ...chiefOf(sessions) }),
   stopped: ({ detail: { key }, what }, sessions) => ({
     title: nameOf(sessions, key),
     body: lines(AskWords.stopped(1), Faults.shortOf(what)),

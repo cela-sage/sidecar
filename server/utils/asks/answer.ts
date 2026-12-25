@@ -5,6 +5,7 @@ import { LoginMethod } from "../../../shared/types/account.ts";
 import type { AskOf, AskReply, AskType } from "../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../shared/utils/owner.ts";
 import { Account } from "../account.ts";
+import { ClaudeSetups } from "../claude/setup.ts";
 import { Channels } from "../channel/post.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { Owner } from "../owner.ts";
@@ -77,6 +78,10 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
     const method = LoginMethod.find((one) => one === pick) ?? needs("a way to sign in");
     Account.login(method);
     return Promise.resolve({ started: true, id });
+  },
+  setup: (_ask, { body: { pick, text } }) => {
+    if (text) return ClaudeSetups.locate(text);
+    return pick === "install" ? ClaudeSetups.install() : Promise.resolve(needs("install or where it is"));
   },
   update: onlyDone,
   dismiss: (ask, { body: { pick } }) => Dismissal.answer(ask, pick === DONE ? "No" : (pick ?? needs("Approve or No"))),
