@@ -23,6 +23,11 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 
 ## Unreleased
 
+### Added
+
+- **Chief of Staff splits off a little one for a long job**, so it goes on answering you. The little one works in its own thread of Chief of Staff's room, where you can write to it, and goes home once you have seen the result. Only its messages and files stay, and writing in the thread again starts a new one from them.
+- **You can give a little one a job yourself**, by writing it in Chief of Staff's room.
+
 ### Fixed
 
 - A channel's row in the sidebar shows its newest message and its dot as they come, where it waited for a reload.

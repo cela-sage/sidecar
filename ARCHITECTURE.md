@@ -265,6 +265,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 | `follow`        | pointing the app at a conversation                                                                              |
 | `frame`         | a page drawn inside the app: in the chat, the reader or a preview                                               |
 | `git`           | the Git tab and every git command                                                                               |
+| `helper`        | a little Chief of Staff on one long job: starting it, its thread in the room, its card and its way home         |
 | `link`          | a link a conversation printed, and the local files a link opened                                                |
 | `markdown`      | Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it   |
 | `model`         | the model and effort a conversation runs on, and the fast model the server asks                                 |
@@ -298,7 +299,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
-## Seven walks through the code
+## Eight walks through the code
 
 **1. A message the user sends from the app reaching a conversation.**
 
@@ -355,3 +356,11 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 3. The message itself comes with its row, as in walk 6. `saidOf` in `server/utils/conversation/row/said.ts` reads the call as a turn of kind `message`, and `app/components/conversation/attached/` draws a file, a thread, a ticket, an agent or a link under its words.
 4. Nothing the user writes goes unanswered. `hooks/conversation/owed.ts` keeps what they wrote in the running turn, and when the agent would stop, `classic.Stop` in `hooks/question/register.ts` asks `POST /api/sessions/<key>/owed` whether they heard back. `Owed.of` in `server/utils/conversation/reach/owed.ts` looks for a reaction, or for an answer in the channel or on the ticket they wrote in. Without one, and with no message sent, the turn goes on with what is still owed, up to three times.
 5. `createClosing` in `shared/utils/conversation/closing.ts` says what the last words of a turn are. An agent that sent no message is heard through them, and after a message they stay behind the line. The tool's description has the agent close such a turn with "Done.", because Claude Code asks an agent that ends on a tool call to say everything again. `readRow` in `server/utils/conversation/row/entry.ts` leaves that prompt out of the chat.
+
+**8. A little Chief of Staff doing one long job.**
+
+1. `sidecar helper start` (`cli/verbs/conversation/helper.ts`) posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation seated `OA` with the brief as its first message. `HelperRoom.of` finds the project's room or opens it, a workstream stamped `kind: room`, and the brief becomes the first post of a thread. `HelperStore` keeps the job as one document of kind `helper`, under that post's id.
+2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread. A turn that ends with no message is heard through its last words, from `LiveTurns.heard` in `server/plugins/helpers.ts`.
+3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a thread it is delivered to the little one there, and the user's own new post is a new job. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `done` and `home`.
+4. `sidecar helper done` tells Chief of Staff through `deliver`, with what the little one last texted and the thread to attach. `app/components/helper/card.vue` draws that thread as the job's card, in `conversation/attached/thread.vue`, and `useHelperParting` in `app/composables/helper/parting.ts` plays the split and the way back with the film of `app/utils/helper/parting.ts`.
+5. Once the result was read, `$helper().see` posts to `/api/helpers/<id>/seen`, and `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation through `removeSession`, its transcripts and its seat. One that would not go stays seated, so the next sweep takes it. Words in the thread after that start a new little one through `HelperStarts.again`.
