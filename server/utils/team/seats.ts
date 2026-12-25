@@ -75,22 +75,23 @@ const higher = (rank: (value: string) => number, [theirs, raised]: [string, stri
   rank(raised) > rank(theirs) ? raised : theirs;
 
 // A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
+const bar = (): Required<SeatTerms> => ({ ...RAISED, ...own("raised"), line: ceiling() });
+
 const raised = (team?: string): Required<SeatTerms> => {
-  const global = { ...RAISED, ...own("raised"), line: ceiling() };
-  if (!Object.keys(teamOwn("IC", team)).length) return global;
   const { model, effort, line = 0 } = termsOf("IC", team);
+  const to = bar();
   return {
-    model: higher(modelRank, [model, global.model]),
-    effort: higher(effortRank, [effort, global.effort]),
-    line: Math.max(line, global.line),
+    model: higher(modelRank, [model, to.model]),
+    effort: higher(effortRank, [effort, to.effort]),
+    line: Math.max(line, to.line),
   };
 };
 
 const startsRaised = (team?: string): boolean => {
   if (!Object.keys(teamOwn("IC", team)).length) return false;
   const { model, effort } = termsOf("IC", team);
-  const global = raised();
-  return modelRank(model) >= modelRank(global.model) && effortRank(effort) >= effortRank(global.effort);
+  const to = bar();
+  return modelRank(model) >= modelRank(to.model) && effortRank(effort) >= effortRank(to.effort);
 };
 
 const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>

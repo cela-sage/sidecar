@@ -3,6 +3,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import * as Events from "../../db/events.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
+import { Efforts } from "../team/efforts.ts";
 import { Seats } from "../team/seats.ts";
 import { Allocations } from "../team/allocations.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -39,7 +40,7 @@ export interface RaiseInput {
   target: string;
 }
 
-// The switch is the control message the page's model picker sends, reached here behind the lane's caller check.
+// The model switch is the control message the page's picker sends, reached here behind the lane's caller check.
 const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised> => {
   Allocations.demand(caller);
   const file = TaskFiles.open(given);
@@ -53,6 +54,7 @@ const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised>
   const switched = await deliver({ key, text: JSON.stringify({ do: "model", model: terms.model }) });
   if (!switched.delivered)
     throw new Refusal(`${key} took no model switch, because ${switched.reason}, so nothing changed`, 2);
+  await Efforts.raise(key, terms.effort);
   record({ file, caller, key, ...(team ? { team } : {}) });
   const told = await deliver({ key, text: Seats.toldRaised(terms) });
   return { ...raised, outcome: told.delivered ? "raised" : "untold" };
