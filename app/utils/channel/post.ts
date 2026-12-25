@@ -4,6 +4,7 @@ import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { andList, shorten } from "../../../shared/utils/text.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
@@ -53,7 +54,7 @@ const PEEK_MAX = 120;
 const { namesOf, speaker, you } = ChannelCast;
 
 // Its answers stand under it, so a raise reads from the first word after the call.
-const CALL = /^\s*@user[\s,:]+/iu;
+const CALL = new RegExp(String.raw`^\s*@${Handles.USER}[\s,:]+`, "iu");
 
 const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
   AttachedFiles.mediaOf(

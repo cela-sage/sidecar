@@ -112,7 +112,7 @@ const agentsOf = (sources: PickSources): PromptPick[] => [
       : [],
   ),
   ...(sources.members?.length
-    ? [{ id: "all", name: "all", text: "@all", about: "Everyone here", icon: "users" as const }]
+    ? [{ id: Handles.ALL, name: Handles.ALL, text: `@${Handles.ALL}`, about: "Everyone here", icon: "users" as const }]
     : []),
 ];
 

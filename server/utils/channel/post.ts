@@ -4,6 +4,7 @@ import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.t
 import type { Delivery, LiveSession } from "../../../shared/types/conversation/status.ts";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
@@ -176,7 +177,7 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   const place: Place = { ...synced, members: Members.of(folded, sessions), ...filled({ root }) };
   const mentions = aimed(place, input);
   if (options.length && !mentions.user)
-    throw new Refusal("--options are answers for the user to press, so the post needs @user", 2);
+    throw new Refusal(`--options are answers for the user to press, so the post needs @${Handles.USER}`, 2);
   const text = input.text.trim();
   const { id: saved } = ChannelStore.append(file.slug, {
     kind: "post",

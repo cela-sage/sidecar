@@ -46,4 +46,4 @@ const titled = (text: string): string => {
   return out;
 };
 
-export const Handles = { of, refs, titled };
+export const Handles = { ALL: "all", USER: "user", of, refs, titled };

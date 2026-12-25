@@ -2,6 +2,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import type { ChannelLine, ChannelPost, ChannelReaction, Taken } from "../../../shared/types/channel.ts";
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { plural } from "../../../shared/utils/text.ts";
 import { When } from "../../../shared/utils/when.ts";
@@ -67,7 +68,7 @@ const reactedWith = (reactions: ChannelReaction[] | undefined, who: Who): string
 
 const raisedOf = ({ reach, answered }: Line<"post">): string => {
   if (!reach.user) return "";
-  return answered ? "  (@user, answered)" : `  (@user, waits on ${SidecarConfig.user()})`;
+  return `  (@${Handles.USER}, ${answered ? "answered" : `waits on ${SidecarConfig.user()}`})`;
 };
 
 const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: Who) => string } = {

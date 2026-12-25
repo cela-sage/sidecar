@@ -1,4 +1,5 @@
 import { SidecarConfig } from "../../../lib/config.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import { Channels } from "../channel/index.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HeldChanges } from "../tasks/held-changes.ts";
@@ -23,7 +24,7 @@ const add = async ({ session, in: given, ...change }: RunAsk): Promise<string> =
   if (!session) return HeldChanges.land({ kind: "run", ...change });
   const slug = TaskCaller.channelOf(TaskCaller.of(session), given);
   const where = change.folder ? `, run in ${change.folder}` : "";
-  const text = `@user Yes or no: add the run configuration ${change.name} to ${change.project}${where}? The Run panel starts it when you press it. Your ✅ lands it, and your ❌ drops it.\n\n${fenced(change.command)}`;
+  const text = `@${Handles.USER} Yes or no: add the run configuration ${change.name} to ${change.project}${where}? The Run panel starts it when you press it. Your ✅ lands it, and your ❌ drops it.\n\n${fenced(change.command)}`;
   const post = await Channels.post({ given: slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: slug, post: post.id }, { kind: "run", ...change });
   return `raised in #${slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅`;
