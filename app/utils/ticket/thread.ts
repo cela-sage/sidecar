@@ -1,73 +1,60 @@
 import type { Speaker } from "~/utils/channel/cast";
-import type { NoteItem } from "~/utils/channel/event";
-import type { TaskMeta } from "~/utils/workstream/look";
+import type { ConversationBlock } from "~/utils/conversation/blocks";
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TaskState, Tester } from "~~/shared/types/workstream/state";
-import { When } from "../../../shared/utils/when.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import { ConversationBlocks } from "../conversation/blocks.ts";
 
-export interface TicketSaid {
-  kind: "said";
+/** Something said on a ticket, or done to it where nobody said it. */
+export interface TicketLine {
   id: string;
   at: string;
-  speaker: Speaker;
   text: string;
-  attachments: TicketAttachment[];
-  /** What can be pressed to answer it. */
-  options: string[];
   /** The ask on the ticket that these words put to you. */
   asks?: string;
-  hasAbove: boolean;
-  hasBelow: boolean;
-  /** Said by someone else than who has the ticket, so their name goes first. */
-  isNamed: boolean;
-  /** An agent has read it, which its answer shows. */
-  isRead: boolean;
+  attachments?: TicketAttachment[];
+  /** What can be pressed to answer it. */
+  options?: string[];
+  speaker?: Speaker;
+  tip?: string;
+  /** Written with the ticket's assistant, whose answers read as an agent's do. */
+  isDraft?: true;
 }
-
-export type TicketItem = NoteItem | TicketSaid;
 
 export interface TicketTold {
   chat: TicketChatTurn[];
   comments: TicketComment[];
   entries: HistoryEntry[];
+  /** The key of the chat they make. */
+  key: string;
   isWriting: boolean;
-  meta: TaskMeta;
   /** Whom the ticket is with, who also writes its page. */
   owner: Speaker;
   placeOf: (slug: string) => string;
   speakerOf: (said: Pick<TicketComment, "from" | "key" | "who">) => Speaker;
 }
 
-interface Dated {
-  at: string;
-  item: TicketItem;
+export interface TicketThreadOf {
+  blocks: ConversationBlock[];
+  lines: TicketLine[];
 }
 
 type EntryOf<K extends HistoryKind> = Extract<HistoryEntry, { kind: K }>;
 
-const QUIET_MS = 60 * 60_000;
-const TIME = "time:";
-
 const TESTED: Record<Tester, string> = { pr: "Merged", qa: "passed it", you: "signed it off" };
+const ROLE: Record<Speaker["kind"], ConversationTurn["role"]> = {
+  agent: "assistant",
+  assistant: "assistant",
+  you: "user",
+};
 
-const said = (given: Pick<TicketSaid, "at" | "id" | "speaker" | "text"> & Partial<TicketSaid>): Dated => ({
-  at: given.at,
-  item: {
-    attachments: [],
-    hasAbove: false,
-    hasBelow: false,
-    isNamed: false,
-    isRead: false,
-    kind: "said",
-    options: [],
-    ...given,
-  },
-});
-
-const noted = ({ at, text, tip }: { at: string; text: string; tip?: string }): Dated => ({
+const noted = ({ at, text, tip }: Pick<TicketLine, "at" | "text" | "tip">): TicketLine => ({
   at,
-  item: { kind: "note", id: `note:${at}:${text}`, text, ...filled({ tip }) },
+  id: `note:${at}:${text}`,
+  text,
+  ...filled({ tip }),
 });
 
 const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {
@@ -82,108 +69,112 @@ const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {
 };
 
 // Whoever moves a ticket and says why has said it, so those are their words in the chat.
-const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speakerOf }: TicketTold): Dated[] => {
+const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speakerOf }: TicketTold): TicketLine[] => {
   const speaker = speakerOf({ from, who });
-  if (reason && speaker.kind !== "you") return [said({ at, id: `state:${at}`, speaker, text: reason })];
+  if (reason && speaker.kind !== "you") return [{ at, id: `state:${at}`, speaker, text: reason }];
   const text = MOVED[move.now]?.(speaker.name, on ?? "user");
   return text ? [noted({ at, text, tip: reason })] : [];
 };
 
-const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): Dated[] => {
+const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
   const speaker = speakerOf({ from, who });
-  if (verdict === "back") return [said({ at, id: `back:${at}`, speaker, text: note ?? "" })];
-  const text = step === "pr" ? TESTED.pr : `${speaker.name} ${TESTED[step]}`;
-  return [noted({ at, text, tip: note })];
+  if (verdict === "back") return { at, id: `back:${at}`, speaker, text: note ?? "" };
+  return noted({ at, text: step === "pr" ? TESTED.pr : `${speaker.name} ${TESTED[step]}`, tip: note });
 };
 
-const askOf = ({ at, from, options, text, thread, who }: EntryOf<"ask">, { speakerOf }: TicketTold): Dated =>
-  said({ asks: thread, at, id: `ask:${thread}`, options, speaker: speakerOf({ from, who }), text });
-
-const entryOf = (entry: HistoryEntry, told: TicketTold): Dated[] => {
+const entryOf = (entry: HistoryEntry, told: TicketTold): TicketLine[] => {
+  const { placeOf, speakerOf } = told;
   if (entry.kind === "state") return stateOf(entry, told);
-  if (entry.kind === "review") return reviewOf(entry, told);
-  if (entry.kind === "ask") return [askOf(entry, told)];
+  if (entry.kind === "review") return [reviewOf(entry, told)];
+  if (entry.kind === "ask") {
+    const { at, from, options, text, thread, who } = entry;
+    return [{ asks: thread, at, id: `ask:${thread}`, options, speaker: speakerOf({ from, who }), text }];
+  }
   if (entry.kind === "decide") {
     const { at, from, text, thread, who } = entry;
-    return [said({ at, id: `decide:${thread}`, speaker: told.speakerOf({ from, who }), text })];
+    return [{ at, id: `decide:${thread}`, speaker: speakerOf({ from, who }), text }];
   }
-  if (entry.kind === "ticket" && entry.team)
-    return [noted({ at: entry.at, text: `Went to # ${told.placeOf(entry.team)}` })];
+  if (entry.kind === "ticket" && entry.team) return [noted({ at: entry.at, text: `Went to # ${placeOf(entry.team)}` })];
   if (entry.kind === "answer") {
     const { asked, at, text, where } = entry;
-    return [noted({ at, text: `You answered in # ${told.placeOf(where.slug)}: ${text}`, tip: asked })];
+    return [noted({ at, text: `You answered in # ${placeOf(where.slug)}: ${text}`, tip: asked })];
   }
   if (entry.kind !== "mention" || entry.where.kind !== "channel") return [];
-  return [
-    noted({ at: entry.at, text: `${told.speakerOf(entry).name} brought it up in # ${told.placeOf(entry.where.slug)}` }),
-  ];
+  return [noted({ at: entry.at, text: `${speakerOf(entry).name} brought it up in # ${placeOf(entry.where.slug)}` })];
 };
 
-const turnOf = ({ at, failed, options, text, who }: TicketChatTurn, { owner, speakerOf }: TicketTold): Dated =>
-  said({
-    at,
-    id: `turn:${at}`,
-    options: options ?? [],
-    speaker: who === "you" ? speakerOf({ who: "YOU" }) : owner,
-    text: failed ? "That did not work, want me to try again?" : text,
-  });
+const draftOf = ({ at, failed, options, text, who }: TicketChatTurn, { owner, speakerOf }: TicketTold): TicketLine => ({
+  at,
+  id: `turn:${at}`,
+  isDraft: true,
+  speaker: who === "you" ? speakerOf({ who: "YOU" }) : owner,
+  text: failed ? "That did not work, want me to try again?" : text,
+  ...filled({ options }),
+});
 
-const commentOf = (one: TicketComment, { speakerOf }: TicketTold): Dated =>
-  said({ at: one.at, attachments: one.attachments ?? [], id: one.id, speaker: speakerOf(one), text: one.text });
+const commentOf = (one: TicketComment, { speakerOf }: TicketTold): TicketLine => ({
+  at: one.at,
+  id: one.id,
+  speaker: speakerOf(one),
+  text: one.text,
+  ...filled({ attachments: one.attachments }),
+});
 
-// What happened between two messages is one line, and an hour of quiet opens a new stretch of talk with its time.
-const laidOut = (dated: Dated[]): TicketItem[] => {
-  const items: TicketItem[] = [];
-  let before = 0;
-  for (const { at, item } of dated) {
-    const last = items.at(-1);
-    if (item.kind === "note" && last?.kind === "note") {
-      items.splice(-1, 1, { id: last.id, kind: "note", text: `${last.text}, ${item.text}` });
-      continue;
-    }
-    const now = Date.parse(at);
-    if (item.kind === "said" && now - before > QUIET_MS)
-      items.push({ id: `${TIME}${at}`, kind: "note", text: When.stamp(at) });
-    if (item.kind === "said") before = now;
-    items.push(item);
+const isAgents = ({ speaker }: TicketLine): boolean => !!speaker && speaker.kind !== "you";
+
+// What happened between two messages is one line.
+const joined = (lines: TicketLine[]): TicketLine[] => {
+  const out: TicketLine[] = [];
+  for (const line of lines) {
+    const last = out.at(-1);
+    if (line.speaker || !last || last.speaker) out.push(line);
+    else out.splice(-1, 1, { at: last.at, id: last.id, text: `${last.text}, ${line.text}` });
   }
-  return items;
+  return out;
 };
 
-const isBySame = (one: TicketSaid, other?: TicketItem): boolean =>
-  other?.kind === "said" && one.speaker.key === other.speaker.key && one.speaker.name === other.speaker.name;
+const linesOf = (told: TicketTold): TicketLine[] => {
+  const all = [
+    ...told.entries.flatMap((one) => entryOf(one, told)),
+    ...told.chat.map((one) => draftOf(one, told)),
+    ...told.comments.map((one) => commentOf(one, told)),
+  ].filter(({ attachments, text }) => text || attachments?.length);
+  return joined(all.toSorted((a, b) => a.at.localeCompare(b.at)));
+};
 
-const isAgents = (item: TicketItem): boolean => item.kind === "said" && item.speaker.kind !== "you";
+const turnOf = ({ at, attachments, id, isDraft, speaker, text }: TicketLine): ConversationTurn => ({
+  at: Date.parse(at),
+  role: speaker ? ROLE[speaker.kind] : "system",
+  row: id,
+  text,
+  ...(isDraft || !speaker ? {} : { kind: "message" }),
+  ...(attachments ? { attached: attachments.map(({ path }) => ({ kind: "file", path })) } : {}),
+});
 
-/** Everything said on a ticket, as the chat that goes on under its page. */
-const of = (told: TicketTold): TicketItem[] => {
-  const items = laidOut(
-    [
-      ...told.entries.flatMap((one) => entryOf(one, told)),
-      ...told.chat.map((one) => turnOf(one, told)),
-      ...told.comments.map((one) => commentOf(one, told)),
-    ].toSorted((a, b) => a.at.localeCompare(b.at)),
-  );
-  const heardAt = told.isWriting ? items.length : items.findLastIndex(isAgents);
-  return items.map((item, at) => {
-    if (item.kind !== "said") return item;
-    const hasAbove = isBySame(item, items[at - 1]);
-    const isOther = item.speaker.kind !== "you" && item.speaker.name !== told.owner.name;
-    return {
-      ...item,
-      hasAbove,
-      hasBelow: isBySame(item, items[at + 1]),
-      isNamed: isOther && !hasAbove,
-      isRead: at < heardAt,
-    };
+/** Everything said on a ticket, as the chat that goes on under its page, where an answer shows that what came before it was read. */
+const of = (told: TicketTold): TicketThreadOf => {
+  const lines = linesOf(told);
+  const byRow = new Map(lines.map((line) => [line.id, line]));
+  const heardAt = told.isWriting ? lines.length : lines.findLastIndex(isAgents);
+  const stream = lines.map((line, at): ConversationTurn => {
+    const isUnread = line.speaker?.kind === "you" && at >= heardAt;
+    return { ...turnOf(line), ...(isUnread ? { queued: true } : {}) };
   });
+  const drawn = ConversationBlocks.of({ detail: "default", inBlocks: [], key: told.key, open: {}, runs: [], stream });
+  const blocks = drawn.map((block): ConversationBlock => {
+    const line = byRow.get(block.key);
+    if (block.kind === "note") return { ...block, ...filled({ tip: line?.tip }) };
+    if (block.kind !== "said" || !line?.speaker) return block;
+    const isNamed = line.speaker.name !== told.owner.name;
+    return { ...block, by: line.speaker, ...(isNamed ? { isNamed } : {}) };
+  });
+  return { blocks, lines };
 };
 
 /** The agent's words that still wait for you, which your own words after them do not take the answers from. */
-const lastOf = (items: TicketItem[]): TicketSaid | undefined => {
-  const at = items.findLastIndex((one) => isAgents(one) || (one.kind === "note" && !one.id.startsWith(TIME)));
-  const item = items[at];
-  return item?.kind === "said" ? item : undefined;
+const lastOf = (lines: TicketLine[]): TicketLine | undefined => {
+  const line = lines.findLast((one) => !one.speaker || isAgents(one));
+  return line?.speaker && line;
 };
 
 export const TicketThread = { lastOf, of };

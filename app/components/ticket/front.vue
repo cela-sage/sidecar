@@ -36,6 +36,10 @@ const own = computed(() => Tasks.railOf(sidecar.sessions, meta));
 const rail = computed(() =>
   own.value.length || !meta.task.team ? own.value : Tasks.railOf(sidecar.sessions, meta.task.team),
 );
+const scroller = useTemplateRef<HTMLElement>("scroller");
+const column = useTemplateRef<HTMLElement>("column");
+const { isAtEnd } = useChatColumn({ column, keyOf: () => talk.key, scroller });
+
 const conversation = useHolder(
   () => rail.value,
   () => meta.task.lead,
@@ -97,14 +101,14 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
           </Popover>
         </template>
       </PaneHead>
-      <div class="scroll">
-        <div v-if="talk.isRead" class="log" :data-drawn="isDrawn || !talk.page" :data-reading="isReading">
+      <div ref="scroller" class="scroll">
+        <div v-if="talk.isRead" ref="column" class="log" :data-drawn="isDrawn || !talk.page" :data-reading="isReading">
           <div v-if="talk.page" class="paper" :inert="isReading">
             <div class="fold">
               <TicketPage :page="talk.page" @drawn="isDrawn = true" @open="ticket.beside = meta.slug" />
             </div>
           </div>
-          <TicketTalk :meta="meta" :owner="owner" />
+          <TicketTalk :is-at-end="isAtEnd" :meta="meta" :owner="owner" />
         </div>
       </div>
       <ConversationPrompt v-if="chief.isCalled" />
