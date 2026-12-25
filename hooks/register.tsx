@@ -4,6 +4,7 @@ import { tellBroken } from "./broken";
 import { openPoll, registerAsks } from "./question/register";
 import { offerChannel, registerChannel } from "./channel";
 import { Commands } from "./command/list";
+import { tellRules } from "./copy-note";
 import { registerDelivery } from "./conversation/delivery";
 import { beginLive, registerLive } from "./conversation/live/register";
 import { registerEffort } from "./model/effort";
@@ -111,6 +112,7 @@ export const register: Register = (on, options) => {
   registerDelivery(on, api);
 
   on("prompt.submit", async ($, e, next) => {
+    await tellRules($, api).catch(() => undefined);
     const own = e.origin.kind === "composer" || e.origin.kind === "bridge";
     if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {
       const { hear } = sidecar;

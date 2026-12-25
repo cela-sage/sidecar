@@ -2,7 +2,6 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
 import { tellBroken } from "./broken";
-import { tellRules } from "./copy-note";
 import type { AgentTurn } from "../types";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { settleBlocked } from "./permission/blocked";
@@ -83,7 +82,6 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
     if (!agentId) {
       await quietly(openTurn($, { api, turnId: e.turnId }));
-      await quietly(tellRules($, { api, cwd }));
       await quietly(review($, { api, step: { event: "turn" } }));
     }
     await quietly(markSeen($));
