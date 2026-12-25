@@ -21,6 +21,12 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Changed
+
+- **An agent answers you while it works.** What you wrote to a busy agent waited until everything it was doing was over. Now it reads you as soon as the step it is on is done, answers, and carries on with what you changed. The second tick says it has read you. Channels and tickets work the same way.
+
 ## 0.301.1
 
 ### Fixed

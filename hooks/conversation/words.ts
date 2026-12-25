@@ -15,6 +15,9 @@ const notes = atom({ plugin: "sidecar", key: "notes" }, []);
 // The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
 
+const underWay = new Set<string>();
+const waiting: (() => void)[] = [];
+
 export interface Words {
   text: string;
   isNote: boolean;
@@ -36,22 +39,58 @@ async function submitted($: EngineInterface, text: string): Promise<boolean> {
   return isIn;
 }
 
-// Auto mode trusts an asUser prompt only when it starts its own turn, and awaiting one mid-turn holds that turn.
-export async function submitWords($: EngineInterface, { text, isNote }: Words): Promise<boolean> {
-  if (isNote) await update($, notes, (list) => [...list, text]);
-  if (!(await isTurnRunning($))) return submitted($, text);
-  await update($, queued, (list) => [...list, text]);
-  if (!(await isTurnRunning($))) await settleWords($);
-  return true;
-}
-
-export async function settleWords($: EngineInterface): Promise<void> {
+async function takeQueued($: EngineInterface): Promise<string[]> {
   let taken: string[] = [];
   await update($, queued, (list) => {
     taken = list;
     return [];
   });
-  for (const text of taken)
+  return taken;
+}
+
+const nextCall = (): Promise<void> =>
+  underWay.size ? Promise.resolve() : new Promise((resolve) => void waiting.push(resolve));
+
+/** A tool call of the main conversation begins, so the turn is sure of another step. */
+export const beginCall = (id: string): void => {
+  underWay.add(id);
+  for (const go of waiting.splice(0)) go();
+};
+
+export const endCall = (id: string): void => void underWay.delete(id);
+
+async function keep($: EngineInterface, text: string): Promise<void> {
+  await update($, queued, (list) => [...list, text]);
+  if (!(await isTurnRunning($))) await settleWords($);
+}
+
+async function enter($: EngineInterface, text: string): Promise<void> {
+  const sent = await $.prompt.submit({ text, asUser: true, wait: false }).catch(() => undefined);
+  if (!sent || sent.drop) return keep($, text);
+  const isNote = (await read($, notes)).includes(text);
+  if (isNote) await update($, notes, spent(text));
+  await owe($, isNote ? text : undefined);
+}
+
+// Claude Code lets words that enter a running turn approve nothing, so near its end they wait and start their own.
+// It also takes none from a hook on the tool call itself, so the hook that received them waits for one.
+async function joinWords($: EngineInterface): Promise<void> {
+  await nextCall();
+  await Promise.all((await takeQueued($)).map((text) => enter($, text)));
+}
+
+/** The user's words start a turn, or wait for the running one to reach its next step. */
+export async function submitWords($: EngineInterface, { text, isNote }: Words): Promise<boolean> {
+  if (isNote) await update($, notes, (list) => [...list, text]);
+  if (!(await isTurnRunning($))) return submitted($, text);
+  await keep($, text);
+  void joinWords($).catch(() => undefined);
+  return true;
+}
+
+/** Words the turn ended without taking in start the next one. */
+export async function settleWords($: EngineInterface): Promise<void> {
+  for (const text of await takeQueued($))
     if (!(await submitted($, text))) $.ui.toast(`Sidecar could not hand your words to this conversation: ${text}`);
 }
 

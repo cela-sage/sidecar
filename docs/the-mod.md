@@ -147,11 +147,16 @@ its own record of what it wrote to that conversation in the last two minutes, on
 that passed the page check sent it. A body with no record keeps Claude Code's frame and a control in it runs nothing.
 A recorded body you sent from the page is your prompt: `session.receive` takes the delivery and submits your words with
 `$.prompt.submit({ text, asUser: true })`, so the row is the plugin's `asUser` one and auto mode reads it as yours, as it
-reads what you type at the terminal. During a turn the words wait in the session state and go in when the turn ends, because
-auto mode trusts an `asUser` prompt only when it starts its own turn, and a hook that awaited one mid-turn would hold that
-turn. Stop ends the turn, so it lets them in at once. When the server's record says the body is a channel note of yours,
+reads what you type at the terminal. During a turn the words wait in the session state for a tool call to be under way,
+since only then another step is sure to come. `joinWords` in `hooks/conversation/words.ts` submits them with `wait: false`,
+and the agent reads them as that call ends, answers with its `message` tool and goes on. Claude Code takes such a submit from
+the hook that received the words and refuses it from one on the tool call, a timer of that hook included. It lets the words
+speak for no person, so auto mode takes no approval from them, and a step it refuses goes on the blocked card for you to
+allow. A turn that ends with words still waiting, on its last answer or on Stop, lets them in as a prompt of their own, which
+auto mode reads as yours. When the server's record says the body is a channel note of yours,
 the mod's `session.append` hook on that prompt splits its row into two blocks, the note's words then its hints, which the chat
-reads as a note and which no prompt you type becomes. Any other recorded body, a relay, an agent's note or Sidecar's own,
+reads as a note and which no prompt you type becomes. One that joins a running turn is kept as one text, which the chat
+tells by the `sidecar task` commands it carries. Any other recorded body, a relay, an agent's note or Sidecar's own,
 stays a peer message: `session.receive` drops the marker and at an idle prompt `session.append` takes the frame off the row,
 and the conversation shows only what was written. What you undid, the chat's Stop, its
 model and its commands are the whole body under the marker, run by `session.receive` and never shown; a note

@@ -79,12 +79,13 @@ const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): Con
   const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
   const said = isPrompt ? saidOf(attachment.prompt) : undefined;
   if (!said) return [];
+  const isNote = isAsUser(attachment.origin) && ChannelNote.isAnswerable(said.text);
   return spoke({
     text: said.text,
     at,
     id: Json.text(uuid),
     joined: true,
-    via: viaOf(attachment),
+    via: isNote ? "channel" : viaOf(attachment),
     isHis: isHisRow(attachment),
   });
 };

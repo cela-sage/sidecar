@@ -8,7 +8,7 @@ import { deliver } from "../reach/inbox.ts";
 
 const KIND = "live-mod";
 // One more each time running agents have to load the mod again, since a kept record of a lower one no longer reads.
-const MOD = 7;
+const MOD = 8;
 const Begun = z.object({ at: z.number(), mod: z.literal(MOD) });
 
 const begin = (key: string): void => {
