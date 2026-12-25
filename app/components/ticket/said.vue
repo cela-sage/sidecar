@@ -20,14 +20,11 @@ const {
 }>();
 const emit = defineEmits<{ pick: [answer: string] }>();
 
-const isOpen = ref(false);
-
 const side = computed(() => (item.speaker.kind === "you" ? "mine" : "theirs"));
 const color = computed(() => (side.value === "theirs" ? Agent.hue(Agent.colorOf(agentOf(item.speaker))) : undefined));
 const shown = computed(() => AttachedFiles.mediaOf(item.text));
 const bubbles = computed(() => (shown.value.text ? Bubbles.of(shown.value.text) : []));
 const last = computed(() => bubbles.value.length - 1);
-const isCut = computed(() => bubbles.value.some((one) => one.shown));
 
 const mediaOf = ({ name, path, size, src }: TicketAttachment): ChatMedia[] => {
   const kind = FileKind.of(name);
@@ -68,13 +65,7 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
         side="theirs"
         :wide="bubble.isRich"
       >
-        <ConversationWords :cast="cast" :shown="isOpen ? undefined : bubble.shown" :value="bubble.text" />
-        <ConversationReveal
-          v-if="at === last && isCut"
-          v-model:open="isOpen"
-          class="more"
-          :label="isOpen ? 'Less' : 'More'"
-        />
+        <ConversationWords :cast="cast" :value="bubble.text" />
         <template v-if="at === last && answers.length">
           <QuestionAnswers class="answers" :options="answers" :question="item.text" @pick="emit('pick', $event)" />
           <ErrorLine v-if="failure" class="failed" :text="failure" />
@@ -103,10 +94,6 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
 
 .by {
   @apply mb-1 flex items-center gap-2 ink-text-small text-ink-secondary;
-}
-
-.more {
-  @apply mt-1 -mb-0.5;
 }
 
 .answers {
