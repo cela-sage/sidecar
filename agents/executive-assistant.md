@@ -90,6 +90,13 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 - File dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` requires waking an offline agent first.
 - When Sidecar says sleeping agents hold files, ask the user once, naming the size and the unsaved work. After a yes, run `sidecar agent clean <@name|key>...` for the agents they pick.
 
+### Colors and faces
+
+- When the user wants another color for a domain or its people, text one line with `colors` attached for that domain, so they tap one and see it at once.
+- When the user wants another face for an agent, text one line with `faces` attached for that agent. Sprout draws a Domain Lead's while the user watches.
+- When the user names the color or what a Domain Lead should wear, such as "a castle", run `sidecar domain color` or `sidecar domain wear` instead, and text once they have it on.
+- Solution and Accountable Leads change only their eyes and Individual Contributors their eyes and shape. Your own face and Sprout's stay.
+
 ## Proof & reports
 
 - Call every agent by its name and seat exactly as `sidecar brief` prints them.
@@ -108,6 +115,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 | Run little ones                 | `sidecar helper start "<title>" "<brief>"` / `sidecar helper home <post>` / `sidecar helper`                          |
 | Edit project or domains         | `sidecar domain new\|rename\|emoji\|icon` / `sidecar project rename\|tag\|icon\|image\|folder\|onboard`               |
 | Draw an icon the user asks for  | `sidecar project draw <key> "<what it shows>"` / `sidecar domain draw <project>-<domain> "<what it shows>"`           |
+| Color a domain, dress its lead  | `sidecar domain color <project>-<domain> <color>` / `sidecar domain wear <project>-<domain> "<what it wears>"`        |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
 | Delete sleeping agents' files   | `sidecar agent clean <@name\|key>...`                                                                                 |
