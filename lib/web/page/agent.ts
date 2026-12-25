@@ -26,6 +26,7 @@ let hot: Element | undefined;
 let linked = "";
 let outlined: (OutlineAsk & { el?: Element })[] = [];
 let selectedIn: Document | undefined;
+let isSignIn = false;
 let stale = true;
 let frame = 0;
 let shown = "";
@@ -89,13 +90,15 @@ const layout = (): void => {
     for (const doc of docs) indexBlocks(doc, fresh);
     indexed = fresh;
     for (const doc of docs) bind(doc);
+    isSignIn = Travel.wantsSignIn();
     stale = false;
   }
   const icon = document.querySelector<HTMLLinkElement>("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
-  const page = `${location.href}\n${document.title}\n${icon}`;
+  const page = `${location.href}\n${document.title}\n${icon}\n${isSignIn}`;
   if (page !== shown) {
     shown = page;
-    post({ type: "page", how: Travel.arrival(), page: { icon, title: document.title, url: location.href } });
+    const { href: url } = location;
+    post({ type: "page", how: Travel.arrival(), page: { icon, isSignIn, title: document.title, url } });
   }
   post({
     type: "layout",
