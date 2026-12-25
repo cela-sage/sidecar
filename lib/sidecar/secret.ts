@@ -7,14 +7,12 @@ import { Sidecar } from "./paths.ts";
 const HEADER = "x-sidecar-cli";
 const SHAPE = /^[0-9a-f]{64}$/;
 
-const pathOf = (): string => join(Sidecar.home(), "cli-secret");
-
 // Made once and kept, and read from disk on every call, so a restart or a second process never holds a stale copy.
-const read = (): string => {
-  const path = pathOf();
+const read = (home = Sidecar.home()): string => {
+  const path = join(home, "cli-secret");
   const held = readTextSafe(path)?.trim();
   if (held && SHAPE.test(held)) return held;
-  mkdirSync(Sidecar.home(), { recursive: true });
+  mkdirSync(home, { recursive: true });
   writeFileSync(path, randomBytes(32).toString("hex"), { mode: 0o600 });
   return readTextSafe(path)?.trim() ?? "";
 };

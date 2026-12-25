@@ -60,4 +60,4 @@ const of = async (ask: StartAsk): Promise<StartRules> => {
 };
 
 /** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile. */
-export const StartRules = { layers, of };
+export const StartRules = { of };
