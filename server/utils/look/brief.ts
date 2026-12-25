@@ -70,15 +70,20 @@ export interface LeadBrief {
   runs: string;
   count: number;
   told?: string;
+  /** The block it wears, which what the user says can be about. */
+  now?: string;
   offered?: string[];
 }
 
-const askOf = ({ runs, count, told, offered = [] }: LeadBrief): string =>
+const askOf = ({ runs, count, told, now, offered = [] }: LeadBrief): string =>
   [
     `What the lead runs: ${runs}`,
     told
       ? `The user wants it to be or to wear this, so draw exactly that and nothing else, as one block: ${told}`
       : `Draw ${count} blocks, ${count} different things.`,
+    ...(now && told
+      ? [`This is what it is now. Where the user speaks of a part of it, change that part and keep the rest:\n\n${now}`]
+      : []),
     ...(offered.length && !told ? [`These were offered already, so draw other things: ${offered.join(", ")}.`] : []),
   ].join("\n\n");
 

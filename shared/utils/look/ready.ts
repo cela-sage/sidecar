@@ -1,5 +1,6 @@
 import type { LookColor, LookEyes } from "../../types/look.ts";
 import { Workstreams } from "../workstream/name.ts";
+import type { Drawing } from "./outfit.ts";
 
 export interface ReadyLead {
   domain: string;
@@ -96,8 +97,11 @@ const demand = (domain: string): ReadyLead => {
   return lead;
 };
 
+/** What it wears, beside the drawings that Sprout makes. */
+const drawingOf = ({ wear }: ReadyLead): Drawing => ({ id: wear, object: wear.replaceAll("-", " "), wear });
+
 const eyesOf = (name: string): LookEyes | undefined => named.get(name)?.eyes;
 
 const NAMES = [...named.keys()];
 
-export const ReadyLeads = { NAMES, demand, eyesOf, of };
+export const ReadyLeads = { NAMES, demand, drawingOf, eyesOf, of };

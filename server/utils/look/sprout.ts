@@ -1,20 +1,14 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { limitAsync } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { LeadDrawing } from "../../../shared/types/look.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { mintId } from "../../../shared/utils/text.ts";
-import { Agent } from "../model/agent.ts";
+import type { Drawing } from "../../../shared/utils/look/outfit.ts";
 import { Seating } from "../team/seating.ts";
-import { LeadBlocks, type LeadBlock } from "./block.ts";
-import { LeadBriefs } from "./brief.ts";
+import { LeadArt, type Reviewed } from "./art.ts";
 import { DomainLooks } from "./domain.ts";
-import { LeadSheets } from "./sheet.ts";
-import { type Drawing, type DomainLook, LookStore } from "./store.ts";
+import { type DomainLook, LookStore } from "./store.ts";
 
 export interface LeadAsk {
   slug: string;
@@ -22,15 +16,7 @@ export interface LeadAsk {
   isMore?: boolean;
 }
 
-interface Drawn {
-  file: TaskFile;
-  drawings: Drawing[];
-}
-
-const COUNT = 4;
 const AT_ONCE = 2;
-const TIMEOUT_MS = 4 * 60_000;
-const ID_CHARS = 6;
 
 const jobs = new Map<string, LeadDrawing>();
 const queued = new Set<string>();
@@ -47,80 +33,41 @@ const at = (file: TaskFile, job?: LeadDrawing): void => {
   DomainLooks.changed(DomainLooks.atOf(file).project);
 };
 
-const runsOf = ({ title, description }: TaskFile): string => (description ? `${title}. ${description}` : title);
+const runsOf = ({ title, description }: TaskFile): string =>
+  LeadArt.runsOf({ title, ...filled({ note: description }) });
 
-const redrawn = ({ drawn, worn, ...look }: DomainLook, better: Drawing[]): DomainLook => {
-  const latest = (one: Drawing): Drawing => better.find(({ id }) => id === one.id) ?? one;
-  return { ...look, ...filled({ worn: worn && latest(worn) }), drawn: drawn.map(latest) };
-};
+const redrawn = ({ drawn, worn, ...look }: DomainLook, better: Drawing[]): DomainLook => ({
+  ...look,
+  ...filled({ worn: worn && LeadArt.improved(worn, better) }),
+  drawn: drawn.map((one) => LeadArt.improved(one, better)),
+});
 
 const sketch = async (file: TaskFile, { told }: LeadAsk): Promise<Drawing[]> => {
-  const count = told ? 1 : COUNT;
   const { drawn, worn } = DomainLooks.lookOf(file);
-  const offered = [...drawn, ...(worn ? [worn] : [])].map(({ object }) => object);
-  const drawings: Drawing[] = [];
-  const land = ({ object, wear }: LeadBlock): void => {
-    if (drawings.length === count) return;
-    const one = { id: mintId(ID_CHARS), object, wear };
-    drawings.push(one);
-    at(file, { kind: "drawing", awaited: count - drawings.length });
-    DomainLooks.change(file, (look) => ({
-      ...look,
-      ...filled({ worn: told ? one : undefined }),
-      drawn: [...look.drawn, one],
-    }));
-  };
-  await Agent.opusLines({
-    effort: "medium",
-    onLine: LeadBlocks.reader(land),
-    prompt: LeadBriefs.askOf({ count, offered, runs: runsOf(file), ...filled({ told }) }),
-    system: LeadBriefs.SYSTEM,
-    timeoutMs: TIMEOUT_MS,
+  return LeadArt.sketch({
+    offered: [...drawn, ...(worn ? [worn] : [])].map(({ object }) => object),
+    onDrawing: (one, awaited) => {
+      at(file, { kind: "drawing", awaited });
+      DomainLooks.change(file, (look) => ({
+        ...look,
+        ...filled({ worn: told ? one : undefined }),
+        drawn: [...look.drawn, one],
+      }));
+    },
+    runs: runsOf(file),
+    ...filled({ now: worn, told }),
   });
-  if (!drawings.length) throw new Error("Claude drew nothing");
-  return drawings;
-};
-
-const review = async ({ file, drawings }: Drawn): Promise<string> => {
-  const dir = mkdtempSync(join(tmpdir(), "sidecar-look-"));
-  const path = join(dir, "leads.png");
-  const { color } = DomainLooks.lookOf(file);
-  try {
-    writeFileSync(path, await LeadSheets.picture({ color, wears: drawings.map(({ wear }) => wear) }));
-    const faults = await Promise.all(drawings.map(({ wear }) => LeadSheets.faultsOf(wear)));
-    return await Agent.opus({
-      cwd: dir,
-      effort: "medium",
-      prompt: LeadBriefs.reviewOf({
-        blocks: drawings.map(LeadBlocks.textOf),
-        faults: faults.flatMap((found, n) => found.map((fault) => `Of number ${n + 1}, ${fault}`)),
-        picture: path,
-        runs: runsOf(file),
-      }),
-      system: LeadBriefs.SYSTEM,
-      timeoutMs: TIMEOUT_MS,
-      tools: ["Read"],
-    });
-  } finally {
-    rmSync(dir, { force: true, recursive: true });
-  }
 };
 
 // A drawing the user put on while Sprout looked again stays the way they saw it.
-const amend = ({ file, drawings }: Drawn, { answer, told }: { answer: string; told?: string }): void => {
-  const better = LeadBlocks.allIn(answer).flatMap(({ n = 0, object, wear }) => {
-    const was = drawings[n - 1];
-    return was ? [{ id: was.id, object, wear }] : [];
-  });
-  const best = drawings[(LeadBlocks.bestIn(answer) ?? 1) - 1] ?? drawings[0];
+const amend = (file: TaskFile, { best, better, told }: Reviewed & { told?: string }): void => {
   DomainLooks.change(file, (look) => {
     const kept = told ? undefined : look.worn?.id;
     const next = redrawn(
       look,
       better.filter(({ id }) => id !== kept),
     );
-    const worn = next.worn ?? next.drawn.find(({ id }) => id === best?.id);
-    return { ...next, ...filled({ worn }) };
+    return { ...next, ...filled({ worn: next.worn ?? next.drawn.find(({ id }) => id === best) }) };
   });
 };
 
@@ -132,15 +79,13 @@ const draw = async (ask: LeadAsk): Promise<void> => {
     ...(ask.isMore ? { before } : { before: look.worn ?? before }),
     drawn: ask.isMore ? drawn : [],
   }));
-  at(file, { kind: "drawing", awaited: ask.told ? 1 : COUNT });
+  at(file, { kind: "drawing", awaited: LeadArt.countOf(ask.told) });
   try {
     const drawings = await sketch(file, ask);
     at(file, { kind: "checking" });
-    const answer = await review({ file, drawings }).catch((error: unknown) => {
-      console.error("[look] the drawings were not looked at again", error);
-      return "";
-    });
-    amend({ file, drawings }, { answer, ...filled({ told: ask.told }) });
+    const { color } = DomainLooks.lookOf(file);
+    const reviewed = await LeadArt.review({ color, drawings, runs: runsOf(file) });
+    amend(file, { ...reviewed, ...filled({ told: ask.told }) });
     at(file);
   } catch (error) {
     at(file, { kind: "failed", failure: errorText(error) });

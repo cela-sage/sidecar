@@ -1,6 +1,6 @@
-import type { Drawing } from "./store.ts";
-import { Ink } from "./ink.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import type { Drawing } from "../../../shared/utils/look/outfit.ts";
+import { Ink } from "./ink.ts";
 
 export interface LeadBlock extends Omit<Drawing, "id"> {
   n?: number;
@@ -63,7 +63,8 @@ const allIn = (answer: string): LeadBlock[] => {
 
 const bestIn = (answer: string): number | undefined => Number(BEST.exec(answer)?.[1]) || undefined;
 
+/** A drawing as Claude writes one, also where it is known by its name in Ink. */
 const textOf = ({ object, wear }: Omit<LeadBlock, "n">): string =>
-  `<lead object="${object}">\n${wear.replaceAll("/><", "/>\n<")}\n${CLOSE}`;
+  `<lead object="${object}">\n${wearOf(wear).replaceAll("/><", "/>\n<")}\n${CLOSE}`;
 
 export const LeadBlocks = { allIn, bestIn, bodyOf, reader, textOf };
