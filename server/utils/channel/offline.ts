@@ -12,6 +12,7 @@ import { Desk } from "../desk/index.ts";
 import { DockTabs } from "../dock.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
+import { Compaction } from "../conversation/turn/compaction.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
@@ -104,14 +105,13 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with \`sidecar remember\`, then answer in one line and start nothing new. Sidecar clears your context and takes you offline when this turn ends, and an @ wakes you fresh later with what you kept.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with \`sidecar remember\`, then answer in one line and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
   const { file } = ChannelSync.sync(given);
-  const cleared = await Lifecycle.clear(key).catch(() => undefined);
-  const target = cleared?.to ?? key;
+  await Compaction.shorten(key);
   const { done } = await ChannelSync.settled({
-    keys: [target],
+    keys: [key],
     act: async (one) => void (await Lifecycle.kill(one)),
     record: (ended) => {
       ChannelStore.append(file.slug, { kind: "offline", keys: ended, by: author.by, confirmed: true });
@@ -120,19 +120,19 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
         who: author.who,
         ...(author.who === "YOU" ? {} : { from: Faces.nameOf(author.by) }),
         kind: "offline",
-        name: nameOf(target),
+        name: nameOf(key),
       });
     },
   });
   if (done.length) {
     const raised = ChannelFold.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
       const one = ChannelSync.refold(file.slug).posts.get(post);
-      return (one?.by === key || one?.by === target) && one.finished ? [Notices.raiseId(post)] : [];
+      return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
     });
     if (raised.length) NoticeFeeds.settle(raised, "read");
   }
   ChannelSync.changed(file.slug);
-  if (!done.length) kept.set(target, "Claude Code did not accept the stop, so it stays awake");
+  if (!done.length) kept.set(key, "Claude Code did not accept the stop, so it stays awake");
 };
 
 const letGo = async (input: ConfirmInput, from: string): Promise<void> => {

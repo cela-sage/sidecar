@@ -12,6 +12,7 @@ import type {
   TeamTask,
 } from "../../../shared/types/board.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
+import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import * as Events from "../../db/events.ts";
 import { ChannelFold } from "../channel/fold.ts";
@@ -24,6 +25,7 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
 import { Seating } from "./seating.ts";
+import { LastTicket } from "../tasks/last-ticket.ts";
 import { Worked } from "../conversation/turn/work.ts";
 
 export interface Claim {
@@ -183,6 +185,7 @@ const of = (slug: string): TeamBoard => {
 
 const domainOf = (slug: string): DomainBoard => all().domains[slug] ?? { slug, lists: [], teams: [] };
 
+// A builder that claims a task already works on it, so the board change that follows never clears it as a new ticket.
 const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; item: BoardItem }> => {
   const file = TaskFiles.open(given, session || undefined);
   const { key } = TaskCaller.of(session);
@@ -194,6 +197,7 @@ const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; ite
   if (!sessionId) throw new Refusal(`${file.slug} has no Accountable Lead yet, so it has no board`, 2);
   const claimed = await Board.claim({ sessionId, owner: key, ...(id ? { id } : {}) });
   if ("deny" in claimed) throw new Refusal(DENIED[claimed.deny], 2);
+  LastTicket.keep(key, Subtasks.ticketOf(claimed.item));
   return { slug: file.slug, item: claimed.item };
 };
 
