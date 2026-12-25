@@ -49,7 +49,9 @@ nothing else, and what each part takes. A call runs without asking, checks its a
 `POST /api/sessions/<key>/said`, and comes back with what to put right when one does not hold, while with Sidecar down it
 only skips that check. A turn your words started can't end before you got a message or a reaction for them: at its stop the
 mod asks `POST /api/sessions/<key>/owed`, and an agent that said nothing is told so and goes on, up to three times, after
-which its last words stand as the answer. What you write in a channel or on a ticket is answered there. A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
+which its last words stand as the answer. A turn only your reaction started owes nothing, so the agent answers it, reacts back
+or does nothing. What you write in a channel or on a ticket is answered there.
+A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
 the terminal gets one line of context that you read the plain reply there.
 
 It also gives the tools `post` and `channel`, `hooks/channel.ts`. `post` says something in a workstream's channel, answers

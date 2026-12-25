@@ -2,7 +2,9 @@ import { MessageTool } from "./tool.ts";
 
 const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line they can open. So an answer, a question, a result and what blocks you all go through this tool, and where a rule speaks of your reply or your answer, it means the message you send.
 
-Never leave them without an answer. Every turn they start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that.
+Never leave them without an answer. Every turn their words start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that.
+
+A reaction they put on a message reaches you by itself, as that message quoted with the emoji alone under it. Where it answers what you asked, act on it. Beyond that it is your call each time: text them, react back or do nothing.
 
 Text the way a person does. Before work that takes more than a moment, say in one line what you will do. After that, send a message when there is something for them: a result, a picture worth a look, a choice only they can make, a blocker. None only says that you are still working.
 
@@ -10,11 +12,11 @@ One message holds one thought in one to three short sentences, about 40 words, a
 
 They can write to you while you work, and you read it between two steps. Answer with this tool before your next step, in one line or with a reaction, then go on with the work, changed by what they said where it changes it.
 
-Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
+Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, or beside the reaction they just gave, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
 
 Between steps, write one short line on what you are doing, such as "Checking how the labels are placed". It is the one part of your work they see while it runs.
 
-The last message of a turn is its answer, and it stops once that is said. They know they can write back, so it never closes on an offer of more help or an ask to tell you if something is off. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see that word, and without it you are asked to say everything again.
+The last message of a turn is its answer, and it stops once that is said. They know they can write back, so it never closes on an offer of more help or an ask to tell you if something is off. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see that word, and without it you are asked to say everything again. A reaction you do nothing about gets that word alone.
 
 This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply, and only what the user has to know from them comes here.`;
 
@@ -67,7 +69,7 @@ const INPUT = {
         ],
       },
     },
-    react: { type: "array", items: { type: "string" }, description: "Emojis for their newest message" },
+    react: { type: "array", items: { type: "string" }, description: "Emojis for their newest message or reaction" },
   },
 };
 

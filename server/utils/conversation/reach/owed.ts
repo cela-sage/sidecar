@@ -2,6 +2,7 @@ import { SidecarConfig } from "../../../../lib/config.ts";
 import type { OwedAnswer, OwedWords } from "../../../../shared/types/conversation/sent.ts";
 import { ChannelNote, type NotePlace } from "../../../../shared/utils/channel/note.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { TicketComments } from "../../ticket/comments.ts";
@@ -56,8 +57,10 @@ const askThere = (place: Place): string => {
 const askHere = (): string =>
   `${SidecarConfig.userAtStart()} wrote to you and has had no message and no reaction since, and what you write outside the \`message\` tool never reaches them. Before you end this turn, send one with it: your answer, or an emoji in \`react\` alone where that says it all.`;
 
-const askOf = (key: string, { at, note }: OwedWords): string | undefined => {
-  const place = note ? placeOf(note) : undefined;
+// Whether a reaction gets anything back is its agent's choice.
+const askOf = (key: string, { at, isNote, text }: OwedWords): string | undefined => {
+  if (!isNote && QuoteReactions.isAlone(text)) return undefined;
+  const place = isNote ? placeOf(text) : undefined;
   if (place) return SPOKE_IN[place.kind]({ at, key, slug: place.slug }) ? undefined : askThere(place);
   return hasReacted(key, at) ? undefined : askHere();
 };
