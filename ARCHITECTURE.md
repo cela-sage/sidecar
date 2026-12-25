@@ -96,6 +96,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `artifact`: a page or notebook in the artifacts folder, the catalogue, and each conversation's list of pages
 - `attachment`: a file pasted, attached or uploaded with a message
 - `background`: what a conversation left running: its shells, tasks and workflows
+- `bench`: where Chief of Staff works on folders that are no project yet: what it may read, the room it writes in, and Sidecar's own tools for it
 - `board`: a conversation's task board and its marks, where `task` is one item on it
 - `brief`: a card per project, its own only for a Chief of Staff
 - `build`: the app bundle the server hands out
