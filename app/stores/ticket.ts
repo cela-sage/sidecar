@@ -1,8 +1,7 @@
-import { useLocalStorage } from "@vueuse/core";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
 import type { ReviewVerdict } from "~~/shared/types/workstream/history";
-import type { ArtifactTask, Tester } from "~~/shared/types/workstream/state";
+import type { ArtifactTask } from "~~/shared/types/workstream/state";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { TicketMoved, TicketSet } from "~~/shared/api/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
@@ -40,7 +39,7 @@ export const $ticket = defineStore(() => {
   const { run: sendVerdict } = useAction(api.ticket.review);
   const { run: fileTicket } = useAction(api.ticket.file);
   const { run: removeTicket } = useAction(api.ticket.remove);
-  const testers = useLocalStorage<Tester[]>("sc:testers", ["qa", "you"]);
+  const saved = $saved();
 
   const changes = $changes();
   const tickets = computed((): TaskMeta[] =>
@@ -130,7 +129,7 @@ export const $ticket = defineStore(() => {
   const start = async ({ slug: at, task: one }: TaskMeta): Promise<string | undefined> => {
     if (!one.team) return "Pick its team first";
     const failure = Workstreams.isReady(one) ? undefined : await set(at, { label: "refined" });
-    return failure ?? move({ slug: at, state: "todo", testing: testers.value });
+    return failure ?? move({ slug: at, state: "todo", testing: saved.ticket.testers });
   };
 
   // Its lead starts on the description right away, which is what the first label does.
@@ -202,7 +201,6 @@ export const $ticket = defineStore(() => {
     showBeside,
     slug,
     start,
-    testers,
     tickets,
     toBoard,
   };

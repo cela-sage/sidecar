@@ -3,7 +3,7 @@ import { IconButton, Switch, Tabs, Tooltip, type Tab } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { ThemePick } from "~/composables/chrome";
-import type { ChatDetail } from "~/composables/conversation/detail";
+import type { ChatDetail } from "~/types/chat";
 
 const THEMES = [
   { id: "auto", label: "Auto" },
@@ -18,10 +18,9 @@ const WORK = [
 ] satisfies (Tab & { id: ChatDetail })[];
 
 const cover = $cover();
-const settings = $settings();
+const saved = $saved();
 const usage = $usage();
 const look = useTheme();
-const chat = useChatDetail();
 const now = useNow({ interval: 30_000 });
 
 const weekly = computed(() => Usage.rows(usage.limits, now.value.getTime()).find((row) => row.kind === "seven_day"));
@@ -31,7 +30,7 @@ const pickTheme = (id?: string): void => {
 };
 
 const pickWork = (id?: string): void => {
-  chat.detail.value = WORK.find((one) => one.id === id)?.id ?? chat.detail.value;
+  saved.chat.detail = WORK.find((one) => one.id === id)?.id ?? saved.chat.detail;
 };
 
 useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
@@ -52,11 +51,11 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
           <Tabs label="Theme" :model-value="look.picked.value" :tabs="THEMES" @update:model-value="pickTheme" />
         </SettingsRow>
         <SettingsRow name="Last messages in the sidebar">
-          <Switch v-model="settings.hasLatest" aria-label="Last messages in the sidebar" />
+          <Switch v-model="saved.org.hasLatest" aria-label="Last messages in the sidebar" />
         </SettingsRow>
         <SettingsNotices />
         <SettingsRow name="Agents' work in the chat">
-          <Tabs label="Agents' work" :model-value="chat.detail.value" :tabs="WORK" @update:model-value="pickWork" />
+          <Tabs label="Agents' work" :model-value="saved.chat.detail" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>
         <SettingsRow v-if="weekly" :detail="Usage.reset(weekly, now.getTime())" name="Claude this week">
           <Tooltip :label="Usage.tip(weekly, now.getTime())">

@@ -5,7 +5,7 @@ import type { FileGroup, SessionFile, TreeEntry } from "~~/shared/types/file";
 
 const sidecar = $sidecar();
 const files = useFiles(() => sidecar.sessionKey);
-const selected = useConversationPick("fl:picks");
+const picks = $picks();
 const talker = useTalker(() => sidecar.sessionKey);
 const showIgnored = ref(false);
 
@@ -24,7 +24,7 @@ const folder = useFolderTree({
 });
 // Every page the catalogue holds opens as an artifact, stamped on this conversation or not.
 const pages = computed(() => new Map(sidecar.catalogue.map((meta) => [meta.path, meta.slug])));
-const pageOf = computed(() => (selected.value ? pages.value.get(selected.value) : undefined));
+const pageOf = computed(() => (picks.file ? pages.value.get(picks.file) : undefined));
 
 const pathsIn = (group: FileGroup): string[] =>
   (files.value?.files ?? []).filter((file) => file.group === group).map((file) => file.path);
@@ -54,13 +54,13 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
 </script>
 
 <template>
-  <FaceSplit data-region="files" icon="folder" label="Files" :picked="!!selected" region="files-table">
-    <ArtifactSheet :conversation="sidecar.sessionKey" :path="selected" :slug="pageOf">
+  <FaceSplit data-region="files" icon="folder" label="Files" :picked="!!picks.file" region="files-table">
+    <ArtifactSheet :conversation="sidecar.sessionKey" :path="picks.file" :slug="pageOf">
       <FileEditor
-        v-if="selected && sidecar.sessionKey"
+        v-if="picks.file && sidecar.sessionKey"
         :conversation="sidecar.sessionKey"
-        :path="selected"
-        :turn="touched.get(selected)?.lastTurn"
+        :path="picks.file"
+        :turn="touched.get(picks.file)?.lastTurn"
       />
       <p v-else class="state-pane">Pick a file to open it here</p>
     </ArtifactSheet>
@@ -68,7 +68,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
     <template #list>
       <div v-if="sidecar.session" :key="sidecar.sessionKey" class="scroll">
         <Disclosure v-for="group in groups" :key="group.id" :label="group.label(talker.name)">
-          <FileTree is-open-by-default :selected="selected" :source="group.source" @select="selected = $event">
+          <FileTree is-open-by-default :selected="picks.file" :source="group.source" @select="picks.file = $event">
             <template #trailing="{ entry }">
               <Tooltip
                 v-if="markOf(entry)"
@@ -89,7 +89,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
               <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
             </Tooltip>
           </template>
-          <FileTree v-if="isWholeOpen" :selected="selected" :source="folder" @select="selected = $event" />
+          <FileTree v-if="isWholeOpen" :selected="picks.file" :source="folder" @select="picks.file = $event" />
         </Disclosure>
       </div>
     </template>

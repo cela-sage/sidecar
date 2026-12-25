@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useLocalStorage, useResizeObserver } from "@vueuse/core";
+import { useResizeObserver } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 const sidecar = $sidecar();
@@ -13,12 +13,10 @@ const cover = $cover();
 const stage = $face();
 const flow = $projectFlow();
 
-const TREE_W = 288;
-const TREE_MIN = 256;
 const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
-const tree = useLocalStorage("sc:tree", TREE_W);
-const side = computed(() => clamp(tree.value, TREE_MIN, layout.sideCap ?? Number.POSITIVE_INFINITY));
+const saved = $saved();
+const side = computed(() => clamp(saved.org.width, Pane.tree.min, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
@@ -105,11 +103,11 @@ useResizeObserver(dockEl, ([entry]) => {
 
     <PaneResizer
       v-if="!isNarrow"
-      v-model="tree"
-      :initial="TREE_W"
+      v-model="saved.org.width"
+      :initial="Pane.tree.initial"
       label="Resize the sidebar"
       :max="480"
-      :min="TREE_MIN"
+      :min="Pane.tree.min"
     />
 
     <ChromeLimits class="limits" />

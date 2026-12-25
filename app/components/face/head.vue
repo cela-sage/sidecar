@@ -8,9 +8,9 @@ const web = $web();
 const made = useMade();
 const talker = useTalker(() => sidecar.sessionKey);
 const { go, here } = useFacePlaces();
-const picked = useConversationPick("fl:picks");
+const picks = $picks();
 
-const file = computed(() => (here.value === "files" ? picked.value : undefined));
+const file = computed(() => (here.value === "files" ? picks.file : undefined));
 const page = computed(() => (here.value ? undefined : made.picked.value));
 const name = computed(() => {
   if (page.value) return Artifacts.nameOf(page.value);

@@ -256,6 +256,11 @@ export default withNuxt(
           importNames: ["execFile", "exec"],
           message: "Run a program to its end with Command.run, or Host.run for Claude Code's own.",
         },
+        {
+          name: "@vueuse/core",
+          importNames: ["useLocalStorage", "useSessionStorage", "useStorage"],
+          message: "What this window remembers is a field of $saved, in app/stores/saved.ts.",
+        },
       ],
       "no-restricted-properties": [
         "error",
@@ -279,7 +284,7 @@ export default withNuxt(
     rules: { "no-restricted-syntax": ["error", ...restricted, ...looseFetches] },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
-  { files: ["lib/command.ts"], rules: { "no-restricted-imports": "off" } },
+  { files: ["app/stores/saved.ts", "lib/command.ts"], rules: { "no-restricted-imports": "off" } },
   { files: ["lib/env.ts", "tools/migrations/**"], rules: { "no-restricted-properties": "off" } },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.
   { files: ["hooks/**"], rules: { "func-style": "off" } },

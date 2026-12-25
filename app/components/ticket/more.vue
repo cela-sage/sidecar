@@ -14,6 +14,7 @@ const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", qa:
 
 const sidecar = $sidecar();
 const ticket = $ticket();
+const saved = $saved();
 const toasts = $toasts();
 const nav = $nav();
 const task = $task();
@@ -31,7 +32,7 @@ const testers = computed(() => {
   return Tester.filter((one) => one !== "pr" || needsPr);
 });
 const tested = computed(() => {
-  const picked = testers.value.filter((one) => ticket.testers.includes(one));
+  const picked = testers.value.filter((one) => saved.ticket.testers.includes(one));
   return andList(picked.map((one) => (one === "pr" ? "the PR" : TESTER_NAME[one]))) || "no one";
 });
 
@@ -59,7 +60,7 @@ const setFirst = (): void => {
 };
 
 const turn = (one: Tester): void => {
-  ticket.testers = Tester.filter((other) => ticket.testers.includes(other) !== (other === one));
+  saved.ticket.testers = Tester.filter((other) => saved.ticket.testers.includes(other) !== (other === one));
 };
 
 const act = (run: () => void): void => {
@@ -101,7 +102,7 @@ const act = (run: () => void): void => {
   </MenuList>
   <MenuList v-else-if="picking === 'testers'" label="Tested by">
     <MenuBack @back="pick()" />
-    <MenuItem v-for="one in testers" :key="one" :checked="ticket.testers.includes(one)" @click="turn(one)">
+    <MenuItem v-for="one in testers" :key="one" :checked="saved.ticket.testers.includes(one)" @click="turn(one)">
       {{ TESTER_NAME[one] }}
     </MenuItem>
   </MenuList>

@@ -1,5 +1,5 @@
 import { useIntervalFn } from "@vueuse/core";
-import type { ComputedRef, Ref, WritableComputedRef } from "vue";
+import type { ComputedRef, Ref } from "vue";
 import type { SidecarEvent } from "~~/shared/types/events";
 import type { SessionAgent } from "~~/shared/types/conversation/status";
 import { errorText } from "~~/lib/text";
@@ -10,17 +10,6 @@ export type MaybeComputed<T> = ComputedRef<T | undefined>;
 
 const REFRESH_MS = 5000;
 const DOWN_MS = 1000;
-
-export const useConversationPick = (name: string): WritableComputedRef<string | undefined> => {
-  const sidecar = $sidecar();
-  const picks = useState<Partial<Record<string, string>>>(name, () => ({}));
-  return computed({
-    get: () => (sidecar.sessionKey ? picks.value[sidecar.sessionKey] : undefined),
-    set: (pick) => {
-      if (sidecar.sessionKey) picks.value = { ...picks.value, [sidecar.sessionKey]: pick };
-    },
-  });
-};
 
 /** Called once by the page. Loads everything, then keeps the live half fresh. */
 export const loadSidecar = (): void => {

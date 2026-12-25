@@ -1,4 +1,4 @@
-import { useEventListener, useLocalStorage } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import type { DockKind, DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { OrgConversation } from "~/utils/org/seat";
@@ -26,10 +26,7 @@ export const $dock = defineStore(() => {
   const agents = $agentShells();
   const isReady = computed(() => sidecar.ready && task.projects.length > 0);
   void task.loadProjects();
-  const isOpen = useLocalStorage("sc:dock-open", false);
-  const tool = useLocalStorage<DockTool>("sc:dock-tool", "terminal");
-  const height = useLocalStorage("sc:dock-height", 300);
-  const order = useLocalStorage<Record<string, string[]>>("sc:dock-order", {});
+  const { height, isOpen, order, tool } = toRefs($saved().dock);
   const thisWindow = crypto.randomUUID();
   const all = ref<DockTab[]>([]);
   const tabs = computed(() =>

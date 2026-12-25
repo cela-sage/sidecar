@@ -28,7 +28,7 @@ const ORDER: FacePlace[] = ["changes", "files", "history", "git"];
 export const useFacePlaces = (): FacePlaces => {
   const git = $git();
   const stage = $face();
-  const file = useConversationPick("fl:picks");
+  const picks = $picks();
 
   const places = computed(() => ORDER.filter((one) => stage.faces.includes(FACE_PLACES[one].face)));
   const here = computed(() =>
@@ -42,7 +42,7 @@ export const useFacePlaces = (): FacePlaces => {
   const go = (place: FacePlace): void => {
     if (place === "git") git.tab = "git";
     if (place === "changes") git.tab = "ledger";
-    if (place === "files" && !stage.isDocked) file.value = undefined;
+    if (place === "files" && !stage.isDocked) picks.file = undefined;
     stage.set(FACE_PLACES[place].face);
   };
 

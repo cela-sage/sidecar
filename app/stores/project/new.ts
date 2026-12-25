@@ -1,4 +1,3 @@
-import { useLocalStorage } from "@vueuse/core";
 import { keyBy, uniq } from "es-toolkit";
 import type { FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -17,13 +16,11 @@ interface Past {
   ask?: symbol;
 }
 
-const STORE_KEY = "sc:project-draft-voices";
-
 const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
 
 export const $newProject = defineStore(() => {
   const task = $task();
-  const draft = useLocalStorage<ProjectDraft>(STORE_KEY, clone(), { mergeDefaults: true });
+  const { draft } = toRefs($saved().project);
   const scans = ref<Record<string, FolderScan>>({});
   const past = shallowRef<Past[]>([]);
   let asking: symbol | undefined;

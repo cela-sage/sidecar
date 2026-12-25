@@ -15,7 +15,7 @@ const { count, icon, label, picked, region } = defineProps<{
 }>();
 
 const stage = $face();
-const { initial, width } = usePaneWidth();
+const saved = $saved();
 const isOpen = ref(false);
 const tool = useTemplateRef<HTMLElement>("tool");
 const section = useTemplateRef<HTMLElement>("section");
@@ -82,16 +82,20 @@ provide(
 </script>
 
 <template>
-  <section ref="section" class="split" :style="{ '--tool-w': `${width}px`, '--open-top': `${openTop}px` }">
+  <section
+    ref="section"
+    class="split"
+    :style="{ '--tool-w': `${saved.face.listWidth}px`, '--open-top': `${openTop}px` }"
+  >
     <div v-show="place !== 'full'" class="content">
       <slot />
     </div>
 
     <PaneResizer
       v-if="place === 'docked'"
-      v-model="width"
+      v-model="saved.face.listWidth"
       edge="end"
-      :initial="initial"
+      :initial="Pane.list.initial"
       :label="`Resize the ${label.toLowerCase()} list`"
     />
 

@@ -1,4 +1,3 @@
-import { useLocalStorage } from "@vueuse/core";
 import { isEqual } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Topics } from "~~/shared/types/events";
@@ -73,7 +72,6 @@ export const $task = defineStore(() => {
   const { run: saveDescription } = useAction(api.workstream.describe);
   const picked = ref(-1);
   const onlyDecisions = ref(false);
-  const hasRail = useLocalStorage("sc:task-rail", true);
 
   const loadProjects = async (): Promise<void> => {
     if (!projects.value.length) await reloadProjects();
@@ -143,7 +141,6 @@ export const $task = defineStore(() => {
     describing,
     entries,
     face,
-    hasRail,
     isEditing,
     isStanding,
     loadProjects,

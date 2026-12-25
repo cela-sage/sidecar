@@ -42,8 +42,8 @@ const isDirty = ref(false);
 const isStale = ref(false);
 const { run: readFile } = useAction(api.file.read);
 const { isPending: isSaving, run: saveFile } = useAction(api.file.save);
-const preview = $preview();
-const fileLines = useFileLines();
+const { preview } = $saved();
+const picks = $picks();
 const zoom = ref(1);
 const marks = ref<FrameMark[]>([]);
 const anchors = ref<FrameAnchor[]>([]);
@@ -100,10 +100,10 @@ const show = (got: Extract<FileContent, { text: string }>): void => {
 
 // Taken once, so reopening the file later lands where the reader left it rather than on the old ask.
 const revealAsked = (): void => {
-  const asked = fileLines.value;
+  const asked = picks.lines;
   const model = editor?.getModel();
   if (!editor || !monaco || !model || asked?.path !== path) return;
-  fileLines.value = undefined;
+  picks.lines = undefined;
   const last = model.getLineCount();
   const [from = 1, to = 1] = asked.lines.map((line) => clamp(line, 1, last));
   editor.revealLinesInCenter(from, to);
@@ -237,7 +237,7 @@ watch(
 );
 
 watch(noted, paintNotes);
-watch(fileLines, revealAsked);
+watch(() => picks.lines, revealAsked);
 
 onBeforeUnmount(() => {
   clearTimeout(slow);

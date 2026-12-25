@@ -17,7 +17,7 @@ export interface GitBlameAsk {
 export const $gitLog = defineStore(() => {
   const sidecar = $sidecar();
   const stage = $face();
-  const historyPick = useConversationPick("hi:picks");
+  const picks = $picks();
   const rows = shallowRef<GitLogRow[]>([]);
   const hasMore = ref(false);
   const text = ref("");
@@ -100,7 +100,7 @@ export const $gitLog = defineStore(() => {
 
   const openMaker = ({ key, turn }: GitMaker): void => {
     $nav().go({ key, kind: "conversation" });
-    historyPick.value = String(turn);
+    picks.turn = String(turn);
     stage.set("history");
   };
 

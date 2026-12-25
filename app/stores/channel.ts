@@ -1,4 +1,4 @@
-import { refAutoReset, useLocalStorage } from "@vueuse/core";
+import { refAutoReset } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { AskReply } from "~~/shared/types/asks";
 import type { Topics } from "~~/shared/types/events";
@@ -53,8 +53,7 @@ export const $channel = defineStore(() => {
   const drafts = ref<Partial<Record<string, string>>>({});
   const focusAsked = ref(0);
   const since = ref<string>();
-  const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
-  const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
+  const saved = $saved();
   const kept = new Map<string, Channel>();
   let landing: Landing | undefined;
   let isFirstRead = false;
@@ -89,7 +88,7 @@ export const $channel = defineStore(() => {
 
   const markSeen = (): void => {
     const latest = room.value && ChannelView.latestOf(room.value);
-    if (room.value && latest) seen.value = { ...seen.value, [room.value.slug]: latest };
+    if (room.value && latest) saved.channel.seen = { ...saved.channel.seen, [room.value.slug]: latest };
   };
 
   const load = async (): Promise<void> => {
@@ -158,7 +157,7 @@ export const $channel = defineStore(() => {
     beside.value = besideOf(wanted);
     if (wanted?.asking) drafts.value = { ...drafts.value, [slug]: `${wanted.asking} ${drafts.value[slug] ?? ""}` };
     focusAsked.value += 1;
-    since.value = seen.value[slug];
+    since.value = saved.channel.seen[slug];
     isFirstRead = true;
     if (got.value?.slug !== slug) got.value = kept.get(slug);
     const settle = async (): Promise<void> => {
@@ -212,7 +211,8 @@ export const $channel = defineStore(() => {
       failures.value = { ...failures.value, [id]: failLine(error, "Could not react") };
       return false;
     }
-    if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
+    if (!remove)
+      saved.channel.emojiUsed = { ...saved.channel.emojiUsed, [emoji]: (saved.channel.emojiUsed[emoji] ?? 0) + 1 };
     await load();
     return true;
   };
@@ -259,12 +259,10 @@ export const $channel = defineStore(() => {
     read,
     room,
     roster,
-    seen,
     show,
     showPage,
     since,
     thread,
-    used,
     warm,
   };
 });

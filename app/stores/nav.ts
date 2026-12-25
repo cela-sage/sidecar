@@ -1,4 +1,3 @@
-import { StorageSerializers, useLocalStorage } from "@vueuse/core";
 import type { Place } from "~~/shared/types/place";
 import type { NavHistory } from "~/utils/nav";
 
@@ -14,7 +13,7 @@ export const $nav = defineStore(() => {
   const cover = $cover();
   const router = useRouter();
   const history = ref<NavHistory>(Nav.empty);
-  const last = useLocalStorage<Place | undefined>("sc:place", undefined, { serializer: StorageSerializers.object });
+  const saved = $saved();
   const hasLanded = ref(false);
   let bound: Place | undefined;
   const isAtHome = computed(() => router.currentRoute.value.path === "/c");
@@ -98,7 +97,7 @@ export const $nav = defineStore(() => {
     ([place]) => {
       if (!place || isOnItsWay()) return;
       history.value = Nav.visit(history.value, place);
-      last.value = place;
+      saved.nav.place = place;
     },
     { immediate: true },
   );
@@ -106,7 +105,7 @@ export const $nav = defineStore(() => {
   /** Goes to what was in front when the last window closed, once. Home comes first, since a new chat beneath a ticket closes it. */
   const land = async (home?: string): Promise<void> => {
     if (hasLanded.value) return;
-    bound ??= last.value;
+    bound ??= saved.nav.place;
     const key = bound?.kind === "conversation" && exists(bound) ? bound.key : home;
     if (key) await navigateTo(`/c/${key}`, { replace: true });
     hasLanded.value = true;

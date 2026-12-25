@@ -40,7 +40,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const sidecar = $sidecar();
   const busy = $busy();
   const chief = $chief();
-  const detail = useChatDetail();
+  const saved = $saved();
   const helpers = $helper();
   const presence = $presence();
   const prompt = $prompt();
@@ -84,8 +84,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     const started = helpers.startedBy(key.value).filter(({ startedAt }) => Date.parse(startedAt) >= from);
     const joined = (list: ConversationBlock[]): ConversationBlock[] =>
       ConversationBlocks.withHelpers(ConversationBlocks.join(list), started);
-    if (detail.detail.value === "default") return { blocks: joined(blocks), doing, work: doing.turns };
-    const shown = ConversationBlocks.of({ ...said, detail: detail.detail.value });
+    if (saved.chat.detail === "default") return { blocks: joined(blocks), doing, work: doing.turns };
+    const shown = ConversationBlocks.of({ ...said, detail: saved.chat.detail });
     return { blocks: joined(shown), doing: { turns: [] }, work: doing.turns };
   });
   const blocks = computed(() => folded.value.blocks);

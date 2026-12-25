@@ -1,5 +1,3 @@
-import type { Ref } from "vue";
-
 export interface LinkOpenOptions {
   /** The folder a relative link is read against: the page's own, else the conversation's. */
   base?: string;
@@ -7,13 +5,6 @@ export interface LinkOpenOptions {
   /** The caller shows a failure on what it pressed, so open() hands the sentence back instead of a toast. */
   quiet?: boolean;
 }
-
-export interface FileLines {
-  path: string;
-  lines: [number, number];
-}
-
-export const useFileLines = (): Ref<FileLines | undefined> => useState<FileLines | undefined>("fl:lines");
 
 export interface Links {
   describe: (href: string, options?: LinkOpenOptions) => string | undefined;
@@ -39,8 +30,7 @@ export const useLinks = (): Links => {
   const task = $task();
   const ticket = $ticket();
   const channel = $channel();
-  const filesPick = useConversationPick("fl:picks");
-  const fileLines = useFileLines();
+  const picks = $picks();
   const { run: openFile } = useAction(api.file.open);
 
   const owns = (href: string): boolean => {
@@ -78,8 +68,8 @@ export const useLinks = (): Links => {
       task.close();
       ticket.close();
       if (got.at === "files") {
-        fileLines.value = lines ? { path: got.path, lines } : undefined;
-        filesPick.value = got.path;
+        picks.lines = lines ? { path: got.path, lines } : undefined;
+        picks.file = got.path;
         follow.show({ face: "files", key });
         return;
       }

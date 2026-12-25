@@ -1,4 +1,3 @@
-import { useLocalStorage } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 export const FACES = ["artifacts", "review", "files", "history"] as const;
@@ -6,9 +5,7 @@ export type Face = (typeof FACES)[number];
 
 /** The pane beside a conversation, where `last` is the face it still shows while it closes and `kept` the width the user left it at. */
 export const $face = defineStore(() => {
-  const picked = useLocalStorage("sc:sidebar-face", "");
-  const before = useLocalStorage<Face>("sc:sidebar-last", "artifacts");
-  const kept = useLocalStorage("sc:sidebar", Pane.sidebar.initial);
+  const { last: before, picked, width: kept } = toRefs($saved().face);
   const faces = ref<Face[]>([]);
   const room = ref(0);
   const isPulled = ref(false);

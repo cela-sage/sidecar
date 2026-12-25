@@ -1,5 +1,5 @@
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
-import { useIntervalFn, useLocalStorage } from "@vueuse/core";
+import { useIntervalFn } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
 import type { DiffState } from "~/utils/diff";
@@ -40,7 +40,6 @@ interface Snapshot {
   turns: ConversationTurn[];
 }
 
-const SEEN_KEY = "sc:history-seen";
 const REFRESH_MS = 5000;
 // Each pair is a node process under the store's lock, so a 40-file turn must not wait on all of them at once.
 const PAIR_LANES = 4;
@@ -70,16 +69,16 @@ const repliesOf = (receipts: TurnReceipt[], snapshot: Snapshot): Map<number, Con
 export const useHistory = (): History => {
   const sidecar = $sidecar();
   const isShown = useFaceShown();
-  const choice = useConversationPick("hi:picks");
-  const lastSeen = useLocalStorage<Record<string, number>>(SEEN_KEY, {});
+  const picks = $picks();
+  const saved = $saved();
 
   const seenOf = (key: string): number => {
-    const turn = lastSeen.value[key];
+    const turn = saved.version.seen[key];
     return typeof turn === "number" ? turn : 0;
   };
 
   const markSeen = (key: string, turn: number): void => {
-    lastSeen.value = { ...lastSeen.value, [key]: turn };
+    saved.version.seen = { ...saved.version.seen, [key]: turn };
   };
 
   const { run: readReceipts } = useAction(api.conversation.receipts);
@@ -108,12 +107,12 @@ export const useHistory = (): History => {
   const turns = computed(() =>
     Turns.build({ receipts: receipts.value, versions: versions.value, replies: replies.value, status: status.value }),
   );
-  const picked = computed(() => turns.value.find((one) => String(one.turn) === choice.value) ?? turns.value[0]);
+  const picked = computed(() => turns.value.find((one) => String(one.turn) === picks.turn) ?? turns.value[0]);
   const capped = computed(() => !!versions.value?.capped);
 
   // Picking the newest leaves no pick behind, so a new turn landing takes its place the way a tail does.
   const pick = (turn: number): void => {
-    choice.value = turn === turns.value[0]?.turn ? undefined : String(turn);
+    picks.turn = turn === turns.value[0]?.turn ? undefined : String(turn);
   };
 
   const entryOf = (path: string): ConversationVersions["files"][number] | undefined => {
