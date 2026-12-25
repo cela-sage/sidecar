@@ -56,8 +56,9 @@ export interface Moved {
   to: string;
 }
 
-// no-live-session means no process ran under the key and none could be woken.
-export type DeliveryRefusal = "no-live-session" | "refused-by-inbox" | "dropped-as-repeat" | "mod-not-ready";
+// no-live-session means no process ran under the key and none could be woken, and no-claude-code that nothing can wake it.
+export type DeliveryRefusal =
+  "no-live-session" | "no-claude-code" | "refused-by-inbox" | "dropped-as-repeat" | "mod-not-ready";
 
 export type Delivery = { delivered: true; session: string } | { delivered: false; reason: DeliveryRefusal };
 

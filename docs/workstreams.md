@@ -646,7 +646,7 @@ saved name, agent, model and effort, and messages sent while it wakes share one 
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Claude Code deletes a transcript `cleanupPeriodDays` after its last message, and `claude respawn` on a job without one runs the job's first prompt again, so an agent that answered before and has none left starts fresh instead (`server/utils/conversation/reach/fresh.ts`), in a new conversation that keeps its name, seat, channels and memory. Only a key no job holds,
 whose transcript has no turn in it, is never woken, and neither is a key its job moved away from, which would fork. The chat says Waking in place of the refusal, the notes'
 button reads Waking…, and a conversation that was never on disk, has no job and no turn, or does not come up in time still
-answers `no-live-session`. A workstream's message box, an escalation's answer and a handoff wake the
+answers `no-live-session`, or `no-claude-code` where the Mac has no Claude Code left to wake it. A workstream's message box, an escalation's answer and a handoff wake the
 same way, while Stop and the command list never start a process. `relay <key> "<text>"` in Notes wakes a known key
 through the same function and prints `woke  <key>` before `delivered`.
 

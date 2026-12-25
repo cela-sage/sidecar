@@ -1,4 +1,5 @@
 import { createConnection } from "node:net";
+import { Host } from "../../../../lib/claude.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import { readTextSafe } from "../../../../lib/file.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
@@ -57,7 +58,7 @@ const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOpt
   const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
   const asked = Date.now();
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
-  if (!found) return { delivered: false, reason: "no-live-session" };
+  if (!found) return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
   if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
   if (!isControl(sent.text)) await Holds.until(key);
   const entry = entryOf(key) ?? found;

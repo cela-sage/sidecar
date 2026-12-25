@@ -17,6 +17,7 @@ const commands = computed(() => prompt.commandsOf(conversation));
 
 const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> = {
   "no-live-session": "isn't running and didn't wake, so the message stays here.",
+  "no-claude-code": `can't wake up, because ${CLAUDE_GONE}. The message stays here.`,
   "refused-by-inbox": "refused the message. It stays here, try again in a moment.",
   "mod-not-ready": "hasn't finished starting, so the message stays here. Try again in a moment.",
   "dropped-as-repeat":

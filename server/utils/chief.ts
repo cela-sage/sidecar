@@ -10,6 +10,7 @@ import { filled } from "../../shared/utils/filled.ts";
 import { Projects } from "./project/index.ts";
 import { TaskLane } from "./workstream/lane.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
+import { DELIVERY_WHY } from "./conversation/reach/why.ts";
 import { OwnPage } from "./artifact/own-page.ts";
 import { liveSessions } from "./conversation/list/index.ts";
 import { Roles } from "./conversation/process/role.ts";
@@ -42,7 +43,10 @@ const lasting = (project?: string, sessions = liveSessions()): LiveSession | und
 const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Promise<Started> => {
   const sent = await deliver({ key: session.key, text, ...filled({ slug }), fromPlugin: OwnPage.ORIGIN });
   if (!sent.delivered)
-    return { started: false, reason: `${session.name ?? session.key} did not take it: ${sent.reason}.` };
+    return {
+      started: false,
+      reason: `${session.name ?? session.key} did not take it, because ${DELIVERY_WHY[sent.reason]}.`,
+    };
   TaskLane.heard({
     caller: { who: "YOU", from: session.name ?? session.key },
     kind: "message",
