@@ -1,6 +1,5 @@
 import { until, useEventListener } from "@vueuse/core";
 import { omit, uniq } from "es-toolkit";
-import type { LoginMethod } from "~~/shared/types/account";
 import type { AskReply } from "~~/shared/types/asks";
 import type { QuestionOption } from "~~/shared/types/question";
 import type { MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice/card/kind";
@@ -49,10 +48,6 @@ const UNDO_MS = 4000;
 const LEAVING_MS = 3000;
 const LINGERS_MS = 2500;
 const BACK = "Claude Code is back";
-const METHODS: { label: string; method: LoginMethod }[] = [
-  { label: "Claude account", method: "claudeai" },
-  { label: "Console", method: "console" },
-];
 
 const raisedOf = ({ name, raise: { options, text } }: MentionCard): RaiseAnswer[] =>
   ChannelRaise.answers({ name, options, text });
@@ -188,7 +183,7 @@ export const $waiting = defineStore(() => {
     escalation: (card) =>
       card.options.map((label) => ({ label, run: () => answer({ card, reply: { pick: label }, said: label }) })),
     login: (card) =>
-      METHODS.map(({ label, method }) =>
+      SIGN_INS.map(({ method, say: label }) =>
         now({ card, label, line: "You signed in again", run: () => needs.signIn(method, card.ask) }),
       ),
     mention: (card) =>

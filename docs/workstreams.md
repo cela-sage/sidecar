@@ -181,7 +181,7 @@ Allow always sleep until a clipped command is read, and No stays live. An escala
 ask and decides through the answer route, which runs the Document's decide, and a plan approval only opens. A turn that
 failed with no login held is one line for every conversation it stopped: the mod tells the server through
 `POST /api/logins/<key>` on the failure and on every check while it waits, and `DELETE` once the ask is answered or the
-login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Claude account and Console start the
+login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Use my Claude plan and Use an API key start the
 login through the answer route, the line waits on the browser with no buttons, and it goes when the login lands, because the
 server clears it and the conversations send their ask again. The design login has no line, because nothing detects it
 failing.
