@@ -9,10 +9,6 @@ const voices = $projectVoices();
 const isRunning = computed(() => np.draft.isAwaiting && proposal.phase !== "failed");
 const domains = computed(() => np.draft.domains);
 
-const open = (): void => {
-  if (flow.place.view !== "new") flow.openNew();
-};
-
 const discard = (): void => {
   rules.clear();
   voices.clear();
@@ -31,7 +27,7 @@ const discard = (): void => {
       :tag="isRunning ? 'drafting' : 'draft'"
       tag-tip="It does not exist yet"
       tip="Open this draft"
-      @name="open"
+      @name="flow.openNew()"
     >
       <template #lead>
         <ProjectFace :icon="np.draft.icon" :image="np.draft.image" :name="np.draft.name" />
@@ -52,7 +48,7 @@ const discard = (): void => {
         is-draft
         kind="domain"
         :name="domain.name"
-        @name="open"
+        @name="flow.openNew()"
       >
         <Tooltip label="A Domain Lead starts here when the project does">
           <span class="tile" />

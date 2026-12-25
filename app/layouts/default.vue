@@ -22,8 +22,6 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
-// Onboarding has the keyboard while it is up, even as the chats it makes open under it.
-const isUnder = computed(() => isDown.value || flow.covers);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
@@ -96,7 +94,7 @@ useResizeObserver(dockEl, ([entry]) => {
       class="side"
       aria-label="Every team and conversation"
       data-region="workspace-tree"
-      :inert="isDown || (flow.covers && flow.coversTree)"
+      :inert="isDown || flow.covers"
     >
       <ChromeSide />
     </aside>
@@ -104,22 +102,23 @@ useResizeObserver(dockEl, ([entry]) => {
     <PaneResizer
       v-if="!isNarrow"
       v-model="saved.org.width"
+      :inert="flow.covers"
       :initial="Pane.tree.initial"
       label="Resize the sidebar"
       :max="480"
       :min="Pane.tree.min"
     />
 
-    <ChromeLimits class="limits" />
+    <ChromeLimits class="limits" :inert="flow.covers" />
 
-    <div class="panes">
+    <div class="panes" :inert="flow.covers">
       <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-          <div v-show="!task.slug && !ticket.project" class="page" :inert="isUnder">
+          <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
             <slot />
           </div>
-          <ChannelFront v-if="task.slug" :inert="isUnder" />
+          <ChannelFront v-if="task.slug" :inert="isDown" />
 
           <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->
@@ -133,8 +132,6 @@ useResizeObserver(dockEl, ([entry]) => {
             </div>
           </div>
         </div>
-
-        <ProjectOver :inert="isDown" />
       </div>
 
       <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
@@ -152,6 +149,8 @@ useResizeObserver(dockEl, ([entry]) => {
       <div id="tool-window" class="low" :inert="isDown" />
       <DockPanel />
     </div>
+
+    <ProjectOver />
 
     <ChromeReconnecting v-if="isDown" class="down" />
   </div>

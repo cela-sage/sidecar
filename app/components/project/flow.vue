@@ -86,4 +86,8 @@ watch(
 .close {
   @apply absolute top-3 right-3 z-6;
 }
+
+.shell[data-drags="true"] .close {
+  app-region: no-drag;
+}
 </style>

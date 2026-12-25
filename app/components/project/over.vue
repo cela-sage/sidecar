@@ -8,6 +8,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 const SETUP_WAITS_MS = 800;
 
 const flow = $projectFlow();
+const sidecar = $sidecar();
 const setup = $setup();
 const task = $task();
 const np = $newProject();
@@ -17,8 +18,8 @@ const { arrive, film, open } = useProjectOpening();
 const bar = useTemplateRef<HTMLElement>("bar");
 useTrafficLights(() => (flow.coversBar ? (bar.value ?? undefined) : undefined));
 
+const isHeld = computed(() => !!sidecar.failure || flow.phase !== "idle");
 const isEmpty = computed(() => flow.isFirst && !flow.isOpen);
-const isShown = computed(() => flow.isOpen || isEmpty.value);
 const acceptsFolders = computed(() => isEmpty.value || flow.step === "folders");
 
 const choose = async (): Promise<void> => {
@@ -85,21 +86,16 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
-    v-if="isShown"
-    class="over"
-    :data-covers="flow.coversTree"
-    :data-first="flow.isFirst"
-    :data-phase="flow.phase"
-    :inert="flow.phase !== 'idle'"
-  >
-    <div class="panel">
-      <div v-if="flow.isFirst" ref="bar" class="bar" aria-hidden="true" />
-      <ProjectFirst v-if="isEmpty" :dropping="dropping" @choose="choose" />
-      <ProjectFlow v-else-if="flow.step" @open="open" />
+  <Transition name="over">
+    <div v-if="flow.isShown" class="over" :data-phase="flow.phase" :inert="isHeld">
+      <div class="panel">
+        <div ref="bar" class="bar" aria-hidden="true" />
+        <ProjectFirst v-if="isEmpty" :dropping="dropping" @choose="choose" />
+        <ProjectFlow v-else-if="flow.step" @open="open" />
+      </div>
+      <Film v-if="film" class="air" aria-hidden="true" :make="film" @end="arrive" />
     </div>
-    <Film v-if="film" class="air" aria-hidden="true" :make="film" @end="arrive" />
-  </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -107,12 +103,23 @@ onMounted(async () => {
   @apply absolute inset-0 z-24;
 }
 
-.over[data-covers="true"] {
-  @apply fixed inset-0;
+.over-enter-active,
+.over-leave-active {
+  @apply transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
-.over[data-first="true"] {
-  @apply inset-0;
+.over-enter-from,
+.over-leave-to {
+  @apply opacity-0;
+}
+
+.over-leave-active {
+  @apply pointer-events-none;
+}
+
+/* The window is already in its place once a project opens, so nothing fades over it. */
+.over-leave-active:not([data-phase="idle"]) {
+  @apply hidden;
 }
 
 /* The window it opens into waits under it until everything is in its place. */

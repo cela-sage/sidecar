@@ -88,7 +88,7 @@ export const useProjectOpening = (): ProjectOpening => {
   const makeRoom = (stage: HTMLElement): void => {
     const shell = stage.closest(".shell");
     const [side, column] = [shell && one(shell, ".side"), shell && one(shell, ".column")];
-    if (!flow.coversTree || !side || !column) return;
+    if (!side || !column) return;
     const [all, left, right] = [stage, side, column].map(Opening.boxOf);
     if (!all || !left || !right) return;
     runs.push(
@@ -127,9 +127,8 @@ export const useProjectOpening = (): ProjectOpening => {
   // What was said on the stage is there at once, and what Chief of Staff texts after it comes one text at a time.
   const fillWindow = ({ leads }: Landed): void => {
     const landAt = (at: number): number => LEAD.first + at * LEAD.gap + FLIGHT;
-    if (flow.isFirst)
-      for (const [at, el] of every(document, `${BAR} > *, [data-region="side-find"]`).entries())
-        runs.push(Opening.come(el, 200 + at * 45));
+    for (const [at, el] of every(document, `${BAR} > *, [data-region="side-find"]`).entries())
+      runs.push(Opening.come(el, 200 + at * 45));
     const homes = new Map(leads.map(({ seat }, at) => [seat.closest("[role='treeitem']"), landAt(at)]));
     const rows = every(document, `${TREE} [role="treeitem"]`);
     let late = landAt(0) - 240;
@@ -137,7 +136,7 @@ export const useProjectOpening = (): ProjectOpening => {
       const next = rows[at + 1];
       const own = homes.get(row) ?? (next && homes.get(next));
       late = own ? own - (homes.has(row) ? 150 : 240) : late + 45;
-      if (flow.coversTree || own) runs.push(Opening.come(row, late));
+      runs.push(Opening.come(row, late));
     }
     for (const el of every(document, `${CHAT} header > *`)) runs.push(Opening.come(el, TEXTS.first - 400));
     let count = 0;

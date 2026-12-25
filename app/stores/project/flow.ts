@@ -1,5 +1,4 @@
 import { Space } from "@cela/design";
-import { useWindowSize } from "@vueuse/core";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { DraftStep, FlowStep } from "~/utils/project";
 
@@ -11,7 +10,6 @@ export type OpeningPhase = "idle" | "landing" | "opening";
 /** What the ink is drawing over the stage. */
 export type StageFilm = "create" | "domains" | "lead" | "name" | "reading" | "teams";
 
-const NARROW_PX = 1100;
 const BEFORE: Partial<Record<FlowStep, DraftStep>> = {
   chart: "folders",
   name: "voices",
@@ -20,13 +18,11 @@ const BEFORE: Partial<Record<FlowStep, DraftStep>> = {
   voices: "chart",
 };
 
-// Onboarding covers the whole window until the first project opens, and the tree too where there is no room beside it.
 export const $projectFlow = defineStore(() => {
   const task = $task();
   const np = $newProject();
   const setup = $setup();
   const toasts = $toasts();
-  const { width } = useWindowSize();
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
   const isFirst = ref(false);
@@ -45,11 +41,10 @@ export const $projectFlow = defineStore(() => {
   const staleTip = (what: string): string =>
     [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
 
-  const isNarrow = computed(() => width.value < NARROW_PX);
   const isOpen = computed(() => place.value.view !== "closed");
-  const coversTree = computed(() => isFirst.value || (place.value.view === "new" && isNarrow.value));
-  const covers = computed(() => (isOpen.value || isFirst.value) && phase.value === "idle");
-  const coversBar = computed(() => isFirst.value && phase.value !== "opening");
+  const isShown = computed(() => isOpen.value || isFirst.value);
+  const covers = computed(() => isShown.value && phase.value === "idle");
+  const coversBar = computed(() => isShown.value && phase.value !== "opening");
   const step = computed((): FlowStep | undefined => {
     if (place.value.view === "closed") return undefined;
     return place.value.step === "folders" && setup.isNeeded ? "setup" : place.value.step;
@@ -119,7 +114,6 @@ export const $projectFlow = defineStore(() => {
     close,
     covers,
     coversBar,
-    coversTree,
     filming,
     finish,
     forget,
@@ -129,9 +123,9 @@ export const $projectFlow = defineStore(() => {
     isDropRefused,
     isFirst,
     isFirstSeen,
-    isNarrow,
     isOpen,
     isRead,
+    isShown,
     openNew,
     phase,
     place,
