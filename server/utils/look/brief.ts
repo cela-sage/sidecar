@@ -17,7 +17,7 @@ Answer with blocks of SVG and nothing else, no code fence, every element on a li
 x goes right and y goes down. The body stands in the square from 0 to 32, with its foot between y 29 and 32. The rest may reach from x -4 to 36 and from y -7 to 33, and uses that room, because the whole lead is often shown 28 pixels wide.
 
 # The body
-The first element is the body: one closed path with fill="body", in the lead's own color. The eyes are drawn on it for you, 23 wide and 11 high, in the middle at x 16. eyes="…" is the y of their middle, between 13 and 22. So the body is filled from x 4.5 to 27.5, from 5.5 above that y to 5.5 below it. Nothing else goes there, but for a brim or a rim that touches the eyes from above.
+The first element is the body: one closed path with fill="body", in the lead's own color. The eyes are drawn on it for you, 23 wide and 11 high, in the middle at x 16. eyes="…" is the y of their middle, between 13 and 22. So the body is filled from x 4.5 to 27.5, from 5.5 above that y to 5.5 below it. At their height it is best as wide as x 2 to 30, because the eyes slide to the side when the lead looks around. Nothing else goes there, but for a brim or a rim that touches the eyes from above.
 
 # The elements
 After the body come path, circle, ellipse, rect, polygon and line, each with numbers and at most a transform="rotate(…)". A fill or a stroke is one of three words, and there is no other color:
