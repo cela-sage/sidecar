@@ -68,8 +68,28 @@ const pageCards = computed(() => {
 
 const isFloating = computed(() => place === "float");
 
-const perchOf = ({ mark, top }: { mark?: FrameMark; top: number }): Record<string, string> => {
-  if (!isFloating.value || !mark) return { top: `${top}px` };
+const heights = ref<Partial<Record<string, number>>>({});
+
+const tops = computed(() =>
+  stackNotes(
+    [...pageCards.value, ...asked.value].map(({ thread, top }) => ({
+      height: heights.value[thread.id] ?? 0,
+      id: thread.id,
+      top,
+    })),
+  ),
+);
+
+const perchOf = ({
+  mark,
+  thread,
+  top,
+}: {
+  mark?: FrameMark;
+  thread: { id: string };
+  top: number;
+}): Record<string, string> => {
+  if (!isFloating.value || !mark) return { top: `${tops.value.get(thread.id) ?? top}px` };
   const from = mark.left + mark.width + CLEAR;
   const left = Math.min(from + TETHER, width.value - tokenPx("--notes-w") - tokenPx("--gutter"));
   const line = mark.top + LINE;
@@ -113,10 +133,16 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
     :data-place="place"
     :data-side="side"
   >
-    <div v-for="row in pageCards" :key="`thread:${row.thread.id}`" class="perch perch-note" :style="perchOf(row)">
-      <span v-if="isFloating && row.mark" class="tether" aria-hidden="true" />
+    <CommentPerch
+      v-for="row in pageCards"
+      :key="`thread:${row.thread.id}`"
+      class="perch perch-note"
+      :style="perchOf(row)"
+      :tethered="isFloating && !!row.mark"
+      @height="heights[row.thread.id] = $event"
+    >
       <ArtifactNote :live="live" :notice="notices[row.thread.id]" :slug="slug ?? ''" :thread="row.thread" />
-    </div>
+    </CommentPerch>
 
     <div v-if="adrift" key="adrift" class="perch perch-foot">
       <Popover :placement="away" width="w-95">
@@ -132,10 +158,16 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
       </Popover>
     </div>
 
-    <div v-for="row in asked" :key="`ask:${row.thread.id}`" class="perch perch-ask" :style="perchOf(row)">
-      <span v-if="isFloating && row.mark" class="tether" aria-hidden="true" />
+    <CommentPerch
+      v-for="row in asked"
+      :key="`ask:${row.thread.id}`"
+      class="perch perch-ask"
+      :style="perchOf(row)"
+      :tethered="isFloating && !!row.mark"
+      @height="heights[row.thread.id] = $event"
+    >
       <SideQuestionCard source="prose" :thread="row.thread" />
-    </div>
+    </CommentPerch>
   </TransitionGroup>
 </template>
 
@@ -159,10 +191,6 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 
 .gutter[data-place="float"] .perch-foot {
   @apply right-(--gutter) left-auto w-auto;
-}
-
-.tether {
-  @apply absolute top-(--tether-y) right-full h-0.5 w-(--tether) -translate-y-px rounded-full bg-invert;
 }
 
 .perch-note {
