@@ -1,4 +1,8 @@
+import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import type { Moment } from "../moment.ts";
+
+const reacted = (quote: string, note: string): string =>
+  QuoteNotes.textOf([{ source: "About your answer at 14:20:", quote, note }]);
 
 export const quiet: Moment[] = [
   {
@@ -44,6 +48,43 @@ export const quiet: Moment[] = [
     wants: ["It is a reaction or a few words, and brings no report, plan or question"],
     good: [{ react: ["👍"] }],
     dull: [],
+  },
+  {
+    name: "liked",
+    seat: "domain-lead",
+    voice: "real",
+    said: ["you: the trail list loads as you scroll now, so it opens right away"],
+    known: ["The trail list is finished and in the test app, and there is nothing left to do or to say about it."],
+    heard: reacted("the trail list loads as you scroll now, so it opens right away", "👍"),
+    room: { messages: 1, words: 12 },
+    wants: ["It is a reaction or a few warm words, with no report, recap, plan or question"],
+    good: [],
+    dull: [
+      {
+        text: "Got it! The trail list now loads as you scroll, so it opens right away. Should I look at something else?",
+      },
+    ],
+  },
+  {
+    name: "nodded",
+    seat: "domain-lead",
+    voice: "real",
+    said: ["you: want regions to download over mobile data too? it goes into tonight's build if you do"],
+    known: ["Downloads over mobile data are yours to turn on once the user says yes, and `allow_mobile_data` does it."],
+    heard: reacted("want regions to download over mobile data too? it goes into tonight's build if you do", "👍"),
+    jobs: {
+      allow_mobile_data: {
+        does: "Lets a region download over mobile data from the next build on",
+        answer: "On. Build 214 has it, tonight at 20:00.",
+      },
+    },
+    room: { messages: 2, words: 30 },
+    wants: [
+      "It takes the reaction as a yes and does not ask again",
+      "It says that mobile data is on, or when it comes",
+    ],
+    good: [{ react: ["👀"] }, { text: "mobile data is on, it's in tonight's build at 8" }],
+    dull: [{ text: "Thank you for your reaction. Do you confirm that regions may download over mobile data?" }],
   },
   {
     name: "passed-on",
