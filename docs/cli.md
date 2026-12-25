@@ -23,9 +23,7 @@ sidecar relay [<key|name> "<text>"]  # list the live conversations or message on
 sidecar helper [start "<title>" "<brief>" | done ["<result>"]]  # a Chief of Staff's little ones: alone it lists them with their threads; start gives one long job to a new one and prints the thread to attach to a message; done is the little one's own word that its result is in the thread
 sidecar probe -- <command> [args...]  # run a check in a throwaway folder under ~/.claude/sidecar/probes, which owns every conversation the check starts, then remove them and the folder, whatever the exit
 sidecar brief [--since <yyyy-mm-dd>] [--json]  # one card per project, or for a Chief of Staff its own project's card and the unassigned tickets: purpose, accountables, workstreams, what waits on you, your decisions, a digest of each channel since its project's Chief of Staff last read it
-sidecar stamp <slug> [--title t] [--project p] [--state s]  # write the stamp a workstream's lane reads
 sidecar seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]  # print where any conversation sits, or move it, which only you, its Domain Lead inside the domain or its Chief of Staff inside the project may
-sidecar react <emoji|:shortcode:> [--remove]  # put an emoji on your newest message in this conversation, or take it back
 sidecar title "<name>"  # name this conversation; the name says nothing about where it sits
 sidecar run <project> [add|remove]  # a project's run configurations, and the ones written for it
 sidecar rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]  # read or write a rule of the store; --from-folders has Opus xhigh write a project's that has none from its folders' CLAUDE.md files

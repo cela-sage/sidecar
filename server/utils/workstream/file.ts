@@ -63,7 +63,7 @@ const describe = ({ path, text, pages }: Described): TaskFile | undefined => {
 const notTask = (given: string, { team, thread }: StampFields): string =>
   team
     ? `${given} is a spinoff of #${team}, so it has no lane or channel of its own: sidecar task ${team} post "<text>" --thread ${thread}`
-    : `${given} is not a task, since its stamp holds no state: sidecar stamp ${given} --state unassigned`;
+    : `${given} is not a task, since its stamp holds no state. A new one opens with sidecar task new "<title>"`;
 
 const open = (given: string, session?: string): TaskFile => {
   const path = Resolve.path(given, session);
@@ -141,10 +141,10 @@ const redescribe = (file: TaskFile, description: string): TaskFile => {
 
 const permanentOf = (kind?: WorkstreamKind): "permanent" | undefined => (kind === "permanent" ? kind : undefined);
 
-const rekind = (file: TaskFile, kind: WorkstreamKind): TaskFile => {
-  const patch = { kind: permanentOf(kind) ?? "", updated: localDate(new Date()) };
+const makeTemporary = (file: TaskFile): TaskFile => {
+  const patch = { kind: "", updated: localDate(new Date()) };
   writeFileSync(file.path, Stamp.write(readFileSync(file.path, "utf8"), patch));
-  return { ...file, task: { ...file.task, kind: permanentOf(kind) } };
+  return { ...file, task: { ...file.task, kind: undefined } };
 };
 
 const redomain = (file: TaskFile, domain: string): TaskFile => {
@@ -244,13 +244,13 @@ export const TaskFiles = {
   createSpinoff,
   freeSlug,
   isTaken,
+  makeTemporary,
   open,
   pathOf,
   redescribe,
   redomain,
   reemoji,
   reicon,
-  rekind,
   repoint,
   reslug,
   restamp,

@@ -14,7 +14,6 @@ import type {
   TaskState,
   Tester,
   Thread,
-  WorkstreamKind,
 } from "../../../shared/types/workstream/state.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
@@ -52,10 +51,9 @@ export interface DescribeInput {
   description: string;
 }
 
-export interface KindInput {
+export interface DismissInput {
   given: string;
   caller: Caller;
-  kind: WorkstreamKind;
 }
 
 export interface CreateInput extends NewTask {
@@ -153,10 +151,7 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
   if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
-    throw new Refusal(
-      `${opened.slug} is permanent, so it never closes. Say what you finished in its channel, or make it temporary first: sidecar task ${opened.slug} kind temporary`,
-      2,
-    );
+    throw new Refusal(`${opened.slug} is permanent, so it never closes. Say what you finished in its channel`, 2);
   if (asked === "waiting" && !reason) throw new Refusal("waiting needs --reason, what the task waits for", 2);
   if (!opened.task.project && asked !== "unassigned")
     throw new Refusal(
@@ -271,22 +266,23 @@ const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
   return next;
 };
 
-const setKind = ({ given, caller, kind }: KindInput): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (Workstreams.isDomain(file.task)) throw new Refusal(`${file.slug} is a domain, so it has no workstream kind`, 2);
-  if (caller.who !== "YOU" && Workstreams.isTeam(file.task))
-    throw new Refusal(`a team ends only through sidecar team dismiss ${file.slug}`, 2);
-  if (Workstreams.isPermanent(file.task) === (kind === "permanent")) return file;
-  const next = TaskFiles.rekind(file, kind);
-  record(next, { ...saidBy(caller), kind: "kind", now: kind });
-  return next;
+// Only a temporary workstream closes, so what is permanent turns temporary on its way out.
+const retired = (file: TaskFile, caller: Caller): Promise<TaskFile> => {
+  record(TaskFiles.makeTemporary(file), { ...saidBy(caller), kind: "kind", now: "temporary" });
+  return state({ given: file.slug, caller, state: "archived" });
 };
 
-const dismissDomain = async ({ given, caller }: { given: string; caller: Caller }): Promise<TaskFile> => {
+const dismiss = async ({ given, caller }: DismissInput): Promise<TaskFile> => {
+  const file = TaskFiles.open(given);
+  return Workstreams.isPermanent(file.task)
+    ? retired(file, caller)
+    : state({ given: file.slug, caller, state: "archived" });
+};
+
+const dismissDomain = async ({ given, caller }: DismissInput): Promise<TaskFile> => {
   const file = Domains.bySlug(given);
   Domains.demandEmpty(file);
-  record(TaskFiles.rekind(file, "temporary"), { ...saidBy(caller), kind: "kind", now: "temporary" });
-  return state({ given: file.slug, caller, state: "archived" });
+  return retired(file, caller);
 };
 
 const seedTeamRule = ({ slug, title }: TaskFile, project: string): void =>
@@ -657,10 +653,10 @@ export const TaskLane = {
   noLead,
   remove,
   describe,
+  dismiss,
   dismissDomain,
   rename,
   setDomain,
-  setKind,
   state,
   tell,
 };

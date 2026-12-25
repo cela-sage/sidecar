@@ -1,12 +1,7 @@
 import { omit } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
-import {
-  Reactor,
-  type ChatReacting,
-  type ChatReactions,
-  type CliChatReacted,
-} from "../../../../shared/types/reaction.ts";
+import { Reactor, type ChatReacting, type ChatReactions } from "../../../../shared/types/reaction.ts";
 import { ChatSpot } from "../../../../shared/utils/conversation/index.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
@@ -20,7 +15,10 @@ export interface ReactionWrite extends ChatReacting {
   key: string;
 }
 
-export type ReactionAnswer = Omit<ChatReacting, "about" | "spot"> & { key: string };
+export interface ReactionAnswer {
+  emoji: string;
+  key: string;
+}
 
 const KIND = "chat-reactions";
 
@@ -75,11 +73,10 @@ const isShown = (turn: ConversationTurn): boolean =>
   turn.role === "user" && turn.via !== "channel" && !turn.queued && !!QuoteReactions.without(turn.text).trim();
 
 /** An agent's reaction, on the newest message the user wrote it. */
-const answer = ({ key, ...asked }: ReactionAnswer): CliChatReacted => {
+const answer = ({ emoji, key }: ReactionAnswer): void => {
   const turn = pageOf({ key }).turns.findLast(isShown);
   if (!turn) throw new Refusal("nobody has written you here yet, so there is no message to react to", 2);
-  const changed = write({ ...asked, by: "agent", key, spot: ChatSpot.of(turn) });
-  return { changed, text: QuoteReactions.lineOf(turn.text) };
+  write({ by: "agent", emoji, key, spot: ChatSpot.of(turn) });
 };
 
 const forget = (key: string): void => {

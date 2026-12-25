@@ -16,6 +16,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              and any other the router files in the domain it belongs to,
                              leaving it unassigned only when the task says too little to tell;
                              --bug files a bug ticket, which goes to your team's backlog and needs no refinement;
+                             --permanent opens a workstream that abstracts a part of the project and never closes,
+                             where a temporary one, the default, is a spinoff that closes when it ships;
                              --parent files a subtask of that ticket, its own ticket in the parent's domain backlog,
                              which then takes one team and goes through todo and review on its own
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
@@ -30,7 +32,6 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              refined, refined when its spec is complete
   priority ${Priority.join("|")}
                              a ticket's priority, which orders the tickets in todo before their age does
-  bug [--clear]              mark a ticket a bug, which exempts it from refinement, or take the mark away
   team <slug>                give a ticket to a team of its project, whose Accountable Lead plans it
   comment ["<text>"] [--kind handoff|qa|needs-you|receipt] [--attach <file> ...]
                              read a ticket's comments when given no text or --attach, or add a brief comment with
@@ -46,8 +47,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   describe "<line>" | --clear
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
                              the tree row's tip show
-  kind permanent|temporary   a permanent workstream abstracts a part of the project and never closes; a temporary one,
-                             the default, is a spinoff that closes when it ships  escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
+  escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
                              ask the user: a red thread on the task, blocked, and a notification on their Mac;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused

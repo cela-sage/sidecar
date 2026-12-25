@@ -48,11 +48,6 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     console.log(`${file.slug} has priority ${file.task.priority}`);
     return 0;
   },
-  bug: async (run) => {
-    const file = await ticketed(run, { bug: !run.values.clear });
-    console.log(file.task.bug ? `${file.slug} is a bug` : `${file.slug} is no bug`);
-    return 0;
-  },
   team: async (run) => {
     const [team] = run.words;
     if (!team) throw new Refusal("team needs the team's slug: team <slug>", 2);
