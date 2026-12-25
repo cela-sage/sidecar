@@ -1,6 +1,7 @@
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
-import { RateLimits, type RateLimit } from "../../../shared/types/usage.ts";
+import type { RateLimit } from "../../../shared/types/usage.ts";
+import { RateLimits } from "../../../shared/utils/rate-limit.ts";
 import { Control } from "../claude/control.ts";
 
 const KIND = "plan";

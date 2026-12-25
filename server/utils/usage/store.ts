@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from "node:util";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { ContextPartKind, RateLimits, type SessionUsage } from "../../../shared/types/usage.ts";
+import { ContextPartKind, type SessionUsage } from "../../../shared/types/usage.ts";
+import { RateLimits } from "../../../shared/utils/rate-limit.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Plan } from "./plan.ts";
 

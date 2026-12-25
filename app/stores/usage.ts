@@ -1,7 +1,8 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Topics } from "~~/shared/types/events";
-import { RateLimits, type SessionUsage } from "~~/shared/types/usage";
+import type { SessionUsage } from "~~/shared/types/usage";
+import { RateLimits } from "~~/shared/utils/rate-limit";
 
 const RETRY_MS = 2000;
 
