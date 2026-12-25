@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { Agent } from "@cela/design";
+import { agentOf } from "~/components/channel/face.vue";
 import type { Speaker } from "~/utils/channel/cast";
 import type { EscalationCard } from "~/utils/notice/card/kind";
 import { TicketThread, type TicketSaid } from "~/utils/ticket/thread";
@@ -12,6 +14,10 @@ const sidecar = $sidecar();
 const { needs } = $notice();
 const { acts, talk } = $board();
 const { isLive, line, steps } = useTicketSteps(() => meta);
+const face = computed(() => ({
+  ...agentOf(owner),
+  ...(isLive.value ? { asleep: false, state: "working" as const } : {}),
+}));
 
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 
@@ -106,7 +112,17 @@ const pick = (item: TicketSaid, label: string): void => {
       />
       <ChannelNote v-else :item="item" />
     </template>
-    <TicketNow v-if="line" key="now" :is-live="isLive" :line="line" :owner="owner" :steps="steps" />
+    <ConversationNow
+      v-if="line"
+      key="now"
+      :agent="face"
+      :can-open="!!steps.length"
+      :color="Agent.colorOf(face)"
+      :is-live="isLive"
+      :line="line"
+    >
+      <TicketSteps :steps="steps" />
+    </ConversationNow>
     <TicketSaid
       v-if="closing"
       key="closing"
