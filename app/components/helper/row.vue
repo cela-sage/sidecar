@@ -19,9 +19,12 @@ const room = computed(() =>
 const slug = computed(() => room.value?.slug ?? "");
 const summary = computed(() => raised.summaries[slug.value]);
 
+// A job's first post carries the whole brief, and its title says it here.
 const latest = computed((): LatestMessage | undefined => {
   const { said } = summary.value ?? {};
-  return said && { at: Date.parse(said.at), by: said.by === "YOU" ? "you" : "agent", text: said.text };
+  if (!said) return undefined;
+  const job = helpers.all.find(({ room: at, startedAt }) => at === slug.value && startedAt === said.at);
+  return { at: Date.parse(said.at), by: said.by === "YOU" ? "you" : "agent", text: job?.title ?? said.text };
 });
 const mark = computed((): Mark => {
   if (helpers.all.some((one) => one.room === slug.value && helpers.isWaiting(one))) return "waits";
