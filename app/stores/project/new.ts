@@ -1,4 +1,5 @@
 import { useLocalStorage } from "@vueuse/core";
+import { keyBy, uniq } from "es-toolkit";
 import type { FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
@@ -61,7 +62,7 @@ export const $newProject = defineStore(() => {
   const scan = async (paths: string[]): Promise<FolderScan[]> => {
     if (!paths.length) return [];
     const list = await scanFolders(paths);
-    scans.value = { ...scans.value, ...Object.fromEntries(list.map((one) => [one.path, one])) };
+    scans.value = { ...scans.value, ...keyBy(list, ({ path }) => path) };
     return list;
   };
 
@@ -138,7 +139,7 @@ export const $newProject = defineStore(() => {
   const cut = (change: ChartCut): void => {
     edit(ChartCuts.made(change));
     const held = draft.value;
-    held.cut = [...new Set([...held.cut, ...change.names])];
+    held.cut = uniq([...held.cut, ...change.names]);
     if (!held.isRuleTyped && ChartCuts.isNamedIn(held.rule, change.names)) held.rule = "";
   };
 

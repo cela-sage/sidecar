@@ -1,3 +1,4 @@
+import { delay } from "es-toolkit";
 import { until } from "@vueuse/core";
 import type { ChartChange, ChiefAct } from "~~/shared/utils/project";
 import type { ChiefAnswer } from "~/stores/project/chief";
@@ -13,8 +14,6 @@ export interface ChiefWork {
 
 // A change is drawn before the next one lands, so an ask that makes several is seen as each of them.
 const APART_MS = 420;
-
-const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** What Chief of Staff does with an ask, one act at a time. */
 export const $projectAct = defineStore(() => {
@@ -76,7 +75,7 @@ export const $projectAct = defineStore(() => {
   const change = async (one: ChartChange, ask: symbol): Promise<string | undefined> => {
     await filmed();
     const words = np.editFor(ask, () => chart.run(one));
-    if (words && flow.step === "chart" && !Motion.isReduced()) await wait(APART_MS);
+    if (words && flow.step === "chart" && !Motion.isReduced()) await delay(APART_MS);
     return words;
   };
 

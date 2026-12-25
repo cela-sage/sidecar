@@ -1,5 +1,6 @@
 import type { ConfigRow, ConfigValue } from "~~/shared/types/conversation/config";
 import { OwnerAsks } from "~~/shared/utils/owner";
+import { capital } from "../../text/label.ts";
 
 export interface ConfigGroup {
   title: string;
@@ -138,8 +139,7 @@ const needsPanel = (deny: string): boolean => deny.includes("/config panel");
 const saying = (deny: string): string => {
   const refused = OwnerAsks.saying("It stays as it was", deny);
   if (refused) return refused;
-  const said = deny.replace(/\.$/, "");
-  return `${said.charAt(0).toUpperCase()}${said.slice(1)}. It stays as it was.`;
+  return `${capital(deny.replace(/\.$/, ""))}. It stays as it was.`;
 };
 
 export const SessionConfig = { grouped, isChanged, matches, needsPanel, resetOf, saying };

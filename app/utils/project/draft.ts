@@ -1,3 +1,4 @@
+import { uniq } from "es-toolkit";
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
 import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -168,7 +169,7 @@ const domainOf = ({ name, note, folders, icon }: ProposedDomain, teams: Proposed
 // A drop of one domain on another joins them, and Chief of Staff writes the rule of the two as one.
 const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
   ...into,
-  folders: [...new Set([...into.folders, ...from.folders])],
+  folders: uniq([...into.folders, ...from.folders]),
   name: `${into.name} and ${from.name}`,
   note: [into.note, from.note].filter(Boolean).join(", "),
   rule: "",

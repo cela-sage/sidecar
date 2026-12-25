@@ -1,5 +1,6 @@
 <script lang="ts">
 import { ErrorLine, Icon, IconButton, Tooltip, type IconName } from "@cela/design";
+import { clamp } from "es-toolkit";
 
 export interface ChatMedia {
   path: string;
@@ -63,7 +64,7 @@ const seek = (event: MouseEvent): void => {
   const track = event.currentTarget;
   if (!element || !duration.value || !(track instanceof HTMLElement)) return;
   const box = track.getBoundingClientRect();
-  element.currentTime = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * duration.value;
+  element.currentTime = clamp((event.clientX - box.left) / box.width, 0, 1) * duration.value;
 };
 
 const heard = (): void => {

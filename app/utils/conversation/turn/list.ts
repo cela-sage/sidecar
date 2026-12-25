@@ -1,3 +1,4 @@
+import { sumBy, uniq } from "es-toolkit";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { TurnReceipt } from "~~/shared/types/conversation/receipts";
 import type { SessionStatus } from "~~/shared/types/conversation/status";
@@ -96,7 +97,7 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
   const turns = receipts.map((receipt): Turn => {
     const deleted = new Set(receipt.deleted);
     const state = stateOf({ receipt, newest, status });
-    const paths = [...new Set([...receipt.wrote, ...receipt.deleted])];
+    const paths = uniq([...receipt.wrote, ...receipt.deleted]);
     const names = paths.map((path) => basename(path));
     const files = paths.map((path, at): TurnFile => {
       const entry = stored.get(path);
@@ -118,12 +119,6 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
         churn: version ? { added: version.added, removed: version.removed } : undefined,
       };
     });
-    let added = 0;
-    let removed = 0;
-    for (const one of files) {
-      added += one.churn?.added ?? 0;
-      removed += one.churn?.removed ?? 0;
-    }
     return {
       turn: receipt.turn,
       at: receipt.at,
@@ -133,8 +128,8 @@ const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
       isOpen: !receipt.prompt,
       state,
       files,
-      added,
-      removed,
+      added: sumBy(files, ({ churn }) => churn?.added ?? 0),
+      removed: sumBy(files, ({ churn }) => churn?.removed ?? 0),
       commands: receipt.ran.filter((one) => !SPAWN.test(one.command)).length,
     };
   });
@@ -173,7 +168,7 @@ const restoreOf = ({ turn, file, versions }: RestoreQuery): RestorePlan => {
   if (!earlier && entry.baseline === "unknown")
     return blocked(`What ${file.name} looked like before ${point} was never recorded.`);
   if (!earlier && (own.created || entry.baseline === "absent")) return blocked(unborn);
-  const later = [...new Set(entry.versions.filter((one) => one.turn > turn.turn).map((one) => one.turn))];
+  const later = uniq(entry.versions.filter((one) => one.turn > turn.turn).map((one) => one.turn));
   const lead = `${own.deleted ? "Bring" : "Put"} ${file.name} back the way it was before ${point}`;
   return { isEnabled: true, tip: later.length ? `${lead}. ${laterLine(later)}` : lead };
 };
