@@ -1,4 +1,5 @@
 import { app, type BrowserWindow, powerMonitor } from "electron";
+import manifest from "../../package.json" with { type: "json" };
 import { Log, LogFault, LogListen } from "../../lib/log/index.ts";
 
 const ENDED = "clean-exit";
@@ -13,7 +14,7 @@ const start = (): void => {
     kind: "setup",
     electron: process.versions.electron,
     macos: process.getSystemVersion(),
-    sidecar: app.getVersion(),
+    sidecar: manifest.version,
   });
   app.on("render-process-gone", (_event, contents, { exitCode, reason }) => {
     if (reason !== ENDED) Log.note({ kind: "failed", what: contents.getType(), why: reason, exit: exitCode });
