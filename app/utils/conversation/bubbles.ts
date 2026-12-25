@@ -11,14 +11,10 @@ interface SpokenTurn {
 
 const APART = 5;
 const SHORT_CHARS = 320;
-const START_CHARS = 80;
-const POST = { chars: 420, lines: 8 };
 
 const FENCE = /^\s{0,3}(?:```|~~~)/;
 const RICH =
   /^\s{0,3}(?:[-*+] |\d+[.)] |#{1,6} |>|\||:{2,}|<|!\[|\[[^\]]+\]:|(?:-{3,}|\*{3,}|_{3,})\s*$)|^\s{4,}\S|^\s*\|.*\|\s*$/m;
-const COMPONENT = /^\s*:{2,}[a-z]/m;
-const HEADING = /^\s{0,3}#{1,6} [^\n]*$/;
 
 const chunksOf = (text: string): string[] => {
   const chunks: string[] = [];
@@ -39,19 +35,6 @@ const chunksOf = (text: string): string[] => {
 
 const isPlain = (chunk: string): boolean => !RICH.test(chunk) && !FENCE.test(chunk);
 
-// Only a paragraph or a heading is surely one block of the parsed text, and a line that introduces what follows says nothing on its own.
-const leadOf = (chunks: string[]): number => {
-  let chars = 0;
-  let count = 0;
-  for (const chunk of chunks) {
-    if (chars >= START_CHARS || !(isPlain(chunk) || HEADING.test(chunk))) break;
-    chars += chunk.length;
-    count += 1;
-  }
-  while (count > 1 && (chunks[count - 1]?.endsWith(":") || HEADING.test(chunks[count - 1] ?? ""))) count -= 1;
-  return count;
-};
-
 const wholeOf = (text: string): Bubble => ({ text, isRich: !chunksOf(text).every(isPlain) });
 
 /** An answer as the messages it reads as: short paragraphs one by one, anything richer in one piece. */
@@ -68,11 +51,4 @@ const ofTurn = ({ attached, kind, text }: SpokenTurn): Bubble[] => {
   return text || attached?.length ? [wholeOf(text)] : [];
 };
 
-/** How many blocks of a long post show before the rest is asked for, or nothing for one that is short. */
-const startOf = (text: string): number | undefined => {
-  const lines = text.split("\n").filter((line) => line.trim()).length;
-  if (COMPONENT.test(text) || (text.length <= POST.chars && lines <= POST.lines)) return undefined;
-  return Math.max(leadOf(chunksOf(text)), 1);
-};
-
-export const Bubbles = { of, ofTurn, startOf };
+export const Bubbles = { of, ofTurn };

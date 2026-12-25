@@ -6,7 +6,6 @@ import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
 import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { andList, shorten } from "../../../shared/utils/text.ts";
-import { Bubbles } from "../conversation/bubbles.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
 import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 
@@ -38,8 +37,6 @@ export interface PostItem {
   reactions: ReactionItem[];
   missed?: string;
   thread: ThreadSummary;
-  /** How many of its blocks show before the rest is asked for. */
-  shown?: number;
   isFinished: boolean;
   isLastReport: boolean;
   isFollowing: boolean;
@@ -116,14 +113,12 @@ const lastPostOf = (channel: Channel, by: string): string | undefined => {
   return last?.id;
 };
 
-// What waits on an answer is read whole, since the question can come last.
 const of = (post: ChannelPost, context: ChannelContext): PostItem => {
   const { channel, cast, raised } = context;
   const missed = missedOf(post, cast);
   const { text, paths, pages } = shownOf(post);
   const raise = raiseOf(post, raised);
   const { name } = speaker(cast, post.by);
-  const start = raise === "waiting" ? undefined : Bubbles.startOf(text);
   return {
     kind: "post",
     id: post.id,
@@ -140,7 +135,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     isFinished: !!post.finished,
     isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
     isFollowing: false,
-    ...filled({ missed, shown: start }),
+    ...filled({ missed }),
   };
 };
 
