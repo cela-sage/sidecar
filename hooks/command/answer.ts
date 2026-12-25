@@ -4,7 +4,6 @@ import { configFolder } from "../config-folder";
 import { answerEffort } from "../model/effort";
 import { Usage } from "../usage";
 
-const USAGE = new Set(["usage", "cost", "stats"]);
 const CHANGELOG = "https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md";
 const KEYBINDINGS = {
   $schema: "https://www.schemastore.org/claude-code-keybindings.json",
@@ -23,22 +22,6 @@ async function side($: EngineInterface, question: string): Promise<string> {
     prompt: `A side question, which leaves the task in hand as it is. Answer it in a few sentences.\n\n${question}`,
   });
   return reply.isAnswered ? reply.text : `No answer: ${reply.reason}`;
-}
-
-async function usage($: EngineInterface): Promise<string> {
-  return Usage.printed(await $.session.usage(), await $.clock.now());
-}
-
-async function status($: EngineInterface): Promise<string> {
-  const { version } = await $.session.version();
-  const { email, kind } = await $.session.identity();
-  return [
-    `Version: ${version}`,
-    `Model: ${await $.session.model()}`,
-    `Account: ${email ?? kind}`,
-    `Folder: ${await $.session.cwd()}`,
-    `Session: ${await $.session.id()}`,
-  ].join("\n");
 }
 
 async function releaseNotes($: EngineInterface): Promise<string> {
@@ -98,10 +81,8 @@ export function answerOf($: EngineInterface, { api, name, args }: AnswerCall): P
   if (name === "fast" && !args) return fast($);
   if (name === "goal" && !args) return goal($, api);
   if (name === "autocompact" && !args) return autocompact($);
-  if (name === "status") return status($);
   if (name === "release-notes") return releaseNotes($);
   if (name === "memory") return memory($);
   if (name === "keybindings") return keybindings($);
-  if (name === "skills") return skills($);
-  return USAGE.has(name) ? usage($) : undefined;
+  return name === "skills" ? skills($) : undefined;
 }
