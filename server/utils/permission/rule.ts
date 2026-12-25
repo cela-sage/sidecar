@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import z, { type ZodType } from "zod";
-import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type {
   PermissionRule,
   RuleCheck,
@@ -16,14 +15,9 @@ import { isObject } from "../../../lib/text.ts";
 const LISTS = ["allow", "ask", "deny"] as const satisfies RuleList[];
 const PLACES: RulePlace[] = ["managed", "local", "project", "user"];
 
-const MANAGED =
-  process.platform === "darwin"
-    ? "/Library/Application Support/ClaudeCode/managed-settings.json"
-    : "/etc/claude-code/managed-settings.json";
-
 const fileOf = (place: RulePlace, cwd: string): string => {
-  if (place === "managed") return MANAGED;
-  if (place === "user") return join(configRoot(), "settings.json");
+  if (place === "managed") return SettingsFile.managed;
+  if (place === "user") return SettingsFile.user();
   return join(cwd, ".claude", place === "project" ? "settings.json" : "settings.local.json");
 };
 
