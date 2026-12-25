@@ -16,7 +16,7 @@ const flow = $projectFlow();
 
 const TREE_W = 288;
 const TREE_MIN = 256;
-const STRIP_W = 76;
+const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
 const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => clamp(tree.value, TREE_MIN, layout.sideCap ?? Number.POSITIVE_INFINITY));
