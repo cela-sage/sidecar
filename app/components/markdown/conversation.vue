@@ -12,6 +12,7 @@ const agent = computed((): Agent | undefined => {
   const row = place.value?.row;
   return row?.agent ? faceOf({ ...row.agent, role: row.role }) : undefined;
 });
+const isAsleep = computed(() => !!place.value && isShut(place.value.row.role, place.value.row.presence));
 
 const seat = computed(() => Org.seatOf(tree.value, conversation));
 
@@ -25,7 +26,14 @@ const menuFor = (event: MouseEvent): void => {
 
 <template>
   <Tooltip v-if="place" :label="seat" :open="seat ? undefined : false">
-    <Tag :agent="agent" :aria-label="place.row.title" kind="agent" @click="open" @contextmenu.prevent="menuFor">
+    <Tag
+      :agent="agent"
+      :aria-label="place.row.title"
+      :asleep="isAsleep"
+      kind="agent"
+      @click="open"
+      @contextmenu.prevent="menuFor"
+    >
       {{ agent?.name ?? place.row.name }}
     </Tag>
   </Tooltip>
