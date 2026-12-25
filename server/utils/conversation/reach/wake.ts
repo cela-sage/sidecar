@@ -12,6 +12,7 @@ import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
 import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
+import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
@@ -46,6 +47,8 @@ const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
 
 const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   if (existsSync(cwd)) return cwd;
+  const base = WorktreeBook.baseOf(cwd);
+  if (base && existsSync(base)) return base;
   const folder = await ProjectHome.folderFor(Seating.of(key) ?? {});
   if (folder && existsSync(folder)) return folder;
   throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);

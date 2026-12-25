@@ -43,6 +43,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 ### Verifying and handing off
 
 - Ensure every Individual Contributor ran and passed builds, typechecks, lint, and automated tests before landing, and re-run them yourself on the integrated code instead of trusting bare claims.
+- To change a repo yourself, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` first and edit only in there. Sidecar removes it once your job is over.
 - Treat every investigation finding as a claim until you run the check that proves it.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before running `done`, ensure every builder committed and pushed its worktree changes.

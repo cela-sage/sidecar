@@ -632,7 +632,7 @@ process started. After 60 seconds with no report it answers `mod-not-ready`, whi
 sent. A report under the key the process started on counts after a move, and the mod sends its first report again every 15
 seconds while the server is down. It never uses `--resume` on a job's own conversation while the job's folder is there,
 because that starts a new conversation under a new key. `claude respawn` restarts a job in the folder it last ran in and
-refuses one that is gone, such as a removed worktree, so that job resumes where its seat opens instead, and the new
+refuses one that is gone, so that job resumes in the repo a removed worktree was cut from, or else where its seat opens, and the new
 key claude prints is recorded as a move with its board, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
@@ -880,7 +880,7 @@ output and anything an agent relayed get no Run.
 
 ## Context by seat
 
-Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Chief of Staff, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent and a little Chief of Staff open in the project's first. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
+Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Chief of Staff, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent opens in the folder its ticket was built in, and a little Chief of Staff in the project's first. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
 
 Claude Code starts nobody in a folder that was never accepted in its trust prompt. Sidecar accepts its own `projects` folder, in Claude Code's `.claude.json` under the lock Claude Code itself takes, and never a folder of the user's: an added folder nobody accepted is left out of the start, and Chief of Staff's project card names it with what to run. Where `~/.claude` is kept in git, Claude Code asks for that whole repo, so everyone opens in the project's first folder instead.
 
@@ -1072,6 +1072,14 @@ its project folder still answers for its builders' worktrees. It refuses while o
 on no remote, naming the git command that clears it, and Sidecar removes each one once its conversation goes
 offline, never forced, so only its branch stays. A ticket sent back carries the `git worktree add` that brings it back
 in its lead's brief.
+
+Every other worktree an agent works in ends with its job too. The first change a background agent makes in a worktree under a
+repo's `.claude/worktrees/` puts it in Sidecar's book (`server/utils/worktree/book.ts`), with who works in it and for which ticket.
+Once a minute Sidecar removes each one whose agents were all dismissed, or whose ticket is archived with its agents
+offline, never forced. One with uncommitted changes stays, and the project's Chief of Staff asks the user once whether to
+keep them or throw them away. The branch goes later: when it was made in that worktree, its ticket is archived and the main
+branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
+Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
 At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Opus at xhigh with a 500k line, in the QA team of the ticket's domain. A domain with no QA team gets one the first

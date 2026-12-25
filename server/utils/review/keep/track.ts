@@ -5,6 +5,7 @@ import { Exec } from "../../git/exec.ts";
 import { GitPlace } from "../../git/place.ts";
 import { shownFolderOf } from "../../file/tree.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
+import { WorktreeBook } from "../../worktree/book.ts";
 import { Books, type Tracked } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
 import { ReviewDiff, type PatchHunk } from "./diff.ts";
@@ -69,6 +70,10 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
   const kept = asSeen({ session, standing: standing ?? { original: was, now: was, isClean: true } });
   Books.put({ session, path, tracked: { ...kept, ...(root ? { root } : {}) } });
   const key = keyOf(session);
+  if (root)
+    void WorktreeBook.note({ key, root }).catch((error: unknown) =>
+      console.error(`[worktree] could not note ${root}`, error),
+    );
   const { heads } = Books.of(session);
   const head = root && !heads[root] ? await headOf(root) : undefined;
   const folder = shownFolderOf(key);

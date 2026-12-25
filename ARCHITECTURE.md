@@ -153,6 +153,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `version`: each version of a file a conversation wrote, and restoring one
 - `web`: a Web artifact, a real page in a `<webview>`
 - `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
+- `worktree`: the git worktrees agents work in, removed once their job is over
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 

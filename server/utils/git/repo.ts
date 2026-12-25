@@ -335,4 +335,4 @@ const read = async (cwd: string): Promise<GitRead> => {
   };
 };
 
-export const Repo = { read };
+export const Repo = { mainOf, read };

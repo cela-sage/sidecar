@@ -1,6 +1,7 @@
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -20,6 +21,7 @@ import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { HeldChanges } from "../tasks/held-changes.ts";
+import { TicketWorktrees } from "./worktree.ts";
 
 const RETRY_MS = 60_000;
 const RULE_MS = 10 * 60_000;
@@ -92,10 +94,12 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   const project = ticket.task.project ? Projects.named(ticket.task.project) : undefined;
   if (!project || !isDue(ticket.slug)) return;
   tried.set(ticket.slug, Date.now());
+  const built = TicketWorktrees.baseOf(ticket.slug);
+  const cwd = built && ProjectFolders.near(project, built);
   const ran = await Roles.launch({
     seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
     agent: Roles.flagOf(QaSeat.AGENT),
-    cwd: project.folder,
+    ...(cwd ? { cwd } : {}),
     prompt: briefOf(ticket),
     by: "YOU",
     model: "sonnet",
