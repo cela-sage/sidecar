@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { Icon, type Agent } from "@cela/design";
 import type { Helper } from "~~/shared/types/helper";
 
 const { helper } = defineProps<{ helper: Helper }>();
@@ -9,6 +9,13 @@ const nav = $nav();
 const key = computed(() => HelperJob.keyOf(helper));
 const talk = useTalk({ key });
 const isOpen = ref(false);
+const line = computed(() => {
+  if (talk.isTyping.value) return talk.line.value;
+  return helper.runs ? Activity.ofOrder(helper.runs) : undefined;
+});
+const agent = computed((): Agent | undefined =>
+  talk.agent.value && !talk.isTyping.value ? { ...talk.agent.value, state: "working" } : talk.agent.value,
+);
 const isHeld = computed(() => helpers.isHeld(helper));
 
 // Whoever reads the result here can still ask about it, so the little one goes home once its thread is left.
@@ -26,13 +33,14 @@ onBeforeUnmount(() => void helpers.see(helper));
     <Icon name="chevronRight" />
   </button>
   <p v-else-if="helper.phase === 'waiting'" class="waits">Waits for you<HelperSendHome :helper="helper" /></p>
+  <p v-else-if="helper.phase === 'home' && !helper.doneAt" class="waits">Sent home</p>
   <ConversationNow
-    v-else-if="helper.phase === 'working' && talk.isTyping.value"
+    v-else-if="helper.phase === 'working' && line"
     v-model:open="isOpen"
     class="now"
-    :agent="talk.agent.value"
+    :agent="agent"
     :conversation="key"
-    :line="talk.line.value"
+    :line="line"
     :results="talk.live.results.value"
     :turns="talk.doing.value.turns"
   />

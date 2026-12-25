@@ -32,7 +32,7 @@ const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(ite
       <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="22" :speaker="one" />
     </span>
     <b v-if="hasReplies || !atWork" class="count">{{ count }}</b>
-    <HelperLine v-if="atWork" class="peek" :conversation="HelperJob.keyOf(atWork)" />
+    <HelperLine v-if="atWork" class="peek" :helper="atWork" />
     <span v-else class="peek">{{ item.thread.peek }}</span>
     <time v-if="item.thread.last" class="at" :datetime="item.thread.last">{{ When.stamp(item.thread.last) }}</time>
     <StateMark v-if="isWaiting" state="needs" />

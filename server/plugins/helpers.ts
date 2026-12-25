@@ -10,7 +10,7 @@ export default defineNitroPlugin((nitro) => {
     HelperThread.heard(turned).catch((error: unknown) => console.error("[helper] could not follow its turn", error));
   });
   const stop = sweepEvery(SWEEP_MS, () => {
-    HelperThread.settle();
+    HelperThread.settle().catch((error: unknown) => console.error("[helper] could not look at them all", error));
     void HelperHome.sweep();
   });
   nitro.hooks.hook("close", stop);

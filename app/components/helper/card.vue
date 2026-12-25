@@ -36,7 +36,7 @@ const took = computed(() => {
       <span class="words">
         <span class="title">{{ helper.title }}</span>
         <span v-if="isWaiting" class="line">Waits for you</span>
-        <HelperLine v-else-if="helper.phase === 'working'" class="line" :conversation="HelperJob.keyOf(helper)" />
+        <HelperLine v-else-if="helper.phase === 'working'" class="line" :helper="helper" />
         <span v-else class="line">{{ took }}</span>
       </span>
       <template v-if="!isWaiting">

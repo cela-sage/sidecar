@@ -7,6 +7,7 @@ import { ChannelSync } from "../channel/sync.ts";
 import { ChiefOfStaff } from "../chief.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
+import { Background } from "../conversation/process/background.ts";
 import { removeSession } from "../conversation/process/removal.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 import { Seating } from "../team/seating.ts";
@@ -19,6 +20,7 @@ const remove = async ({ project, room }: Helper, key: string): Promise<void> => 
   const chief = ChiefOfStaff.lasting(project);
   if (chief) for (const page of ArtifactLists.entries(key)) ArtifactLists.record(page, chief.key);
   const transcripts = Moves.before(key).flatMap((one) => transcriptOf(one)?.path ?? []);
+  await Background.stopScripts(key);
   const { refused } = await removeSession(key);
   if (refused) throw new Error(refused);
   for (const path of transcripts) {
@@ -45,7 +47,7 @@ const sweep = (): Promise<void> => (sweeping = swept(sweeping));
 const leave = (id: string, event: "seen" | "dismissed"): Helper => {
   const helper = HelperStore.of(id);
   if (!helper) throw new Refusal(`no little one works on ${id}`, 2);
-  const now = HelperStore.move(helper, event);
+  const now = HelperStore.move(helper, { event });
   if (now !== helper) void sweep();
   return now;
 };

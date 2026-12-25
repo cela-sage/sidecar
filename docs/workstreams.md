@@ -1325,7 +1325,8 @@ colours and eyes on a low tile with a leaf on top, and is called Little Chief of
 and the job's card lands in its chat at once, whatever else it is writing. The little one splits off Chief of Staff's face at
 the prompt and lands in that card, one split at a time, and the split follows the card when the chat moves under it. The card
 then says what it is doing, Waits for you with Send home beside it when it stopped without a result or a question or a
-permission prompt holds it, and how long it took once it is done.
+permission prompt holds it, and how long it took once it is done. While a script or an agent it started still runs after its
+own turn, the card says that instead, as in Watching the new reviews.
 
 Every job is a thread in Chief of Staff's room, a channel of its own under Chief of Staff in the sidebar, opened with the
 project's first job. The thread starts with the job's title and its brief folded under it, and holds each message it sends you
@@ -1335,14 +1336,15 @@ Chief of Staff and the little one of a thread write there.
 
 When it is done it says so with `sidecar helper done`, and Chief of Staff gets what it last texted and texts you the result with
 the same card, which the Mac notifies you of like any answer. Once you have seen that, for two and a half seconds in view or by leaving the thread, the little one goes back
-into Chief of Staff and its conversation is deleted, transcript and folders included. Send home, or Chief of Staff's `sidecar
-helper home <post>`, does the same at once whatever became of the job. Its messages stay in the thread under a
-sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
+into Chief of Staff, the scripts it left running stop and its conversation is deleted, transcript and folders included. Send
+home, or Chief of Staff's `sidecar helper home <post>`, does the same at once whatever became of the job, and its thread then
+ends on Sent home. Its messages stay in the thread under a sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
 and the pages it made join Chief of Staff's list. Write in that thread again and a new little one takes the job over, told
 every message that was kept.
 
-`GET /api/helpers` lists every job as `{ id, room, project, title, keys, phase, startedAt, doneAt }`, where `id` is the
-thread's post, `keys` the conversations that worked on it, newest last, and `phase` is working, waiting, done or home. `POST
+`GET /api/helpers` lists every job as `{ id, room, project, title, keys, phase, runs, startedAt, doneAt }`, where `id` is the
+thread's post, `keys` the conversations that worked on it, newest last, `phase` is working, waiting, done or home, and `runs`
+is what still runs once its own turn is over. `POST
 /api/helpers/:id/seen` sends a done one home, `POST /api/helpers/:id/home` sends any one home, and `helper.changed` tells
 every window.
 
