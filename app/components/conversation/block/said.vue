@@ -61,7 +61,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
     :data-cmt-tell="tell"
     :style="{ '--ink-who': color }"
   >
-    <span v-if="block.by && block.isNamed && !hasAbove" class="by">
+    <span v-if="block.by && block.isNamed && !hasAbove" class="by" data-slides>
       <ChannelFace is-openable :size="20" :speaker="block.by" />
       {{ block.by.name }}
     </span>
@@ -121,7 +121,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
         </template>
       </Bubble>
     </template>
-    <ErrorLine v-for="line in failures" :key="line" :text="line" />
+    <ErrorLine v-for="line in failures" :key="line" data-slides :text="line" />
   </div>
 </template>
 

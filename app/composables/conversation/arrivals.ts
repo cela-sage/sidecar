@@ -45,8 +45,8 @@ const wordsOf = ({ text }: { text: string }): string => QuoteReactions.without(t
 const partsOf = (chat: Element): Element[] => [
   ...[...(chat.parentElement?.children ?? [])].filter((one) => one !== chat),
   ...[...chat.children].flatMap((child) => {
-    const bubbles = [...child.querySelectorAll(".ink-bubble")];
-    return bubbles.length ? bubbles : [child];
+    const parts = [...child.querySelectorAll(".ink-bubble, [data-slides]")];
+    return parts.length ? parts : [child];
   }),
 ];
 
