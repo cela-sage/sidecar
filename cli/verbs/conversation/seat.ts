@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
@@ -34,7 +35,7 @@ const seat = async (argv: string[]): Promise<number> => {
   const reply = await ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/cli/seat",
-    body: { session: ServerCall.sessionOf(), ...(key ? { key } : {}), ...place },
+    body: { session: ServerCall.sessionOf(), ...filled({ key }), ...place },
     reply: Seated,
     isOnce: true,
   });

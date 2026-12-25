@@ -7,6 +7,7 @@ import { AgentAct, type Presence, type Seat } from "../../../../shared/types/con
 import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { AgentActs } from "../../../../shared/utils/agent-acts.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Channels } from "../../channel/post.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { ChannelSync } from "../../channel/sync.ts";
@@ -212,15 +213,15 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
     throw createError({ statusCode: 403, statusMessage: "Only Sidecar's own page or a seated agent can do this" });
   const seated = DismissTargets.seatOf(asker);
   const within = TaskCaller.projectOf({
-    caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
+    caller: { who: asker.who, ...filled({ seat: seated.seat }) },
     asked: project,
   });
-  const tier = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
+  const tier = filled({ model, effort });
   const aimed = {
     caller: { ...seated, project: within },
     target: DismissTargets.resolve.agent(target, within),
     tier,
-    ...(reason ? { reason } : {}),
+    ...filled({ reason }),
   };
   const { reach, isFree: isFreeFor, blocked, run: perform, record } = ACTS[act];
   const refused = reach(aimed);

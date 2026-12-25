@@ -3,6 +3,7 @@ import { until } from "../../../../lib/polling.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Delivery, Presence, PresenceChange, Moved } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows, type FollowInput } from "../list/follow.ts";
 import { deliver } from "../reach/inbox.ts";

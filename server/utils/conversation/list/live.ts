@@ -2,6 +2,7 @@ import type { AgentFace, LiveSession } from "../../../../shared/types/conversati
 import { Seated } from "../../../../shared/utils/seated.ts";
 import { sessionOrder } from "../../../../shared/utils/conversation/order.ts";
 import { ClaudeVersion } from "../../../../shared/utils/claude.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../../../lib/project/store.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
 import { Agents } from "../turn/agents.ts";
@@ -82,7 +83,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     archived: job ? undefined : true,
     startedAt: job?.startedAt,
     ...(view ? { inView: view.has(key) } : {}),
-    ...(agent ? { agent } : {}),
+    ...filled({ agent }),
     ...(isBehind ? { restartsOn: installed } : {}),
     ...(Rewindable.is(job) ? { canRewind: true as const } : {}),
   };
@@ -128,7 +129,7 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
     const session = build(one, { ...sources, agent: faces.get(one) });
     const seat = seats.get(one);
     const latest = seat && sources.ref ? Latest.of(sources.ref) : undefined;
-    if (session) out.push(withFace({ ...session, ...(seat ? { seat } : {}), ...(latest ? { latest } : {}) }));
+    if (session) out.push(withFace({ ...session, ...filled({ seat, latest }) }));
   }
   return out.sort(sessionOrder);
 };

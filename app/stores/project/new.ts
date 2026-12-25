@@ -107,7 +107,7 @@ export const $newProject = defineStore(() => {
   const keep = (): void => {
     if (asking && past.value.at(-1)?.ask === asking) return;
     const { domains, icon, image } = draft.value;
-    past.value = [...past.value, { domains, face: { icon, image }, ...(asking ? { ask: asking } : {}) }];
+    past.value = [...past.value, { domains, face: { icon, image }, ...filled({ ask: asking }) }];
   };
 
   const setFace = ({ icon, image }: Face): void => {
@@ -122,7 +122,7 @@ export const $newProject = defineStore(() => {
     const isChosen = held.icon !== held.proposed.icon || held.image !== held.proposed.image;
     const drawn: Face = icon && NameIcon.isIcon(icon) ? { icon } : {};
     const face = image ? { image } : drawn;
-    held.proposed = { ...face, ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+    held.proposed = { ...face, ...filled({ name, tag }) };
     if (!isChosen) {
       held.icon = face.icon;
       held.image = face.image;

@@ -3,6 +3,7 @@ import z from "zod";
 import { readTextSafe } from "../../../../lib/file.ts";
 import { until } from "../../../../lib/polling.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { SessionCommands } from "../../command.ts";
 import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
 import { Holds } from "./hold.ts";
@@ -131,7 +132,7 @@ const write = ({
       const auth = JSON.stringify({ type: "auth", token });
       const user = JSON.stringify({
         type: "user",
-        ...(fromPlugin ? { from_plugin: fromPlugin } : {}),
+        ...filled({ from_plugin: fromPlugin }),
         message: { role: "user", content: isMarked ? marked({ text, slug, from }) : text },
       });
       socket.write(`${auth}\n${user}\n`, (error) => {

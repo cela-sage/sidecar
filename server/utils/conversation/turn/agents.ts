@@ -8,6 +8,7 @@ import {
   type SessionAgent,
   type SessionAgentChange,
 } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { projectsHome, teamsHome } from "../list/paths.ts";
 import { readRecords, type TranscriptRef } from "../list/transcripts.ts";
@@ -74,7 +75,7 @@ const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   const color = Json.text(record.color);
   if (!name || !color) return undefined;
   const description = Json.text(record.description);
-  return { name, color, ...(description ? { description } : {}) };
+  return { name, color, ...filled({ description }) };
 };
 
 const whoIn = stamped((path) => whoOf(readJsonRecord(path)));

@@ -76,15 +76,13 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   return {
     key,
     name: row.agent?.name ?? row.name,
-    ...(row.agent?.born ? { born: row.agent.born } : {}),
+    ...filled({ born: row.agent?.born }),
     work: row.work ?? row.name,
     mark: row.mark,
     presence: row.presence,
-    ...(row.role ? { role: row.role } : {}),
+    ...filled({ role: row.role }),
     ...(group ? { project: group.project.name } : {}),
-    ...(domain ? { domain } : {}),
-    ...(team ? { team } : {}),
-    ...(row.doing ? { step: row.doing } : {}),
+    ...filled({ domain, team, step: row.doing }),
   };
 };
 

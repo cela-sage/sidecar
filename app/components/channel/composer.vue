@@ -118,7 +118,7 @@ const send = async (): Promise<void> => {
   );
   channel.draft = "";
   clear();
-  if (!(await channel.post({ text, ...(thread ? { thread } : {}) })) && !channel.draft) channel.draft = text;
+  if (!(await channel.post({ text, ...filled({ thread }) })) && !channel.draft) channel.draft = text;
 };
 
 watch(

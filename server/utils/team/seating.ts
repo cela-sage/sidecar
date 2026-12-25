@@ -2,6 +2,7 @@ import z from "zod";
 import type { Place, Seat } from "../../../shared/types/conversation/status.ts";
 import { Role, type Renamed, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Moves } from "../conversation/list/move.ts";
 
@@ -45,7 +46,7 @@ const isLead = (role?: Role): boolean => role === "DL" || role === "SL";
 const placeOf = ({ slug, task }: TaskFile, role?: Role): Place => {
   const team = Workstreams.isTeam(task) ? slug : task.team;
   const at: Place = {
-    ...(task.project ? { project: task.project } : {}),
+    ...filled({ project: task.project }),
     ...(Workstreams.isTicket(task) ? { ticket: slug } : {}),
   };
   if (team && !isLead(role)) return { ...at, team };

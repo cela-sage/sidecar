@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -30,7 +31,7 @@ const channel = (slug: string): ChannelDocs => {
     id: `post:${slug}:${one.id}`,
     kind: "post",
     slug,
-    ...(one.thread ? { root: one.thread } : {}),
+    ...filled({ root: one.thread }),
     by: one.by,
     who: nameOf(one.by),
     at: one.at,

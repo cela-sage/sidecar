@@ -13,6 +13,7 @@ import {
   type PluginOffer,
   type PluginScope,
 } from "../../../../shared/types/conversation/plugin.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { Host } from "../../../../lib/claude.ts";
 
@@ -89,8 +90,7 @@ const installedOf = ({
     from,
     isEnabled: !!enabled,
     isLocked: name === LOCKED && from === FOLDER,
-    ...(version ? { version } : {}),
-    ...(scope ? { scope } : {}),
+    ...filled({ version, scope }),
     ...(from === FOLDER && installPath ? { folder: installPath } : {}),
   };
 };
@@ -104,7 +104,7 @@ const offerOf = ({
   id: pluginId,
   name,
   description: (description ?? "").slice(0, DESCRIPTION_CHARS),
-  ...(installCount ? { installs: installCount } : {}),
+  ...filled({ installs: installCount }),
 });
 
 const rank = ({ isLocked, folder }: InstalledPlugin): number => {
@@ -162,10 +162,7 @@ const change = async ({ key, act, id, scope }: PluginChange): Promise<PluginDone
     throw createError({ data: { message }, statusCode: 409, statusMessage: "The plugin did not change" });
   });
   const said = saidOf(raw);
-  return {
-    ...(said?.newVersion ? { version: said.newVersion } : {}),
-    ...(said?.oldVersion ? { oldVersion: said.oldVersion } : {}),
-  };
+  return filled({ version: said?.newVersion, oldVersion: said?.oldVersion });
 };
 
 export const Plugins = { change, details, list };

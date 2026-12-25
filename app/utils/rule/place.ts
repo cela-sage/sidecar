@@ -56,7 +56,7 @@ const of = (tree: OrgTree, address: RuleAddress): RulePlace => {
   const levels = [top, domain, ...(team ? [{ address, name: team.meta.title }] : [])];
   const lead = leadOf(team ? { leads: team.leads, role: "AL" } : { leads: home.leads, role: "DL" });
   const { slug, title: name } = (team ?? home).meta;
-  return { ...(lead ? { lead } : {}), levels, name, slug, takers };
+  return { ...filled({ lead }), levels, name, slug, takers };
 };
 
 export const RulePlaces = { of };

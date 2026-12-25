@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { promisify } from "node:util";
 import z from "zod";
 import type { McpAct, McpDone, McpList, McpServer, McpState } from "../../../../shared/types/conversation/mcp.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { Asked } from "../../question/record.ts";
 import { Host } from "../../../../lib/claude.ts";
@@ -33,7 +34,7 @@ const parsed = (text: string): McpServer[] =>
     const [, name, target, mark = "", said = ""] = ROW.exec(line.trim()) ?? [];
     if (!name || !target) return [];
     const reason = /—\s*(.*)$/.exec(said)?.[1];
-    return [{ name, target, state: MARKS[mark] ?? "failed", ...(reason ? { reason } : {}) }];
+    return [{ name, target, state: MARKS[mark] ?? "failed", ...filled({ reason }) }];
   });
 
 const toolPrefix = (server: string): string => `mcp__${server.replace(/[^a-zA-Z0-9_-]/g, "_")}__`;

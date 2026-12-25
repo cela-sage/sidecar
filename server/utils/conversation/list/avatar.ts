@@ -4,6 +4,7 @@ import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
 import type { AgentFace, Moved } from "../../../../shared/types/conversation/status.ts";
 import { GivenNames } from "../../../../shared/utils/conversation/given-name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { People } from "../../person/people.ts";
 
 export interface RenameInput {
@@ -34,7 +35,7 @@ const KIND = "face";
 
 const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({ key, value }) => [key, value]));
 
-const faceOf = ({ name, born }: Drawn): AgentFace => ({ name, ...(born ? { born } : {}) });
+const faceOf = ({ name, born }: Drawn): AgentFace => ({ name, ...filled({ born }) });
 
 const nameFor = (taken: Set<string>, wanted?: string): string => {
   const free = GivenNames.free(taken);

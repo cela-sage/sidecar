@@ -1,6 +1,7 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
 import { PressCards, PressGates, type PressCard } from "../../../shared/utils/press/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressAnswers } from "./answer.ts";
@@ -37,7 +38,7 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
 
 const act = async (ask: PressRequest): Promise<PressRecord> => {
   const { conversation, turn, channel, card: at, name: asked } = ask;
-  const { nodes, author } = await Replies.of({ conversation, turn, ...(channel ? { channel } : {}) });
+  const { nodes, author } = await Replies.of({ conversation, turn, ...filled({ channel }) });
   const node = PressCards.cardsOf(nodes)[at];
   if (node?.[0] !== asked)
     throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);
@@ -51,7 +52,7 @@ const act = async (ask: PressRequest): Promise<PressRecord> => {
   if (!PressGates.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
     throw new Refusal(`${name}'s seat may not write this card, so it does nothing`, 2);
   const id = PressCards.idOf(node);
-  return handle({ card, ask, author, name, spot: { conversation, turn, card: at }, ...(id ? { id } : {}) });
+  return handle({ card, ask, author, name, spot: { conversation, turn, card: at }, ...filled({ id }) });
 };
 
 // Route all and a row's own press can land together, and only one may act on a card at a time.

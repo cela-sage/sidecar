@@ -3,6 +3,7 @@ import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar search "<words>" [in:#channel] [from:@name] [--mode both|words|meaning] [--json]
@@ -65,7 +66,7 @@ const search = async (args: string[]): Promise<number> => {
   const answer = await ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/search",
-    body: { q, ...(mode.data ? { mode: mode.data } : {}) },
+    body: { q, ...filled({ mode: mode.data }) },
     reply: Answer,
   });
   if (values.json) console.log(JSON.stringify(answer));

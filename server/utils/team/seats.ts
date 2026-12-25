@@ -1,6 +1,7 @@
 import z from "zod";
 import { SidecarConfig, type TeamSeat } from "../../../lib/config.ts";
 import type { Renamed, Role } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -149,7 +150,7 @@ const carryTeam = ({ from, to }: Renamed): void => {
 const changed = (key: string): void => Events.publish({ topic: "usage.changed", key, data: { key } });
 
 const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
-  Documents.put({ kind: KIND, key, value: { tokens, slug, ...(isRaised ? { isRaised } : {}) } });
+  Documents.put({ kind: KIND, key, value: { tokens, slug, ...filled({ isRaised }) } });
   changed(key);
 };
 

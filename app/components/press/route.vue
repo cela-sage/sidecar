@@ -36,8 +36,7 @@ const rows = computed<AskRow[]>(() =>
       id,
       action: "Route",
       title: ticket?.title ?? row.ticket,
-      ...(ticket?.task.id ? { badge: ticket.task.id } : {}),
-      ...(place ? { target: place } : {}),
+      ...filled({ badge: ticket?.task.id, target: place }),
       ...(pressing.value?.row === at ? { pressing: true } : {}),
       ...(sent ? { sent: `${sent}, ${whenOf(done)}` } : {}),
       ...(done?.state === "failed" ? { detail: done.line } : {}),
@@ -47,12 +46,12 @@ const rows = computed<AskRow[]>(() =>
 const places = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: false, project: project.value }));
 
 const route = (): void => {
-  void send({ act: "go", ...(picked.value ? { to: picked.value } : {}) });
+  void send({ act: "go", ...filled({ to: picked.value }) });
 };
 
 const routeRow = (id: string): void => {
   const place = picks.value[id];
-  void send({ act: "go", row: Number(id), ...(place ? { to: place } : {}) });
+  void send({ act: "go", row: Number(id), ...filled({ to: place }) });
 };
 
 const pickRow = (row: string, place: string): void => {
@@ -60,8 +59,7 @@ const pickRow = (row: string, place: string): void => {
 };
 
 const openThread = (): void => {
-  if (outcome.value?.channel)
-    channel.land({ slug: outcome.value.channel, ...(outcome.value.post ? { thread: outcome.value.post } : {}) });
+  if (outcome.value?.channel) channel.land({ slug: outcome.value.channel, ...filled({ thread: outcome.value.post }) });
 };
 </script>
 

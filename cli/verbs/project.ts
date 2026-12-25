@@ -5,6 +5,7 @@ import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { OnboardReport, ProjectProposal } from "../../shared/types/project.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
@@ -72,7 +73,7 @@ const remove = async (project: string, reason?: string): Promise<number> => {
   const { said } = await ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/cli/project/remove",
-    body: { session: ServerCall.sessionOf(), targets: [project], ...(reason ? { reason } : {}) },
+    body: { session: ServerCall.sessionOf(), targets: [project], ...filled({ reason }) },
     reply: Said,
     isOnce: true,
   });
@@ -114,7 +115,7 @@ const onboard = async (project: string, told?: string): Promise<number> => {
     ServerCall.post({
       address: ServerCall.loopback,
       path: "/api/cli/project/onboard",
-      body: { session: ServerCall.sessionOf(), project, ...(told ? { told } : {}), ...more },
+      body: { session: ServerCall.sessionOf(), project, ...filled({ told }), ...more },
       reply: Reply,
       isOnce,
     });

@@ -29,7 +29,7 @@ export default route(
     HelperWork.heardDirect(key, said.text);
     const from = TaskCaller.titleByKey(key);
     const seat = Seating.of(key);
-    if (from) TaskLane.heard({ caller: { who: "YOU", from, ...(seat ? { seat } : {}) }, kind: "message", ...said });
+    if (from) TaskLane.heard({ caller: { who: "YOU", from, ...filled({ seat }) }, kind: "message", ...said });
     TicketMentions.record({ text: said.text, caller: { who: "YOU" }, where: { kind: "conversation", key } });
     return sent;
   },

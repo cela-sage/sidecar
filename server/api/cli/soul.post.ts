@@ -18,5 +18,5 @@ export default route({ body: Body }, ({ body }): AskOf<"soul"> => {
   const key = body.key ?? by;
   if (!key) throw new Refusal("outside a conversation, sidecar soul takes the key whose personality it writes", 2);
   const { was, now } = People.soul({ key, personality: body.text });
-  return SoulNotice.file({ key, name: Faces.nameOf(key), ...(was ? { was } : {}), now, ...(by ? { by } : {}) });
+  return SoulNotice.file({ key, name: Faces.nameOf(key), ...filled({ was }), now, ...filled({ by }) });
 });

@@ -107,7 +107,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
     const turns = [...work.value, ...calling].filter(isUnderWay);
-    return Activity.lineOf({ turns, ...(planned ? { planned } : {}) }) ?? "Thinking";
+    return Activity.lineOf({ turns, ...filled({ planned }) }) ?? "Thinking";
   });
 
   const line = refThrottled(saying, LINE_MS, true);

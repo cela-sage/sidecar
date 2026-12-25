@@ -2,6 +2,7 @@ import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { ServerCall } from "../../client.ts";
 import type { Values } from "./index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 export interface NewAsked {
   title: string;
@@ -33,10 +34,7 @@ const created = async ({
     session: ServerCall.sessionOf(),
     title: title.trim(),
     kind: permanent ? "permanent" : "temporary",
-    ...(description ? { description } : {}),
-    ...(bug ? { bug } : {}),
-    ...(parent ? { parent } : {}),
-    ...(domain ? { domain } : {}),
+    ...filled({ description, bug, parent, domain }),
     cwd: process.cwd(),
   };
   const { slug, team, thread, backlog, routed, assign } = await ServerCall.post({

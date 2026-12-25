@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import z from "zod";
 import type { DomainsListed, TeamSeats } from "../../shared/types/workstream/lane.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
 
@@ -54,7 +55,7 @@ export interface DomainOpenedOptions {
 const opened = async ({ name, project, note, scope: from }: DomainOpenedOptions): Promise<number> => {
   if (!from) throw new Refusal(`--scope, the domain's scope, is missing\n\n${USAGE}`, 2);
   const scope = readFileSync(from === "-" ? 0 : from, "utf8");
-  console.log((await ask("new", { name, project, scope, ...(note ? { note } : {}) })).slug);
+  console.log((await ask("new", { name, project, scope, ...filled({ note }) })).slug);
   return 0;
 };
 
@@ -93,8 +94,7 @@ const dismissed = async ({ targets, project, reason }: DomainDismissedOptions): 
     body: {
       session: ServerCall.sessionOf(),
       targets,
-      ...(project ? { project } : {}),
-      ...(reason ? { reason } : {}),
+      ...filled({ project, reason }),
     },
     reply: Said,
     isOnce: true,

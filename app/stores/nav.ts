@@ -22,7 +22,7 @@ export const $nav = defineStore(() => {
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
     if (ticket.project) return { kind: "board", project: ticket.project };
-    if (task.slug) return { kind: "channel", slug: task.slug, ...(channel.thread ? { thread: channel.thread } : {}) };
+    if (task.slug) return { kind: "channel", slug: task.slug, ...filled({ thread: channel.thread }) };
     return sidecar.sessionKey ? { kind: "conversation", key: sidecar.sessionKey } : undefined;
   });
 
@@ -49,7 +49,7 @@ export const $nav = defineStore(() => {
       sidecar.sessionKey = key;
       void navigateTo(`/c/${key}`, { replace: true });
     },
-    channel: ({ slug, thread }) => channel.land({ slug, ...(thread ? { thread } : {}) }),
+    channel: ({ slug, thread }) => channel.land({ slug, ...filled({ thread }) }),
     board: ({ project }) => ticket.openBoard(project),
     ticket: ({ slug }) => ticket.open(slug),
   };

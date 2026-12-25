@@ -3,6 +3,7 @@ import type { DeskAsk } from "../../../../shared/types/desk.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Threads } from "../../comment/thread.ts";
 import { Desk } from "../../desk/index.ts";
 import { TaskLane } from "../../workstream/lane.ts";
@@ -11,7 +12,7 @@ import type { AskSource } from "./source.ts";
 const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({
   id: Notices.askId(ask.slug, ask.thread),
   kind: ask.kind,
-  ...(ask.from ? { from: ask.from } : {}),
+  ...filled({ from: ask.from }),
   slug: ask.slug,
   source: ask.thread,
   what: ask.kind === "hire" ? `Hire: ${ask.question}` : ask.question,
@@ -28,12 +29,12 @@ const decidedOf = (file: TaskFile): AskSettled[] =>
     const ask: DeskAsk = {
       slug: file.slug,
       title: file.title,
-      ...(file.task.project ? { project: file.task.project } : {}),
+      ...filled({ project: file.task.project }),
       thread: String(one.id),
       kind: one.ask.kind,
       question,
       options: one.ask.options,
-      ...(one.ask.from ? { from: one.ask.from } : {}),
+      ...filled({ from: one.ask.from }),
       at: String(one.at),
     };
     return [{ seed: seedOf(ask), outcome: { how: "decided", at: decision.at, text: question } }];

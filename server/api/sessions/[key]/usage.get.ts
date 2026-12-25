@@ -14,5 +14,5 @@ export default route({ key: Param, query: Query }, ({ key, query: { breakdown } 
   const usage = UsageStore.held(key);
   const line = Seats.lineOf(key);
   const usd = Worked.totalOf(key);
-  return { usage: usage && { ...usage, ...(line ? { line } : {}), ...(usd ? { usd } : {}) } };
+  return { usage: usage && { ...usage, ...filled({ line, usd }) } };
 });

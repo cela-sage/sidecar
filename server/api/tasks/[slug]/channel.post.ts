@@ -19,7 +19,6 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
     author,
     text,
     isFromPage: true,
-    ...(thread ? { thread } : {}),
-    ...(broadcast ? { broadcast } : {}),
+    ...filled({ thread, broadcast }),
   });
 });

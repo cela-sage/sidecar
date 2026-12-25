@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { ServerCall } from "../../client.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 const USAGE = `usage: sidecar profile [propose "<line>" --source "<where>" [--in <slug>] | drop <n> --reason "<why>"]
   profile           print the user's profile, one numbered line each, which loads into every agent
@@ -45,7 +46,7 @@ const askedOf = (args: string[]): Asked | "help" | undefined => {
   const [verb, given] = positionals;
   if (!verb) return {};
   if (verb === "propose" && given && values.source)
-    return { propose: { text: given, source: values.source, ...(values.in ? { in: values.in } : {}) } };
+    return { propose: { text: given, source: values.source, ...filled({ in: values.in }) } };
   const n = Line.safeParse(given);
   return verb === "drop" && n.success && values.reason ? { drop: { n: n.data, reason: values.reason } } : undefined;
 };

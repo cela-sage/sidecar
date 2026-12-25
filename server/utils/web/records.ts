@@ -6,6 +6,7 @@ import { getDomainWithoutSuffix } from "tldts";
 import z from "zod";
 import type { WebTrail } from "../../../shared/types/web.ts";
 import { Trail } from "../../../shared/utils/web.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
 import { isObject } from "../../../lib/text.ts";
@@ -145,7 +146,7 @@ export const openRecord = ({ reuse = [], title, url }: OpenRecordOptions): Opene
     opened: url.href,
     slug: webSlug(url),
     threads: [],
-    ...(title ? { title } : {}),
+    ...filled({ title }),
     updated: now,
     url: url.href,
     v: 2,

@@ -112,8 +112,8 @@ export const $ticket = defineStore(() => {
     attempt("The ticket did not move", () =>
       changes.change({
         slug: at,
-        next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
-        send: () => sendMove(at, { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) }),
+        next: (task) => ({ ...task, state, ...filled({ testing }) }),
+        send: () => sendMove(at, { state, ...filled({ testing, reason }) }),
       }),
     );
 
@@ -122,7 +122,7 @@ export const $ticket = defineStore(() => {
       changes.change({
         slug: at,
         next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
-        send: () => sendVerdict(at, { verdict, ...(note ? { note } : {}) }),
+        send: () => sendVerdict(at, { verdict, ...filled({ note }) }),
       }),
     );
 

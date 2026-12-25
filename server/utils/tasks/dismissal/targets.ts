@@ -3,6 +3,7 @@ import type { DismissAsker, DismissKind, DismissRow } from "../../../../shared/t
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Members } from "../../channel/members.ts";
 import { Reach } from "../../channel/reach.ts";
 import { Projects } from "../../project/index.ts";
@@ -16,7 +17,7 @@ import type { DismissSeat, Dismissable, DismissableOf } from "./reach.ts";
 
 const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
   const seat = key ? Seating.of(key) : undefined;
-  return { who, ...(key ? { key } : {}), from, ...(seat ? { seat, project: seat.project } : {}) };
+  return { who, ...filled({ key }), from, ...(seat ? { seat, project: seat.project } : {}) };
 };
 
 const nameOf = ({ key, seat, agent }: LiveSession): string => {
@@ -26,13 +27,13 @@ const nameOf = ({ key, seat, agent }: LiveSession): string => {
 
 const askerOf = (session: string): DismissAsker => {
   const { who, from, key } = TaskCaller.of(session);
-  return { who, ...(key ? { key } : {}), ...(from ? { title: from } : {}) };
+  return { who, ...filled({ key, title: from }) };
 };
 
 const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
   const seated = seatOf(asker);
   const project = TaskCaller.projectOf({
-    caller: { who: asker.who, ...(seated.seat ? { seat: seated.seat } : {}) },
+    caller: { who: asker.who, ...filled({ seat: seated.seat }) },
     asked,
   });
   if (!project && asker.who !== "EA" && asker.who !== "YOU" && asker.who !== "UNSEATED")
@@ -71,10 +72,10 @@ const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => Dismis
     const target: DismissSeat = {
       who: seat?.role ?? "UNSEATED",
       key: session.key,
-      ...(session.name ? { from: session.name } : {}),
+      ...filled({ from: session.name }),
       ...(seat ? { seat, project: seat.project } : {}),
     };
-    return { kind: "agent", session, label, ...(seat?.project ? { project: seat.project } : {}), seat: target };
+    return { kind: "agent", session, label, ...filled({ project: seat?.project }), seat: target };
   },
   project: (given) => {
     const found = Projects.named(given);

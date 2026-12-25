@@ -1,5 +1,6 @@
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { DismissReach, type DismissSeat, type Dismissable } from "./reach.ts";
 import { DismissTargets } from "./targets.ts";
 
@@ -103,7 +104,7 @@ const again = (detail: DismissDetail): DismissAgain => {
   const seat = seatNow(detail);
   const fresh = detail.rows.map((row) => freshRow({ kind: detail.target, row, seat, removed: detail.removed }));
   const line = lineOf(fresh, DismissTargets.actorOf(detail.asker));
-  return { rows: fresh.map((one) => one.row), ...(line ? { line } : {}) };
+  return { rows: fresh.map((one) => one.row), ...filled({ line }) };
 };
 
 export const DismissCheck = { again, rowsOf };

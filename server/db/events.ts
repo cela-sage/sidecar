@@ -8,6 +8,7 @@ import type { ChannelSummary, SidecarEvent, Topic, Topics } from "../../shared/t
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { Questions } from "../../shared/utils/question.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { Host } from "../../lib/claude.ts";
 import { db } from "./index.ts";
 import { events } from "./schema.ts";
@@ -99,10 +100,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
           project,
           kind,
           title: title ?? "",
-          ...(key ? { key } : {}),
-          ...(window ? { window } : {}),
-          ...(config ? { config } : {}),
-          ...(status ? { status } : {}),
+          ...filled({ key, window, config, status }),
         },
       ];
     });
@@ -115,7 +113,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "projects.changed": () => ({}),
   "rule.changed": (data) => {
     const [project, domain, team] = [text(data.project), text(data.domain), text(data.team)];
-    return project ? { project, ...(domain ? { domain } : {}), ...(team ? { team } : {}) } : undefined;
+    return project ? { project, ...filled({ domain, team }) } : undefined;
   },
   "proposal.changed": (data) => {
     const id = text(data.id);
@@ -162,12 +160,12 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "question.changed": (data) => {
     const [key, ref] = [text(data.key), text(data.ref)];
     const questions = Questions.of(data.questions);
-    return key && ref ? { key, ref, ...(questions ? { questions } : {}) } : undefined;
+    return key && ref ? { key, ref, ...filled({ questions }) } : undefined;
   },
   "login.changed": (data) => {
     const keys = Array.isArray(data.keys) ? data.keys.map(text).filter(Boolean) : [];
     const since = typeof data.since === "number" && Number.isFinite(data.since) ? data.since : undefined;
-    return { keys, ...(since ? { since } : {}) };
+    return { keys, ...filled({ since }) };
   },
   "message.landed": (data) => {
     const [key, said] = [text(data.key), text(data.text)];
@@ -185,7 +183,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "relay.sent": (data) => {
     const [from, to, said, slug] = [text(data.from), text(data.to), text(data.text), text(data.slug)];
-    return from && to && said ? { from, to, text: said, ...(slug ? { slug } : {}) } : undefined;
+    return from && to && said ? { from, to, text: said, ...filled({ slug }) } : undefined;
   },
   "board.changed": (data) => {
     const slug = text(data.slug);

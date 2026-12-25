@@ -21,6 +21,6 @@ export default route({ body: Body }, ({ body }): Reply => {
   const caller = ProjectOnboard.authorised(session, told);
   const project = Projects.named(given);
   if (!project) throw new Refusal(`no project '${given}'`, 2);
-  if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...(told ? { told } : {}) }) };
+  if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...filled({ told }) }) };
   return { proposal: id ? ProjectProposals.of(id) : ProjectProposals.onboard(project) };
 });

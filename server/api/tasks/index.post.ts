@@ -13,7 +13,7 @@ const Body = z.object({
 export default ownRoute({ body: Body }, async ({ body }): Promise<TaskChanged & { slug: string }> => {
   const { title, project, bug } = body;
   const caller = { who: "YOU" } as const;
-  const created = TaskLane.create({ title, caller, ...(bug ? { bug } : {}) });
+  const created = TaskLane.create({ title, caller, ...filled({ bug }) });
   const filed = project ? TaskLane.assign({ given: created.slug, caller, project }) : created;
   return { ...(await TaskRoute.changed(filed)), slug: filed.slug };
 });

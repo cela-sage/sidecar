@@ -4,6 +4,7 @@ import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import type { ModelList, SessionModel } from "../../../shared/types/models.ts";
 import { ModelIds } from "../../../shared/utils/model.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Control } from "../claude/control.ts";
 
 const HELD_MS = 5 * 60_000;
@@ -28,7 +29,7 @@ const modelsOf = (rows: Row[]): SessionModel[] => {
     if (value === "default") continue;
     const before = models.get(id);
     const about = before?.about ?? (description || undefined);
-    models.set(id, { id, name: before?.name ?? displayName, ...(about ? { about } : {}) });
+    models.set(id, { id, name: before?.name ?? displayName, ...filled({ about }) });
   }
   return [...models.values()];
 };

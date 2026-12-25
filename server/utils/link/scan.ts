@@ -11,6 +11,7 @@ import { Tracked } from "../tracked.ts";
 import { findRecord, openRecord, recordPath } from "../web/records.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { artifactsOf } from "../artifact/list.ts";
 import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
 import { isKey } from "../conversation/list/paths.ts";
@@ -176,10 +177,10 @@ const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
     kind: KIND,
     key,
     value: {
-      ...(isResearch ? { isResearch } : {}),
+      ...filled({ isResearch }),
       links: [...links],
       offset,
-      ...(reply ? { reply } : {}),
+      ...filled({ reply }),
     },
   });
 };

@@ -24,9 +24,9 @@ const cardOf = ({ meta, name, sessions }: SignOffCardOptions): SignOffCard => {
     at: meta.updated ?? "",
     name: speaker?.name ?? name,
     where: "",
-    ...(project ? { project } : {}),
+    ...filled({ project }),
     text: meta.title,
-    ...(speaker ? { speaker } : {}),
+    ...filled({ speaker }),
     slug: meta.slug,
   };
 };

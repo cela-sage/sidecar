@@ -78,7 +78,7 @@ export const useLeadRules = (domain: () => DraftDomain): LeadRules => {
     Object.entries(wanted.value ?? {}).flatMap(([part, after]) =>
       after
         .filter((one) => !has(edited.value[part] ?? [], one))
-        .map(({ taker, text }): RuleProposal => ({ part, text, ...(taker ? { taker } : {}) })),
+        .map(({ taker, text }): RuleProposal => ({ part, text, ...filled({ taker }) })),
     ),
   );
 

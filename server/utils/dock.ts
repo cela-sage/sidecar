@@ -9,6 +9,7 @@ import { Pty } from "../../lib/pty.ts";
 import * as Events from "../db/events.ts";
 import type { DockKind, DockSize, DockTab } from "../../shared/types/dock.ts";
 import type { RunConfig } from "../../shared/types/run.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { RunOutput } from "./runs/failing.ts";
 import { jobOf } from "./conversation/list/jobs.ts";
 import { entryOf } from "./conversation/list/registry.ts";
@@ -201,7 +202,7 @@ const session = ({ project, key, cols, rows, typed, window }: SessionOpening): D
   const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn({ pty, line: typed, isSafe: () => !isWaiting(key) });
   return keep({
-    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) },
+    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...filled({ window }) },
     pty,
   });
 };

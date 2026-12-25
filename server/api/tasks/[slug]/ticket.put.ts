@@ -16,10 +16,9 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
   const { label, priority, bug, team } = body;
   const file = await TaskRoute.task(slug);
   const set = {
-    ...(label ? { label } : {}),
-    ...(priority ? { priority } : {}),
+    ...filled({ label, priority }),
     ...(typeof bug === "boolean" ? { bug } : {}),
-    ...(team ? { team } : {}),
+    ...filled({ team }),
   };
   const next = Tickets.set({ given: file.slug, caller: { who: "YOU" }, set });
   return TaskRoute.changed(next);

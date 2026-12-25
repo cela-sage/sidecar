@@ -118,7 +118,7 @@ export const createReader = (): ConversationReader => {
   const release = (): void => {
     for (const receipt of [...received].filter((turn) => turn.queued)) {
       const { role, text, at, via } = receipt;
-      const settled: ConversationTurn = { role, text, at, ...(via ? { via } : {}) };
+      const settled: ConversationTurn = { role, text, at, ...filled({ via }) };
       received.delete(receipt);
       received.add(settled);
       stream.value = stream.value.map((turn) => (turn === receipt ? settled : turn));
@@ -142,7 +142,7 @@ export const createReader = (): ConversationReader => {
       role: "user",
       text,
       at,
-      ...(via ? { via } : {}),
+      ...filled({ via }),
       ...(isRunning ? { queued: true } : {}),
     };
     if (turns.some((row) => row.role === "user" && !row.queued && isReceiptOf(turn, row))) return;

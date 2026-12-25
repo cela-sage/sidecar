@@ -1,6 +1,7 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
 import { Tester } from "../../types/workstream/state.ts";
+import { filled } from "../filled.ts";
 
 export const TICKET_ACTS = ["create", "start", "decide", "hire", "review", "close"] as const;
 type TicketAct = (typeof TICKET_ACTS)[number];
@@ -139,8 +140,7 @@ const ask = (node: ElementNode): PressAskCard | undefined => {
     title,
     action: props.action,
     isDanger: !!props.danger,
-    ...(reason ? { reason } : {}),
-    ...(props.risk ? { risk: props.risk } : {}),
+    ...filled({ reason, risk: props.risk }),
   };
 };
 
@@ -161,9 +161,8 @@ const route = (node: ElementNode): PressRouteCard | undefined => {
   return {
     kind: "route-ask",
     handover: rest,
-    rows: parsed.flatMap((one) => (one ? [{ ticket: one.ticket, ...(one.to ? { to: one.to } : {}) }] : [])),
-    ...(props.to ? { to: props.to } : {}),
-    ...(props.why ? { why: props.why } : {}),
+    rows: parsed.flatMap((one) => (one ? [{ ticket: one.ticket, ...filled({ to: one.to }) }] : [])),
+    ...filled({ to: props.to, why: props.why }),
   };
 };
 
@@ -188,12 +187,7 @@ const actionOf = (props: ActionProps, children: Node[]): PressAction | undefined
     act === "create" ? { title: first, sentence: rest.join(" ") } : { sentence: [first, ...rest].join(" ") };
   const action: PressAction = {
     act,
-    ...(props.in ? { in: props.in } : {}),
-    ...(props.ticket ? { ticket: props.ticket } : {}),
-    ...(testing ? { testing } : {}),
-    ...(thread ? { thread } : {}),
-    ...(words.title ? { title: words.title } : {}),
-    ...(words.sentence ? { sentence: words.sentence } : {}),
+    ...filled({ in: props.in, ticket: props.ticket, testing, thread, title: words.title, sentence: words.sentence }),
   };
   return NEEDS[act](action) ? action : undefined;
 };

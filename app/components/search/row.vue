@@ -24,7 +24,7 @@ const speakerOf = (key: string, name: string): Speaker => {
     kind: you ? "you" : "agent",
     name,
     work: "",
-    ...(session?.agent ? { face: session.agent } : {}),
+    ...filled({ face: session?.agent }),
     isMember: false,
     presence,
   };

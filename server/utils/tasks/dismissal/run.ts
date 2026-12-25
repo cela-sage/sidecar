@@ -19,6 +19,7 @@ import { TaskTrash } from "../../workstream/trash.ts";
 import { Projects } from "../../project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { andList, plural } from "../../../../shared/utils/text.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
 
@@ -144,7 +145,7 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
   const ask: DismissAskRow = {
     id: `dismiss:${hex}`,
     kind: "dismiss",
-    ...(detail.asker.key ? { from: detail.asker.key } : {}),
+    ...filled({ from: detail.asker.key }),
     source: hex,
     what: detail.reason,
     detail,
@@ -175,7 +176,7 @@ const run = async (
   const ask = fileAsk(kind, {
     target: kind,
     asker,
-    ...(caller.project ? { project: caller.project } : {}),
+    ...filled({ project: caller.project }),
     reason: why,
     rows,
     removed: [],

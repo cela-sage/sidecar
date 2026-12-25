@@ -1,6 +1,7 @@
 import type { ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
 import type { ChartSuggestion } from "../../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import type { DomainLine, ProjectLine, TeamLine } from "./propose.ts";
 
@@ -13,7 +14,7 @@ const scopeOf = (scope: string): string | undefined => {
 
 const landProject = (job: ProjectProposal, { icon, name, scope, summary, tag }: ProjectLine): void => {
   if (summary) job.summary = summary;
-  if (name || tag || icon) job.face = { ...(icon ? { icon } : {}), ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+  if (name || tag || icon) job.face = filled({ icon, name, tag });
   const drafted = RuleDraft.fitted(RuleDraft.parsed(scope));
   job.rule = drafted.text.trim() ? { state: "drafted", ...drafted } : { state: "none" };
 };
@@ -29,9 +30,7 @@ const landDomain = (job: ProjectProposal, { domain: name, emoji, icon, note, fol
   const document = scopeOf(scope);
   const written = {
     folders,
-    ...(emoji ? { emoji } : {}),
-    ...(icon ? { icon } : {}),
-    ...(document ? { scope: document } : {}),
+    ...filled({ emoji, icon, scope: document }),
   };
   if (known) Object.assign(known, written, known.note ? {} : { note });
   else job.domains.push({ name, note, ...written });

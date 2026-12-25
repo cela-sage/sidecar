@@ -41,7 +41,7 @@ export const $gitLog = defineStore(() => {
     author: author.value,
     branch: branch.value,
     path: path.value,
-    ...(skip ? { skip } : {}),
+    ...filled({ skip }),
     ...(text.value.trim() ? { text: text.value.trim() } : {}),
   });
 

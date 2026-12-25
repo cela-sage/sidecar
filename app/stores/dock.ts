@@ -50,7 +50,7 @@ export const $dock = defineStore(() => {
       return { key: project.key, name: project.name, folder: project.folder, project, tint };
     }
     const cwd = sidecar.sessionOf(key)?.cwd;
-    return { key: NO_PROJECT, name: "No project", ...(cwd ? { folder: cwd } : {}) };
+    return { key: NO_PROJECT, name: "No project", ...filled({ folder: cwd }) };
   };
 
   const groupOf = (project: string): DockProject => {
@@ -172,7 +172,7 @@ export const $dock = defineStore(() => {
   };
 
   const shellIn = ({ folder, key: project }: DockProject): Promise<DockTab> =>
-    startShell({ project, ...(folder ? { folder } : {}), ...size.value });
+    startShell({ project, ...filled({ folder }), ...size.value });
 
   const openShell = async (where: DockProject): Promise<void> => {
     added(await shellIn(where));
@@ -195,7 +195,7 @@ export const $dock = defineStore(() => {
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
-    added(await startSession({ project: where.key, key, ...size.value, ...(typed ? { typed } : {}) }));
+    added(await startSession({ project: where.key, key, ...size.value, ...filled({ typed }) }));
     const front = String(router.currentRoute.value.params.key ?? "");
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };

@@ -6,6 +6,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { CommentKind, type TicketAttachment, type TicketComment } from "../../../shared/types/ticket.ts";
 import { Who, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Uploads } from "../attachment/upload.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -67,9 +68,7 @@ const add = async ({ given, caller, text, kind, attach = [] }: AddComment): Prom
     id: randomUUID().slice(0, 8),
     at: new Date().toISOString(),
     who: caller.who,
-    ...(from ? { from } : {}),
-    ...(caller.key ? { key: caller.key } : {}),
-    ...(kind ? { kind } : {}),
+    ...filled({ from, key: caller.key, kind }),
     text: said,
     ...(attachments.length ? { attachments } : {}),
   };

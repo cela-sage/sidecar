@@ -5,6 +5,7 @@ import type { Spawned, SpawnRequest } from "../../../../shared/types/conversatio
 import type { LeadRole, Project, TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Channels } from "../../channel/post.ts";
 import type { Author } from "../../channel/reach.ts";
 import { ChannelSync } from "../../channel/sync.ts";
@@ -87,7 +88,7 @@ const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Pro
   const lead = Roles.leadOf(project, domain);
   if (!lead) return;
   const text = `I just spawned ${what} (${key}) with /spawn from Sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
-  const sent = await deliver({ key: lead.key, text, ...(slug ? { slug } : {}), canWake: false });
+  const sent = await deliver({ key: lead.key, text, ...filled({ slug }), canWake: false });
   if (!sent.delivered) console.error(`[spawn] ${lead.name} did not take the note on ${key}: ${sent.reason}`);
 };
 
@@ -112,12 +113,11 @@ const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promi
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
     isHis: true,
-    ...(name ? { face: name } : {}),
-    ...(voice ? { voice } : {}),
+    ...filled({ face: name, voice }),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
-  return { ...(ran.key ? { key: ran.key } : {}), landed: true };
+  return { ...filled({ key: ran.key }), landed: true };
 };
 
 const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promise<Spawned> => {
@@ -126,8 +126,7 @@ const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promis
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
-  if (file && Workstreams.isDomain(file.task))
-    return landOnDomain({ file, prompt, ...(name ? { name } : {}), ...(voice ? { voice } : {}) });
+  if (file && Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...filled({ name, voice }) });
   if (file) Domains.demand(file);
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
@@ -159,11 +158,11 @@ const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promis
     isHis: true,
     model,
     effort,
-    ...(name ? { face: name } : {}),
+    ...filled({ face: name }),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (!ran.key) return {};
-  if (raised && file) Raises.record({ file, caller: { who: "YOU" }, key: ran.key, ...(team ? { team } : {}) });
+  if (raised && file) Raises.record({ file, caller: { who: "YOU" }, key: ran.key, ...filled({ team }) });
 
   const where = file ? `in the workstream ${file.slug}` : `in ${home.name}`;
   const what = `${file ? SEATS[role] : "a conversation"} on ${model} ${effort} ${where}`;
@@ -174,9 +173,9 @@ const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promis
     key: ran.key,
     prompt,
     ...(file ? { slug: file.slug } : {}),
-    ...(file?.task.domain ? { domain: file.task.domain } : {}),
+    ...filled({ domain: file?.task.domain }),
   });
-  return { key: ran.key, ...(file ? { role } : {}), ...(note ? { note } : {}) };
+  return { key: ran.key, ...(file ? { role } : {}), ...filled({ note }) };
 };
 
 export const Spawn = { start };

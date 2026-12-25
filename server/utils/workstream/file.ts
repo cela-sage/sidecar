@@ -14,6 +14,7 @@ import type {
   WorkstreamKind,
 } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 export interface NewTask {
   title: string;
@@ -191,13 +192,13 @@ const create = ({ title, description = "", kind, bug = false, parent }: NewTask)
   const slug = freeSlug(title);
   const path = pathOf(slug);
   const permanent = permanentOf(kind);
-  const ticket: TicketFields = { ...(bug ? { bug: true } : {}), ...(parent ? { parent } : {}) };
+  const ticket: TicketFields = { ...(bug ? { bug: true } : {}), ...filled({ parent }) };
   writeNew({
     path,
     body: fourParts(title),
     fields: { ...Stamp.ticketFields(ticket), slug, title, description, kind: permanent, state: "unassigned" },
   });
-  const task: ArtifactTask = { state: "unassigned", ...(permanent ? { kind: permanent } : {}), ...ticket };
+  const task: ArtifactTask = { state: "unassigned", ...filled({ kind: permanent }), ...ticket };
   return { path, slug, title, description: description || undefined, task };
 };
 

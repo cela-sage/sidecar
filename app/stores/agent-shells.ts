@@ -68,7 +68,7 @@ export const $agentShells = defineStore(() => {
         project,
         task,
         agent: row.agent?.name ?? row.name,
-        ...(row.agent ? { face: row.agent } : {}),
+        ...filled({ face: row.agent }),
         role: row.role,
         isRunning: task.isRunning && !isGone(row),
       })),

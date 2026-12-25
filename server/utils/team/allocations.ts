@@ -1,6 +1,7 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { UsageStore } from "../usage/store.ts";
@@ -46,7 +47,7 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
   TaskHistory.append(file.slug, {
     at: new Date().toISOString(),
     who: caller.who,
-    ...(caller.from ? { from: caller.from } : {}),
+    ...filled({ from: caller.from }),
     kind: "allocate",
     key,
     tokens,

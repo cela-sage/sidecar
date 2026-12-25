@@ -3,6 +3,7 @@ import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import { FaceIcon, type IconLine } from "../../../shared/utils/project/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Agent } from "../model/agent.ts";
 import { IconStrokes, type IconStroke } from "./strokes.ts";
 
@@ -100,7 +101,7 @@ const attempt = async ({ asked, last, onLine, signal }: IconAsking & { last?: At
     prompt: promptOf(asked, last),
     system: SYSTEM,
     timeoutMs: TIMEOUT_MS,
-    ...(signal ? { signal } : {}),
+    ...filled({ signal }),
     onLine: (line) => {
       const stroke = IconStrokes.Stroke.safeParse(Json.of(line));
       if (!stroke.success) return;

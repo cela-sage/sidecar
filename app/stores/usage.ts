@@ -15,7 +15,7 @@ export const $usage = defineStore(() => {
   // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
   const keepingParts = (key: string, usage: SessionUsage): SessionUsage => {
     const breakdown = reading.value === key ? held.value[key]?.breakdown : undefined;
-    return { ...(breakdown ? { breakdown } : {}), ...usage };
+    return { ...filled({ breakdown }), ...usage };
   };
 
   const { book: held, read: load } = useApiBook(async (key: string) => {

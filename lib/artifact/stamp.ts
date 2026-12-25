@@ -7,6 +7,7 @@ import {
   type ArtifactTask,
   type TicketFields,
 } from "../../shared/types/workstream/state.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { pad } from "../text.ts";
 
 const StampField = [
@@ -80,13 +81,9 @@ const write = (text: string, patch: StampFields): string => {
 const ticket = ({ team, parent, ...stamped }: StampFields): TicketFields => {
   const { label, priority, bug, testing, review } = TICKET.parse(stamped);
   return {
-    ...(label ? { label } : {}),
+    ...filled({ label }),
     ...(bug ? { bug: true as const } : {}),
-    ...(priority ? { priority } : {}),
-    ...(team ? { team } : {}),
-    ...(testing ? { testing } : {}),
-    ...(review ? { review } : {}),
-    ...(parent ? { parent } : {}),
+    ...filled({ priority, team, testing, review, parent }),
   };
 };
 
@@ -102,7 +99,7 @@ const ticketFields = ({ label, bug, priority, team, testing, review, parent }: T
 });
 
 const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
-  ...(id ? { id } : {}),
+  ...filled({ id }),
   ...(was ? { was: was.split(",").map((one) => one.trim()) } : {}),
 });
 
@@ -113,12 +110,9 @@ const task = (stamped: StampFields): ArtifactTask | undefined => {
   if (!parsed.success) return undefined;
   return {
     state: project ? parsed.data : "unassigned",
-    ...(project ? { project } : {}),
-    ...(lead ? { lead } : {}),
+    ...filled({ project, lead }),
     ...(kind === "permanent" || kind === "domain" || kind === "room" ? { kind } : {}),
-    ...(domain ? { domain } : {}),
-    ...(emoji ? { emoji } : {}),
-    ...(icon ? { icon } : {}),
+    ...filled({ domain, emoji, icon }),
     ...ids(stamped),
     ...ticket(stamped),
   };

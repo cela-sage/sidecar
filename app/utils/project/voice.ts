@@ -36,7 +36,7 @@ const takesOf = (texts: DraftTexts): VoiceTake[] =>
 const landed = ({ takes, voice }: Pick<DraftTexts, "takes" | "voice">, was?: DraftTexts): DraftTexts => ({
   takes,
   voice: was?.voice ?? voice,
-  ...(was?.own ? { own: was.own } : {}),
+  ...filled({ own: was?.own }),
 });
 
 const picked = (texts: DraftTexts, voice: VoicePick["name"]): DraftTexts => ({ ...texts, voice });

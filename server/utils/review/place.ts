@@ -3,6 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { readTextSafe } from "../../../lib/file.ts";
 import type { ReviewPlace } from "../../../shared/types/review.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { shownFolderOf } from "../file/tree.ts";
 import { GitPlace, type GitPlaceAt } from "../git/place.ts";
 import { ReviewKeep } from "./keep/index.ts";
@@ -25,7 +26,7 @@ const placed = ({ root, own, isWorktree }: GitPlaceAt): ReviewPlace => {
   const head = (readTextSafe(join(own, "HEAD")) ?? "").trim();
   const branch = HEAD.exec(head)?.[1];
   const name = isWorktree ? basename(root) : (branch ?? shortSha(head));
-  return { name, path: root, isWorktree, ...(branch ? { branch } : {}) };
+  return { name, path: root, isWorktree, ...filled({ branch }) };
 };
 
 // The shell of an agent that works in a worktree by path stays in the project, so its last edit says where it works.

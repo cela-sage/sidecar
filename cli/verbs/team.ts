@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 const USAGE = `usage: sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]
        sidecar team rename <slug> "<name>" [--project <key>]
@@ -68,15 +69,14 @@ const ASKS: Record<string, (words: string[], values: Values) => object> = {
   dismiss: (slugs, { reason }) => ({
     verb: "dismiss",
     targets: [needs(slugs[0], "the team"), ...slugs.slice(1)],
-    ...(reason ? { reason } : {}),
+    ...filled({ reason }),
   }),
   move: ([slug], { domain }) => ({ verb: "move", slug: needs(slug, "the team"), domain: needs(domain, "--domain") }),
   seats: ([slug], { seat, model, effort, line }) => ({
     verb: "seats",
     slug: needs(slug, "the team"),
     seat: seatOf(seat),
-    ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
+    ...filled({ model, effort }),
     ...(line ? { line: lineOf(line) } : {}),
   }),
 };
@@ -105,7 +105,7 @@ const team = async (argv: string[]): Promise<number> => {
     body: {
       session: ServerCall.sessionOf(),
       ...asked(words, values),
-      ...(values.project ? { project: values.project } : {}),
+      ...filled({ project: values.project }),
     },
     reply: Done,
     isOnce: true,

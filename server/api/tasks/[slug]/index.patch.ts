@@ -28,8 +28,7 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
       given: file.slug,
       caller,
       state,
-      ...(reason ? { reason } : {}),
-      ...(testing ? { testing } : {}),
+      ...filled({ reason, testing }),
     });
     return TaskRoute.changed(moved);
   }

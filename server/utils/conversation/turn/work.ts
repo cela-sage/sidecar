@@ -5,6 +5,7 @@ import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import type { TurnRequest, WorkedTurn } from "../../../../shared/types/board.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { QUEUE_ECHO_MS } from "./chat.ts";
 import { entryTurns } from "../row/entry.ts";
 import { Prices } from "../../usage/price.ts";
@@ -97,7 +98,7 @@ const useOf = (entry: Record<string, unknown>): MessageUse | undefined => {
       newInput: count(input_tokens) + written,
       cacheReads: count(cache_read_input_tokens),
       chars: charsOf(content),
-      ...(pricedAs ? { pricedAs } : {}),
+      ...filled({ pricedAs }),
       perOutput: Prices.perOutput(model, isFast),
       usd: Prices.usdOf({
         model,
@@ -120,7 +121,7 @@ const merged = (held: Use | undefined, use: Use): Use =>
         newInput: Math.max(held.newInput, use.newInput),
         cacheReads: Math.max(held.cacheReads, use.cacheReads),
         chars: held.chars + use.chars,
-        ...(use.pricedAs ? { pricedAs: use.pricedAs } : {}),
+        ...filled({ pricedAs: use.pricedAs }),
         perOutput: use.perOutput,
         usd: Math.max(held.usd, use.usd),
       }
@@ -133,7 +134,7 @@ const summed = (uses: Figures[]): Figures => {
     newInput: sumBy(uses, (one) => one.newInput),
     cacheReads: sumBy(uses, (one) => one.cacheReads),
     usd: sumBy(uses, (one) => one.usd),
-    ...(pricedAs ? { pricedAs } : {}),
+    ...filled({ pricedAs }),
   };
 };
 
@@ -181,7 +182,7 @@ const requestOf = (entry: Record<string, unknown>, branch: string | undefined): 
   return {
     label: `${prUrl.includes("gitlab") ? "!" : "#"}${prNumber}`,
     url: prUrl,
-    ...(branch ? { branch } : {}),
+    ...filled({ branch }),
   };
 };
 
@@ -314,7 +315,7 @@ const of = (key: string): WorkedTurn[] => {
     newInput,
     cacheReads,
     usd,
-    ...(pricedAs ? { pricedAs } : {}),
+    ...filled({ pricedAs }),
   }));
   const startedIn = (at: number): WorkedTurn | undefined => rows.findLast((row) => row.at <= at);
   for (const agent of agentsOf(ref)) {

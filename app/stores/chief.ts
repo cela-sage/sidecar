@@ -86,7 +86,7 @@ export const $chief = defineStore(() => {
 
   const start = async (text: string): Promise<Started> => {
     const at = project.value;
-    const reply = await startChief({ text, ...(at ? { project: at } : {}) }).catch((): Started => ({
+    const reply = await startChief({ text, ...filled({ project: at }) }).catch((): Started => ({
       started: false,
       reason: "Sidecar could not reach its server.",
     }));

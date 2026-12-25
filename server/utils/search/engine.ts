@@ -4,6 +4,7 @@ import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SearchAnswer, SearchAsk, SearchState } from "../../../shared/types/search.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Embedder, type Embed, type Model } from "./embedder.ts";
@@ -176,7 +177,7 @@ const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => 
   const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && parsed.text.length >= MIN_MEANING_CHARS;
   const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${parsed.text}`]) : [];
   const among = vector ? SearchQuery.amongOf(parsed.narrowed) : undefined;
-  const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...(among ? { among } : {}) }) : [];
+  const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...filled({ among }) }) : [];
   const worded = mode === "meaning" ? [] : SearchQuery.worded(parsed);
   return { ...SearchQuery.merge({ worded, near, floor: setting.floor }), state, ms: performance.now() - began };
 };

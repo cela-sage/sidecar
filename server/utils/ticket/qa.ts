@@ -5,6 +5,7 @@ import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
@@ -101,7 +102,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   const ran = await Roles.launch({
     seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
     agent: Roles.flagOf(QaSeat.AGENT),
-    ...(cwd ? { cwd } : {}),
+    ...filled({ cwd }),
     prompt: briefOf(ticket),
     by: "YOU",
     model,

@@ -14,7 +14,7 @@ export default ownRoute(
   { slug: Param, body: Body },
   async ({ slug, body: { verdict, note } }): Promise<TaskChanged> => {
     const file = await TaskRoute.task(slug);
-    const next = Reviews.judge({ given: file.slug, caller: { who: "YOU" }, verdict, ...(note ? { note } : {}) });
+    const next = Reviews.judge({ given: file.slug, caller: { who: "YOU" }, verdict, ...filled({ note }) });
     return TaskRoute.changed(next);
   },
 );

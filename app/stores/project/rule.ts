@@ -104,8 +104,7 @@ export const $projectRule = defineStore(() => {
       level,
       name,
       project: draft.name,
-      ...(home ? { home } : {}),
-      ...(draft.proposalId ? { proposal: draft.proposalId } : {}),
+      ...filled({ home, proposal: draft.proposalId }),
       ...(told ? { change: { text, told } } : {}),
     };
     const stream = await writeScope({ asked, signal });
@@ -132,7 +131,7 @@ export const $projectRule = defineStore(() => {
     const { signal } = stopper;
     stoppers.set(id, stopper);
     jobs.value[id] = told ? { kind: "changing", text: "", told } : { kind: "writing", text: "" };
-    const text = await streamed({ signal, target, ...(told ? { told } : {}) }).catch((error: unknown) => {
+    const text = await streamed({ signal, target, ...filled({ told }) }).catch((error: unknown) => {
       if (signal.aborted) return undefined;
       const reason = failReason(error);
       jobs.value[id] = { failure: reason ? failSentence(UNWRITTEN, reason) : `${UNWRITTEN}.`, kind: "failed" };

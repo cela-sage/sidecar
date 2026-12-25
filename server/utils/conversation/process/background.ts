@@ -10,6 +10,7 @@ import type {
   WorkflowRun,
 } from "../../../../shared/types/conversation/background.ts";
 import type { RunningKind, RunningRow } from "../../../../shared/types/board.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Asked } from "../../question/record.ts";
 import { EndedShells } from "./ended-shell.ts";
 import { jobStateOfKey } from "../list/jobs.ts";
@@ -85,7 +86,7 @@ const tasksOf = (key: string): TaskRow[] => {
   return [...rows.values()]
     .map((row): TaskRow => {
       const description = known.find((task) => task.id === row.id)?.description ?? row.description;
-      return { ...row, isStopped: isStopped(key, row.id), ...(description ? { description } : {}) };
+      return { ...row, isStopped: isStopped(key, row.id), ...filled({ description }) };
     })
     .toSorted((a, b) => Number(b.isRunning) - Number(a.isRunning));
 };
@@ -149,7 +150,7 @@ const liveOf = ({ key, earlier, now = Date.now() }: BackgroundLiveOptions): Live
       isStopped,
       taskId: flow.id,
       summary: flow.description,
-      ...(flow.name ? { name: flow.name } : {}),
+      ...filled({ name: flow.name }),
       ...(at ? { agents: 0, ms: 0, phases: [] } : { ...drawn, phases: phasesOf({ rows, isStopped, now }) }),
     };
   });
@@ -166,7 +167,7 @@ const runningRow = ({ fan, kind, canStop }: BackgroundRowOptions): RunningRow =>
   kind,
   name: fan.label,
   canStop,
-  ...(fan.startedAt ? { startedAt: fan.startedAt } : {}),
+  ...filled({ startedAt: fan.startedAt }),
 });
 
 // A workflow agent has no id TaskStop takes, so its row stops nothing and its workflow stops from /workflows.

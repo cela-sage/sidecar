@@ -1,6 +1,7 @@
 import { Threads } from "../comment/thread.ts";
 import type { DeskAsk } from "../../../shared/types/desk.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { DeskHandoff } from "./handoff.ts";
 
@@ -11,12 +12,12 @@ const asks = (files: TaskFile[]): DeskAsk[] =>
       .map((one) => ({
         slug: file.slug,
         title: file.title,
-        ...(file.task.project ? { project: file.task.project } : {}),
+        ...filled({ project: file.task.project }),
         thread: String(one.id),
         kind: one.ask.kind,
         question: String(one.body ?? ""),
         options: one.ask.options,
-        ...(one.ask.from ? { from: one.ask.from } : {}),
+        ...filled({ from: one.ask.from }),
         at: String(one.at),
       })),
   );

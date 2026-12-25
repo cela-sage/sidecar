@@ -34,7 +34,7 @@ const named = computed(() =>
 const items = computed(() =>
   named.value.flatMap((one): ChatMedia[] => {
     const size = sizes.value.get(one.absolute);
-    const media = { path: one.path, kind: one.kind, src: one.src, ...(size ? { size } : {}) };
+    const media = { path: one.path, kind: one.kind, src: one.src, ...filled({ size }) };
     return size || one.isSaved ? [media] : [];
   }),
 );

@@ -1,5 +1,6 @@
 import type { BoardStatus, TeamBoard } from "../../../shared/types/board.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
@@ -48,7 +49,7 @@ const begins = (owner: string, ticket?: string): void => {
 };
 
 const seenOf = ({ tasks }: TeamBoard): Map<string, Seen> =>
-  new Map(tasks.map(({ id, status, owner }) => [id, { status, ...(owner ? { owner } : {}) }]));
+  new Map(tasks.map(({ id, status, owner }) => [id, { status, ...filled({ owner }) }]));
 
 const moved = (slug: string): void => {
   const board = TeamBoards.of(slug);

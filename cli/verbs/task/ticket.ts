@@ -4,6 +4,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { CommentKind, type TicketComment } from "../../../shared/types/ticket.ts";
 import { Priority, TicketLabel, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { clock } from "../../../lib/clock.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
@@ -67,8 +68,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
       address: run.address,
       path: "/api/cli/lane/comment",
       fields: {
-        ...(text ? { text } : {}),
-        ...(kind ? { kind } : {}),
+        ...filled({ text, kind }),
         ...(attach.length ? { attach } : {}),
       },
       reply: CommentsReply,
@@ -81,7 +81,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
   },
   pass: async (run) => {
     const note = run.words.join(" ").trim();
-    const file = await reviewed(run, { verdict: "pass", ...(note ? { note } : {}) });
+    const file = await reviewed(run, { verdict: "pass", ...filled({ note }) });
     console.log(`${file.slug} is ${file.task.state}${file.task.review ? `, at ${file.task.review}` : ""}`);
     return 0;
   },

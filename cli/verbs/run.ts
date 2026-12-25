@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { RunGroup } from "../../shared/types/run.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
@@ -51,8 +52,7 @@ const configs = async (args: string[]): Promise<number> => {
         project,
         name,
         command,
-        ...(values.folder ? { folder: values.folder } : {}),
-        ...(values.in ? { in: values.in } : {}),
+        ...filled({ folder: values.folder, in: values.in }),
       },
       reply: Said,
     });

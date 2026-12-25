@@ -5,6 +5,7 @@ import type { Helper } from "../../../shared/types/helper.ts";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { HelperJob } from "../../../shared/utils/helper.ts";
 import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import { Reach, type Author } from "../channel/reach.ts";
 import { ChannelSync } from "../channel/sync.ts";
@@ -68,7 +69,7 @@ const askChief = async ({ room, text, thread }: Omit<HelperWords, "author">): Pr
   if (!chief) throw new Refusal("there is no Chief of Staff here to read this yet", 2);
   const { key } = chief;
   HelperRoom.join({ room, key, role: "EA", title: "Chief of Staff" });
-  const { id } = HelperThread.post({ room, by: "YOU", text, to: key, ...(thread ? { thread } : {}) });
+  const { id } = HelperThread.post({ room, by: "YOU", text, to: key, ...filled({ thread }) });
   const speaker = Reach.speakerOf({ by: "YOU" });
   const note = Reach.note({ kind: "member", slug: room, speaker, text, post: id, thread: thread ?? id });
   const sent = await deliver({ key, text: note, slug: room, isRelay: false, fromPlugin: ChannelNote.HIS });
@@ -95,7 +96,7 @@ const hear = async ({ room, author, text, thread }: HelperWords): Promise<Channe
   const root = post?.thread ?? post?.id;
   const helper = root ? HelperStore.of(root) : undefined;
   if (helper) return await askLittle(helper, { by, text });
-  if (who === "YOU") return await askChief({ room, text, ...(root ? { thread: root } : {}) });
+  if (who === "YOU") return await askChief({ room, text, ...filled({ thread: root }) });
   if (!root) throw new Refusal('a new job here starts with sidecar helper start "<title>" "<brief>"', 2);
   return HelperThread.post({ room, by, text, thread: root });
 };

@@ -2,6 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { SaidBy } from "../../../shared/types/workstream/history.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
 import type { LiveSession, Seat } from "../../../shared/types/conversation/status.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { Author } from "../channel/reach.ts";
 import { Projects } from "../project/index.ts";
 import { liveSessions } from "../conversation/list/index.ts";
@@ -50,7 +51,7 @@ const of = (session: string): Caller => {
       2,
     );
   const { seat } = found;
-  return { who: seat?.role ?? "UNSEATED", ...(found.name ? { from: found.name } : {}), key, ...(seat ? { seat } : {}) };
+  return { who: seat?.role ?? "UNSEATED", ...filled({ from: found.name }), key, ...filled({ seat }) };
 };
 
 const seatless = (act: string): Refusal =>

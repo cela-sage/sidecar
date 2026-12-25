@@ -8,6 +8,7 @@ import type { Project, TaskFile } from "../../../shared/types/workstream/state.t
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
 import { Domains } from "../project/domain.ts";
@@ -120,7 +121,7 @@ const routed = async ({ files, project }: Routing): Promise<Map<string, string>>
 // A shell sits in the project it works on, so only one in no project's folder routes across every project.
 const domainOf = async ({ file, cwd }: Filing): Promise<string | undefined> => {
   const project = cwd ? ProjectFolders.holding(Projects.list(), cwd)?.key : undefined;
-  const home = (await routed({ files: [file], ...(project ? { project } : {}) })).get(file.slug);
+  const home = (await routed({ files: [file], ...filled({ project }) })).get(file.slug);
   return home && Domains.all().some((one) => one.slug === home) ? home : undefined;
 };
 

@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 const USAGE = `usage: sidecar rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]
   (no flag)       print the rule of the project, the domain or the team
@@ -28,10 +29,9 @@ const rule = async (args: string[]): Promise<number> => {
   const isFromFolders = !!values["from-folders"];
   const body = {
     project,
-    ...(domain ? { domain } : {}),
-    ...(team ? { team } : {}),
+    ...filled({ domain, team }),
     ...(from ? { written: { text: readFileSync(from === "-" ? 0 : from, "utf8") } } : {}),
-    ...(isFromFolders ? { isFromFolders } : {}),
+    ...filled({ isFromFolders }),
   };
   const shown = await ServerCall.post({
     address: ServerCall.loopback,

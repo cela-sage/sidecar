@@ -5,6 +5,7 @@ import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import type { ConversationTurn, TurnVia } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
@@ -53,7 +54,7 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = false }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note")
-      return { role: "system", text: piece.label, at, kind: "note", ...(piece.out ? { out: piece.out } : {}) };
+      return { role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
     if (piece.kind === "shell") return shellTurn(piece.row, at);
@@ -63,11 +64,10 @@ const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = fals
       role: "user",
       text: said,
       at,
-      ...(id ? { id } : {}),
+      ...filled({ id }),
       ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
-      ...(heard ? { via: heard } : {}),
-      ...(piece.picked ? { picked: piece.picked } : {}),
+      ...filled({ via: heard, picked: piece.picked }),
     };
   });
 };
@@ -208,7 +208,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       role: "assistant",
       text: said.text,
       at,
-      ...(id ? { id } : {}),
+      ...filled({ id }),
       kind: said.kind,
       tool: said.tool,
       arg: said.arg,
@@ -217,8 +217,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       bg: said.bg,
       ask: said.ask,
       ...(said.attached?.length ? { attached: said.attached } : {}),
-      ...(model ? { model } : {}),
-      ...(effort ? { effort } : {}),
+      ...filled({ model, effort }),
     },
   ];
 };

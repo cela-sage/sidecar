@@ -2,6 +2,7 @@ import z from "zod";
 import type { CliConfirmed, CliGuested, CliTold } from "../../../shared/types/channel.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { TicketProposal } from "../ticket/proposal.ts";
 import { Channels } from "./post.ts";
 import type { Author } from "./reach.ts";
@@ -53,9 +54,7 @@ const post = async ({ text, thread, broadcast, finished, options, ...asked }: Po
     given: file.slug,
     author,
     text,
-    ...(thread ? { thread } : {}),
-    ...(broadcast ? { broadcast } : {}),
-    ...(finished ? { finished } : {}),
+    ...filled({ thread, broadcast, finished }),
     ...(options?.length ? { options } : {}),
   });
   return { text: ChannelText.posted({ slug: file.slug, post: posted }) };
@@ -70,8 +69,7 @@ const react = async ({ post, emoji, remove, ...asked }: ReactAsked): Promise<Cli
     post,
     emoji,
     changed,
-    ...(remove ? { remove } : {}),
-    ...(first ? { first } : {}),
+    ...filled({ remove, first }),
   });
   return { text };
 };
@@ -81,8 +79,7 @@ const read = async ({ upto, fresh, json, ...asked }: ReadAsked): Promise<CliTold
   const taken = Channels.take({
     given: file.slug,
     reader: author,
-    ...(upto ? { upto } : {}),
-    ...(fresh ? { fresh } : {}),
+    ...filled({ upto, fresh }),
   });
   if (json) return { text: JSON.stringify(taken, undefined, 2) };
   return { text: ChannelText.read({ taken, ...(fresh ? { fresh } : {}) }) };

@@ -1,6 +1,7 @@
 import * as Events from "../../db/events.ts";
 import type { HistoryEntry, Said } from "../../../shared/types/workstream/history.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskHistory } from "../workstream/history.ts";
 
@@ -9,9 +10,7 @@ const now = (): string => new Date().toISOString();
 const saidBy = (caller: Caller): Said => ({
   at: now(),
   who: caller.who,
-  ...(caller.from ? { from: caller.from } : {}),
-  ...(caller.by ? { by: caller.by } : {}),
-  ...(caller.proposedBy ? { proposedBy: caller.proposedBy } : {}),
+  ...filled({ from: caller.from, by: caller.by, proposedBy: caller.proposedBy }),
 });
 
 const changed = (file: TaskFile): void =>

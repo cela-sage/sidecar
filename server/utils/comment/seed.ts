@@ -1,5 +1,6 @@
 import type { ArtifactFormat, ReviewThread, ThreadAnchor, ThreadReply } from "../../../shared/types/artifact";
 import { mintId } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../../lib/comment.ts";
 import { isObject } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
@@ -47,7 +48,7 @@ const toThread = (raw: unknown): ReviewThread | undefined => {
     status: raw.status === "resolved" ? "resolved" : "open",
     anchor: toAnchor(raw.anchor),
     replies,
-    ...(ask ? { ask } : {}),
+    ...filled({ ask }),
   };
 };
 

@@ -14,6 +14,7 @@ import type {
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { ChannelFold } from "../channel/fold.ts";
 import { ChannelStore } from "../channel/store.ts";
@@ -95,7 +96,7 @@ const boardOf = ({ slug, sessions, runBy }: TeamBoardOptions): TeamBoard => {
   const crew = crewOf(slug, sessions);
   const lead = leadOf(crew);
   const sessionId = lead && Worked.sessionIdOf(lead.key);
-  if (!lead || !sessionId) return { slug, tasks: [], ...(runBy ? { runBy } : {}) };
+  if (!lead || !sessionId) return { slug, tasks: [], ...filled({ runBy }) };
   return { slug, lead: lead.key, tasks: tasksOf({ slug, items: listOf(sessionId), crew }) };
 };
 
@@ -195,7 +196,7 @@ const claim = async ({ given, session, id }: Claim): Promise<{ slug: string; ite
   const lead = leadOf(crew);
   const sessionId = lead && Worked.sessionIdOf(lead.key);
   if (!sessionId) throw new Refusal(`${file.slug} has no Accountable Lead yet, so it has no board`, 2);
-  const claimed = await Board.claim({ sessionId, owner: key, ...(id ? { id } : {}) });
+  const claimed = await Board.claim({ sessionId, owner: key, ...filled({ id }) });
   if ("deny" in claimed) throw new Refusal(DENIED[claimed.deny], 2);
   LastTicket.keep(key, Subtasks.ticketOf(claimed.item));
   return { slug: file.slug, item: claimed.item };

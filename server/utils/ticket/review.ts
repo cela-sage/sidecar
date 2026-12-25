@@ -5,6 +5,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { ReviewVerdict } from "../../../shared/types/workstream/history.ts";
 import type { ArtifactTask, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
@@ -38,7 +39,7 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
       `${file.slug} goes to review with a handover comment. Post what you built, passed IC gates, and any manual steps with: sidecar task ${file.slug} comment "<brief handover>" --kind handoff, then run done again`,
       2,
     );
-  await TicketWorktrees.demandLanded({ slug: file.slug, ...(file.task.team ? { team: file.task.team } : {}), caller });
+  await TicketWorktrees.demandLanded({ slug: file.slug, ...filled({ team: file.task.team }), caller });
   return { state: "review", review: first };
 };
 
@@ -76,7 +77,7 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
     kind: "review",
     step,
     verdict,
-    ...(said ? { note: said } : {}),
+    ...filled({ note: said }),
     ...(was === now ? {} : { move: { was, now } }),
   });
   return next;

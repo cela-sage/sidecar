@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 const USAGE = 'usage: sidecar comments <slug> [--reply <n> "text"] [--resolve <n> ["what changed"]] [--json]';
 
@@ -28,7 +29,7 @@ const comments = async (argv: string[]): Promise<number> => {
     text,
     ...rest,
     ...(ingest ? { ingest: resolve(ingest) } : {}),
-    ...(noIngest ? { noIngest } : {}),
+    ...filled({ noIngest }),
   };
   const { lines } = await ServerCall.post({
     address: ServerCall.loopback,

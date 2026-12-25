@@ -458,7 +458,7 @@ export const $prompt = defineStore(() => {
     isDraining.add(key);
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
       const { one, reactedTo } = next;
-      const body = { text: one.text, ...aboutOf(key), ...(reactedTo ? { reactedTo } : {}) };
+      const body = { text: one.text, ...aboutOf(key), ...filled({ reactedTo }) };
       if (!(await deliver({ key, send: () => sendMessage(key, body), text: one.text }))) {
         reaction.dropped(key);
         bounce(key);

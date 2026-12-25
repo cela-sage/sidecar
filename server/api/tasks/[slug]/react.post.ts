@@ -20,7 +20,7 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
     post,
     emoji,
     isFromPage: true,
-    ...(remove ? { remove } : {}),
+    ...filled({ remove }),
   });
   return done.post;
 });

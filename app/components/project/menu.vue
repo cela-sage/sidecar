@@ -54,7 +54,7 @@ const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<v
 const drawIcon = (close: () => void, told: string): Promise<void> => {
   const now = storedIcon.value;
   return change(close, ({ slug, word }) =>
-    icons.draw({ id: slug, name: word, put: (icon) => put(slug, icon), told, ...(now ? { now } : {}) }),
+    icons.draw({ id: slug, name: word, put: (icon) => put(slug, icon), told, ...filled({ now }) }),
   );
 };
 const canPick = ShellPicks.canPick();

@@ -9,6 +9,7 @@ import {
   type Person,
   type Recalled,
 } from "../../../shared/types/conversation/status.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -67,8 +68,7 @@ const personOf = ({ id, at, value: { memory, career, personality, vibe } }: Held
   at,
   memory,
   career,
-  ...(personality ? { personality } : {}),
-  ...(vibe ? { vibe } : {}),
+  ...filled({ personality, vibe }),
 });
 
 const of = (given: string): Person | undefined => {
@@ -202,11 +202,11 @@ const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
   if (!held) throw new Refusal(`no person sits at ${key}`, 2);
   const { personality: was, vibe: wasVibe } = held.value;
   const kept = vibe ?? wasVibe;
-  const now = { personality, ...(kept ? { vibe: kept } : {}) };
-  const before = { ...(was ? { personality: was } : {}), ...(wasVibe ? { vibe: wasVibe } : {}) };
+  const now = { personality, ...filled({ vibe: kept }) };
+  const before = filled({ personality: was, vibe: wasVibe });
   const change: Change = { change: "personality", key, ...(was || wasVibe ? { was: before } : {}), now };
   write({ id: held.id, value: { ...held.value, ...now }, change });
-  return { ...(was ? { was } : {}), now: personality };
+  return { ...filled({ was }), now: personality };
 };
 
 export const People = { MAX_CHARS, all, archive, forget, mint, of, recall, remember, soul, step, textOf };

@@ -49,7 +49,7 @@ export const useTicketSteps = (metaOf: () => TaskMeta): TicketSteps => {
     })),
     ...tasks.value.map(({ id, owner: key, status, subject }) => {
       const who = nameBy(key);
-      return { key: id, name: subject, state: STATE_OF[status], ...(who ? { who } : {}) };
+      return { key: id, name: subject, state: STATE_OF[status], ...filled({ who }) };
     }),
   ]);
 

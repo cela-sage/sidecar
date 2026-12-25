@@ -73,7 +73,7 @@ export const provideChatSpots = (talk: Talk): void => {
       emoji,
       key,
       spot,
-      ...(remove ? { remove } : {}),
+      ...filled({ remove }),
     });
     if (!isKept || !isAnswer) return;
     setTimeout(() => {
@@ -88,7 +88,7 @@ export const provideChatSpots = (talk: Talk): void => {
       const own = by.includes("you");
       const names = andList([...(by.includes("agent") ? [talker.value.name] : []), ...(own ? ["you"] : [])]);
       const code = Emoji.codeOf(emoji);
-      return { emoji, ...(code ? { code } : {}), count: by.length, own, names: capital(names), gone: false };
+      return { emoji, ...filled({ code }), count: by.length, own, names: capital(names), gone: false };
     });
   };
 

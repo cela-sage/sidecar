@@ -104,7 +104,7 @@ const reactionsOf = (post: ChannelPost, cast: Cast): ReactionItem[] =>
     const own = others.length < by.length;
     const names = own && !others.length ? "You" : andList([...others.map((one) => one.name), ...(own ? ["you"] : [])]);
     const gone = by.every((key) => speaker(cast, key).presence === "removed");
-    return { emoji, ...(code ? { code } : {}), count: by.length, own, names, gone };
+    return { emoji, ...filled({ code }), count: by.length, own, names, gone };
   });
 
 const lastPostOf = (channel: Channel, by: string): string | undefined => {
@@ -140,8 +140,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     isFinished: !!post.finished,
     isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
     isFollowing: false,
-    ...(missed ? { missed } : {}),
-    ...(start ? { shown: start } : {}),
+    ...filled({ missed, shown: start }),
   };
 };
 
@@ -154,7 +153,7 @@ const mine = ({ text, thread }: { text: string; thread?: string }): ChannelPost 
     by: you.key,
     text,
     reach: { notified: [], missed: [], repeated: [], asleep: [], outside: [] },
-    ...(thread ? { thread } : {}),
+    ...filled({ thread }),
   };
 };
 

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { AgentAct } from "../../shared/types/conversation/status.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]
@@ -38,8 +39,7 @@ const agent = async (argv: string[]): Promise<number> => {
   if (!isControl && !isListed) throw new Refusal(USAGE, 2);
   const asked = {
     session: ServerCall.sessionOf(),
-    ...(values.project ? { project: values.project } : {}),
-    ...(values.reason ? { reason: values.reason } : {}),
+    ...filled({ project: values.project, reason: values.reason }),
   };
   const { said } = await ServerCall.post({
     address: ServerCall.loopback,
@@ -49,8 +49,7 @@ const agent = async (argv: string[]): Promise<number> => {
           ...asked,
           act: act.data,
           target: targets[0],
-          ...(values.model ? { model: values.model } : {}),
-          ...(values.effort ? { effort: values.effort } : {}),
+          ...filled({ model: values.model, effort: values.effort }),
         }
       : { ...asked, targets },
     reply: Said,

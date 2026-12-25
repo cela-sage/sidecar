@@ -133,9 +133,7 @@ const looseOf = ({ session, heard, project }: Loose): OrgConversation => {
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
     project,
-    ...(session.agent ? { agent: session.agent } : {}),
-    ...(doing ? { doing } : {}),
-    ...(session.latest ? { latest: session.latest } : {}),
+    ...filled({ agent: session.agent, doing, latest: session.latest }),
   };
 };
 
@@ -154,14 +152,12 @@ const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...h
     title: titleOf(session),
     name: titleOf(session),
     role: seat.role,
-    ...(seat.project ? { project: seat.project } : {}),
+    ...filled({ project: seat.project }),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
-    ...(home ? { slug: home } : {}),
-    ...(session.agent ? { agent: session.agent } : {}),
+    ...filled({ slug: home, agent: session.agent }),
     ...(isLead && session.agents?.length ? { agents: agentsOf(session) } : {}),
-    ...(doing ? { doing } : {}),
-    ...(session.latest ? { latest: session.latest } : {}),
+    ...filled({ doing, latest: session.latest }),
   };
 };
 

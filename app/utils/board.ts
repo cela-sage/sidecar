@@ -100,7 +100,7 @@ const teamOf = ({ tasks }: TeamBoard, people: TeamPeople): TeamView => {
   return {
     isEmpty: !tasks.length,
     isDone: tasks.length > 0 && !isLive(tasks),
-    ...(mine ? { mine } : {}),
+    ...filled({ mine }),
     rows: tasks.map((task) => ({
       task,
       isMine: task === mine,

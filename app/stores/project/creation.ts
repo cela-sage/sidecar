@@ -43,7 +43,7 @@ export const $projectCreation = defineStore(() => {
     lead.state = "starting";
     lead.failure = undefined;
     const { lead: name, slug, voice } = lead;
-    const body = { name, slug, text: handoverOf(lead), ...(voice ? { voice } : {}) };
+    const body = { name, slug, text: handoverOf(lead), ...filled({ voice }) };
     const spawned = await spawn(body).catch((error: unknown) => {
       lead.failure = capital(failReason(error) ?? "The session failed to start.");
       return undefined;
@@ -64,16 +64,15 @@ export const $projectCreation = defineStore(() => {
       domains: domains.map(({ icon: drawn, name: title, note, rule: text, teams }) => ({
         name: title,
         note,
-        ...(drawn ? { icon: drawn } : {}),
+        ...filled({ icon: drawn }),
         rule: text,
-        teams: teams.map((one) => ({ name: one.name, ...(one.rule ? { rule: one.rule } : {}) })),
+        teams: teams.map((one) => ({ name: one.name, ...filled({ rule: one.rule }) })),
       })),
       folders,
       name: name.trim(),
       token: token.trim(),
       ...(rule.trim() ? { rule: { text: rule } } : {}),
-      ...(icon ? { icon } : {}),
-      ...(image ? { image } : {}),
+      ...filled({ icon, image }),
     });
   };
 
@@ -83,7 +82,7 @@ export const $projectCreation = defineStore(() => {
       if (!from) return [];
       const { id, lead, note } = from;
       const voice = DraftVoices.pickOf(from);
-      return [{ id, lead, note, slug, state: "waiting" as const, title, ...(voice ? { voice } : {}) }];
+      return [{ id, lead, note, slug, state: "waiting" as const, title, ...filled({ voice }) }];
     });
 
   const create = async (): Promise<void> => {

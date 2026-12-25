@@ -12,6 +12,7 @@ import type {
 import { oneLine } from "../../../../shared/utils/text.ts";
 import { ProjectFolders } from "../../../../shared/utils/project/folders.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../project/index.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { liveSessions, realName } from "../list/index.ts";
@@ -119,7 +120,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     at: mtimeMs,
     size,
     title: named ?? (last ?? untitled(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
-    ...(branch ? { branch } : {}),
+    ...filled({ branch }),
     folder: folder ?? cwdFromSlug(slug),
     prompts: kept,
   };
@@ -204,11 +205,11 @@ const rowOf = (
   key,
   title,
   at,
-  ...(branch ? { branch } : {}),
+  ...filled({ branch }),
   size,
   folder: folder.replace(homedir(), "~"),
   presence,
-  ...(hit ? { hit } : {}),
+  ...filled({ hit }),
 });
 
 const list = async ({ key, scope, query = "", from = 0 }: ResumableQuery): Promise<ResumableList> => {

@@ -9,6 +9,7 @@ import type {
   BriefWaiting,
   BriefWorkstream,
 } from "../../shared/types/brief.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 import { isObject } from "../../lib/text.ts";
 
@@ -99,7 +100,7 @@ const ask = (since?: string): Promise<Brief> =>
   ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/cli/brief",
-    body: { session: ServerCall.sessionOf(), ...(since ? { since } : {}) },
+    body: { session: ServerCall.sessionOf(), ...filled({ since }) },
     reply: Asked,
     isOnce: true,
   });

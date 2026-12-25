@@ -6,6 +6,7 @@ import * as Events from "../db/events.ts";
 import type { ClaudeCommand, SessionCommand } from "../../shared/types/command.ts";
 import type { Moved } from "../../shared/types/conversation/status.ts";
 import { SlashCommand } from "../../shared/utils/command.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { cwdOf } from "./file/tree.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
 import { Moves } from "./conversation/list/move.ts";
@@ -174,9 +175,9 @@ const told = (one: ClaudeCommand): SessionCommand => {
     kind: isSkill ? "skill" : "command",
     name,
     source,
-    ...(plugin ? { plugin } : {}),
+    ...filled({ plugin }),
     ...(source === "builtin" && TERMINAL_SCREENS.has(name) ? { screen: "always" as const } : {}),
-    ...(aliases ? { aliases } : {}),
+    ...filled({ aliases }),
     ...((own && UNLISTED.has(name)) || name.startsWith("__") ? { isUnlisted: true as const } : {}),
     ...(own && NEEDS_WORDS.has(name) ? { needsWords: true as const } : {}),
   };
@@ -231,7 +232,7 @@ const refresh = (key: string): void => {
 const answer = (key: string, list: ClaudeCommand[]): void => {
   const isChanged = !isDeepStrictEqual(read(key)?.list, list);
   const cwd = cwdOf(key);
-  save(key, { at: Date.now(), ...(cwd ? { cwd } : {}), list });
+  save(key, { at: Date.now(), ...filled({ cwd }), list });
   if (isChanged) Events.publish({ topic: "commands.changed", key, data: { key } });
 };
 

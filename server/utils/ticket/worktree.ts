@@ -5,6 +5,7 @@ import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { plural } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
@@ -58,7 +59,7 @@ const treeOf = async (cwd: string): Promise<Tree | undefined> => {
   const place = await GitPlace.at(cwd);
   if (!place?.isWorktree) return undefined;
   const { root, base, branch } = place;
-  return { path: root, base, ...(branch ? { branch } : {}) };
+  return { path: root, base, ...filled({ branch }) };
 };
 
 const pushOf = async ({ path, branch }: Tree): Promise<string> => {

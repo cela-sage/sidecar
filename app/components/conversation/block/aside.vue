@@ -61,7 +61,7 @@ const wrote = computed(() => {
 
 const press = (): void => {
   if (aside.kind === "notes") isOpen.value = !isOpen.value;
-  else channel.land({ slug: aside.slug, ...(aside.thread ? { thread: aside.thread } : {}) });
+  else channel.land({ slug: aside.slug, ...filled({ thread: aside.thread }) });
 };
 
 const readRoom = async (slug: string): Promise<void> => {

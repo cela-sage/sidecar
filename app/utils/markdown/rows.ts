@@ -34,20 +34,20 @@ const files = (text: string): ChangedFile[] =>
       const word = path.pop() ?? "";
       file[word.startsWith("+") ? "additions" : "deletions"] = Number(word.slice(1));
     }
-    return { ...file, path: path.join(" "), ...(status ? { status } : {}) };
+    return { ...file, path: path.join(" "), ...filled({ status }) };
   });
 
 const timeline = (text: string): TimelineItem[] =>
   linesOf(text).map((line) => {
     const [, time, rest = line.trim()] = TIME.exec(line.trim()) ?? [];
     const [, agent, title] = LABELLED.exec(rest) ?? [];
-    return { title: title ?? rest, ...(agent ? { agent } : {}), ...(time ? { time } : {}) };
+    return { title: title ?? rest, ...filled({ agent, time }) };
   });
 
 const diff = (text: string): DiffLine[] =>
   text.split("\n").map((line) => {
     const type = SIGN[line[0] ?? ""];
-    return { text: type ? line.slice(1).replace(/^ /, "") : line.replace(/^ /, ""), ...(type ? { type } : {}) };
+    return { text: type ? line.slice(1).replace(/^ /, "") : line.replace(/^ /, ""), ...filled({ type }) };
   });
 
 export const InkRows = { brief, diff, files, timeline };

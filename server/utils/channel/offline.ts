@@ -8,6 +8,7 @@ import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/c
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
 import { DockTabs } from "../dock.ts";
 import { Background } from "../conversation/process/background.ts";
@@ -78,7 +79,7 @@ const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => 
     ...Background.workflowsOf(key).live.map((one) => ({
       what: `${one.name ?? "A workflow"} is a workflow that still runs`,
       opens: "workflows" as const,
-      ...(one.taskId ? { ref: one.taskId } : {}),
+      ...filled({ ref: one.taskId }),
     })),
     ...OpenQuestions.open()
       .filter((one) => one.key === key)

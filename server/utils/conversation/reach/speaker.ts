@@ -5,6 +5,7 @@ import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SlashCommand } from "../../../../shared/utils/command.ts";
 import { Json } from "../../../../lib/json.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 
 export interface SystemNote {
   label: string;
@@ -106,7 +107,7 @@ const reportOf = (body: string): Piece | undefined => {
   const inner = hit[1] ?? "";
   const frame = FRAME.exec(inner);
   const out = (frame ? inner.slice(frame[0].length) : inner).replace(/^ {2}/gm, "").trim();
-  return { kind: "note", label: frame ? "Agent report" : "Agent message", ...(out ? { out } : {}) };
+  return { kind: "note", label: frame ? "Agent report" : "Agent message", ...filled({ out }) };
 };
 
 const quoted = (raw?: string): string | undefined => Json.text(Json.of(raw)) ?? Json.text(raw);
@@ -120,9 +121,7 @@ const elementsOf = (picked: string): PickedElement[] =>
     return {
       tag,
       ...(label ? { label: label.replace(/&quot;/g, '"').replace(/&amp;/g, "&") } : {}),
-      ...(text ? { text } : {}),
-      ...(path ? { path } : {}),
-      ...(picture ? { picture } : {}),
+      ...filled({ text, path, picture }),
     };
   });
 

@@ -7,6 +7,7 @@ import type { BriefDigest, BriefDigestLine } from "../../../shared/types/brief.t
 import type { ChannelLine, ChannelPost } from "../../../shared/types/channel.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { ChannelStore } from "../channel/store.ts";
 import type { Folded } from "../channel/fold.ts";
@@ -147,8 +148,7 @@ const windowOf = (file: TaskFile, reader?: string): ChannelWindow => {
     title: file.title,
     posts: folded.lines.slice(start).filter(isPost),
     folded,
-    ...(folded.lines.at(-1)?.id ? { lastLine: folded.lines.at(-1)?.id } : {}),
-    ...(cursor ? { cursor } : {}),
+    ...filled({ lastLine: folded.lines.at(-1)?.id, cursor }),
   };
 };
 

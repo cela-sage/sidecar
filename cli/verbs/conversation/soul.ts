@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { ServerCall } from "../../client.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 const USAGE = `usage: sidecar soul [<key>] --from <file|->
   write this conversation's personality, or the one at <key>, from a file or stdin with -,
@@ -18,7 +19,7 @@ const soul = async (args: string[]): Promise<number> => {
   const { detail } = await ServerCall.post({
     address: ServerCall.loopback,
     path: "/api/cli/soul",
-    body: { session: ServerCall.sessionOf(), text, ...(key ? { key } : {}) },
+    body: { session: ServerCall.sessionOf(), text, ...filled({ key }) },
     reply: Written,
     isOnce: true,
   });

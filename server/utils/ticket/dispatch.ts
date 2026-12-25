@@ -2,6 +2,7 @@ import { sortBy } from "es-toolkit";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import { Priority, type Project, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { failureText } from "../../../lib/text.ts";
 import { EventSweep } from "../event/index.ts";
 import { Projects } from "../project/index.ts";
@@ -117,7 +118,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
   tried.delete(next.slug);
   await TaskLane.state({
     given: next.slug,
-    caller: { who: "AL", key: lead.key, ...(lead.name ? { from: lead.name } : {}) },
+    caller: { who: "AL", key: lead.key, ...filled({ from: lead.name }) },
     state: "running",
   });
 };

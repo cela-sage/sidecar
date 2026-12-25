@@ -55,7 +55,7 @@ const captionOf = ({ filename, meta }: { filename?: string; meta?: string }): Ca
   const [, path, from, to] = CAPTION.exec((filename ?? meta ?? "").trim()) ?? [];
   if (!path || !/[./]/.test(path)) return undefined;
   const lines: [number, number] | undefined = from ? [Number(from), Number(to || from)] : undefined;
-  return { path, range: lines ? `:${lines[0]}–${lines[1]}` : "", ...(lines ? { lines } : {}) };
+  return { path, range: lines ? `:${lines[0]}–${lines[1]}` : "", ...filled({ lines }) };
 };
 
 const pagesOf = (catalogue: ArtifactMeta[]): ArtifactMeta[] =>

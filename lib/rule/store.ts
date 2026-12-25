@@ -4,6 +4,7 @@ import { mtimeOf, readTextSafe, writeAtomic } from "../file.ts";
 import { Sidecar } from "../sidecar/paths.ts";
 import { Refusal } from "../refusal.ts";
 import { RuleSize, RuleText } from "../../shared/utils/rule/index.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 export interface RuleAddress {
   project: string;
@@ -54,7 +55,7 @@ const updatedAtOf = (path: string): string | undefined => {
 const read = (address: RuleAddress): Rule => {
   const path = pathOf(address);
   const updatedAt = updatedAtOf(path);
-  return { text: readTextSafe(path) ?? "", ...(updatedAt ? { updatedAt } : {}) };
+  return { text: readTextSafe(path) ?? "", ...filled({ updatedAt }) };
 };
 
 const write = ({ address, text }: RuleWrite): void => {

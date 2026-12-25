@@ -56,7 +56,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
     const key = keyOf(work) ?? `worked-${worked?.at}`;
     const isWorth = isWork({ turns, hasSpoken });
     if (isWorth || worked)
-      out.push({ kind: "worked", key, ...(worked ? { worked } : {}), ...(isWorth ? { work: turns } : {}) });
+      out.push({ kind: "worked", key, ...filled({ worked }), ...(isWorth ? { work: turns } : {}) });
     work = [];
     hasSpoken = false;
     hasAnswered = false;
@@ -77,7 +77,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   }
   if (isLive && !hasAnswered) {
     const key = keyOf(work);
-    return { blocks: out, doing: { turns: work.flatMap(turnsOf), ...(key ? { key } : {}) } };
+    return { blocks: out, doing: { turns: work.flatMap(turnsOf), ...filled({ key }) } };
   }
   close();
   return { blocks: out, doing: { turns: [] } };

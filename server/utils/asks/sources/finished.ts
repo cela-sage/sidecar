@@ -2,6 +2,7 @@ import type { AskSeedOf, AskSettled } from "../../../../shared/types/asks.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { TaskHistory } from "../../workstream/history.ts";
 import type { AskSource } from "./source.ts";
 
@@ -16,11 +17,11 @@ const seedOf = (
 ): AskSeedOf<"finished"> => ({
   id: Notices.finishedId(slug, at),
   kind: "finished",
-  ...(from ? { from } : {}),
+  ...filled({ from }),
   slug,
   source: slug,
   what: `Finished ${title}, which waits on your mark`,
-  detail: { slug, title, at, ...(from ? { from } : {}) },
+  detail: { slug, title, at, ...filled({ from }) },
   at,
 });
 

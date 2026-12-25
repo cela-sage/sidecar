@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -157,8 +158,7 @@ const talk = async (input: Asked): Promise<AgentReply> => {
   const used = usedOf(reply);
   return {
     text: reply.result,
-    ...(reply.session_id ? { session: reply.session_id } : {}),
-    ...(used ? { used } : {}),
+    ...filled({ session: reply.session_id, used }),
   };
 };
 

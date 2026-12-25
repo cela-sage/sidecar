@@ -10,6 +10,7 @@ import { Books, type Tracked } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
 import { ReviewDiff, type PatchHunk } from "./diff.ts";
 import { Standings, type Standing } from "./standing.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 
 export interface TrackAt {
   session: string;
@@ -41,8 +42,7 @@ const asSeen = ({
 }): Tracked => ({
   ...Books.sideOf(session, standing.original),
   seen: Books.sideOf(session, standing.now),
-  ...(tracked?.root ? { root: tracked.root } : {}),
-  ...(standing.mixedWith ? { mixedWith: standing.mixedWith } : {}),
+  ...filled({ root: tracked?.root, mixedWith: standing.mixedWith }),
 });
 
 // What others changed since goes under the agent's lines, so an undo leaves it there. A file with none of them is on another branch.
@@ -68,7 +68,7 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
   const standing = tracked && (await Standings.of({ session, path, now: was }));
   const root = tracked?.root ?? (await GitPlace.at(dirname(path)))?.root;
   const kept = asSeen({ session, standing: standing ?? { original: was, now: was, isClean: true } });
-  Books.put({ session, path, tracked: { ...kept, ...(root ? { root } : {}) } });
+  Books.put({ session, path, tracked: { ...kept, ...filled({ root }) } });
   const key = keyOf(session);
   if (root)
     void WorktreeBook.note({ key, root }).catch((error: unknown) =>
@@ -78,7 +78,7 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
   const head = root && !heads[root] ? await headOf(root) : undefined;
   const folder = shownFolderOf(key);
   Books.change(session, {
-    last: { path, ...(folder ? { folder } : {}) },
+    last: { path, ...filled({ folder }) },
     ...(root && head ? { heads: { ...heads, [root]: head } } : {}),
   });
 };

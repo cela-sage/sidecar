@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { RelayRow, RelayOutcome } from "../../shared/types/conversation/relay.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE =
@@ -68,10 +69,7 @@ const relay = async (argv: string[]): Promise<number> => {
       body: {
         ...options,
         text,
-        ...(cwd ? { cwd } : {}),
-        ...(domain ? { domain } : {}),
-        ...(isRaised ? { isRaised } : {}),
-        ...(probe ? { probe } : {}),
+        ...filled({ cwd, domain, isRaised, probe }),
       },
       reply: Started,
     });
@@ -88,7 +86,7 @@ const relay = async (argv: string[]): Promise<number> => {
   }
   const sent = await ask({
     verb: "send",
-    body: { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}), ...(domain ? { domain } : {}) },
+    body: { who, text, ...filled({ slug, isSelf, domain }) },
     reply: Sent,
   });
   if (sent.kind === "unmatched") {

@@ -4,6 +4,7 @@ import { uniq } from "es-toolkit";
 import z from "zod";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
@@ -91,9 +92,7 @@ const note = async ({ key, root }: WorktreeNote): Promise<void> => {
     phase: "held",
     keys: uniq([...keys, key]),
     by: Faces.nameOf(key),
-    ...(seat.project ? { project: seat.project } : {}),
-    ...(ticket ? { ticket } : {}),
-    ...(branch ? { branch } : {}),
+    ...filled({ project: seat.project, ticket, branch }),
     isOwnBranch,
     at: new Date().toISOString(),
   });

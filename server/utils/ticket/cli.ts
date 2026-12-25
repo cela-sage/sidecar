@@ -2,6 +2,7 @@ import type { LaneFiled } from "../../../shared/types/workstream/lane.ts";
 import type { CommentKind, TicketComment } from "../../../shared/types/ticket.ts";
 import type { ReviewVerdict } from "../../../shared/types/workstream/history.ts";
 import type { Priority, TicketLabel } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { LaneCli, type OnTask } from "../workstream/cli.ts";
 import { TicketComments } from "./comments.ts";
 import { Tickets } from "./fields.ts";
@@ -29,7 +30,7 @@ const set = async ({ given, session, ...asked }: TicketAsked): Promise<LaneFiled
 });
 
 const review = async ({ given, session, verdict, note }: ReviewAsked): Promise<LaneFiled> => ({
-  file: Reviews.judge({ ...LaneCli.targetOf({ given, session }), verdict, ...(note ? { note } : {}) }),
+  file: Reviews.judge({ ...LaneCli.targetOf({ given, session }), verdict, ...filled({ note }) }),
 });
 
 const comment = async ({
@@ -45,7 +46,7 @@ const comment = async ({
     comments: await TicketComments.add({
       ...target,
       text: text ?? "",
-      ...(kind ? { kind } : {}),
+      ...filled({ kind }),
       ...(attach?.length ? { attach } : {}),
     }),
   };

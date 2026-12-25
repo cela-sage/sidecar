@@ -8,6 +8,7 @@ import { Json } from "../json.ts";
 import { until } from "../polling.ts";
 import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "../server/lock.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 export interface NuxtBuildOptions {
   root: string;
@@ -48,7 +49,7 @@ const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "wh
       env: {
         ...process.env,
         SIDECAR_BUILD_DIR: output,
-        ...(nuxtDir ? { SIDECAR_NUXT_DIR: nuxtDir } : {}),
+        ...filled({ SIDECAR_NUXT_DIR: nuxtDir }),
         ...env,
       },
       stdio: ["ignore", out, out],

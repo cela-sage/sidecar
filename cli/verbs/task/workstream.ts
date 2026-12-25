@@ -21,6 +21,7 @@ import {
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { clip } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { clock } from "../../../lib/clock.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
@@ -137,7 +138,7 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
     kind,
     text,
     options: AskOptions.of(run.values.options),
-    ...(run.values.quote ? { quote: run.values.quote } : {}),
+    ...filled({ quote: run.values.quote }),
   };
   const { file, n, decisions }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   console.log(
@@ -180,8 +181,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const { reason, on, testing } = run.values;
     const fields = {
       state: stateOf(run.words[0]),
-      ...(reason ? { reason } : {}),
-      ...(on ? { on } : {}),
+      ...filled({ reason, on }),
       ...(testing ? { testing: testersOf(testing) } : {}),
     };
     const { file } = await filed({ run, verb: "state", fields });
@@ -229,7 +229,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const fields = {
       verdict: run.words.join(" "),
       ...(Number(pick) ? { pick: Number(pick) } : {}),
-      ...(thread ? { thread } : {}),
+      ...filled({ thread }),
       ...(settle ? { settle: true } : {}),
     };
     const { file, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
@@ -244,8 +244,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const { thread, told } = run.values;
     const fields = {
       answer: run.words.join(" "),
-      ...(thread ? { thread } : {}),
-      ...(told ? { told } : {}),
+      ...filled({ thread, told }),
     };
     const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
     console.log(

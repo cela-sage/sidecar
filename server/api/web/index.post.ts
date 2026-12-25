@@ -22,7 +22,7 @@ export default route({ body: Body }, ({ body }): WebOpenReply => {
   const isOurs = isKey(body.session);
   const { isNew, record: entry } = openRecord({
     reuse: body.reuse && isOurs ? ArtifactLists.entries(body.session) : [],
-    ...(body.title ? { title: body.title } : {}),
+    ...filled({ title: body.title }),
     url,
   });
   if (isOurs) ArtifactLists.record(entry.slug, body.session);

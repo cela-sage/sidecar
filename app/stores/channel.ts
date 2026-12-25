@@ -207,7 +207,7 @@ export const $channel = defineStore(() => {
     if (!slug) return false;
     failures.value = { ...failures.value, [id]: undefined };
     try {
-      await sendReaction(slug, { emoji, post: id, ...(remove ? { remove } : {}) });
+      await sendReaction(slug, { emoji, post: id, ...filled({ remove }) });
     } catch (error) {
       failures.value = { ...failures.value, [id]: failLine(error, "Could not react") };
       return false;

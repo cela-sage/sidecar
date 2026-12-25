@@ -67,7 +67,7 @@ const said = (given: Pick<TicketSaid, "at" | "id" | "speaker" | "text"> & Partia
 
 const noted = ({ at, text, tip }: { at: string; text: string; tip?: string }): Dated => ({
   at,
-  item: { kind: "note", id: `note:${at}:${text}`, text, ...(tip ? { tip } : {}) },
+  item: { kind: "note", id: `note:${at}:${text}`, text, ...filled({ tip }) },
 });
 
 const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {

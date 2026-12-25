@@ -59,7 +59,7 @@ const placeOf =
   };
 
 const seatsOf = (world: PressWorld, author?: Seat): PressSeats => ({
-  ...(author ? { author } : {}),
+  ...filled({ author }),
   placeOf: placeOf(world),
   teams: teamsOf(world),
 });
@@ -134,7 +134,7 @@ const homeOf = (world: PressWorld, to?: string): PressHome => {
   if (found?.kind === "domain") return { domain: found.meta };
   if (found?.kind !== "team") return {};
   const domain = Tasks.domainOf(world.catalogue, found.meta);
-  return { team: found.meta, ...(domain ? { domain } : {}) };
+  return { team: found.meta, ...filled({ domain }) };
 };
 
 const backlogOf = ({ domain, team }: PressHome, to?: string): string => {

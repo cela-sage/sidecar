@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { isDir } from "../../../lib/file.ts";
 import { Exec } from "./exec.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 export interface GitPlaceAt {
   root: string;
@@ -39,7 +40,7 @@ const at = async (dir: string): Promise<GitPlaceAt | undefined> => {
   ]);
   const [root, own, common, prefix = ""] = read?.split("\n") ?? [];
   if (!root || !own || !common) return undefined;
-  return { root, base: dirname(common), own, prefix, isWorktree: own !== common, ...(branch ? { branch } : {}) };
+  return { root, base: dirname(common), own, prefix, isWorktree: own !== common, ...filled({ branch }) };
 };
 
 export const GitPlace = { at };

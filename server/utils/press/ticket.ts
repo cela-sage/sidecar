@@ -1,6 +1,7 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
 import type { PressAction, PressActionCard } from "../../../shared/utils/press/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -41,7 +42,7 @@ const create =
       title: action.title ?? "",
       kind: "temporary",
       caller,
-      ...(action.sentence ? { description: action.sentence } : {}),
+      ...filled({ description: action.sentence }),
     });
     const placed = PressPlaces.fileIn({ given: filed.slug, caller, home });
     return { line: `${placed.task.id ?? placed.slug}, ${backlogOf(home)}`, ticket: placed.slug };
@@ -91,7 +92,7 @@ const reviewed = ({ action, caller, ask }: ActInput, isPassed: boolean): Run => 
       given: ticketOf(action),
       caller,
       verdict: isPassed ? "pass" : "back",
-      ...(note ? { note } : {}),
+      ...filled({ note }),
     });
     return { line: isPassed ? "Passed" : "Sent back", ticket: next.slug };
   };

@@ -4,6 +4,7 @@ import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { PressGates } from "../../../shared/utils/press/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { entryTurns } from "../conversation/row/entry.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
@@ -36,7 +37,7 @@ const checkedOf = async (text: string, author: Caller): Promise<Node[]> => {
   const writer = author.seat?.role;
   const { nodes } = await parse(text);
   const seats = { author: author.seat, placeOf: PressPlaces.placeOf, teams: PressPlaces.teams() };
-  return MarkdownTree.check(PressGates.gate(nodes, seats), { gate: true, ...(writer ? { writer } : {}) });
+  return MarkdownTree.check(PressGates.gate(nodes, seats), { gate: true, ...filled({ writer }) });
 };
 
 const entryOf = (path: string, turn: string): Record<string, unknown> | undefined => {

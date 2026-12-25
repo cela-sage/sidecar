@@ -5,6 +5,7 @@ import { keyOf } from "../../conversation/list/paths.ts";
 import { Books } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
 import { Merge } from "./merge.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 
 export interface StandingAt {
   session: string;
@@ -45,7 +46,7 @@ const of = async ({ session, path, now = Contents.at(path) }: StandingAt): Promi
     (original
       ? undefined
       : othersAt({ session, path, now }).flatMap((other) => Faces.all().get(keyOf(other))?.name ?? []));
-  return { original: original ?? before, now, isClean: !!original, ...(mixedWith ? { mixedWith } : {}) };
+  return { original: original ?? before, now, isClean: !!original, ...filled({ mixedWith }) };
 };
 
 const isSettled = ({ original, now }: Standing): boolean => Contents.isSame(original, now);
