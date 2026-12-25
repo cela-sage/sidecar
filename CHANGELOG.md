@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.308.3
+
+### Changed
+
+- Remove `open`, `terminal`, `react`, `stamp`, `task kind` and `task bug`, and plain `sidecar` prints the commands ([#59](../../pull/59))
+
 ## 0.308.2
 
 ### Changed
