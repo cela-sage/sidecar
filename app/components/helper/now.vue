@@ -43,11 +43,16 @@ onBeforeUnmount(() => void helpers.see(helper));
     v-model:open="isOpen"
     class="now"
     :agent="agent"
-    :conversation="key"
+    :can-open="talk.doing.value.turns.length > 0"
     :line="line"
-    :results="talk.live.results.value"
-    :turns="talk.doing.value.turns"
-  />
+  >
+    <ConversationBlockWork
+      :conversation="key"
+      is-live
+      :results="talk.live.results.value"
+      :turns="talk.doing.value.turns"
+    />
+  </ConversationNow>
 </template>
 
 <style scoped>

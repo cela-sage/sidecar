@@ -93,15 +93,20 @@ provide(
     <ConversationNow
       v-if="hasLine"
       :agent="talk.agent.value"
-      :conversation="talk.key.value"
+      :can-open="talk.doing.value.turns.length > 0"
       :is-arriving="isLineArriving"
       :line="talk.line.value"
       :open="opened.has(talk.doing.value.key ?? '')"
-      :results="talk.live.results.value"
       :tip="talk.tip.value"
-      :turns="talk.doing.value.turns"
       @update:open="setOpen($event, talk.doing.value.key)"
-    />
+    >
+      <ConversationBlockWork
+        :conversation="talk.key.value"
+        is-live
+        :results="talk.live.results.value"
+        :turns="talk.doing.value.turns"
+      />
+    </ConversationNow>
   </Transition>
 </template>
 

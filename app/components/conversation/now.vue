@@ -1,41 +1,55 @@
 <script lang="ts" setup>
 import { AgentAvatar, Bubble, Icon, Tooltip, type Agent } from "@cela/design";
-import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import type { ComponentPublicInstance } from "vue";
 
 const {
   agent,
-  conversation,
+  canOpen,
+  color,
   isArriving = false,
+  isLive = true,
   line,
-  results,
   tip = "",
-  turns = [],
 } = defineProps<{
   agent?: Agent;
-  conversation: string;
+  canOpen: boolean;
+  color?: Agent.Color;
   isArriving?: boolean;
+  isLive?: boolean;
   line: string;
-  results: Map<string, ConversationTurn>;
   tip?: string;
-  turns?: ConversationTurn[];
 }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
-const canOpen = computed(() => turns.length > 0);
+const isShown = computed(() => isOpen.value && canOpen);
+
+const bubble = useTemplateRef<ComponentPublicInstance>("bubble");
+const button = useTemplateRef<HTMLElement>("button");
+const part = useTemplateRef<HTMLElement>("part");
+const { foldUp, side, unfold } = useUnfold({
+  boxOf: () => bubble.value?.$el,
+  lineOf: () => button.value ?? undefined,
+  open: () => isShown.value,
+  partOf: () => part.value ?? undefined,
+});
 </script>
 
 <template>
-  <Bubble class="now" :arriving="isArriving" :data-open="isOpen && canOpen" side="theirs" :wide="isOpen && canOpen">
-    <ConversationBlockWork
-      v-if="isOpen && canOpen"
-      class="work"
-      :conversation="conversation"
-      is-live
-      :results="results"
-      :turns="turns"
-    />
+  <Bubble
+    ref="bubble"
+    class="bubble"
+    :arriving="isArriving"
+    :color="color"
+    :data-opens="side"
+    side="theirs"
+    :wide="isShown"
+  >
+    <Transition :css="false" @enter="unfold" @leave="foldUp">
+      <div v-if="isShown" ref="part" class="part"><slot /></div>
+    </Transition>
     <Tooltip :label="tip" :open="tip ? undefined : false">
       <button
+        ref="button"
         class="line plain-button focusable"
         :aria-expanded="canOpen ? isOpen : undefined"
         :disabled="!canOpen"
@@ -43,7 +57,7 @@ const canOpen = computed(() => turns.length > 0);
         @click="isOpen = !isOpen"
       >
         <AgentAvatar v-if="agent" :size="24" v-bind="agent" />
-        <span class="words" role="status">{{ line }}</span>
+        <span class="words" :class="{ 'ink-breathe': isLive }" role="status">{{ line }}</span>
         <Icon v-if="canOpen" class="chevron" name="chevronDown" />
       </button>
     </Tooltip>
@@ -51,16 +65,20 @@ const canOpen = computed(() => turns.length > 0);
 </template>
 
 <style scoped>
-.now {
+.bubble {
   @apply px-2 py-0;
 }
 
-.now[data-open="true"] {
-  @apply pt-2.5;
+.bubble[data-opens="above"] {
+  @apply justify-end;
 }
 
-.work {
-  @apply px-1.5;
+.part {
+  @apply box-border flex-none px-1.5 pt-2.5;
+}
+
+.bubble[data-opens="below"] .part {
+  @apply order-1 pt-1 pb-3;
 }
 
 .line {
@@ -68,7 +86,7 @@ const canOpen = computed(() => turns.length > 0);
 }
 
 .words {
-  @apply min-w-0 ink-breathe truncate text-ink-secondary;
+  @apply min-w-0 truncate text-ink-secondary;
 }
 
 .chevron {

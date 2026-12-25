@@ -92,19 +92,29 @@ watchEffect(() => {
         <Icon class="arrow" :name="aside.kind === 'talk' ? 'chevronRight' : 'chevronDown'" :size="14" />
       </button>
     </Tooltip>
-    <div v-if="isOpen && aside.kind === 'notes'" class="notes">
-      <template v-for="(note, nth) in aside.notes" :key="nth">
-        <MarkdownMessage :cast="cast" :conversation="conversation" :value="note.words" />
-        <MarkdownMediaSet v-if="note.paths.length" :conversation="conversation" :paths="note.paths.join('\n')" />
-        <MarkdownPage v-for="path in note.pages" :key="path" :conversation="conversation" :path="path" />
-      </template>
-    </div>
+    <Transition name="ink-fold">
+      <div v-if="isOpen && aside.kind === 'notes'" class="ink-fold opened">
+        <div class="ink-fold__body">
+          <div class="notes">
+            <template v-for="(note, nth) in aside.notes" :key="nth">
+              <MarkdownMessage :cast="cast" :conversation="conversation" :value="note.words" />
+              <MarkdownMediaSet v-if="note.paths.length" :conversation="conversation" :paths="note.paths.join('\n')" />
+              <MarkdownPage v-for="path in note.pages" :key="path" :conversation="conversation" :path="path" />
+            </template>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .aside {
-  @apply flex w-full min-w-0 flex-col items-center gap-1.5;
+  @apply flex w-full min-w-0 flex-col items-center;
+}
+
+.opened {
+  @apply w-full max-w-130;
 }
 
 .line {
@@ -128,7 +138,6 @@ watchEffect(() => {
 }
 
 .notes {
-  @apply flex w-full max-w-130 min-w-0 flex-col gap-3 rounded-xl bg-surface-raised px-3.5 py-3 ink-text-small text-pretty text-ink-secondary [--ink-fill:var(--surface)];
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
+  @apply mt-1.5 flex min-w-0 flex-col gap-3 rounded-xl bg-surface-raised px-3.5 py-3 ink-text-small text-pretty text-ink-secondary [--ink-fill:var(--surface)];
 }
 </style>

@@ -37,20 +37,29 @@ const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
         <Icon v-if="work.length" class="chevron" name="chevronDown" :size="14" />
       </button>
     </Tooltip>
-    <ConversationBlockWork
-      v-if="isOpen && work.length"
-      class="work"
-      :conversation="conversation"
-      :is-live="false"
-      :results="results"
-      :turns="work"
-    />
+    <Transition name="ink-fold">
+      <div v-if="isOpen && work.length" class="ink-fold opened">
+        <div class="ink-fold__body">
+          <ConversationBlockWork
+            class="work"
+            :conversation="conversation"
+            :is-live="false"
+            :results="results"
+            :turns="work"
+          />
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .worked {
-  @apply -mt-1.5 flex w-full min-w-0 flex-col items-start gap-1.5;
+  @apply -mt-1.5 flex w-full min-w-0 flex-col items-start;
+}
+
+.opened {
+  @apply w-full max-w-170;
 }
 
 .line {
@@ -70,7 +79,6 @@ const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
 }
 
 .work {
-  @apply box-border max-w-170 rounded-xl bg-surface-raised px-4 py-3 [--ink-fill:var(--surface)];
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
+  @apply mt-1.5 box-border w-fit max-w-full rounded-xl bg-surface-raised px-4 py-3 [--ink-fill:var(--surface)];
 }
 </style>
