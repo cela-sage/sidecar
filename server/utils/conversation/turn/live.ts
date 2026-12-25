@@ -4,6 +4,7 @@ import { Json } from "../../../../lib/json.ts";
 import type { LiveBlock, LivePost } from "../../../../shared/types/conversation/turn/live.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { noteTranscript, type TranscriptRef } from "../list/transcripts.ts";
+import { OwnReloads } from "../row/reload.ts";
 import { createTurnReader, settle, type ConversationTurn, type TurnReader } from "./chat.ts";
 
 const Block = z.object({
@@ -83,12 +84,13 @@ const writtenOf = ({ kind, at, text, ref }: LiveBlock): ConversationTurn => ({
 });
 
 // A post the server took and could not answer comes again, so a row it holds is passed over.
-const take = (live: Live, entries: LivePost["entries"]): ConversationTurn[] => {
+const take = (key: string, entries: LivePost["entries"]): ConversationTurn[] => {
+  const live = liveOf(key);
   const turns: ConversationTurn[] = [];
   for (const entry of entries) {
     const id = Json.text(entry.uuid);
     if (id && live.rows.some((row) => row.id === id)) continue;
-    const said = live.read(entry);
+    const said = OwnReloads.without(key, live.read(entry));
     if (!said.length) continue;
     seq += 1;
     live.rows.push({ seq, turns: said, ...(id ? { id } : {}) });
@@ -105,8 +107,8 @@ const hear = (key: string, { path, entries, draft, hasGap }: LivePost): void => 
     lives.delete(key);
     heard.emit("missed", { key, path });
   }
+  const turns = take(key, entries);
   const live = liveOf(key);
-  const turns = take(live, entries);
   if (turns.length) heard.emit("turned", { key, path, turns, cursor: cursor() });
   if (!draft.length && !live.written.length) return;
   live.written = draft.map(writtenOf);
