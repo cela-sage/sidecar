@@ -87,16 +87,8 @@ useResizeObserver(column, ([entry]) => {
       </div>
     </div>
     <ConversationPrompt :asked="asked">
-      <template #plus="{ attach, isOpen, shelf, show, signs, start }">
-        <ConversationPlus
-          :mode="mode"
-          :open="isOpen"
-          :shelf="shelf"
-          :signs="signs"
-          @files="attach"
-          @sign="start"
-          @update:open="show"
-        />
+      <template #mode="{ isOpen, shelf, show }">
+        <ConversationModePick :mode="mode" :name="talker.name" :open="isOpen" :shelf="shelf" @update:open="show" />
       </template>
       <template #model="{ isOpen, shelf, show }">
         <ModelPicker

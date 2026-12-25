@@ -33,6 +33,14 @@ const blocksOf = (text: string): [string, string] | undefined => {
   return hints.length ? [words, text.slice(words.length + 2)] : undefined;
 };
 
+const COMMAND = "sidecar task ";
+
+// A note that joins a running turn is kept as one text, so the commands it carries tell it from words they type.
+const isAnswerable = (text: string): boolean => {
+  const { hints } = parse(text);
+  return !!hints.length && hints.every(({ command }) => command.startsWith(COMMAND));
+};
+
 // Claude Code stores this on the row's origin as the socket message's from_plugin, which is the one mark a note can carry in the transcript.
 const ORIGIN = "sidecar-channel";
 // The same note when the user wrote it on the page, which is what lets the mod read it as their words during a turn.
@@ -40,4 +48,4 @@ const HIS = "sidecar-channel-user";
 
 const isNote = (plugin: unknown): boolean => plugin === ORIGIN || plugin === HIS;
 
-export const ChannelNote = { blocksOf, format, HIS, isNote, ORIGIN, parse };
+export const ChannelNote = { blocksOf, format, HIS, isAnswerable, isNote, ORIGIN, parse };

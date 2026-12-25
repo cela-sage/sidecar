@@ -12,8 +12,9 @@ const WAIT_MS = 5000;
 const REASON = "Texting the user is what Sidecar gives its agents this tool for";
 const NOT_YOURS = "Only the conversation the user reads texts them, so report to it instead";
 
-// Beside a prompt typed at this terminal, whose reader sees the plain reply and no message.
-export const TYPED = "Typed in the terminal, where your plain reply is what they read, so answer there.";
+// Beside a prompt typed at this terminal, whose reader sees the plain reply and no message, though they can write on from Sidecar.
+export const TYPED =
+  "Typed in the terminal, where your plain reply is what they read, so answer there. A message without this line comes from Sidecar, so answer that one with `message`, in this turn too.";
 
 const isTaken = (value: unknown): value is MessageTaken =>
   !!value && typeof value === "object" && (!("refused" in value) || typeof value.refused === "string");

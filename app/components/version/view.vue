@@ -8,7 +8,7 @@ import { useNow } from "@vueuse/core";
 const sc = useSidecar();
 const shown = useFaceShown();
 const history = useHistory();
-const review = useReview();
+const review = $review();
 const now = useNow({ interval: 30_000 });
 
 const isChangesOnly = ref(false);
@@ -246,7 +246,7 @@ useShortcuts(
             <VersionMeta :turn="turn" />
             <span class="spacer" />
             <span v-if="turn.files.length" class="group">
-              <ReviewLines />
+              <ReviewDisplay />
             </span>
           </div>
         </header>
@@ -268,9 +268,9 @@ useShortcuts(
               :body="history.bodyOf(file)"
               :cwd="cwd"
               :file="file"
-              :is-compact="review.isCompact.value"
+              :is-compact="review.isCompact"
               :is-restoring="history.restoring.value === file.path"
-              :is-wrapped="review.isWrapped.value"
+              :is-wrapped="review.isWrapped"
               :notice="history.notices.value[file.path]"
               :plan="history.planOf(file)"
               :turn="turn"

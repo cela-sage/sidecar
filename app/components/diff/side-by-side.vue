@@ -69,7 +69,7 @@ const ESTIMATE_MAX = 480;
 const chrome = useChrome();
 const tray = useTray();
 const sc = useSidecar();
-const review = useReview();
+const review = $review();
 const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
 const isDirty = ref(false);
@@ -353,11 +353,11 @@ watch(
 );
 watch(isEditable, (editable) => diff?.updateOptions({ readOnly: !editable }));
 watch(isDirty, (dirty) => {
-  if (!isReadonly) review.isDirty.value = dirty;
+  if (!isReadonly) review.isDirty = dirty;
 });
 
 onBeforeUnmount(() => {
-  if (!isReadonly) review.isDirty.value = false;
+  if (!isReadonly) review.isDirty = false;
   if (isDirty.value && models[1]) drafts.set(file.path, { base, text: models[1].getValue() });
   else if (!isReadonly) drafts.delete(file.path);
   for (const pen of pens) pen.dispose();
@@ -387,22 +387,22 @@ onBeforeUnmount(() => {
         :style="{ top: `${hunk.top}px` }"
       >
         <slot name="hunk" :change="hunk.change">
-          <Tooltip label="Accept the hunk">
+          <Tooltip label="Undo these lines">
+            <IconButton
+              :disabled="isBusy || isDirty"
+              icon="undo"
+              size="sm"
+              label="Undo these lines"
+              @click="emit('hunk', hunk.change, false, $event)"
+            />
+          </Tooltip>
+          <Tooltip label="Keep these lines">
             <IconButton
               :disabled="isBusy || isDirty"
               icon="check"
               size="sm"
-              label="Accept the hunk"
+              label="Keep these lines"
               @click="emit('hunk', hunk.change, true, $event)"
-            />
-          </Tooltip>
-          <Tooltip label="Reject the hunk, then say why">
-            <IconButton
-              :disabled="isBusy || isDirty"
-              icon="x"
-              size="sm"
-              label="Reject the hunk"
-              @click="emit('hunk', hunk.change, false, $event)"
             />
           </Tooltip>
         </slot>

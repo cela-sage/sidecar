@@ -55,9 +55,8 @@ export const faces: ShotState[] = [
   face({
     screen: "Review",
     id: "review-list",
-    state: "The Changes list open",
-    path: Path.review,
-    steps: [],
+    state: "The row under the prompt with nothing to review",
+    path: Path.chat,
   }),
   face({
     screen: "Review",
@@ -95,9 +94,12 @@ export const faces: ShotState[] = [
   face({
     screen: "Review",
     id: "review-edits-list",
-    state: "Its Changes list",
+    state: "Its files to review over the prompt",
     path: Path.editsReview,
-    steps: [],
+    steps: [
+      { do: "click", at: '[data-region="review-lines"]' },
+      { do: "wait", ms: 600 },
+    ],
   }),
   face({ screen: "History", id: "history", state: "The History face on the newest turn", path: Path.history }),
   face({

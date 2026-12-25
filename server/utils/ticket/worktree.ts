@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
 import { uniq, uniqBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
@@ -9,6 +8,7 @@ import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { plural } from "../../../shared/utils/text.ts";
 import { EventSweep } from "../event/index.ts";
 import { Exec } from "../git/exec.ts";
+import { GitPlace } from "../git/place.ts";
 import { gitCrewOf } from "../git/route.ts";
 import { Worktrees } from "../git/worktrees.ts";
 import { liveSessions } from "../conversation/list/index.ts";
@@ -55,20 +55,11 @@ const git = async (dir: string, ...args: string[]): Promise<string | undefined> 
   return isOk ? stdout.trim() : undefined;
 };
 
-// A linked worktree keeps its own git dir apart from the repo's common one, which is how the base checkout tells itself apart.
 const treeOf = async (cwd: string): Promise<Tree | undefined> => {
-  const read = await git(
-    cwd,
-    "rev-parse",
-    "--path-format=absolute",
-    "--show-toplevel",
-    "--git-dir",
-    "--git-common-dir",
-  );
-  const [path, own, common] = read?.split("\n") ?? [];
-  if (!path || !own || !common || own === common) return undefined;
-  const branch = await git(path, "symbolic-ref", "--quiet", "--short", "HEAD");
-  return { path, base: dirname(common), ...(branch ? { branch } : {}) };
+  const place = await GitPlace.at(cwd);
+  if (!place?.isWorktree) return undefined;
+  const { root, base, branch } = place;
+  return { path: root, base, ...(branch ? { branch } : {}) };
 };
 
 const pushOf = async ({ path, branch }: Tree): Promise<string> => {

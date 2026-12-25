@@ -551,7 +551,7 @@ export const $git = defineStore(() => {
         title: `Delete ${here.path}`,
       };
     }
-    const counts = file.value && Review.counts(file.value);
+    const counts = file.value && Lines.counts(file.value.changes);
     return {
       intro: `${counts ? `${counts.added} added and ${counts.removed} removed lines go` : "Its changes go"} from the working tree, and what is staged in this file goes with them. ${KEPT}`,
       meta: `back to HEAD at ${repo.value?.shortHead ?? ""}`,

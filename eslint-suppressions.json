@@ -44,11 +44,6 @@
       "count": 2
     }
   },
-  "app/components/review/ledger.vue": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/components/search/row.vue": {
     "max-lines": {
       "count": 1
@@ -87,11 +82,6 @@
   "app/composables/link.ts": {
     "no-restricted-syntax": {
       "count": 1
-    }
-  },
-  "app/composables/review.ts": {
-    "no-restricted-syntax": {
-      "count": 8
     }
   },
   "app/composables/version/restore.ts": {
@@ -175,11 +165,6 @@
     }
   },
   "server/utils/notebook/runs.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/review/keep/book.ts": {
     "max-lines": {
       "count": 1
     }
