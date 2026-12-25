@@ -1,5 +1,5 @@
 import type { AccountChange } from "./account.ts";
-import type { ClaudeState, ClaudeUpdated } from "./claude.ts";
+import type { ClaudeSetup, ClaudeState, ClaudeUpdated } from "./claude.ts";
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
 import type { Presence, Moved, SessionAgentChange } from "./conversation/status.ts";
@@ -46,6 +46,7 @@ export interface Topics {
   "account.changed": AccountChange;
   "claude.changed": ClaudeState;
   "claude.updated": ClaudeUpdated;
+  "setup.changed": ClaudeSetup;
 }
 
 export interface ChannelSummary {

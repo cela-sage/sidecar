@@ -18,6 +18,14 @@ export interface ClaudeState {
   isNew: boolean;
 }
 
+/** Whether Claude Code can work on this Mac, and what stands in its way. */
+export type ClaudeSetup =
+  | { kind: "ready" }
+  | { kind: "missing" }
+  | { kind: "installing" }
+  | { kind: "failed"; reason: string }
+  | { kind: "signed-out" };
+
 export interface ClaudeUpdated {
   isOk: boolean;
   words: string;

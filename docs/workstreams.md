@@ -120,6 +120,12 @@ turn open, once per version, or at once on `POST /api/sessions/:key/restart`, wh
 conversations restart, since a terminal session has no job to respawn. The config screen lists the version, with a note
 until a conversation has started on it and the mod has answered.
 
+`GET /api/claude/setup` says whether Claude Code can work on this Mac: `ready`, `missing`, `installing`, `failed` with a
+`reason`, or `signed-out`. `POST /api/claude/install` runs Anthropic's own installer, `https://claude.ai/install.sh` or
+`SIDECAR_CLAUDE_INSTALLER`, and only where there is no Claude Code, and `setup.changed` says when it starts and how it ends.
+The script is read whole before any of it runs, so a page sent in its place, such as the one for a country without
+Claude Code, becomes a reason in plain words. The installer prints no progress, so there is none to show.
+
 Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
 question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a
 Claude Code update and a dismissal. A row holds only the waiting, its kind and the line its chat shows, and points at its

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { and, desc, gt, inArray } from "drizzle-orm";
 import z, { type ZodType } from "zod";
-import type { ClaudeState } from "../../shared/types/claude.ts";
+import type { ClaudeSetup, ClaudeState } from "../../shared/types/claude.ts";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
 import type { ChannelSummary, SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
@@ -24,6 +24,11 @@ const ClaudeStateShape: ZodType<ClaudeState> = z.object({
   output: z.array(z.string()),
   isNew: z.boolean(),
 });
+
+const ClaudeSetupShape: ZodType<ClaudeSetup> = z.union([
+  z.object({ kind: z.enum(["ready", "missing", "installing", "signed-out"]) }),
+  z.object({ kind: z.literal("failed"), reason: z.string() }),
+]);
 
 const SummaryShape: ZodType<ChannelSummary> = z.object({
   raised: z.number().int(),
@@ -221,6 +226,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const words = text(data.words);
     return typeof data.isOk === "boolean" && words ? { isOk: data.isOk, words } : undefined;
   },
+  "setup.changed": (data) => ClaudeSetupShape.safeParse(data).data,
   "session.spawned": (data) => {
     const [key, by] = [text(data.key), text(data.by)];
     return /^[0-9a-f]{8}$/.test(key) && by ? { key, by } : undefined;
