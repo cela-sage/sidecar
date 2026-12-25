@@ -4,6 +4,7 @@ import type { McpAct, McpDone, McpList, McpServer, McpState } from "../../../../
 import { filled } from "../../../../shared/utils/filled.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { Asked } from "../../question/record.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import { Host } from "../../../../lib/claude.ts";
 
 export interface McpChange {
@@ -49,7 +50,7 @@ const list = async (key: string): Promise<McpList> => {
   if (!asked.isReached) return { state: "offline" };
   if (!asked.answer) return { state: "older" };
   const cwd = cwdOf(key) ?? homedir();
-  const { stdout } = await Host.run(["mcp", "list"], { cwd, timeoutMs: LISTS_MS });
+  const { stdout } = await Host.run([...GlobalConfig.flagsOf(key), "mcp", "list"], { cwd, timeoutMs: LISTS_MS });
   const { tools } = asked.answer;
   const servers = parsed(stdout).map((server): McpServer => ({ ...server, state: stateIn(server, tools) }));
   return { state: "read", servers: servers.toSorted((a, b) => ORDER[a.state] - ORDER[b.state]) };

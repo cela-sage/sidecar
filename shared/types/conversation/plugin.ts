@@ -25,6 +25,7 @@ export interface PluginOffer {
 export interface PluginList {
   installed: InstalledPlugin[];
   available: PluginOffer[];
+  scopes: PluginScope[];
 }
 
 export interface PluginAdds {

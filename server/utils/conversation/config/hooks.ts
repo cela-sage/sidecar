@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import z from "zod";
 import type { HookList, HookPlace, SettingsHook } from "../../../../shared/types/conversation/hooks.ts";
 import { cwdOf } from "../../file/tree.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import { Rules } from "../../permission/rule.ts";
 import { SettingsFile } from "./settings-file.ts";
 
@@ -43,9 +45,11 @@ const hooksIn = (file: string, place: HookPlace): SettingsHook[] =>
 
 const list = (key: string): HookList => {
   const cwd = cwdOf(key) ?? homedir();
+  const places = PLACES.filter((place) => place !== "user" || !GlobalConfig.isWithout(key));
+  const files = places.map((place) => Rules.fileOf(place, cwd));
   return {
-    file: Rules.fileOf("user", cwd),
-    hooks: PLACES.flatMap((place) => hooksIn(Rules.fileOf(place, cwd), place)),
+    file: files.find((path) => existsSync(path)) ?? "",
+    hooks: places.flatMap((place) => hooksIn(Rules.fileOf(place, cwd), place)),
   };
 };
 
