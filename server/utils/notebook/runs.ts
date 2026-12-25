@@ -8,6 +8,7 @@ import { type Notebook, NotebookFormat } from "./format.ts";
 import { Jupyter, type JupyterKernel, type JupyterMessage } from "./jupyter.ts";
 import { CellOutputs, type CellOutput } from "./output.ts";
 import { NotebookPage } from "./page.ts";
+import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
 interface Active extends CellOutput {
@@ -170,7 +171,7 @@ const pump = async (book: Book, kernel: string): Promise<void> => {
   book.isPumping = true;
   try {
     while (!book.active && book.queue.length) {
-      if (!book.connection) setState({ book, state: "starting" });
+      if (!book.connection) setState({ book, note: NotebookPython.missing(), state: "starting" });
       const connection = await connect(book, kernel);
       const notebook = await read(book.path);
       const cell = book.queue.shift() ?? "";

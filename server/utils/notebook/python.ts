@@ -31,10 +31,16 @@ const build = async (): Promise<string> => {
   return path();
 };
 
+/** What a first run gets before it can start, or nothing once it is there. */
+const missing = (): string | undefined =>
+  Env.notebook.python || existsSync(path())
+    ? undefined
+    : "Installing Jupyter from PyPI into ~/.claude/sidecar/python, which takes about a minute, once";
+
 const ensure = async (): Promise<string> => {
   if (Env.notebook.python || existsSync(path())) return path();
   building ??= build().finally(() => (building = undefined));
   return building;
 };
 
-export const NotebookPython = { ensure };
+export const NotebookPython = { ensure, missing };
