@@ -14,7 +14,7 @@ The product, its CLI and its plugin are **Sidecar**, a proper noun that takes no
 
 ## The app · fires: when code asks where Sidecar runs
 
-Sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with imported Chrome cookies.
+Sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `window.sidecarShell` is always there and code never branches on a browser. A Web artifact is a real top-level page in a `<webview>`, signed in with Chrome's cookies once the user says yes.
 
 ## Where logic lives · fires: on every feature, before choosing a side
 
