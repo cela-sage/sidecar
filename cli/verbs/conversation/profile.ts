@@ -1,6 +1,6 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { plural } from "../../../shared/utils/text.ts";
@@ -32,16 +32,7 @@ interface Asked {
 const footOf = ({ lines, size, cap }: Reply): string => `${plural(lines, "line")}, ${size} of ${cap} characters`;
 
 const askedOf = (args: string[]): Asked | "help" | undefined => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      source: { type: "string" },
-      in: { type: "string" },
-      reason: { type: "string" },
-      help: { type: "boolean" },
-    },
-  });
+  const { positionals, values } = Args.read(args, { text: ["in", "reason", "source"], switches: ["help"] });
   if (values.help) return "help";
   const [verb, given] = positionals;
   if (!verb) return {};

@@ -1,7 +1,7 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
@@ -17,17 +17,7 @@ const lineOf = (key: string, seat?: Seat): string => {
 };
 
 const run = async (argv: string[]): Promise<number> => {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    options: {
-      team: { type: "string" },
-      domain: { type: "string" },
-      ticket: { type: "string" },
-      agent: { type: "string" },
-      help: { type: "boolean" },
-    },
-    allowPositionals: true,
-  });
+  const { values, positionals } = Args.read(argv, { text: ["agent", "domain", "team", "ticket"], switches: ["help"] });
   const { help, ...place } = values;
   if (help) return (console.log(USAGE), 0);
   const [key] = positionals;

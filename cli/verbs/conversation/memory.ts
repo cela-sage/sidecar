@@ -1,7 +1,7 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { MemoryKind, type Recalled } from "../../../shared/types/conversation/status.ts";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 import { plural } from "../../../shared/utils/text.ts";
 
@@ -28,11 +28,7 @@ const recall = (change?: Change): Promise<Recalled> =>
 const footOf = ({ lines, size, cap }: Recalled): string => `${plural(lines, "line")}, ${size} of ${cap} characters`;
 
 const remember = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { as: { type: "string" }, source: { type: "string" }, help: { type: "boolean" } },
-  });
+  const { positionals, values } = Args.read(args, { text: ["as", "source"], switches: ["help"] });
   if (values.help) return (console.log(USAGE), 0);
   const [text] = positionals;
   if (!text) {
@@ -48,11 +44,7 @@ const remember = async (args: string[]): Promise<number> => {
 };
 
 const forget = async (args: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { reason: { type: "string" }, help: { type: "boolean" } },
-  });
+  const { positionals, values } = Args.read(args, { text: ["reason"], switches: ["help"] });
   if (values.help) return (console.log(USAGE), 0);
   const n = Line.safeParse(positionals[0]);
   if (!n.success || !values.reason) throw new Refusal(USAGE, 2);

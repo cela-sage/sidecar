@@ -1,16 +1,12 @@
-import { parseArgs } from "node:util";
 import { Host } from "../../../lib/claude.ts";
+import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
   'sidecar title "<name>" names this conversation, and the name is yours, because where it sits is its seat, which sidecar seat prints';
 
 const run = async (argv: string[]): Promise<number> => {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    options: { help: { type: "boolean" } },
-    allowPositionals: true,
-  });
+  const { values, positionals } = Args.read(argv, { switches: ["help"] });
   if (values.help) {
     console.log(USAGE);
     return 0;

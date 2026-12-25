@@ -1,8 +1,8 @@
-import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { AgentAct } from "../../shared/types/conversation/status.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]
@@ -16,20 +16,10 @@ Respawn gives a member a fresh context and keeps its seat, name, channels and bo
 Tier changes the model, the effort or both that an online conversation runs on, in place, so it keeps its context and takes them from its next turn. A Chief of Staff asks it on the same Touch ID prompt. An Accountable Lead turns the effort of an Individual Contributor of its own team, and a Domain Lead of its own domain, to low, medium or high with no prompt: it holds from its next turn until the task is ticked, and a level the user picked for that conversation stays.
 Clean deletes what sleeping agents left in their scratch folders, once the user approves it on one Touch ID prompt, and has their worktrees removed. The agents, their chats and any folder with work saved nowhere else stay. Only a Chief of Staff asks it, about its own project. The user's own terminal cleans at once.`;
 
-const Said = z.object({ said: z.string() });
 const Act = z.enum(AgentAct);
 
 const run = async (argv: string[]): Promise<number> => {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: {
-      project: { type: "string" },
-      reason: { type: "string" },
-      model: { type: "string" },
-      effort: { type: "string" },
-    },
-  });
+  const { positionals, values } = Args.read(argv, { text: ["effort", "model", "project", "reason"] });
   const [verb, ...targets] = positionals;
   const act = Act.safeParse(verb);
   const isTiered = !!values.model || !!values.effort;
@@ -37,14 +27,8 @@ const run = async (argv: string[]): Promise<number> => {
   const isControl = act.success && targets.length === 1 && !!targets[0]?.trim() && (!isTiered || takesTier);
   const isListed = (verb === "dismiss" || verb === "clean") && targets.some((one) => one.trim()) && !isTiered;
   if (!isControl && !isListed) throw new Refusal(USAGE, 2);
-  const { said } = await ServerCall.ask({
-    path: `agent/${isControl ? "control" : verb}`,
-    body: { ...filled(values), ...(isControl ? { act: act.data, target: targets[0] } : { targets }) },
-    reply: Said,
-    isOnce: true,
-  });
-  console.log(said);
-  return 0;
+  const asked = isControl ? { act: act.data, target: targets[0] } : { targets };
+  return ServerCall.say(`agent/${isControl ? "control" : verb}`, { ...filled(values), ...asked });
 };
 
 export const AgentCommand = { run };
