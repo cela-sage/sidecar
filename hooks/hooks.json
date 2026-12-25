@@ -1,3 +1,35 @@
 {
-  "modules": ["./register.tsx"]
+  "modules": ["./register.tsx"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "start", "1", "4"],
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "start", "2", "4"],
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "start", "3", "4"],
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/bin/sidecar",
+            "args": ["hook", "start", "4", "4"],
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
 }

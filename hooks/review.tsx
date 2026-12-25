@@ -2,10 +2,10 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
 import { tellBroken } from "./broken";
+import { tellRules } from "./copy-note";
 import type { AgentTurn } from "../types";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { settleBlocked } from "./permission/blocked";
-import { settleOwed } from "./conversation/owed";
 import { settleWords } from "./conversation/words";
 import { forward } from "./forward";
 import { tellRunning } from "./conversation/running";
@@ -83,6 +83,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
     if (!agentId) {
       await quietly(openTurn($, { api, turnId: e.turnId }));
+      await quietly(tellRules($, { api, cwd }));
       await quietly(review($, { api, step: { event: "turn" } }));
     }
     await quietly(markSeen($));
@@ -96,7 +97,6 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     if (!agentId) {
       void quietly(tellRunning($, { api, turn: false }));
       await update($, runningTurn, () => ({}));
-      await quietly(settleOwed($));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state }))());
     await quietly(review($, { api, step: { event: "recheck" } }));
     const isSaid = !agentId && endsOnMessage();

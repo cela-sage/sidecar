@@ -3,7 +3,7 @@ export interface SeatTexts {
   seen: unknown;
 }
 
-export const isText = (value: unknown): value is string => typeof value === "string";
+const isText = (value: unknown): value is string => typeof value === "string";
 
 /** What Sidecar answers a conversation that asks what to read, with the marks to send back once it did. */
 export const seatTextsOf = (value: unknown): SeatTexts | undefined =>

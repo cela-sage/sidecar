@@ -4,7 +4,6 @@ import { tellBroken } from "./broken";
 import { openPoll, registerAsks } from "./question/register";
 import { offerChannel, registerChannel } from "./channel";
 import { Commands } from "./command/list";
-import { registerCopyNote } from "./copy-note";
 import { registerDelivery } from "./conversation/delivery";
 import { beginLive, registerLive } from "./conversation/live/register";
 import { registerEffort } from "./model/effort";
@@ -15,7 +14,6 @@ import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
-import { registerStart } from "./start";
 import { tellRunning } from "./conversation/running";
 import { registerSubagents } from "./conversation/subagents";
 import type { AgentTurn } from "../types";
@@ -109,8 +107,6 @@ export const register: Register = (on, options) => {
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "session.end", next }));
 
-  registerStart(on, api);
-  registerCopyNote(on, api);
   registerPick(on, api);
   registerDelivery(on, api);
 
