@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.303.2
+
+### Changed
+
+- Pull requests stop conflicting, with the changelog and the mod's number written for them ([#43](../../pull/43))
+
 ## 0.303.0
 
 
