@@ -2,7 +2,7 @@ export { ChartAsks } from "./ask";
 export { ChartCuts } from "./cut";
 export type { ChartCut } from "./cut";
 export { ProjectDrafts } from "./draft";
-export type { DraftDomain, DraftTeam, DraftTexts, FlowStep, ProjectDraft } from "./draft";
+export type { DraftDomain, DraftStep, DraftTeam, DraftTexts, FlowStep, ProjectDraft } from "./draft";
 export { FaceAsks } from "./face";
 export { DraftFolders } from "./folder";
 export { LeadNames } from "./lead";

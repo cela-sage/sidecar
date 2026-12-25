@@ -23,9 +23,11 @@ const said = (talk: DraftText[], one: DraftText): DraftText[] =>
 const once = (talk: DraftText[], one: DraftText): DraftText[] =>
   talk.some((other) => isSame(other, one)) ? talk : [...talk, one];
 
-/** Other folders are another start, so only what was said about folders is still true. */
+const BEFORE_READING = new Set<FlowStep | undefined>(["folders", "setup"]);
+
+/** Other folders are another start, so only what was said before they were read is still true. */
 const restarted = (talk: DraftText[]): DraftText[] => {
-  const kept = talk.filter(({ step }) => step === "folders");
+  const kept = talk.filter(({ step }) => BEFORE_READING.has(step));
   return [...kept.filter(({ isOn }) => !isOn), ...kept.filter(({ isOn }) => isOn).slice(-1)];
 };
 

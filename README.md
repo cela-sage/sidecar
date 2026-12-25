@@ -29,7 +29,7 @@ https://github.com/user-attachments/assets/ad1cd762-e83d-4029-9f3e-3a7ad417cb14
 
 ## Quick start
 
-You need an Apple silicon Mac and Claude Code signed in with a Pro, Max or Ultra plan.
+You need an Apple silicon Mac and a Pro, Max or Ultra plan for Claude Code, which Sidecar installs and signs in on the first open where the Mac has none.
 
 1. **Download** the disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download) and drag Sidecar to Applications.
 2. **Open** Sidecar. The app has no Developer ID yet, so macOS refuses the first open.

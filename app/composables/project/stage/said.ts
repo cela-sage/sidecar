@@ -15,11 +15,12 @@ export const useStageSaid = (): StageSaid => {
   const lines = $projectLines();
   const np = $newProject();
   const ask = $projectAsk();
+  const setup = $setup();
   const due = ref(new Set<string>());
   let since = performance.now();
   let timers: ReturnType<typeof setTimeout>[] = [];
 
-  const scene = computed(() => [flow.step, rules.open, voices.open].join());
+  const scene = computed(() => [flow.step, rules.open, voices.open, flow.step === "setup" && setup.scene].join());
 
   const stop = (): void => {
     for (const timer of timers) clearTimeout(timer);

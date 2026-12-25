@@ -1,9 +1,9 @@
 import { Space } from "@cela/design";
 import { useWindowSize } from "@vueuse/core";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { FlowStep } from "~/utils/project";
+import type { DraftStep, FlowStep } from "~/utils/project";
 
-export type FlowPlace = { view: "closed" } | { view: "new"; step: FlowStep };
+export type FlowPlace = { view: "closed" } | { view: "new"; step: DraftStep };
 
 /** The last screen waits for the window it opens into, then plays the opening over it. */
 export type OpeningPhase = "idle" | "landing" | "opening";
@@ -12,7 +12,7 @@ export type OpeningPhase = "idle" | "landing" | "opening";
 export type StageFilm = "create" | "domains" | "lead" | "name" | "reading" | "teams";
 
 const NARROW_PX = 1100;
-const BEFORE: Partial<Record<FlowStep, FlowStep>> = {
+const BEFORE: Partial<Record<FlowStep, DraftStep>> = {
   chart: "folders",
   name: "voices",
   reading: "folders",
@@ -24,6 +24,7 @@ const BEFORE: Partial<Record<FlowStep, FlowStep>> = {
 export const $projectFlow = defineStore(() => {
   const task = $task();
   const np = $newProject();
+  const setup = $setup();
   const toasts = $toasts();
   const { width } = useWindowSize();
   const place = ref<FlowPlace>({ view: "closed" });
@@ -49,22 +50,25 @@ export const $projectFlow = defineStore(() => {
   const coversTree = computed(() => isFirst.value || (place.value.view === "new" && isNarrow.value));
   const covers = computed(() => (isOpen.value || isFirst.value) && phase.value === "idle");
   const coversBar = computed(() => isFirst.value && phase.value !== "opening");
-  const step = computed(() => (place.value.view === "new" ? place.value.step : undefined));
+  const step = computed((): FlowStep | undefined => {
+    if (place.value.view === "closed") return undefined;
+    return place.value.step === "folders" && setup.isNeeded ? "setup" : place.value.step;
+  });
 
-  const show = (next: FlowStep): void => {
+  const show = (next: DraftStep): void => {
     np.draft.step = next;
     place.value = { step: next, view: "new" };
   };
 
   /** Goes to a step. Everyone on the stage walks there, so only the way in from outside is the page's to move. */
-  const goTo = async (next: FlowStep): Promise<void> => {
+  const goTo = async (next: DraftStep): Promise<void> => {
     if (step.value === next) return;
     if (step.value) return show(next);
     await Space.move(() => show(next));
   };
 
   // Nothing is made by the draft of a project, so one left while it starts goes back to the step before that.
-  const stepLeft = (): FlowStep => {
+  const stepLeft = (): DraftStep => {
     const { domains, isAwaiting, step: left } = np.draft;
     if (isAwaiting) return "reading";
     if (!domains.length || left === "reading") return "folders";

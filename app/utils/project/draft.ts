@@ -6,7 +6,11 @@ import { NameIcon } from "../name-icon";
 import { LeadNames } from "./lead";
 import type { DraftText } from "./talk";
 
-export type FlowStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
+/** Where the draft of a project stands. */
+export type DraftStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
+
+/** What is on stage, which asks for Claude Code first where there is none to read the folders. */
+export type FlowStep = DraftStep | "setup";
 
 export interface DraftTeam {
   id: string;
@@ -56,7 +60,7 @@ export interface ProjectDraft {
   /** What Chief of Staff would call it and show it as, which holds until the user chooses. */
   proposed: ProposedFace;
   /** Where the user was, which a reload goes back to. */
-  step: FlowStep;
+  step: DraftStep;
   summary: string;
   rule: string;
   isRuleTyped: boolean;

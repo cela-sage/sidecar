@@ -11,9 +11,12 @@ const flow = $projectFlow();
 const rules = $projectRule();
 const ask = $projectAsk();
 const icons = $projectIcon();
+const setup = $setup();
 const root = useTemplateRef<HTMLElement>("root");
 
-const state = computed(() => (ask.isTyping ? "thinking" : "idle"));
+const isInstalling = computed(() => flow.step === "setup" && setup.state?.kind === "installing");
+const state = computed(() => (ask.isTyping || isInstalling.value ? "thinking" : "idle"));
+const isFirstUp = computed(() => flow.step === "folders" || flow.step === "setup");
 const { said, scene } = useStageSaid();
 
 watch(
@@ -33,17 +36,20 @@ watch(
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
       <p v-if="ask.isTyping && !icons.saying" key="typing" class="say"><ProjectDots /></p>
       <template v-else>
-        <p v-for="one in said" :key="`${scene} ${one.text}`" v-hug class="say" :data-live="one.text === DraftTalk.LIVE">
-          {{ one.text }}
+        <p
+          v-for="one in said"
+          :key="`${scene} ${one.text}`"
+          v-hug
+          class="say"
+          :data-live="one.text === DraftTalk.LIVE"
+          :data-look="one.look"
+        >
+          <ProjectDots v-if="one.look === 'dots'" />
+          <template v-else>{{ one.text }}</template>
         </p>
       </template>
     </TransitionGroup>
-    <span
-      class="face"
-      data-film="Chief of Staff"
-      :data-space="flow.step === 'folders' ? 'chief' : undefined"
-      data-space-move="carry"
-    >
+    <span class="face" data-film="Chief of Staff" :data-space="isFirstUp ? 'chief' : undefined" data-space-move="carry">
       <AgentAvatar
         class="drawn"
         follow="pointer"
@@ -75,6 +81,10 @@ watch(
 .say {
   @apply relative m-0 w-max max-w-170 rounded-bubble-lg bg-surface-raised px-6.5 pt-3.25 pb-3.75 text-center ink-text-title leading-9 font-medium text-balance text-ink;
   transform-origin: 50% 160%;
+}
+
+.say[data-look="code"] {
+  @apply font-mono text-xl;
 }
 
 .say:last-child::after {

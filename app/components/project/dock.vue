@@ -15,6 +15,8 @@ const creation = $projectCreation();
 const replies = $projectReplies();
 const ask = $projectAsk();
 const hand = $projectTeam();
+const claude = $setup();
+const setup = $setupScene();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 
 const offered = computed(() => (ask.isBusy || flow.filming ? [] : replies.list));
@@ -28,6 +30,7 @@ const face = computed(() =>
   lead.value ? faceOf({ name: lead.value, role: "DL" }) : faceOf({ name: "Chief of Staff", role: "EA" }),
 );
 const hint = computed(() => {
+  if (flow.step === "setup") return setup.hint;
   if (!lead.value) return "Ask Chief of Staff";
   return `Tell ${lead.value} ${rules.open ? "what to change" : "how to text"}`;
 });
@@ -52,6 +55,7 @@ const goBack = (): void => {
   if (rules.open) rules.close();
   else if (voices.open) voices.close();
   else if (ask.isBusy) ask.hush();
+  else if (claude.asking) claude.asking = undefined;
   else if (canGoBack.value) void flow.goBack();
 };
 
