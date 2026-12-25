@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.330.0
+
+### Added
+
+- Menus and lists grow out of the button you press, and floats, labels, keys and counts look the same everywhere ([#94](../../pull/94))
+
 ## 0.329.0
 
 ### Added
