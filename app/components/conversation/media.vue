@@ -1,6 +1,5 @@
 <script lang="ts">
 import { ErrorLine, Icon, IconButton, Tooltip, type IconName } from "@cela/design";
-import { clamp } from "es-toolkit";
 
 export interface ChatMedia {
   path: string;
@@ -27,53 +26,15 @@ const openPath = async (): Promise<void> => {
 const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
-const duration = ref(0);
-const time = ref(0);
-const isPlaying = ref(false);
+const { clock, isPlaying, length, progress, read, seek, time, toggle } = usePlayer(player);
 const bars = ref<number[]>([]);
 
 const meta = computed(() =>
   [FileKind.extensionOf(media.path).toUpperCase(), media.size && sizeLabel(media.size)].filter(Boolean).join(" · "),
 );
-const progress = computed(() => (duration.value ? time.value / duration.value : 0));
 const played = computed(() => Math.round(progress.value * bars.value.length));
 
-const clock = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-
-const preview = (): void => {
-  const isSvg = FileKind.extensionOf(media.path) === "svg";
-  overlay.open({
-    byline: byline?.value,
-    kind: isSvg ? "svg" : "picture",
-    path: media.path,
-    src: media.src,
-    title: media.path.split("/").at(-1) ?? media.path,
-  });
-};
-
-const toggle = (): void => {
-  const element = player.value;
-  if (!element) return;
-  if (element.paused) void element.play().catch(() => undefined);
-  else element.pause();
-};
-
-const seek = (event: MouseEvent): void => {
-  const element = player.value;
-  const track = event.currentTarget;
-  if (!element || !duration.value || !(track instanceof HTMLElement)) return;
-  const box = track.getBoundingClientRect();
-  element.currentTime = clamp((event.clientX - box.left) / box.width, 0, 1) * duration.value;
-};
-
-const heard = (): void => {
-  const element = player.value;
-  if (!element) return;
-  time.value = element.currentTime;
-  duration.value = Number.isFinite(element.duration) ? element.duration : 0;
-  isPlaying.value = !element.paused && !element.ended;
-};
+const preview = (): void => overlay.open(Glances.of(media, byline?.value));
 
 // An offline context, since a live one created without a gesture warns in the console.
 const waveOf = async (body: ArrayBuffer): Promise<number[]> => {
@@ -111,7 +72,7 @@ onMounted(async () => {
       <Tooltip class="path-tip" label="Open in Files">
         <a class="path" :href="media.path" @click.prevent="openPath">
           <Icon class="kind" :name="ICONS[media.kind]" :size="12" />
-          <span class="name">{{ media.path }}</span>
+          <span class="name">{{ FileKind.nameOf(media.path) }}</span>
         </a>
       </Tooltip>
       <span class="meta">{{ meta }}</span>
@@ -126,11 +87,11 @@ onMounted(async () => {
         preload="metadata"
         :src="`${media.src}#t=0.1`"
         @click="toggle"
-        @ended="heard"
-        @loadedmetadata="heard"
-        @pause="heard"
-        @play="heard"
-        @timeupdate="heard"
+        @ended="read"
+        @loadedmetadata="read"
+        @pause="read"
+        @play="read"
+        @timeupdate="read"
       />
       <span v-if="!isPlaying" class="big-play">
         <Tooltip label="Play">
@@ -147,7 +108,7 @@ onMounted(async () => {
           />
         </Tooltip>
         <span class="track" aria-hidden="true" @click="seek"><span class="fill" :style="{ '--p': progress }" /></span>
-        <span class="time">{{ clock(time) }} / {{ clock(duration) }}</span>
+        <span class="time">{{ time }} / {{ length }}</span>
       </div>
     </div>
 
@@ -156,11 +117,11 @@ onMounted(async () => {
         ref="player"
         preload="metadata"
         :src="media.src"
-        @ended="heard"
-        @loadedmetadata="heard"
-        @pause="heard"
-        @play="heard"
-        @timeupdate="heard"
+        @ended="read"
+        @loadedmetadata="read"
+        @pause="read"
+        @play="read"
+        @timeupdate="read"
       />
       <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
         <IconButton :icon="isPlaying ? 'pause' : 'play'" :label="isPlaying ? 'Pause' : 'Play'" @click="toggle" />
@@ -174,7 +135,7 @@ onMounted(async () => {
           :style="{ '--h': height }"
         />
       </span>
-      <span class="time">{{ clock(isPlaying || time ? time : duration) }}</span>
+      <span class="time">{{ clock }}</span>
     </div>
   </figure>
 </template>

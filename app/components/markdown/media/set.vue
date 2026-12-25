@@ -3,6 +3,8 @@ import type { ChatMedia } from "~/components/conversation/media.vue";
 
 const { conversation: own, paths } = defineProps<{ conversation?: string; paths: string }>();
 
+const PACKS_FROM = 3;
+
 const sidecar = $sidecar();
 const provided = inject(ProseKeys.files, undefined);
 const conversation = computed(() => own ?? provided);
@@ -40,6 +42,7 @@ const items = computed(() =>
 );
 const pictures = computed(() => items.value.filter((one) => one.kind !== "audio"));
 const sounds = computed(() => items.value.filter((one) => one.kind === "audio"));
+const isPacked = computed(() => items.value.length >= PACKS_FROM);
 
 watch(
   named,
@@ -57,10 +60,14 @@ watch(
 
 <template>
   <div v-if="items.length" class="media-set">
-    <div v-if="pictures.length" class="pictures">
+    <MarkdownMediaGrid v-if="isPacked && pictures.length > 1" :pictures="pictures" />
+    <div v-else-if="pictures.length" class="pictures">
       <ConversationMedia v-for="one in pictures" :key="one.path" :media="one" />
     </div>
-    <ConversationMedia v-for="one in sounds" :key="one.path" :media="one" />
+    <MarkdownMediaSounds v-if="isPacked && sounds.length" :sounds="sounds" />
+    <template v-else>
+      <ConversationMedia v-for="one in sounds" :key="one.path" :media="one" />
+    </template>
   </div>
 </template>
 

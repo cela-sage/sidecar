@@ -16,6 +16,10 @@ const path = computed(() => (glance.value && "path" in glance.value ? glance.val
 
 const close = (): void => overlay.close();
 
+const total = computed(() => overlay.among.length);
+
+const STEPS: Record<string, -1 | 1> = { ArrowLeft: -1, ArrowRight: 1 };
+
 const closeNow = (): void => {
   isInstant.value = true;
   close();
@@ -33,15 +37,17 @@ const pinch = (event: WheelEvent): void => {
   zoom.value = Zoom.pinch(zoom.value, event.deltaY);
 };
 
-// Claimed before the app's own handler and the thread's, so one press closes the preview and nothing behind it.
+// Claimed before the app's own handler and the thread's, so one press moves or closes the preview and nothing behind it.
 useEventListener(
   window,
   "keydown",
   (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !glance.value) return;
+    const by = total.value > 1 ? STEPS[event.key] : undefined;
+    if (!glance.value || (event.key !== "Escape" && !by)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    closeNow();
+    if (by) overlay.step(by);
+    else closeNow();
   },
   { capture: true },
 );
@@ -88,6 +94,9 @@ watch(glance, async (now, was) => {
             </div>
           </div>
         </div>
+        <div v-else-if="glance.kind === 'video'" class="stage" data-region="preview-stage" @click.self="close">
+          <video :key="glance.src" autoplay class="video item" controls playsinline :src="glance.src" />
+        </div>
         <PreviewOverlayPicture
           v-else
           :key="glance.src"
@@ -104,7 +113,34 @@ watch(glance, async (now, was) => {
             <span v-if="glance.byline" class="by">{{ glance.byline }}</span>
           </span>
           <span class="spacer" />
-          <span class="control zoom-group" data-region="preview-zoom" role="group" aria-label="Zoom">
+          <span v-if="total > 1" class="control" data-region="preview-steps" role="group" aria-label="Pictures">
+            <Tooltip label="Previous" kbd="←">
+              <IconButton
+                :disabled="overlay.at === 0"
+                icon="chevronLeft"
+                label="Previous"
+                size="sm"
+                @click="overlay.step(-1)"
+              />
+            </Tooltip>
+            <span class="place">{{ overlay.at + 1 }} of {{ total }}</span>
+            <Tooltip label="Next" kbd="→">
+              <IconButton
+                :disabled="overlay.at === total - 1"
+                icon="chevronRight"
+                label="Next"
+                size="sm"
+                @click="overlay.step(1)"
+              />
+            </Tooltip>
+          </span>
+          <span
+            v-if="glance.kind !== 'video'"
+            class="control zoom-group"
+            data-region="preview-zoom"
+            role="group"
+            aria-label="Zoom"
+          >
             <Tooltip label="Zoom out, pinch zooms too">
               <IconButton
                 :disabled="Zoom.step(zoom, -1) === zoom"
@@ -165,6 +201,14 @@ watch(glance, async (now, was) => {
 .diagram {
   --diagram-bg: var(--surface-raised);
   @apply max-h-full max-w-full overflow-auto rounded-xl bg-surface-raised px-3.5 py-2.5 shadow-float;
+}
+
+.video {
+  @apply max-h-full max-w-full rounded-lg shadow-float;
+}
+
+.place {
+  @apply min-w-14 text-center ink-text-caption text-ink-secondary tabular-nums;
 }
 
 .bar {
