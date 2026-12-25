@@ -19,10 +19,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      # GitHub's own merge of the two is as old as the push, and a run started again would check that one again.
-      - run: git merge --no-commit --no-ff "origin/$BASE"
+      # A run started again gets the event of its push, so its own merge and its base are the ones from then.
+      - run: git merge --no-commit --no-ff origin/main
         env:
-          BASE: ${{ github.event.pull_request.base.ref }}
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
       - uses: actions/setup-node@v6
