@@ -1,202 +1,59 @@
 <script lang="ts">
-import {
-  Button,
-  Chip,
-  IconButton,
-  MenuItem,
-  MenuLabel,
-  MenuList,
-  Tabs,
-  TextField,
-  Tooltip,
-  type Tab,
-} from "@cela/design";
-import { watchDebounced } from "@vueuse/core";
-import type { PermissionRule, RuleList, SavePlace } from "~~/shared/types/permission";
-import { OwnerAsks } from "~~/shared/utils/owner";
-import type { RuleAnswer } from "~/utils/permission";
+import { Button, Tabs, TextField, type Tab } from "@cela/design";
+import type { RuleList } from "~~/shared/types/permission";
 
 export type RulesTab = RuleList | "blocked";
 </script>
 
 <script lang="ts" setup>
-interface Row extends PermissionRule {
-  id: string;
-  isGone: boolean;
-}
-
-interface Removed {
-  one: PermissionRule & { place: SavePlace };
-  id: string;
-  index: number;
-  at: number;
-  timer: ReturnType<typeof setTimeout>;
-}
-
 const {
   conversation,
   mode,
   opensOn = "allow",
 } = defineProps<{ conversation: string; mode?: string; opensOn?: RulesTab }>();
 
-const REMOVED_STANDS_MS = 5000;
-const ADDED_STANDS_MS = 1600;
-const RULE_LANDS_MS = [2500, 6000];
-const CHECK_AFTER_MS = 300;
-
 const sidecar = $sidecar();
 const rules = $rules();
 const blocked = $blocked();
 
 const tab = ref<RulesTab>(opensOn);
-const isBlockedTab = computed(() => tab.value === "blocked");
+const list = computed(() => (tab.value === "blocked" ? undefined : tab.value));
+const all = computed(() => rules.of(conversation));
 const tabs = computed((): Tab[] => [
   { id: "blocked", label: "Recently blocked", count: blocked.rows.length },
-  ...SessionRules.lists.map((one) => ({ id: one.id, label: one.name, count: countOf(one.id) })),
+  ...SessionRules.lists.map(({ id, name }) => ({
+    id,
+    label: name,
+    count: all.value.filter((one) => one.list === id).length,
+  })),
 ]);
-const typed = ref("");
-const place = ref<SavePlace>("local");
-const isPlacing = ref(false);
-const tested = ref("");
-const answer = ref<RuleAnswer>();
-const removed = ref<Removed[]>([]);
-const added = ref<string>();
-const isAsking = ref(false);
-const refusal = ref<string>();
-let addedTimer: ReturnType<typeof setTimeout> | undefined;
-let landedTimers: ReturnType<typeof setTimeout>[] = [];
-
-const all = computed(() => rules.of(conversation));
 const folder = computed(() => {
   const cwd = sidecar.sessionOf(conversation)?.cwd;
   return cwd ? SessionRules.folderOf(cwd) : undefined;
 });
 const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "the mode"));
-const newRule = computed(() => typed.value.trim());
-const problem = computed(() => (newRule.value ? RuleSyntax.problemOf(newRule.value) : undefined));
-const isClash = computed(
-  () => tab.value !== "deny" && all.value.some((one) => one.list === "deny" && one.rule === newRule.value),
-);
-const canAdd = computed(() => !!newRule.value && !problem.value && !isAsking.value);
 
-const idOf = ({ list, place: where, rule }: PermissionRule): string => `${list} ${where} ${rule}`;
-
-const rows = computed<Row[]>(() => {
-  const listed = all.value
-    .filter((one) => one.list === tab.value)
-    .map((one): Row => ({ ...one, id: idOf(one), isGone: false }));
-  for (const gone of removed.value) {
-    if (gone.one.list === tab.value) listed.splice(gone.index, 0, { ...gone.one, id: gone.id, isGone: true });
-  }
-  return listed;
+const { answer, askOnceLanded, command } = useRuleTest({ conversation, modeName: () => modeName.value });
+const { add, added, canAdd, isWrong, note, place, remove, rows, typed, undo } = useRuleEdits({
+  conversation,
+  list: () => list.value,
+  onWrite: askOnceLanded,
 });
-
-const countOf = (list: RuleList): number => all.value.filter((one) => one.list === list).length;
-
-const check = async (): Promise<void> => {
-  const command = tested.value.trim();
-  if (!command) {
-    answer.value = undefined;
-    return;
-  }
-  if (isOffline(sidecar.sessions, conversation)) {
-    answer.value = SessionRules.offline;
-    return;
-  }
-  const got = await rules.check(conversation, command);
-  if (tested.value.trim() === command) answer.value = SessionRules.answerOf(got, modeName.value);
-};
-
-watchDebounced(tested, check, { debounce: CHECK_AFTER_MS });
-watch([typed, tab], () => (refusal.value = undefined));
-
-// A running session reads a rule from the file about 2 seconds after the write, and later on a busy machine.
-const checkOnceLanded = (): void => {
-  for (const timer of landedTimers) clearTimeout(timer);
-  landedTimers = RULE_LANDS_MS.map((after) => setTimeout(() => void check(), after));
-};
-
-const forget = (id: string): void => {
-  removed.value = removed.value.filter((one) => one.id !== id);
-};
-
-const asking = <T,>(asks: string | undefined, write: () => Promise<T>): Promise<T> => {
-  refusal.value = undefined;
-  isAsking.value = !!asks;
-  return write().finally(() => (isAsking.value = false));
-};
-
-const add = async (): Promise<void> => {
-  if (!canAdd.value) return;
-  if (tab.value === "blocked") return;
-  const edit = { list: tab.value, place: place.value, rule: newRule.value };
-  const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(conversation, edit));
-  if (refused) {
-    refusal.value = OwnerAsks.saying("It isn't saved", refused) ?? refused;
-    return;
-  }
-  forget(idOf(edit));
-  typed.value = "";
-  added.value = idOf(edit);
-  clearTimeout(addedTimer);
-  addedTimer = setTimeout(() => (added.value = undefined), ADDED_STANDS_MS);
-  checkOnceLanded();
-};
-
-const remove = async (row: Row): Promise<void> => {
-  if (row.place === "managed" || isAsking.value) return;
-  const index = rows.value.indexOf(row);
-  const one = { list: row.list, place: row.place, rule: row.rule };
-  const gone = await asking(OwnerAsks.ruleRemoved(one), () => rules.remove(conversation, one));
-  if ("refusal" in gone) {
-    refusal.value = OwnerAsks.saying("It isn't removed", gone.refusal) ?? gone.refusal;
-    return;
-  }
-  const timer = setTimeout(() => forget(row.id), REMOVED_STANDS_MS);
-  removed.value = [...removed.value, { one, id: row.id, index, at: gone.at, timer }];
-  checkOnceLanded();
-};
-
-const undo = async (id: string): Promise<void> => {
-  const gone = removed.value.find((one) => one.id === id);
-  if (!gone || isAsking.value) return;
-  clearTimeout(gone.timer);
-  const refused = await asking(OwnerAsks.ruleBack(gone.one), () =>
-    rules.add(conversation, { ...gone.one, at: gone.at }),
-  );
-  if (refused) {
-    refusal.value = OwnerAsks.saying("It stays removed", refused) ?? refused;
-    gone.timer = setTimeout(() => forget(id), REMOVED_STANDS_MS);
-    return;
-  }
-  forget(id);
-  checkOnceLanded();
-};
-
-const pickPlace = (one: SavePlace): void => {
-  place.value = one;
-  isPlacing.value = false;
-};
 
 onMounted(() => void rules.load(conversation));
-
-onBeforeUnmount(() => {
-  clearTimeout(addedTimer);
-  for (const timer of [...landedTimers, ...removed.value.map((one) => one.timer)]) clearTimeout(timer);
-});
 </script>
 
 <template>
   <div class="rules" role="dialog" aria-label="Rules">
     <div class="head">
-      <span class="title">{{ isBlockedTab ? "Permissions" : "Rules" }}</span>
-      <span class="scope">{{ isBlockedTab ? "every session" : "every session here" }}</span>
+      <span class="title">{{ list ? "Rules" : "Permissions" }}</span>
+      <span class="scope">{{ list ? "every session here" : "every session" }}</span>
     </div>
 
-    <div v-if="!isBlockedTab" class="tester">
+    <div v-if="list" class="tester">
       <span class="tester-title">Would this run?</span>
       <TextField
-        v-model="tested"
+        v-model="command"
         aria-label="Would this run?"
         class="field"
         mono
@@ -212,75 +69,35 @@ onBeforeUnmount(() => {
 
     <Tabs v-model="tab" class="tabs" label="What a rule does" :tabs="tabs" />
 
-    <ConversationConfigBlocked v-if="isBlockedTab" />
+    <ConversationConfigBlocked v-if="!list" />
     <p v-else-if="!all.length && !rows.length" class="empty">No rules, so {{ modeName }} answers every prompt.</p>
-    <p v-else-if="!rows.length && tab !== 'blocked'" class="empty">No rules in {{ SessionRules.nameOfList(tab) }}.</p>
-    <TransitionGroup v-else :key="tab" class="rows" name="row" tag="div">
-      <div v-for="row in rows" :key="row.id" class="row" :data-added="row.id === added" :data-gone="row.isGone">
-        <template v-if="row.isGone">
-          <span class="removed" role="status">
-            Removed
-            <span class="rule-text">{{ row.rule }}</span>
-          </span>
-          <Button class="undo" size="sm" variant="ghost" @click="undo(row.id)">Undo</Button>
-        </template>
-        <template v-else>
-          <span v-if="row.place === 'managed'" class="lock" role="img" aria-label="Locked">
-            <Icon name="lock" :size="12" />
-          </span>
-          <span class="rule-text grow">{{ row.rule }}</span>
-          <Tooltip :label="SessionRules.places[row.place].path">
-            <span class="source" tabindex="0">{{ SessionRules.places[row.place].name }}</span>
-          </Tooltip>
-          <Tooltip v-if="row.place !== 'managed'" class="x" label="Remove">
-            <IconButton icon="x" label="Remove" size="sm" @click="remove(row)" />
-          </Tooltip>
-        </template>
-      </div>
+    <p v-else-if="!rows.length" class="empty">No rules in {{ SessionRules.nameOfList(list) }}.</p>
+    <TransitionGroup v-else :key="list" class="rows" name="row" tag="div">
+      <ConversationConfigRule
+        v-for="row in rows"
+        :key="row.id"
+        :is-added="row.id === added"
+        :row="row"
+        @remove="remove(row)"
+        @undo="undo(row.id)"
+      />
     </TransitionGroup>
 
-    <div v-if="!isBlockedTab" class="adding">
+    <div v-if="list" class="adding">
       <TextField
         v-model="typed"
         aria-label="New rule"
-        :aria-invalid="!!problem"
+        :aria-invalid="isWrong"
         class="field"
         mono
         placeholder="Bash(npm test:*)"
         spellcheck="false"
         @keydown.enter.prevent="add"
       />
-      <Popover v-model:open="isPlacing" align="end" placement="top" width="w-74">
-        <template #trigger>
-          <Tooltip label="Where it is saved">
-            <Chip :aria-expanded="isPlacing" aria-haspopup="menu" caret :value="SessionRules.places[place].name" />
-          </Tooltip>
-        </template>
-        <MenuList label="Where it is saved">
-          <Tooltip v-if="folder" label="The session's current folder, which /cd moves">
-            <MenuLabel class="folder">In {{ folder }}</MenuLabel>
-          </Tooltip>
-          <MenuItem
-            v-for="one in SessionRules.savePlaces"
-            :key="one"
-            :checked="one === place"
-            :detail="SessionRules.places[one].path"
-            radio
-            @click="pickPlace(one)"
-          >
-            {{ SessionRules.places[one].name }}
-          </MenuItem>
-        </MenuList>
-      </Popover>
+      <ConversationConfigSavedIn v-model="place" :folder="folder" />
       <Button :disabled="!canAdd" kbd="↵" size="sm" variant="primary" @click="add">Add</Button>
     </div>
-    <span v-if="isAsking" class="note" role="status">Waiting for your fingerprint.</span>
-    <span v-else-if="refusal" class="note" data-tone="error" role="status">{{ refusal }}</span>
-    <span v-else-if="problem" class="note" data-tone="error" role="status">{{ problem }}</span>
-    <span v-else-if="isClash" class="note" data-tone="warning" role="status">
-      Deny holds this one too, and Deny wins, so it never runs.
-    </span>
-    <span v-else-if="added" class="note" role="status">It works at once, with no restart.</span>
+    <span v-if="note" class="note" :data-tone="note.tone" role="status">{{ note.text }}</span>
   </div>
 </template>
 
@@ -321,8 +138,7 @@ onBeforeUnmount(() => {
   @apply text-ink-secondary;
 }
 
-.answer-rule,
-.rule-text {
+.answer-rule {
   @apply ink-text-meta;
 }
 
@@ -332,19 +148,6 @@ onBeforeUnmount(() => {
 
 .rows {
   @apply relative flex max-h-56 flex-col gap-px overflow-y-auto;
-}
-
-.row {
-  @apply flex h-8.5 flex-none items-center gap-2 rounded-md px-2;
-  transition: background-color var(--duration-base) var(--ease-out);
-}
-
-.row[data-gone="true"] {
-  @apply bg-surface;
-}
-
-.row[data-added="true"] {
-  @apply bg-surface;
 }
 
 .row-move {
@@ -361,57 +164,8 @@ onBeforeUnmount(() => {
   @apply opacity-0;
 }
 
-.lock {
-  @apply flex-none text-ink-secondary;
-}
-
-.rule-text {
-  @apply min-w-0 truncate;
-}
-
-.grow {
-  @apply flex-1;
-}
-
-.source {
-  @apply flex-none ink-text-caption text-ink-secondary;
-}
-
-.x {
-  @apply opacity-0 transition-opacity duration-quick ease-out;
-}
-
-.row:hover .x,
-.x:focus-within {
-  @apply opacity-100;
-}
-
-@media (hover: none) {
-  .x {
-    @apply opacity-100;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:not([data-gone="true"], [data-added="true"]):hover {
-    @apply bg-line;
-  }
-}
-
-.removed {
-  @apply min-w-0 flex-1 truncate ink-text-caption text-ink-secondary;
-}
-
-.undo {
-  @apply flex-none;
-}
-
 .adding {
   @apply relative flex items-center gap-1.5 border-t border-line pt-2;
-}
-
-.folder {
-  @apply truncate normal-case;
 }
 
 .note {
