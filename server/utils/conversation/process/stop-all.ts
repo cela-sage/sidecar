@@ -8,6 +8,7 @@ import { refreshJobs } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { failureText } from "../../../../lib/text.ts";
+import { AgentLog } from "../../log/index.ts";
 
 export interface StopOptions {
   goneMs?: number;
@@ -38,6 +39,7 @@ const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
 const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> => {
   const keys = await online();
   if (!keys.length) return { stopped: [], still: [] };
+  for (const key of keys) AgentLog.stopping(key);
   const ran = await run(Host.binary(), ["daemon", "stop", "--any"], {
     encoding: "utf8",
     env: Host.env(),

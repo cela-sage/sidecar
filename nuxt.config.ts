@@ -49,8 +49,8 @@ export default defineNuxtConfig({
     imports: { dirs: ["./shared/utils/*/index.ts", "./shared/types/*/index.ts"] },
     output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
     // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
-    // and the transcript index is watched before any of them looks a transcript up.
-    plugins: ["~~/server/plugins/server.ts", "~~/server/plugins/transcripts.ts"],
+    // the log hears what every other one says, and the transcript index is watched before any of them looks a transcript up.
+    plugins: ["~~/server/plugins/server.ts", "~~/server/plugins/log.ts", "~~/server/plugins/transcripts.ts"],
     experimental: { websocket: true },
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.

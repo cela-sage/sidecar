@@ -9,6 +9,7 @@ import { errorText, failureText } from "../../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "../list/paths.ts";
 import { Faces } from "../list/avatar.ts";
 import { Links } from "../../link/scan.ts";
+import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { Reactions } from "../turn/reactions.ts";
 import { isAlive, liveEntries } from "../list/registry.ts";
@@ -110,6 +111,7 @@ export interface Stopped {
 // A job's folder is named after its first session id, and the daemon revives a signalled background session, so only `claude stop` ends one.
 export const stopSession = async (key: string): Promise<Stopped> => {
   if (!isKey(key)) return { refused: "not a session key" };
+  AgentLog.stopping(key);
 
   const job = (await refreshJobs()).find((one) => one.key === key);
   const dir = job?.job ?? key;

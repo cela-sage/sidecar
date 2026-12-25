@@ -4,6 +4,7 @@ import { readTextSafe } from "../../../../lib/file.ts";
 import { until } from "../../../../lib/polling.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { SessionCommands } from "../../command.ts";
+import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
 import { Holds } from "./hold.ts";
 import { keyOf } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
@@ -49,8 +50,7 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
   return isHeard();
 };
 
-// A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
-export const deliver = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
+const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
   const isOwn = isHis || !!given.from || !!given.fromPlugin || given.isMarked === false || isControl(given.text);
   const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
   const asked = Date.now();
@@ -63,6 +63,20 @@ export const deliver = async ({ key, canWake = true, isHis = false, ...given }: 
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
   const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...sent });
   return result.ok ? { delivered: true, session: keyOf(entry.id) } : { delivered: false, reason: result.reason };
+};
+
+const byOf = ({ from, fromPlugin, isHis }: DeliverOptions): DeliveredMessage["by"] => {
+  if (isHis || fromPlugin) return "you";
+  return from ? "agent" : "sidecar";
+};
+
+// A passive ask, such as the command list or a stop, passes canWake: false so it never starts a process.
+export const deliver = async (options: DeliverOptions): Promise<Delivery> => {
+  const { key, text } = options;
+  const from = Date.now();
+  const sent = await hand(options);
+  if (!isControl(text)) MessageLog.delivered({ by: byOf(options), key, ms: Date.now() - from, sent });
+  return sent;
 };
 
 const recipientOf = (socketPath: string): RegistryEntry | undefined =>

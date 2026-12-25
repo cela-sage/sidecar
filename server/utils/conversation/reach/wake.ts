@@ -12,6 +12,7 @@ import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
 import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
+import { AgentLog } from "../../log/index.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
@@ -83,11 +84,15 @@ const resume = async (key: string): Promise<boolean> => {
   if (!session) return false;
   const isAsleep = session.presence === "offline";
   if (isAsleep && !canWake(key)) return false;
+  const from = Date.now();
   const now = isAsleep ? await start(session) : key;
   await until(() => isReady(now), { every: POLL_MS, within: READY_MS });
   const isUp = isReady(now);
   if (isUp) TurnBus.republish(now);
-  if (isUp && isAsleep) void refreshJobs();
+  if (isUp && isAsleep) {
+    AgentLog.woke(now, Date.now() - from);
+    void refreshJobs();
+  }
   return isUp;
 };
 

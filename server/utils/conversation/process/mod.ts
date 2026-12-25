@@ -1,5 +1,6 @@
 import fingerprint from "#mod-fingerprint";
 import z from "zod";
+import { Log } from "../../../../lib/log/index.ts";
 import { Documents } from "../../../db/documents.ts";
 import { SessionCommands } from "../../command.ts";
 import { Moves } from "../list/move.ts";
@@ -16,6 +17,7 @@ const begin = (key: string): void => {
   const at = Date.now();
   Documents.put({ kind: KIND, key, value: { at, mod: fingerprint }, at });
   OwnReloads.end(key, at);
+  Log.note({ kind: "connection", what: "mod", did: "up", key });
 };
 
 const begunAt = (key: string): number =>

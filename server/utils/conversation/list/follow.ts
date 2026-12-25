@@ -13,6 +13,7 @@ import { SessionCommands } from "../../command.ts";
 import { Faces } from "./avatar.ts";
 import { deliver } from "../reach/inbox.ts";
 import { refreshJobs } from "./jobs.ts";
+import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { Moves, type Hold } from "./move.ts";
@@ -224,7 +225,11 @@ const notice = (): void => {
       );
   }
   const pids = new Set(running.map(({ pid }) => pid));
-  for (const { pid } of held.values()) if (!pids.has(pid)) Moves.release(pid);
+  for (const { id, pid } of held.values()) {
+    if (pids.has(pid)) continue;
+    Moves.release(pid);
+    AgentLog.gone(keyOf(id));
+  }
 };
 
 const fresh = (who: string): string => `${who}, so your context is fresh, and your memory holds what you kept.`;
