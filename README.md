@@ -25,7 +25,7 @@
 
 <p align="center">For macOS. Works with Claude Code.</p>
 
-https://github.com/user-attachments/assets/ad1cd762-e83d-4029-9f3e-3a7ad417cb14
+https://github.com/user-attachments/assets/2d3f6a56-42c4-4d96-995f-cc28af02f98c
 
 ## Quick start
 
@@ -46,7 +46,8 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
 
 ```mermaid
 flowchart TD
-  You([You]) -- "an ask" --> DL["Domain Lead"]
+  You([You]) -- "one text" --> CS["Chief of Staff"]
+  CS -- "hands it over" --> DL["Domain Lead"]
   DL -- "a ticket on the board" --> AL
   subgraph Team["The team's channel"]
     AL["Accountable Lead"] -- "a task" --> IC1["Builder"]
@@ -55,19 +56,31 @@ flowchart TD
     IC2 -- "done, with proof" --> AL
   end
   AL -- "verified" --> DL
-  AL -. "@boss, one question" .-> You
-  DL -. "a sign-off" .-> You
+  AL -. "@boss, a question" .-> CS
+  DL -. "a sign-off" .-> CS
+  CS -. "what waits for you" .-> You
 ```
 
-You give an ask to the Domain Lead of the part of the project it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and hands it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. When a decision is yours, an agent raises it with `@boss` and you get one card with one question. Your answer wakes the agent and the work goes on.
+You text Chief of Staff, the agent that knows the whole project. It answers what it can, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in Chief of Staff's chat. Your answer wakes the agent and the work goes on.
+
+When a job is long, Chief of Staff splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting Chief of Staff meanwhile.
 
 Every agent is a real Claude Code conversation on your Mac, started with your own login, so you can open any of them and read every tool call.
 
 ## Features
 
-### Your project as an organisation
+### Folders in, an organization out
 
-Domains, their teams' channels and the agents in them sit in one sidebar, each agent with its own face and its last message. You text an agent, it texts you back, and it answers while it still works.
+Pick your project's folders. Chief of Staff reads them and draws the project as domains and teams, each domain with a lead. Say what to change, pick how each lead texts, and they start.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/new-project-dark.png" />
+  <img src="docs/media/new-project-light.png" alt="Chief of Staff shows three leads, for Product, Engineering and Marketing, with their teams under them" width="100%" />
+</picture>
+
+### Agents you text
+
+Domains, their teams' channels and the agents in them sit in one sidebar, each agent with its own face and its last message. You text an agent, it texts you back, and it answers while it still works. The row under the prompt picks its model and holds the lines it changed, which you keep or undo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/org-tree-dark.png" />
@@ -101,13 +114,13 @@ Pages, documents and notebooks the agents write open beside the chat or fill the
   <img src="docs/media/artifacts-light.png" alt="A page an agent wrote, with a comment beside one block and the agent's answer" width="100%" />
 </picture>
 
-### The knock
+### One list of what waits for you
 
-When an agent needs you, Sidecar knocks with one card and one question, which you answer with Yes, No or a few words. One count beside Chief of Staff says how many agents wait on you.
+Every question and every sign-off waits in one list in Chief of Staff's chat, with its answers as buttons. With another app in front, a Mac notification tells you.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/knock-dark.png" />
-  <img src="docs/media/knock-light.png" alt="Chief of Staff's chat with one question from an agent, answered with Yes or No" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/waits-for-you-dark.png" />
+  <img src="docs/media/waits-for-you-light.png" alt="Chief of Staff's chat with two rows waiting, a question answered with Yes or No and a ticket to sign off" width="100%" />
 </picture>
 
 ## Compared with
@@ -118,7 +131,7 @@ When an agent needs you, Sidecar knocks with one card and one question, which yo
 | Agents                   | Claude Code            | Claude Code, Codex and more   | Claude Code, Codex and more     | Claude Code, Codex and more | Claude Code                       |
 | Who splits the work      | You                    | You, one workspace per task   | The first mate                  | You                         | A Domain Lead, then a team's lead |
 | How agents work together | They don't             | Several can share a workspace | Through the first mate          | They don't                  | In a channel per team             |
-| When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | One card with one question        |
+| When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | One list, answers as buttons      |
 | Licence                  | Proprietary            | Not stated                    | MIT                             | AGPL-3.0                    | MIT                               |
 
 ## FAQ
