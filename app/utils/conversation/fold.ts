@@ -36,6 +36,9 @@ const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
   return block.kind === "aside" && hasSpoken && !block.isJoined;
 };
 
+// The user's reaction stands on the bubble they gave it to and asks for no answer, so its turn opens on nothing and owes no words.
+const isNod = (block?: ConversationBlock): boolean => block?.kind === "you" && !block.text && !block.images.length;
+
 const keyOf = (work: ConversationBlock[]): string | undefined => work[0] && `work-${work[0].key}`;
 
 // Beside a message, words with no step among them are a sign-off, which nobody opens a line for.
@@ -67,7 +70,10 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
       if (hasSpoken || blocks[at + 1]?.kind !== "aside") close(block.worked);
       continue;
     }
-    if (hasAnswered || isOpening(block, hasSpoken)) close();
+    if (hasAnswered || isOpening(block, hasSpoken)) {
+      close();
+      hasSpoken = isNod(block);
+    }
     if (isSpoken(block)) {
       out.push(block);
       hasSpoken = true;
@@ -85,7 +91,8 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
 
 // The emoji of a message that only reacts stands on the user's own words.
 const isReaction = (block?: ConversationBlock): boolean =>
-  !!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length;
+  isNod(block) ||
+  (!!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length);
 
 // What a turn cost belongs to the last words it ended in, where no work of its own holds a line for it.
 // Asides of one talk in a row read as one line.

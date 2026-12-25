@@ -126,11 +126,11 @@ export const createReader = (): ConversationReader => {
   };
 
   // Nothing marks a text block final as it is written, so the newest one is only told apart once the turn is over.
-  const settle = (): void => {
+  const settle = (opener?: ConversationTurn): void => {
     rest();
     writing.value = [];
     release();
-    const words = closing.take();
+    const words = closing.take(opener);
     if (!words) return;
     const answer: ConversationTurn = { ...words, kind: "answer" };
     if (!held(answer)) land(answer);
@@ -209,7 +209,7 @@ export const createReader = (): ConversationReader => {
     if (held(turn)) return;
     if (turn.role === "user") {
       if (!turn.queued && !turn.joined) {
-        settle();
+        settle(turn);
         wrote.value = false;
       }
       if (turn.joined) closing.hear(turn);

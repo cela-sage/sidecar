@@ -4,6 +4,7 @@ import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import { BusyRules, type Busy, type BusyTurn, type Edges } from "../../../../shared/utils/conversation/busy.ts";
 import { Presences } from "../list/presence.ts";
 import { Seen } from "../list/seen.ts";
+import { QuietTurns } from "./quiet.ts";
 
 const Edge = z.object({ turn: z.boolean().optional(), compact: z.boolean().optional(), at: z.number() });
 
@@ -22,6 +23,11 @@ const publish = (key: string, now: Busy): void =>
 const busyOf = (key: string): Busy =>
   BusyRules.told(inferred.get(key) ?? BusyRules.IDLE, reported.get(key)?.edges ?? BusyRules.CALM);
 
+const ended = (key: string): void => {
+  Seen.ended(key);
+  if (QuietTurns.has(key)) Seen.see(key, Date.now());
+};
+
 // The seen mark moves before the change goes out, so the working mark gives way to the dot and never to a check in between.
 const settle = (key: string): void => {
   const was = states.get(key) ?? BusyRules.IDLE;
@@ -29,7 +35,7 @@ const settle = (key: string): void => {
   if (BusyRules.same(was, now)) return;
   if (now.doing || now.asking) states.set(key, now);
   else states.delete(key);
-  if (was.doing && !now.doing) Seen.ended(key);
+  if (was.doing && !now.doing) ended(key);
   publish(key, now);
 };
 

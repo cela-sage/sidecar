@@ -153,7 +153,7 @@ export const settle = (
       closing.hear(turn);
       continue;
     }
-    const answer = closing.take();
+    const answer = closing.take(turn);
     if (answer) answer.kind = "answer";
   }
 };
