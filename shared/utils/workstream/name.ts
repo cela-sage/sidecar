@@ -1,5 +1,11 @@
 import type { ReviewVerdict } from "../../types/workstream/history.ts";
-import type { ArtifactTask, TaskState, Tester, TicketLabel } from "../../types/workstream/state.ts";
+import {
+  type ArtifactTask,
+  Priority,
+  type TaskState,
+  type Tester,
+  type TicketLabel,
+} from "../../types/workstream/state.ts";
 
 const DESCRIPTION_MAX = 140;
 const SLUG_WORDS = 5;
@@ -30,6 +36,9 @@ const awaitsYou = (task: Pick<ArtifactTask, "kind" | "project" | "review" | "sta
 const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
 
 const isReady = (task: Pick<ArtifactTask, "bug" | "label">): boolean => !!task.bug || labelOf(task) === "refined";
+
+const rankOf = ({ priority }: Pick<ArtifactTask, "priority">): number =>
+  priority ? Priority.indexOf(priority) : Priority.length;
 
 const slugOf = (title: string): string =>
   title
@@ -73,5 +82,6 @@ export const Workstreams = {
   labelOf,
   neverCloses,
   qaOf,
+  rankOf,
   slugOf,
 };

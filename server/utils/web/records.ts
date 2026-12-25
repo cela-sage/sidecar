@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { getDomainWithoutSuffix } from "tldts";
 import z from "zod";
 import type { WebTrail } from "../../../shared/types/web.ts";
-import { Trail } from "../../../shared/utils/web.ts";
+import { pageAddressOf, Trail } from "../../../shared/utils/web.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
@@ -61,12 +61,6 @@ const webSlug = (url: URL): string => {
 
 const SLUG = /^[a-z0-9-]+$/;
 
-// The hash only scrolls, so an address with one is the page without it.
-const addressOf = (href: string): string => {
-  const at = new URL(href);
-  return `${at.origin}${at.pathname}${at.search}`;
-};
-
 // A thread from when an entry was one site kept only its path, which was always on the entry's own origin.
 const placed = (thread: unknown, origin: string): unknown => {
   if (!isObject(thread)) return thread;
@@ -119,10 +113,10 @@ export interface FindRecordOptions {
 
 // A tab that has since gone to another page still holds the address it was opened on.
 export const findRecord = ({ among, url }: FindRecordOptions): WebRecord | undefined => {
-  const at = addressOf(url.href);
+  const at = pageAddressOf(url.href);
   return among
     .map(readRecord)
-    .find((one) => !!one && (addressOf(one.url) === at || (!!one.opened && addressOf(one.opened) === at)));
+    .find((one) => !!one && (pageAddressOf(one.url) === at || (!!one.opened && pageAddressOf(one.opened) === at)));
 };
 
 /** A new web artifact, a tab of its own, unless one in reuse already shows or was opened on the address. */
@@ -130,7 +124,7 @@ export const openRecord = ({ reuse = [], title, url }: OpenRecordOptions): Opene
   const held = findRecord({ among: reuse, url });
   const now = new Date().toISOString();
   if (held) {
-    const moved = addressOf(held.url) !== addressOf(url.href);
+    const moved = pageAddressOf(held.url) !== pageAddressOf(url.href);
     const record: WebRecord = moved
       ? {
           ...held,

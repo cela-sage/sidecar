@@ -1,6 +1,6 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { TeamBoard, TeamTask } from "~~/shared/types/board";
-import { Priority, type ArtifactTask, type TaskState } from "~~/shared/types/workstream/state";
+import type { ArtifactTask, TaskState } from "~~/shared/types/workstream/state";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { TaskMeta } from "../workstream/look";
@@ -50,14 +50,11 @@ const named = (catalogue: ArtifactMeta[], given: string): TaskMeta | undefined =
 const ticketsOf = (catalogue: ArtifactMeta[], project: string): TaskMeta[] =>
   catalogue.filter(isTicket).filter((one) => one.task.project === project);
 
-const rankOf = ({ task }: TaskMeta): number => {
-  const at = task.priority ? Priority.indexOf(task.priority) : -1;
-  return at < 0 ? Priority.length : at;
-};
-
 const newest = (a: TaskMeta, b: TaskMeta): number => (b.updated ?? "").localeCompare(a.updated ?? "");
 const byPriority = (a: TaskMeta, b: TaskMeta): number =>
-  rankOf(a) - rankOf(b) || (a.updated ?? "").localeCompare(b.updated ?? "") || a.title.localeCompare(b.title);
+  Workstreams.rankOf(a.task) - Workstreams.rankOf(b.task) ||
+  (a.updated ?? "").localeCompare(b.updated ?? "") ||
+  a.title.localeCompare(b.title);
 
 const passes = ({ task }: TaskMeta, { team, domain }: BoardFilter): boolean =>
   (!team || task.team === team) && (!domain || task.domain === domain);

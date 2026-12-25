@@ -133,3 +133,9 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
   }
   return out.sort(sessionOrder);
 };
+
+export const sessionOf = (key: string, scope?: Scope): LiveSession | undefined =>
+  liveSessions({ key, ...filled({ scope }) }).find((one) => one.key === key);
+
+export const onlineKeys = (): Set<string> =>
+  new Set(liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [one.key] : [])));

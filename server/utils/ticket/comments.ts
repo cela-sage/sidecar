@@ -5,7 +5,6 @@ import { Streams } from "../../db/streams.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { CommentKind, type TicketAttachment, type TicketComment } from "../../../shared/types/ticket.ts";
 import { Who, type TaskFile } from "../../../shared/types/workstream/state.ts";
-import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Uploads } from "../attachment/upload.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -40,11 +39,7 @@ const Stored = z.object({
 
 const streamOf = (slug: string): string => `ticket-receipts:${slug}`;
 
-const ticketOf = (given: string): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so it takes no comments`, 2);
-  return file;
-};
+const ticketOf = (given: string): TaskFile => TaskFiles.openTicket(given, ", so it takes no comments");
 
 const stored = (slug: string): TicketComment[] => Streams.read({ stream: streamOf(slug), schema: Stored });
 

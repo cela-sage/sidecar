@@ -175,7 +175,7 @@ const walk = (
             description: Json.text(input.description),
           };
           spawns.set(id, spawn);
-          const at = atOf(entry.timestamp);
+          const at = Json.at(entry.timestamp);
           if (at) events.push({ at, by, kind: "spawn", ...spawn });
           continue;
         }
@@ -186,7 +186,7 @@ const walk = (
     if (entry.type !== "user") continue;
     const blocks = contentBlocks(entry.message);
     const result = blocks.find((block) => block.type === "tool_result");
-    const at = atOf(entry.timestamp);
+    const at = Json.at(entry.timestamp);
     if (!at) continue;
     if (result) {
       const id = Json.text(result.tool_use_id);
@@ -380,11 +380,4 @@ const push = (list: string[], value: string): void => {
 
 const pushRan = (list: ReceiptCommand[], ran: ReceiptCommand): void => {
   if (!list.some((one) => one.command === ran.command)) list.push(ran);
-};
-
-const atOf = (value: unknown): number | undefined => {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value !== "string" || !value) return undefined;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : undefined;
 };

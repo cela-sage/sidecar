@@ -2,7 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRequest, PressRecord } from "../../../shared/types/press.ts";
 import { PressCards, PressGates, type PressCard } from "../../../shared/utils/press/index.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { sessionOf } from "../conversation/list/index.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressAnswers } from "./answer.ts";
 import { PressPlaces } from "./places.ts";
@@ -27,7 +27,7 @@ const HANDLERS: Handlers = {
 const running = new Set<string>();
 
 const nameOf = ({ key, from }: Caller): string => {
-  const session = key ? liveSessions({ key }).find((one) => one.key === key) : undefined;
+  const session = key ? sessionOf(key) : undefined;
   return session?.agent?.name ?? from ?? key ?? "An agent";
 };
 

@@ -5,6 +5,7 @@ import type { TaskState } from "../../../shared/types/workstream/state.ts";
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Models } from "../model/index.ts";
 import { TaskHistory } from "./history.ts";
+import { createSharedRuns } from "../../../lib/shared-runs.ts";
 
 export interface StandsInput {
   slug: string;
@@ -24,7 +25,7 @@ const Cached = z.object({
 });
 
 const KIND = "stands";
-const running = new Map<string, Promise<TaskStands | undefined>>();
+const writing = createSharedRuns<TaskStands | undefined>();
 
 const cached = (slug: string): z.infer<typeof Cached> | undefined =>
   Documents.get({ kind: KIND, key: slug, schema: Cached });
@@ -50,10 +51,7 @@ const of = (input: StandsInput): Promise<TaskStands | undefined> => {
   if (!signature) return Promise.resolve(undefined);
   const hit = cached(input.slug);
   if (hit?.signature === signature) return Promise.resolve(hit.stands);
-  const key = `${input.slug}@${signature}`;
-  const pending = running.get(key) ?? write(input, signature).finally(() => running.delete(key));
-  running.set(key, pending);
-  return pending;
+  return writing(`${input.slug}@${signature}`, () => write(input, signature));
 };
 
 export const TaskStanding = { of };

@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { TreeEntry, TreeListing } from "../../../shared/types/file.ts";
+import { foldersFirst } from "../../../shared/utils/file.ts";
 import { isInside } from "../../../lib/file.ts";
 import { Exec } from "../git/exec.ts";
 import { keyOf } from "../conversation/list/paths.ts";
@@ -59,9 +60,6 @@ export const listingOf = async ({ root, dir, showIgnored }: ListingOptions): Pro
       ...(ignored.has(relativeOf(one.name, one.isDir)) ? { ignored: true as const } : {}),
     }))
     .filter((entry) => showIgnored || !entry.ignored)
-    .sort((a, b) => {
-      if (a.kind === b.kind) return a.name.localeCompare(b.name);
-      return a.kind === "dir" ? -1 : 1;
-    });
+    .sort(foldersFirst);
   return { root, dir: at, entries };
 };

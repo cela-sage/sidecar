@@ -46,3 +46,9 @@ const arrive = (trail: WebTrail, { aim, how, url }: TrailArrival): WebTrail => {
 };
 
 export const Trail = { arrive, of };
+
+/** The page an address opens, without the hash, which only scrolls it. */
+export const pageAddressOf = (href: string): string => {
+  const { origin, pathname, search } = new URL(href);
+  return `${origin}${pathname}${search}`;
+};

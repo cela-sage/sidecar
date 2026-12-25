@@ -10,7 +10,7 @@ import { CompactionRules } from "../../team/compaction-rule.ts";
 import { Holds } from "../reach/hold.ts";
 import { isResting } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
-import { liveSessions } from "../list/index.ts";
+import { liveSessions, sessionOf } from "../list/index.ts";
 import { Background } from "../process/background.ts";
 import { Lifecycle } from "../process/lifecycle.ts";
 import { Moves } from "../list/move.ts";
@@ -195,7 +195,7 @@ const stay = (given: string): void => {
 // behind already works on what it was given, so clearing after it would throw that away.
 const next = (given: string): void => {
   const key = Moves.latest(given);
-  const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
+  const session = sessionOf(key, "live");
   const isRetiring = plans.get(key)?.kind === "retire";
   if (!session || (session.presence === "online" && !isResting(session) && !isRetiring)) return;
   let release = (): void => undefined;

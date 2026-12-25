@@ -13,7 +13,7 @@ import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { Reactions } from "../turn/reactions.ts";
 import { isAlive, liveEntries } from "../list/registry.ts";
-import { jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
+import { freshJobOf, jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 
@@ -113,7 +113,7 @@ export const stopSession = async (key: string): Promise<Stopped> => {
   if (!isKey(key)) return { refused: "not a session key" };
   AgentLog.stopping(key);
 
-  const job = (await refreshJobs()).find((one) => one.key === key);
+  const job = await freshJobOf(key);
   const dir = job?.job ?? key;
   const state = jobStateOf(dir);
   const id = typeof state?.sessionId === "string" ? state.sessionId : undefined;

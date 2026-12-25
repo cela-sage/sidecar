@@ -1,6 +1,5 @@
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import { errorText } from "../../../../lib/text.ts";
 import type { ScopeLine } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
@@ -67,7 +66,7 @@ export interface WriteOptions {
   onLine: (line: ScopeLine) => void;
 }
 
-const written = async ({ asked, signal, onLine }: WriteOptions): Promise<void> => {
+const write = async ({ asked, signal, onLine }: WriteOptions): Promise<void> => {
   let blocks = 0;
   await Agent.opusLines({
     effort: "medium",
@@ -88,12 +87,5 @@ const written = async ({ asked, signal, onLine }: WriteOptions): Promise<void> =
   if (!blocks) throw new Error("Opus wrote nothing");
   onLine({ kind: "done" });
 };
-
-const write = (options: WriteOptions): Promise<void> =>
-  written(options).catch((error: unknown) => {
-    if (options.signal.aborted) return;
-    console.error(`[scope] ${options.asked.name}`, error);
-    options.onLine({ kind: "failed", failure: errorText(error) });
-  });
 
 export const ScopeWriter = { Asked, write };

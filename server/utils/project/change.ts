@@ -49,7 +49,7 @@ const change = async ({ session, project, added, removed, drawn, ...fields }: Bo
   allowed(session, now.key);
   const { folder: _folder, key, ...row } = now;
   const { icon: held, name } = now;
-  const icon = drawn ? await IconDrawing.draw({ name, now: held, told: drawn }) : fields.icon;
+  const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
   const face = icon ? { icon, image: undefined } : {};
   return ProjectEdit.replace(key, { ...row, ...fields, ...face, folders: foldersOf({ now, added, removed }) });
 };

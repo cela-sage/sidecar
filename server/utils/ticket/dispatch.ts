@@ -1,6 +1,6 @@
 import { sortBy } from "es-toolkit";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
-import { Priority, type Project, type TaskFile } from "../../../shared/types/workstream/state.ts";
+import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { failureText } from "../../../lib/text.ts";
@@ -27,11 +27,6 @@ const RETRY_MS = 60_000;
 const tried = new Map<string, number>();
 const making = new Set<string>();
 
-const rankOf = ({ task }: TaskFile): number => {
-  const at = task.priority ? Priority.indexOf(task.priority) : -1;
-  return at < 0 ? Priority.length : at;
-};
-
 const sinceOf = ({ slug }: TaskFile): string =>
   TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "todo")?.at ?? "";
 
@@ -39,7 +34,7 @@ const queueOf = (tickets: TaskFile[]): TaskFile[] =>
   sortBy(
     tickets
       .filter(({ task }) => task.state === "todo")
-      .map((file) => ({ file, rank: rankOf(file), since: sinceOf(file) })),
+      .map((file) => ({ file, rank: Workstreams.rankOf(file.task), since: sinceOf(file) })),
     ["rank", "since"],
   ).map(({ file }) => file);
 

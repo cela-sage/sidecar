@@ -62,11 +62,7 @@ const seenOf = (body: string): string => createHash("sha256").update(body).diges
 const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
 const keep = (slug: string, turn: Stored): void => Streams.append({ stream: streamOf(slug), body: turn, at: turn.at });
 
-const ticketOf = (given: string): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so it has no assistant`, 2);
-  return file;
-};
+const ticketOf = (given: string): TaskFile => TaskFiles.openTicket(given, ", so it has no assistant");
 
 const runner = (): { model: string; effort?: string } => {
   const { model = "sonnet", effortLevel } = Defaults.catch({}).parse(DefaultModel.held());

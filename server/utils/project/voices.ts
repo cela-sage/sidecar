@@ -1,6 +1,5 @@
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
-import { errorText } from "../../../lib/text.ts";
 import { Voices, type VoiceLine } from "../../../shared/utils/project/index.ts";
 import { Agent } from "../model/agent.ts";
 import { ProjectProposals } from "./proposal/index.ts";
@@ -78,7 +77,7 @@ export interface VoicesWriting {
   onLine: (line: VoiceLine) => void;
 }
 
-const written = async ({ asked, signal, onLine }: VoicesWriting): Promise<void> => {
+const write = async ({ asked, signal, onLine }: VoicesWriting): Promise<void> => {
   let label: string | undefined;
   await Agent.opusLines({
     effort: "medium",
@@ -98,12 +97,5 @@ const written = async ({ asked, signal, onLine }: VoicesWriting): Promise<void> 
   });
   onLine({ kind: "done" });
 };
-
-const write = (writing: VoicesWriting): Promise<void> =>
-  written(writing).catch((error: unknown) => {
-    if (writing.signal.aborted) return;
-    console.error("[voices] what the leads text while a project is set up", error);
-    writing.onLine({ kind: "failed", failure: errorText(error) });
-  });
 
 export const VoiceWriter = { Asked, write };

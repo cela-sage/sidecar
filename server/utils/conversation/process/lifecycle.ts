@@ -1,13 +1,10 @@
 import type { ControlAction } from "../../../../hooks/conversation/control.ts";
-import { until } from "../../../../lib/polling.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Delivery, Presence, PresenceChange, Moved } from "../../../../shared/types/conversation/status.ts";
-import { filled } from "../../../../shared/utils/filled.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows, type FollowInput } from "../list/follow.ts";
 import { deliver } from "../reach/inbox.ts";
-import { refreshJobs } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
 import { Moves } from "../list/move.ts";
 import { isKey, keyOf } from "../list/paths.ts";
@@ -17,6 +14,7 @@ import { stopSession } from "./removal.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { FreshStart, type Tier } from "../reach/fresh.ts";
 import { canWake, wake } from "../reach/wake.ts";
+import { createSharedRuns } from "../../../../lib/shared-runs.ts";
 
 export interface Unclear {
   key: string;
@@ -40,24 +38,14 @@ export interface Respawning {
 
 const GONE_DEADLINE_MS = 5000;
 const STOPPED_DEADLINE_MS = 60_000;
-const POLL_MS = 100;
 const UNDO_WITHIN_MS = 10_000;
 
-const respawning = new Map<string, Promise<Moved>>();
+const respawning = createSharedRuns<Moved>();
 
 const checked = (key: string, from: Presence): void => {
   if (!isKey(key)) throw new Refusal("not a session key");
   if (Presences.ofKey(key) !== from) throw new Refusal(from === "online" ? "already asleep" : "already awake");
 };
-
-const gone = (key: string, within = GONE_DEADLINE_MS): Promise<boolean> =>
-  until(
-    async () => {
-      if (!entryOf(key)) await refreshJobs();
-      return Presences.ofKey(key) === "offline";
-    },
-    { every: POLL_MS, within },
-  );
 
 // A stop Claude Code accepted ends in its own time, so a process past the limit is still stopping and the stop was not refused.
 const kill = async (given: string): Promise<PresenceChange> => {
@@ -65,7 +53,7 @@ const kill = async (given: string): Promise<PresenceChange> => {
   checked(key, "online");
   const { refused, killed } = await stopSession(key);
   if (refused) throw new Refusal(refused);
-  if (!(await gone(key))) {
+  if (!(await Presences.isGone(key, GONE_DEADLINE_MS))) {
     if (killed === false) throw new Refusal("Claude Code did not accept the stop");
     return { key, presence: "online", stopping: true };
   }
@@ -126,7 +114,8 @@ const unclear = async ({ key, back }: Unclear): Promise<Moved> => {
 const stopped = async (key: string): Promise<void> => {
   if (Presences.ofKey(key) !== "online") return;
   const { stopping } = await kill(key);
-  if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
+  if (stopping && !(await Presences.isGone(key, STOPPED_DEADLINE_MS)))
+    throw new Refusal("it did not stop within a minute");
 };
 
 const whoOf = (by: string): string =>
@@ -145,9 +134,7 @@ const fresh = async ({ key, by = "YOU", tier }: Respawning): Promise<Moved> => {
 const respawn = ({ key: given, ...asked }: Respawning): Promise<Moved> => {
   const key = Moves.latest(given);
   if (!isKey(key)) return Promise.reject(new Refusal("not a session key"));
-  const running = respawning.get(key) ?? fresh({ key, ...asked }).finally(() => respawning.delete(key));
-  respawning.set(key, running);
-  return running;
+  return respawning(key, () => fresh({ key, ...asked }));
 };
 
 export const Lifecycle = { clear, kill, respawn, resume, retier, stop, stopped, unclear };

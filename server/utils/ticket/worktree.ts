@@ -9,7 +9,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { liveSessions, onlineKeys } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { TeamBoards } from "../team/board.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
@@ -154,11 +154,7 @@ const tidy = async (slug: string, held: Held): Promise<boolean> => {
 };
 
 const tidyAll = async (): Promise<void> => {
-  const online = new Set(
-    liveSessions({ scope: "live" })
-      .filter((one) => one.presence === "online")
-      .map((one) => one.key),
-  );
+  const online = onlineKeys();
   const latest = Moves.follow();
   const isOnline = (key: string): boolean => online.has(latest(key));
   for (const { key: slug, value } of Documents.all(KIND, Kept)) {

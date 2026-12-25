@@ -2,17 +2,16 @@ import { mkdirSync, readFileSync, truncateSync, writeFileSync, appendFileSync } 
 import { join } from "node:path";
 import * as Events from "../../../db/events.ts";
 import { Json } from "../../../../lib/json.ts";
-import { until } from "../../../../lib/polling.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { isKey } from "../list/paths.ts";
 import { Lifecycle } from "./lifecycle.ts";
-import { jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
+import { freshJobOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { Presences } from "../list/presence.ts";
-import { entryOf } from "../list/registry.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { LiveTurns } from "../turn/live.ts";
+import { createSharedRuns } from "../../../../lib/shared-runs.ts";
 
 const canRewind = (job?: JobEntry): boolean => {
   if (!job?.background) return false;
@@ -27,11 +26,9 @@ export interface RewindInput {
   id: string;
 }
 
-const STOPPED_DEADLINE_MS = 60_000;
-const POLL_MS = 100;
 const TITLES = ["custom-title", "agent-name"];
 
-const rewinding = new Map<string, Promise<void>>();
+const rewinding = createSharedRuns();
 
 interface Lines {
   file: Buffer;
@@ -82,21 +79,6 @@ const titlesIn = (tail: Buffer): string[] => {
   return [...last.values()];
 };
 
-const gone = (key: string, within: number): Promise<boolean> =>
-  until(
-    async () => {
-      if (!entryOf(key)) await refreshJobs();
-      return Presences.ofKey(key) === "offline";
-    },
-    { every: POLL_MS, within },
-  );
-
-const stopped = async (key: string): Promise<void> => {
-  if (Presences.ofKey(key) !== "online") return;
-  const { stopping } = await Lifecycle.kill(key);
-  if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
-};
-
 const failed = (error: unknown): never => {
   throw new Refusal(
     `it was rewound and did not start again, because ${error instanceof Error ? error.message : "it refused"}`,
@@ -104,13 +86,13 @@ const failed = (error: unknown): never => {
 };
 
 const cut = async ({ key, id }: RewindInput): Promise<void> => {
-  const job = (await refreshJobs()).find((one) => one.key === key);
+  const job = await freshJobOf(key);
   if (!Rewindable.is(job)) throw new Refusal("only a background session outside worktree isolation can be rewound");
   const path = transcriptOf(key)?.path;
   if (!path) throw new Refusal("that conversation has no transcript");
   checked(cutOf(readFileSync(path), id));
   const wasOnline = Presences.ofKey(key) === "online";
-  await stopped(key);
+  await Lifecycle.stopped(key);
   const file = readFileSync(path);
   const at = checked(cutOf(file, id));
   const tail = file.subarray(at);
@@ -129,9 +111,7 @@ const cut = async ({ key, id }: RewindInput): Promise<void> => {
 const rewind = (input: RewindInput): Promise<void> => {
   const key = Moves.latest(input.key);
   if (!isKey(key)) return Promise.reject(new Refusal("not a session key"));
-  const running = rewinding.get(key) ?? cut({ ...input, key }).finally(() => rewinding.delete(key));
-  rewinding.set(key, running);
-  return running;
+  return rewinding(key, () => cut({ ...input, key }));
 };
 
 export const Rewind = { rewind };

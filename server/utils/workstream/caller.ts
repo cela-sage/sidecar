@@ -5,7 +5,7 @@ import type { LiveSession, Seat } from "../../../shared/types/conversation/statu
 import { filled } from "../../../shared/utils/filled.ts";
 import type { Author } from "../channel/reach.ts";
 import { Projects } from "../project/index.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { liveSessions, sessionOf } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { runningEntries } from "../conversation/list/registry.ts";
@@ -23,12 +23,15 @@ export interface Caller {
 
 const OWNER: Author = { by: "YOU", who: "YOU" };
 
-const online = (key?: string): LiveSession[] =>
-  liveSessions({ scope: "live", key }).filter((one) => one.presence === "online");
+const isOnline = ({ presence }: LiveSession): boolean => presence === "online";
 
-const titleByKey = (key: string): string | undefined => online(key).find((one) => one.key === key)?.name;
+const titleByKey = (key: string): string | undefined => {
+  const session = sessionOf(key, "live");
+  return session && isOnline(session) ? session.name : undefined;
+};
 
-const keyByTitle = (title: string): string | undefined => online().find((one) => one.name === title)?.key;
+const keyByTitle = (title: string): string | undefined =>
+  liveSessions({ scope: "live" }).find((one) => one.name === title && isOnline(one))?.key;
 
 const anyKeyByTitle = (title: string): string | undefined =>
   keyByTitle(title) ?? liveSessions({ scope: "live" }).find((one) => one.name === title)?.key;
@@ -44,7 +47,7 @@ const heldKey = (key: string): string => {
 const of = (session: string): Caller => {
   if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
-  const found = liveSessions({ scope: "live", key }).find((one) => one.key === key);
+  const found = sessionOf(key, "live");
   if (!found)
     throw new Refusal(
       `Sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,

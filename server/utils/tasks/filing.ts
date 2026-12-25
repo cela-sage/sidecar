@@ -2,7 +2,6 @@ import type { LaneCreated } from "../../../shared/types/workstream/lane.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile, WorkstreamKind } from "../../../shared/types/workstream/state.ts";
 import { errorText } from "../../../lib/text.ts";
-import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { DeskRoutes } from "../desk/routes.ts";
 import { Tickets } from "../ticket/fields.ts";
@@ -83,9 +82,7 @@ const createBug = async ({ title, description, caller, team, cwd }: BugAsked): P
 
 // One level only, so a subtask that spans teams is split from its parent again rather than from itself.
 const parentOf = (given: string): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!file.task.project || !Workstreams.isTicket(file.task))
-    throw new Refusal(`${file.slug} is not a ticket on a project, so it takes no subtask`, 2);
+  const file = TaskFiles.openTicket(given, " on a project, so it takes no subtask");
   if (file.task.parent)
     throw new Refusal(`${file.slug} is a subtask of ${file.task.parent}, so split ${file.task.parent} instead`, 2);
   return file;

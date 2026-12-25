@@ -25,7 +25,11 @@ const trimmedText = (value: unknown): string | undefined =>
 const finiteNumber = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
 
+const millisOf = (value: unknown): number | undefined =>
+  finiteNumber(value) ?? finiteNumber(Date.parse(trimmedText(value) ?? ""));
+
 export const Json = {
+  at: millisOf,
   of: jsonOf,
   number: finiteNumber,
   parse: parseJson,

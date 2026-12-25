@@ -13,6 +13,7 @@ import { ChannelStore } from "../channel/store.ts";
 import type { Folded } from "../channel/fold.ts";
 import { Agent } from "../model/agent.ts";
 import { Faces } from "../conversation/list/avatar.ts";
+import { createSharedRuns } from "../../../lib/shared-runs.ts";
 
 export interface ChannelWindow {
   slug: string;
@@ -122,22 +123,16 @@ const write = async (window: ChannelWindow): Promise<BriefDigest> => {
   return written({ window, lines, at });
 };
 
-const running = new Map<string, Promise<BriefDigest>>();
+const writing = createSharedRuns<BriefDigest>();
 
-const job = (window: ChannelWindow): Promise<BriefDigest> => {
-  const key = `${window.slug}@${signatureOf(window)}`;
-  const pending =
-    running.get(key) ??
-    write(window)
-      .catch((error: unknown): BriefDigest => {
-        const reason = errorText(error);
-        console.error(`[brief] digest of #${window.slug}`, reason);
-        return { slug: window.slug, title: window.title, posts: window.posts.length, state: "failed", reason };
-      })
-      .finally(() => running.delete(key));
-  running.set(key, pending);
-  return pending;
-};
+const job = (window: ChannelWindow): Promise<BriefDigest> =>
+  writing(`${window.slug}@${signatureOf(window)}`, () =>
+    write(window).catch((error: unknown): BriefDigest => {
+      const reason = errorText(error);
+      console.error(`[brief] digest of #${window.slug}`, reason);
+      return { slug: window.slug, title: window.title, posts: window.posts.length, state: "failed", reason };
+    }),
+  );
 
 const windowOf = (file: TaskFile, reader?: string): ChannelWindow => {
   const folded = ChannelSync.refold(file.slug);

@@ -13,6 +13,7 @@ import { filled } from "../../shared/utils/filled.ts";
 import { RunOutput } from "./runs/failing.ts";
 import { jobOf } from "./conversation/list/jobs.ts";
 import { entryOf } from "./conversation/list/registry.ts";
+import { createSharedRuns } from "../../lib/shared-runs.ts";
 
 export interface DockViewer {
   send: (data: string) => void;
@@ -74,7 +75,7 @@ const TYPED_LATEST_MS = 5000;
 // A full reset leaves xterm's cursor hidden, and a finished run hid it.
 const RESET = "\x1bc\x1b[?25h";
 const live = new Map<string, Live>();
-const starting = new Map<string, Promise<DockTab>>();
+const starting = createSharedRuns<DockTab>();
 
 // A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
 const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);
@@ -235,12 +236,8 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
   return keep({ tab, pty, viewers: before?.viewers });
 };
 
-const run = (opening: RunOpening): Promise<DockTab> => {
-  const at = `${opening.project}\n${opening.config.id}`;
-  const pending = starting.get(at) ?? rerun(opening).finally(() => starting.delete(at));
-  starting.set(at, pending);
-  return pending;
-};
+const run = (opening: RunOpening): Promise<DockTab> =>
+  starting(`${opening.project}\n${opening.config.id}`, () => rerun(opening));
 
 const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: RowOpening): string => {
   const cwd = folder && existsSync(folder) ? folder : homedir();

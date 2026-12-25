@@ -1,7 +1,6 @@
 import { basename } from "node:path";
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
-import { errorText } from "../../../lib/text.ts";
 import { Chief, FaceIcon, PROJECT_ICONS, Voices, type ChiefLine } from "../../../shared/utils/project/index.ts";
 import { Agent } from "../model/agent.ts";
 import { ProjectEdit } from "./edit.ts";
@@ -116,7 +115,7 @@ export interface ChiefHearing {
   onLine: (line: ChiefLine) => void;
 }
 
-const heard = async ({ asked, signal, onLine }: ChiefHearing): Promise<void> => {
+const hear = async ({ asked, signal, onLine }: ChiefHearing): Promise<void> => {
   await Agent.opusLines({
     effort: "medium",
     prompt: promptOf(asked),
@@ -130,12 +129,5 @@ const heard = async ({ asked, signal, onLine }: ChiefHearing): Promise<void> => 
   });
   onLine({ kind: "done" });
 };
-
-const hear = (hearing: ChiefHearing): Promise<void> =>
-  heard(hearing).catch((error: unknown) => {
-    if (hearing.signal.aborted) return;
-    console.error("[chief] an ask while a project is set up", error);
-    hearing.onLine({ kind: "failed", failure: errorText(error) });
-  });
 
 export const ProjectChief = { Asked, hear };

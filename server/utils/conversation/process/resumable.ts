@@ -15,7 +15,7 @@ import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../project/index.ts";
 import { cwdOf } from "../../file/tree.ts";
-import { liveSessions, realName } from "../list/index.ts";
+import { onlineKeys, realName } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
 import { cwdFromSlug } from "../list/slug.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
@@ -187,11 +187,7 @@ const matchOf = (read: Read, needle: string): Match | undefined => {
 };
 
 const presenceOf = (key: string): ((row: string) => ResumablePresence) => {
-  const online = new Set(
-    liveSessions({ scope: "live" })
-      .filter((one) => one.presence === "online")
-      .map((one) => one.key),
-  );
+  const online = onlineKeys();
   return (row) => {
     if (row === key) return "here";
     return online.has(row) ? "online" : "asleep";

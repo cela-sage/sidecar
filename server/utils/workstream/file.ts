@@ -75,6 +75,13 @@ const open = (given: string, session?: string): TaskFile => {
   return found;
 };
 
+/** The same for a ticket, where `why` ends the sentence that refuses anything else. */
+const openTicket = (given: string, why: string): TaskFile => {
+  const file = open(given);
+  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket${why}`, 2);
+  return file;
+};
+
 const all = (): TaskFile[] => {
   const dir = Sidecar.artifacts();
   const names = listDir(dir);
@@ -247,6 +254,7 @@ export const TaskFiles = {
   isTaken,
   makeTemporary,
   open,
+  openTicket,
   pathOf,
   redescribe,
   redomain,

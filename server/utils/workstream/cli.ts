@@ -140,7 +140,7 @@ const setDomainIcon = async ({ session, given, icon }: OnTask & { icon: string }
 const drawDomainIcon = async ({ session, given, told }: OnTask & { told: string }): Promise<{ slug: string }> => {
   ownerOnly({ session, project: homeOf(given) });
   const { slug, task, title } = Domains.bySlug(given);
-  const icon = await IconDrawing.draw({ name: title, now: task.icon, told });
+  const icon = await IconDrawing.draw({ asked: { name: title, now: task.icon, told } });
   return { slug: Domains.setIcon({ slug, icon }).slug };
 };
 

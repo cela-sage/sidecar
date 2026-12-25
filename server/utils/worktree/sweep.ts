@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { ChiefOfStaff } from "../chief.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { onlineKeys } from "../conversation/list/index.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
@@ -25,9 +25,7 @@ const judged = new Map<string, string>();
 
 const around = (): Around => {
   const latest = Moves.follow();
-  const online = new Set(
-    liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [one.key] : [])),
-  );
+  const online = onlineKeys();
   const open = new Set(TaskFiles.all().flatMap((one) => (Workstreams.isLive(one) ? [one.slug] : [])));
   const isClosed = (ticket: string): boolean => !open.has(ticket);
   return {
