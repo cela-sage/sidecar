@@ -1,25 +1,20 @@
-import z from "zod";
 import type { ControlAction } from "../../../../hooks/conversation/control.ts";
 import { until } from "../../../../lib/polling.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Delivery, Presence, PresenceChange, Moved } from "../../../../shared/types/conversation/status.ts";
-import { Board } from "../../board/file.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows, type FollowInput } from "../list/follow.ts";
 import { deliver } from "../reach/inbox.ts";
-import { jobSessionIdOf, jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
+import { refreshJobs } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
 import { Moves } from "../list/move.ts";
 import { isKey, keyOf } from "../list/paths.ts";
 import { Faces } from "../list/avatar.ts";
 import { entryOf } from "../list/registry.ts";
 import { stopSession } from "./removal.ts";
-import { Roles, type Relaunch } from "./role.ts";
-import { ProjectHome } from "../../project/home.ts";
-import { Seating } from "../../team/seating.ts";
-import { Seats } from "../../team/seats.ts";
 import { transcriptOf } from "../list/transcripts.ts";
+import { FreshStart, type Tier } from "../reach/fresh.ts";
 import { canWake, wake } from "../reach/wake.ts";
 
 export interface Unclear {
@@ -32,8 +27,6 @@ interface Switching extends FollowInput {
   args?: string;
 }
 
-export type Tier = Pick<Relaunch, "model" | "effort">;
-
 export interface Retiering extends Tier {
   key: string;
 }
@@ -44,18 +37,10 @@ export interface Respawning {
   tier?: Tier;
 }
 
-interface Fresh extends Pick<Relaunch, "agent" | "model" | "effort" | "cwd" | "project"> {
-  job: JobEntry;
-  name: string;
-  told?: string;
-}
-
 const GONE_DEADLINE_MS = 5000;
 const STOPPED_DEADLINE_MS = 60_000;
 const POLL_MS = 100;
 const UNDO_WITHIN_MS = 10_000;
-
-const Flags = z.array(z.string()).catch([]);
 
 const respawning = new Map<string, Promise<Moved>>();
 
@@ -136,43 +121,6 @@ const unclear = async ({ key, back }: Unclear): Promise<Moved> => {
   return switching({ key, cause: "undo", within: UNDO_WITHIN_MS, command: "resume", args: id });
 };
 
-const flagOf = (flags: string[], name: string): string | undefined => {
-  const at = flags.indexOf(name);
-  return at < 0 ? undefined : flags[at + 1];
-};
-
-// Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers.
-const freshOf = async (key: string, tier: Tier): Promise<Fresh> => {
-  const job = (await refreshJobs()).find((one) => one.key === key);
-  if (!job?.background) throw new Refusal("only a background session can be respawned");
-  const state = jobStateOf(job.job);
-  const isolation = state?.bgIsolation;
-  if (isolation && isolation !== "none")
-    throw new Refusal(`it runs in ${String(isolation)} isolation, which a new job would not own`);
-  const flags = Flags.parse(state?.respawnFlags);
-  const name = job.name ?? flagOf(flags, "--name");
-  if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
-  const held = Seating.of(key);
-  const seat = held?.role;
-  const team = held?.team;
-  const terms = seat ? Seats.termsOf(seat, team) : undefined;
-  const agent = flagOf(flags, "--agent") ?? Roles.agentFor(held)?.agent;
-  const model = tier.model ?? flagOf(flags, "--model") ?? terms?.model;
-  const effort = tier.effort ?? flagOf(flags, "--effort") ?? terms?.effort;
-  const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
-  const told = isOnTerms ? Seats.toldAtStart(team) : undefined;
-  return {
-    job,
-    name,
-    cwd: held?.probe ? job.cwd : await ProjectHome.folderAgain(held ?? {}, job.cwd),
-    ...(held?.project && !held.probe ? { project: held.project } : {}),
-    ...(told ? { told } : {}),
-    ...(agent ? { agent } : {}),
-    ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
-  };
-};
-
 // A busy agent is respawned too, so a stop past kill's own limit is waited out rather than refused.
 const stopped = async (key: string): Promise<void> => {
   if (Presences.ofKey(key) !== "online") return;
@@ -180,28 +128,16 @@ const stopped = async (key: string): Promise<void> => {
   if (stopping && !(await gone(key, STOPPED_DEADLINE_MS))) throw new Refusal("it did not stop within a minute");
 };
 
-const openingOf = (by: string): string => {
-  const who =
-    by === "YOU"
-      ? `${SidecarConfig.userAtStart()} respawned this conversation from Sidecar`
-      : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
-  return Follows.fresh(who);
-};
+const whoOf = (by: string): string =>
+  by === "YOU"
+    ? `${SidecarConfig.userAtStart()} respawned this conversation from Sidecar`
+    : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
 
-const fresh = async ({ key, by = "YOU", tier = {} }: Respawning): Promise<Moved> => {
-  const { job, told, ...launch } = await freshOf(key, tier);
-  const opening = openingOf(by);
-  const note = Follows.noteOf(key, opening) ?? opening;
-  const prompt = told ? `${note}\n\n${told}` : note;
+const fresh = async ({ key, by = "YOU", tier }: Respawning): Promise<Moved> => {
+  const plan = await FreshStart.planOf({ key, who: whoOf(by), ...(tier ? { tier } : {}) });
   await stopped(key);
-  const ran = await Roles.relaunch({ ...launch, prompt, by });
-  if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
-  if (!ran.key) throw new Refusal("it stopped, and claude started no conversation Sidecar could name");
-  const moved = { from: key, to: ran.key };
-  const id = jobSessionIdOf(ran.key);
-  if (id) Board.carry({ from: job.id, to: id });
-  Follows.moved({ ...moved, kind: "respawn", by });
-  console.info(`[respawn] ${launch.name} moved from ${moved.from} to ${moved.to}, leaving job ${job.job} stopped`);
+  const moved = await FreshStart.run({ plan, by, kind: "respawn" });
+  console.info(`[respawn] ${plan.name} moved from ${moved.from} to ${moved.to}, leaving job ${plan.job.job} stopped`);
   return moved;
 };
 

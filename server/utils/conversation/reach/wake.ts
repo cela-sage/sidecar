@@ -18,6 +18,7 @@ import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
+import { FreshStart } from "./fresh.ts";
 
 const START_MS = 30_000;
 const READY_MS = 15_000;
@@ -41,6 +42,9 @@ export const canWake = (key: string): boolean => {
   return !!ref && hasTurn(ref);
 };
 
+// `respawn` runs a job's first prompt again when the conversation it had is gone, so one that answered before starts fresh instead.
+const isForgotten = (key: string, job: string): boolean => !!jobStateOf(job)?.tokens && !transcriptOf(key);
+
 const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
   const picked = Roles.agentFor(seat);
   return ["--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
@@ -58,6 +62,15 @@ const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
 // respawn restarts a job in the folder it last ran in and refuses one that is gone, so that job resumes elsewhere, which claude does under a new key.
 const start = async (session: LiveSession): Promise<string> => {
   const job = jobHolding(session.key);
+  if (job && isForgotten(session.key, job)) {
+    const plan = await FreshStart.planOf({
+      key: session.key,
+      who: "Claude Code deleted this conversation for its age",
+    });
+    const { to } = await FreshStart.run({ plan, by: "YOU", kind: "clear" });
+    console.info(`[wake] ${plan.name} woke fresh as ${to}, since its conversation ${session.key} is gone`);
+    return to;
+  }
   const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
   if (job && isHome) {

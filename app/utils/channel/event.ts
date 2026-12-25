@@ -58,7 +58,9 @@ const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
     meta: "its title does not place it in this domain",
   }),
   clear: ({ line: { key, by }, cast }) => ({
-    text: `${capital(by ? who(cast, by) : "someone")} cleared ${speaker(cast, key).name}'s context`,
+    text: by
+      ? `${capital(who(cast, by))} cleared ${speaker(cast, key).name}'s context`
+      : `${speaker(cast, key).name}'s context was cleared`,
     meta: "it remembers nothing from before",
   }),
   respawn: ({ line: { key, by = you.key }, cast }) => ({
