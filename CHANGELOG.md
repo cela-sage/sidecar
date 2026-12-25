@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.309.0
+
+### Added
+
+- Agents reach every folder of their project, and a git worktree goes away once its job is over ([#58](../../pull/58))
+
 ## 0.308.3
 
 ### Changed
