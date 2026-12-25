@@ -15,6 +15,9 @@ const isInstalling = computed(() => flow.step === "setup" && status.state?.kind 
 const state = computed(() => (ask.isTyping || isInstalling.value ? "thinking" : "idle"));
 const isFirstUp = computed(() => flow.step === "folders" || flow.step === "setup");
 const { said, scene } = useStageSaid();
+const isTyping = computed(() => ask.isTyping && !chief.saying);
+// A download goes on whatever is asked meanwhile.
+const shown = computed(() => (isTyping.value ? said.value.filter(({ look }) => look === "download") : said.value));
 
 watch(
   () => ask.nods,
@@ -31,19 +34,10 @@ watch(
     :style="{ '--s': seat.size / FACE, '--size': `${seat.size}px`, '--x': `${seat.at[0]}px`, '--y': `${seat.at[1]}px` }"
   >
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
-      <p v-if="ask.isTyping && !chief.saying" key="typing" class="say"><ProjectDots /></p>
-      <template v-else>
-        <p
-          v-for="one in said"
-          :key="`${scene} ${one.text}`"
-          v-hug
-          class="say"
-          :data-live="one.text === DraftTalk.LIVE"
-          :data-look="one.look"
-        >
-          <ProjectDots v-if="one.look === 'dots'" />
-          <template v-else>{{ one.text }}</template>
-        </p>
+      <p v-if="isTyping" key="typing" class="say"><ProjectDots /></p>
+      <template v-for="one in shown" :key="`${scene} ${one.text}`">
+        <ProjectDownload v-if="one.look === 'download'" class="say" :data-look="one.look" />
+        <p v-else v-hug class="say" :data-live="one.text === DraftTalk.LIVE" :data-look="one.look">{{ one.text }}</p>
       </template>
     </TransitionGroup>
     <span class="face" data-film="Chief of Staff" :data-space="isFirstUp ? 'chief' : undefined" data-space-move="carry">
@@ -87,6 +81,10 @@ watch(
 
 .say[data-look="code"] {
   @apply font-mono text-xl;
+}
+
+.say[data-look="download"] {
+  @apply w-130 text-left;
 }
 
 .say:last-child::after {

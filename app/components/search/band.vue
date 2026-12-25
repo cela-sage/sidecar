@@ -4,7 +4,6 @@ import { Button } from "@cela/design";
 const search = $search();
 
 const state = computed(() => search.answer?.state);
-const mbOf = (bytes: number): string => (bytes / 1e6).toFixed(0);
 
 const band = computed(() => {
   const now = state.value;
@@ -17,9 +16,9 @@ const band = computed(() => {
       isRetry: true,
     };
   if (now.phase === "model") {
-    const meta = now.total ? ` · ${mbOf(now.loaded)} of ${mbOf(now.total)} MB.` : "";
+    const meta = now.total ? ` · ${Count.loaded(now.loaded, now.total)}.` : "";
     return {
-      title: "Getting the search model",
+      title: "Getting the search model from Hugging Face",
       meta,
       text: "Words work now, meaning follows.",
       done: now.total ? now.loaded / now.total : 0,

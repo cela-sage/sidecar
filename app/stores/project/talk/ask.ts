@@ -202,15 +202,16 @@ export const $ask = defineStore(() => {
     });
   };
 
-  // Nothing said about Claude Code is about the project, so it stays out of the talk.
+  // Nothing said about Claude Code is about the project, so it stays out of the talk, and an answer to a state that is over is not said.
   const tellSetup = async (told: string): Promise<void> => {
     const signal = hear(told, true);
+    const asked = status.scene;
     const answer = scene.tell(told).catch((error: unknown) => {
       if (!signal.aborted) text.value ||= told;
       return scene.refusalOf(error);
     });
     const [words] = await Promise.all([answer, delay(BEAT.answer)]);
-    if (!signal.aborted) settle(words ? { text: words } : undefined);
+    if (!signal.aborted) settle(words && status.scene === asked ? { text: words } : undefined);
   };
 
   const redo = (say: string, work: NonNullable<Reply["again"]>): Promise<void> =>

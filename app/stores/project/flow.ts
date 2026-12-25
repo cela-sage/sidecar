@@ -43,9 +43,10 @@ export const $flow = defineStore(() => {
     [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
 
   const isOpen = computed(() => place.value.view !== "closed");
-  const isShown = computed(() => isOpen.value || isFirst.value);
-  const covers = computed(() => isShown.value && phase.value === "idle");
-  const coversBar = computed(() => isShown.value && phase.value !== "opening");
+  const holdsStage = computed(() => isOpen.value || isFirst.value);
+  const isShown = computed(() => holdsStage.value || !isRead.value);
+  const covers = computed(() => holdsStage.value && phase.value === "idle");
+  const coversBar = computed(() => holdsStage.value && phase.value !== "opening");
   const step = computed((): FlowStep | undefined => {
     if (place.value.view === "closed") return undefined;
     return place.value.step === "folders" && status.isNeeded ? "setup" : place.value.step;

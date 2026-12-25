@@ -17,5 +17,11 @@ const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
 
 const gigabytes = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1024 ** 3))} GB`;
 
+const megabytes = (bytes: number): string => `${Math.round(bytes / MILLION)} MB`;
+
+/** How much of a download is in: 84 of 340 MB. */
+const loaded = (bytes: number, total?: number): string =>
+  total ? `${Math.round(Math.min(bytes, total) / MILLION)} of ${megabytes(total)}` : megabytes(bytes);
+
 /** How many tokens, how much money or how much disk, as a line says it. */
-export const Count = { fine, gigabytes, money, whole };
+export const Count = { fine, gigabytes, loaded, money, whole };

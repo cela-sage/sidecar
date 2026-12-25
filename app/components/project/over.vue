@@ -4,7 +4,7 @@ import { useEventListener } from "@vueuse/core";
 import { delay } from "es-toolkit";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-// Whether Claude Code is there decides the first button, and the opening waits this long at most to know.
+// Whether Claude Code is there decides the step a draft opens on, which waits this long at most to know.
 const SETUP_WAITS_MS = 800;
 
 const { editor, flow } = $project();
@@ -77,16 +77,18 @@ watch(
 
 onMounted(async () => {
   await task.reloadProjects();
-  if (!task.projects.length) await Promise.race([status.load(), delay(SETUP_WAITS_MS)]);
-  flow.isFirst = !task.projects.length;
+  const isFirst = !task.projects.length;
+  const setup = isFirst ? status.load() : undefined;
+  if (setup && editor.hasDraft) await Promise.race([setup, delay(SETUP_WAITS_MS)]);
+  flow.isFirst = isFirst;
   flow.isRead = true;
-  if (flow.isFirst && editor.hasDraft) flow.openNew();
+  if (isFirst && editor.hasDraft) flow.openNew();
 });
 </script>
 
 <template>
   <Transition name="over">
-    <div v-if="flow.isShown" class="over" :data-phase="flow.phase" :inert="isHeld">
+    <div v-if="flow.isShown" class="over" :data-phase="flow.phase" :data-read="flow.isRead" :inert="isHeld">
       <div class="panel">
         <div ref="bar" class="bar" aria-hidden="true" />
         <ProjectFirst v-if="isEmpty" :dropping="dropping" @choose="choose" />
@@ -116,8 +118,8 @@ onMounted(async () => {
   @apply pointer-events-none;
 }
 
-/* The window is already in its place once a project opens, so nothing fades over it. */
-.over-leave-active:not([data-phase="idle"]) {
+/* The window is already in its place once a project opens or the projects are read, so nothing fades over it. */
+.over-leave-active:is(:not([data-phase="idle"]), [data-read="false"]) {
   @apply hidden;
 }
 

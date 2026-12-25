@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Agents } from "./agents.ts";
+import { BareHome } from "./home.ts";
 import { Env } from "../../lib/env.ts";
 
 export interface TestCopy {
@@ -24,12 +25,10 @@ const DAY_MS = 86_400_000;
 const PASSED = ["HOME", "PATH", "USER"];
 const SEEDED = "seed is built";
 
-const claudeOf = ({ config, hasClaude }: TestCopy): Record<string, string> => {
-  if (hasClaude) return { CLAUDE_BIN: CLAUDE };
-  const home = join(dirname(config), "home");
-  mkdirSync(home, { recursive: true });
-  return { HOME: home, PATH: SYSTEM_PATH };
-};
+const homeOf = ({ config }: TestCopy): string => join(dirname(config), "home");
+
+const claudeOf = (copy: TestCopy): Record<string, string> =>
+  copy.hasClaude ? { CLAUDE_BIN: CLAUDE } : { HOME: homeOf(copy), PATH: SYSTEM_PATH };
 
 const serveEmpty = (copy: TestCopy): ChildProcess => {
   const { code, config } = copy;
@@ -60,6 +59,7 @@ const serveChats = ({ code, config }: TestCopy): ChildProcess =>
 
 /** Serves a test copy and answers with its stop. The chats are seeded by a server that stops again, so only one after the seed is up. */
 const start = async (copy: TestCopy): Promise<() => void> => {
+  if (!copy.hasClaude) await BareHome.make(homeOf(copy));
   const agents = Agents.standIn(copy);
   const server = (copy.hasChats ? serveChats : serveEmpty)(copy);
   const log = createWriteStream(copy.log);
