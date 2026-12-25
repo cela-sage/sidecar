@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.335.0
+
+### Added
+
+- Chief of Staff asks you once whether to keep or throw away a change a finished ticket left behind, and a question in a chat is now just its buttons ([#96](../../pull/96))
+
 ## 0.334.0
 
 ### Added
