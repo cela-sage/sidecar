@@ -8,9 +8,9 @@ const { commits } = defineProps<{ commits: GitCommit[] }>();
 <template>
   <ul class="commits">
     <li v-for="commit in commits" :key="commit.sha" class="commit">
-      <span class="sha mono-meta">{{ commit.sha }}</span>
+      <span class="sha ink-text-meta">{{ commit.sha }}</span>
       <CutText class="subject" :text="commit.subject" />
-      <span class="when mono-meta">{{ When.age(commit.at) }}</span>
+      <span class="when ink-text-caption">{{ When.age(commit.at) }}</span>
     </li>
   </ul>
 </template>
@@ -25,7 +25,7 @@ const { commits } = defineProps<{ commits: GitCommit[] }>();
 }
 
 .sha {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply flex-none text-ink-secondary;
 }
 
 .subject {
@@ -33,6 +33,6 @@ const { commits } = defineProps<{ commits: GitCommit[] }>();
 }
 
 .when {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 </style>

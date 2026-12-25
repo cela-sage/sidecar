@@ -25,7 +25,7 @@ const line = computed(() => {
 
 <style scoped>
 .who {
-  @apply flex min-w-0 flex-col gap-0.5 px-2 pt-2 pb-2.5;
+  @apply flex min-w-0 flex-col gap-0.5 px-2.5 pt-2 pb-2.5;
 }
 
 .name {

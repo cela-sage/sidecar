@@ -62,7 +62,7 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
   <section class="history" aria-label="Workstream history" data-region="task-history">
     <header class="bar">
       <span class="title">{{ task.onlyDecisions ? "Your decisions" : "Every entry" }}</span>
-      <span class="meta mono-meta">newest first</span>
+      <span class="meta ink-text-caption">newest first</span>
       <span class="spacer" />
       <Tooltip :label="task.onlyDecisions ? 'Show every entry' : 'Show only what you decided'">
         <Chip :pressed="task.onlyDecisions" label="your decisions" @click="task.onlyDecisions = !task.onlyDecisions" />
@@ -71,18 +71,18 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
 
     <div ref="listEl" class="scroll">
       <div v-if="task.onlyDecisions" class="cold">
-        <span class="eyebrow mono-meta">Your decisions</span>
+        <span class="eyebrow ink-label">Your decisions</span>
         <span class="said">
           The lane shows these to every Individual Contributor that escalates, so nothing gets asked twice.
         </span>
       </div>
       <div v-else-if="task.entries.length" class="cold" :data-loading="task.isStanding && !task.stands">
-        <span class="eyebrow mono-meta">{{ standsEyebrow }}</span>
+        <span class="eyebrow ink-label">{{ standsEyebrow }}</span>
         <span v-if="task.stands" class="said">{{ task.stands.text }}</span>
         <span v-else class="said quiet">
           {{ task.isStanding ? "Reading the history…" : "Couldn't write where it stands right now." }}
         </span>
-        <span class="read mono-meta">
+        <span class="read ink-text-caption">
           <span class="read-dot dot" />
           {{ readLine }}
         </span>
@@ -97,7 +97,7 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
       </p>
 
       <template v-for="(row, index) in rows" :key="row.key">
-        <p v-if="row.key === dividerAt" class="divider mono-meta">new since the Domain Lead read it</p>
+        <p v-if="row.key === dividerAt" class="divider ink-text-caption">new since the Domain Lead read it</p>
         <WorkstreamHistoryRow :is-picked="row === picked" :row="row" @pick="pick(index)" />
       </template>
     </div>
@@ -118,7 +118,7 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
 }
 
 .meta {
-  @apply text-ink-secondary normal-case;
+  @apply text-ink-secondary;
 }
 
 .spacer {
@@ -150,7 +150,7 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
 }
 
 .read {
-  @apply flex items-center gap-1.5 tracking-wider text-ink-secondary normal-case;
+  @apply flex items-center gap-1.5 text-ink-secondary;
 }
 
 .read-dot {
@@ -166,7 +166,7 @@ useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
 }
 
 .divider {
-  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink normal-case;
+  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink;
 }
 
 .divider::before,

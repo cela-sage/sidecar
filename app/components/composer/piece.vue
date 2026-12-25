@@ -62,7 +62,7 @@ const press = (): void => {
     <Tooltip label="Remove">
       <IconButton class="remove" icon="x" label="Remove" size="sm" @click="emit('remove')" />
     </Tooltip>
-    <img v-if="preview && !pick" alt="" class="peek" :src="preview" />
+    <img v-if="preview && !pick" alt="" class="peek ink-float" :src="preview" />
     <ComposerPickCard v-if="pick && isOpen" :pick="pick" />
   </span>
 </template>
@@ -114,7 +114,7 @@ button.face {
 }
 
 .peek {
-  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 rounded-md border border-line bg-surface-raised opacity-0 shadow-float transition-opacity duration-quick ease-out;
+  @apply pointer-events-none absolute bottom-full left-0 z-10 mb-2 max-h-60 max-w-80 opacity-0 transition-opacity duration-quick ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {

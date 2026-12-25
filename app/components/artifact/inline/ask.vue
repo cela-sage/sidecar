@@ -110,7 +110,7 @@ onMounted(() => {
 
 <template>
   <div ref="panel" class="wrap" data-region="inline-panel" :style="{ left: `${left}px`, top: `${top}px` }">
-    <div class="panel" :data-pending="pending">
+    <div class="panel ink-float" :data-pending="pending">
       <div class="ink-input">
         <input
           ref="field"
@@ -136,7 +136,7 @@ onMounted(() => {
 }
 
 .panel {
-  @apply flex flex-col gap-2 rounded-lg border border-line bg-surface-raised px-3 py-2.5 shadow-float [--ink-fill:var(--surface)];
+  @apply flex flex-col gap-2 px-3.5 py-3;
 }
 
 .panel[data-pending="true"] {

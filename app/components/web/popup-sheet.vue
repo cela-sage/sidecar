@@ -52,7 +52,7 @@ useEventListener(window, "resize", measure);
 }
 
 .card {
-  @apply absolute top-1/2 left-1/2 flex h-150 max-h-[92%] w-130 max-w-[92%] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-float;
+  @apply absolute top-1/2 left-1/2 flex h-150 max-h-[92%] w-130 max-w-[92%] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-surface shadow-float;
 }
 
 .bar {
@@ -68,7 +68,7 @@ useEventListener(window, "resize", measure);
 }
 
 .from {
-  @apply ink-text-caption tracking-wide whitespace-nowrap text-ink-tertiary uppercase;
+  @apply ink-text-caption whitespace-nowrap text-ink-tertiary;
 }
 
 .close {

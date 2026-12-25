@@ -44,7 +44,7 @@ const where = computed(() => {
 
 <style scoped>
 .role {
-  @apply flex-none rounded-sm bg-surface-raised px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
+  @apply flex-none ink-text-caption text-ink-tertiary;
 }
 
 .status {

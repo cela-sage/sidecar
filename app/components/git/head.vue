@@ -5,24 +5,35 @@ import type { GitRepo } from "~~/shared/types/git/repo";
 const { repo } = defineProps<{ repo: GitRepo }>();
 
 const { branches } = $git();
+const line = useTemplateRef<HTMLElement>("line");
 </script>
 
 <template>
   <div class="head" data-region="review-git-head">
-    <div class="line">
-      <Tooltip label="Branches · B">
-        <Chip
-          aria-haspopup="menu"
-          :aria-expanded="branches.isOpen"
-          caret
-          class="name"
-          data-branch-toggle
-          :icon="repo.isDetached ? 'circleDot' : 'gitBranch'"
-          @click="branches.toggle()"
-        >
-          <CutText class="branch" :text="repo.label" />
-        </Chip>
-      </Tooltip>
+    <div ref="line" class="line">
+      <Popover
+        align="start"
+        label="Branches"
+        :open="branches.isOpen"
+        placement="bottom"
+        width="w-auto"
+        @update:open="(open) => (open ? branches.open() : branches.close())"
+      >
+        <template #trigger>
+          <Tooltip label="Branches · B">
+            <Chip
+              aria-haspopup="menu"
+              :aria-expanded="branches.isOpen"
+              caret
+              class="name"
+              :icon="repo.isDetached ? 'circleDot' : 'gitBranch'"
+            >
+              <CutText class="branch" :text="repo.label" />
+            </Chip>
+          </Tooltip>
+        </template>
+        <GitBranches :repo="repo" :width="line?.offsetWidth ?? 0" />
+      </Popover>
       <span class="spacer" />
       <Tooltip v-if="repo.isDiverged" label="Both sides moved, so a fast-forward can't work either way">
         <span class="diverged">diverged</span>
@@ -35,18 +46,18 @@ const { branches } = $git();
       </Tooltip>
     </div>
     <div v-for="fact in repo.facts" :key="fact.k" class="fact">
-      <span class="k mono-meta">{{ fact.k }}</span>
+      <span class="k ink-text-caption">{{ fact.k }}</span>
       <CutText class="v" :data-muted="!!fact.isMuted" :text="fact.v" />
     </div>
-    <GitBranches v-if="branches.isOpen" :repo="repo" />
   </div>
 </template>
 
 <style scoped>
 .head {
-  @apply flex flex-none flex-col gap-1.25 border-b border-b-line px-3.5 py-2.5;
+  @apply flex flex-none flex-col gap-1.25 border-b border-b-line px-3.5 pt-[var(--corner-y,--spacing(2.5))] pb-2.5;
 }
 
+.line > :deep(.ink-popover__trigger),
 .name {
   @apply min-w-0;
 }
@@ -56,7 +67,7 @@ const { branches } = $git();
 }
 
 .line {
-  @apply flex min-w-0 items-center gap-1.5;
+  @apply flex min-w-0 items-center gap-1.5 pr-(--list-room);
 }
 
 .branch {
@@ -76,7 +87,7 @@ const { branches } = $git();
 }
 
 .k {
-  @apply w-14 flex-none text-ink-tertiary normal-case;
+  @apply w-14 flex-none text-ink-tertiary;
 }
 
 .v {

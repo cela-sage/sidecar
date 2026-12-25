@@ -32,7 +32,7 @@ const rows = computed(() =>
       look: LOOK[state],
       agents: session.agents ?? [],
       detail: asked ? `${asked.body} It's on the workstream, waiting on you.` : session.detail,
-      when: `${asked ? "asked" : "last turn"}${at ? ` · ${at}` : ""}`,
+      when: `${asked ? "Asked" : "Last turn"}${at ? ` · ${at}` : ""}`,
     };
   }),
 );
@@ -52,7 +52,7 @@ const pick = (row: { key: string; isLead: boolean }): void => {
   <aside class="rail" aria-label="Conversations on this workstream" data-region="task-rail">
     <header class="head">
       <span class="title">Conversations</span>
-      <span class="meta mono-meta">{{ rows.length }}</span>
+      <span class="meta ink-text-caption">{{ rows.length }}</span>
     </header>
     <div class="rows">
       <p v-if="!rows.length" class="empty">
@@ -76,18 +76,18 @@ const pick = (row: { key: string; isLead: boolean }): void => {
           <div class="what">
             <span class="name">{{ row.name }}</span>
             <span class="facts">
-              <span class="state mono-meta">{{ row.state }}</span>
+              <span class="state ink-text-caption">{{ capital(row.state) }}</span>
               <span v-if="!row.isLead && row.detail" class="note">{{ row.detail }}</span>
             </span>
           </div>
           <WorkstreamAttach :conversation="row.key" />
         </div>
         <div v-if="row.isLead && row.agents.length" class="agents">
-          <span class="label mono-meta">subagents</span>
+          <span class="label ink-text-caption">Subagents</span>
           <span v-for="agent in row.agents" :key="agent.name" class="chip">{{ agent.name }}</span>
         </div>
         <div v-if="row.isLead && row.detail" class="turn">
-          <span class="label mono-meta">{{ row.when }}</span>
+          <span class="label ink-text-caption">{{ row.when }}</span>
           <span class="said">{{ row.detail }}</span>
         </div>
         <WorkstreamMessage v-if="row.key === selected" :conversation="row.key" :name="row.name" :slug="slug" />
@@ -110,7 +110,7 @@ const pick = (row: { key: string; isLead: boolean }): void => {
 }
 
 .meta {
-  @apply text-ink-secondary normal-case;
+  @apply text-ink-secondary;
 }
 
 .rows {

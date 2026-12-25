@@ -65,8 +65,10 @@ defineExpose({ focus });
     <div v-if="phase === 'proposed'" class="proposal">{{ proposal }}</div>
     <section ref="card" class="card" role="dialog" aria-label="Tune with the assistant" tabindex="-1">
       <header class="head">
-        <span class="scope mono-meta">Tune · {{ scopeLabel }}</span>
-        <span class="only mono-meta">{{ phase === "split" ? "one paragraph at a time" : "this paragraph only" }}</span>
+        <span class="scope ink-label">Tune · {{ scopeLabel }}</span>
+        <span class="only ink-text-caption">
+          {{ phase === "split" ? "one paragraph at a time" : "this paragraph only" }}
+        </span>
         <span class="spacer" />
         <Tooltip label="Cancel"><IconButton icon="x" label="Cancel" size="sm" @click="emit('cancel')" /></Tooltip>
       </header>
@@ -94,7 +96,7 @@ defineExpose({ focus });
         <template v-else>
           <span class="asked">{{ instruction }}</span>
           <span v-if="phase === 'tuning'" class="working">Rewriting the {{ scope }} paragraph</span>
-          <span v-else class="changed mono-meta">
+          <span v-else class="changed ink-text-caption">
             <span class="dot" />
             1 paragraph changed
             <template v-if="words">· {{ words[0] }} to {{ words[1] }} words</template>
@@ -139,7 +141,7 @@ defineExpose({ focus });
 }
 
 .card {
-  @apply flex flex-col overflow-hidden rounded-xl bg-surface ring-1 shadow-float ring-line outline-none;
+  @apply flex flex-col overflow-hidden rounded-xl bg-surface shadow-float outline-none;
 }
 
 .head {
@@ -151,7 +153,7 @@ defineExpose({ focus });
 }
 
 .only {
-  @apply rounded-full bg-surface-raised px-1.75 py-px text-ink-secondary normal-case;
+  @apply rounded-full bg-surface-raised px-1.75 py-px text-ink-secondary;
 }
 
 .spacer {

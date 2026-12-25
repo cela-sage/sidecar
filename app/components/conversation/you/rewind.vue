@@ -55,7 +55,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 
 <template>
   <span v-if="isShown" class="rewinds">
-    <Popover v-for="one in WAYS" :key="one.way" placement="top" width="w-72">
+    <Popover v-for="one in WAYS" :key="one.way" beside placement="top" width="w-72">
       <template #trigger="{ open }">
         <Tooltip :label="one.label">
           <IconButton
@@ -92,7 +92,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
 }
 
 .confirm {
-  @apply flex flex-col gap-2 p-3.5;
+  @apply flex flex-col gap-2 p-4;
 }
 
 .title {

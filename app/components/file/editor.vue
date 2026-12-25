@@ -194,9 +194,9 @@ onBeforeUnmount(() => {
     <FaceActions>
       <template v-if="!isPreviewing">
         <Tooltip v-if="isStale" label="A turn changed this file while you were editing">
-          <span class="state warn mono-meta" tabindex="0">changed on disk</span>
+          <span class="state warn ink-text-caption" tabindex="0">changed on disk</span>
         </Tooltip>
-        <span v-else-if="isDirty" class="state mono-meta">unsaved</span>
+        <span v-else-if="isDirty" class="state ink-text-caption">unsaved</span>
       </template>
       <PreviewZoom v-else-if="kind && Preview.isZoomable(kind)" v-model="zoom" />
       <Tooltip v-if="canToggle" label="Show the file rendered, off shows its code">
@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
 }
 
 .state {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .state.warn {

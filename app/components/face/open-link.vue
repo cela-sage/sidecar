@@ -66,6 +66,6 @@ const open = async (): Promise<void> => {
 }
 
 .failure {
-  @apply px-2 pb-1;
+  @apply px-2.5 pb-1;
 }
 </style>

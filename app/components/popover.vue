@@ -6,7 +6,9 @@ const {
   align = "center",
   anchor,
   at,
+  beside = false,
   block = false,
+  from,
   hover = false,
   inline = false,
   label,
@@ -17,7 +19,9 @@ const {
   align?: Align;
   anchor?: HTMLElement;
   at?: PopoverPoint;
+  beside?: boolean;
   block?: boolean;
+  from?: HTMLElement;
   hover?: boolean;
   inline?: boolean;
   label?: string;
@@ -52,7 +56,9 @@ defineExpose({ close, open, toggle });
     :align="align"
     :anchor="anchor"
     :at="at"
+    :beside="beside"
     :block="block"
+    :from="from"
     :gap="offset"
     :hover="hover"
     :inline="inline"
@@ -72,6 +78,6 @@ defineExpose({ close, open, toggle });
 
 <style scoped>
 .card {
-  @apply flex min-h-0 flex-col;
+  @apply flex min-h-0 min-w-full flex-col;
 }
 </style>

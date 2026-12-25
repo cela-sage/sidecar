@@ -8,7 +8,7 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 </script>
 
 <template>
-  <span class="meta mono-meta">
+  <span class="meta ink-text-caption">
     <StatePill v-if="turn.state === 'running'" state="working" />
     <StatePill v-else-if="turn.state === 'waiting'" state="needs" />
     <template v-if="turn.files.length">
@@ -18,7 +18,7 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
       </template>
       <span>{{ hasChurn ? "· " : "" }}{{ plural(turn.files.length, "file") }}</span>
     </template>
-    <span v-else-if="turn.state === 'done'">no changes</span>
+    <span v-else-if="turn.state === 'done'">No changes</span>
     <template v-if="hasAgents">
       <Badge v-for="agent in turn.agents" :key="agent">{{ authorOf(agent) }}</Badge>
     </template>
@@ -27,7 +27,7 @@ const hasChurn = computed(() => turn.files.some((one) => !!one.churn));
 
 <style scoped>
 .meta {
-  @apply flex flex-wrap items-center gap-1.5 text-ink-tertiary normal-case;
+  @apply flex flex-wrap items-center gap-1.5 text-ink-tertiary;
 }
 
 [data-tone="add"] {

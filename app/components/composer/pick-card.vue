@@ -20,7 +20,7 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 </script>
 
 <template>
-  <div class="card" data-region="pick-card">
+  <div class="card ink-float" data-region="pick-card">
     <p class="head">Goes with your message</p>
     <div class="picture">
       <img v-if="picture" alt="" :src="picture" />
@@ -38,7 +38,7 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 
 <style scoped>
 .card {
-  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 rounded-md border border-line bg-surface-raised p-3 shadow-float;
+  @apply absolute bottom-full left-0 z-30 mb-2 flex w-90 max-w-[calc(100vw_-_32px)] flex-col gap-2.5 p-3.5;
 }
 
 .head {
@@ -46,7 +46,7 @@ const picture = computed(() => (pick.picture ? UploadedFiles.srcOf(pick.picture)
 }
 
 .picture {
-  @apply grid h-33 place-items-center overflow-hidden rounded-md border border-line bg-canvas;
+  @apply grid h-33 place-items-center overflow-hidden rounded-lg bg-canvas;
 }
 
 .picture img {
@@ -70,6 +70,6 @@ dd[data-mono="true"] {
 }
 
 dd[data-boxed="true"] {
-  @apply justify-self-start rounded-sm bg-surface-raised px-1.5 py-0.5;
+  @apply justify-self-start rounded-sm bg-surface px-1.5 py-0.5;
 }
 </style>

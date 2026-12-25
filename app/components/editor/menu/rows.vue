@@ -1,22 +1,20 @@
 <script lang="ts" setup>
 import { MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { ComponentPublicInstance } from "vue";
-import { EditorMenu, type EditorKind, type EditorRow, type EditorRowSpot } from "~/utils/editor";
+import type { EditorRow, EditorRowSpot } from "~/utils/editor";
 
 const {
-  current,
+  hasHeads = false,
   hasKeys = false,
   label,
   raised,
   rows,
-  title,
 } = defineProps<{
-  current?: EditorKind;
+  hasHeads?: boolean;
   hasKeys?: boolean;
   label: string;
   raised?: string;
   rows: EditorRow[];
-  title?: string;
 }>();
 
 const emit = defineEmits<{ pick: [row: EditorRow]; place: [spot: EditorRowSpot]; raise: [row: EditorRow] }>();
@@ -24,10 +22,9 @@ const emit = defineEmits<{ pick: [row: EditorRow]; place: [spot: EditorRowSpot];
 const menu = useTemplateRef<ComponentPublicInstance>("menu");
 const list = computed((): HTMLElement | undefined => menu.value?.$el);
 
-const sections = computed(() => {
-  if (title) return [{ heading: title, rows }];
-  return [...Map.groupBy(rows, (row) => row.group)].map(([heading, held]) => ({ heading, rows: held }));
-});
+const sections = computed(() =>
+  [...Map.groupBy(rows, (row) => row.group)].map(([heading, held]) => ({ heading, rows: held })),
+);
 
 const raiseAt = (at: number): void => {
   const row = sections.value.flatMap((section) => section.rows)[at];
@@ -76,17 +73,15 @@ watch(
 <template>
   <MenuList ref="menu" :autofocus="false" class="list scrollbar-none" :label="label" @point="raiseAt">
     <template v-for="section in sections" :key="section.heading">
-      <MenuLabel class="heading">{{ section.heading }}</MenuLabel>
+      <MenuLabel v-if="hasHeads" class="heading">{{ section.heading }}</MenuLabel>
       <MenuItem
         v-for="row in section.rows"
         :key="row.id"
-        :checked="current ? EditorMenu.isKind(row, current) : undefined"
         class="row"
         :current="row.id === raised"
         :data-row="row.id"
         :icon="NameIcon.isIcon(row.icon) ? row.icon : undefined"
         :kbd="hasKeys ? row.keys : undefined"
-        :radio="!!current"
         @click="emit('pick', row)"
         @mousedown.prevent
       >

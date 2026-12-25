@@ -60,7 +60,7 @@ watch(
     <p v-else-if="state" class="state-list">{{ state }}</p>
 
     <template v-for="one in shown" :key="one.turn">
-      <p v-if="one.turn === dividerAt" class="divider mono-meta">new since you looked</p>
+      <p v-if="one.turn === dividerAt" class="divider ink-text-caption">new since you looked</p>
       <VersionTurn
         :in-view="inView"
         :is-picked="one.turn === history.picked.value?.turn"
@@ -83,8 +83,12 @@ watch(
   @apply shrink-0;
 }
 
+.scroll > :first-child {
+  @apply mr-(--list-room);
+}
+
 .divider {
-  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink normal-case;
+  @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink;
 }
 
 .divider::before,

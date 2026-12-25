@@ -1,18 +1,14 @@
 <script lang="ts" setup>
-import { Button, Chip, CutText, IconButton, Tooltip } from "@cela/design";
-import { clamp } from "es-toolkit";
+import { Button, Chip, CutText, IconButton, MenuItem, MenuLabel, MenuList, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const { commit, tab } = $git();
 const shown = useFaceShown();
 const subjectField = useTemplateRef<HTMLInputElement>("subjectField");
 const bodyField = useTemplateRef<HTMLTextAreaElement>("bodyField");
-const recentAt = ref(0);
 
 const recent = computed(() => tab.repo?.recent ?? []);
 const isLive = (): boolean => shown.value && tab.chip === "work";
-
-const whenOf = (at: number): string => When.age(at);
 
 const fill = (field: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
   field.focus();
@@ -30,30 +26,12 @@ const draft = async (): Promise<void> => {
 const pickRecent = (subject: string): void => {
   commit.subject = subject;
   commit.isRecentOpen = false;
+  subjectField.value?.focus();
 };
 
-const moveRecent = (by: number): void => {
-  recentAt.value = clamp(recentAt.value + by, 0, recent.value.length - 1);
-};
-
-const onSubjectKey = (event: KeyboardEvent): void => {
-  if (commit.isRecentOpen) {
-    const moves: Record<string, () => void> = {
-      ArrowDown: () => moveRecent(1),
-      ArrowUp: () => moveRecent(-1),
-      Enter: () => pickRecent(recent.value[recentAt.value]?.subject ?? ""),
-      Escape: () => (commit.isRecentOpen = false),
-    };
-    const move = moves[event.key];
-    if (!move) return;
-    event.preventDefault();
-    event.stopPropagation();
-    move();
-    return;
-  }
-  if (event.key !== "ArrowUp" || commit.subject) return;
+const recall = (event: KeyboardEvent): void => {
+  if (commit.subject || !recent.value.length) return;
   event.preventDefault();
-  recentAt.value = 0;
   commit.isRecentOpen = true;
 };
 
@@ -74,23 +52,6 @@ useShortcuts(
 
 <template>
   <footer class="box" data-region="review-git-commit">
-    <div v-if="commit.isRecentOpen" class="recent" role="listbox" aria-label="Recent messages">
-      <div class="recent-title">Recent messages in this repo</div>
-      <div
-        v-for="(one, index) in recent"
-        :key="one.sha"
-        class="recent-row"
-        role="option"
-        :aria-selected="index === recentAt"
-        :data-on="index === recentAt"
-        @click="pickRecent(one.subject)"
-      >
-        <span class="sha mono-meta">{{ one.sha }}</span>
-        <CutText class="text" :text="one.subject" />
-        <span class="when mono-meta">{{ whenOf(one.at) }}</span>
-      </div>
-    </div>
-
     <div class="cap">
       <span class="cap-k">{{ commit.target.k }}</span>
       <CutText class="cap-v" :text="commit.target.v" />
@@ -105,7 +66,7 @@ useShortcuts(
           :class="{ 'ink-breathe': commit.isDrafting }"
           :placeholder="commit.isDrafting ? 'Reading the staged diff' : 'Subject'"
           aria-label="Commit subject"
-          @keydown="onSubjectKey"
+          @keydown.up="recall"
         />
         <Tooltip v-if="commit.isDrafting" label="Stop the draft · esc">
           <IconButton icon="stop" label="Stop the draft" size="sm" @click="commit.stopDraft()" />
@@ -113,15 +74,38 @@ useShortcuts(
         <Tooltip v-else label="Draft from the staged diff · ⌘I">
           <IconButton icon="pencil" label="Draft from the staged diff" size="sm" @click="draft" />
         </Tooltip>
-        <Tooltip label="Recent messages · ↑ in an empty subject">
-          <IconButton
-            icon="history"
-            label="Recent messages"
-            :pressed="commit.isRecentOpen"
-            size="sm"
-            @click="commit.isRecentOpen = !commit.isRecentOpen"
-          />
-        </Tooltip>
+        <Popover
+          v-model:open="commit.isRecentOpen"
+          align="end"
+          label="Recent messages"
+          placement="top"
+          width="w-105 max-w-[calc(100vw-16px)]"
+        >
+          <template #trigger="{ open }">
+            <Tooltip label="Recent messages · ↑ in an empty subject">
+              <IconButton
+                aria-haspopup="menu"
+                :aria-expanded="open"
+                icon="history"
+                label="Recent messages"
+                :pressed="open"
+                size="sm"
+              />
+            </Tooltip>
+          </template>
+          <MenuList label="Recent messages">
+            <MenuLabel>Recent messages in this repo</MenuLabel>
+            <MenuItem v-for="one in recent" :key="one.sha" @click="pickRecent(one.subject)">
+              <template #lead>
+                <span class="sha ink-text-meta">{{ one.sha }}</span>
+              </template>
+              <CutText class="text" :text="one.subject" />
+              <template #end>
+                <span class="when ink-text-caption">{{ When.age(one.at) }}</span>
+              </template>
+            </MenuItem>
+          </MenuList>
+        </Popover>
       </div>
       <textarea
         ref="bodyField"
@@ -171,35 +155,19 @@ useShortcuts(
 
 <style scoped>
 .box {
-  @apply relative flex flex-none flex-col gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
-}
-
-.recent {
-  @apply absolute right-3 bottom-[calc(100%_-_26px)] z-20 flex w-105 flex-col rounded-lg border border-line-strong bg-surface p-1;
-}
-
-.recent-title {
-  @apply px-2 pt-1 pb-1.5 ink-text-meta text-ink-tertiary;
-}
-
-.recent-row {
-  @apply flex min-h-6.5 cursor-pointer items-center gap-2 rounded-md px-2;
-}
-
-.recent-row[data-on="true"] {
-  @apply bg-surface-raised;
+  @apply flex flex-none flex-col gap-1.5 border-t border-t-line px-3 pt-2 pb-[calc(8px_+_var(--float-clear))];
 }
 
 .sha {
-  @apply flex-none text-ink-secondary normal-case;
+  @apply flex-none text-ink-secondary;
 }
 
 .text {
-  @apply min-w-0 flex-1 truncate ink-text-body;
+  @apply block truncate;
 }
 
 .when {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .cap {

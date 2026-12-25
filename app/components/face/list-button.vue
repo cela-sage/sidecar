@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge, IconButton, Tooltip } from "@cela/design";
+import { IconButton, Tooltip } from "@cela/design";
 
 const list = useFaceList();
 const button = useTemplateRef<HTMLElement>("button");
@@ -8,7 +8,7 @@ watch(button, (one) => list?.hold(one ?? undefined));
 
 <template>
   <span v-if="list?.isFolded" ref="button" class="list-button" :data-fold="list.region">
-    <Badge v-if="list.count" class="count">{{ list.count }}</Badge>
+    <span v-if="list.count" class="count">{{ list.count }}</span>
     <Tooltip :label="list.label" side="bottom">
       <IconButton
         :aria-expanded="list.isOpen"
@@ -28,6 +28,6 @@ watch(button, (one) => list?.hold(one ?? undefined));
 }
 
 .count {
-  @apply px-1 tabular-nums;
+  @apply px-1 ink-text-small text-ink-tertiary tabular-nums;
 }
 </style>

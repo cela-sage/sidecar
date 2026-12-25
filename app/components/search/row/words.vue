@@ -30,6 +30,6 @@ defineSlots<{ default?: () => unknown; lead: () => unknown; tag?: () => unknown;
 }
 
 .where {
-  @apply flex-none ink-text-meta font-medium tracking-widest text-ink-tertiary;
+  @apply flex-none ink-text-caption text-ink-tertiary;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Disclosure, Icon, Tooltip } from "@cela/design";
+import { Chip, Disclosure, Fold, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git/repo";
 import type { GitGroup } from "~/stores/git/list";
 
@@ -46,20 +46,20 @@ const treeGroups = computed(() => {
     <template v-if="tab.chip === 'work' && repo.work.length">
       <section class="group">
         <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
-          <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
+          <Icon class="chevron" name="chevronRight" :size="12" />
           <GitBox :state="allBox" tip="Include every change · A" @toggle="stage.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
-          <span class="count mono-meta">{{ repo.work.length }}</span>
-          <span v-if="tab.stagedCount" class="sub mono-meta">· {{ tab.stagedCount }} staged</span>
+          <span class="count ink-text-caption">{{ repo.work.length }}</span>
+          <span v-if="tab.stagedCount" class="sub ink-text-caption">· {{ tab.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
             <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)">By turn</Chip>
           </Tooltip>
         </div>
-        <template v-if="!closed.has('work')">
+        <Fold :open="!closed.has('work')">
           <GitTurns v-if="stage.isByTurn" />
           <GitFiles v-else :files="repo.work" :root="repo.root" scope="work" />
-        </template>
+        </Fold>
       </section>
     </template>
     <template v-else-if="tab.chip === 'worktrees'">
@@ -80,7 +80,7 @@ const treeGroups = computed(() => {
     </template>
     <template v-else>
       <GitCard v-if="tab.chip === 'log' && log.card" :card="log.card" />
-      <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
+      <p v-if="listScope" class="scope ink-text-caption">{{ listScope }}</p>
       <p v-if="!list.groups.length" class="state-list">{{ empty }}</p>
       <Disclosure
         v-for="group in list.groups"
@@ -104,7 +104,7 @@ const treeGroups = computed(() => {
 }
 
 .scope {
-  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary normal-case;
+  @apply m-0 truncate px-1.5 pt-0.5 pb-1.5 text-ink-secondary;
 }
 
 .group {
@@ -122,7 +122,11 @@ const treeGroups = computed(() => {
 }
 
 .chevron {
-  @apply w-3.5 flex-none text-ink-tertiary;
+  @apply w-3.5 flex-none text-ink-tertiary transition-transform duration-quick ease-out;
+}
+
+.group-head[aria-expanded="true"] .chevron {
+  @apply rotate-90;
 }
 
 .label {
@@ -130,11 +134,11 @@ const treeGroups = computed(() => {
 }
 
 .count {
-  @apply text-ink-secondary normal-case;
+  @apply text-ink-secondary;
 }
 
 .sub {
-  @apply flex-none text-ink-tertiary normal-case;
+  @apply flex-none text-ink-tertiary;
 }
 
 .spacer {

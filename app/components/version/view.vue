@@ -114,7 +114,7 @@ useShortcuts(stepKeys(step), {
         </div>
 
         <template v-if="turn.files.length">
-          <div class="heads mono-meta">
+          <div class="heads ink-text-caption">
             <span>Before {{ Turns.pointOf(turn) }}</span>
             <span>After {{ Turns.pointOf(turn) }}</span>
           </div>
@@ -155,7 +155,7 @@ useShortcuts(stepKeys(step), {
 }
 
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary;
 }
 
 .changes {

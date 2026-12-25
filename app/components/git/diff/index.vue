@@ -63,7 +63,7 @@ watch(
 
 <template>
   <GitDiffHead :current="current" :file="file" />
-  <div class="heads mono-meta">
+  <div class="heads ink-text-caption">
     <span>{{ heads[0] }}</span>
     <span>{{ heads[1] }}</span>
   </div>
@@ -90,7 +90,7 @@ watch(
 
 <style scoped>
 .heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
+  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary;
 }
 
 .diff {

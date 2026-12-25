@@ -28,7 +28,7 @@ const resolveQueued = computed(() => draft.blocks.some((one) => one.id === resol
 
 const where = computed(() => {
   if (adrift) return `${plural(pin.threads.length, "note")} · the text they quote is gone from this version`;
-  return pin.label || "somewhere on the page";
+  return pin.label || "Somewhere on the page";
 });
 
 const initialOf = (by: string): string => {
@@ -64,15 +64,17 @@ const onKey = (event: KeyboardEvent): void => {
 
 <template>
   <div v-if="thread" class="thread" data-region="read-thread">
-    <p class="where mono-meta">{{ where }}</p>
+    <p class="where ink-text-caption">{{ where }}</p>
 
     <header>
       <span class="title">Comment</span>
-      <span class="meta mono-meta">note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}</span>
+      <span class="meta ink-text-caption">
+        Note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}
+      </span>
       <span class="spacer" />
       <span v-if="pin.threads.length > 1" class="pager">
         <IconButton icon="chevronLeft" size="sm" label="Previous note" @click="step(-1)" />
-        <span class="mono-meta">{{ at + 1 }}/{{ pin.threads.length }}</span>
+        <span class="ink-text-caption">{{ at + 1 }}/{{ pin.threads.length }}</span>
         <IconButton icon="chevronRight" size="sm" label="Next note" @click="step(1)" />
       </span>
       <Button v-if="thread.status === 'open'" size="sm" @click="resolve">
@@ -81,7 +83,7 @@ const onKey = (event: KeyboardEvent): void => {
     </header>
 
     <Quote v-if="thread.anchor?.quote">{{ thread.anchor.quote }}</Quote>
-    <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
+    <p v-if="pin.weak" class="warn ink-text-caption">This quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
       <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">
@@ -96,11 +98,11 @@ const onKey = (event: KeyboardEvent): void => {
       />
       <div class="said">
         <MarkdownMessage class="body" :value="message.body" />
-        <span class="meta mono-meta">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
+        <span class="meta ink-text-caption">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
       </div>
     </div>
 
-    <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
+    <p v-if="replyQueued || resolveQueued" class="queued ink-text-caption">In the prompt · waits for Send</p>
 
     <textarea
       v-model="words"

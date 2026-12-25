@@ -75,6 +75,6 @@ const rows = computed(() =>
 }
 
 .more {
-  @apply m-0 px-3.5 pt-2 text-ink-tertiary normal-case;
+  @apply m-0 px-3.5 pt-2 text-ink-tertiary;
 }
 </style>

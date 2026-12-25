@@ -148,7 +148,7 @@ const drop = (event: DragEvent, { id }: DockTab): void => {
 }
 
 .role {
-  @apply rounded-sm bg-canvas px-1.25 py-px ink-text-meta font-medium tracking-wide text-ink-secondary;
+  @apply ink-text-caption text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

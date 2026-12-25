@@ -32,14 +32,11 @@ const isTurning = ref(false);
 const isLinking = ref(false);
 const canFormat = ref(false);
 const href = ref("");
-const bar = useTemplateRef<HTMLElement>("bar");
-const turnMenu = useTemplateRef<{ place: () => void }>("turnMenu");
 const kind = shallowRef<EditorKind>();
 const marks = shallowRef<Partial<Record<EditorMark, boolean>>>({});
 let isPressing = false;
 
 const current = computed(() => TURNS.find((row) => EditorMenu.isKind(row, kind.value)));
-const anchor = computed(() => bar.value ?? undefined);
 
 const close = (): void => {
   isShown.value = false;
@@ -54,7 +51,6 @@ const OPTIONS = {
   onShow: (): void => {
     isShown.value = true;
   },
-  onUpdate: (): void => turnMenu.value?.place(),
   placement: "top-start" as const,
   shift: { padding: 8 },
 };
@@ -152,21 +148,31 @@ onBeforeUnmount(() => {
     <form v-if="isLinking" class="ink-menu__list bar" @submit.prevent="link">
       <TextField v-model="href" autofocus class="field" placeholder="Paste a link, or leave it empty to remove it" />
     </form>
-    <div v-else ref="bar" aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
+    <div v-else aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
       <template v-if="canFormat">
-        <Button
+        <Popover
           v-if="current"
-          :aria-expanded="isTurning"
-          aria-haspopup="menu"
-          class="word"
-          size="sm"
-          variant="ghost"
-          @click="isTurning = !isTurning"
-          @mousedown.prevent
+          v-model:open="isTurning"
+          align="start"
+          label="Turn into"
+          placement="bottom"
+          width="w-58"
         >
-          {{ current.label }}
-          <Icon name="chevronDown" :size="14" />
-        </Button>
+          <template #trigger="{ open }">
+            <Button
+              :aria-expanded="open"
+              aria-haspopup="menu"
+              class="word"
+              size="sm"
+              variant="ghost"
+              @mousedown.prevent
+            >
+              {{ current.label }}
+              <Icon name="chevronDown" :size="14" />
+            </Button>
+          </template>
+          <EditorMenuTurn :current="kind" :editor="editor" @turned="fold" />
+        </Popover>
         <span v-if="current" class="sep" />
         <Tooltip v-for="button in BUTTONS" :key="button.mark" :kbd="button.kbd" :label="button.label">
           <IconButton
@@ -191,14 +197,6 @@ onBeforeUnmount(() => {
         </Button>
       </template>
     </div>
-    <EditorMenuTurn
-      v-if="isTurning && !isLinking"
-      ref="turnMenu"
-      :anchor="anchor"
-      :current="kind"
-      :editor="editor"
-      @turned="isTurning = false"
-    />
   </BubbleMenu>
 </template>
 

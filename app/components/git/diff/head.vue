@@ -38,11 +38,11 @@ const noteFile = (): void =>
       <Tooltip :label="homePath(file.path)">
         <span class="title path">{{ current.path }}</span>
       </Tooltip>
-      <span class="churn mono-meta">
+      <span class="churn ink-text-caption">
         <span data-mark="add">+{{ churn.added }}</span>
         <span data-mark="remove">−{{ churn.removed }}</span>
       </span>
-      <span class="kind-word mono-meta">{{ GitKinds.WORD[current.kind] }}</span>
+      <span class="kind-word ink-text-caption">{{ GitKinds.WORD[current.kind] }}</span>
       <FaceListButton />
     </div>
     <div class="line" data-split>
@@ -94,7 +94,7 @@ const noteFile = (): void =>
 }
 
 .churn {
-  @apply inline-flex flex-none gap-1.5 normal-case;
+  @apply inline-flex flex-none gap-1.5;
 }
 
 .churn [data-mark="add"] {
@@ -106,6 +106,6 @@ const noteFile = (): void =>
 }
 
 .kind-word {
-  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px text-ink-secondary normal-case;
+  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px text-ink-secondary;
 }
 </style>

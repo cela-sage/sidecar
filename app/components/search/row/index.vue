@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge, Icon, ListRow } from "@cela/design";
+import { Icon, ListRow } from "@cela/design";
 import type { SearchRow } from "~/utils/search";
 
 const { row } = defineProps<{ row: SearchRow }>();
@@ -10,7 +10,7 @@ const search = $search();
 <template>
   <div v-if="row.type === 'head'" class="head">
     {{ row.label }}
-    <Badge>{{ row.count }}</Badge>
+    <span>{{ row.count }}</span>
   </div>
 
   <div v-else-if="row.type === 'hint'" class="hint">
@@ -70,7 +70,7 @@ const search = $search();
 }
 
 .row {
-  @apply box-border flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5;
+  @apply box-border flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5;
 }
 
 .row:not([data-type="thread"]) {
@@ -83,7 +83,7 @@ const search = $search();
 
 .row[data-selected="true"],
 .row:hover {
-  @apply bg-surface-raised;
+  @apply bg-line;
 }
 
 .lead {

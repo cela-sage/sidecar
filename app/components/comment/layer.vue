@@ -70,7 +70,7 @@ const inset = computed(() =>
       <slot :can-ask="canAsk" :inset="inset" />
     </div>
     <aside v-if="hasNotes" ref="notesEl" class="notes" data-region="gutter">
-      <div v-if="place === 'dock'" class="heading mono-meta">
+      <div v-if="place === 'dock'" class="heading ink-label">
         <span class="where">{{ page }}</span>
         <span>{{ plural(noteCount, "thread") }}</span>
       </div>

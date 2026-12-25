@@ -32,6 +32,7 @@ const trigger = useTemplateRef<HTMLElement>("trigger");
 const isOpen = ref(false);
 
 const word = computed(() => CHOICES.find(({ status }) => status === item.status)?.label);
+const others = computed(() => CHOICES.filter(({ status }) => status !== item.status));
 const list = computed((): BoardItem[] => tasks ?? turn.board);
 const when = computed(() => {
   if (!lead && presence.isOffline) return `${talker.value.name} hears this when they wake up.`;
@@ -70,19 +71,16 @@ const pick = async (status: BoardStatus): Promise<void> => {
           :aria-label="`${word}. Change its status`"
           :data-open="open"
         >
-          <OrgMark v-if="isWaiting" mark="needs" />
-          <ConversationTurnStatus v-else :status="item.status" />
+          <span class="box">
+            <OrgMark v-if="isWaiting" mark="needs" />
+            <ConversationTurnStatus v-else :status="item.status" />
+          </span>
+          <span class="word">{{ word }}</span>
         </button>
       </Tooltip>
     </template>
     <MenuList data-region="turn-mark-menu" label="Status">
-      <MenuItem
-        v-for="choice in CHOICES"
-        :key="choice.status"
-        :checked="choice.status === item.status"
-        radio
-        @click="pick(choice.status)"
-      >
+      <MenuItem v-for="choice in others" :key="choice.status" @click="pick(choice.status)">
         <span class="line">
           <span class="box"><ConversationTurnStatus :status="choice.status" /></span>
           {{ choice.label }}
@@ -97,6 +95,19 @@ const pick = async (status: BoardStatus): Promise<void> => {
 <style scoped>
 .mark {
   @apply -m-1.5 inline-flex size-5 flex-none items-center justify-center rounded-sm border-0 bg-transparent p-0;
+}
+
+.word {
+  @apply hidden;
+}
+
+/* Open, the button is the menu's own line for the status it has now, so it takes that status's name. */
+.ink-popover__mouth .mark {
+  @apply m-0 w-auto gap-2 ink-text-body text-ink;
+}
+
+.ink-popover__mouth .word {
+  @apply inline;
 }
 
 .mark[data-open="true"] {
@@ -118,6 +129,6 @@ const pick = async (status: BoardStatus): Promise<void> => {
 }
 
 .when {
-  @apply m-0 px-2 pt-1 pb-1 ink-text-caption text-pretty text-ink-secondary;
+  @apply m-0 px-2.5 pt-1 pb-1 ink-text-caption text-pretty text-ink-secondary;
 }
 </style>

@@ -12,6 +12,9 @@ const talker = useTalker(() => sidecar.sessionKey);
 const { go, here, places } = useFacePlaces();
 
 const changed = computed(() => review.files.length);
+// The pill is the list's own first line, so what is open stands there alone.
+const pages = computed(() => made.entries.value.filter((one) => here.value || one.slug !== made.selected.value));
+const others = computed(() => places.value.filter((one) => one !== here.value));
 
 const openPage = (slug: string): void => {
   made.selected.value = slug;
@@ -27,13 +30,12 @@ const openPlace = (place: FacePlace): void => {
 
 <template>
   <MenuList :label="`What ${talker.name} made`" data-region="face-menu">
-    <template v-if="made.entries.value.length">
+    <template v-if="pages.length">
       <MenuLabel>{{ talker.name }} made</MenuLabel>
       <div class="pages">
         <MenuItem
-          v-for="meta in made.entries.value"
+          v-for="meta in pages"
           :key="meta.slug"
-          :current="!here && meta.slug === made.selected.value"
           data-region="artifact-row"
           :data-kind="meta.kind"
           :data-slug="meta.slug"
@@ -50,13 +52,7 @@ const openPlace = (place: FacePlace): void => {
       </div>
       <MenuSeparator />
     </template>
-    <MenuItem
-      v-for="place in places"
-      :key="place"
-      :current="here === place"
-      :icon="FACE_PLACES[place].icon"
-      @click="openPlace(place)"
-    >
+    <MenuItem v-for="place in others" :key="place" :icon="FACE_PLACES[place].icon" @click="openPlace(place)">
       {{ FACE_PLACES[place].label }}
       <template v-if="place === 'changes' && changed" #end>
         <span class="end">{{ plural(changed, "file") }}</span>

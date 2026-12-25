@@ -21,6 +21,8 @@ const actions = shallowRef<HTMLElement>();
 provide(FACE_ACTIONS, actions);
 
 const meta = computed(() => sidecar.metaOf(slug));
+// The pill is the list's own first line, so the page that is open stands there alone.
+const others = computed(() => pages.filter((one) => one.slug !== slug));
 const title = computed(() => (meta.value ? Artifacts.nameOf(meta.value) : deslug(slug)));
 
 const open = (at: string, close: () => void): void => {
@@ -41,7 +43,7 @@ const open = (at: string, close: () => void): void => {
         <template v-if="meta" #icon><ArtifactKindIcon :meta="meta" :page="web.page" /></template>
         <template #menu="{ close }">
           <MenuList label="Pages">
-            <MenuItem v-for="one in pages" :key="one.slug" :current="one.slug === slug" @click="open(one.slug, close)">
+            <MenuItem v-for="one in others" :key="one.slug" @click="open(one.slug, close)">
               <template #lead><ArtifactKindIcon :meta="one" /></template>
               <span class="name">{{ Artifacts.nameOf(one) }}</span>
             </MenuItem>

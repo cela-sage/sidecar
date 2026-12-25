@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Badge, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
+import { Badge, MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { Project } from "~~/shared/types/workstream/state";
 
 const emit = defineEmits<{ close: [] }>();
@@ -17,6 +17,7 @@ const { config, isRunning, run, stop } = useFrontRun();
 const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
 const keys = computed(() => task.projects.map((one) => one.key));
+const others = computed(() => task.projects.filter((one) => one.key !== bar.project?.key));
 
 const choose = (key: string): void => {
   emit("close");
@@ -44,13 +45,7 @@ const press = (work: () => unknown): void => {
 
 <template>
   <MenuList label="Projects">
-    <MenuItem
-      v-for="one in task.projects"
-      :key="one.key"
-      :checked="one.key === bar.project?.key"
-      radio
-      @click="choose(one.key)"
-    >
+    <MenuItem v-for="one in others" :key="one.key" @click="choose(one.key)">
       <span class="project">
         <ProjectFace
           :icon="one.icon"
@@ -60,16 +55,15 @@ const press = (work: () => unknown): void => {
           :tint="Tasks.tintOf(one.key, keys)"
         />
         <span class="name">{{ one.name }}</span>
-        <Badge v-if="needs.needsIn(one.key).cards.length">{{ needs.needsIn(one.key).cards.length }}</Badge>
+        <Badge v-if="needs.needsIn(one.key).cards.length" needs>{{ needs.needsIn(one.key).cards.length }}</Badge>
       </span>
     </MenuItem>
     <template v-if="bar.project">
-      <MenuSeparator />
+      <MenuSeparator v-if="others.length" />
       <MenuItem v-if="config && isRunning" kbd="⌘F2" @click="press(stop)">Stop {{ config.name }}</MenuItem>
       <MenuItem v-else-if="config" kbd="⌃R" @click="press(() => run())">Run {{ config.name }}</MenuItem>
       <MenuItem kbd="⌥F12" @click="press(() => dock.toggle())">Terminal</MenuItem>
       <MenuSeparator />
-      <MenuLabel>{{ bar.project.name }}</MenuLabel>
       <Tooltip label="Tell Chief of Staff what to change" side="bottom">
         <MenuItem @click="act((one) => prompt.compose({ project: one.key, said: `Change ${one.name}: ` }))">
           Change {{ bar.project.name }}

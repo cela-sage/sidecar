@@ -40,9 +40,15 @@ const isWholeOpen = computed({
   get: () => asked.value ?? (!!files.value && !groups.value.length),
   set: (open: boolean) => (asked.value = open),
 });
+// The folder is read the first time it opens, and stays while its rows fold away.
+const hasRead = ref(false);
+watch(isWholeOpen, (open) => (hasRead.value ||= open), { immediate: true });
 watch(
   () => sidecar.sessionKey,
-  () => (asked.value = undefined),
+  () => {
+    asked.value = undefined;
+    hasRead.value = isWholeOpen.value;
+  },
 );
 
 // A new turn can create or delete files, so the folders already open are listed again.
@@ -89,7 +95,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
               <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>
             </Tooltip>
           </template>
-          <FileTree v-if="isWholeOpen" :selected="picks.file" :source="folder" @select="picks.file = $event" />
+          <FileTree v-if="hasRead" :selected="picks.file" :source="folder" @select="picks.file = $event" />
         </Disclosure>
       </div>
     </template>

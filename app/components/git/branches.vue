@@ -4,14 +4,12 @@ import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { GitRepo } from "~~/shared/types/git/repo";
 import type { GitPopRow } from "~/stores/git/branches";
 
-const { repo } = defineProps<{ repo: GitRepo }>();
+const { repo, width } = defineProps<{ repo: GitRepo; width: number }>();
 
 const { branches } = $git();
 const box = useTemplateRef<HTMLElement>("box");
 const fieldInput = useTemplateRef<HTMLInputElement[]>("fieldInput");
-const head = shallowRef<HTMLElement>();
 const menuRow = shallowRef<HTMLElement>();
-const width = ref(0);
 
 const isSel = (row: GitPopRow): boolean => row === branches.current;
 
@@ -41,14 +39,7 @@ const pressAction = (row: GitPopRow): void => {
   else branches.startNew();
 };
 
-// It opens under the Git head with the panel's outer edges on the head's, borders counted, so it never runs past the pane.
-onMounted(() => {
-  head.value = document.querySelector<HTMLElement>('[data-region="review-git-head"]') ?? undefined;
-  const panel = box.value?.closest<HTMLElement>(".ink-popover");
-  const frame = panel ? panel.offsetWidth - panel.clientWidth : 0;
-  width.value = Math.max((head.value?.offsetWidth ?? 0) - frame, 0);
-  box.value?.querySelector<HTMLInputElement>(".ink-menu__input")?.focus();
-});
+onMounted(() => box.value?.querySelector<HTMLInputElement>(".ink-menu__input")?.focus());
 // The side menu opens beside the row the keys reached, which is the one the store marks.
 watch(
   () => branches.menuFor,
@@ -83,76 +74,59 @@ const onEscape = (event: KeyboardEvent): void => {
 </script>
 
 <template>
-  <Popover
-    align="start"
-    :anchor="head"
-    label="Branches"
-    :offset="8"
-    :open="true"
-    placement="bottom"
-    width="w-auto"
-    @update:open="(open) => !open && branches.close()"
-  >
-    <div
-      ref="box"
-      class="pop"
-      data-region="review-git-branches"
-      :style="width ? { width: `${width}px` } : undefined"
-      @keydown.esc="onEscape"
-    >
-      <MenuField v-model="branches.search" label="Search branches" :placeholder="placeholder" />
-      <MenuList :autofocus="false" label="Branches" :rows="11">
-        <template v-for="(row, index) in branches.rows" :key="index">
-          <MenuLabel v-if="row.kind === 'head'">{{ row.text }}</MenuLabel>
-          <MenuSeparator v-else-if="row.kind === 'line'" />
-          <div v-else-if="row.kind === 'field' && branches.field" class="field">
-            <input
-              ref="fieldInput"
-              v-model="branches.field.name"
-              class="field-plain name-field"
-              spellcheck="false"
-              aria-label="Branch name"
-            />
-            <div class="field-sub">{{ fieldSub }}</div>
-          </div>
-          <Tooltip v-else-if="row.kind === 'action'" :label="row.tip">
-            <MenuItem
-              :current="isSel(row) && !row.isOff"
-              :data-on="isSel(row)"
-              :disabled="row.isOff"
-              @click="pressAction(row)"
-            >
-              {{ row.label }}
-              <template #end>
-                <span class="sub">{{ row.sub }}</span>
-              </template>
-            </MenuItem>
-          </Tooltip>
-          <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row) ?? ''" :open="rowTip(row) ? undefined : false">
-            <MenuItem
-              :checked="row.row.isCurrent"
-              :current="isSel(row)"
-              :data-on="isSel(row)"
-              @click="branches.pickRow(row.row)"
-              @contextmenu.prevent="branches.openMenu(row.row)"
-            >
-              <span class="name">{{ row.row.name }}</span>
-              <template #end>
-                <OrgAgentIcon
-                  v-if="row.row.holder?.person?.isAgent"
-                  :face="row.row.holder.person.face"
-                  :name="row.row.holder.person.name"
-                  :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
-                  :role="row.row.holder.person.role"
-                  :size="16"
-                />
-                <span class="meta">{{ row.row.meta }}</span>
-              </template>
-            </MenuItem>
-          </Tooltip>
-        </template>
-      </MenuList>
-    </div>
+  <div ref="box" class="pop" data-region="review-git-branches" :style="{ width: `${width}px` }" @keydown.esc="onEscape">
+    <MenuField v-model="branches.search" label="Search branches" :placeholder="placeholder" />
+    <MenuList :autofocus="false" label="Branches" :rows="11">
+      <template v-for="(row, index) in branches.rows" :key="index">
+        <MenuLabel v-if="row.kind === 'head'">{{ row.text }}</MenuLabel>
+        <MenuSeparator v-else-if="row.kind === 'line'" />
+        <div v-else-if="row.kind === 'field' && branches.field" class="field">
+          <input
+            ref="fieldInput"
+            v-model="branches.field.name"
+            class="field-plain name-field"
+            spellcheck="false"
+            aria-label="Branch name"
+          />
+          <div class="field-sub">{{ fieldSub }}</div>
+        </div>
+        <Tooltip v-else-if="row.kind === 'action'" :label="row.tip">
+          <MenuItem
+            :current="isSel(row) && !row.isOff"
+            :data-on="isSel(row)"
+            :disabled="row.isOff"
+            @click="pressAction(row)"
+          >
+            {{ row.label }}
+            <template #end>
+              <span class="sub">{{ row.sub }}</span>
+            </template>
+          </MenuItem>
+        </Tooltip>
+        <Tooltip v-else-if="row.kind === 'branch'" :label="rowTip(row) ?? ''" :open="rowTip(row) ? undefined : false">
+          <MenuItem
+            :checked="row.row.isCurrent"
+            :current="isSel(row)"
+            :data-on="isSel(row)"
+            @click="branches.pickRow(row.row)"
+            @contextmenu.prevent="branches.openMenu(row.row)"
+          >
+            <span class="name">{{ row.row.name }}</span>
+            <template #end>
+              <OrgAgentIcon
+                v-if="row.row.holder?.person?.isAgent"
+                :face="row.row.holder.person.face"
+                :name="row.row.holder.person.name"
+                :presence="row.row.holder.person.isOnline ? 'online' : 'offline'"
+                :role="row.row.holder.person.role"
+                :size="16"
+              />
+              <span class="meta">{{ row.row.meta }}</span>
+            </template>
+          </MenuItem>
+        </Tooltip>
+      </template>
+    </MenuList>
     <Popover
       v-if="branches.menuFor && menuRow"
       align="start"
@@ -174,12 +148,16 @@ const onEscape = (event: KeyboardEvent): void => {
         </Tooltip>
       </MenuList>
     </Popover>
-  </Popover>
+  </div>
 </template>
 
 <style scoped>
 .pop {
-  @apply flex flex-col p-1;
+  @apply flex max-w-105 flex-col;
+}
+
+.pop > :deep(.ink-menu__field) {
+  @apply mx-1.5 mt-1.5 mb-0;
 }
 
 .field-plain {
@@ -187,7 +165,7 @@ const onEscape = (event: KeyboardEvent): void => {
 }
 
 .field {
-  @apply flex flex-col gap-0.5 rounded-md bg-surface-raised px-2 pt-1 pb-1.25;
+  @apply flex flex-col gap-0.5 rounded-lg bg-surface px-2.5 pt-1 pb-1.25;
 }
 
 .name-field {
@@ -207,6 +185,6 @@ const onEscape = (event: KeyboardEvent): void => {
 }
 
 .meta {
-  @apply flex-none ink-text-meta font-mono text-ink-secondary tabular-nums;
+  @apply flex-none ink-text-caption text-ink-secondary tabular-nums;
 }
 </style>
