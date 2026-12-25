@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.338.0
+
+### Added
+
+- Agents raise a question to you with `@user` in place of `@boss` ([#104](../../pull/104))
+
 ## 0.337.0
 
 ### Added
