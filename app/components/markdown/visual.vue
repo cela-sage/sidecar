@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Tooltip, useSeenOnce } from "@cela/design";
+import { Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 import z from "zod";
@@ -24,14 +24,10 @@ const conversation = inject(ProseKeys.conversation, undefined);
 const { delivery } = $composer();
 const toasts = $toasts();
 const links = useLinks();
-const look = useTheme();
-const root = useTemplateRef<HTMLElement>("root");
-const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useSeenOnce(root);
+const { frame, isSeen, theme } = useThemedFrame();
 const height = ref(0);
 const pointed = shallowRef<z.infer<typeof Point>>();
-const firstTheme = look.theme.value;
-const doc = computed(() => VisualFrame.docOf({ kind, text, theme: firstTheme }));
+const doc = computed(() => VisualFrame.docOf({ kind, text, theme }));
 let askedAt = 0;
 
 // The frame reports where its part sits, so the box is kept inside the frame and a script cannot place a tip elsewhere.
@@ -67,8 +63,6 @@ useEventListener(window, "message", (event: MessageEvent) => {
   if (said.data.point === false) pointed.value = undefined;
   if (said.data.point) pointed.value = said.data.point;
 });
-
-watch(look.theme, (theme) => PageFrame.tell({ frame: frame.value ?? undefined, theme }));
 </script>
 
 <template>

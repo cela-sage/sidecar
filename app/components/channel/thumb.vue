@@ -1,23 +1,8 @@
 <script lang="ts" setup>
-import { useSeenOnce } from "@cela/design";
-
 const { slug } = defineProps<{ slug: string }>();
 
-const look = useTheme();
-const root = useTemplateRef<HTMLElement>("root");
-const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const isSeen = useSeenOnce(root);
-const isLoaded = ref(false);
-const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}?cells=static`, look.theme.value);
-
-const tell = (): void => PageFrame.tell({ frame: frame.value ?? undefined, theme: look.theme.value });
-
-const onLoad = (): void => {
-  isLoaded.value = true;
-  tell();
-};
-
-watch(look.theme, tell);
+const { isLoaded, isSeen, onLoad, theme } = useThemedFrame();
+const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}?cells=static`, theme);
 </script>
 
 <template>
