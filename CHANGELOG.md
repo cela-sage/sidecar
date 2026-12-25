@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.303.3
+
+### Changed
+
+- Unused code out, es-toolkit in, repeated logic in shared modules ([#32](../../pull/32))
+
 ## 0.303.2
 
 ### Changed
