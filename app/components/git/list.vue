@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Chip, Disclosure, Icon, Tooltip } from "@cela/design";
+import { Chip, Disclosure, Fold, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git/repo";
 import type { GitGroup } from "~/stores/git/list";
 
@@ -46,7 +46,7 @@ const treeGroups = computed(() => {
     <template v-if="tab.chip === 'work' && repo.work.length">
       <section class="group">
         <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
-          <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
+          <Icon class="chevron" name="chevronRight" :size="12" />
           <GitBox :state="allBox" tip="Include every change · A" @toggle="stage.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
           <span class="count ink-text-caption">{{ repo.work.length }}</span>
@@ -56,10 +56,10 @@ const treeGroups = computed(() => {
             <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)">By turn</Chip>
           </Tooltip>
         </div>
-        <template v-if="!closed.has('work')">
+        <Fold :open="!closed.has('work')">
           <GitTurns v-if="stage.isByTurn" />
           <GitFiles v-else :files="repo.work" :root="repo.root" scope="work" />
-        </template>
+        </Fold>
       </section>
     </template>
     <template v-else-if="tab.chip === 'worktrees'">
@@ -122,7 +122,11 @@ const treeGroups = computed(() => {
 }
 
 .chevron {
-  @apply w-3.5 flex-none text-ink-tertiary;
+  @apply w-3.5 flex-none text-ink-tertiary transition-transform duration-quick ease-out;
+}
+
+.group-head[aria-expanded="true"] .chevron {
+  @apply rotate-90;
 }
 
 .label {

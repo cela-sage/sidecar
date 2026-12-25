@@ -52,28 +52,27 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
           </template>
           <Icon class="turn" :name="saved.chat.isWaitingFolded ? 'chevronDown' : 'chevronUp'" :size="16" />
         </button>
-        <TransitionGroup v-if="!saved.chat.isWaitingFolded" class="rows" name="grow" tag="div">
-          <div v-for="{ card, told } in shown" :key="card.id" class="slot">
-            <ChiefWaitingTold v-if="told" :told="told" @undo="waiting.undo(card.id)" />
-            <ChiefWaitingRow v-else :card="card" />
+        <Transition name="grow">
+          <div v-if="!saved.chat.isWaitingFolded" class="whole">
+            <TransitionGroup class="rows" name="grow" tag="div">
+              <div v-for="{ card, told } in shown" :key="card.id" class="slot">
+                <ChiefWaitingTold v-if="told" :told="told" @undo="waiting.undo(card.id)" />
+                <ChiefWaitingRow v-else :card="card" />
+              </div>
+            </TransitionGroup>
+            <button v-if="rest.length" class="more plain-button focusable" type="button" @click="isWhole = true">
+              <span class="faces">
+                <ChiefWaitingFace
+                  v-for="card in facesOf(rest.map((one) => one.card))"
+                  :key="card.id"
+                  :card="card"
+                  :size="20"
+                />
+              </span>
+              {{ rest.length }} more
+            </button>
           </div>
-        </TransitionGroup>
-        <button
-          v-if="!saved.chat.isWaitingFolded && rest.length"
-          class="more plain-button focusable"
-          type="button"
-          @click="isWhole = true"
-        >
-          <span class="faces">
-            <ChiefWaitingFace
-              v-for="card in facesOf(rest.map((one) => one.card))"
-              :key="card.id"
-              :card="card"
-              :size="20"
-            />
-          </span>
-          {{ rest.length }} more
-        </button>
+        </Transition>
         <ChiefWaitingFinished v-if="finished.length" :cards="finished" />
       </section>
     </div>
@@ -129,6 +128,7 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
   @apply flex flex-none gap-0.5;
 }
 
+.whole,
 .rows {
   @apply flex flex-none flex-col;
 }
