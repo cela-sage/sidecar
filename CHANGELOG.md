@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.327.0
+
+### Added
+
+- While you set a project up, Chief of Staff reads your code, runs commands, finds its picture, even in a video, and changes a lead's face ([#85](../../pull/85))
+
 ## 0.326.0
 
 ### Added
