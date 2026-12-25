@@ -631,8 +631,8 @@ Compact opens a field for what the summary should keep and runs `/compact` with 
 and on each `session.measure`, the server keeps the last reading per conversation in
 `~/.claude/sidecar/usage/<key>.json` and announces a change as `usage.changed`, and a window no response has measured
 yet takes its figure from the breakdown's own estimate. The engine measures nothing again after a compaction until the
-next response, so the mod's `session.compact` hook posts `isCompacting` as one starts, whoever starts it, and the size
-it ended at as it finishes, which the compaction counts for the messages it kept alone, so the tools, memory files and
+next response, so the mod's `session.compact` hook posts the size one ended at as it finishes, which the compaction counts
+for the messages it kept alone, so the tools, memory files and
 system prompt are added back. The hook also posts the size the meter read when it started and the one it read when it
 ended, which the server keeps with the reading, 50 at most, and the Compacted note reads those. Every share is against
 the model's window, as the status line reads it, though the breakdown counts the smaller compaction window. The

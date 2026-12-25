@@ -10,7 +10,6 @@ import { ask } from "./tell";
 export interface UsageReport {
   context: { window: number; tokens?: number; percent?: number };
   rateLimits: SessionUsage["rateLimits"];
-  isCompacting?: true;
   compaction?: { before: number; after: number; summary: number };
   breakdown?: {
     model: string;
@@ -49,12 +48,7 @@ export const Usage = {
   // No response yet means the size comes from the breakdown, which counts the compaction window, so shares are restated on the model's window.
   describe: (
     { context, rateLimits }: SessionUsage,
-    {
-      compactedFrom,
-      compactedTo,
-      isCompacting,
-      summary,
-    }: { compactedFrom?: number; compactedTo?: number; isCompacting?: boolean; summary?: number } = {},
+    { compactedFrom, compactedTo, summary }: { compactedFrom?: number; compactedTo?: number; summary?: number } = {},
   ): UsageReport => {
     const { breakdown, window } = context;
     const tokens =
@@ -62,7 +56,6 @@ export const Usage = {
     return {
       context: { window, tokens, percent: tokens ? Math.round((tokens / window) * 100) : undefined },
       rateLimits,
-      ...(isCompacting ? { isCompacting } : {}),
       ...(compactedTo && compactedFrom && tokens
         ? { compaction: { before: compactedFrom, after: tokens, summary: compactedTo } }
         : {}),
@@ -81,8 +74,6 @@ export const Usage = {
   },
 };
 
-let isCompacting = false;
-
 export async function tellUsage(
   $: EngineInterface,
   {
@@ -96,7 +87,7 @@ export async function tellUsage(
   const figures = await $.session.usage();
   const usage =
     breakdown || compactedTo || !figures.context.tokens ? await $.session.usage({ breakdown: "summary" }) : figures;
-  const report = Usage.describe(usage, { compactedFrom, compactedTo, isCompacting, summary });
+  const report = Usage.describe(usage, { compactedFrom, compactedTo, summary });
   const reply = await ask($, { api, path: "usage", body: report });
   if (reply) await holdLine($, JSON.parse(reply));
   return report;
@@ -111,7 +102,6 @@ export const registerUsage = (on: On, api: string): void => {
 
   on("session.compact", async ($, e, next) => {
     if (e.agentId || e.trigger === "precompute") return next(e);
-    isCompacting = true;
     void tellRunning($, { api, compact: true }).catch(() => undefined);
     const begun = await tellUsage($, { api }).catch(() => undefined);
     let compacted: Awaited<ReturnType<typeof next>> | undefined;
@@ -120,7 +110,6 @@ export const registerUsage = (on: On, api: string): void => {
       if (compacted.messages) compactedLive({ before: compacted.tokensBefore ?? 0, after: compacted.tokensAfter ?? 0 });
       return compacted;
     } finally {
-      isCompacting = false;
       void tellRunning($, { api, compact: false }).catch(() => undefined);
       const compactedTo = compacted?.messages ? compacted.tokensAfter : undefined;
       await tellUsage($, { api, compactedFrom: begun?.context.tokens, compactedTo }).catch(() => undefined);

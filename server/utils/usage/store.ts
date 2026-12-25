@@ -26,7 +26,6 @@ const Reading = z.object({
     percent: z.number().min(0).optional(),
   }),
   rateLimits: RateLimits,
-  isCompacting: z.literal(true).optional(),
   breakdown: Breakdown.optional().catch(undefined),
 }) satisfies z.ZodType<SessionUsage>;
 
