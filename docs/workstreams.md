@@ -668,8 +668,8 @@ for an online conversation with no tab here, and Wake up for an offline one, whi
 your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
 `Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
-their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
-page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
+their last screens, and they end when you `exit` or close them or the server stops. When the server stops, the page says
+Starting Sidecar again over the conversation while the app starts it, offers Start it again where that failed, and comes back on it, with your draft and the keyboard where they were,
 and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
 `claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
 takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal draws on the dark tokens in both themes, through
