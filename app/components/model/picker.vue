@@ -78,7 +78,7 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
     <Tooltip v-if="model || !isLoading" :label="tip" :open="isOpen ? false : undefined">
       <button
         :aria-expanded="isOpen"
-        class="pick plain-button focusable"
+        class="prompt-pick plain-button focusable"
         data-region="model-pick"
         :disabled="presence.isOffline"
         type="button"
@@ -106,15 +106,6 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 <style scoped>
 .host {
   @apply flex min-w-0;
-}
-
-.pick {
-  @apply flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
-}
-
-.pick:hover:not(:disabled),
-.pick[aria-expanded="true"] {
-  @apply bg-surface-raised text-ink;
 }
 
 .note,

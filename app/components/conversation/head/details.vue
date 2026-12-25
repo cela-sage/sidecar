@@ -41,10 +41,6 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
       <span class="value">{{ turn.state.request.label }}</span>
       <Icon class="mark" name="arrowUpRight" :size="14" />
     </ListRow>
-    <p v-if="turn.state.branch" class="fact">
-      <span class="label">Branch</span>
-      <span class="value">{{ turn.state.branch }}</span>
-    </p>
     <p v-if="repo" class="fact">
       <span class="label">Folder</span>
       <span class="value">{{ repo }}</span>

@@ -7,7 +7,7 @@ import { useNow } from "@vueuse/core";
 const sc = useSidecar();
 const shown = useFaceShown();
 const history = useHistory();
-const review = useReview();
+const review = $review();
 const now = useNow({ interval: 30_000 });
 
 const isChangesOnly = ref(false);
@@ -252,17 +252,17 @@ useShortcuts(
             <span v-if="turn.files.length" class="group">
               <ChromeAction
                 icon="foldVertical"
-                :is-on="review.isCompact.value"
+                :is-on="review.isCompact"
                 shape="inset"
                 tip="Hide unchanged lines"
-                @click="review.isCompact.value = !review.isCompact.value"
+                @click="review.isCompact = !review.isCompact"
               />
               <ChromeAction
                 icon="textWrap"
-                :is-on="review.isWrapped.value"
+                :is-on="review.isWrapped"
                 shape="inset"
                 tip="Wrap long lines"
-                @click="review.isWrapped.value = !review.isWrapped.value"
+                @click="review.isWrapped = !review.isWrapped"
               />
             </span>
           </div>
@@ -285,9 +285,9 @@ useShortcuts(
               :body="history.bodyOf(file)"
               :cwd="cwd"
               :file="file"
-              :is-compact="review.isCompact.value"
+              :is-compact="review.isCompact"
               :is-restoring="history.restoring.value === file.path"
-              :is-wrapped="review.isWrapped.value"
+              :is-wrapped="review.isWrapped"
               :notice="history.notices.value[file.path]"
               :plan="history.planOf(file)"
               :turn="turn"

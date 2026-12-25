@@ -21,6 +21,22 @@ number.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## Unreleased
+
+### Added
+
+- **Review what an agent changed, from the prompt.** Under the prompt stand the branch or the worktree the agent works in, and the lines it changed that you haven't kept. Press the lines and its files open above the prompt, with Undo and Keep on each and for all of them, and Review goes through them one by one beside the chat, down to a single change. An undone file waits with Put back until the agent's next turn, and `⌘Z` steps back.
+
+### Changed
+
+- **Undo takes back only that agent's lines**, where Reject put the whole file back and took everyone's later lines with it. When two agents changed the same lines you see who, and choose. Work that is already committed is undone with a new commit, so the history stays as it was, and while the agent works Keep and Undo wait.
+- Changes lists its files over the prompt, in place of a folder tree, with Undo and Keep in place of Reject and Approve.
+- The permission mode sits under the prompt, where it was in the `+` menu, and the branch there in place of Details.
+
+### Fixed
+
+- Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
+
 ## 0.300.0
 
 ### Added

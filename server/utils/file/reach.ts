@@ -3,7 +3,8 @@ import type { FileContent, FileSave } from "../../../shared/types/file.ts";
 import { isInside } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { reviewEdited } from "../review/edited.ts";
-import { originalOf } from "../review/ledger.ts";
+import { ReviewKeep } from "../review/keep/index.ts";
+import { ReviewShown } from "../review/snapshot.ts";
 import { cwdOf } from "./tree.ts";
 import { filesOf, hashOf, readDisk, refusalOf } from "./touched.ts";
 import { Mentioned } from "./mention.ts";
@@ -20,7 +21,7 @@ const isReachable = (at: FileReach.At): boolean => {
 
 const isReadable = (at: FileReach.At): boolean => {
   if (Sidecar.isPrivate(at.path)) return false;
-  return isInWorkspace(at) || Mentioned.has(at) || originalOf(at).kind !== "untracked";
+  return isInWorkspace(at) || Mentioned.has(at) || ReviewShown.isTracked(at);
 };
 
 const contentOf = ({ key, path }: FileReach.At): FileContent => {
@@ -34,10 +35,19 @@ const writeOver = ({ path, text, base }: Omit<FileReach.Save, "key">): FileSave 
   return { saved: true, hash: hashOf(text) };
 };
 
+const adopt = async ({ key, path }: FileReach.At): Promise<void> => {
+  const session = ReviewKeep.sessionOf(key);
+  if (session) await ReviewKeep.adopt({ session, path });
+  reviewEdited.emit(key);
+};
+
 const saveContent = ({ key, path, text, base }: FileReach.Save): FileSave => {
   if (!isReachable({ key, path })) return { saved: false, reason: "not-touched" };
   const reply = writeOver({ path, text, base });
-  if (reply.saved) reviewEdited.emit(key);
+  if (reply.saved)
+    void adopt({ key, path }).catch((error: unknown) =>
+      console.error(`[review] a save of ${path} was not read`, error),
+    );
   return reply;
 };
 

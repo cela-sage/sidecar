@@ -21,7 +21,9 @@ export const faceActs: ShotState[] = [
     seed: "write",
     path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
-      { do: "click", at: 'button[aria-label="Hide unchanged lines"]' },
+      { do: "click", at: '[data-region="face-head"] button[aria-label="More"]' },
+      { do: "wait", ms: 400 },
+      { do: "click", at: '[role^="menuitem"]', text: "Hide unchanged lines" },
       { do: "wait", ms: 800 },
     ],
   },
@@ -32,7 +34,9 @@ export const faceActs: ShotState[] = [
     seed: "write",
     path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
-      { do: "click", at: 'button[aria-label="Wrap long lines"]' },
+      { do: "click", at: '[data-region="face-head"] button[aria-label="More"]' },
+      { do: "wait", ms: 400 },
+      { do: "click", at: '[role^="menuitem"]', text: "Wrap long lines" },
       { do: "wait", ms: 800 },
     ],
   },
@@ -43,7 +47,7 @@ export const faceActs: ShotState[] = [
     seed: "write",
     path: `/c/${SeedWrite.reviewer}?face=review`,
     steps: [
-      { do: "click", at: "button", text: "Comment" },
+      { do: "click", at: 'button[aria-label="Comment on this file"]' },
       { do: "wait", ms: 600 },
     ],
   },
@@ -117,11 +121,13 @@ export const faceActs: ShotState[] = [
   }),
   face({
     screen: "Review",
-    id: "review-jobs",
-    state: "Jobs pressed, the files under .claude/jobs shown",
+    id: "review-own-files",
+    state: "More, then Claude Code's own files, those under .claude shown",
     path: Path.review,
     steps: [
-      { do: "click", at: ".ink-chip", text: "Jobs" },
+      { do: "click", at: '[data-region="face-head"] button[aria-label="More"]' },
+      { do: "wait", ms: 400 },
+      { do: "click", at: '[role^="menuitem"]', text: "Claude Code's own files" },
       { do: "wait", ms: 800 },
     ],
   }),

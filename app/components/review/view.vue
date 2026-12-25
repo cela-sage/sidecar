@@ -4,5 +4,5 @@ const git = $git();
 
 <template>
   <GitView v-if="git.tab === 'git'" />
-  <ReviewLedger v-else />
+  <ReviewChanges v-else />
 </template>
