@@ -2,7 +2,8 @@ import { uniq, uniqBy } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
+import { ChannelTool } from "../../../shared/utils/channel/tool.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Hearer } from "../../../shared/utils/hearer.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -129,7 +130,7 @@ const aim = (input: AimInput): PostMentions => {
   const { slug, author, text, members, left, everyone, removed, thread, isDomain, archived } = input;
   const { isConversation, seatOf } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
-  if (!text.trim()) throw new Refusal('post needs the message in quotes: post "<text>"', 2);
+  if (!text.trim()) throw new Refusal("a post needs words", 2);
   const inside = new Set(members.map((one) => one.key));
   const isAsked = thread.some((one) => one.reach.outside.some((read) => read.key === author.by));
   if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
@@ -179,15 +180,20 @@ const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
 // A reply with no @ notifies no one, so the hint names the agent that asked.
 const note = (input: NoteInput): string => {
   const { kind, slug, handle, text, post, thread } = input;
-  const said = handle ? `@${handle} <reply>` : "<reply>";
-  const reply = { label: "Answer in its thread", command: `sidecar task ${slug} post "${said}" --thread ${thread}` };
+  const reply = {
+    label: `Answer in its thread with the ${ChannelTool.POST.NAME} tool`,
+    command: JSON.stringify({ channel: slug, thread, text: handle ? `@${handle} <reply>` : "<reply>" }),
+  };
   const read =
     kind === "outside"
       ? {
-          label: "You get one read of the channel up to this message",
-          command: `sidecar task ${slug} channel --upto ${post}`,
+          label: `You get one read of the channel up to this message with the ${ChannelTool.READ.NAME} tool`,
+          command: JSON.stringify({ channel: slug, upto: post }),
         }
-      : { label: "Read what is new in the channel", command: `sidecar task ${slug} channel --new` };
+      : {
+          label: `Read what is new there with the ${ChannelTool.READ.NAME} tool`,
+          command: JSON.stringify({ channel: slug }),
+        };
   return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
 };
 

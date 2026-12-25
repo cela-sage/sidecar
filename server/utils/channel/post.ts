@@ -11,7 +11,7 @@ import type {
   Taken,
 } from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession, Moved } from "../../../shared/types/conversation/status.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";

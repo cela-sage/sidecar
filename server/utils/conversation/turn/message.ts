@@ -4,6 +4,7 @@ import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { MessageAttachment, type MessageTaken } from "../../../../shared/types/conversation/turn/message.ts";
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { ChannelStore } from "../../channel/store.ts";
@@ -33,7 +34,7 @@ const missingFile = (path: string): string | undefined => {
 
 const missingThread = (channel: string, post: string): string | undefined => {
   if (ChannelStore.read(channel).some((one) => one.kind === "post" && one.id === post)) return undefined;
-  return `#${channel} has no post ${post}: \`sidecar task ${channel} channel\` lists them.`;
+  return `#${channel} has no post ${post}: your \`${ChannelTool.READ.NAME}\` tool lists them.`;
 };
 
 const missingTicket = (id: string): string | undefined => {

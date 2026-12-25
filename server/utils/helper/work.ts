@@ -2,7 +2,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { HelperJob } from "../../../shared/utils/helper.ts";
 import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";

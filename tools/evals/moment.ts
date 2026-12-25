@@ -27,6 +27,8 @@ export interface Moment {
   heard: string;
   by?: "agent";
   jobs?: Record<string, Job>;
+  /** What a read of any channel answers, where a post matters to the chat. */
+  channel?: string;
   room?: Partial<Room>;
   files?: number;
   wants: string[];

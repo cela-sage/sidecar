@@ -2,7 +2,7 @@ import { atom, read, update } from "claude-code";
 
 import type { EngineInterface, Register } from "claude-code";
 
-import { ChannelNote } from "../../shared/utils/channel";
+import { ChannelNote } from "../../shared/utils/channel/note";
 
 import { owe } from "./owed";
 

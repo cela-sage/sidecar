@@ -1,3 +1,5 @@
+import { Json } from "../../../lib/json.ts";
+
 export interface NoteHint {
   label: string;
   command: string;
@@ -6,6 +8,13 @@ export interface NoteHint {
 export interface ChannelNoteParts {
   words: string;
   hints: NoteHint[];
+}
+
+/** Where a hint has its reader answer or read. */
+export interface NotePlace {
+  kind: "channel" | "ticket";
+  slug: string;
+  thread?: string;
 }
 
 const HINT = /^([^:`\n]+): `([^\n]+)`$/;
@@ -33,12 +42,21 @@ const blocksOf = (text: string): [string, string] | undefined => {
   return hints.length ? [words, text.slice(words.length + 2)] : undefined;
 };
 
-const COMMAND = "sidecar task ";
+const COMMAND = /^sidecar task (\S+) (\w+)(?:.* --thread (\S+))?/;
 
-// A note that joins a running turn is kept as one text, so the commands it carries tell it from words they type.
+// A channel's hint is the input of a tool, and a ticket's or one from before the tools is a command.
+const placeOf = ({ command }: NoteHint): NotePlace | undefined => {
+  const call = Json.recordOf(command);
+  const [, named, verb, under] = COMMAND.exec(command) ?? [];
+  const slug = Json.text(call?.channel) ?? named;
+  const thread = Json.text(call?.thread) ?? under;
+  return slug ? { kind: verb === "comment" ? "ticket" : "channel", slug, ...(thread ? { thread } : {}) } : undefined;
+};
+
+// A note that joins a running turn is kept as one text, so the places its hints name tell it from words they type.
 const isAnswerable = (text: string): boolean => {
   const { hints } = parse(text);
-  return !!hints.length && hints.every(({ command }) => command.startsWith(COMMAND));
+  return !!hints.length && hints.every(placeOf);
 };
 
 // Claude Code stores this on the row's origin as the socket message's from_plugin, which is the one mark a note can carry in the transcript.
@@ -48,4 +66,4 @@ const HIS = "sidecar-channel-user";
 
 const isNote = (plugin: unknown): boolean => plugin === ORIGIN || plugin === HIS;
 
-export const ChannelNote = { blocksOf, format, HIS, isAnswerable, isNote, ORIGIN, parse };
+export const ChannelNote = { blocksOf, format, HIS, isAnswerable, isNote, ORIGIN, parse, placeOf };

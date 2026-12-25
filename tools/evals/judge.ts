@@ -38,11 +38,11 @@ interface Reading {
 }
 
 const promptOf = ({ moment, texted, claims }: Reading): string => {
-  const { said = [], known, heard, voice, jobs = {} } = moment;
+  const { said = [], known, heard, voice, jobs = {}, channel } = moment;
   const learned = Object.values(jobs).map(({ does, answer }) => `${does}: ${answer}`);
   return [
     ["chat-before", said.join("\n") || "nothing"],
-    ["agent-knew", [...known, ...learned].join("\n")],
+    ["agent-knew", [...known, ...learned, ...(channel ? [`Reads a channel: ${channel}`] : [])].join("\n")],
     ["voice", Voice.of({ name: voice, line: "" }).personality],
     ["person-wrote", heard],
     ["texts", texted.map(lineOf).join("\n\n--- next message ---\n\n")],

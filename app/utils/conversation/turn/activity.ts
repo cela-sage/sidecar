@@ -110,7 +110,7 @@ const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undef
   const phrase = PHRASES[tool];
   if (phrase) return asLine(phrase(arg));
   const called = ToolName.of(tool);
-  return called && asLine(`${called.doing} ${called.what}`);
+  return called && asLine(`${called.doing} ${called.what || arg}`);
 };
 
 /** What an agent is doing now in one line, its own words before any Sidecar has for the call. */

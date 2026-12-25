@@ -1,12 +1,12 @@
 import z from "zod";
-import type { CliConfirmed, CliGuested, CliPosted, CliRead, CliReacted } from "../../../shared/types/channel.ts";
-import { Faces } from "../conversation/list/avatar.ts";
+import type { CliConfirmed, CliGuested, CliTold } from "../../../shared/types/channel.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { TicketProposal } from "../ticket/proposal.ts";
 import { Channels } from "./post.ts";
 import type { Author } from "./reach.ts";
 import { ChannelSync } from "./sync.ts";
+import { ChannelText } from "./text.ts";
 
 const Asked = z.object({ given: z.string().min(1), session: z.string() });
 
@@ -29,6 +29,7 @@ export interface ReactAsked extends Asked {
 export interface ReadAsked extends Asked {
   upto?: string;
   fresh?: boolean;
+  json?: boolean;
 }
 
 export interface GuestAsked extends Asked {
@@ -45,7 +46,7 @@ const opened = ({ given, session }: Asked): Opened => ({
   author: TaskCaller.author(session),
 });
 
-const post = async ({ text, thread, broadcast, finished, options, ...asked }: PostAsked): Promise<CliPosted> => {
+const post = async ({ text, thread, broadcast, finished, options, ...asked }: PostAsked): Promise<CliTold> => {
   const { file, author } = opened(asked);
   TicketProposal.demandTicket({ author, text });
   const posted = await Channels.post({
@@ -57,22 +58,25 @@ const post = async ({ text, thread, broadcast, finished, options, ...asked }: Po
     ...(finished ? { finished } : {}),
     ...(options?.length ? { options } : {}),
   });
-  return { slug: file.slug, post: posted, names: Faces.names() };
+  return { text: ChannelText.posted({ slug: file.slug, post: posted }) };
 };
 
-const react = async ({ post: id, emoji, remove, ...asked }: ReactAsked): Promise<CliReacted> => {
+const react = async ({ post, emoji, remove, ...asked }: ReactAsked): Promise<CliTold> => {
   const { file, author } = opened(asked);
-  const { changed, first } = await Channels.react({
-    given: file.slug,
-    author,
-    post: id,
+  const { slug } = file;
+  const { changed, first } = await Channels.react({ given: slug, author, post, emoji, ...(remove ? { remove } : {}) });
+  const text = ChannelText.reacted({
+    slug,
+    post,
     emoji,
+    changed,
     ...(remove ? { remove } : {}),
+    ...(first ? { first } : {}),
   });
-  return { slug: file.slug, changed, ...(first ? { first } : {}), names: Faces.names() };
+  return { text };
 };
 
-const read = async ({ upto, fresh, ...asked }: ReadAsked): Promise<CliRead> => {
+const read = async ({ upto, fresh, json, ...asked }: ReadAsked): Promise<CliTold> => {
   const { file, author } = opened(asked);
   const taken = Channels.take({
     given: file.slug,
@@ -80,7 +84,8 @@ const read = async ({ upto, fresh, ...asked }: ReadAsked): Promise<CliRead> => {
     ...(upto ? { upto } : {}),
     ...(fresh ? { fresh } : {}),
   });
-  return { taken, names: Faces.names() };
+  if (json) return { text: JSON.stringify(taken, undefined, 2) };
+  return { text: ChannelText.read({ taken, ...(fresh ? { fresh } : {}) }) };
 };
 
 const guest =

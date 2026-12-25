@@ -6,6 +6,7 @@ import { ArtifactLists } from "../../../../lib/artifact/list.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Channels, type MoveInput } from "../../channel/post.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { SessionCommands } from "../../command.ts";
@@ -239,7 +240,7 @@ const noteOf = (key: string, opening: string): string | undefined => {
     title ? `titled "${title}"` : "",
     slugs.length ? `a member of ${slugs.map((one) => `#${one}`).join(", ")}` : "",
   ];
-  const read = `Before you act on the next message, read where your workstream stands with \`sidecar task ${slug}\` and its channel with \`sidecar task ${slug} channel\`.`;
+  const read = `Before you act on the next message, read where your workstream stands with \`sidecar task ${slug}\`, and its channel with your \`${ChannelTool.READ.NAME}\` tool and \`whole\`.`;
   return [opening, `${who.filter(Boolean).join(", ")}.`, ...(slugs.length ? [read] : [])].join(" ");
 };
 

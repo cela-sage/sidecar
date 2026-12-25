@@ -47,7 +47,7 @@ const created = async ({
     isOnce: true,
   });
   console.log(slug);
-  if (team) console.error(`a spinoff of #${team}: sidecar task ${team} post "<text>" --thread ${thread}`);
+  if (team) console.error(`a spinoff of #${team}, talked about in its thread ${thread} there`);
   if (backlog)
     console.error(
       `${routed ? "routed to" : "in"} the backlog of #${backlog}, label draft: sidecar task ${slug} label refine when it is`,

@@ -1,15 +1,14 @@
 import { SidecarConfig } from "../../../../lib/config.ts";
 import type { OwedAnswer, OwedWords } from "../../../../shared/types/conversation/sent.ts";
-import { ChannelNote } from "../../../../shared/utils/channel.ts";
+import { ChannelNote, type NotePlace } from "../../../../shared/utils/channel/note.ts";
+import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { TicketComments } from "../../ticket/comments.ts";
 import { Reactions } from "../turn/reactions.ts";
 
-interface Place {
+interface Place extends NotePlace {
   command: string;
-  slug: string;
-  verb: string;
 }
 
 interface Spoke {
@@ -18,36 +17,40 @@ interface Spoke {
   slug: string;
 }
 
-const ANSWER = /^sidecar task (\S+) (post|comment) /;
-
 const isSince = (said: string, at: number): boolean => Date.parse(said) >= at;
 
-const SPOKE_IN: Partial<Record<string, (spoke: Spoke) => boolean>> = {
-  comment: ({ at, key, slug }) => TicketComments.read(slug).some((one) => one.key === key && isSince(one.at, at)),
-  post: ({ at, key, slug }) =>
+const SPOKE_IN: Record<NotePlace["kind"], (spoke: Spoke) => boolean> = {
+  ticket: ({ at, key, slug }) => TicketComments.read(slug).some((one) => one.key === key && isSince(one.at, at)),
+  channel: ({ at, key, slug }) =>
     ChannelStore.read(slug).some(
       (one) => (one.kind === "post" || one.kind === "react") && one.by === key && isSince(one.at, at),
     ),
 };
 
 const placeOf = (note: string): Place | undefined => {
-  const command = ChannelNote.parse(note).hints[0]?.command ?? "";
-  const [, slug, verb] = ANSWER.exec(command) ?? [];
-  return slug && verb ? { command, slug, verb } : undefined;
+  const [answer] = ChannelNote.parse(note).hints;
+  const place = answer && ChannelNote.placeOf(answer);
+  return place && { ...place, command: answer.command };
 };
 
 // A little Chief of Staff's emoji goes to its thread, where its words go too.
 const hasReacted = (key: string, since: number): boolean => {
   const helper = HelperStore.byKey(key);
-  if (helper) return !!SPOKE_IN.post?.({ at: since, key, slug: helper.room });
+  if (helper) return SPOKE_IN.channel({ at: since, key, slug: helper.room });
   return Object.values(Reactions.all(key)).some((list) => list.some(({ at, by }) => by === "agent" && at >= since));
 };
 
-const askThere = ({ command, slug, verb }: Place): string => {
-  const isPost = verb === "post";
-  const where = isPost ? `in #${slug}` : `on the ticket ${slug}`;
-  const react = isPost ? `, or react to their post with \`sidecar task ${slug} react <id> <emoji>\`` : "";
-  return `${SidecarConfig.userAtStart()} wrote to you ${where} and has had no answer there. Before you end this turn, answer with \`${command}\`${react}.`;
+const ANSWER_IN: Record<NotePlace["kind"], (place: Place) => { where: string; how: string }> = {
+  ticket: ({ command, slug }) => ({ where: `on the ticket ${slug}`, how: `with \`${command}\`` }),
+  channel: ({ command, slug }) => ({
+    where: `in #${slug}`,
+    how: `with the \`${ChannelTool.POST.NAME}\` tool, \`${command}\`, or with an emoji in its \`react\``,
+  }),
+};
+
+const askThere = (place: Place): string => {
+  const { where, how } = ANSWER_IN[place.kind](place);
+  return `${SidecarConfig.userAtStart()} wrote to you ${where} and has had no answer there. Before you end this turn, answer ${how}.`;
 };
 
 const askHere = (): string =>
@@ -55,7 +58,7 @@ const askHere = (): string =>
 
 const askOf = (key: string, { at, note }: OwedWords): string | undefined => {
   const place = note ? placeOf(note) : undefined;
-  if (place) return SPOKE_IN[place.verb]?.({ at, key, slug: place.slug }) ? undefined : askThere(place);
+  if (place) return SPOKE_IN[place.kind]({ at, key, slug: place.slug }) ? undefined : askThere(place);
   return hasReacted(key, at) ? undefined : askHere();
 };
 

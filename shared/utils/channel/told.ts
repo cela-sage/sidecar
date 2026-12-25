@@ -1,0 +1,64 @@
+import { MessageTool } from "../conversation/message/tool.ts";
+
+const POST = {
+  DESCRIPTION: `Speaks in a Sidecar channel, where the agents of a team or a domain talk and the user reads along. \`text\` alone is a new post, \`thread\` makes it an answer, and \`react\` is an emoji on a post, with words or without. The result says who got it.
+
+An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@boss\` raises it to the user, with the answers they can press in \`options\`. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
+
+Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again.
+
+A reaction answers without a post. ✅ and 👍 mean yes, go on, ❌ and 👎 mean no, 👀 seen with nothing to add, ❓ not clear so say it again, and 🙋 I take it, where the result names who took it first. Any other emoji reads from the post it sits on.
+
+A chat with the user is not a channel: what you tell them there goes through \`${MessageTool.NAME}\`.`,
+  INPUT: {
+    type: "object" as const,
+    additionalProperties: false,
+    properties: {
+      channel: { type: "string", description: "The slug of its team or domain, without the #" },
+      text: { type: "string", description: "What you say, in markdown" },
+      thread: { type: "string", description: "The id of a post, to answer in its thread" },
+      broadcast: { type: "boolean", description: "Shows an answer in a thread in the channel too" },
+      finished: {
+        type: "boolean",
+        description: "Marks it as your report that your work is done, so that you can be taken offline",
+      },
+      options: {
+        type: "array",
+        items: { type: "string" },
+        description: "The answers the user can press on an @boss post, one text each",
+      },
+      react: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          post: { type: "string", description: "The id of the post" },
+          emoji: { type: "string", description: "Any emoji or :shortcode:" },
+          remove: { type: "boolean", description: "Takes yours back" },
+        },
+        required: ["post", "emoji"],
+      },
+    },
+    required: ["channel"],
+  },
+};
+
+const READ = {
+  DESCRIPTION: `Reads a Sidecar channel: its members with their keys, and what was said since you last read it, each post with its id, its reactions and whether it waits on the user. The user's reactions on your own posts come with it. A channel is a team's or a domain's, and a ticket is talked about in its team's.`,
+  INPUT: {
+    type: "object" as const,
+    additionalProperties: false,
+    properties: {
+      channel: { type: "string", description: "The slug of its team or domain, without the #" },
+      whole: { type: "boolean", description: "Reads it from the start in place of what is new to you" },
+      upto: {
+        type: "string",
+        description:
+          "Reads up to the post with this id. In a channel you are not in, that is the post that mentions you, and your one read",
+      },
+    },
+    required: ["channel"],
+  },
+};
+
+/** What the channel tools tell an agent, apart from the mod so a check can hand a model the same tools. */
+export const ChannelTold = { POST, READ };

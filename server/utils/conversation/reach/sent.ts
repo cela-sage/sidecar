@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import z from "zod";
 import type { SentAnswer } from "../../../../shared/types/conversation/sent.ts";
-import { ChannelNote } from "../../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 
 export interface Sending {
