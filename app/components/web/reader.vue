@@ -14,7 +14,6 @@ const sidecar = $sidecar();
 const comment = $comment();
 const route = useRoute();
 const web = $web();
-const sides = $sideQuestion();
 const { run: readArtifact } = useAction(api.artifact.read);
 const { run: savePlace } = useAction(api.web.move);
 
@@ -23,7 +22,7 @@ const anchors = ref<FrameAnchor[]>([]);
 const measured = ref(false);
 const fresh = ref<string[]>([]);
 const answered = new Map<string, number>();
-const isShown = useFaceShown();
+useOpenPage(() => ({ conversation, slug }));
 let shown = "";
 
 // Files can point the shared artifact elsewhere while this face waits behind it, and losing the entry would drop the frame.
@@ -134,20 +133,9 @@ const onPage = async (how: WebArrival): Promise<void> => {
   );
 };
 
-// Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
-watch(
-  [() => conversation, () => slug, () => sidecar.sessions, isShown],
-  () => {
-    if (!isShown.value) return;
-    sidecar.sessionKey = conversation;
-    sidecar.slug = slug;
-  },
-  { immediate: true },
-);
-
 watch(
   () => slug,
-  (_, left) => {
+  () => {
     web.reset();
     marks.value = [];
     measured.value = false;
@@ -156,17 +144,12 @@ watch(
     answered.clear();
     shown = "";
     comment.disarm();
-    if (left) sides.leave({ key: conversation, surface: "artifact", place: left });
     void refresh(false);
   },
   { immediate: true },
 );
 
-onScopeDispose(() => {
-  web.reset();
-  comment.disarm();
-  sides.leave({ key: conversation, surface: "artifact", place: slug });
-});
+onScopeDispose(() => web.reset());
 </script>
 
 <template>

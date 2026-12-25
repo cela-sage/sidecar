@@ -38,54 +38,39 @@ const showFailure = (error: unknown): void => {
   failure.value = withNextStep(failReason(error) ?? "That note could not be sent", "Send it again in a moment.");
 };
 
-const filePath = (): string | undefined => {
-  return sidecar.artifact?.path;
+const elementText = (): string => thread?.anchor?.text || quote.value || "";
+
+const modelContext = (): string =>
+  [elementText(), thread?.anchor?.sel, sidecar.artifact?.path].filter(Boolean).join("\n");
+
+const save = async (more: { action: "reply"; body: string; by: string } | { action: "resolve" }): Promise<void> => {
+  if (!thread) return;
+  const { threads } = await review(slug, { ...more, id: thread.id });
+  if (sidecar.artifact) sidecar.artifact = { ...sidecar.artifact, threads };
 };
 
-const elementPath = (): string | undefined => {
-  return thread?.anchor?.sel;
-};
-
-const elementText = (): string => {
-  return thread?.anchor?.text || quote.value || "";
-};
-
-const modelContext = (): string => {
-  return [elementText(), elementPath(), filePath()].filter(Boolean).join("\n");
-};
-
-const refresh = async (threads: ReviewThread[]): Promise<void> => {
-  if (!sidecar.artifact) return;
-  sidecar.artifact = { ...sidecar.artifact, threads };
+// One press at a time, whose failure stays at the card's foot.
+const during = async (press: NonNullable<typeof busy.value>, work: () => Promise<void>): Promise<void> => {
+  if (busy.value) return;
+  busy.value = press;
+  await work().catch(showFailure);
+  busy.value = undefined;
 };
 
 // The comment may have gone to Claude already, so the answer waits in the prompt on its own.
-const onReply = async (text: string): Promise<void> => {
-  if (busy.value) return;
-  busy.value = "reply";
-  try {
+const onReply = (text: string): Promise<void> =>
+  during("reply", async () => {
     draft.attach({ label: `Reply to note ${thread?.n ?? ""} of ${slug}`, text });
-    const id = thread?.id;
-    if (id) {
-      const got = await review(slug, { action: "reply", body: text, by: "user", id });
-      await refresh(got.threads);
-    }
+    await save({ action: "reply", body: text, by: "user" });
     words.value = "";
-  } catch (error) {
-    showFailure(error);
-  } finally {
-    busy.value = undefined;
-  }
-};
+  });
 
-const ask = async (): Promise<void> => {
-  if (busy.value) return;
-  busy.value = "ask";
-  const history = replies.value.map((row): { role: "assistant" | "user"; text: string } => ({
-    role: row.by === "user" ? "user" : "assistant",
-    text: row.text,
-  }));
-  try {
+const ask = (): Promise<void> =>
+  during("ask", async () => {
+    const history = replies.value.map((row): { role: "assistant" | "user"; text: string } => ({
+      role: row.by === "user" ? "user" : "assistant",
+      text: row.text,
+    }));
     const reply = await askModel({
       context: modelContext(),
       history: [{ role: "user", text: body.value }, ...history],
@@ -93,36 +78,11 @@ const ask = async (): Promise<void> => {
       selection: elementText(),
       task: "chat",
     });
-    const said = reply.kind === "answer" ? reply.text : reply.replacement;
-    const by = reply.by;
-    const id = thread?.id;
-    if (id) {
-      const got = await review(slug, { action: "reply", body: said, by, id });
-      await refresh(got.threads);
-    }
+    await save({ action: "reply", body: reply.kind === "answer" ? reply.text : reply.replacement, by: reply.by });
     words.value = "";
-  } catch (error) {
-    showFailure(error);
-  } finally {
-    busy.value = undefined;
-  }
-};
+  });
 
-const resolve = async (): Promise<void> => {
-  if (busy.value) return;
-  busy.value = "resolve";
-  try {
-    const id = thread?.id;
-    if (id) {
-      const got = await review(slug, { action: "resolve", id });
-      await refresh(got.threads);
-    }
-  } catch (error) {
-    showFailure(error);
-  } finally {
-    busy.value = undefined;
-  }
-};
+const resolve = (): Promise<void> => during("resolve", () => save({ action: "resolve" }));
 </script>
 
 <template>

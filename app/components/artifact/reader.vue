@@ -21,10 +21,9 @@ const { conversation, slug } = defineProps<{ conversation: string; slug: string 
 
 const sidecar = $sidecar();
 const web = $web();
-const sides = $sideQuestion();
 const artifact = $artifact();
 const comment = $comment();
-const isShown = useFaceShown();
+const isShown = useOpenPage(() => ({ conversation, slug }));
 const { run: readArtifact } = useAction(api.artifact.read);
 
 const frame = ref<FrameHandle>();
@@ -113,17 +112,6 @@ watch(
   },
 );
 
-// Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
-watch(
-  [() => conversation, () => slug, () => sidecar.sessions, isShown],
-  () => {
-    if (!isShown.value) return;
-    sidecar.sessionKey = conversation;
-    sidecar.slug = slug;
-  },
-  { immediate: true },
-);
-
 // Armed from the button, comment mode is sticky and global, so a new document disarms it.
 watch([() => sidecar.slug, turn], () => {
   marks.value = [];
@@ -151,16 +139,7 @@ const onEscape = (event: KeyboardEvent): void => {
 
 onMounted(() => useEventListener("keydown", onEscape));
 
-watch(
-  () => slug,
-  (_, left) => sides.leave({ key: conversation, surface: "artifact", place: left }),
-);
-
-onScopeDispose(() => {
-  artifact.isWriting = false;
-  comment.disarm();
-  sides.leave({ key: conversation, surface: "artifact", place: slug });
-});
+onScopeDispose(() => (artifact.isWriting = false));
 </script>
 
 <template>
