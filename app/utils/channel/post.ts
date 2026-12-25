@@ -53,11 +53,11 @@ const PEEK_MAX = 120;
 const { namesOf, speaker, you } = ChannelCast;
 
 // Its answers stand under it, so a raise reads from the first word after the call.
-const CALL = /^\s*@boss[\s,:]+/iu;
+const CALL = /^\s*@user[\s,:]+/iu;
 
 const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
   AttachedFiles.mediaOf(
-    reach.boss ? text.replace(CALL, "") : text,
+    reach.user ? text.replace(CALL, "") : text,
     (path) => by !== you.key || !!UploadedFiles.srcOf(path),
   );
 
@@ -69,7 +69,7 @@ const plainOf = (post: ChannelPost): string => {
 
 const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
   if (raised.has(post.id)) return "waiting";
-  return post.reach.boss && post.answered ? "answered" : "none";
+  return post.reach.user && post.answered ? "answered" : "none";
 };
 
 const missedOf = ({ reach }: ChannelPost, cast: Cast): string | undefined => {

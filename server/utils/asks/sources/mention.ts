@@ -58,7 +58,7 @@ const readRoom = (file: TaskFile): AskRead => {
   const isLive = !Workstreams.isArchived(file.task.state);
   const open = isLive ? RoomView.raisedOf(room.folded).flatMap((post) => seedOf(room, post) ?? []) : [];
   const settled = [...room.folded.posts.values()].flatMap((one): AskSettled[] => {
-    const seed = one.reach.boss && one.answered ? seedOf(room, one.id) : undefined;
+    const seed = one.reach.user && one.answered ? seedOf(room, one.id) : undefined;
     return seed && one.answered ? [{ seed, outcome: { how: "answered", at: one.answered } }] : [];
   });
   return { open, settled };

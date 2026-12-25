@@ -57,7 +57,7 @@ const posted = ({ slug, post: { id, reach } }: PostedText): string => {
     ...(reach.outside.length
       ? [`${names(reach.outside.map((one) => one.key))} outside the channel gets one read`]
       : []),
-    ...(reach.boss ? [`raised it to ${SidecarConfig.user()}, who answers in its thread`] : []),
+    ...(reach.user ? [`raised it to ${SidecarConfig.user()}, who answers in its thread`] : []),
   ];
   return `posted ${id} in #${slug}, ${said.length ? said.join("; ") : "and it notified no one, since it has no @"}`;
 };
@@ -66,8 +66,8 @@ const reactedWith = (reactions: ChannelReaction[] | undefined, who: Who): string
   reactions?.length ? `  [${reactions.map(({ emoji, by }) => `${emoji} ${by.map(who).join(", ")}`).join(" · ")}]` : "";
 
 const raisedOf = ({ reach, answered }: Line<"post">): string => {
-  if (!reach.boss) return "";
-  return answered ? "  (@boss, answered)" : `  (@boss, waits on ${SidecarConfig.user()})`;
+  if (!reach.user) return "";
+  return answered ? "  (@user, answered)" : `  (@user, waits on ${SidecarConfig.user()})`;
 };
 
 const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: Who) => string } = {

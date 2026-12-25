@@ -29,7 +29,7 @@ export interface Restyle extends Sight {
 }
 
 const WORD = /^[\p{L}\p{N}_-]{1,24}$/u;
-const HELD = new Set(["all", "boss", "you"]);
+const HELD = new Set(["all", "user", "you"]);
 
 const Line = z.object({
   key: z.string(),

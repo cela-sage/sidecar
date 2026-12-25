@@ -30,7 +30,7 @@ interface Landing {
 
 // The answer has landed in the channel, so a ticket that cannot take its decision never fails the reaction or the reply.
 const land = ({ channel, raise, text, source, verdict }: Landing): void => {
-  if (!raise.reach.boss) return;
+  if (!raise.reach.user) return;
   try {
     const asked = Plain.of(Handles.titled(raise.text));
     for (const file of TicketMentions.ticketsNamed(raise.text)) {

@@ -5,7 +5,7 @@ import { Handles } from "../../../shared/utils/handles.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { andList } from "../../../shared/utils/text.ts";
 
-export type Tone = "agent" | "all" | "boss" | "out" | "removed";
+export type Tone = "agent" | "all" | "user" | "out" | "removed";
 
 export interface Speaker {
   key: string;
@@ -113,7 +113,7 @@ const toneOf = ({ presence, isMember }: Speaker): Tone => {
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === "all") return { tone: "all", tip: "Everyone in the channel" };
-  if (lower === "boss") return { tone: "boss", tip: "Raises it to you" };
+  if (lower === "user") return { tone: "user", tip: "Raises it to you" };
   const isNamed = ({ face, name }: Speaker): boolean =>
     [name, face?.name].some((given) => given?.toLowerCase() === lower);
   const named = [...cast.values()].filter((one) => one !== YOU && isNamed(one));

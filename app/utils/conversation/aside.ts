@@ -14,9 +14,10 @@ export type Aside =
   | { kind: "talk"; slug: string; who: string[]; thread?: string; isAnswer?: boolean; verdict?: string }
   | { kind: "notes"; by?: string; key?: string; notes: AsideNote[] };
 
+// A chat keeps the notes it was sent as they were, and the older ones call the user @boss.
 const OPENER =
-  /^(`[0-9a-f]{8}`|[^\n`]+?) (in|mentioned you in|answered your @boss in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
-const ANSWERED = "answered your @boss in";
+  /^(`[0-9a-f]{8}`|[^\n`]+?) (in|mentioned you in|answered your @(?:user|boss) in) #([a-z0-9][a-z0-9-]*)[^:\n]*:\s*/;
+const ANSWERED = /^answered/;
 const SIGNED = /^(?:(.+) )?([0-9a-f]{8})$/;
 const VERDICT = /^(?:\p{Extended_Pictographic}\uFE0F?\s)+(yes|no),/u;
 
@@ -31,7 +32,7 @@ const talkOf = (text: string): Aside | undefined => {
     slug,
     who: [who.startsWith("`") ? who.replaceAll("`", "") : ChannelCast.you.key],
     ...filled({ thread }),
-    ...(verb === ANSWERED ? { isAnswer: true } : {}),
+    ...(verb && ANSWERED.test(verb) ? { isAnswer: true } : {}),
     ...filled({ verdict }),
   };
 };

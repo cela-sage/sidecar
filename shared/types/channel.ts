@@ -22,7 +22,7 @@ export interface OutsideRead {
 
 export interface PostReach {
   all?: true;
-  boss?: true;
+  user?: true;
   notified: string[];
   missed: string[];
   repeated: string[];

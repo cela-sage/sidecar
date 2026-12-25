@@ -49,7 +49,7 @@ const inThread = (folded: Folded, thread: string): ChannelPost[] =>
 const raisedIn = (folded: Folded, thread: string): string[] => [
   ...new Set(
     inThread(folded, thread)
-      .filter((one) => one.reach.boss && !one.answered)
+      .filter((one) => one.reach.user && !one.answered)
       .map((one) => one.by),
   ),
 ];
@@ -175,8 +175,8 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   const root = thread ? rootOf(folded, thread) : undefined;
   const place: Place = { ...synced, members: Members.of(folded, sessions), ...filled({ root }) };
   const mentions = aimed(place, input);
-  if (options.length && !mentions.boss)
-    throw new Refusal("--options are answers for the user to press, so the post needs @boss", 2);
+  if (options.length && !mentions.user)
+    throw new Refusal("--options are answers for the user to press, so the post needs @user", 2);
   const text = input.text.trim();
   const { id: saved } = ChannelStore.append(file.slug, {
     kind: "post",
@@ -193,7 +193,7 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   await notify(sent);
   const after = ChannelSync.refold(file.slug);
   ChannelSync.changed(file.slug, after);
-  if (mentions.boss)
+  if (mentions.user)
     Events.publish({
       topic: "channel.raised",
       data: { slug: file.slug, title: file.title, post: saved, from: author.by, text },

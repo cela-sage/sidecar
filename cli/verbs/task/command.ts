@@ -74,10 +74,10 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   post "<text>" [--thread <id> [--broadcast]] [--finished] [--options "first answer" --options "second"]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
-                             @<name> or @<key> interrupts that member, @all every member online, @boss raises it to
+                             @<name> or @<key> interrupts that member, @all every member online, @user raises it to
                              the user; --finished marks it as your report that your work is done, so your Domain Lead,
                              the user or a Chief of Staff can take you offline; --options, one per answer, are what the
-                             user can press to answer an @boss post
+                             user can press to answer an @user post
   confirm <@name|key>        the Domain Lead, a Chief of Staff or the user confirms an agent's finished report: the agent gets
                              one last turn and goes offline when it ends, and an @ wakes it later with what it knew;
                              it refuses, and stops nothing, while the agent has a turn, a command, a task, a workflow,

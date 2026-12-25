@@ -246,8 +246,8 @@ def join(stream, n, key, at, offline=False):
     name = next(name for k, _, name, _ in PEOPLE if k == key)
     role = next(seat["role"] for k, seat, _, _ in PEOPLE if k == key)
     entry(stream, {"id": f"fe11{n}", "kind": "join", "key": key, "title": name, "role": role} | ({"offline": True} if offline else {}), at)
-def post(stream, n, by, text, at, keys=(), thread=None, boss=False):
-    mentions = {"keys": list(keys), "outside": []} | ({"boss": True} if boss else {})
+def post(stream, n, by, text, at, keys=(), thread=None, user=False):
+    mentions = {"keys": list(keys), "outside": []} | ({"user": True} if user else {})
     entry(stream, {"id": f"fe11{n}", "kind": "post", "by": by, "text": text, "mentions": mentions} | ({"thread": f"fe11{thread}"} if thread else {}), at)
 def react(stream, post_n, by, emoji, at):
     entry(stream, {"id": f"fe11{post_n}{by[-2:]}", "kind": "react", "post": f"fe11{post_n}", "by": by, "emoji": emoji}, at)
@@ -274,8 +274,8 @@ join(product, "b002", "fe110003", start + 1_000)
 join(product, "b003", "fe110005", start + 2_000)
 join(product, "b004", "fe110009", start + 3_000, offline=True)
 post(product, "b010", "fe110005", "Regions download now, and pick up again after a lost signal. A whole valley is about 180 MB.", start + 2_400_000)
-raise_text = "@boss Yes or no: may an offline download use mobile data when the hiker turns that on? Kai's build allows Wi-Fi only, which is safe, but people at a trailhead often have no Wi-Fi."
-post(product, "b011", "fe110002", raise_text, start + 5_400_000, boss=True)
+raise_text = "@user Yes or no: may an offline download use mobile data when the hiker turns that on? Kai's build allows Wi-Fi only, which is safe, but people at a trailhead often have no Wi-Fi."
+post(product, "b011", "fe110002", raise_text, start + 5_400_000, user=True)
 ask = {"id": "raise:fe11b011", "kind": "mention", "from": "fe110002", "slug": "fernway-product", "source": "fe11b011", "what": raise_text[6:],
        "detail": {"slug": "fernway-product", "title": "Product", "post": "fe11b011", "from": "fe110002", "text": raise_text, "at": iso(start + 5_400_000)},
        "at": iso(start + 5_400_000), "state": "open"}

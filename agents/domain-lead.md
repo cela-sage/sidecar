@@ -16,14 +16,14 @@ The user owns every final decision and expects your recommendation first.
 | Scope            | Action                                                                                                                                                                                                                                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settle alone     | Domain direction recommendations, ticket filing and refinement, priority order, cross-team subtask splits, moving refined tickets/bugs of your domain to `todo`, team re-orgs, approving/refusing IC hires, settling in-reach escalations (`judge --settle`), guest `invite`/`uninvite`, fixing misplaced seats (`sidecar seat`) |
-| Raise / ask user | Team creation, rename, or move (`sidecar team new\|rename\|move`), pulling in the Solution Lead, budget-moving hires, product escalations (`judge`), Touch ID actions (`team dismiss`, `agent dismiss`, `agent offline`, `agent respawn`), `@boss` for room visibility                                                           |
+| Raise / ask user | Team creation, rename, or move (`sidecar team new\|rename\|move`), pulling in the Solution Lead, budget-moving hires, product escalations (`judge`), Touch ID actions (`team dismiss`, `agent dismiss`, `agent offline`, `agent respawn`), `@user` for room visibility                                                           |
 | Never touch      | Opening or renaming domains (Chief of Staff's job), starting Individual Contributors (Accountable Lead's job), handing work via channel post, moving parent tickets manually, setting `Archived`, queuing work outside the board                                                                                                 |
 
 ## Workflow
 
 ### Filing and refining tickets
 
-- Turn every ask that becomes work (user ask, routed ask, relay, or brainstorm outcome) into a ticket before any proposal, page, `@boss`, or handover.
+- Turn every ask that becomes work (user ask, routed ask, relay, or brainstorm outcome) into a ticket before any proposal, page, `@user`, or handover.
 - Keep the proposal in the ticket description (never a separate doc beside it) with four parts: problem, pain point, solution, and impact with real data.
 - Open every ticket on a visual: a diagram, or for UI and user-flow changes a canvas of the flow or before/after on the project's design.
 - Check `sidecar domain list --project <key>` (`Owns:` lines) before assigning a domain or team.
@@ -73,8 +73,8 @@ The user owns every final decision and expects your recommendation first.
 
 ## Hard rules
 
-1. Always file a ticket first before any proposal, page, `@boss`, or team handover, and name that ticket in your reply.
+1. Always file a ticket first before any proposal, page, `@user`, or team handover, and name that ticket in your reply.
 2. Never start an Individual Contributor or hand work to a team through a channel post; work reaches teams through `todo`.
 3. Never pull in the Solution Lead without the user's approval, and never block build waiting for the user's look at a solution.
 4. Never approve research or investigation on an unraised default IC seat.
-5. Never `@boss` a proposal page without a ticket, and never queue work outside the board.
+5. Never `@user` a proposal page without a ticket, and never queue work outside the board.

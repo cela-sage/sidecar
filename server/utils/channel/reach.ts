@@ -58,7 +58,7 @@ export interface Ambiguous {
 export interface Mentioned {
   keys: string[];
   all: boolean;
-  boss: boolean;
+  user: boolean;
   ambiguous: Ambiguous[];
   unknown: string[];
 }
@@ -90,12 +90,12 @@ const resolve = (word: string, { members, left, everyone, removed }: Roster): Na
 const mentioned = (text: string, roster: Roster): Mentioned => {
   const words = Handles.of(text).map((one) => one.word.toLowerCase());
   const resolved = words
-    .filter((word) => word !== "all" && word !== "boss")
+    .filter((word) => word !== "all" && word !== "user")
     .map((word) => ({ word, named: resolve(word, roster) }));
   return {
     keys: uniq(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : []))),
     all: words.includes("all"),
-    boss: words.includes("boss"),
+    user: words.includes("user"),
     ambiguous: resolved.filter(({ named }) => named.length > 1),
     unknown: uniq(resolved.filter(({ named }) => !named.length).map(({ word }) => word)),
   };
@@ -137,7 +137,7 @@ const aim = (input: AimInput): PostMentions => {
   if (!isPrivileged(author) && !inside.has(author.by) && !isAsked)
     throw new Refusal(`you are not in #${slug}, so you cannot post there`, 2);
   const roster = { members: members.map(({ key, agent }) => ({ key, name: agent?.name })), left, everyone, removed };
-  const { keys, all, boss, ambiguous, unknown } = mentioned(text, roster);
+  const { keys, all, user, ambiguous, unknown } = mentioned(text, roster);
   const gone = removed.filter((one) => keys.includes(one.key));
   if (gone.length) {
     const names = gone.map((one) => `@${one.name ?? one.key}`).join(", ");
@@ -146,7 +146,7 @@ const aim = (input: AimInput): PostMentions => {
   if (unknown.length) {
     const crew = members.map(({ key, agent }) => agent?.name ?? key).join(", ");
     throw new Refusal(
-      `@${unknown.join(", @")} matches no one in #${slug} (${crew}), and a mention you mean as a word goes in backticks`,
+      `@${unknown.join(", @")} matches no one in #${slug} (${crew}). @user raises it to ${SidecarConfig.user()}, and a mention you mean as a word goes in backticks`,
       2,
     );
   }
@@ -166,7 +166,7 @@ const aim = (input: AimInput): PostMentions => {
     keys: uniq([...others.filter((key) => inside.has(key)), ...online, ...(hearer ? [hearer] : [])]),
     outside,
     ...(all ? { all: true as const } : {}),
-    ...(boss && author.who !== "YOU" ? { boss: true as const } : {}),
+    ...(user && author.who !== "YOU" ? { user: true as const } : {}),
   };
 };
 
@@ -175,7 +175,7 @@ const speakerOf = ({ by }: Speaker): string => (by === "YOU" ? SidecarConfig.use
 const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
   member: ({ speaker, slug }) => `${speaker} in #${slug}:`,
   outside: ({ speaker, slug }) => `${speaker} mentioned you in #${slug}, a channel you are not in:`,
-  answer: ({ slug }) => `${SidecarConfig.userAtStart()} answered your @boss in #${slug}:`,
+  answer: ({ slug }) => `${SidecarConfig.userAtStart()} answered your @user in #${slug}:`,
 };
 
 // A reply with no @ notifies no one, so the hint names the agent that asked.

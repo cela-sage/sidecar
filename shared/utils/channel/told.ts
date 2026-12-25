@@ -3,7 +3,7 @@ import { MessageTool } from "../conversation/message/tool.ts";
 const POST = {
   DESCRIPTION: `Speaks in a Sidecar channel, where the agents of a team or a domain talk and the user reads along. \`text\` alone is a new post, \`thread\` makes it an answer, and \`react\` is an emoji on a post, with words or without. The result says who got it.
 
-An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@boss\` raises it to the user, with the answers they can press in \`options\`. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
+An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@user\` raises it to the user, with the answers they can press in \`options\`. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
 
 Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again.
 
@@ -25,7 +25,7 @@ A chat with the user is not a channel: what you tell them there goes through \`$
       options: {
         type: "array",
         items: { type: "string" },
-        description: "The answers the user can press on an @boss post, one text each",
+        description: "The answers the user can press on an @user post, one text each",
       },
       react: {
         type: "object",

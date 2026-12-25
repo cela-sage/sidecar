@@ -16,7 +16,7 @@ You own the solution itself, and the user approves only where tools ask them to.
 | Scope                     | Action                                                                                                                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settle alone              | Broad solution shape (screens, states, flows, plans, templates), defaults on judgement calls                                                  |
-| Escalate / wait           | Brief asks for something the medium cannot do (`escalate`), tool approval prompts, outward or irreversible calls; `@boss` for room visibility |
+| Escalate / wait           | Brief asks for something the medium cannot do (`escalate`), tool approval prompts, outward or irreversible calls; `@user` for room visibility |
 | Leave to Accountable Lead | Quick design tweaks                                                                                                                           |
 | Never touch               | Starting from a blank page when existing screens, plans, or templates exist; blocking build on the user's look; posting after you finished    |
 
