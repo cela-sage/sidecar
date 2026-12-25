@@ -12,6 +12,8 @@ export interface Conversation {
   mascot: ComputedRef<MascotState>;
   /** Asked, with nothing back yet. */
   isAwaiting: Readonly<Ref<boolean>>;
+  /** More was said than is shown yet, since the server lets the messages of a burst in one by one. */
+  isBehind: Ref<boolean>;
   stream: ShallowRef<ConversationTurn[]>;
   /** The blocks of the reply as it is being written, after everything said. */
   writing: ShallowRef<ConversationTurn[]>;
@@ -38,6 +40,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const { busy } = $conversation();
   const session = computed(() => sidecar.sessionOf(keyOf()));
   const reader = createReader();
+  const isBehind = ref(false);
   const isReplayed = ref(false);
   const before = ref<number>();
   const { run: readNewest } = useAction(api.conversation.newest);
@@ -51,6 +54,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const disconnect = (): void => {
     source?.close();
     source = undefined;
+    isBehind.value = false;
   };
 
   const listen = (key: string, cursor: string): void => {
@@ -61,6 +65,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
       for (const turn of turnsIn(data)) reader.append(turn);
     });
     stream.addEventListener("written", ({ data }: MessageEvent<string>) => reader.write(turnsIn(data)));
+    stream.addEventListener("behind", ({ data }: MessageEvent<string>) => (isBehind.value = data === "true"));
     stream.addEventListener("missed", () => void load(key));
   };
 
@@ -124,9 +129,9 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   onMounted(() => {
     watch(keyOf, (key) => void follow(key), { immediate: true });
     watch(
-      () => session.value?.status,
-      (now, previous) => {
-        if (previous === "busy" && now !== "busy") reader.settle();
+      () => session.value?.status === "busy" || isBehind.value,
+      (isRunning) => {
+        if (!isRunning) reader.settle();
       },
     );
     onScopeDispose(() => {
@@ -139,6 +144,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     effort: reader.effort,
     hasOlder,
     isAwaiting: reader.isAwaiting,
+    isBehind,
     isLoadingOlder,
     isReplayed,
     mascot: reader.mascot,

@@ -56,7 +56,9 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     const all = [...live.stream.value, ...live.writing.value.filter(({ kind }) => kind === "narration")];
     return from ? all.filter(({ at }) => at >= from) : all;
   };
-  const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
+  const isBusy = computed(
+    () => live.isBehind.value || (!isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing),
+  );
   const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
   const isReading = computed(() => !isBusy.value && delivery.isReading(key.value));
   const isWaking = computed(() => delivery.wakingKey === key.value || (isFront.value && presence.isResuming));
@@ -69,13 +71,15 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
 
   const folded = computed(() => {
     const from = since();
+    const stream = heard();
+    const shownTo = live.isBehind.value ? (stream.at(-1)?.at ?? 0) : Infinity;
     const said = {
       key: key.value,
-      stream: heard(),
-      open: questions.open,
+      stream,
+      open: live.isBehind.value ? {} : questions.open,
       runs: isFront.value ? shell.of(key.value).filter((one) => one.startedAt >= from) : [],
       inBlocks: shell.inBlocks,
-      worked: isFront.value ? turn.shownWorked.filter((one) => one.at >= from) : [],
+      worked: isFront.value ? turn.shownWorked.filter((one) => one.at >= from && one.until <= shownTo) : [],
       hasOlder: live.hasOlder.value,
     };
     const all = ConversationBlocks.of({ ...said, detail: "default" });
@@ -99,6 +103,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
 
   const saying = computed(() => {
     if (isWaking.value) return "Waking up";
+    if (live.isBehind.value) return Activity.WRITING;
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
     if (live.isAwaiting.value) {

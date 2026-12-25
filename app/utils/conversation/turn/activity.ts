@@ -10,6 +10,7 @@ interface ActivityOf {
   turns: ConversationTurn[];
 }
 
+const WRITING = "Writing to you";
 const LINE_MAX = 72;
 // Past this many calls a remark describes work that is over.
 const REMARK_CALLS = 5;
@@ -105,7 +106,7 @@ const ofCommand = ({ arg, call }: ConversationTurn): string | undefined =>
   call?.kind !== "run" || !arg || call.command.trim().startsWith(arg) ? undefined : ofOrder(arg);
 
 const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
-  if (tool === AgentMessages.TOOL) return "Writing to you";
+  if (tool === AgentMessages.TOOL) return WRITING;
   if (call?.kind === "run") return "Running a command";
   const phrase = PHRASES[tool];
   if (phrase) return asLine(phrase(arg));
@@ -129,4 +130,4 @@ const lineOf = ({ planned, turns }: ActivityOf): string | undefined => {
   return planned ?? calls.map(ofCall).findLast(Boolean);
 };
 
-export const Activity = { lineOf, ofOrder };
+export const Activity = { WRITING, lineOf, ofOrder };

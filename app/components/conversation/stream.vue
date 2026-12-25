@@ -41,12 +41,17 @@ const setOpen = (isOpen: boolean, key?: string): void => {
   else opened.value.delete(key);
 };
 
-const { isArriving } = useArrivals({
-  blocks,
-  isAtEnd,
-  isLoaded: () => talk.live.stream.value.length > 0,
-  key: talk.key,
-});
+const { grownOf, hasLine, isArriving, isLineArriving, isLive, isSending } = useArrivals({ isAtEnd, talk });
+
+const isNew = (block: ConversationBlock): boolean =>
+  (block.kind === "said" || block.kind === "you") && isArriving(block.turn);
+
+// It gives up its room at once and leaves from where it stood, while the chat slides down past it.
+const stepOut = (el: Element): void => {
+  if (!(el instanceof HTMLElement) || !el.parentElement) return;
+  const gap = Number.parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
+  el.style.marginTop = `${-(el.offsetHeight + gap)}px`;
+};
 
 provide(
   ProseKeys.shellEnds,
@@ -56,7 +61,7 @@ provide(
 
 <template>
   <template v-for="(block, place) in blocks" :key="block.key">
-    <time v-if="timeOf(block)" class="stamp">{{ timeOf(block) }}</time>
+    <time v-if="timeOf(block)" class="stamp" :class="{ 'settle-late': isNew(block) }">{{ timeOf(block) }}</time>
     <ConversationTurnWorked
       v-if="block.kind === 'worked'"
       :conversation="talk.key.value"
@@ -76,24 +81,28 @@ provide(
       :has-above="follows(place)"
       :has-below="follows(place + 1)"
       :ids="youIds"
-      :is-arriving="(block.kind === 'said' || block.kind === 'you') && isArriving(block.turn)"
+      :is-arriving="isNew(block)"
       :is-busy="talk.isBusy.value"
       :is-last="place === blocks.length - 1"
       :results="talk.live.results.value"
+      :style="block.kind === 'you' && { '--grown': grownOf(block.turn) }"
     />
   </template>
-  <ConversationYouPending :sent="talk.pending.value" />
-  <ConversationNow
-    v-if="talk.isTyping.value"
-    :agent="talk.agent.value"
-    :conversation="talk.key.value"
-    :line="talk.line.value"
-    :open="opened.has(talk.doing.value.key ?? '')"
-    :results="talk.live.results.value"
-    :tip="talk.tip.value"
-    :turns="talk.doing.value.turns"
-    @update:open="setOpen($event, talk.doing.value.key)"
-  />
+  <ConversationYouPending :is-arriving="isSending" :sent="talk.pending.value" />
+  <Transition :css="isLive" name="line" @before-leave="stepOut">
+    <ConversationNow
+      v-if="hasLine"
+      :agent="talk.agent.value"
+      :conversation="talk.key.value"
+      :is-arriving="isLineArriving"
+      :line="talk.line.value"
+      :open="opened.has(talk.doing.value.key ?? '')"
+      :results="talk.live.results.value"
+      :tip="talk.tip.value"
+      :turns="talk.doing.value.turns"
+      @update:open="setOpen($event, talk.doing.value.key)"
+    />
+  </Transition>
 </template>
 
 <style scoped>
@@ -103,5 +112,13 @@ provide(
 
 .stamp {
   @apply self-center pt-1 ink-text-small text-ink-tertiary tabular-nums;
+}
+
+.line-leave-active {
+  @apply origin-bottom-left transition-[opacity,scale] duration-base ease-out motion-reduce:transition-none;
+}
+
+.line-leave-to {
+  @apply scale-40 opacity-0;
 }
 </style>

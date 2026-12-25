@@ -1,4 +1,4 @@
-import type { ChatReacting, ChatReaction } from "~~/shared/types/reaction";
+import type { ChatReacting, ChatReaction, ChatReactions } from "~~/shared/types/reaction";
 
 export interface ReactionAsk extends ChatReacting {
   key: string;
@@ -11,7 +11,9 @@ export const $reaction = defineStore(() => {
 
   const load = useBookReads("reaction.changed", read);
 
-  const of = (key: string, spot: string): ChatReaction[] => books.value[key]?.[spot] ?? [];
+  const all = (key: string): ChatReactions | undefined => books.value[key];
+
+  const of = (key: string, spot: string): ChatReaction[] => all(key)?.[spot] ?? [];
 
   const ownOf = (key: string, spot: string): ChatReaction[] => of(key, spot).filter(({ by }) => by === "you");
 
@@ -30,5 +32,5 @@ export const $reaction = defineStore(() => {
     else await read(key);
   };
 
-  return { failures, load, of, ownOf, react };
+  return { all, failures, load, of, ownOf, react };
 });

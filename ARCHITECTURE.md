@@ -204,7 +204,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `hooks/conversation/live/register.ts` hears every row the conversation keeps and every piece of the reply being written, and `hooks/conversation/live/outbox.ts` posts them in order to `POST /api/sessions/<key>/live`, faster while someone has the chat open. Claude Code runs none of a mod's hooks on the mod's own calls, so what a command prints goes through `appendLive`.
 2. `LiveTurns.hear` in `server/utils/conversation/turn/live.ts` reads the rows with the transcript's own reader and tells everything that follows a turn through `LiveTurns.heard`.
-3. `server/api/sessions/[key]/stream.get.ts` sends them to the open chat. Each event carries its place in line, so a window that reconnects gets what it missed.
+3. `server/api/sessions/[key]/stream.get.ts` sends them to the open chat. Each event carries its place in line, so a window that reconnects gets what it missed. `openSpacing` in `server/utils/conversation/turn/spacing.ts` lets the messages of a burst in one by one, and whatever came after one waits behind it.
 4. `app/composables/conversation/view.ts` reads the transcript once and follows the stream from there. `fold` in `app/utils/conversation/fold.ts` leaves the messages in the chat and puts everything else a turn did behind one line, which `app/utils/conversation/turn/activity.ts` writes.
 5. When the server starts, `LiveMods.refresh` in `server/utils/conversation/process/mod.ts` runs `/reload-plugins` in every agent whose mod has other code, and Claude Code waits with that until the agent is idle. The chat leaves the lines of such a reload out (`server/utils/conversation/row/reload.ts`).
 

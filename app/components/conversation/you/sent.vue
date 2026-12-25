@@ -15,6 +15,7 @@ const {
   hasAbove = false,
   hasBelow = false,
   images = [],
+  isArriving = false,
   isMarked = false,
   isRead = false,
   reactions = [],
@@ -24,6 +25,7 @@ const {
   hasAbove?: boolean;
   hasBelow?: boolean;
   images?: string[];
+  isArriving?: boolean;
   isMarked?: boolean;
   isRead?: boolean;
   reactions?: ReactionItem[];
@@ -62,6 +64,7 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
   <Bubble
     class="bubble"
     :above="hasAbove"
+    :arriving="isArriving"
     :below="hasBelow"
     :data-spot="spot"
     :marked="isMarked"
