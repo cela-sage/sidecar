@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
+import { Env } from "../../lib/env.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Branch } from "./branch.ts";
 import { TestServer } from "./server.ts";
@@ -12,14 +13,15 @@ import { TestServer } from "./server.ts";
 const ROOT = join(import.meta.dirname, "..", "..");
 const COPY = join(tmpdir(), "sidecar-try");
 
-/** Opens the branch's own shell and waits until its window is quit. */
-const openWindow = async (code: string): Promise<void> => {
+/** Opens the branch's own shell on the copy's data and waits until its window is quit. */
+const openWindow = async (code: string, config: string): Promise<void> => {
   const app = join(COPY, "app");
   mkdirSync(app, { recursive: true });
   writeFileSync(join(app, "cookies-imported-v3"), "");
   const desktop = join(code, "desktop");
   const electron = z.string().parse(createRequire(join(desktop, "package.json"))("electron"));
-  const shell = spawn(electron, [desktop, `--user-data-dir=${app}`], { stdio: "ignore" });
+  const env = Env.inherit({ CLAUDE_CONFIG_DIR: config });
+  const shell = spawn(electron, [desktop, `--user-data-dir=${app}`], { env, stdio: "ignore" });
   await new Promise((done, failed) => shell.on("close", done).on("error", failed));
 };
 
@@ -52,7 +54,7 @@ const run = async (): Promise<void> => {
   const config = join(COPY, "data", "claude");
   const stop = await TestServer.start({ code, config, hasChats, hasClaude: !isBare, log: join(COPY, "server.log") });
   console.info("It is open in a window of its own, beside your real Sidecar. Quit that window to stop it.");
-  await openWindow(code).finally(stop);
+  await openWindow(code, config).finally(stop);
 };
 
 await run().catch((error: unknown) => {
