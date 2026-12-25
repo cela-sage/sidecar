@@ -3,7 +3,6 @@ import { Chief, type ChiefLine } from "~~/shared/utils/project";
 import type { Reply } from "~/stores/project/talk/replies";
 import { $acts } from "./acts.ts";
 import { $editor } from "../editor.ts";
-import { $icons } from "../icons.ts";
 
 export interface ChiefExchange {
   told: string;
@@ -38,16 +37,16 @@ const DOING_MS = 900;
 export const $chief = defineStore(() => {
   const editor = $editor();
   const acts = $acts();
-  const icons = $icons();
   const { run: askServer } = useAction(api.project.ask);
-  const doing = ref<string>();
-  const paced = refThrottled(doing, DOING_MS);
-  const saying = computed(() => icons.saying ?? (doing.value ? paced.value : undefined));
+  const paced = refThrottled(
+    computed(() => acts.doing),
+    DOING_MS,
+  );
+  const saying = computed(() => (acts.doing ? paced.value : undefined));
 
   /** Takes back what it said it was doing. */
   const quiet = (): void => {
-    icons.saying = undefined;
-    doing.value = undefined;
+    acts.doing = undefined;
   };
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
@@ -77,7 +76,7 @@ export const $chief = defineStore(() => {
     const onLine = async (line: ChiefLine): Promise<void> => {
       if (line.kind === "failed") return failWith(line.failure);
       if (line.kind === "done" || signal.aborted) return;
-      if (line.kind === "doing") doing.value = line.says;
+      if (line.kind === "doing") acts.doing = line.says;
       else if (line.kind === "say") answer = spoken(line);
       else own.push((await acts.run(line, work)) ?? {});
     };

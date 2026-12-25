@@ -5,7 +5,6 @@ import { $chief, type ChiefAnswer } from "./chief.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
-import type { IconDraft } from "../icons.ts";
 import { $kept } from "./kept.ts";
 import { $replies, type Reply } from "./replies.ts";
 import { $rules } from "../rules.ts";
@@ -214,12 +213,12 @@ export const $ask = defineStore(() => {
     if (!signal.aborted) settle(words ? { text: words } : undefined);
   };
 
-  const drawn = (draft: IconDraft, say: string): Promise<void> =>
-    have(say, async (signal) => ({ text: "there you go", ...(await acts.draw({ ...draft, signal })) }));
+  const redo = (say: string, work: NonNullable<Reply["again"]>): Promise<void> =>
+    have(say, async (signal) => ({ text: "there you go", ...(await work(signal)) }));
 
   const act = (reply: Reply): Promise<void> => {
-    const { does, draws, say } = reply;
-    if (draws) return drawn(draws, say);
+    const { again, does, say } = reply;
+    if (again) return redo(say, again);
     if (!does) return press(reply);
     return have(say, async (signal) => {
       await delay(BEAT.answer);
@@ -251,7 +250,7 @@ export const $ask = defineStore(() => {
 
   /** Draws the icon the user looked for and did not find. */
   const draw = (id: string, told: string): Promise<void> =>
-    drawn({ id, says: `${told}, coming up`, told }, `draw ${told}`);
+    redo(`draw ${told}`, (signal) => acts.draw({ id, says: `${told}, coming up`, signal, told }));
 
   /** Puts most of an ask in the prompt, for the user to finish where the caret stands. */
   const begin = (words: string, at = words.length): void => {

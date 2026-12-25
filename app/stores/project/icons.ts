@@ -12,10 +12,7 @@ export interface IconAsk extends IconAsked {
   signal?: AbortSignal;
 }
 
-export interface IconDraft extends Omit<IconAsk, "name" | "now" | "put"> {
-  /** What is said while it is being drawn. */
-  says?: string;
-}
+export type IconDraft = Omit<IconAsk, "name" | "now" | "put">;
 
 const STROKE_MS = 1200;
 
@@ -25,7 +22,6 @@ export const $icons = defineStore(() => {
   const chart = $chart();
   const asked = ref<string[]>([]);
   const sketches = ref<Record<string, string>>({});
-  const saying = ref<string>();
 
   const { run: drawIcon } = useAction(api.icon.draw);
 
@@ -65,9 +61,8 @@ export const $icons = defineStore(() => {
   };
 
   /** Draws the icon of the project that is being set up, or of a domain on its chart. */
-  const drawDraft = ({ says, ...draft }: IconDraft): Promise<void> => {
+  const drawDraft = (draft: IconDraft): Promise<void> => {
     const { icon, name } = chart.find(draft.id)?.domain ?? editor.draft;
-    saying.value = says;
     return draw({ ...draft, name, put: (made) => setDraft(draft.id, made), ...filled({ now: icon }) });
   };
 
@@ -76,5 +71,5 @@ export const $icons = defineStore(() => {
   /** The lines drawn so far. */
   const sketchOf = (id: string): string | undefined => sketches.value[id];
 
-  return { draw, drawDraft, isBusy, isDrawing, saying, setDraft, sketchOf };
+  return { draw, drawDraft, isBusy, isDrawing, setDraft, sketchOf };
 });

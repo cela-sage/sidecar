@@ -1,5 +1,5 @@
 import type { ChartChange } from "~~/shared/utils/project";
-import type { IconDraft } from "~/stores/project/icons";
+import type { ChiefAnswer } from "~/stores/project/talk/chief";
 import type { FlowStep } from "~/utils/project";
 import { $chart } from "../chart.ts";
 import { $creation } from "../creation.ts";
@@ -16,8 +16,8 @@ export interface Reply {
   run?: () => void;
   /** The changes it makes to the chart, which are answered like any other ask. */
   does?: ChartChange[];
-  /** The icon it has drawn. */
-  draws?: IconDraft;
+  /** Does what was just done once more, another way. */
+  again?: (signal: AbortSignal) => Promise<Partial<ChiefAnswer>>;
   say: string;
 }
 
@@ -31,7 +31,7 @@ const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
 const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 /** What it does is known here, and nobody has to think about its words. */
-const isKnown = ({ does, draws, pace, run }: Reply): boolean => pace === "now" || !!(does ?? draws ?? run);
+const isKnown = ({ again, does, pace, run }: Reply): boolean => pace === "now" || !!(again ?? does ?? run);
 
 /** What there is to answer on each step, the first being the way on. */
 export const $replies = defineStore(() => {
@@ -133,8 +133,8 @@ export const $replies = defineStore(() => {
 
   // Any words but a plain yes or no are for whoever asked, and so is a yes that nothing here can carry out.
   const toQuestion = (told: string, [yes, no]: Reply[]): Reply | undefined => {
-    if (no?.draws && AGAIN.test(told)) return no;
-    if (AGREES.test(told) || (no?.draws && YES.test(told))) return yes && isKnown(yes) ? yes : undefined;
+    if (no?.again && AGAIN.test(told)) return no;
+    if (AGREES.test(told) || (no?.again && YES.test(told))) return yes && isKnown(yes) ? yes : undefined;
     return DECLINES.test(told) && no?.run ? no : undefined;
   };
 

@@ -19,10 +19,15 @@ export interface ChiefWork {
   signal: AbortSignal;
 }
 
+export interface IconWork extends IconDraft {
+  /** What is said while it is being drawn. */
+  says?: string;
+}
+
 // A change is drawn before the next one lands, so an ask that makes several is seen as each of them.
 const APART_MS = 420;
 
-/** What Chief of Staff does with an ask, one act at a time. */
+/** What Chief of Staff does with an ask, one act at a time, with `doing` for what it says while it is busy. */
 export const $acts = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
@@ -32,6 +37,7 @@ export const $acts = defineStore(() => {
   const rules = $rules();
   const voices = $voices();
   const { run: findImage } = useAction(api.project.logo);
+  const doing = ref<string>();
 
   // What is asked while the ink still runs is answered after it, so nothing on the stage is cut short.
   const filmed = async (): Promise<void> => {
@@ -44,16 +50,15 @@ export const $acts = defineStore(() => {
     if (tag) editor.setToken(tag);
   };
 
+  const KEEP: Reply = { pace: "now", say: "Keep it" };
+
   /** Draws an icon, which they can keep or have drawn again. */
-  const draw = async (draft: IconDraft): Promise<Partial<ChiefAnswer>> => {
+  const draw = async ({ says, ...draft }: IconWork): Promise<Partial<ChiefAnswer>> => {
     const { id, told } = draft;
+    doing.value = says;
     await icons.drawDraft(draft);
-    return {
-      replies: [
-        { pace: "now", say: "Keep it" },
-        { draws: { id, isAgain: true, says: "ok, another way", told }, pace: "typed", say: "Try again" },
-      ],
-    };
+    const again: Reply["again"] = (signal) => draw({ id, isAgain: true, says: "ok, another way", signal, told });
+    return { replies: [KEEP, { again, pace: "typed", say: "Try again" }] };
   };
 
   const chooseImage: Reply = { pace: "now", run: () => void editor.pickImage(), say: "Choose an image" };
@@ -124,5 +129,5 @@ export const $acts = defineStore(() => {
     return undefined;
   };
 
-  return { draw, filmed, findLogo, make, run };
+  return { doing, draw, filmed, findLogo, make, run };
 });
