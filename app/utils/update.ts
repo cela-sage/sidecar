@@ -26,7 +26,10 @@ const WORDS: Words = {
   downloading: ({ received, release: { size, url } }) => ({
     state: `is downloading, ${megabytes(received)} of ${megabytes(size)} MB from ${new URL(url).host}`,
   }),
-  broken: ({ reason }) => ({ state: `is out. ${reason}`, press: { label: "Try again", does: "again" } }),
+  broken: ({ reason }) => ({
+    state: `is out. ${reason}, so Sidecar tries again by itself`,
+    press: { label: "Try now", does: "again" },
+  }),
   ready: (_step, busy) => ({
     state: "is ready",
     ask: `Restart when you like, ${CALM}.${stopping(busy)}`,
