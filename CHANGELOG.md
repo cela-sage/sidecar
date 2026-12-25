@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.325.0
+
+### Added
+
+- A long message in a chat or on a ticket shows whole, with no More or Less to press ([#90](../../pull/90))
+
 ## 0.324.0
 
 ### Added
