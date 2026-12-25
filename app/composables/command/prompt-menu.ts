@@ -10,6 +10,7 @@ export interface PromptMenuOptions {
 
 export interface PromptMenu {
   cursor: Ref<number>;
+  dismiss: () => void;
   onKey: (event: KeyboardEvent) => boolean;
   pick: (row: PromptPick) => void;
   picks: ComputedRef<PromptPick[]>;
@@ -42,6 +43,10 @@ export const usePromptMenu = ({ typed, sources, edit, hasShell }: PromptMenuOpti
     edit((from) => Mentions.start(from, sign));
   };
 
+  const dismiss = (): void => {
+    isDismissed.value = true;
+  };
+
   // Enter on a command already typed in full falls through, so it can be sent.
   const isWhole = (row: PromptPick): boolean => typing.value?.sign === "/" && typing.value.query === row.id;
 
@@ -51,7 +56,7 @@ export const usePromptMenu = ({ typed, sources, edit, hasShell }: PromptMenuOpti
     if (!row) return false;
     if (step) cursor.value = Math.min(Math.max(cursor.value + step, 0), picks.value.length - 1);
     else if (event.key === "Tab" || (isPlainEnter(event) && !isWhole(row))) pick(row);
-    else if (event.key === "Escape") isDismissed.value = true;
+    else if (event.key === "Escape") dismiss();
     else return false;
     event.preventDefault();
     return true;
@@ -66,5 +71,5 @@ export const usePromptMenu = ({ typed, sources, edit, hasShell }: PromptMenuOpti
     },
   );
 
-  return { cursor, onKey, pick, picks, start };
+  return { cursor, dismiss, onKey, pick, picks, start };
 };

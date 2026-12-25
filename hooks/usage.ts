@@ -1,4 +1,6 @@
 import type { EngineInterface, On, SessionContextBreakdown, SessionUsage } from "claude-code";
+import type { ContextPart } from "../shared/types/usage";
+import { ContextParts } from "./context";
 import { compactedLive } from "./conversation/live/register";
 import { tellRunning } from "./conversation/running";
 import { tell } from "./tell";
@@ -7,33 +9,13 @@ export interface UsageReport {
   context: { window: number; tokens?: number; percent?: number };
   rateLimits: SessionUsage["rateLimits"];
   isCompacting?: true;
-  compaction?: { before: number; after: number };
+  compaction?: { before: number; after: number; summary: number };
   breakdown?: {
     model: string;
-    parts: { label: string; tokens: number }[];
+    parts: ContextPart[];
     autoCompactPercent?: number;
   };
 }
-
-// /context lists a dozen rows, so the popover folds the ones that load alike under one label, in the order it draws them.
-const ORDER = ["Messages", "Memory files", "Tools", "System"];
-const FOLDED: Record<string, string> = {
-  Messages: "Messages",
-  "Memory files": "Memory files",
-  "System tools": "Tools",
-  "MCP tools": "Tools",
-  "Custom agents": "Tools",
-};
-
-const partsOf = ({ categories }: SessionContextBreakdown): { label: string; tokens: number }[] => {
-  const totals = new Map(ORDER.map((label) => [label, 0]));
-  for (const { kind, name, tokens } of categories) {
-    if (kind !== "used") continue;
-    const label = FOLDED[name] ?? "System";
-    totals.set(label, (totals.get(label) ?? 0) + tokens);
-  }
-  return [...totals].map(([label, tokens]) => ({ label, tokens })).filter((part) => part.tokens > 0);
-};
 
 // A compaction counts only the messages it kept, so what stays outside them is added back, and the breakdown, taken before the swap, is left out.
 const fixedOf = ({ categories }: SessionContextBreakdown): number => {
@@ -83,7 +65,8 @@ export const Usage = {
       compactedFrom,
       compactedTo,
       isCompacting,
-    }: { compactedFrom?: number; compactedTo?: number; isCompacting?: boolean } = {},
+      summary,
+    }: { compactedFrom?: number; compactedTo?: number; isCompacting?: boolean; summary?: number } = {},
   ): UsageReport => {
     const { breakdown, window } = context;
     const tokens =
@@ -92,12 +75,14 @@ export const Usage = {
       context: { window, tokens, percent: tokens ? Math.round((tokens / window) * 100) : undefined },
       rateLimits,
       ...(isCompacting ? { isCompacting } : {}),
-      ...(compactedTo && compactedFrom && tokens ? { compaction: { before: compactedFrom, after: tokens } } : {}),
+      ...(compactedTo && compactedFrom && tokens
+        ? { compaction: { before: compactedFrom, after: tokens, summary: compactedTo } }
+        : {}),
       ...(breakdown && !compactedTo
         ? {
             breakdown: {
               model: breakdown.model,
-              parts: partsOf(breakdown),
+              parts: ContextParts.of(breakdown, summary),
               ...(breakdown.autoCompactThreshold
                 ? { autoCompactPercent: Math.round((breakdown.autoCompactThreshold / window) * 100) }
                 : {}),
@@ -117,12 +102,13 @@ export async function tellUsage(
     breakdown = false,
     compactedFrom,
     compactedTo,
-  }: { api: string; breakdown?: boolean; compactedFrom?: number; compactedTo?: number },
+    summary,
+  }: { api: string; breakdown?: boolean; compactedFrom?: number; compactedTo?: number; summary?: number },
 ): Promise<UsageReport> {
   const figures = await $.session.usage();
   const usage =
     breakdown || compactedTo || !figures.context.tokens ? await $.session.usage({ breakdown: "summary" }) : figures;
-  const report = Usage.describe(usage, { compactedFrom, compactedTo, isCompacting });
+  const report = Usage.describe(usage, { compactedFrom, compactedTo, isCompacting, summary });
   await tell($, { api, path: "usage", body: report });
   return report;
 }
