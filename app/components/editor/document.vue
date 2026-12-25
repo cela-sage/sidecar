@@ -10,7 +10,12 @@ import type { FrameHit, FrameMark } from "~/types/frame";
 import { Proposal } from "~/utils/editor";
 import { kOf } from "~~/lib/web/page/keys";
 
-const { canAsk = false, file, slug } = defineProps<{ canAsk?: boolean; file?: string; slug: string }>();
+const {
+  canAsk = false,
+  file,
+  inset = 0,
+  slug,
+} = defineProps<{ canAsk?: boolean; file?: string; inset?: number; slug: string }>();
 
 const emit = defineEmits<{ marks: [marks: FrameMark[]]; unmapped: [] }>();
 
@@ -172,7 +177,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 </script>
 
 <template>
-  <div ref="root" class="document" data-region="artifact-page">
+  <div ref="root" class="document" data-region="artifact-page" :style="{ '--inset': `${inset}px` }">
     <p v-if="unread" class="state">{{ unread }}</p>
     <template v-else>
       <ErrorLine v-if="failure" class="failure" :text="failure" />
@@ -189,8 +194,9 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply sticky top-0 z-10 bg-canvas px-6 py-2;
 }
 
+/* In the middle while that leaves the inset clear, else as far from the end as the inset asks, less the page's own padding. */
 .document {
-  @apply relative mx-auto flex w-full max-w-(--page-w) flex-col px-16 py-8;
+  @apply relative ms-auto me-[max(0px,calc((100%-var(--page-w))/2),calc(var(--inset)-var(--spacing)*16))] flex max-w-(--page-w) flex-col px-16 py-8;
 }
 
 .state {

@@ -94,3 +94,21 @@ export const anchorThreads = ({ anchors = [], marks = [], threads }: AnchorInput
   }));
   return { orphans, pins: sortBy(pins, ["top"]) };
 };
+
+export interface StackedNote {
+  height: number;
+  id: string;
+  top: number;
+}
+
+/** Each note keeps the height of its line, and one that would cover the note above goes right under it. */
+export const stackNotes = (notes: StackedNote[]): Map<string, number> => {
+  const tops = new Map<string, number>();
+  let free = 0;
+  for (const { height, id, top } of sortBy(notes, ["top"])) {
+    const at = Math.max(top, free);
+    tops.set(id, at);
+    free = at + height;
+  }
+  return tops;
+};

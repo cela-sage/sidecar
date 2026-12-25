@@ -314,6 +314,7 @@ onScopeDispose(() => {
           ref="page"
           :can-ask="canAsk"
           :file="path"
+          :inset="inset"
           :slug="slug"
           @marks="onMarks"
           @unmapped="isUnmapped = true"
