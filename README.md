@@ -25,7 +25,7 @@
 
 <p align="center">For macOS. Works with Claude Code.</p>
 
-https://github.com/user-attachments/assets/ad1cd762-e83d-4029-9f3e-3a7ad417cb14
+https://github.com/user-attachments/assets/2d3f6a56-42c4-4d96-995f-cc28af02f98c
 
 ## Quick start
 
