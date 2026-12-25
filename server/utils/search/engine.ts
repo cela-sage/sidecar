@@ -8,10 +8,12 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Embedder, type Embed, type Model } from "./embedder.ts";
-import { SearchQuery } from "./query.ts";
+import { groupsOf } from "./groups.ts";
 import { SearchSource } from "./source.ts";
 import { SearchStore } from "./store.ts";
+import { SearchTerms } from "./terms.ts";
 import { Vectors } from "./vectors.ts";
+import { SearchWords } from "./words.ts";
 
 const BATCH = 16;
 const NEIGHBOURS = 100;
@@ -172,14 +174,14 @@ const boot = async (): Promise<void> => {
 
 const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => {
   const began = performance.now();
-  const parsed = SearchQuery.parse(q);
+  const terms = SearchTerms.parse(q);
   const setting = modelOf();
-  const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && parsed.text.length >= MIN_MEANING_CHARS;
-  const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${parsed.text}`]) : [];
-  const among = vector ? SearchQuery.amongOf(parsed.narrowed) : undefined;
+  const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && terms.text.length >= MIN_MEANING_CHARS;
+  const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${terms.text}`]) : [];
+  const among = vector ? SearchWords.among(terms.narrowed) : undefined;
   const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...filled({ among }) }) : [];
-  const worded = mode === "meaning" ? [] : SearchQuery.worded(parsed);
-  return { ...SearchQuery.merge({ worded, near, floor: setting.floor }), state, ms: performance.now() - began };
+  const marked = mode === "meaning" ? [] : SearchWords.find(terms);
+  return { ...groupsOf({ marked, near, floor: setting.floor }), state, ms: performance.now() - began };
 };
 
 const rebuild = async (): Promise<void> => {
