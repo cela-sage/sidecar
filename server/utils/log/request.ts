@@ -3,6 +3,7 @@ import { Desktop } from "../../../lib/desktop.ts";
 import { Log, LogFault } from "../../../lib/log/index.ts";
 import { CliSecret } from "../../../lib/sidecar/secret.ts";
 import type { RefusedFact } from "../../../shared/types/log.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { LogRoute } from "../../../shared/utils/log.ts";
 import { isKey } from "../conversation/list/paths.ts";
 
@@ -37,7 +38,7 @@ const over = (event: H3Event, ms: number): void => {
   const by = askerOf(event);
   const asked = { ...(isKey(key) ? { key } : {}), ...(route ? { ask: `${event.method} ${route}` } : {}) };
   if (isRefused(event))
-    Log.note({ kind: "refused", ...asked, status: res.statusCode, ...(by ? { by } : {}), ...faults.get(event) });
+    Log.note({ kind: "refused", ...asked, status: res.statusCode, ...filled({ by }), ...faults.get(event) });
   const isStream = STREAM.test(String(res.getHeader("content-type") ?? ""));
   if (ms < SLOW_MS || !route || isStream || WAITING.has(route)) return;
   Log.note({ kind: "slow", what: "request", name: asked.ask, ms: Math.round(ms), ...(isKey(key) ? { key } : {}) });
@@ -52,7 +53,7 @@ const begin = (event: H3Event): void => {
 const failed = (error: Error, event?: H3Event): void => {
   if (!event) return;
   const { place, says, trail } = LogFault.of(error);
-  faults.set(event, { ...(says ? { says } : {}), ...(place ? { place } : {}), ...(trail ? { trail } : {}) });
+  faults.set(event, filled({ says, place, trail }));
   const route = routeOf(event);
   if (route && !event.node.res.headersSent) setResponseHeader(event, LogRoute.HEADER, route);
 };

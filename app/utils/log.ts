@@ -56,7 +56,7 @@ const refused = (context: FetchContext): void => {
     kind: "refused",
     frames: here ? framesOf(here) : [],
     ...(route ? { ask: `${method} ${route}` } : {}),
-    ...(response ? { status: response.status } : {}),
+    ...filled({ status: response?.status }),
   });
 };
 

@@ -26,6 +26,8 @@ export const Env = {
   asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
   brief: { budgetMs: wait("SIDECAR_BRIEF_BUDGET_MS", 90_000) },
   build: {
+    /** What a build of a copy with no `.git` was made from. */
+    commit: read("SIDECAR_COMMIT"),
     isDesignInstalled: !!read("SIDECAR_DESIGN_INSTALLED"),
     notaryProfile: read("SIDECAR_NOTARY_PROFILE") ?? "sidecar-notary",
     nuxtDir: read("SIDECAR_NUXT_DIR") ?? ".nuxt",
@@ -49,6 +51,7 @@ export const Env = {
     sweepMs: every("SIDECAR_CONTEXT_SWEEP_MS", 1000),
   },
   inherit,
+  log: { leftoversMs: every("SIDECAR_LEFTOVERS_MS", 10 * 60_000) },
   machine: { chrome: read("CHROME_PATH"), path: read("PATH") ?? "", shell: read("SHELL") ?? "/bin/zsh" },
   message: {
     modMs: wait("SIDECAR_MOD_MS", 60_000),

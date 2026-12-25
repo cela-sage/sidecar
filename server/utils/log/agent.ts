@@ -1,5 +1,6 @@
 import type { AgentDid, AgentFact } from "../../../shared/types/log.ts";
 import type { Topics } from "../../../shared/types/events.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Json } from "../../../lib/json.ts";
 import { Log, LogCode } from "../../../lib/log/index.ts";
 import { hasJob, jobStateOfKey } from "../conversation/list/jobs.ts";
@@ -29,7 +30,7 @@ const factsOf = (key: string): Pick<AgentFact, "context" | "model" | "role"> => 
   const { breakdown, context } = UsageStore.held(key) ?? {};
   const model = breakdown?.model;
   return {
-    ...(role ? { role } : {}),
+    ...filled({ role }),
     ...(model && MODEL.test(model) ? { model } : {}),
     ...(context?.percent ? { context: Math.round(context.percent) } : {}),
   };
@@ -41,8 +42,7 @@ const started = ({ by, effort, key, model, project, role }: StartedAgent): void 
     kind: "agent",
     did: key ? "started" : "failed",
     by: by === "YOU" ? "you" : "agent",
-    ...(key ? { key } : {}),
-    ...(role ? { role } : {}),
+    ...filled({ key, role }),
     ...(model && MODEL.test(model) ? { model } : {}),
     ...(effort && WORD.test(effort) ? { effort } : {}),
     ...(project ? { project: LogCode.of(project) } : {}),

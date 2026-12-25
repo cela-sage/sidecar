@@ -1,25 +1,17 @@
-import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { addServerTemplate, addTypeTemplate, defineNuxtModule } from "@nuxt/kit";
 import z from "zod";
+import { Env } from "../../lib/env.ts";
+import { Git } from "../../lib/git.ts";
 import { Json } from "../../lib/json.ts";
 import { LogSourceMap } from "./source-map.ts";
 
 const Manifest = z.object({ version: z.string() });
 
 // A restart builds a copy of HEAD with no .git, and its build names the commit instead.
-const commitOf = (repo: string): string | undefined => {
-  if (process.env.SIDECAR_COMMIT) return process.env.SIDECAR_COMMIT;
-  try {
-    return execFileSync("git", ["-C", repo, "rev-parse", "--short", "HEAD"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return undefined;
-  }
-};
+const commitOf = (repo: string): string | undefined =>
+  Env.build.commit ?? Git.askSync(repo, "rev-parse", "--short", "HEAD");
 
 /**
  * Gives the log what it needs from a build: which one it is, and where each line of it is written. The window's maps

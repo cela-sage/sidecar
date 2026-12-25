@@ -41,6 +41,7 @@ Each of these has one way, so new code takes it, and a way that lacks something 
 | What is picked beside each conversation  | `$picks().file`                                                                                                                          | `app/stores/picks.ts`               |      |
 | A date, a time or how long               | `When.stamp(at)`, `When.elapsed(ms)`, `When.full()` for an agent                                                                         | `shared/utils/when.ts`              | yes  |
 | Tokens and money                         | `Count.whole(tokens)`, `Count.money(usd)`                                                                                                | `shared/utils/count.ts`             |      |
+| What broke, was refused or was slow      | `console.error("[git] …", error)` where it is handled, which the log hears, and `Log.note({ kind, … })` for a fact                       | `lib/log`                           |      |
 | Lists, objects and words                 | es-toolkit and the helpers of the Shared helpers section                                                                                 | `shared/utils`                      |      |
 
 ## Asking the server · fires: on every call from `app/` or `desktop/` to Sidecar's server

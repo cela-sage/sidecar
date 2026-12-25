@@ -1,5 +1,6 @@
 import { constants } from "node:os";
 import type { ErrorFact, LogPlace } from "../../shared/types/log.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { Json } from "../json.ts";
 import { LogPlaces, type PlacedFrame } from "./place.ts";
 
@@ -26,7 +27,7 @@ const inWords = (text: string): Said => {
   const key = KEY.exec(text)?.[0];
   const name = NAMED.exec(text)?.[0];
   const code = text.match(CODED)?.find((one) => ERRNO.has(one));
-  return { ...(key ? { key } : {}), ...(name ? { name } : {}), ...(code ? { code } : {}) };
+  return filled({ key, name, code });
 };
 
 const saysIn = (sentence: string, frames: PlacedFrame[]): Pick<Said, "says"> =>
@@ -39,8 +40,7 @@ const of = (given: Error): LogPlace & Said => {
   const code = codeOf(error);
   const name = [error.name, error.constructor.name].find((one) => one !== "Error" && NAME.test(one));
   return {
-    ...(name ? { name } : {}),
-    ...(code ? { code } : {}),
+    ...filled({ name, code }),
     ...saysIn(error.message, frames),
     ...LogPlaces.of(frames),
   };
@@ -59,8 +59,8 @@ const ofLine = ({ args, here }: HeardLine): Omit<ErrorFact, "kind"> => {
   const error = args.find((one) => one instanceof Error);
   const { place, trail } = LogPlaces.of(frames);
   const said = { ...inWords(words), ...saysIn(words, frames) };
-  if (!error) return { ...said, ...(place ? { place } : {}), ...(trail ? { trail } : {}) };
-  return { ...said, ...of(error), ...(place ? { caught: place } : {}) };
+  if (!error) return { ...said, ...filled({ place, trail }) };
+  return { ...said, ...of(error), ...filled({ caught: place }) };
 };
 
 export const LogFault = { inWords, of, ofLine };
