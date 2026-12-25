@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.324.0
+
+### Added
+
+- Your reaction reaches the agent right away, and it decides whether to answer, react back or do nothing ([#86](../../pull/86))
+
 ## 0.323.2
 
 ### Changed
