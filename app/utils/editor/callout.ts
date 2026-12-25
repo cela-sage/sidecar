@@ -1,4 +1,5 @@
-import { Node, type MarkdownToken } from "@tiptap/core";
+import { Node } from "@tiptap/core";
+import { EditorMarkdown } from "./markdown.ts";
 
 const CALLOUT = /^::callout(?:\{tone="(error|warning|success|info|accent)"\})?[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;
 
@@ -24,19 +25,13 @@ export const Callout = Node.create({
     name: "callout",
     level: "block",
     start: (src) => src.search(/(?<=\n)::callout\b/),
-    tokenize: (...[src, , lexer]): MarkdownToken | undefined => {
+    tokenize: EditorMarkdown.reading((src, lexer) => {
       const [raw, tone = "", body = ""] = CALLOUT.exec(src) ?? [];
       return raw ? { type: "callout", raw, tone, tokens: lexer.blockTokens(body) } : undefined;
-    },
+    }),
   },
-  parseMarkdown: (token, helpers) => {
-    const blocks = helpers.parseChildren(token.tokens ?? []);
-    return helpers.createNode(
-      "callout",
-      { tone: token.tone },
-      blocks.length ? blocks : [helpers.createNode("paragraph")],
-    );
-  },
+  parseMarkdown: (token, helpers) =>
+    helpers.createNode("callout", { tone: token.tone }, EditorMarkdown.blocksOf(token, helpers)),
   renderMarkdown: (node, helpers) => {
     const tone = String(node.attrs?.tone ?? "");
     return `::callout${tone ? `{tone="${tone}"}` : ""}\n${helpers.renderChildren(node.content ?? [], "\n\n")}\n::`;

@@ -1,7 +1,7 @@
-import type * as Blocks from "./blocks.ts";
-import { EditorBlocks } from "./blocks.ts";
-import { EditorSave } from "./save.ts";
-import { EditorShow } from "./show.ts";
+import type * as Blocks from "./source/blocks.ts";
+import { EditorBlocks } from "./source/blocks.ts";
+import { EditorSave } from "./source/save.ts";
+import { EditorShow } from "./source/show.ts";
 
 export const EditorSource = { open: EditorBlocks.open, show: EditorShow.show, write: EditorSave.write };
 
@@ -17,6 +17,6 @@ export { EditorCommand, type EditorKind, type EditorMark } from "./commands.ts";
 export { EditorComponents } from "./components.ts";
 export { EditorMenu, type EditorRow, type EditorRowSpot } from "./menu.ts";
 export { EditorSlash, type EditorSlashKey, type EditorSlashState } from "./slash.ts";
-export { SourceBlock } from "./source-block.ts";
+export { SourceBlock } from "./source/held.ts";
 export { Toggle } from "./toggle.ts";
 export { Monaco } from "./code/monaco.ts";
