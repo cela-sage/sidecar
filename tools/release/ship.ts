@@ -71,7 +71,7 @@ const notesOf = (version: string, image: string): string => {
   return [
     `Sidecar ${version} for Apple silicon Macs.`,
     `Download ${Desktop.name}.dmg, open it and drag Sidecar to Applications. ${opening}`,
-    "Sidecar is open source under the MIT License. What changed in each version is in CHANGELOG.md.",
+    "Sidecar's code is open source under the MIT License, and BRAND.md says what that leaves out. What changed in each version is in CHANGELOG.md.",
   ].join("\n\n");
 };
 
