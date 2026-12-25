@@ -129,7 +129,7 @@ const draw = async (ask: LeadAsk): Promise<void> => {
   if (isBusy(file)) throw new Refusal(`Sprout is still drawing for ${file.title}, so ask again once it is done`, 2);
   DomainLooks.change(file, ({ before, drawn, ...look }) => ({
     ...look,
-    ...(ask.isMore ? { before } : { before: look.worn }),
+    ...(ask.isMore ? { before } : { before: look.worn ?? before }),
     drawn: ask.isMore ? drawn : [],
   }));
   at(file, { kind: "drawing", awaited: ask.told ? 1 : COUNT });
