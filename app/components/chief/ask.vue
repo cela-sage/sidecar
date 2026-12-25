@@ -89,7 +89,7 @@ const choose = (said: string): void => {
           :question="view.headline"
           :write="canReply ? 'Write back' : undefined"
           @pick="choose"
-          @write="round.speak('asker')"
+          @write="round.writeBack()"
         />
         <p v-if="status" class="status" role="status">{{ status }}</p>
         <ErrorLine v-if="failure" class="failed" :text="failure" />

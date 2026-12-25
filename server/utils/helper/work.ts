@@ -2,15 +2,17 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
+import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { HelperJob } from "../../../shared/utils/helper.ts";
 import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
-import type { Author } from "../channel/reach.ts";
+import { Reach, type Author } from "../channel/reach.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { ChiefOfStaff } from "../chief.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { ChatAsked } from "../notice/asked.ts";
 import { TaskCaller } from "../workstream/caller.ts";
+import { HelperRoom } from "./room.ts";
 import { HelperStarts } from "./start.ts";
 import { HelperStore } from "./store.ts";
 import { HelperThread } from "./thread.ts";
@@ -27,16 +29,17 @@ export interface HelperDone {
   result?: string;
 }
 
-export interface HelperTold {
-  helper: Helper;
+interface HelperSaid {
   by: string;
   text: string;
 }
 
-interface Telling {
+export interface HelperTold extends HelperSaid {
+  helper: Helper;
+}
+
+interface Telling extends HelperSaid {
   key: string;
-  by: string;
-  text: string;
 }
 
 const tell = async ({ key, by, text }: Telling): Promise<boolean> => {
@@ -59,31 +62,51 @@ const heardDirect = (key: string, text: string): void => {
   HelperThread.reached({ room: helper.room, id: record({ helper, by: "YOU", text }), key, isTold: true });
 };
 
-/** Words in the room go to the little one of their thread, and the user's own new thread is a new job. */
-const hear = async ({ room, author, text, thread }: HelperWords): Promise<ChannelPost> => {
-  const { by, who } = author;
-  if (who !== "YOU" && who !== "EA")
-    throw new Refusal("a little one texts its thread with its message tool, and nobody else writes in this room", 2);
-  if (!thread && who === "EA")
-    throw new Refusal('a new job here starts with sidecar helper start "<title>" "<brief>"', 2);
-  if (!thread) return await HelperStarts.byUser({ project: ChannelSync.open(room).task.project, room, text });
-  const root = ChannelSync.refold(room).posts.get(thread);
-  const held = HelperStore.of(root?.thread ?? thread);
-  if (!held) throw new Refusal(`no post ${thread} in this channel`, 2);
+/** What the user writes to nobody in particular in the room is Chief of Staff's to answer, there or with a little one. */
+const askChief = async ({ room, text, thread }: Omit<HelperWords, "author">): Promise<ChannelPost> => {
+  const chief = ChiefOfStaff.lasting(ChannelSync.open(room).task.project);
+  if (!chief) throw new Refusal("there is no Chief of Staff here to read this yet", 2);
+  const { key } = chief;
+  HelperRoom.join({ room, key, role: "EA", title: "Chief of Staff" });
+  const { id } = HelperThread.post({ room, by: "YOU", text, to: key, ...(thread ? { thread } : {}) });
+  const speaker = Reach.speakerOf({ by: "YOU" });
+  const note = Reach.note({ kind: "member", slug: room, speaker, text, post: id, thread: thread ?? id });
+  const sent = await deliver({ key, text: note, slug: room, isRelay: false, fromPlugin: ChannelNote.HIS });
+  return HelperThread.reached({ room, id, key, isTold: sent.delivered });
+};
+
+const askLittle = async (held: Helper, { by, text }: HelperSaid): Promise<ChannelPost> => {
   const isGone = HelperJob.isHome(held);
   const helper = isGone ? await HelperStarts.again({ helper: held, by, text }) : held;
   const key = HelperJob.keyOf(helper);
   const id = record({ helper, by, text });
-  return HelperThread.reached({ room, id, key, isTold: isGone || (await tell({ key, by, text })) });
+  const isTold = isGone || (await tell({ key, by, text }));
+  if (!isTold) HelperStore.move(HelperStore.of(helper.id) ?? helper, "stopped");
+  return HelperThread.reached({ room: helper.room, id, key, isTold });
 };
 
-/** The user's emoji on what a little one at work wrote answers it, so it hears it at once. */
+/** Words in the room go to the little one of their thread, and anywhere else they are between the user and Chief of Staff. */
+const hear = async ({ room, author, text, thread }: HelperWords): Promise<ChannelPost> => {
+  const { by, who } = author;
+  if (who !== "YOU" && who !== "EA")
+    throw new Refusal("a little one texts its thread with its message tool, and nobody else writes in this room", 2);
+  const post = thread ? ChannelSync.refold(room).posts.get(thread) : undefined;
+  if (thread && !post) throw new Refusal(`no post ${thread} in this channel`, 2);
+  const root = post?.thread ?? post?.id;
+  const helper = root ? HelperStore.of(root) : undefined;
+  if (helper) return await askLittle(helper, { by, text });
+  if (who === "YOU") return await askChief({ room, text, ...(root ? { thread: root } : {}) });
+  if (!root) throw new Refusal('a new job here starts with sidecar helper start "<title>" "<brief>"', 2);
+  return HelperThread.post({ room, by, text, thread: root });
+};
+
+/** The user's emoji on what a little one wrote before its job is done answers it, so it hears it at once. */
 const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> => {
   const helper = HelperStore.byKey(post.by);
-  if (helper?.phase !== "working" || HelperJob.keyOf(helper) !== post.by) return;
+  if (!helper || !HelperJob.isOpen(helper) || HelperJob.keyOf(helper) !== post.by) return;
   const at = new Date(post.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const text = QuoteNotes.textOf([{ source: `About your answer at ${at}:`, quote: post.text, note: emoji }]);
-  await tell({ key: post.by, by: "YOU", text });
+  if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, "texted");
 };
 
 // The user still waits for this answer, so the Mac rings for it as for one to their own words.

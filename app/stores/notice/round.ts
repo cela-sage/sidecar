@@ -35,8 +35,6 @@ export interface Told {
   isLate?: boolean;
 }
 
-type Voice = "auto" | "asker" | "chief";
-
 const UNDO_MS = 4000;
 const LOADING_MS = 1000;
 const LEAVING_MS = 3000;
@@ -63,7 +61,7 @@ export const $round = defineStore(() => {
   const told = shallowRef<Told>();
   const pressed = shallowRef<Told>();
   const drafts = ref<Partial<Record<string, string>>>({});
-  const voice = ref<Voice>("auto");
+  const isWritingBack = ref(false);
   let undoing: ReturnType<typeof setTimeout> | undefined;
 
   const open = computed(() => needs.here.cards.filter(({ id }) => !gone.value.includes(id)));
@@ -80,7 +78,7 @@ export const $round = defineStore(() => {
   const ask = (id?: string): void => {
     held.value = id;
     at.value = Date.now();
-    if (voice.value === "asker") voice.value = "auto";
+    isWritingBack.value = false;
   };
 
   const flush = async (): Promise<void> => {
@@ -134,6 +132,7 @@ export const $round = defineStore(() => {
   };
 
   const say = (card: StackCard, text: string): void => {
+    isWritingBack.value = false;
     if (card.kind === "question") return pick(card, text);
     if (card.kind !== "signOff") return answer({ card, reply: { text }, said: text });
     tell({ card, line: `You told ${card.name}: ${text}`, send: () => needs.sendBack(card, text) });
@@ -204,9 +203,10 @@ export const $round = defineStore(() => {
 
   const canSay = ({ kind }: StackCard): boolean => TAKES_WORDS.includes(kind);
 
-  const speak = (to: Voice): void => {
-    voice.value = to;
-    if (to === "asker") at.value = Date.now();
+  /** Lets the prompt answer whoever asked, until the words are sent. */
+  const writeBack = (): void => {
+    isWritingBack.value = true;
+    at.value = Date.now();
   };
 
   // Asks load from several places, so what comes first stands once all of them had their moment to come before it.
@@ -218,7 +218,6 @@ export const $round = defineStore(() => {
     void flush();
     told.value = undefined;
     answered.value = 0;
-    voice.value = "auto";
     ask(open.value[0]?.id);
   };
 
@@ -250,6 +249,7 @@ export const $round = defineStore(() => {
     current,
     drafts,
     isShown,
+    isWritingBack,
     left,
     newest,
     optionsOf,
@@ -258,10 +258,9 @@ export const $round = defineStore(() => {
     rest,
     say,
     skip,
-    speak,
     told,
     total,
     undo,
-    voice,
+    writeBack,
   };
 });

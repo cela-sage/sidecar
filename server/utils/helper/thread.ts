@@ -2,9 +2,14 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
+import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
+import { HelperJob } from "../../../shared/utils/helper.ts";
 import { ChannelStore, type NewEntry } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
+import { liveSessions } from "../conversation/list/index.ts";
+import { Background } from "../conversation/process/background.ts";
 import { LiveTurns, type LiveTurned } from "../conversation/turn/live.ts";
+import type { TurnKind } from "../conversation/turn/chat.ts";
 import { HelperFiles } from "./file.ts";
 import { HelperStore } from "./store.ts";
 
@@ -90,14 +95,35 @@ const react = ({ helper, key, emoji }: HelperReaction): void => {
   ChannelSync.changed(helper.room);
 };
 
+const WORKS = new Set<TurnKind | undefined>(["acting", "message", "narration"]);
+
 /** One that ends its turn with no message is still heard, through its last words. */
-const closed = async ({ key, turns }: LiveTurned): Promise<void> => {
-  if (!turns.some(({ kind }) => kind === "end")) return;
-  const helper = HelperStore.byKey(key);
-  const answer = helper && LiveTurns.recent(key).findLast(({ kind }) => kind === "answer");
-  if (!answer || answered.get(key) === answer.at) return;
+const closed = async (helper: Helper, key: string): Promise<void> => {
+  const answer = LiveTurns.recent(key).findLast(({ kind }) => kind === "answer");
+  if (!answer || answered.get(key) === answer.at || answer.text.trim() === MessageTool.DONE) return;
   answered.set(key, answer.at);
   await text({ helper, key, text: answer.text });
 };
 
-export const HelperThread = { closed, newestOf, of, post, react, reached, text };
+const isWaitedFor = (key: string): boolean =>
+  Background.tasksOf(key).some(({ isRunning }) => isRunning) || !!Background.workflowsOf(key).live.length;
+
+/** Follows its turns: one that ends with the job not done waits for the user, unless something it started still runs. */
+const heard = async ({ key, turns }: LiveTurned): Promise<void> => {
+  const helper = HelperStore.byKey(key);
+  const last = helper && turns.findLast(({ kind }) => kind === "end" || WORKS.has(kind));
+  if (!last) return;
+  const isOver = last.kind === "end";
+  if (turns.some(({ kind }) => kind === "end")) await closed(helper, key);
+  if (HelperJob.keyOf(helper) !== key || (isOver && isWaitedFor(key))) return;
+  HelperStore.move(HelperStore.of(helper.id) ?? helper, isOver ? "stopped" : "resumed");
+};
+
+/** One whose process is gone ends no turn, so it waits from here on. */
+const settle = (): void => {
+  const online = new Set(liveSessions().flatMap(({ key, presence }) => (presence === "online" ? [key] : [])));
+  for (const helper of HelperStore.all())
+    if (helper.phase === "working" && !online.has(HelperJob.keyOf(helper))) HelperStore.move(helper, "stopped");
+};
+
+export const HelperThread = { heard, newestOf, of, post, react, reached, settle, text };

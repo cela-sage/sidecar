@@ -1,6 +1,7 @@
 import type { ToolCall } from "@cela/design";
 import type { ToolDiff } from "~~/shared/types/conversation/tool";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { ToolName } from "./name.ts";
 
 type Look = NonNullable<InstanceType<typeof ToolCall>["$props"]["kind"]>;
 export type ToolStatus = NonNullable<InstanceType<typeof ToolCall>["$props"]["status"]>;
@@ -39,10 +40,18 @@ interface Called {
   result?: ConversationTurn;
 }
 
-const VERBS: Partial<Record<string, [string, string]>> = {
+const VERBS: Partial<Record<string, [doing: string, did: string]>> = {
+  Agent: ["Handing off", "Handed off"],
   Edit: ["Editing", "Edited"],
+  Glob: ["Searching", "Searched"],
+  Grep: ["Searching", "Searched"],
   MultiEdit: ["Editing", "Edited"],
   NotebookEdit: ["Editing", "Edited"],
+  Skill: ["Reading up on", "Read up on"],
+  Task: ["Handing off", "Handed off"],
+  ToolSearch: ["Searching", "Searched"],
+  WebFetch: ["Reading", "Read"],
+  WebSearch: ["Searching the web", "Searched the web"],
   Write: ["Writing", "Wrote"],
 };
 
@@ -54,22 +63,7 @@ const LOOKS: Partial<Record<string, Look>> = {
   WebSearch: "web",
 };
 
-const IDENTIFIER = /^(?=.{16,}$)[0-9a-f]+(-[0-9a-f]+)+$/i;
-
 const nameOf = (path: string): string => path.split("/").filter(Boolean).at(-1) ?? path;
-const inWords = (name: string): string =>
-  name
-    .replaceAll("_", " ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase();
-
-const wordsOf = (tool = "Tool"): string => {
-  if (tool === "ToolSearch") return "Searched the tools";
-  const [, server, name] = /^mcp__(.+?)__(.+)$/.exec(tool) ?? [];
-  if (server && name)
-    return IDENTIFIER.test(server) ? `Used ${inWords(name)}` : `Used ${inWords(server)}: ${inWords(name)}`;
-  return tool.startsWith("mcp__") ? `Used ${inWords(tool.slice(5))}` : tool;
-};
 const firstLine = (text: string): string => text.split("\n")[0]?.trim() ?? text;
 
 const statusOf = (result: ConversationTurn | undefined, isBusy: boolean): ToolStatus => {
@@ -115,9 +109,15 @@ const rowOf = ({ turn, status, key, result }: Called): ToolRow => {
       ...out,
     };
   }
-  const label = wordsOf(turn.tool);
-  const target = turn.arg && turn.tool !== "ToolSearch" ? turn.arg : "";
-  return { ...base, kind: "other", look: LOOKS[turn.tool ?? ""] ?? "tool", label, target, ...out };
+  const { arg = "", tool = "Tool" } = turn;
+  const other = { ...base, kind: "other", look: LOOKS[tool] ?? "tool", ...out } as const;
+  const called = ToolName.of(tool);
+  if (called) {
+    const target = [called.what, arg].filter(Boolean).join(": ");
+    return { ...other, label: isLive ? called.doing : called.did, target };
+  }
+  const [doing, did] = VERBS[tool] ?? [tool, tool];
+  return { ...other, label: isLive ? doing : did, target: tool === "ToolSearch" ? "the tools" : arg };
 };
 
 const readsOf = (reads: Called[]): ToolRow => {
@@ -157,4 +157,4 @@ const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
   return rows;
 };
 
-export const ToolRows = { nameOf, of, wordsOf };
+export const ToolRows = { nameOf, of };

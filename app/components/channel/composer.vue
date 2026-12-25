@@ -33,11 +33,13 @@ const tickets = computed(() => {
   return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
 });
 
+const isJobs = computed(() => channel.kind === "jobs");
 const hearer = computed(() => {
   const { room, thread } = channel;
-  if (!room || !thread) return undefined;
-  const helper = helpers.of(thread);
+  const helper = thread ? helpers.of(thread) : undefined;
   if (helper) return channel.cast.get(HelperJob.keyOf(helper));
+  if (isJobs.value) return chief.key ? channel.cast.get(chief.key) : undefined;
+  if (!room || !thread) return undefined;
   const head = room.lines.flatMap((one) => (one.kind === "post" && one.id === thread ? [one] : []));
   const key = Hearer.of({
     isDomain: channel.kind === "domain",
@@ -46,9 +48,8 @@ const hearer = computed(() => {
   });
   return key ? channel.cast.get(key) : undefined;
 });
-const isJobs = computed(() => channel.kind === "jobs");
 const placeholder = computed(() => {
-  if (!channel.thread) return isJobs.value ? "Give a little one a job" : `New thread in # ${channelName}`;
+  if (!channel.thread) return isJobs.value ? `Ask ${ROLE_NAME.EA}` : `New thread in # ${channelName}`;
   return hearer.value ? `Reply to ${hearer.value.name}` : "Reply";
 });
 

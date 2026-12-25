@@ -4,9 +4,12 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { ShellShown } from "~/utils/shell/look";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { WorkedTurn } from "~~/shared/types/board";
+import type { Helper } from "~~/shared/types/helper";
 import { QuoteReactions } from "~~/shared/utils/quote";
 import { Asides, type Aside } from "./aside.ts";
+import { atOf } from "./at.ts";
 import { fold, join } from "./fold.ts";
+import { withHelpers } from "./helper.ts";
 
 export type ConversationBlock =
   | { kind: "said"; key: string; turn: ConversationTurn; worked?: WorkedTurn }
@@ -18,6 +21,7 @@ export type ConversationBlock =
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
   | { kind: "tools" | "group"; key: string; turns: ConversationTurn[] }
+  | { kind: "helper"; key: string; at: number; helper: Helper }
   | { kind: "shell"; key: string; shown?: ShellShown; run?: ShellRun };
 
 export interface BlocksOf {
@@ -203,11 +207,6 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
 
 const QUIET_MS = 60 * 60 * 1000;
 
-const atOf = (block: ConversationBlock): number | undefined => {
-  if ("turn" in block) return block.turn.at;
-  return block.kind === "aside" ? block.at : undefined;
-};
-
 /** The time each block opens a new stretch of talk with, after an hour of quiet. */
 const timesOf = (blocks: ConversationBlock[]): Map<string, number> => {
   const times = new Map<string, number>();
@@ -230,4 +229,4 @@ const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   return ends;
 };
 
-export const ConversationBlocks = { atOf, endsOf, fold, join, of, timesOf };
+export const ConversationBlocks = { atOf, endsOf, fold, join, of, timesOf, withHelpers };

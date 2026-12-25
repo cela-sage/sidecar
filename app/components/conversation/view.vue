@@ -5,7 +5,6 @@ const SHELL_PANE_INSET = 30;
 
 const sc = useSidecar();
 const shell = $shell();
-const prompt = $prompt();
 const chief = $chief();
 const round = $round();
 
@@ -25,16 +24,7 @@ const first = computed(() => {
   if (key.value !== chief.talk || talk.live.hasOlder.value) return undefined;
   return talk.live.isReplayed.value || chief.isBegun(key.value) ? chief.firstStatus : undefined;
 });
-// Words typed under a question go to whoever asked it, until the talk with Chief of Staff goes on.
-const asked = computed(() => {
-  if (key.value !== chief.talk || round.voice === "chief" || !round.current) return undefined;
-  if (round.voice === "auto" && !prompt.isEmpty) return undefined;
-  const isLast =
-    !talk.pending.value.length &&
-    !talk.isTyping.value &&
-    talk.blocks.value.every((block) => (ConversationBlocks.atOf(block) ?? 0) <= newsAt.value);
-  return isLast && round.canSay(round.current) ? round.current : undefined;
-});
+const asked = computed(() => (key.value === chief.talk && round.isWritingBack ? round.current : undefined));
 const isEmpty = computed(
   () =>
     !first.value &&
@@ -43,6 +33,8 @@ const isEmpty = computed(
     !talk.pending.value.length &&
     (chief.isUnsaid(key.value) || talk.live.isReplayed.value),
 );
+watch(key, () => (round.isWritingBack = false));
+
 const isAtEnd = (): boolean => Math.abs(scroller.value?.scrollTop ?? 0) < 1;
 
 watch(

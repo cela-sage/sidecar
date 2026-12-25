@@ -35,7 +35,7 @@ const USAGE = `usage: sidecar <command>
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
-  helper [start "<title>" "<brief>" | done ["<result>"]]
+  helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
               a Chief of Staff's little ones: list them, or give one long job to a new one, which works on it in a
               thread of its Chief of Staff's room; a little one says done, and goes home once you have seen the result
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]

@@ -26,10 +26,13 @@ const newsPlace = computed(() => {
   return place < 0 ? blocks.value.length : place;
 });
 
+// A little one's card is Chief of Staff's to send, as its messages are.
+const handOf = (block?: ConversationBlock): string | undefined => (block?.kind === "helper" ? "said" : block?.kind);
+
 // Messages one after another by the same hand read as one stack.
 const follows = (place: number): boolean => {
   const block = blocks.value[place];
-  return !!block && blocks.value[place - 1]?.kind === block.kind && !times.value.has(block.key);
+  return !!block && handOf(blocks.value[place - 1]) === handOf(block) && !times.value.has(block.key);
 };
 
 const youIds = computed(() =>

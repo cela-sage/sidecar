@@ -16,13 +16,23 @@ const {
 
 const channel = $channel();
 const copy = useCopy();
+const helpers = $helper();
 
 const isYou = computed(() => item.speaker.kind === "you");
 const isLittle = computed(() => item.speaker.role === "OA");
 const files = computed(() => (isYou.value ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
 const isOpen = ref(channel.mark === item.id);
-const isCut = computed(() => !!item.shown && !isWhole);
+// What Chief of Staff told a little one is the little one's to read, so only its title stands open.
+const isBrief = computed(() => !isYou.value && !!helpers.of(item.id));
+const shown = computed(() => {
+  if (isBrief.value) return 1;
+  return isWhole ? undefined : item.shown;
+});
+const reveal = computed(() => {
+  if (isBrief.value) return "The brief";
+  return isOpen.value ? "Less" : "More";
+});
 const isAsked = computed(() => item.answers.length > 0 && canReact.value);
 const isActive = computed(() => isRoot && channel.thread === item.id);
 const place = computed(() =>
@@ -82,15 +92,15 @@ const copyLink = (): void => {
       <MarkdownMessage
         v-if="item.text"
         class="text"
-        :data-cut="isCut && !isOpen"
+        :data-cut="!!shown && !isOpen"
         :cast="channel.cast"
         :files-of="files"
         is-framed
         :post="place"
-        :shown="isCut && !isOpen ? item.shown : undefined"
+        :shown="isOpen ? undefined : shown"
         :value="item.text"
       />
-      <ConversationReveal v-if="isCut" v-model:open="isOpen" class="more" :label="isOpen ? 'Less' : 'More'" />
+      <ConversationReveal v-if="shown" v-model:open="isOpen" class="more" :label="reveal" />
       <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
       <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
       <ConversationAttached

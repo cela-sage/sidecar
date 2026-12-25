@@ -82,6 +82,7 @@ const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
+const isFaceOfChief = computed(() => isChief.value && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
 const placeholder = computed(() =>
   isToAsker.value ? asker.placeholder.value : `${isChief.value ? "Ask" : "Message"} ${talker.value.name}`,
@@ -145,7 +146,7 @@ const onEscape = (event: KeyboardEvent): void => {
   if (panel.value) {
     event.stopPropagation();
     closePanel();
-  } else if (isToAsker.value) round.speak("chief");
+  } else if (isToAsker.value) round.isWritingBack = false;
   else if (chief.isCalled) leave();
   else if (canStop.value) void prompt.stop();
 };
@@ -154,9 +155,7 @@ useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCal
 
 watch(
   () => chief.focusAsked,
-  () => {
-    if (asked) round.speak("chief");
-  },
+  () => (round.isWritingBack = false),
 );
 watch([() => prompt.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
 watch(
@@ -191,8 +190,8 @@ onMounted(settle);
           :key="hears.name"
           :asleep="!isToAsker && talker.isAsleep"
           class="face"
-          :data-away="isChief && helpers.isParting"
-          :data-region="isChief ? 'chief-face' : undefined"
+          :data-away="isFaceOfChief && helpers.isParting"
+          :data-region="isFaceOfChief ? 'chief-face' : undefined"
           :size="28"
           v-bind="hears.face"
         />

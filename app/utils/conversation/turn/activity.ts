@@ -2,7 +2,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { basename, capital, cutAtWord } from "../../text/label.ts";
-import { ToolRows } from "../tool/rows.ts";
+import { ToolName } from "../tool/name.ts";
 
 interface ActivityOf {
   /** The step an agent's own plan is on, in the words it gave that step. */
@@ -29,11 +29,18 @@ const NOT_VERBS = new Set(["anything", "during", "everything", "interesting", "m
 
 // Only these open a command's description as an order, so "Final check of the build" is left as it was written.
 const ORDERS = new Set(
-  "add apply ask build bump check clean clear clone commit compare compile compute confirm convert copy count create delete deploy diff download draw extract fetch find fix format generate get inspect install kill launch lint list load look make measure merge move open patch post print publish pull push read rebase rebuild regenerate remove rename render reply restart run save search seed send set show start stop sync take test trace tell typecheck update upload verify wait watch write".split(
+  "add analyse analyze append apply archive ask assemble attach bring browse build bump calculate capture check choose clean clear clone collect combine commit compare compile compute condense configure confirm connect convert copy count create curl cut debug decide decode define delete deploy describe detect determine diff disable discover download draw enable encode ensure enumerate estimate evaluate examine execute expand explore export extract fetch figure filter find finish fix flag format gather generate get give go grep identify import inspect insert install introduce investigate join keep kill launch learn lint list load locate look make measure merge migrate modify move navigate normalise normalize open organise organize parse patch pick poll post prepare print probe produce prove publish pull push put query read rebase rebuild recreate redo reduce refresh regenerate register reinstall reload remove rename render reopen replace replay reply reproduce rerun reset resolve restart restore resume retrieve retry revert rewrite run sample save scan search seed see select send set show simplify sort split start stop submit summarise summarize swap switch sync take tell test tidy trace transform translate trim try turn typecheck unpack unzip update upload use validate verify visit wait warm watch wrap write".split(
     " ",
   ),
 );
-const DOUBLED = /^(?:[^aeiou]*[aeiou][bdglmnprt]|commit|submit|begin)$/u;
+// These are as often the name of a thing, so one is an order only with something it is given to do.
+const EITHER = new Set(
+  "group index label log map mark name note number order outline pin plan process profile record report review score tag time".split(
+    " ",
+  ),
+);
+const GIVEN = /^\s+(?:a|all|an|any|both|each|every|its|that|the|their|these|this|those|what|which|who)\b/iu;
+const DOUBLED = /^(?:[^aeiou]*[aeiou][bdglmnprt]|begin|commit|debug|format|rerun|reset|submit|unzip)$/u;
 
 const going = (verb: string): string => {
   const one = verb.toLowerCase();
@@ -41,13 +48,14 @@ const going = (verb: string): string => {
   return DOUBLED.test(one) ? `${one}${one.slice(-1)}ing` : `${one}ing`;
 };
 
-const isOrder = (word: string): boolean => ORDERS.has(word.toLowerCase());
+const isOrder = (word: string, after: string): boolean =>
+  ORDERS.has(word.toLowerCase()) || (EITHER.has(word.toLowerCase()) && GIVEN.test(after));
 
 /** An order as something under way, with every step it joins on: "run it and check" is "running it and checking". */
 const underWay = (verb: string, after: string): string =>
   going(verb) +
-  after.replace(/\b(and|then) ([a-z]+)\b/giu, (whole, join: string, next: string) =>
-    isOrder(next) ? `${join} ${going(next)}` : whole,
+  after.replace(/\b(and|then) ([a-z]+)\b(?=(.*))/gisu, (whole, join: string, next: string, rest: string) =>
+    isOrder(next, rest) ? `${join} ${going(next)}` : whole,
   );
 
 const asLine = (words: string): string => {
@@ -90,7 +98,7 @@ const PHRASES: Partial<Record<string, (arg: string) => string>> = {
 const ofCommand = ({ arg, call }: ConversationTurn): string | undefined => {
   if (call?.kind !== "run" || !arg || call.command.trim().startsWith(arg)) return undefined;
   const [, verb = "", after = ""] = /^([a-z]+)\b(.*)$/isu.exec(arg) ?? [];
-  return asLine(isOrder(verb) ? underWay(verb, after) : arg);
+  return asLine(isOrder(verb, after) ? underWay(verb, after) : arg);
 };
 
 const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
@@ -98,7 +106,8 @@ const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undef
   if (call?.kind === "run") return "Running a command";
   const phrase = PHRASES[tool];
   if (phrase) return asLine(phrase(arg));
-  return tool.startsWith("mcp__") ? asLine(ToolRows.wordsOf(tool).replace(/^Used /u, "Using ")) : undefined;
+  const called = ToolName.of(tool);
+  return called && asLine(`${called.doing} ${called.what}`);
 };
 
 /** What an agent is doing now in one line, its own words before any Sidecar has for the call. */

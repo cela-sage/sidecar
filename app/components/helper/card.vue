@@ -19,36 +19,39 @@ const isHome = computed(() => HelperJob.isHome(helper));
 const isWaiting = computed(() => helpers.isWaiting(helper));
 const state = computed(() => {
   if (isWaiting.value) return "needs";
-  return helper.phase === "working" ? "working" : "idle";
+  return HelperJob.isOpen(helper) ? "working" : "idle";
 });
 const took = computed(() => {
   const { doneAt, startedAt } = helper;
-  return doneAt ? `Done in ${When.elapsed(Date.parse(doneAt) - Date.parse(startedAt))}` : "Done";
+  return doneAt ? `Done in ${When.elapsed(Date.parse(doneAt) - Date.parse(startedAt))}` : "Sent home";
 });
 </script>
 
 <template>
-  <button ref="card" class="card plain-button focusable" :data-open="isOpen" type="button" @click="emit('open')">
-    <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id">
-      <HelperFace :key="String(isHome)" :is-asleep="isHome" :size="22" :state="state" />
-    </span>
-    <span class="words">
-      <span class="title">{{ helper.title }}</span>
-      <span class="line">
-        <template v-if="isWaiting">Needs you</template>
-        <HelperLine v-else-if="helper.phase === 'working'" :conversation="HelperJob.keyOf(helper)" />
-        <template v-else>{{ took }}</template>
+  <div ref="card" class="card" :data-open="isOpen">
+    <button class="open plain-button focusable" type="button" @click="emit('open')">
+      <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id">
+        <HelperFace :key="String(isHome)" :is-asleep="isHome" :size="22" :state="state" />
       </span>
-    </span>
-    <span class="room">{{ room }}</span>
-    <Icon class="turn" name="chevronRight" />
+      <span class="words">
+        <span class="title">{{ helper.title }}</span>
+        <span v-if="isWaiting" class="line">Waits for you</span>
+        <HelperLine v-else-if="helper.phase === 'working'" class="line" :conversation="HelperJob.keyOf(helper)" />
+        <span v-else class="line">{{ took }}</span>
+      </span>
+      <template v-if="!isWaiting">
+        <span class="room">{{ room }}</span>
+        <Icon class="turn" name="chevronRight" />
+      </template>
+    </button>
+    <HelperSendHome v-if="isWaiting" class="home" :helper="helper" />
     <HelperParting v-if="film" v-bind="film" @end="end" />
-  </button>
+  </div>
 </template>
 
 <style scoped>
 .card {
-  @apply @container/card relative box-border flex h-16 w-full min-w-0 items-center gap-3 border-0 bg-transparent pr-3 pl-5 text-left text-ink;
+  @apply @container/card relative box-border flex h-16 w-full min-w-0 items-center text-ink;
 }
 
 /* It opens out of the face that lands in it. */
@@ -64,8 +67,16 @@ const took = computed(() => {
   clip-path: circle(140% at --spacing(8) 50%);
 }
 
-.card:hover::before {
+.card:has(> .open:hover)::before {
   @apply bg-line;
+}
+
+.open {
+  @apply relative box-border flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg border-0 bg-transparent pr-3 pl-5 text-left text-ink;
+}
+
+.home {
+  @apply relative mr-3 flex-none [--ink-fill:var(--helper-press,var(--surface-raised))];
 }
 
 .face {
@@ -82,11 +93,12 @@ const took = computed(() => {
 
 .words,
 .room,
-.turn {
+.turn,
+.home {
   @apply transition-opacity delay-150 duration-slow ease-out;
 }
 
-.card[data-open="false"] :is(.words, .room, .turn) {
+.card[data-open="false"] :is(.words, .room, .turn, .home) {
   @apply opacity-0;
 }
 

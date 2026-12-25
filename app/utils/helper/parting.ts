@@ -25,10 +25,16 @@ import {
   type Who,
 } from "@cela/design/film";
 
-import { between, bodyOf, FACE, without } from "./body";
+import { between, bodyOf, FACE, without, type Spot } from "./body";
 import { LEAVE, RETURN } from "./timing";
 
 export type PartingKind = "leave" | "return";
+
+export interface Parting {
+  /** How far the little one's place has moved since the film began, in pixels. */
+  driftOf: () => Spot;
+  kind: PartingKind;
+}
 
 interface Times {
   leaves: number;
@@ -78,7 +84,7 @@ const skinOf = (stage: Stage, rim: number): ((inks: Ink[]) => void) => {
 
 /** A drop slips off Chief of Staff and wakes up as a little one, and goes back in when the job is done. */
 export const parting =
-  (kind: PartingKind) =>
+  ({ driftOf, kind }: Parting) =>
   (root: HTMLElement): Film => {
     const { leaves, length, returns } = TIMES[kind];
     const real = root.querySelector<HTMLElement>('[data-film="chief"]') ?? undefined;
@@ -127,15 +133,18 @@ export const parting =
       at(toChief, returns + 0.05),
     ];
 
+    const placeNow = (): Spot => {
+      const [x, y] = driftOf();
+      return [little.x + x / stage.unit, little.y + y / stage.unit];
+    };
+
     /** One glide from inside Chief of Staff to its place, so it never stops on the way. */
     const spotAt = (time: number): [number, number] => {
       const way = spring(time - LEAVE.bud, GLIDE);
-      const [first, last] = [
-        between([out(edge - drop * 0.9), out(parted)], way),
-        between([out(parted), [little.x, little.y]], way),
-      ];
+      const place = placeNow();
+      const [first, last] = [between([out(edge - drop * 0.9), out(parted)], way), between([out(parted), place], way)];
       const [x, y] = between([first, last], way);
-      return [x, isFalling ? Math.min(y, little.y) : y];
+      return [x, isFalling ? Math.min(y, place[1]) : y];
     };
     const farAt = (time: number): number => {
       const [x, y] = spotAt(time);

@@ -10,6 +10,7 @@ import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { removeSession } from "../conversation/process/removal.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 import { Seating } from "../team/seating.ts";
+import { TaskCaller } from "../workstream/caller.ts";
 import { HelperStore } from "./store.ts";
 
 let sweeping: Promise<void> = Promise.resolve();
@@ -41,15 +42,26 @@ const swept = async (earlier: Promise<void>): Promise<void> => {
 /** Deletes the conversation of every little one that is home. One that would not go is still seated, so the next sweep takes it. */
 const sweep = (): Promise<void> => (sweeping = swept(sweeping));
 
-/** The user has read the result, so the little one goes home and how it worked goes with it. */
-const seen = (id: string): Helper => {
+const leave = (id: string, event: "seen" | "dismissed"): Helper => {
   const helper = HelperStore.of(id);
   if (!helper) throw new Refusal(`no little one works on ${id}`, 2);
-  const phase = HelperJob.next(helper.phase, "seen");
-  if (phase === helper.phase) return helper;
-  const now = HelperStore.put({ ...helper, phase });
-  void sweep();
+  const now = HelperStore.move(helper, event);
+  if (now !== helper) void sweep();
   return now;
 };
 
-export const HelperHome = { seen, sweep };
+/** The user has read the result, so the little one goes home and how it worked goes with it. */
+const seen = (id: string): Helper => leave(id, "seen");
+
+/** Sends a little one home whatever became of its job. */
+const dismiss = (id: string): Helper => leave(id, "dismissed");
+
+/** Chief of Staff sends home one of its own. */
+const dismissBy = (session: string, id: string): Helper => {
+  const { seat, who } = TaskCaller.of(session);
+  if (who !== "EA") throw new Refusal("only Chief of Staff sends a little one home", 2);
+  if (HelperStore.of(id)?.project !== seat?.project) throw new Refusal(`none of your little ones works on ${id}`, 2);
+  return dismiss(id);
+};
+
+export const HelperHome = { dismiss, dismissBy, seen, sweep };
