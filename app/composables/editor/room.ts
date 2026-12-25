@@ -16,14 +16,6 @@ export interface MenuRoomAsk {
 const MARGIN = 8;
 const TALLEST = 360;
 
-const scrollerOf = (from: Element): Element | undefined => {
-  for (let node = from.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === "auto" || overflowY === "scroll") return node;
-  }
-  return undefined;
-};
-
 // A scroller's bottom padding is where floating chrome such as a composer sits, so a menu stops above it.
 const edgesOf = (from: Element): { bottom: number; top: number } => {
   const scroller = scrollerOf(from);
