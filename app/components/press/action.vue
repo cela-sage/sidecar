@@ -19,13 +19,11 @@ interface ActWords {
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { earlier, face, name, pickedOf, pressed, pressing, record, seat, send, shownOf, whenOf, world } = usePressCard(
-  () => press,
-);
+const { earlier, face, kickerOf, outcome, pickedOf, pressed, pressing, record, send, shownOf, whenOf, world } =
+  usePressCard(() => press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
-const outcome = computed(() => record.value.card);
 const single = computed(() => (card.value && !card.value.isRows ? card.value.actions[0] : undefined));
 const ticket = computed(() =>
   single.value?.ticket ? PressWorlds.ticketOf(world.value, single.value.ticket) : undefined,
@@ -54,28 +52,28 @@ const testedBy = (action: PressAction): string =>
 const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   create: (one) => ({
     label: "Create",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
+    kicker: kickerOf("proposes"),
     title: `Create this ticket ${backlogOf(one)}?`,
     go: "Create ticket",
     runs: `a new ticket ${backlogOf(one)}`,
   }),
   start: (one) => ({
     label: "Start",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
+    kicker: kickerOf("proposes"),
     title: "Start this ticket?",
     go: "Move to todo",
     runs: `todo${ticket.value?.task.team ? ` for ${PressWorlds.spokenOf(world.value, ticket.value.task.team)}` : ""}, ${testedBy(one)}`,
   }),
   decide: () => ({
     label: "Decide",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks` }),
+    kicker: kickerOf("asks"),
     title: asked.value?.question ?? "Decide this escalation?",
     go: "Decide",
     runs: "your pick settles it",
   }),
   hire: () => ({
     label: "Hire",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks to hire` }),
+    kicker: kickerOf("asks to hire"),
     title: asked.value?.question ?? "Approve this hire?",
     go: "Approve hire",
     no: "Refuse",
@@ -83,7 +81,7 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   }),
   review: () => ({
     label: "Review",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} asks for your review` }),
+    kicker: kickerOf("asks for your review"),
     title: "Pass your review?",
     go: "Pass",
     no: "Send back",
@@ -91,7 +89,7 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   }),
   close: () => ({
     label: "Close",
-    kicker: PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} proposes` }),
+    kicker: kickerOf("proposes"),
     title: "Close this ticket?",
     go: "Close it",
     runs: "the ticket moves to archived",
@@ -165,7 +163,7 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
     :agent="face"
     class="press"
     :earlier="earlier"
-    :kicker="PressWorlds.kickerOf({ world, seat, said: `${name} proposes` })"
+    :kicker="kickerOf('proposes')"
     :pressed="pressed"
     :rows="rows"
     runs="each action as its row says"
