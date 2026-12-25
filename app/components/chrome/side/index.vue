@@ -29,6 +29,10 @@ watch(() => nav.here, cover.close);
   @apply mx-2 mb-2 flex h-9 flex-none items-center gap-2 rounded-full border-0 bg-surface-raised px-3 text-left ink-text-body text-ink-tertiary;
 }
 
+.find > svg {
+  @apply transition-[scale] duration-base ease-out;
+}
+
 .words {
   @apply min-w-0 flex-1 truncate;
 }
@@ -43,7 +47,11 @@ watch(() => nav.here, cover.close);
 
 @container side (max-width: 9rem) {
   .find {
-    @apply px-5.5;
+    @apply px-6.5;
+  }
+
+  .find > svg {
+    scale: calc(36 / 28);
   }
 
   .find :is(.words, .ink-kbd) {

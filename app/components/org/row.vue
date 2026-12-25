@@ -245,6 +245,15 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
     @apply pl-4;
   }
 
+  .row:has(.lead:is([data-face="true"], [data-channel="true"])) {
+    @apply h-12;
+  }
+
+  /* With no name beside it a face is all there is to know an agent by, so it stands larger. */
+  .row:not([data-tucked]) .lead {
+    scale: calc(36 / 28);
+  }
+
   .words {
     @apply opacity-0;
   }
@@ -254,7 +263,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
   }
 
   .row :is(.count, .flag) {
-    @apply absolute top-0.5 right-auto bottom-auto left-5;
+    @apply absolute top-0 right-auto bottom-auto left-7;
   }
 
   /* Among faces a channel is only its tile, so it shows while something in it waits or it is the one open. */
