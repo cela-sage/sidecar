@@ -56,7 +56,8 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 ### Milestones and cleanup
 
 - Keep durable state in the board, channel, and handoff, since Sidecar compacts this conversation past its context line.
-- At a milestone, clear the team (ticking every board task clears ICs automatically); give cleared ICs full context in their next handover.
+- Tick a task once it is verified: its IC keeps a summary and goes offline. Send a ticket that comes back to the IC that built it.
+- A task for another ticket clears its IC first, so give that one full context in its handover.
 - Use `sidecar agent offline` to stop a heavy-context IC without a costly last turn, and `sidecar agent dismiss` to remove ICs permanently.
 
 ## Proof & reports
