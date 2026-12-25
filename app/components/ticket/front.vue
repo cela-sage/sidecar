@@ -78,7 +78,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 
 <template>
   <section class="ticket" :aria-label="meta.title" data-region="ticket">
-    <div v-show="!ticket.beside || !isCramped" class="thread" :style="{ '--who': color }">
+    <div v-show="!ticket.beside || !isCramped" class="thread" :style="{ '--ink-who': color }">
       <PaneHead
         back="Back to the board"
         icon="minimize"

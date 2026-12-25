@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Icon, Tooltip, type Agent } from "@cela/design";
+import { AgentAvatar, Bubble, Icon, Tooltip, type Agent } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const {
@@ -23,7 +23,7 @@ const canOpen = computed(() => turns.length > 0);
 </script>
 
 <template>
-  <ConversationBubble class="now" :data-open="isOpen && canOpen" :is-rich="isOpen && canOpen" side="theirs">
+  <Bubble class="now" :data-open="isOpen && canOpen" side="theirs" :wide="isOpen && canOpen">
     <ConversationBlockWork
       v-if="isOpen && canOpen"
       class="work"
@@ -45,7 +45,7 @@ const canOpen = computed(() => turns.length > 0);
         <Icon v-if="canOpen" class="chevron" name="chevronDown" />
       </button>
     </Tooltip>
-  </ConversationBubble>
+  </Bubble>
 </template>
 
 <style scoped>

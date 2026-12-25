@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Bubble, Button } from "@cela/design";
 import type { FirstStatus } from "~/types/chief";
 
 const { status } = defineProps<{ status: FirstStatus }>();
@@ -24,28 +24,24 @@ const wake = (): void => {
 
 <template>
   <div class="welcome" data-region="chief-welcome">
-    <ConversationBubble
+    <Bubble
       v-for="(one, at) in status.talk"
       :key="at"
       :class="{ turn: at > 0 && !isStacked(at - 1) }"
       :data-live="one.text === DraftTalk.LIVE"
       data-past="true"
-      :has-above="isStacked(at - 1)"
-      :has-below="isStacked(at)"
+      :above="isStacked(at - 1)"
+      :below="isStacked(at)"
       :side="one.isMine ? 'mine' : 'theirs'"
-      >{{ one.text }}</ConversationBubble
+      >{{ one.text }}</Bubble
     >
-    <ConversationBubble v-if="!isLiveSaid" class="turn" has-below side="theirs">{{
-      DraftTalk.LIVE
-    }}</ConversationBubble>
-    <ConversationBubble v-if="late.length" has-above has-below side="theirs">
+    <Bubble v-if="!isLiveSaid" class="turn" below side="theirs">{{ DraftTalk.LIVE }}</Bubble>
+    <Bubble v-if="late.length" above below side="theirs">
       {{ names }} didn't wake up yet
       <Button class="wake" size="sm" @click="wake">Start {{ names }}</Button>
-    </ConversationBubble>
-    <ConversationBubble v-else has-above has-below side="theirs">everyone's getting started rn</ConversationBubble>
-    <ConversationBubble has-above side="theirs">
-      tell me what comes first, i'll ping you when it matters
-    </ConversationBubble>
+    </Bubble>
+    <Bubble v-else above below side="theirs">everyone's getting started rn</Bubble>
+    <Bubble above side="theirs"> tell me what comes first, i'll ping you when it matters </Bubble>
   </div>
 </template>
 

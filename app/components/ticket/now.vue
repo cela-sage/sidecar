@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Agent, AgentAvatar, Icon } from "@cela/design";
+import { Agent, AgentAvatar, Bubble, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { TicketStep } from "~/composables/ticket";
 import type { Speaker } from "~/utils/channel/cast";
@@ -21,7 +21,7 @@ const open = ({ slug }: TicketStep): void => {
 </script>
 
 <template>
-  <ConversationBubble class="now" :is-rich="isOpen" side="theirs" :style="{ '--who': Agent.hue(Agent.colorOf(face)) }">
+  <Bubble class="now" :color="Agent.colorOf(face)" side="theirs" :wide="isOpen">
     <button
       class="line plain-button focusable"
       :aria-expanded="steps.length ? isOpen : undefined"
@@ -46,7 +46,7 @@ const open = ({ slug }: TicketStep): void => {
         <span v-if="one.who" class="who">{{ one.who }}</span>
       </li>
     </ol>
-  </ConversationBubble>
+  </Bubble>
 </template>
 
 <style scoped>

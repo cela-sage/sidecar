@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { Button, Icon } from "@cela/design";
+import { Bubble, Button, Icon, type ReactionItem } from "@cela/design";
 import type { ImagePart } from "~~/shared/utils/pasted-images";
-import type { ReactionItem } from "~/types/reaction";
 
 interface SentRow {
   kind: "lead" | "quote" | "note" | "more" | "after" | "answer";
@@ -60,14 +59,14 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 </script>
 
 <template>
-  <ConversationBubble
+  <Bubble
     class="bubble"
-    :has-above="hasAbove"
-    :has-below="hasBelow"
-    :is-marked="isMarked"
+    :above="hasAbove"
+    :below="hasBelow"
+    :data-spot="spot"
+    :marked="isMarked"
     :reactions="reactions"
     side="mine"
-    :spot="spot"
   >
     <template v-for="(row, at) in rows" :key="at">
       <button
@@ -99,8 +98,10 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
         /></span>
       </p>
     </template>
-    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
-  </ConversationBubble>
+    <template v-if="$slots.aside" #aside>
+      <ConversationBeside :spot="spot"><slot name="aside" /></ConversationBeside>
+    </template>
+  </Bubble>
 </template>
 
 <style scoped>
@@ -117,7 +118,7 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 }
 
 .tick[data-read="true"] {
-  color: var(--who, var(--ink-secondary));
+  color: var(--ink-who, var(--ink-secondary));
 }
 
 .quote {

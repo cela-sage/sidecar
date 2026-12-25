@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Agent, ErrorLine } from "@cela/design";
+import { Agent, Bubble, ErrorLine } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { ChatMedia } from "~/components/conversation/media.vue";
 import type { Cast } from "~/utils/channel/cast";
@@ -42,7 +42,7 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
 </script>
 
 <template>
-  <div class="said" :data-side="side" :style="{ '--who': color }">
+  <div class="said" :data-side="side" :style="{ '--ink-who': color }">
     <span v-if="item.isNamed" class="by">
       <ChannelFace is-openable look="faded" :size="20" :speaker="item.speaker" />{{ item.speaker.name }}
     </span>
@@ -59,13 +59,13 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
       </template>
     </ConversationYouSent>
     <template v-else>
-      <ConversationBubble
+      <Bubble
         v-for="(bubble, at) in bubbles"
         :key="at"
-        :has-above="at > 0 || item.hasAbove"
-        :has-below="at < last || item.hasBelow || hasFiles"
-        :is-rich="bubble.isRich"
+        :above="at > 0 || item.hasAbove"
+        :below="at < last || item.hasBelow || hasFiles"
         side="theirs"
+        :wide="bubble.isRich"
       >
         <ConversationWords :cast="cast" :shown="isOpen ? undefined : bubble.shown" :value="bubble.text" />
         <ConversationReveal
@@ -82,22 +82,16 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
           <ConversationBlockCopy :text="item.text" />
           <time class="time" :datetime="item.at">{{ When.clock(item.at) }}</time>
         </template>
-      </ConversationBubble>
+      </Bubble>
     </template>
-    <ConversationBubble
-      v-if="hasFiles"
-      :has-above="!!bubbles.length || item.hasAbove"
-      :has-below="item.hasBelow"
-      is-rich
-      :side="side"
-    >
+    <Bubble v-if="hasFiles" :above="!!bubbles.length || item.hasAbove" :below="item.hasBelow" :side="side" wide>
       <MarkdownMediaSet v-if="shown.paths.length" :paths="shown.paths.join('\n')" />
       <ConversationMedia v-for="one in media" :key="one.src" :media="one" />
       <a v-for="one in files" :key="one.src" class="file" :href="one.src" rel="noopener" target="_blank">{{
         one.name
       }}</a>
       <QuestionAnswers v-if="hasOwnAnswers" :options="answers" :question="item.text" @pick="emit('pick', $event)" />
-    </ConversationBubble>
+    </Bubble>
   </div>
 </template>
 

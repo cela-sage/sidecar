@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { IconButton, Tooltip } from "@cela/design";
-import type { ReactionItem } from "~/types/reaction";
+import { IconButton, Tooltip, type ReactionItem } from "@cela/design";
 
 const QUICK = ["✅", "👀", "👍"] as const;
 

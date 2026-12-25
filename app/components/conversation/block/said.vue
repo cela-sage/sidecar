@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, Tooltip } from "@cela/design";
+import { Bubble, ErrorLine, Tooltip } from "@cela/design";
 
 const {
   block,
@@ -46,16 +46,16 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
     :data-cmt-tell="tell"
   >
     <template v-for="(bubble, at) in bubbles" :key="at">
-      <ConversationBubble
+      <Bubble
         class="bubble"
-        :has-above="at > 0 || hasAbove"
-        :has-below="at < last || hasBelow"
-        :is-marked="spots?.isMarked(bubble.spot)"
-        :is-rich="bubble.isRich"
+        :above="at > 0 || hasAbove"
+        :below="at < last || hasBelow"
+        :data-spot="bubble.spot"
+        :marked="spots?.isMarked(bubble.spot)"
         :reactions="bubble.reactions"
         side="theirs"
-        :spot="bubble.spot"
         :style="{ '--nth': at }"
+        :wide="bubble.isRich"
         @react="spots?.react(bubble, $event)"
       >
         <ConversationWords
@@ -72,25 +72,32 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
           :label="isOpen ? 'Less' : 'More'"
         />
         <template v-if="at === last && attached.length" #attached>
-          <ConversationAttached :at="block.turn.at" :attached="attached" :conversation="conversation" />
+          <ConversationAttached
+            class="attached"
+            :at="block.turn.at"
+            :attached="attached"
+            :conversation="conversation"
+          />
         </template>
         <template #aside>
-          <ConversationTools
-            :can-react="!!spots && !!bubble.text"
-            :can-reply="!!spots && !!bubble.text"
-            :reactions="bubble.reactions"
-            @react="spots?.react(bubble, $event)"
-            @reply="spots?.reply(bubble)"
-          >
-            <template v-if="at === last">
-              <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
-              <Tooltip :label="cost" :open="cost ? undefined : false">
-                <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
-              </Tooltip>
-            </template>
-          </ConversationTools>
+          <ConversationBeside :spot="bubble.spot">
+            <ConversationTools
+              :can-react="!!spots && !!bubble.text"
+              :can-reply="!!spots && !!bubble.text"
+              :reactions="bubble.reactions"
+              @react="spots?.react(bubble, $event)"
+              @reply="spots?.reply(bubble)"
+            >
+              <template v-if="at === last">
+                <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
+                <Tooltip :label="cost" :open="cost ? undefined : false">
+                  <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
+                </Tooltip>
+              </template>
+            </ConversationTools>
+          </ConversationBeside>
         </template>
-      </ConversationBubble>
+      </Bubble>
       <ConversationNote :spot="bubble.spot" />
     </template>
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
@@ -109,6 +116,10 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
 
 .more {
   @apply mt-1 -mb-0.5;
+}
+
+.attached :deep(figure) {
+  @apply border-0;
 }
 
 .time {

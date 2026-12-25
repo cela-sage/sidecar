@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { ReactionItem } from "~/types/reaction";
+import type { ReactionItem } from "@cela/design";
 
 const { emojis, reactions } = defineProps<{ emojis: readonly string[]; reactions: ReactionItem[] }>();
 const emit = defineEmits<{ pick: [emoji: string] }>();
