@@ -12,7 +12,7 @@ const conversation = inject(ProseKeys.conversation, undefined);
 const ends = inject(ProseKeys.shellEnds, undefined);
 const copy = useCopy();
 const presence = $presence();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const shell = $shell();
 const root = useTemplateRef<HTMLElement>("root");
 const body = useTemplateRef<HTMLElement>("body");
@@ -26,7 +26,7 @@ const hasHidden = computed(() => Block.holdsHidden(text));
 const isBang = computed(() => Block.isBang(text));
 const gate = useShellGate(command, root);
 const where = computed(() => {
-  const cwd = sc.sessions.value.find((one) => one.key === conversation)?.cwd;
+  const cwd = sidecar.sessionOf(conversation)?.cwd;
   return cwd ? `in ${SessionRules.folderOf(cwd)}` : "";
 });
 

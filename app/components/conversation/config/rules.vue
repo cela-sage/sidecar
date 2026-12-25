@@ -33,7 +33,7 @@ const ADDED_STANDS_MS = 1600;
 const RULE_LANDS_MS = [2500, 6000];
 const CHECK_AFTER_MS = 300;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const rules = $rules();
 const blocked = $blocked();
 
@@ -57,7 +57,7 @@ let landedTimers: ReturnType<typeof setTimeout>[] = [];
 
 const all = computed(() => rules.of(conversation));
 const folder = computed(() => {
-  const cwd = sc.sessions.value.find((one) => one.key === conversation)?.cwd;
+  const cwd = sidecar.sessionOf(conversation)?.cwd;
   return cwd ? SessionRules.folderOf(cwd) : undefined;
 });
 const modeName = computed(() => (mode ? SessionModes.nameOf(mode) : "the mode"));
@@ -88,7 +88,7 @@ const check = async (): Promise<void> => {
     answer.value = undefined;
     return;
   }
-  if (isOffline(sc.sessions.value, conversation)) {
+  if (isOffline(sidecar.sessions, conversation)) {
     answer.value = SessionRules.offline;
     return;
   }

@@ -1,61 +1,30 @@
 import { useIntervalFn } from "@vueuse/core";
 import type { ComputedRef, Ref, WritableComputedRef } from "vue";
-import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { SidecarEvent } from "~~/shared/types/events";
-import type { LiveSession, SessionAgent } from "~~/shared/types/conversation/status";
+import type { SessionAgent } from "~~/shared/types/conversation/status";
 import { errorText } from "~~/lib/text";
 
 /** `?:` cannot express absence inside a generic, so every absent-by-default ref goes through here. */
 export type Maybe<T> = Ref<T | undefined>;
 export type MaybeComputed<T> = ComputedRef<T | undefined>;
 
-const maybeState = <T>(key: string): Maybe<T> => {
-  return useState<T | undefined>(key);
-};
-
-export interface Sidecar {
-  artifact: Maybe<ArtifactDetail>;
-  catalogue: Ref<ArtifactMeta[]>;
-  failure: Maybe<string>;
-  /** The slug whose read failed, so a reader tells a missing page from one still on its way. */
-  missing: Maybe<string>;
-  ready: Ref<boolean>;
-  sessionKey: Maybe<string>;
-  sessions: Ref<LiveSession[]>;
-  slug: Maybe<string>;
-}
-
 const REFRESH_MS = 5000;
 const DOWN_MS = 1000;
 
-// Both lists hold everything the user ever had and are only ever replaced whole, so neither is tracked field by field.
-export const useSidecar = (): Sidecar => {
-  return {
-    artifact: maybeState<ArtifactDetail>("sc:artifact"),
-    catalogue: useState<ArtifactMeta[]>("sc:catalogue", () => shallowRef([])),
-    failure: maybeState<string>("sc:failure"),
-    missing: maybeState<string>("sc:missing"),
-    ready: useState<boolean>("sc:ready", () => false),
-    sessionKey: maybeState<string>("sc:session-key"),
-    sessions: useState<LiveSession[]>("sc:sessions", () => shallowRef([])),
-    slug: maybeState<string>("sc:slug"),
-  };
-};
-
 export const useConversationPick = (name: string): WritableComputedRef<string | undefined> => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const picks = useState<Partial<Record<string, string>>>(name, () => ({}));
   return computed({
-    get: () => (sc.sessionKey.value ? picks.value[sc.sessionKey.value] : undefined),
+    get: () => (sidecar.sessionKey ? picks.value[sidecar.sessionKey] : undefined),
     set: (pick) => {
-      if (sc.sessionKey.value) picks.value = { ...picks.value, [sc.sessionKey.value]: pick };
+      if (sidecar.sessionKey) picks.value = { ...picks.value, [sidecar.sessionKey]: pick };
     },
   });
 };
 
 /** Called once by the page. Loads everything, then keeps the live half fresh. */
 export const loadSidecar = (): void => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const { run: readLive } = useAction(api.conversation.live);
   const { run: readAll } = useAction(api.conversation.list);
   const { run: readCatalogue } = useAction(api.artifact.list);
@@ -69,36 +38,36 @@ export const loadSidecar = (): void => {
   // The full list grows with every conversation ever had, so the poll asks only for what can still change.
   // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
   const pullLive = async (): Promise<void> => {
-    const fresh = await readLive(sc.sessionKey.value);
-    const listed = new Set(sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts);
-    if (fresh.find((s) => s.key === sc.sessionKey.value)?.artifacts.some((slug) => !listed.has(slug)))
-      sc.catalogue.value = await readCatalogue();
-    sc.sessions.value = mergeLive({ current: sc.sessions.value, next: fresh, moved });
+    const fresh = await readLive(sidecar.sessionKey);
+    const listed = new Set(sidecar.session?.artifacts);
+    if (fresh.find((s) => s.key === sidecar.sessionKey)?.artifacts.some((slug) => !listed.has(slug)))
+      sidecar.catalogue = await readCatalogue();
+    sidecar.sessions = mergeLive({ current: sidecar.sessions, next: fresh, moved });
   };
 
   const pullOnce = async (): Promise<void> => {
     try {
       const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
-      sc.catalogue.value = catalogue;
-      sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
-      sc.failure.value = undefined;
+      sidecar.catalogue = catalogue;
+      sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
+      sidecar.failure = undefined;
     } catch (error) {
-      sc.failure.value = errorText(error);
+      sidecar.failure = errorText(error);
     } finally {
-      sc.ready.value = true;
+      sidecar.ready = true;
     }
   };
 
   // After a failure the catalogue may never have loaded, so recovery pulls everything again.
   const pull = async (): Promise<void> => {
-    if (isFirst || sc.failure.value) {
+    if (isFirst || sidecar.failure) {
       isFirst = false;
       return pullOnce();
     }
     try {
       await pullLive();
     } catch (error) {
-      sc.failure.value = errorText(error);
+      sidecar.failure = errorText(error);
     }
   };
 
@@ -123,16 +92,14 @@ export const loadSidecar = (): void => {
 
   // The catalogue is read once, so a page made after that would never list without this.
   const onCreated = async (): Promise<void> => {
-    sc.catalogue.value = await readCatalogue().catch(() => sc.catalogue.value);
+    sidecar.catalogue = await readCatalogue().catch(() => sidecar.catalogue);
   };
 
   // A specialist spawned since the last poll is not listed yet, and the next poll brings it in with its state.
   const onAgent = ({ data }: SidecarEvent<"agent.changed">): void => {
     const settled = (agent: SessionAgent): SessionAgent =>
       agent.id === data.id ? { ...agent, state: data.state } : agent;
-    sc.sessions.value = sc.sessions.value.map((s) =>
-      s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s,
-    );
+    sidecar.sessions = sidecar.sessions.map((s) => (s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s));
   };
 
   events.on("artifact.created", onCreated);
@@ -141,8 +108,8 @@ export const loadSidecar = (): void => {
   events.on("session.moved", ({ data: { from, to } }) => {
     moved.add(from);
     moved.delete(to);
-    const sessions = sc.sessions.value;
-    sc.sessions.value = sessions.some((s) => s.key === to)
+    const sessions = sidecar.sessions;
+    sidecar.sessions = sessions.some((s) => s.key === to)
       ? sessions.filter((s) => s.key !== from)
       : sessions.map((s) => (s.key === from ? { ...s, key: to } : s));
     if (route.path.startsWith(`/c/${from}`))
@@ -156,17 +123,17 @@ export const loadSidecar = (): void => {
     () => {
       if (!running) void poll();
     },
-    () => (sc.failure.value ? DOWN_MS : REFRESH_MS),
+    () => (sidecar.failure ? DOWN_MS : REFRESH_MS),
   );
 
   // Any page in the catalogue may be held, since Files opens one this conversation never stamped.
   const holdKnown = (): void => {
-    const held = sc.slug.value;
-    const slugs = sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts ?? [];
-    const isKnown = !!held && (slugs.includes(held) || sc.catalogue.value.some((meta) => meta.slug === held));
-    if (!isKnown) sc.slug.value = slugs[0];
+    const held = sidecar.slug;
+    const slugs = sidecar.session?.artifacts ?? [];
+    const isKnown = !!held && (slugs.includes(held) || sidecar.catalogue.some((meta) => meta.slug === held));
+    if (!isKnown) sidecar.slug = slugs[0];
   };
-  watch([() => sc.sessionKey.value, () => sc.sessions.value, () => sc.catalogue.value], holdKnown, {
+  watch([() => sidecar.sessionKey, () => sidecar.sessions, () => sidecar.catalogue], holdKnown, {
     immediate: true,
   });
 
@@ -174,14 +141,14 @@ export const loadSidecar = (): void => {
   // again, so its old error does not stand over the new read.
   const loadArtifact = async (slug: string | undefined): Promise<void> => {
     if (!slug) {
-      sc.artifact.value = undefined;
+      sidecar.artifact = undefined;
       return;
     }
-    if (sc.missing.value === slug) sc.missing.value = undefined;
+    if (sidecar.missing === slug) sidecar.missing = undefined;
     const got = await readArtifact(slug).catch(() => undefined);
-    if (sc.slug.value !== slug) return;
-    sc.artifact.value = got;
-    sc.missing.value = got ? undefined : slug;
+    if (sidecar.slug !== slug) return;
+    sidecar.artifact = got;
+    sidecar.missing = got ? undefined : slug;
   };
-  watch(() => sc.slug.value, loadArtifact, { immediate: true });
+  watch(() => sidecar.slug, loadArtifact, { immediate: true });
 };

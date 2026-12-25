@@ -37,7 +37,7 @@ const EARLY_MS = 5000;
 const LINE_MS = 900;
 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const busy = $busy();
   const chief = $chief();
   const detail = useChatDetail();
@@ -50,14 +50,14 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const talker = useTalker(() => key.value);
   const live = useConversation(() => (!key.value || chief.isUnsaid(key.value) ? undefined : key.value));
 
-  const isFront = computed(() => key.value === sc.sessionKey.value);
+  const isFront = computed(() => key.value === sidecar.sessionKey);
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.
   const heard = (): ConversationTurn[] => {
     const from = since();
     const all = [...live.stream.value, ...live.writing.value.filter(({ kind }) => kind === "narration")];
     return from ? all.filter(({ at }) => at >= from) : all;
   };
-  const isBusy = computed(() => !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing);
+  const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
   const isCompacting = computed(() => isBusy.value && !!busy.keys[key.value]?.compacting);
   const isReading = computed(() => !isBusy.value && prompt.isReading(key.value));
   const isWaking = computed(() => prompt.wakingKey === key.value || (isFront.value && presence.isResuming));

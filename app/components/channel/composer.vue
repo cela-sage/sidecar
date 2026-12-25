@@ -10,11 +10,11 @@ const channel = $channel();
 const chief = $chief();
 const helpers = $helper();
 const task = $task();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const prompt = $prompt();
 const chrome = useChrome();
-const sidecar = useSidecarCommand();
+const sidecarCommand = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
 const commandFailure = ref<string>();
 // The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
@@ -29,8 +29,8 @@ const candidates = computed(() => {
   return [...seated, ...Org.everyone(tree.value).filter((one) => !members.includes(one.key))];
 });
 const tickets = computed(() => {
-  const project = sc.catalogue.value.find((one) => one.slug === task.slug)?.task?.project;
-  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
+  const project = sidecar.metaOf(task.slug)?.task?.project;
+  return project ? TicketBoard.ticketsOf(sidecar.catalogue, project) : [];
 });
 
 const isJobs = computed(() => channel.kind === "jobs");
@@ -79,8 +79,8 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
   if (ours) {
     commandFailure.value = undefined;
-    const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
-    commandFailure.value = sidecar.failure.value;
+    const isSent = (await sidecarCommand.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+    commandFailure.value = sidecarCommand.failure.value;
     return isSent;
   }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);

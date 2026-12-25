@@ -8,7 +8,7 @@ const QUOTE_MAX = 280;
 
 // Distinct from `holding`: that says the arm belongs to a hold, this says the key is down right now.
 export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const sides = $sideQuestion();
 
   const armed = useState<boolean>("sc:cmt-armed", () => false);
@@ -64,7 +64,7 @@ export const useComment = (): Pick<Chrome, "comment" | "dismiss"> => {
     const at = offered.value;
     if (!at) return false;
     offered.value = undefined;
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     const { ask, message, quote = "", tell } = at.spot;
     const { spot } = at.bubble ?? {};
     if (ask && key) sides.open({ anchor: ask, key });

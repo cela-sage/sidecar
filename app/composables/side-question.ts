@@ -14,9 +14,9 @@ export const nameOf = (session: LiveSession): string => {
 
 // A live process that has not reported a status yet is treated as idle rather than guessed busy.
 export const useScreen = (): Screen => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
 
-  const session = computed(() => sc.sessions.value.find((s) => s.key === sc.sessionKey.value));
+  const session = computed(() => sidecar.session);
 
   const sessionState = computed<SessionState>(() => {
     const here = session.value;

@@ -29,7 +29,7 @@ const spawnedText = ({ role, note, landed }: Spawned): string => {
 };
 
 export const useSidecarCommand = (): SidecarCommand => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const channel = $channel();
   const reset = $contextReset();
@@ -53,7 +53,7 @@ export const useSidecarCommand = (): SidecarCommand => {
   const castOf = (slug?: string): Cast =>
     slug && channel.room?.slug === slug
       ? channel.cast
-      : ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value);
+      : ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions);
 
   const spawn: Runner = async ({ args }, where) => {
     const made = await spawnAgent({ text: args, ...where }).catch(fail("The agent did not start"));
@@ -102,7 +102,7 @@ export const useSidecarCommand = (): SidecarCommand => {
 
   const respawn: Runner = async ({ name, args }, { slug }) => {
     const aim = ChannelCast.aimOf(args, castOf(slug));
-    const key = aim?.key ?? (slug ? undefined : sc.sessionKey.value);
+    const key = aim?.key ?? (slug ? undefined : sidecar.sessionKey);
     if (!key) {
       failure.value = `Name the agent: /${name} @name.`;
       return false;
@@ -111,7 +111,7 @@ export const useSidecarCommand = (): SidecarCommand => {
       failure.value = `${aim.name} was removed, so it can't respawn.`;
       return false;
     }
-    const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;
+    const called = aim?.name ?? sidecar.sessionOf(key)?.agent?.name ?? key;
     const failed = await reset.respawnConversation({ key, name: called });
     if (failed) failure.value = failed;
     return !failed;

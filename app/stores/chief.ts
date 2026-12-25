@@ -15,7 +15,7 @@ const byLatest = (a: LiveSession, b: LiveSession): number =>
 
 /** The front project's Chief of Staff, who has a chat like everyone else and hears the prompt of any place once called. */
 export const $chief = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const front = $frontProject();
   const cover = $cover();
   const ticket = $ticket();
@@ -30,7 +30,7 @@ export const $chief = defineStore(() => {
 
   const session = computed(
     () =>
-      sc.sessions.value.filter(({ seat }) => seat?.role === "EA" && seat.project === project.value).sort(byLatest)[0],
+      sidecar.sessions.filter(({ seat }) => seat?.role === "EA" && seat.project === project.value).sort(byLatest)[0],
   );
 
   const key = computed(
@@ -58,10 +58,8 @@ export const $chief = defineStore(() => {
   /** Its first words are in this window already, whatever is still being read. */
   const isBegun = (at: string): boolean => isUnsaid(at) || started.value?.key === at;
 
-  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sc.sessionKey.value);
-  const isInFront = computed(
-    () => !isAlone.value && !ticket.slug && !$task().slug && sc.sessionKey.value === key.value,
-  );
+  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
+  const isInFront = computed(() => !isAlone.value && !ticket.slug && !$task().slug && sidecar.sessionKey === key.value);
   const isHearing = computed(() => isCalled.value || isAlone.value);
 
   const call = (): void => {
@@ -98,7 +96,7 @@ export const $chief = defineStore(() => {
 
   watch(isAlone, () => (since.value = Date.now()));
   watch(
-    [() => sc.sessionKey.value, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
+    [() => sidecar.sessionKey, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
     dismiss,
   );
 

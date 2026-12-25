@@ -39,7 +39,7 @@ export interface Answering {
 }
 
 export const $channel = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const ticket = $ticket();
   const got = ref<Channel>();
@@ -59,9 +59,9 @@ export const $channel = defineStore(() => {
   let landing: Landing | undefined;
   let isFirstRead = false;
 
-  const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
+  const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sidecar.sessions) : new Map()));
 
-  const kind = computed((): RoomKind => ChannelKind.of(sc.catalogue.value, task.slug));
+  const kind = computed((): RoomKind => ChannelKind.of(sidecar.catalogue, task.slug));
 
   const thread = computed(() => (beside.value?.kind === "thread" ? beside.value.root : undefined));
   const crew = computed(() => (room.value ? ChannelView.crewOf(room.value, cast.value) : []));
@@ -72,7 +72,7 @@ export const $channel = defineStore(() => {
   });
 
   const artifacts = computed(() =>
-    room.value ? ChannelArtifacts.of({ cast: cast.value, catalogue: sc.catalogue.value, channel: room.value }) : [],
+    room.value ? ChannelArtifacts.of({ cast: cast.value, catalogue: sidecar.catalogue, channel: room.value }) : [],
   );
 
   const roster = computed<ComposerRoster | undefined>(() => {
@@ -131,7 +131,7 @@ export const $channel = defineStore(() => {
   };
 
   const showPage = (at: string): boolean => {
-    const isPage = !!task.slug && sc.catalogue.value.some((one) => one.slug === at && one.kind !== "web");
+    const isPage = !!task.slug && sidecar.catalogue.some((one) => one.slug === at && one.kind !== "web");
     if (isPage) page.value = at;
     return isPage;
   };

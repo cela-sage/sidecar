@@ -32,7 +32,7 @@ const CLEAR = 8;
 const TETHER = 56;
 const LINE = 12;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const sides = $sideQuestion();
 const root = useTemplateRef<ComponentPublicInstance>("root");
 const { width } = useElementSize(root);
@@ -48,7 +48,7 @@ const markOf = (item: { block?: string; mark?: string; quote?: string }): FrameM
 };
 
 const asked = computed(() =>
-  sides.at({ key: sc.sessionKey.value, surface: "artifact", place: slug ?? "" }).map((thread) => {
+  sides.at({ key: sidecar.sessionKey, surface: "artifact", place: slug ?? "" }).map((thread) => {
     const mark = markOf(thread.anchor);
     return { mark, thread, top: mark?.top ?? thread.anchor.top ?? 0 };
   }),

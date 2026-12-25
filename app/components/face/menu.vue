@@ -3,12 +3,12 @@ import { MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
 
 const emit = defineEmits<{ close: [] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const web = $web();
 const review = $review();
 const made = useMade();
-const talker = useTalker(() => sc.sessionKey.value);
+const talker = useTalker(() => sidecar.sessionKey);
 const { go, here, places } = useFacePlaces();
 
 const changed = computed(() => review.files.length);

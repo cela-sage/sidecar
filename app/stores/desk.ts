@@ -19,7 +19,7 @@ export interface DeskRenameOptions {
 
 export const $desk = defineStore(() => {
   const UNDO_MS = 8000;
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const task = $task();
   const { data: triage, refresh: load } = useApi(api.desk.triage, { immediate: false });
@@ -51,7 +51,7 @@ export const $desk = defineStore(() => {
   };
 
   const named = (key: string, title: string): void => {
-    sc.sessions.value = sc.sessions.value.map((one) => (one.key === key ? { ...one, name: title } : one));
+    sidecar.sessions = sidecar.sessions.map((one) => (one.key === key ? { ...one, name: title } : one));
   };
 
   const rename = async (key: string, title: string): Promise<boolean> => {
@@ -68,7 +68,7 @@ export const $desk = defineStore(() => {
   const renameAgent = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
     try {
       const { agent } = await nameAgent(key, title);
-      sc.sessions.value = sc.sessions.value.map((one) => (one.key === key ? { ...one, agent } : one));
+      sidecar.sessions = sidecar.sessions.map((one) => (one.key === key ? { ...one, agent } : one));
     } catch (error) {
       const said = failSentence(`${name} keeps their name`, failReason(error) ?? "Sidecar refused the new one.");
       chrome.toast(said, "destructive");
@@ -78,7 +78,7 @@ export const $desk = defineStore(() => {
   const removeConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
     try {
       await removeAgent(key);
-      sc.sessions.value = sc.sessions.value.filter((session) => session.key !== key);
+      sidecar.sessions = sidecar.sessions.filter((session) => session.key !== key);
       chrome.toast(`${name} is gone. Their chat stays on disk.`, "success");
     } catch (error) {
       const said = failSentence(`Could not let ${name} go`, failReason(error) ?? "Sidecar refused it.");
@@ -88,7 +88,7 @@ export const $desk = defineStore(() => {
 
   // Each action the tree or a page presses hands its failure back as a sentence, for the place that pressed it to show.
   const lead = async (row: OrgConversation, meta: TaskMeta): Promise<string | undefined> => {
-    const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
+    const was = sidecar.sessionOf(row.key)?.name;
     const joined = await join(meta.slug, row.key).catch(() => undefined);
     if (!joined) return `Could not put ${row.name} on ${titleOf(meta)}.`;
     named(row.key, joined.title);
@@ -133,7 +133,7 @@ export const $desk = defineStore(() => {
   const refusedLine = (refused: Refused[]): string =>
     new Intl.ListFormat("en").format(
       refused.map(({ key, reason }) => {
-        const session = sc.sessions.value.find((one) => one.key === key);
+        const session = sidecar.sessionOf(key);
         return `${session?.agent?.name ?? (session ? nameOf(session) : key)} (${reason})`;
       }),
     );

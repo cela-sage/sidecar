@@ -12,7 +12,7 @@ const picking = defineModel<TicketPick | undefined>("picking");
 
 const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", qa: "QA", you: "You" };
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const ticket = $ticket();
 const chrome = useChrome();
 const nav = $nav();
@@ -21,10 +21,10 @@ const query = ref("");
 
 const isNext = computed(() => meta.task.state === "backlog");
 const team = computed(() =>
-  meta.task.team ? `# ${Tasks.nameOf(sc.catalogue.value, meta.task.team).name}` : "none yet",
+  meta.task.team ? `# ${Tasks.nameOf(sidecar.catalogue, meta.task.team).name}` : "none yet",
 );
 const groups = computed(() =>
-  Tasks.teamGroupsOf(sc.catalogue.value, { project: meta.task.project, query: query.value }),
+  Tasks.teamGroupsOf(sidecar.catalogue, { project: meta.task.project, query: query.value }),
 );
 const testers = computed(() => {
   const { needsPr } = task.projects.find((one) => one.key === meta.task.project) ?? {};
@@ -94,7 +94,7 @@ const act = (run: () => void): void => {
         radio
         @click="set({ team: one.slug })"
       >
-        # {{ Tasks.nameOf(sc.catalogue.value, one.slug).name }}
+        # {{ Tasks.nameOf(sidecar.catalogue, one.slug).name }}
       </MenuItem>
     </template>
     <p v-if="!groups.length" class="state-list">{{ query.trim() ? "No team by that name" : "No team yet" }}</p>

@@ -6,7 +6,7 @@ import type { OrgConversation } from "~/utils/org/seat";
 
 const { board, isRunning } = defineProps<{ board: TeamBoard; isRunning: boolean }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const turn = $turn();
 const domainBoard = useDomainBoard();
 const openDomain = (): void => {
@@ -23,7 +23,7 @@ const nameOf = (key: string): string => {
   const row = rowOf(key);
   return row?.agent?.name ?? row?.name ?? key;
 };
-const title = computed(() => sc.catalogue.value.find((one) => one.slug === board.slug)?.title ?? "The team");
+const title = computed(() => sidecar.metaOf(board.slug)?.title ?? "The team");
 const runner = computed(() => {
   const row = domainBoard.leadOf(board.runBy);
   return row && nameOf(row.key);
@@ -34,7 +34,7 @@ const lead = computed((): BoardLead | undefined =>
 
 const view = computed(() =>
   TurnBoard.teamOf(board, {
-    me: sc.sessionKey.value ?? "",
+    me: sidecar.sessionKey ?? "",
     isWaiting: (key) => Org.isForYou(rowOf(key)?.mark),
     leadName: lead.value?.name ?? "The lead",
     nameOf,

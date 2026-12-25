@@ -18,10 +18,10 @@ export interface GitMenuRow {
 }
 
 export const $gitBranches = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const isOpen = ref(false);
   const { data: list, refresh: load } = useApi(
-    () => (sc.sessionKey.value ? api.git.branches(sc.sessionKey.value) : undefined),
+    () => (sidecar.sessionKey ? api.git.branches(sidecar.sessionKey) : undefined),
     { default: () => ({ local: [], remote: [] }), immediate: false },
   );
   const { run: readCompare } = useAction(api.git.compare);
@@ -173,7 +173,7 @@ export const $gitBranches = defineStore(() => {
 
   const openCompare = async (left: string, right: string): Promise<void> => {
     const git = useGitHost();
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     close();
     if (!key) return;
     const got = await git.tried(readCompare(key, { left, right }));
@@ -255,7 +255,7 @@ export const $gitBranches = defineStore(() => {
   };
 
   watch(
-    () => sc.sessionKey.value,
+    () => sidecar.sessionKey,
     () => {
       close();
       compare.value = undefined;

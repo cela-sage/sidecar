@@ -1,7 +1,7 @@
 import type { PresenceChange } from "~~/shared/types/conversation/status";
 
 export const $presence = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const resuming = ref<string[]>([]);
   const { run: sleep } = useAction(api.conversation.sleep);
@@ -9,19 +9,19 @@ export const $presence = defineStore(() => {
   const { run: readReach } = useAction(api.agent.online);
   const { run: sendStopAll } = useAction(api.agent.stopAll);
 
-  const front = computed(() => isOffline(sc.sessions.value, sc.sessionKey.value ?? ""));
-  const isResuming = computed(() => resuming.value.includes(sc.sessionKey.value ?? ""));
+  const front = computed(() => isOffline(sidecar.sessions, sidecar.sessionKey ?? ""));
+  const isResuming = computed(() => resuming.value.includes(sidecar.sessionKey ?? ""));
   const resumeFailures = ref<Partial<Record<string, string>>>({});
-  const resumeFailure = computed(() => resumeFailures.value[sc.sessionKey.value ?? ""]);
+  const resumeFailure = computed(() => resumeFailures.value[sidecar.sessionKey ?? ""]);
 
   const heard = ({ key, presence }: PresenceChange): void => {
-    sc.sessions.value = sc.sessions.value.map((one) =>
+    sidecar.sessions = sidecar.sessions.map((one) =>
       one.key === key && one.presence !== presence ? { ...one, presence } : one,
     );
   };
 
   const called = (key: string): string => {
-    const session = sc.sessions.value.find((one) => one.key === key);
+    const session = sidecar.sessionOf(key);
     return session ? nameOf(session) : key;
   };
 

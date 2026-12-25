@@ -31,7 +31,7 @@ const clockOf = (at?: string): string | undefined => (at ? When.clock(at) : unde
 export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
   const reply = inject(ProseKeys.reply, undefined);
   const press = $press();
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const pressing = ref<PressSend>();
   const refused = ref<PressOutcome>();
   const spot = computed(() => {
@@ -42,8 +42,8 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   watchEffect(() => {
     if (reply?.value) press.load(reply.value.conversation);
   });
-  const author = computed(() => sc.sessions.value.find((one) => one.key === reply?.value?.conversation));
-  const world = computed<PressWorld>(() => ({ catalogue: sc.catalogue.value, sessions: sc.sessions.value }));
+  const author = computed(() => sidecar.sessionOf(reply?.value?.conversation));
+  const world = computed<PressWorld>(() => ({ catalogue: sidecar.catalogue, sessions: sidecar.sessions }));
   const version = computed(() => (spot.value ? press.versionOf(spot.value) : {}));
   const isReplaced = computed(() => !!version.value.replaced);
   const refuse = (line?: string): void => {

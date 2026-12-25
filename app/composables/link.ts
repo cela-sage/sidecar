@@ -32,7 +32,7 @@ const pathOf = (href: string): string => {
 
 // Every link in Sidecar lands in Artifacts, since following one in place would leave the conversation behind.
 export const useLinks = (): Links => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const web = $web();
   const follow = $follow();
@@ -48,7 +48,7 @@ export const useLinks = (): Links => {
     return !!raw && !raw.startsWith("#") && (WEB.test(raw) || /^file:/i.test(raw) || !SCHEME.test(raw));
   };
 
-  const folder = (): string | undefined => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.folder;
+  const folder = (): string | undefined => sidecar.session?.folder;
 
   const describe = (href: string, { base }: LinkOpenOptions = {}): string | undefined => {
     const raw = href.trim();
@@ -63,7 +63,7 @@ export const useLinks = (): Links => {
     { base, lines, quiet = false }: LinkOpenOptions = {},
   ): Promise<string | undefined> => {
     const raw = href.trim();
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!owns(raw) || !key) return;
     try {
       if (WEB.test(raw)) {
@@ -83,7 +83,7 @@ export const useLinks = (): Links => {
         follow.show({ face: "files", key });
         return;
       }
-      sc.sessions.value = sc.sessions.value.map((one) =>
+      sidecar.sessions = sidecar.sessions.map((one) =>
         one.key === key && !one.artifacts.includes(got.slug)
           ? { ...one, artifacts: [got.slug, ...one.artifacts] }
           : one,

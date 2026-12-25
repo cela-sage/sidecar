@@ -9,9 +9,9 @@ const emit = defineEmits<{ pick: [] }>();
 
 const nav = $nav();
 const channel = $channel();
-const sc = useSidecar();
+const sidecar = $sidecar();
 
-const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 // A gone conversation keeps its role's name, since nothing live says who it was.
 const speaker = computed((): Speaker => {
   const key = row.who === "YOU" ? "YOU" : row.from;

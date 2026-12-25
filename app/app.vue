@@ -26,7 +26,7 @@ const usage = $usage();
 const account = $account();
 const claude = $claude();
 const proposal = $projectProposal();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const comment = $comment();
 
 // The installed app's title bar takes the canvas, so it follows the theme toggle rather than the OS.
@@ -126,9 +126,9 @@ const onBlur = (): void => {
   }, BLUR_SETTLE_MS);
 };
 
-useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
+useEvents().on("artifact.created", ({ data, key = sidecar.sessionKey }) => {
   if (data.isLink || helpers.isAny(key)) return;
-  const elsewhere = key === sc.sessionKey.value ? undefined : sc.sessions.value.find((one) => one.key === key);
+  const elsewhere = key === sidecar.sessionKey ? undefined : sidecar.sessionOf(key);
   chrome.notify({
     open: () => follow.show({ key, slug: data.slug }),
     text: elsewhere ? `New artifact in ${nameOf(elsewhere)} · ${data.title}` : `New artifact · ${data.title}`,

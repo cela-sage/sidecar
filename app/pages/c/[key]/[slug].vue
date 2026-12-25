@@ -2,18 +2,14 @@
 import { Button } from "@cela/design";
 
 const route = useRoute();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const artifact = $artifact();
 
 const key = computed(() => String(route.params.key ?? ""));
 const slug = computed(() => String(route.params.slug ?? ""));
 // The list answers before the read of the page does, so the title and the kind are known as the page opens.
-const entry = computed(() =>
-  sc.artifact.value?.slug === slug.value
-    ? sc.artifact.value
-    : sc.catalogue.value.find((one) => one.slug === slug.value),
-);
+const entry = computed(() => (sidecar.artifact?.slug === slug.value ? sidecar.artifact : sidecar.metaOf(slug.value)));
 const title = computed(() => entry.value?.title || deslug(slug.value));
 const isWeb = computed(() => entry.value?.kind === "web");
 

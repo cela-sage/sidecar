@@ -13,7 +13,7 @@ interface Refusal {
 
 const SAVED_STANDS_MS = 1600;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const dock = $dock();
 const forms = $commandForms();
@@ -33,7 +33,7 @@ const asking = ref<string>();
 const typed = ref<Partial<Record<string, string>>>({});
 let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-const key = computed(() => sc.sessionKey.value ?? "");
+const key = computed(() => sidecar.sessionKey ?? "");
 const rows = computed(() => (list.value?.state === "read" ? list.value.rows : []));
 const changed = computed(() => rows.value.filter(SessionConfig.isChanged));
 const isSearching = computed(() => !!query.value.trim());
@@ -74,7 +74,7 @@ const close = (): void => {
 };
 
 watchEffect(() => {
-  if (forms.configAsked !== sc.sessionKey.value || !forms.configAsked) return;
+  if (forms.configAsked !== sidecar.sessionKey || !forms.configAsked) return;
   forms.configAsked = undefined;
   void open();
 });

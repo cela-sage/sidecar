@@ -3,12 +3,12 @@ import { useResizeObserver } from "@vueuse/core";
 
 const SHELL_PANE_INSET = 30;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const shell = $shell();
 const chief = $chief();
 const waiting = $waiting();
 
-const key = computed(() => sc.sessionKey.value ?? chief.talk);
+const key = computed(() => sidecar.sessionKey ?? chief.talk);
 const talk = useTalk({ key });
 const talker = useTalker(() => key.value);
 

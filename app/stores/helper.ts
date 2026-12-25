@@ -5,7 +5,7 @@ import type { Helper } from "~~/shared/types/helper";
  * back a film draws Chief of Staff, so its real face steps aside for `isParting`.
  */
 export const $helper = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const busy = $busy();
   const { data: all, refresh } = useApi(api.helper.list, { default: () => [], immediate: false });
   const { run: markSeen } = useAction(api.helper.seen);
@@ -16,7 +16,7 @@ export const $helper = defineStore(() => {
   // The first job opens the room, which the sidebar and the job's card then name.
   const load = async (): Promise<void> => {
     await refresh();
-    const isKnown = ({ room }: Helper): boolean => sc.catalogue.value.some(({ slug }) => slug === room);
+    const isKnown = ({ room }: Helper): boolean => sidecar.catalogue.some(({ slug }) => slug === room);
     if (!all.value.every(isKnown)) await $task().readTasks();
   };
 
@@ -32,7 +32,7 @@ export const $helper = defineStore(() => {
   const isHeld = (helper: Helper): boolean => {
     const key = HelperJob.keyOf(helper);
     if (!HelperJob.isOpen(helper)) return false;
-    return !!busy.keys[key]?.asking || sc.sessions.value.some((one) => one.key === key && one.status === "waiting");
+    return !!busy.keys[key]?.asking || sidecar.sessions.some((one) => one.key === key && one.status === "waiting");
   };
 
   const isWaiting = (helper: Helper): boolean => helper.phase === "waiting" || isHeld(helper);
@@ -61,7 +61,7 @@ export const $helper = defineStore(() => {
 
   /** The little ones a conversation split off, which only a Chief of Staff does. */
   const startedBy = (key: string): Helper[] => {
-    const seat = sc.sessions.value.find((one) => one.key === key)?.seat;
+    const seat = sidecar.sessionOf(key)?.seat;
     return seat?.role === "EA" ? all.value.filter(({ project }) => project === seat.project) : [];
   };
 

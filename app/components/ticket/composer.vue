@@ -7,7 +7,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const ticket = $ticket();
 const talk = $ticketTalk();
@@ -47,7 +47,7 @@ watch(
   () => void nextTick(() => input.value?.focusEnd()),
 );
 watch(
-  () => sc.ready.value && meta.slug,
+  () => sidecar.ready && meta.slug,
   () => void nextTick(() => input.value?.focusEnd()),
 );
 onMounted(() => input.value?.focusEnd());

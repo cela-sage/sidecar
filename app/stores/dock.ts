@@ -19,12 +19,12 @@ const NO_PROJECT = "none";
 
 // A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
 export const $dock = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const tree = useOrgTree();
   const router = useRouter();
   const agents = $agentShells();
-  const isReady = computed(() => sc.ready.value && task.projects.length > 0);
+  const isReady = computed(() => sidecar.ready && task.projects.length > 0);
   void task.loadProjects();
   const isOpen = useLocalStorage("sc:dock-open", false);
   const tool = useLocalStorage<DockTool>("sc:dock-tool", "terminal");
@@ -49,7 +49,7 @@ export const $dock = defineStore(() => {
       const { project, tint } = group;
       return { key: project.key, name: project.name, folder: project.folder, project, tint };
     }
-    const cwd = sc.sessions.value.find((one) => one.key === key)?.cwd;
+    const cwd = sidecar.sessionOf(key)?.cwd;
     return { key: NO_PROJECT, name: "No project", ...(cwd ? { folder: cwd } : {}) };
   };
 

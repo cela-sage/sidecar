@@ -9,7 +9,7 @@ export interface PickThreadsSaveOptions {
 export const usePickThreads = (): {
   save: (options: PickThreadsSaveOptions) => Promise<Map<string, PickThreadRef>>;
 } => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const { run: review } = useAction(api.artifact.review);
 
   const save = async ({ anchors, words }: PickThreadsSaveOptions): Promise<Map<string, PickThreadRef>> => {
@@ -29,7 +29,7 @@ export const usePickThreads = (): {
       }).catch(() => undefined);
       if (!got?.thread) continue;
       saved.set(id, { n: got.thread.n, slug: anchor.slug });
-      if (sc.artifact.value?.slug === anchor.slug) sc.artifact.value = { ...sc.artifact.value, threads: got.threads };
+      if (sidecar.artifact?.slug === anchor.slug) sidecar.artifact = { ...sidecar.artifact, threads: got.threads };
     }
     return saved;
   };

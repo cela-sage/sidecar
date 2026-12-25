@@ -14,13 +14,13 @@ const {
 }>();
 const emit = defineEmits<{ close: []; pick: [slug: string] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const artifact = $artifact();
 const web = $web();
 const actions = shallowRef<HTMLElement>();
 provide(FACE_ACTIONS, actions);
 
-const meta = computed(() => sc.catalogue.value.find((one) => one.slug === slug));
+const meta = computed(() => sidecar.metaOf(slug));
 const title = computed(() => (meta.value ? Artifacts.nameOf(meta.value) : deslug(slug)));
 
 const open = (at: string, close: () => void): void => {

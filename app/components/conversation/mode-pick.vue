@@ -14,14 +14,14 @@ const { name, shelf, talk } = defineProps<{
 
 const isOpen = defineModel<boolean>("open", { default: false });
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const prompt = $prompt();
 const mode = useModePick(talk);
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
 
 const key = computed(() => talk.key.value);
-const isAsleep = computed(() => isOffline(sc.sessions.value, key.value));
+const isAsleep = computed(() => isOffline(sidecar.sessions, key.value));
 const tip = computed(() => (isAsleep.value ? `${name} is asleep, so this can't change` : `What ${name} asks first`));
 
 const close = (): void => {

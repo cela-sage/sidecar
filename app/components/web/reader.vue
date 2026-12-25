@@ -10,7 +10,7 @@ const { conversation, slug } = defineProps<{ conversation: string; slug: string 
 
 const RELOADED = "The page reloaded with the change";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const route = useRoute();
 const web = $web();
@@ -29,7 +29,7 @@ let shown = "";
 // Files can point the shared artifact elsewhere while this face waits behind it, and losing the entry would drop the frame.
 const held = ref<ArtifactDetail>();
 watch(
-  () => sc.artifact.value,
+  () => sidecar.artifact,
   (got) => {
     if (got?.slug === slug) held.value = got;
   },
@@ -37,9 +37,7 @@ watch(
 );
 const entry = computed(() => (held.value?.slug === slug ? held.value : undefined));
 // The list already holds the address, so the webview can start before the read of the entry answers.
-const shell = computed<ArtifactMeta | undefined>(
-  () => entry.value ?? sc.catalogue.value.find((one) => one.slug === slug),
-);
+const shell = computed<ArtifactMeta | undefined>(() => entry.value ?? sidecar.metaOf(slug));
 // Seeded as soon as the entry reads, so the arrows know the way back before the page has loaded.
 watch(entry, (got) => web.seed(got?.trail));
 const address = computed(() => web.page?.url ?? shell.value?.url);
@@ -51,7 +49,7 @@ const threads = computed(() => Web.threadsOn(entry.value?.threads ?? [], page.va
 const notices = computed(() => Object.fromEntries(fresh.value.map((id) => [id, RELOADED])));
 const isDown = computed(() => web.state === "down");
 // The webview draws from the list, so a read that fails is said over it instead of in place of it.
-const unread = computed(() => sc.missing.value === slug && !entry.value);
+const unread = computed(() => sidecar.missing === slug && !entry.value);
 
 const downLine = computed(() =>
   address.value && Web.isLocal(address.value)
@@ -80,8 +78,8 @@ const claudeSaid = (thread: ReviewThread): number => thread.replies.filter((repl
 
 const refresh = async (reloaded: boolean): Promise<void> => {
   const got = await readArtifact(slug).catch(() => undefined);
-  if (!got || sc.slug.value !== slug) return;
-  sc.artifact.value = got;
+  if (!got || sidecar.slug !== slug) return;
+  sidecar.artifact = got;
   const next: string[] = [];
   for (const thread of got.threads) {
     if (reloaded && answered.has(thread.id) && claudeSaid(thread) > (answered.get(thread.id) ?? 0))
@@ -131,18 +129,18 @@ const onPage = async (how: WebArrival): Promise<void> => {
   web.arrive({ how, url: at.url });
   void refresh(true);
   await savePlace(slug, { title: at.title, trail: web.trail, url: at.url }).catch(() => undefined);
-  sc.catalogue.value = sc.catalogue.value.map((meta): ArtifactMeta =>
+  sidecar.catalogue = sidecar.catalogue.map((meta): ArtifactMeta =>
     meta.slug === slug ? { ...meta, title: at.title || meta.title, url: at.url } : meta,
   );
 };
 
 // Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
 watch(
-  [() => conversation, () => slug, () => sc.sessions.value, isShown],
+  [() => conversation, () => slug, () => sidecar.sessions, isShown],
   () => {
     if (!isShown.value) return;
-    sc.sessionKey.value = conversation;
-    sc.slug.value = slug;
+    sidecar.sessionKey = conversation;
+    sidecar.slug = slug;
   },
   { immediate: true },
 );
@@ -174,7 +172,7 @@ onScopeDispose(() => {
 <template>
   <div class="web-page" data-region="artifact-view">
     <div v-if="!shell" class="blank">
-      <p v-if="!sc.ready.value" class="state ink-breathe">Reading the page…</p>
+      <p v-if="!sidecar.ready" class="state ink-breathe">Reading the page…</p>
       <p v-else class="state error">
         <b>{{ slug }}</b> could not be read from Sidecar's web entries.
       </p>

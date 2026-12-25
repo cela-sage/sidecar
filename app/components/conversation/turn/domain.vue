@@ -7,9 +7,9 @@ const { board } = defineProps<{ board: DomainBoard }>();
 
 const boards = $boards();
 const nav = $nav();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
-const title = computed(() => sc.catalogue.value.find((one) => one.slug === board.slug)?.title ?? "The plan");
+const title = computed(() => sidecar.metaOf(board.slug)?.title ?? "The plan");
 onMounted(() => {
   const wanted = boards.team;
   if (!wanted) return;

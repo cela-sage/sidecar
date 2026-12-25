@@ -26,7 +26,7 @@ export interface TicketJudged {
 }
 
 export const $ticket = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const chrome = useChrome();
   const router = useRouter();
@@ -76,7 +76,7 @@ export const $ticket = defineStore(() => {
 
   // A ticket's document puts whoever runs it in front, so leaving the ticket gives the front back to the page's conversation.
   const settle = (): void => {
-    sc.sessionKey.value = routed();
+    sidecar.sessionKey = routed();
   };
 
   const toBoard = (): void => {
@@ -156,7 +156,7 @@ export const $ticket = defineStore(() => {
     if (!at) return;
     const failure = await attempt("The ticket was not deleted", () => removeTicket(at));
     if (failure) chrome.toast(failure, "destructive");
-    else sc.catalogue.value = sc.catalogue.value.filter((one) => one.slug !== at);
+    else sidecar.catalogue = sidecar.catalogue.filter((one) => one.slug !== at);
     if (leaving.value === at) leaving.value = undefined;
   };
 

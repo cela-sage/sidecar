@@ -3,7 +3,7 @@ import { Button, ErrorLine } from "@cela/design";
 
 const { isStacked = false, reason } = defineProps<{ isStacked?: boolean; reason: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const presence = $presence();
 </script>
 
@@ -15,7 +15,7 @@ const presence = $presence();
       :disabled="presence.isResuming"
       size="sm"
       variant="primary"
-      @click="sc.sessionKey.value && presence.resume(sc.sessionKey.value)"
+      @click="sidecar.sessionKey && presence.resume(sidecar.sessionKey)"
     >
       {{ presence.isResuming ? "Waking up" : "Wake up" }}
     </Button>

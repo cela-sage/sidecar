@@ -2,13 +2,13 @@
 import { Button, IconButton, MenuItem, MenuList, MenuSeparator, Popover, Tooltip } from "@cela/design";
 import { useEventListener } from "@vueuse/core";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const shown = useFaceShown();
 const review = $review();
 const preview = $preview();
 const prompt = $prompt();
-const talker = useTalker(() => sc.sessionKey.value);
+const talker = useTalker(() => sidecar.sessionKey);
 const zoom = ref(1);
 
 const row = computed(() => review.row);
@@ -20,7 +20,7 @@ const kind = computed(() => (row.value ? Preview.kindOf(row.value.path) : undefi
 const isPreviewing = computed(() => !!kind.value && preview.inReview);
 // Each side's address carries its content id, so a frame reloads only when that side really changed.
 const sides = computed(() => {
-  const conversation = sc.sessionKey.value;
+  const conversation = sidecar.sessionKey;
   if (!file.value || !conversation) return undefined;
   const { blob, hash, isDeleted, isNew, path } = file.value;
   return {
@@ -41,7 +41,7 @@ watch(
 );
 
 const empty = computed(() => {
-  if (!sc.sessionKey.value) return "No conversation is selected";
+  if (!sidecar.sessionKey) return "No conversation is selected";
   if (!review.snapshot) return "Reading the changes";
   return review.undone.length ? "Nothing left to review" : `${talker.value.name} changed nothing you haven't kept`;
 });
@@ -224,7 +224,7 @@ useEventListener(
         />
       </div>
     </template>
-    <p v-else class="state-pane" :class="{ 'ink-breathe': sc.sessionKey.value && !review.snapshot }">{{ empty }}</p>
+    <p v-else class="state-pane" :class="{ 'ink-breathe': sidecar.sessionKey && !review.snapshot }">{{ empty }}</p>
   </section>
 </template>
 

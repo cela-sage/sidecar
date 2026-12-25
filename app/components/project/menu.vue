@@ -17,7 +17,7 @@ const flow = $projectFlow();
 const prompt = $prompt();
 const chrome = useChrome();
 const icons = $projectIcon();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const { run: setIcon } = useAction(api.domain.setIcon);
 const { isOpen, point, openAt } = useMenuAt();
@@ -26,7 +26,7 @@ const isPickingIcon = ref(false);
 
 const storedIcon = computed(() => {
   const slug = target.value?.domain?.slug;
-  return slug ? sc.catalogue.value.find((one) => one.slug === slug)?.task?.icon : undefined;
+  return sidecar.metaOf(slug)?.task?.icon;
 });
 
 watch(isOpen, (open) => {

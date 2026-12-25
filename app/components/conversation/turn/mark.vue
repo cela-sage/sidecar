@@ -25,8 +25,8 @@ const emit = defineEmits<{ failed: [failure: string | undefined] }>();
 const desk = $desk();
 const presence = $presence();
 const turn = $turn();
-const sc = useSidecar();
-const talker = useTalker(() => sc.sessionKey.value);
+const sidecar = $sidecar();
+const talker = useTalker(() => sidecar.sessionKey);
 
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const trigger = useTemplateRef<HTMLElement>("trigger");

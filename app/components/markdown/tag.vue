@@ -10,12 +10,12 @@ const { agent, channel, commit, file, page, ticket } = defineProps<{
   ticket?: string;
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const links = useLinks();
 
 const key = computed(() => (agent ? Org.keyOf(tree.value, agent) : undefined));
-const pageMeta = computed(() => (page ? sc.catalogue.value.find((meta) => meta.slug === page) : undefined));
+const pageMeta = computed(() => sidecar.metaOf(page));
 const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? ticket);
 </script>
 

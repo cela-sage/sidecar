@@ -2,7 +2,7 @@
 import { Icon, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const nav = $nav();
 const bar = $frontProject();
 const flow = $projectFlow();
@@ -23,14 +23,14 @@ useTrafficLights(() => (flow.coversBar || flow.phase === "opening" ? undefined :
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
-  (areBrowserKeysLive() && sc.artifact.value?.kind === "web") || !!document.activeElement?.closest(".monaco-editor");
+  (areBrowserKeysLive() && sidecar.artifact?.kind === "web") || !!document.activeElement?.closest(".monaco-editor");
 
 useShortcuts(
   {
     "Mod+BracketLeft": () => nav.move(-1),
     "Mod+BracketRight": () => nav.move(1),
   },
-  { when: () => !isOwnedElsewhere() && !sc.failure.value },
+  { when: () => !isOwnedElsewhere() && !sidecar.failure },
 );
 // ⌃R stays the shell's history search inside the terminal.
 const isInTerminal = (): boolean => !!document.activeElement?.closest(".xterm");
@@ -43,7 +43,7 @@ useShortcuts({
   "Mod+Shift+R": { run: () => run(), when: isRunning },
   "Mod+F2": { run: stop, when: isRunning },
 });
-useShortcuts({ "Mod+Comma": { inInput: true, run: cover.toggleSettings } }, { when: () => !sc.failure.value });
+useShortcuts({ "Mod+Comma": { inInput: true, run: cover.toggleSettings } }, { when: () => !sidecar.failure });
 
 void task.loadProjects();
 </script>

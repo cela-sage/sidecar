@@ -4,10 +4,10 @@ import { TicketFace } from "~/utils/ticket/owner";
 
 const { id } = defineProps<{ id: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const nav = $nav();
-const meta = computed(() => TicketBoard.named(sc.catalogue.value, id));
-const owner = computed(() => meta.value && TicketFace.of(meta.value.task, sc.sessions.value));
+const meta = computed(() => TicketBoard.named(sidecar.catalogue, id));
+const owner = computed(() => meta.value && TicketFace.of(meta.value.task, sidecar.sessions));
 </script>
 
 <template>

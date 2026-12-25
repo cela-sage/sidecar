@@ -14,12 +14,12 @@ export interface TurnMarkOptions {
 
 // The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
 export const $turn = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const busy = $busy();
   const presence = $presence();
   const boards = $boards();
 
-  const key = computed(() => sc.sessionKey.value ?? "");
+  const key = computed(() => sidecar.sessionKey ?? "");
   const {
     clear: clearTurn,
     data: state,
@@ -42,7 +42,7 @@ export const $turn = defineStore(() => {
   const isWhole = ref(false);
   const now = ref(Date.now());
 
-  const session = computed(() => sc.sessions.value.find((one) => one.key === key.value));
+  const session = computed(() => sidecar.sessionOf(key.value));
   const marked = <T extends BoardItem>(item: T, on: string): T => ({
     ...item,
     status: marking.value[`${on}:${item.id}`] ?? item.status,
@@ -51,7 +51,7 @@ export const $turn = defineStore(() => {
   const teamSlug = computed(() => {
     const seat = session.value?.seat;
     if (!Seated.isTeamRole(seat) || !seat?.team) return undefined;
-    const meta = Tasks.of(sc.catalogue.value).find((one) => one.slug.toLowerCase() === seat.team);
+    const meta = Tasks.of(sidecar.catalogue).find((one) => one.slug.toLowerCase() === seat.team);
     return meta && Workstreams.isTeam(meta.task) ? meta.slug : undefined;
   });
   const team = computed<TeamBoard | undefined>(() => {

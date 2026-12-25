@@ -10,7 +10,7 @@ const { api, editor, place, surface } = defineProps<{
   surface: SideSurface;
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const sides = $sideQuestion();
 const zones = SideZones.attach({ api, editor });
 const hosts = shallowRef<Array<{ host: HTMLElement; id: string }>>([]);
@@ -22,7 +22,7 @@ const sizes = new ResizeObserver((entries) => {
 });
 
 const threads = computed(() =>
-  sides.at({ key: sc.sessionKey.value, surface, place }).filter((one) => !!one.anchor.lines),
+  sides.at({ key: sidecar.sessionKey, surface, place }).filter((one) => !!one.anchor.lines),
 );
 const byId = computed(() => new Map(threads.value.map((one) => [one.id, one])));
 
@@ -62,11 +62,11 @@ watch(
 watchEffect(() => zones.light(threads.value.flatMap(lightsOf)));
 watch(
   () => place,
-  (_, left) => sides.leave({ key: sc.sessionKey.value, surface, place: left }),
+  (_, left) => sides.leave({ key: sidecar.sessionKey, surface, place: left }),
 );
 
 onBeforeUnmount(() => {
-  sides.leave({ key: sc.sessionKey.value, surface, place });
+  sides.leave({ key: sidecar.sessionKey, surface, place });
   sizes.disconnect();
   zones.dispose();
 });

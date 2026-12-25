@@ -3,10 +3,10 @@ import { TicketBoard } from "~/utils/ticket/board";
 
 const { id } = defineProps<{ id: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const nav = $nav();
 
-const meta = computed(() => TicketBoard.named(sc.catalogue.value, id));
+const meta = computed(() => TicketBoard.named(sidecar.catalogue, id));
 </script>
 
 <template>

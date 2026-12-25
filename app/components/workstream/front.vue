@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 
-const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
+const meta = computed(() => Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === task.slug));
 const project = computed(() => task.projects.find((one) => one.key === meta.value?.task.project));
-const rail = computed(() => (meta.value ? Tasks.railOf(sc.sessions.value, meta.value) : []));
+const rail = computed(() => (meta.value ? Tasks.railOf(sidecar.sessions, meta.value) : []));
 const conversation = useHolder(
   () => rail.value,
   () => meta.value?.task.lead,

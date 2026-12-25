@@ -3,12 +3,12 @@ import { Tag } from "@cela/design";
 
 const { slug } = defineProps<{ slug: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
 const ticket = $ticket();
 
-const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug));
-const place = computed(() => Tasks.nameOf(sc.catalogue.value, slug));
+const meta = computed(() => Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug));
+const place = computed(() => Tasks.nameOf(sidecar.catalogue, slug));
 const spoken = computed(() => (place.value.domain ? `${place.value.name} in ${place.value.domain}` : place.value.name));
 
 const open = (): void => channel.land({ slug });

@@ -22,7 +22,7 @@ interface Actions {
 }
 
 export const useConversationActions = (target: () => ConversationTarget | undefined, renaming: () => void): Actions => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const claude = $claude();
   const desk = $desk();
   const reset = $contextReset();
@@ -32,8 +32,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const conversationMenu = $conversationMenu();
 
   const nameOf = (one: ConversationTarget): string => one.title || one.key;
-  const agentOf = (one: ConversationTarget): AgentFace | undefined =>
-    sc.sessions.value.find((session) => session.key === one.key)?.agent;
+  const agentOf = (one: ConversationTarget): AgentFace | undefined => sidecar.sessionOf(one.key)?.agent;
   const calledOf = (one: ConversationTarget): string => agentOf(one)?.name ?? nameOf(one);
   const called = computed(() => {
     const one = target();
@@ -49,9 +48,9 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const groups = computed((): ConversationAction[][] => {
     const one = target();
     if (!one) return [];
-    const isAway = isOffline(sc.sessions.value, one.key);
+    const isAway = isOffline(sidecar.sessions, one.key);
     const isClearing = reset.clearing.includes(one.key);
-    const isChief = sc.sessions.value.find((session) => session.key === one.key)?.seat?.role === "EA";
+    const isChief = sidecar.sessionOf(one.key)?.seat?.role === "EA";
     const isRestarting = claude.isRestarting(one.key);
     const named = { key: one.key, name: isChief ? ROLE_NAME.EA : calledOf(one) };
     const live: ConversationAction[] = [

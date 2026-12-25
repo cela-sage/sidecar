@@ -5,7 +5,7 @@ const TAIL = 28;
 // Long enough that sweeping the pointer across a page looks nothing up, short enough to feel like a hover.
 const DWELL_MS = 350;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const web = $web();
 const artifact = $artifact();
 const { run: readPreview } = useAction(api.web.preview);
@@ -21,7 +21,7 @@ const parts = computed(() => {
 });
 
 const lookUp = async (link: string): Promise<void> => {
-  const from = sc.artifact.value?.kind === "web" ? web.page?.url : undefined;
+  const from = sidecar.artifact?.kind === "web" ? web.page?.url : undefined;
   const got = await readPreview(link, from).catch(() => undefined);
   looked.set(link, got ?? false);
   if (artifact.link === link) card.value = got;

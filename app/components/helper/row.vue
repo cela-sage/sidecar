@@ -5,14 +5,14 @@ import type { Mark } from "~/utils/org";
 
 const { project } = defineProps<{ project: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
 const helpers = $helper();
 const nav = $nav();
 const raised = $raised();
 
 const room = computed(() =>
-  Tasks.withDomains(sc.catalogue.value).find(
+  Tasks.withDomains(sidecar.catalogue).find(
     ({ task }) => Workstreams.isRoom(task) && task.project === project && !Workstreams.isArchived(task.state),
   ),
 );

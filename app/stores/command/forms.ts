@@ -27,7 +27,7 @@ const exportName = (now: Date): string => `conversation-${now.toISOString().slic
 
 // Claude Code draws these only in a terminal, and Sidecar has its own form of each.
 export const $commandForms = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const stage = $face();
   const copyText = useCopy();
@@ -42,7 +42,7 @@ export const $commandForms = defineStore(() => {
   const { run: sendCommand } = useAction(api.command.run);
 
   const show = async (key: string, face?: Face): Promise<void> => {
-    if (sc.sessionKey.value !== key) await navigateTo(`/c/${key}`);
+    if (sidecar.sessionKey !== key) await navigateTo(`/c/${key}`);
     if (face) chrome.view.set(face);
     else stage.reveal();
   };

@@ -7,9 +7,9 @@ const {
   talk,
 } = defineProps<{ hasTimes?: boolean; isAtEnd?: () => boolean; talk: Talk }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 provideChatSpots(talk);
-const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 const blocks = computed(() => talk.blocks.value);
 const times = computed(() => (hasTimes ? ConversationBlocks.timesOf(blocks.value) : new Map<string, number>()));
 

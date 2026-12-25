@@ -28,7 +28,7 @@ const prompt = $prompt();
 const chief = $chief();
 const forms = $commandForms();
 const helpers = $helper();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const tree = useOrgTree();
 const busy = $busy();
@@ -49,7 +49,7 @@ const heard = computed(() => {
   return chiefKey.value ? chiefTalk : undefined;
 });
 
-const isBusy = computed(() => !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing);
+const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
 const isCompacting = computed(() => !!busy.keys[key.value]?.compacting);
 const canStop = computed(() => isBusy.value && !isCompacting.value);
 
@@ -57,7 +57,7 @@ const candidates = computed(() => (asked ? Org.everyone(tree.value) : Org.mentio
 const project = computed(
   () => Org.placeOf(tree.value, key.value)?.group?.project.key ?? $frontProject().project?.key ?? task.projects[0]?.key,
 );
-const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sc.catalogue.value, project.value) : []));
+const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sidecar.catalogue, project.value) : []));
 
 const panel = ref<PromptPanel>();
 // One at a time, the list for what is typed included, since two of them push the prompt out of a small window.
@@ -101,7 +101,7 @@ const openAsked = (): void => {
   const ask = forms.panelAsked;
   if (!isOnScreen.value || ask?.key !== key.value) return;
   forms.panelAsked = undefined;
-  if (ask.panel === "model" && isOffline(sc.sessions.value, key.value))
+  if (ask.panel === "model" && isOffline(sidecar.sessions, key.value))
     return prompt.fail(key.value, `${talker.value.name} is asleep, so wake them up to switch the model.`);
   isShown(ask.panel).value = true;
 };
@@ -222,7 +222,7 @@ onMounted(settle);
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
       <template #lead="{ shelf }">
-        <template v-if="!chief.isHearing && key === sc.sessionKey.value">
+        <template v-if="!chief.isHearing && key === sidecar.sessionKey">
           <ReviewPlace />
           <ReviewLines v-model:open="isReviewOpen" />
         </template>

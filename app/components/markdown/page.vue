@@ -3,7 +3,7 @@ import { ErrorLine, IconButton, Tooltip, useSeenOnce } from "@cela/design";
 
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const copy = useCopy();
 const links = useLinks();
 const look = useTheme();
@@ -15,7 +15,7 @@ const isSeen = useSeenOnce(root);
 const isLoaded = ref(false);
 const firstTheme = look.theme.value;
 
-const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
+const meta = computed(() => sidecar.metaOf(slug));
 const file = computed(() => meta.value?.path ?? path);
 const kind = computed(() => file.value && FileKind.of(file.value));
 const title = computed(() => meta.value?.title || slug || path?.split("/").at(-1) || "");

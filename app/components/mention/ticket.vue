@@ -4,10 +4,10 @@ import { TicketBoard } from "~/utils/ticket/board";
 
 const { slug: given } = defineProps<{ slug: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const nav = $nav();
 
-const meta = computed(() => TicketBoard.named(sc.catalogue.value, given));
+const meta = computed(() => TicketBoard.named(sidecar.catalogue, given));
 
 const open = (): void => {
   if (meta.value) nav.go({ kind: "ticket", slug: meta.value.slug });

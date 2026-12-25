@@ -33,7 +33,7 @@ const GAP: Record<DiffGap, string> = {
   "unresolved-target": "there is no version of this file at the point being asked for",
 };
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const web = $web();
 const sides = $sideQuestion();
@@ -58,12 +58,10 @@ const prompt = $prompt();
 const { run: sendEdit } = useAction(api.artifact.edit);
 const { run: readArtifact } = useAction(api.artifact.read);
 
-// The last page stays in sc.artifact until the next one lands, and none of it belongs to this slug.
-const held = computed(() => (sc.artifact.value?.slug === slug ? sc.artifact.value : undefined));
+// The last page stays in sidecar.artifact until the next one lands, and none of it belongs to this slug.
+const held = computed(() => (sidecar.artifact?.slug === slug ? sidecar.artifact : undefined));
 // The list already holds the path, format and kind, so the frame stands before the read of the page answers.
-const shell = computed<ArtifactMeta | undefined>(
-  () => held.value ?? sc.catalogue.value.find((one) => one.slug === slug),
-);
+const shell = computed<ArtifactMeta | undefined>(() => held.value ?? sidecar.metaOf(slug));
 const path = computed(() => shell.value?.path);
 // An escalation or a hire draws as its own card on the task, so it never pins a note in the margin too.
 const threads = computed(() => (held.value?.threads ?? []).filter((thread) => !thread.ask));
@@ -72,7 +70,7 @@ const isPage = computed(() => format.value === "html");
 const markdown = computed(() => format.value === "md");
 const isNotebook = computed(() => format.value === "ipynb");
 const media = computed(() => (format.value === "media" && path.value ? FileKind.of(path.value) : undefined));
-const versions = useReadVersions({ path, sessionKey: sc.sessionKey, diffable: markdown });
+const versions = useReadVersions({ path, sessionKey: toRef(sidecar, "sessionKey"), diffable: markdown });
 const live = computed(() => !versions.at.value);
 const versionSrc = computed(() =>
   versions.at.value
@@ -170,7 +168,7 @@ const onApplied = (): void => {
 };
 
 const settle = async (action: "accept" | "revert", edit: FramePending): Promise<void> => {
-  const at = sc.slug.value;
+  const at = sidecar.slug;
   if (!at) return;
   settleFailed.value = { ...settleFailed.value, [edit.id]: undefined };
   anchor.hold();
@@ -190,7 +188,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
 
 const onDisk = async (): Promise<void> => {
   const got = await readArtifact(slug).catch(() => undefined);
-  if (got && sc.slug.value === slug) sc.artifact.value = got;
+  if (got && sidecar.slug === slug) sidecar.artifact = got;
   if (isWriting.value) await page.value?.refresh();
   else if (live.value) bump();
 };
@@ -222,16 +220,16 @@ watch(
 
 // Re-asserted after every pull, like the conversation key: the poll re-picks a slug whenever the held one is unknown.
 watch(
-  [() => conversation, () => slug, () => sc.sessions.value, shown],
+  [() => conversation, () => slug, () => sidecar.sessions, shown],
   () => {
     if (!shown.value) return;
-    sc.sessionKey.value = conversation;
-    sc.slug.value = slug;
+    sidecar.sessionKey = conversation;
+    sidecar.slug = slug;
   },
   { immediate: true },
 );
 
-watch([() => sc.slug.value, () => versions.at.value], () => {
+watch([() => sidecar.slug, () => versions.at.value], () => {
   marks.value = [];
   measured.value = false;
   panel.value = undefined;
@@ -279,7 +277,7 @@ onScopeDispose(() => {
   <div class="page" data-region="artifact-view" :data-media="!!media">
     <PreviewStage v-if="shell && media" v-model:zoom="zoom" data-region="artifact-page" :kind="media" :src="mediaSrc" />
 
-    <div v-else-if="sc.missing.value === slug && !held" class="blank">
+    <div v-else-if="sidecar.missing === slug && !held" class="blank">
       <p class="state">
         <b>{{ slug }}</b> could not be read from the artifacts directory.
       </p>

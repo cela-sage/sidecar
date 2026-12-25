@@ -9,7 +9,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chief = $chief();
 const artifact = $artifact();
 const ticket = $ticket();
@@ -20,7 +20,7 @@ const picking = ref<TicketPick>();
 /** The page is laid out, so the talk under it stays where it first shows. */
 const isDrawn = ref(false);
 
-const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+const owner = computed(() => TicketFace.of(meta.task, sidecar.sessions));
 const color = computed(() => Agent.hue(Agent.colorOf(agentOf(owner.value))));
 const isReading = computed(() => ticket.beside === meta.slug);
 const standing = computed(() =>
@@ -33,9 +33,9 @@ const head = computed(() =>
     : { detail: standing.value.whole, title: meta.title },
 );
 
-const own = computed(() => Tasks.railOf(sc.sessions.value, meta));
+const own = computed(() => Tasks.railOf(sidecar.sessions, meta));
 const rail = computed(() =>
-  own.value.length || !meta.task.team ? own.value : Tasks.railOf(sc.sessions.value, meta.task.team),
+  own.value.length || !meta.task.team ? own.value : Tasks.railOf(sidecar.sessions, meta.task.team),
 );
 const conversation = useHolder(
   () => rail.value,
@@ -45,7 +45,7 @@ const pages = computed(() => [
   meta,
   ...new Set(
     own.value
-      .flatMap((session) => Artifacts.listedBy({ catalogue: sc.catalogue.value, session }))
+      .flatMap((session) => Artifacts.listedBy({ catalogue: sidecar.catalogue, session }))
       .filter(({ slug }) => slug !== meta.slug),
   ),
 ]);

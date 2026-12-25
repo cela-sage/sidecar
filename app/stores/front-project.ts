@@ -3,7 +3,7 @@ import type { Project } from "~~/shared/types/workstream/state";
 
 // Only opening a place moves the bar, since leaving a board for Org shows a conversation nobody opened.
 export const $frontProject = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const ticket = $ticket();
   const tree = useOrgTree();
@@ -12,8 +12,7 @@ export const $frontProject = defineStore(() => {
 
   const conversationOf = (key: string): string | undefined => Org.placeOf(tree.value, key)?.group?.project.key;
 
-  const channelOf = (slug: string): string | undefined =>
-    sc.catalogue.value.find((one) => one.slug === slug)?.task?.project;
+  const channelOf = (slug: string): string | undefined => sidecar.metaOf(slug)?.task?.project;
 
   const routed = (): string | undefined => {
     const { key } = router.currentRoute.value.params;

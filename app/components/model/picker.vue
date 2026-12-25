@@ -13,14 +13,14 @@ const { name, shelf, talk } = defineProps<{
 
 const isOpen = defineModel<boolean>("open", { default: false });
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const prompt = $prompt();
 const models = $models();
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(talk);
 
 const key = computed(() => talk.key.value);
-const isAsleep = computed(() => isOffline(sc.sessions.value, key.value));
+const isAsleep = computed(() => isOffline(sidecar.sessions, key.value));
 const running = computed(() => (effort.value ? SessionModels.levelOn(effort.value, model.value) : undefined));
 const note = computed(() => {
   if (prompt.holding[key.value]) return "after this turn";

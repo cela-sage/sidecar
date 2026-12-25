@@ -2,7 +2,7 @@
 import { useLocalStorage, useResizeObserver } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const route = useRoute();
 const artifact = $artifact();
@@ -25,7 +25,7 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
-const isDown = computed(() => !!sc.failure.value);
+const isDown = computed(() => !!sidecar.failure);
 // Onboarding has the keyboard while it is up, even as the chats it makes open under it.
 const isUnder = computed(() => isDown.value || flow.covers);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);

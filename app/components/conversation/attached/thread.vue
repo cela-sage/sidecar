@@ -3,17 +3,17 @@ import type { Channel } from "~~/shared/types/channel";
 
 const { at, channel: slug, post } = defineProps<{ at?: number; channel: string; post: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
 const events = useEvents();
 const room = ref<Channel>();
 
 const helper = computed(() => $helper().of(post));
-const name = computed(() => Tasks.saidOf(sc.catalogue.value, slug));
+const name = computed(() => Tasks.saidOf(sidecar.catalogue, slug));
 const item = computed(() => {
   const root = room.value && ChannelView.rootOf(room.value, post);
   if (!room.value || !root) return undefined;
-  const cast = ChannelCast.castOf(room.value, sc.sessions.value);
+  const cast = ChannelCast.castOf(room.value, sidecar.sessions);
   const [head] = ChannelView.paneOf({ channel: room.value, cast, root });
   return head?.kind === "post" ? head : undefined;
 });

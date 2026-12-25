@@ -109,23 +109,23 @@ const {
 
 const tree = shallowRef<Tree>();
 const drawn = computed(() => tree.value && { ...tree.value, nodes: tree.value.nodes.slice(0, shown) });
-const sc = useSidecar();
+const sidecar = $sidecar();
 const org = useOrgTree();
 const titles = computed(() => (conversation ? Org.titles(org.value) : undefined));
 // The tree changes with every status dot, and only a change to this list is worth parsing a reply again.
 const known = computed(() => JSON.stringify([...(titles.value ?? [])]));
 const framed = isFramed || !!conversation;
 const files = filesOf ?? conversation;
-const pages = computed(() => (framed ? ProseTree.pagesOf(sc.catalogue.value) : []));
+const pages = computed(() => (framed ? ProseTree.pagesOf(sidecar.catalogue) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
-const ticketIds = computed(() => TicketRefs.idsOf(sc.catalogue.value));
+const ticketIds = computed(() => TicketRefs.idsOf(sidecar.catalogue));
 const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
 // A card presses in the reply or the post that holds it, and the seat of its writer gates it as the server will.
 const reply = computed((): ProseReply | undefined => {
   if (post) return { conversation: post.by, turn: post.id, channel: post.channel };
   return canRun && conversation && turn ? { conversation, turn } : undefined;
 });
-const seat = computed(() => sc.sessions.value.find((one) => one.key === reply.value?.conversation)?.seat);
+const seat = computed(() => sidecar.sessionOf(reply.value?.conversation)?.seat);
 const writer = computed(() => seat.value?.role);
 
 if (conversation) provide(ProseKeys.conversation, conversation);
@@ -140,15 +140,15 @@ provide(ProseKeys.framed, framed);
 provide(ProseKeys.reply, reply);
 
 watch(
-  [() => value, known, pageSlugs, ticketKnown, writer, sc.ready],
+  [() => value, known, pageSlugs, ticketKnown, writer, () => sidecar.ready],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
     if (next !== value) return;
-    const world = { catalogue: sc.catalogue.value, sessions: sc.sessions.value };
+    const world = { catalogue: sidecar.catalogue, sessions: sidecar.sessions };
     const gated = reply.value ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
     const checked = MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
-    const carded = PressCards.withCards(checked, { isSeated: sc.ready.value });
+    const carded = PressCards.withCards(checked, { isSeated: sidecar.ready });
     const marked = MentionRefs.withMentions(carded, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;

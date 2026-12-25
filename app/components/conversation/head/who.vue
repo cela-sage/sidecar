@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 const { conversation } = defineProps<{ conversation: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const talker = useTalker(() => conversation);
 
 const since = computed(() => {
-  const { startedAt } = sc.sessions.value.find((one) => one.key === conversation) ?? {};
+  const { startedAt } = sidecar.sessionOf(conversation) ?? {};
   return startedAt && !talker.value.isAsleep ? When.span(Date.now() - startedAt) : "";
 });
 const seat = computed(() => Org.seatOf(tree.value, conversation));

@@ -6,7 +6,7 @@ import { useContextFill } from "~/composables/conversation/context";
 const { conversation, isBusy, name } = defineProps<{ conversation: string; isBusy: boolean; name: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const usage = $usage();
 const fill = useContextFill(() => conversation);
 const field = useTemplateRef<HTMLTextAreaElement>("field");
@@ -15,7 +15,7 @@ const isReport = ref(false);
 const isCompact = ref(false);
 const pointed = ref<ContextPartKind>();
 
-const isAsleep = computed(() => isOffline(sc.sessions.value, conversation));
+const isAsleep = computed(() => isOffline(sidecar.sessions, conversation));
 const own = computed(() => usage.of(conversation));
 const isCompacting = computed(() => !!own.value?.isCompacting);
 const breakdown = computed(() => own.value?.breakdown);

@@ -3,11 +3,11 @@ import { Icon } from "@cela/design";
 
 const { slug } = defineProps<{ slug: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 
 // A domain's channel takes the domain's Ink icon, as its tree row draws it, and any other channel a hash.
 const mark = computed(() => {
-  const meta = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug);
+  const meta = Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug);
   if (!meta?.task || !Workstreams.isDomain(meta.task)) return "hash";
   return NameIcon.pick({ emoji: meta.task.emoji, icon: meta.task.icon, name: meta.title });
 });

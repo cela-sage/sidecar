@@ -3,7 +3,7 @@ import type { Helper } from "~~/shared/types/helper";
 
 const { helper } = defineProps<{ helper: Helper }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
 </script>
 
@@ -11,7 +11,7 @@ const channel = $channel();
   <HelperCard
     class="helper"
     :helper="helper"
-    :room="Tasks.saidOf(sc.catalogue.value, helper.room)"
+    :room="Tasks.saidOf(sidecar.catalogue, helper.room)"
     @open="channel.land({ slug: helper.room, thread: helper.id })"
   />
 </template>

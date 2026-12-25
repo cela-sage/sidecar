@@ -2,15 +2,15 @@
 import { Icon, Tooltip } from "@cela/design";
 
 const prompt = $prompt();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const pieces = usePromptPieces();
 const input = useTemplateRef<{ focus: () => void }>("input");
 
-const isShown = computed(() => !!sc.sessionKey.value && (!!pieces.value.length || !!prompt.text.trim()));
+const isShown = computed(() => !!sidecar.sessionKey && (!!pieces.value.length || !!prompt.text.trim()));
 
 const send = (): void => {
-  const key = sc.sessionKey.value;
+  const key = sidecar.sessionKey;
   void prompt.send(key ? SpawnPlace.of(tree.value, key) : {});
 };
 

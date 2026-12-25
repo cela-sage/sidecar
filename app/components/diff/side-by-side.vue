@@ -67,7 +67,7 @@ const ESTIMATE_MAX = 480;
 
 const chrome = useChrome();
 const tray = useTray();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const review = $review();
 const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
@@ -183,7 +183,7 @@ const followDisk = (modified: MonacoApi.editor.ITextModel): void => {
 
 const save = async (): Promise<void> => {
   const modified = models[1];
-  const conversation = sc.sessionKey.value;
+  const conversation = sidecar.sessionKey;
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
   const text = modified.getValue();
   saveFailure.value = undefined;

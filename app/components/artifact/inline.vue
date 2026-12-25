@@ -14,7 +14,7 @@ const emit = defineEmits<{ applied: []; done: [] }>();
 const PANEL_W = 320;
 
 const chrome = useChrome();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const instruction = ref("");
 const pending = ref(false);
 const failure = ref<string>();
@@ -27,7 +27,7 @@ const left = computed(() => Math.max(0, props.selection.left - PANEL_W / 2));
 const top = computed(() => props.selection.bottom + 8);
 
 const contextOf = (): string => {
-  return [props.selection.mark.text, props.selection.path, sc.artifact.value?.path].filter(Boolean).join("\n");
+  return [props.selection.mark.text, props.selection.path, sidecar.artifact?.path].filter(Boolean).join("\n");
 };
 
 const ask = async (): Promise<void> => {

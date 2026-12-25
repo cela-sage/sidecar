@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chrome = useChrome();
 const stage = $face();
 const artifact = $artifact();
 const web = $web();
 const made = useMade();
-const talker = useTalker(() => sc.sessionKey.value);
+const talker = useTalker(() => sidecar.sessionKey);
 const { go, here } = useFacePlaces();
 const picked = useConversationPick("fl:picks");
 

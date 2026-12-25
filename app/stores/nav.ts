@@ -7,7 +7,7 @@ type PlaceOf<K extends Kind> = Extract<Place, { kind: K }>;
 
 // The bar's store is reached as a conversation opens, because starting it with nav loops back into the org tree half built.
 export const $nav = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const channel = $channel();
   const ticket = $ticket();
@@ -23,15 +23,15 @@ export const $nav = defineStore(() => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
     if (ticket.project) return { kind: "board", project: ticket.project };
     if (task.slug) return { kind: "channel", slug: task.slug, ...(channel.thread ? { thread: channel.thread } : {}) };
-    return sc.sessionKey.value ? { kind: "conversation", key: sc.sessionKey.value } : undefined;
+    return sidecar.sessionKey ? { kind: "conversation", key: sidecar.sessionKey } : undefined;
   });
 
   const isAt = (place: Place): boolean => !cover.isOpen && Nav.sameAs(here.value, place);
 
   const EXISTS: { [K in Kind]: (place: PlaceOf<K>) => boolean } = {
-    conversation: ({ key }) => sc.sessions.value.some((one) => one.key === key),
+    conversation: ({ key }) => sidecar.sessions.some((one) => one.key === key),
     channel: ({ slug }) =>
-      !ticket.isTicket(slug) && Tasks.withDomains(sc.catalogue.value).some((one) => one.slug === slug),
+      !ticket.isTicket(slug) && Tasks.withDomains(sidecar.catalogue).some((one) => one.slug === slug),
     board: ({ project }) => task.projects.some((one) => one.key === project),
     ticket: ({ slug }) => ticket.isTicket(slug),
   };
@@ -46,7 +46,7 @@ export const $nav = defineStore(() => {
       ticket.close();
       $frontProject().follow(key);
       if (key === router.currentRoute.value.params.key) return;
-      sc.sessionKey.value = key;
+      sidecar.sessionKey = key;
       void navigateTo(`/c/${key}`, { replace: true });
     },
     channel: ({ slug, thread }) => channel.land({ slug, ...(thread ? { thread } : {}) }),
@@ -60,12 +60,12 @@ export const $nav = defineStore(() => {
 
   const LABEL: { [K in Kind]: (place: PlaceOf<K>) => string } = {
     conversation: ({ key }) => {
-      const session = sc.sessions.value.find((one) => one.key === key);
+      const session = sidecar.sessionOf(key);
       return session ? (session.agent?.name ?? nameOf(session)) : key;
     },
     channel: ({ slug }) => `#${slug}`,
     board: ({ project }) => `the board of ${task.projects.find((one) => one.key === project)?.name ?? project}`,
-    ticket: ({ slug }) => sc.catalogue.value.find((one) => one.slug === slug)?.title ?? slug,
+    ticket: ({ slug }) => sidecar.metaOf(slug)?.title ?? slug,
   };
 
   const labelAs = <K extends Kind>(kind: K, place: PlaceOf<K>): string => LABEL[kind](place);

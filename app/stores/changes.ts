@@ -18,14 +18,12 @@ interface Flying {
 }
 
 export const $changes = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const held = reactive(new Map<string, Held>());
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   let flown = 0;
 
-  const listed = computed((): ArtifactMeta[] => TicketHeld.overlay(sc.catalogue.value, held));
-
-  const rowOf = (at: string): ArtifactMeta | undefined => sc.catalogue.value.find((one) => one.slug === at);
+  const listed = computed((): ArtifactMeta[] => TicketHeld.overlay(sidecar.catalogue, held));
 
   const fly = ({ base, row, next }: Flying): number => {
     const id = ++flown;
@@ -55,10 +53,10 @@ export const $changes = defineStore(() => {
 
   const land = (meta: ArtifactMeta, id?: number): void => {
     const at = meta.slug;
-    const rows = sc.catalogue.value;
-    const row = rowOf(at);
+    const rows = sidecar.catalogue;
+    const row = sidecar.metaOf(at);
     held.set(at, TicketHeld.settle({ held: held.get(at), row, meta, id }));
-    sc.catalogue.value = row ? rows.map((one) => (one.slug === at ? meta : one)) : [meta, ...rows];
+    sidecar.catalogue = row ? rows.map((one) => (one.slug === at ? meta : one)) : [meta, ...rows];
     release(at);
   };
 
@@ -69,7 +67,7 @@ export const $changes = defineStore(() => {
   };
 
   const change = async ({ slug: at, next, send }: TicketChange): Promise<void> => {
-    const row = rowOf(at);
+    const row = sidecar.metaOf(at);
     const id = row?.task ? fly({ base: row, row, next }) : 0;
     try {
       land((await send()).meta, id);

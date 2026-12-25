@@ -19,7 +19,7 @@ const { aside, at, cast, conversation } = defineProps<{
   conversation: string;
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
 const talker = useTalker(() => conversation);
 const room = shallowRef<Channel>();
@@ -31,7 +31,7 @@ const keys = computed(() => {
   return aside.key ? [aside.key] : [];
 });
 const speakers = computed(() => {
-  const gone = room.value && ChannelCast.castOf(room.value, sc.sessions.value);
+  const gone = room.value && ChannelCast.castOf(room.value, sidecar.sessions);
   return keys.value.flatMap((key) => cast.get(key) ?? gone?.get(key) ?? []);
 });
 const faces = computed(() =>
@@ -50,7 +50,7 @@ const talked = computed(() => {
   const others = speakers.value.length ? speakers.value.map(calledOf) : ["Someone"];
   return `${andList([...others, name])} talked`;
 });
-const place = computed(() => (aside.kind === "talk" ? Tasks.nameOf(sc.catalogue.value, aside.slug).name : ""));
+const place = computed(() => (aside.kind === "talk" ? Tasks.nameOf(sidecar.catalogue, aside.slug).name : ""));
 const wrote = computed(() => {
   if (aside.kind !== "notes") return "";
   const [speaker] = speakers.value;

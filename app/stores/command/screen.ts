@@ -11,7 +11,7 @@ interface Expected {
 
 // A screen in a background session holds every later message until someone presses Esc there, and each Claude Code release can add a command no list knows.
 export const $commandScreen = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const dock = $dock();
   const busy = $busy();
@@ -52,7 +52,7 @@ export const $commandScreen = defineStore(() => {
   };
 
   watch(
-    () => sc.sessions.value,
+    () => sidecar.sessions,
     (sessions) => {
       for (const [key, one] of expected) {
         const session = sessions.find((other) => other.key === key);

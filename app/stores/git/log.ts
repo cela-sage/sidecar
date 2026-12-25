@@ -15,7 +15,7 @@ export interface GitBlameAsk {
 }
 
 export const $gitLog = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chrome = useChrome();
   const historyPick = useConversationPick("hi:picks");
   const rows = shallowRef<GitLogRow[]>([]);
@@ -26,7 +26,7 @@ export const $gitLog = defineStore(() => {
   const branch = ref<string>();
   const selected = ref<string>();
   const { data: card, refresh: readCard } = useApi(
-    () => (sc.sessionKey.value && selected.value ? api.git.show(sc.sessionKey.value, selected.value) : undefined),
+    () => (sidecar.sessionKey && selected.value ? api.git.show(sidecar.sessionKey, selected.value) : undefined),
     { immediate: false, watch: selected },
   );
   const { run: readPage } = useAction(api.git.log);
@@ -51,7 +51,7 @@ export const $gitLog = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key) return;
     const got = await readPage(key, queryOf(0)).catch(() => undefined);
     if (!got) return;
@@ -61,7 +61,7 @@ export const $gitLog = defineStore(() => {
   };
 
   const more = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key || !hasMore.value) return;
     const got = await readPage(key, queryOf(rows.value.length)).catch(() => undefined);
     if (!got) return;
@@ -105,7 +105,7 @@ export const $gitLog = defineStore(() => {
   };
 
   const loadBlame = async ({ path: file, rev }: GitBlameAsk): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (key) blameLines.value = await readBlame(key, { path: file, rev }).catch(() => []);
   };
 
@@ -132,7 +132,7 @@ export const $gitLog = defineStore(() => {
   });
 
   watch(
-    () => sc.sessionKey.value,
+    () => sidecar.sessionKey,
     () => {
       stamp = "";
       rows.value = [];

@@ -1,24 +1,22 @@
 <script lang="ts" setup>
 import { Badge, Button, Icon, ListRow, Tag, Tooltip } from "@cela/design";
 import type { DmResult, ThreadResult } from "~~/shared/types/search";
-import type { AgentPresence, LiveSession } from "~~/shared/types/conversation/status";
+import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { Speaker } from "~/utils/channel/cast";
 import type { PlaceName } from "~/utils/workstream/look";
 import type { SearchRow } from "~/utils/search";
 
 const { row } = defineProps<{ row: SearchRow }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const nav = $nav();
 const task = $task();
 const search = $search();
 
 const isSelected = computed(() => search.isSelected(row));
 
-const sessionOf = (key: string): LiveSession | undefined => sc.sessions.value.find((one) => one.key === key);
-
 const speakerOf = (key: string, name: string): Speaker => {
-  const session = sessionOf(key);
+  const session = sidecar.sessionOf(key);
   const you = key === "YOU";
   const presence: AgentPresence = you ? "online" : (session?.presence ?? "removed");
   return {
@@ -37,24 +35,24 @@ const placeWhere = computed(() => (row.type === "place" && row.place.kind === "c
 
 const whereOf = (slug: string): string => {
   if (slug === task.slug) return "open now";
-  const key = Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project;
+  const key = Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug)?.task.project;
   return task.projects.find((one) => one.key === key)?.name ?? key ?? "";
 };
 
-const placeOf = (slug: string): PlaceName => Tasks.nameOf(sc.catalogue.value, slug);
+const placeOf = (slug: string): PlaceName => Tasks.nameOf(sidecar.catalogue, slug);
 
 const isArchived = (slug: string): boolean =>
-  Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.state === "archived";
+  Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug)?.task.state === "archived";
 
 const agentParts = computed(() => {
   if (row.type !== "agent") return undefined;
-  const session = sessionOf(row.result.key);
+  const session = sidecar.sessionOf(row.result.key);
   const seat = session?.seat;
   const where = seat?.project ? task.projects.find((one) => one.key === seat.project)?.token : undefined;
   return { role: Seated.tagOf(seat?.role), where, status: session?.status };
 });
 
-const wentOff = computed(() => row.type === "agent" && sessionOf(row.result.key)?.presence === "offline");
+const wentOff = computed(() => row.type === "agent" && sidecar.sessionOf(row.result.key)?.presence === "offline");
 
 const postsOf = (count: number): string => `${count} ${count === 1 ? "post" : "posts"}`;
 
@@ -140,7 +138,7 @@ const pick = (): void => search.pick(row);
     <ChannelFace :size="24" :speaker="speakerOf(row.result.by, row.result.who)" />
     <span class="said">
       <span class="said-head">
-        <span class="name" :data-removed="!sessionOf(row.result.by) && row.result.by !== 'YOU'">{{
+        <span class="name" :data-removed="!sidecar.sessionOf(row.result.by) && row.result.by !== 'YOU'">{{
           row.result.who
         }}</span>
         <span v-if="row.result.kind === 'dm'" class="to">to {{ row.result.whom }}</span>
