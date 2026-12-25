@@ -19,22 +19,23 @@ interface EyeAt {
   white: InkAvatarSpec["eyes"][string]["white"];
   x: number;
   y: number;
+  isMirrored?: boolean;
 }
 
-const colorOf = (name: string, theme: Theme): string => {
+export const colorOf = (name: string, theme: Theme): string => {
   const value = tokens.color.tokens.find((token) => token.name === name)?.value;
   const color = typeof value === "string" ? value : value?.[theme];
   if (!color) throw new Error(`Icon: Ink has no colour ${name}`);
   return color;
 };
 
-const whiteAt = ({ white, x, y }: EyeAt): string => {
+export const whiteAt = ({ white, x, y, isMirrored }: EyeAt): string => {
   if (white.circle) return `<circle cx="${x}" cy="${y}" r="${white.circle}"/>`;
   if (white.rect) {
     const [width, height, rx] = white.rect;
     return `<rect x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="${rx}"/>`;
   }
-  return `<path transform="translate(${x} ${y})" d="${white.path ?? ""}"/>`;
+  return `<path transform="translate(${x} ${y})${isMirrored ? " scale(-1 1)" : ""}" d="${white.path ?? ""}"/>`;
 };
 
 // The Chief of Staff in the idle still pose, which faces front, so each eye sits at the face point plus its offset.

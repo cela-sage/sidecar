@@ -22,6 +22,7 @@
     "cli/**/*.ts",
     "lib/**/*.ts",
     "tools/*.ts",
+    "tools/drawing/*.ts",
     "tools/evals/**/*.ts",
     "tools/lint/*.ts",
     "tools/log/*.ts",

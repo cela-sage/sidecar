@@ -44,22 +44,11 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
 
 ## How it works
 
-```mermaid
-flowchart TD
-  You([You]) -- "one text" --> CS["Chief of Staff"]
-  CS -- "hands it over" --> DL["Domain Lead"]
-  DL -- "a ticket on the board" --> AL
-  subgraph Team["The team's channel"]
-    AL["Accountable Lead"] -- "a task" --> IC1["Builder"]
-    AL -- "a task" --> IC2["Builder"]
-    IC1 -- "done, with proof" --> AL
-    IC2 -- "done, with proof" --> AL
-  end
-  AL -- "verified" --> DL
-  AL -. "@boss, a question" .-> CS
-  DL -. "a sign-off" .-> CS
-  CS -. "what waits for you" .-> You
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/how-it-works-phone.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-it-works-dark.svg" />
+  <img src="docs/media/how-it-works-light.svg" alt="You send one text to Chief of Staff, who hands it to a Domain Lead, who gives a ticket to a team. In the team's channel an Accountable Lead gives builders their tasks and gets them back done, with proof. The verified work comes back as a sign-off that waits for you, and a question for you goes from the Accountable Lead to Chief of Staff." width="100%" />
+</picture>
 
 You text Chief of Staff, the agent that knows the whole project. It answers what it can, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in Chief of Staff's chat. Your answer wakes the agent and the work goes on.
 
