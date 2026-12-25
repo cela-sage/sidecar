@@ -21,7 +21,7 @@ const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const chief = $chief();
-const round = $round();
+const waiting = $waiting();
 const cover = $cover();
 const ticket = $ticket();
 
@@ -33,9 +33,9 @@ const room = computed(() => chiefs.value[0]);
 
 // The count beside it says what waits on you, so in words it only stands in for a first message.
 const latest = computed((): LatestMessage | undefined => {
-  if (room.value?.latest || !round.left) return room.value?.latest;
-  const text = round.left === 1 ? "One thing needs you" : `${round.left} things need you`;
-  return { at: round.newest, by: "agent", text };
+  if (room.value?.latest || !waiting.left) return room.value?.latest;
+  const text = waiting.left === 1 ? "One thing needs you" : `${waiting.left} things need you`;
+  return { at: waiting.newest, by: "agent", text };
 });
 
 const isAtRoom = computed(() => !nav.here || (!!chief.key && nav.isAt({ kind: "conversation", key: chief.key })));
@@ -78,7 +78,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
         <OrgRow
           :agent="{ name: ROLE_NAME.EA }"
           :conversation="room?.key"
-          :count="round.left"
+          :count="waiting.left"
           :is-front="isAtRoom"
           :latest="latest"
           mark="idle"

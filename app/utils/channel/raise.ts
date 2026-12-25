@@ -22,6 +22,9 @@ const TO = /^to\s+/iu;
 const TAIL = /(?:[\s,;]|\b(?:and|or|your|then)\b)+$/iu;
 const NOUN = /(?:\bthe|[✅❌]\s*(?:and|or|,|\/))\s*$/iu;
 const NAMED = /^(?:for\s+)?(?:yes|no)$/iu;
+// A check also stands beside what is done, so it asks for one only where the words around it call it a reaction.
+const ASKS_CHECK =
+  /\b(?:react(?:s|ion|ing)?|with|your|an?|the|my|on|for|until|once|after|you)\s+✅|✅\s*(?:to\b|means\b|=)/iu;
 
 const SAID = {
   "✅": [/\byes\s+means\b/giu, /✅/gu],
@@ -51,13 +54,11 @@ const meaningOf = (text: string, emoji: keyof typeof SAID): string | undefined =
 
 const answers = ({ text, name, options }: RaiseAnswersOptions): RaiseAnswer[] => {
   if (options?.length) return options.map((label) => ({ label, reply: { text: label } }));
-  if (!RaisedAsks.isYesNo(text)) return [];
+  const reason = meaningOf(text, "✅") ?? `Reacts with a check, and ${name} goes on`;
+  if (!RaisedAsks.isYesNo(text))
+    return ASKS_CHECK.test(text) ? [{ label: "✅ Go ahead", reply: { pick: "✅" }, reason }] : [];
   return [
-    {
-      label: "Yes",
-      reply: { pick: "✅" },
-      reason: meaningOf(text, "✅") ?? `Reacts with a check, and ${name} goes on`,
-    },
+    { label: "Yes", reply: { pick: "✅" }, reason },
     { label: "No", reply: { pick: "❌" }, reason: meaningOf(text, "❌") ?? `Reacts with a cross, and ${name} stops` },
   ];
 };

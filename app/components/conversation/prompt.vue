@@ -32,7 +32,7 @@ const sc = useSidecar();
 const task = $task();
 const tree = useOrgTree();
 const busy = $busy();
-const round = $round();
+const waiting = $waiting();
 const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
@@ -146,7 +146,7 @@ const onEscape = (event: KeyboardEvent): void => {
   if (panel.value) {
     event.stopPropagation();
     closePanel();
-  } else if (isToAsker.value) round.isWritingBack = false;
+  } else if (isToAsker.value) waiting.writingTo = undefined;
   else if (chief.isCalled) leave();
   else if (canStop.value) void prompt.stop();
 };
@@ -155,7 +155,7 @@ useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCal
 
 watch(
   () => chief.focusAsked,
-  () => (round.isWritingBack = false),
+  () => (waiting.writingTo = undefined),
 );
 watch([() => prompt.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
 watch(

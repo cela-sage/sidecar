@@ -132,13 +132,18 @@ own code.
 The Chief of Staff's count in the sidebar is what waits on you: an unanswered `@boss` raise, an open escalation or hire, a
 conversation on a question or a permission prompt, a dismissal, a temporary workstream that is finished, and the conversations a
 connection error stopped. `GET /api/notices` answers the open asks and the ones closed in the last 7 days, and the
-count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, whose newest messages are what
-needs you. One says how many, one names who got it done, with each finished ticket a face to press, and then the asks come
-one at a time, each in a bubble with the asker's colour, its face, where it asks from, one question and its answers as
-buttons. The prompt answers it too, in your own words, while a line that starts a command goes to Chief of Staff, whose
-model and context stay under it. A press on the count of what is left moves on to the next. An answer goes 4 seconds after the press, with Undo until then, and the next question follows it. A post raised with
-`--options` shows those as its answers, one without them Reply, and a ticket that waits for you Sign it off, where words sent instead
-are the note that sends it back. A question an agent asked in its chat, a plan or a
+count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, where Waits for you stands over
+the messages: one row for each ask, with the asker's face, the question, where it comes from and its answers as buttons, so
+you answer them in any order. Five rows show and the rest stand behind a count. The list folds to one line that still says
+the first question, takes at most three fifths of the chat, and is gone once nothing waits. What stops an agent comes
+first, then what was asked longest ago, and no row changes places while the pointer is on the list or one is open. An ask
+its row can't hold, a command, a list, several paragraphs or answers that explain themselves, has Read it or Choose instead,
+which opens it in the asker's colour as it was written, with its answers under it. Write back turns the prompt to the asker
+for your own words, while a line that starts a command goes to Chief of Staff, whose model and context stay under it. An
+answer goes 4 seconds after the press, with Undo in the row until then, and the row leaves with its ask. The last line names
+who got it done, each a face to press, until you close it or leave the chat. A post raised with `--options` shows those as its
+answers, one that asks for a ✅ has Go ahead, and a ticket that waits for you Sign it off, where words sent instead are the
+note that sends it back. A question an agent asked in its chat, a plan or a
 permission prompt can still be answered there. An ask leaves the moment it is
 answered, here or anywhere else. A chat, a channel or a ticket something waits
 in carries a mark on its own row too.

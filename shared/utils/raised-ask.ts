@@ -1,10 +1,13 @@
 import { upperFirst } from "es-toolkit";
 import { Notices } from "./notice.ts";
+import { Plain } from "./plain.ts";
 
 export interface RaisedAsk {
   /** The one sentence that asks, or the one that says it all. */
   headline: string;
   why?: string;
+  /** What else the post holds as it was written, where its commands, lists or paragraphs say more than one line can. */
+  written?: string;
 }
 
 const YES_NO = /^yes\s+or\s+no\b[\s:,.]*/iu;
@@ -25,7 +28,7 @@ interface Split {
 }
 
 const splitOf = (text: string): Split => {
-  const said = sentencesOf(Notices.raisedText(text).replace(YES_NO, ""));
+  const said = sentencesOf(Plain.prose(Notices.raisedWords(text)).replace(YES_NO, ""));
   const at = Math.max(
     said.findIndex((one) => one.endsWith("?")),
     0,
@@ -37,13 +40,22 @@ const splitOf = (text: string): Split => {
   };
 };
 
+const writtenOf = (text: string, headline: string): string | undefined => {
+  const words = Notices.raisedWords(text).replace(YES_NO, "");
+  if (!Plain.isShaped(words) || Plain.of(words) === headline) return undefined;
+  let left = words;
+  for (const one of sentencesOf(headline)) left = left.replace(one, "");
+  return left.trim() || undefined;
+};
+
 const askOf = (text: string): RaisedAsk => {
   const { after, before, question } = splitOf(text);
   const whole = [before, question].filter(Boolean).join(" ");
   const isShort = whole.length <= HEADLINE_MAX;
   const headline = isShort ? whole : question;
   const why = [...(isShort ? [] : [before]), ...after].join(" ").trim();
-  return { headline: upperFirst(headline), ...(why ? { why } : {}) };
+  const written = writtenOf(text, headline);
+  return { headline: upperFirst(headline), ...(why ? { why } : {}), ...(written ? { written } : {}) };
 };
 
 const isYesNo = (text: string): boolean => {

@@ -4,9 +4,8 @@ import type { Talk } from "~/composables/conversation/talk";
 const {
   hasTimes = false,
   isAtEnd = () => true,
-  newsAt = 0,
   talk,
-} = defineProps<{ hasTimes?: boolean; isAtEnd?: () => boolean; newsAt?: number; talk: Talk }>();
+} = defineProps<{ hasTimes?: boolean; isAtEnd?: () => boolean; talk: Talk }>();
 
 const sc = useSidecar();
 provideChatSpots(talk);
@@ -18,13 +17,6 @@ const timeOf = (block: ConversationBlock): string => {
   const at = times.value.get(block.key);
   return at ? When.stamp(at) : "";
 };
-
-// News stays where it was said, so what is said after it goes under it.
-const newsPlace = computed(() => {
-  if (!newsAt) return -1;
-  const place = blocks.value.findIndex((block) => (ConversationBlocks.atOf(block) ?? 0) > newsAt);
-  return place < 0 ? blocks.value.length : place;
-});
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
 
@@ -64,7 +56,6 @@ provide(
 
 <template>
   <template v-for="(block, place) in blocks" :key="block.key">
-    <slot v-if="place === newsPlace" name="news" />
     <time v-if="timeOf(block)" class="stamp">{{ timeOf(block) }}</time>
     <ConversationTurnWorked
       v-if="block.kind === 'worked'"
@@ -91,7 +82,6 @@ provide(
       :results="talk.live.results.value"
     />
   </template>
-  <slot v-if="newsPlace === blocks.length" name="news" />
   <ConversationYouPending :sent="talk.pending.value" />
   <ConversationNow
     v-if="talk.isTyping.value"

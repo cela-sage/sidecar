@@ -6,7 +6,7 @@ const SHELL_PANE_INSET = 30;
 const sc = useSidecar();
 const shell = $shell();
 const chief = $chief();
-const round = $round();
+const waiting = $waiting();
 
 const key = computed(() => sc.sessionKey.value ?? chief.talk);
 const talk = useTalk({ key });
@@ -18,22 +18,21 @@ const top = useTemplateRef<HTMLElement>("top");
 useOlderPages({ live: talk.live, scroller, top });
 usePassageMarks(column);
 
-const newsAt = computed(() => (key.value === chief.talk && round.isShown ? round.at : 0));
+const isChiefs = computed(() => key.value === chief.talk);
 // It stands over the first turn, so it waits until that turn is read.
 const first = computed(() => {
-  if (key.value !== chief.talk || talk.live.hasOlder.value) return undefined;
+  if (!isChiefs.value || talk.live.hasOlder.value) return undefined;
   return talk.live.isReplayed.value || chief.isBegun(key.value) ? chief.firstStatus : undefined;
 });
-const asked = computed(() => (key.value === chief.talk && round.isWritingBack ? round.current : undefined));
+const asked = computed(() => (isChiefs.value ? waiting.asked : undefined));
 const isEmpty = computed(
   () =>
     !first.value &&
-    !newsAt.value &&
     !talk.blocks.value.length &&
     !talk.pending.value.length &&
     (chief.isUnsaid(key.value) || talk.live.isReplayed.value),
 );
-watch(key, () => (round.isWritingBack = false));
+watch(key, waiting.close);
 
 const isAtEnd = (): boolean => Math.abs(scroller.value?.scrollTop ?? 0) < 1;
 
@@ -67,14 +66,13 @@ useResizeObserver(column, ([entry]) => {
 
 <template>
   <section class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
+    <ChiefWaiting v-if="isChiefs" />
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top" />
         <p v-if="isEmpty" class="empty">Say hi to {{ talker.name }}</p>
         <ChiefWelcome v-if="first" :status="first" />
-        <ConversationStream has-times :is-at-end="isAtEnd" :news-at="newsAt" :talk="talk">
-          <template #news><ChiefNews :is-heard="!!asked" /></template>
-        </ConversationStream>
+        <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" />
       </div>
     </div>
     <ConversationPrompt :asked="asked" :talk="talk" />

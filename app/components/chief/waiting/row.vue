@@ -1,0 +1,224 @@
+<script lang="ts" setup>
+import { Agent, Button, ErrorLine, IconButton } from "@cela/design";
+import { askerFace } from "./face.vue";
+import type { StackCard } from "~/utils/notice/cards";
+
+const { card } = defineProps<{ card: StackCard }>();
+
+const needs = $needs();
+const waiting = $waiting();
+const logins = $logins();
+const sc = useSidecar();
+
+const isOpen = computed(() => waiting.opened === card.id);
+const isAllShown = ref(false);
+const view = computed(() => AskCards.viewOf(card));
+const who = computed(() => {
+  const face = askerFace(card);
+  return face && Agent.hue(Agent.colorOf(face));
+});
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const place = computed(() => {
+  const asker = card.kind === "mention" ? `${card.name} in ${card.where.split(" · ").at(-1)}` : card.name;
+  return [asker, view.value.step].filter(Boolean).join(" · ");
+});
+const canVisit = computed(() => !["dismiss", "login", "stopped"].includes(card.kind));
+
+const isSending = computed(
+  () => !!needs.sending[card.id] || ("ask" in card && typeof card.ask === "object" && card.ask.isAnswering),
+);
+const status = computed(() => {
+  if (card.kind === "login" && logins.isSigning) return "Finish in your browser";
+  if (card.kind === "stopped") return card.status;
+  if (card.kind === "dismiss") return card.detail.line;
+  return undefined;
+});
+const failure = computed(() => {
+  if (card.kind === "login") return logins.failure;
+  if (card.kind !== "question" && card.kind !== "permission") return needs.failures[card.id];
+  return (
+    card.ask.refusal ?? (card.ask.isMissed ? "It didn't reach the question. Answer it in the terminal." : undefined)
+  );
+});
+
+const presses = computed(() => (card.kind === "login" && logins.isSigning ? [] : waiting.pressesOf(card)));
+const options = computed(() => {
+  const given = waiting.optionsOf(card);
+  return given.length ? given : presses.value;
+});
+const isMulti = computed(() => card.kind === "question" && !!card.question.multi);
+const isLettered = computed(() => QuestionAnswer.isLettered(options.value, isMulti.value));
+const canReply = computed(() => waiting.canSay(card) && waiting.writingTo !== card.id);
+const reading = computed(() => {
+  if (AskCards.hidesMore(card, view.value)) return "Read it";
+  return isLettered.value ? "Choose" : undefined;
+});
+
+const row = useTemplateRef<HTMLElement>("row");
+const reveal = (): void =>
+  row.value?.scrollIntoView({ behavior: Motion.isReduced() ? "auto" : "smooth", block: "nearest" });
+
+const choose = (said: string): void => {
+  if (card.kind === "question" || card.kind === "permission") waiting.pick(card, said);
+  else presses.value.find(({ label }) => label === said)?.run();
+};
+</script>
+
+<template>
+  <article ref="row" class="row" data-region="chief-ask" :data-open="isOpen" :style="{ '--ink-who': who }">
+    <ChiefWaitingFace :card="card" class="face" :size="28" />
+    <div class="body">
+      <div class="words">
+        <button
+          :aria-expanded="isOpen"
+          class="headline plain-button focusable"
+          type="button"
+          @click="waiting.turn(card.id)"
+        >
+          {{ view.headline }}
+        </button>
+        <button v-if="isOpen && canVisit" class="place plain-button focusable" type="button" @click="needs.open(card)">
+          {{ place }}
+        </button>
+        <span v-else class="place">{{
+          [place, status ?? (isOpen ? undefined : (view.code ?? view.why))].filter(Boolean).join(" · ")
+        }}</span>
+      </div>
+      <template v-if="!isOpen">
+        <Button v-if="reading" size="sm" variant="secondary" @click="waiting.turn(card.id)">{{ reading }}</Button>
+        <QuestionAnswers
+          v-else
+          :is-answering="isSending"
+          is-inline
+          :options="options"
+          :question="view.headline"
+          :write="canReply && !options.length ? 'Write back' : undefined"
+          @pick="choose"
+          @write="waiting.writeBack(card.id)"
+        />
+      </template>
+      <Transition name="grow" @after-enter="reveal">
+        <div v-if="isOpen" class="whole">
+          <pre v-if="view.code" class="code">{{ view.code }}</pre>
+          <MarkdownMessage
+            v-if="view.written"
+            :cast="cast"
+            class="written"
+            :files-of="card.speaker?.key"
+            :value="view.written"
+          />
+          <p v-else-if="view.why" class="why">{{ view.why }}</p>
+          <NoticeTargets
+            v-if="card.kind === 'dismiss'"
+            class="listed"
+            :is-open="isAllShown"
+            :rows="card.rows"
+            @more="isAllShown = !isAllShown"
+          />
+          <NoticeStoppedRows
+            v-if="card.kind === 'stopped' && card.lines.length > 1"
+            class="listed"
+            :is-mixed="card.isMixed"
+            :is-open="isAllShown"
+            :lines="card.lines"
+            @more="isAllShown = !isAllShown"
+            @open="needs.openLine"
+          />
+          <QuestionAnswers
+            :is-answering="isSending"
+            :is-multi="isMulti"
+            :options="options"
+            :question="view.headline"
+            :write="canReply ? 'Write back' : undefined"
+            @pick="choose"
+            @write="waiting.writeBack(card.id)"
+          />
+        </div>
+      </Transition>
+      <ErrorLine v-if="failure" class="failed" :text="failure" />
+    </div>
+    <IconButton v-if="isOpen" class="close" icon="chevronUp" label="Close" size="sm" @click="waiting.close" />
+  </article>
+</template>
+
+<style scoped>
+.row {
+  @apply box-border flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-base ease-out;
+}
+
+.row[data-open="true"] {
+  @apply items-start py-3;
+  background: color-mix(in oklab, var(--ink-who, var(--surface-raised)) 20%, var(--surface-raised));
+}
+
+.face,
+.close {
+  @apply flex-none;
+}
+
+/* Answers that don't fit beside the question go under it. */
+.body {
+  @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5;
+}
+
+.row[data-open="true"] .body {
+  @apply flex-col items-start gap-0;
+}
+
+.words {
+  @apply flex min-w-0 flex-[1_1_--spacing(70)] flex-col items-start;
+}
+
+.row[data-open="true"] .words {
+  @apply max-w-full flex-none;
+}
+
+.headline {
+  @apply border-0 bg-transparent p-0 text-left ink-text-body text-pretty wrap-break-word text-ink;
+}
+
+.row[data-open="true"] .headline {
+  @apply font-medium;
+}
+
+.place {
+  @apply max-w-full truncate border-0 bg-transparent p-0 text-left ink-text-small text-ink-secondary;
+}
+
+button.place:hover {
+  @apply text-ink;
+}
+
+.whole {
+  @apply flex w-full min-w-0 flex-col items-start;
+}
+
+.grow-enter-active {
+  @apply overflow-hidden transition-[height,opacity] duration-base ease-out;
+  interpolate-size: allow-keywords;
+}
+
+.grow-enter-from {
+  @apply h-0 opacity-0;
+}
+
+.why {
+  @apply m-0 mt-1.5 ink-text-body text-pretty text-ink-secondary;
+}
+
+.written {
+  @apply mt-2 max-w-full;
+}
+
+.code {
+  @apply m-0 mt-2 max-h-40 max-w-full overflow-auto rounded-md bg-surface px-3 py-2 ink-text-code whitespace-pre-wrap;
+}
+
+.listed {
+  @apply mt-2 w-full;
+}
+
+.failed {
+  @apply w-full;
+}
+</style>
