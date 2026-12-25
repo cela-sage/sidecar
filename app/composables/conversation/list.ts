@@ -91,7 +91,15 @@ export const loadSidecar = (): void => {
     sidecar.sessions = sidecar.sessions.map((s) => (s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s));
   };
 
+  // A whole domain changes at once, and the poll brings only its agents that are awake.
+  const onLook = async (): Promise<void> => {
+    await poll();
+    const list = await readAll().catch(() => undefined);
+    if (list) sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
+  };
+
   events.on("artifact.created", onCreated);
+  events.on("look.changed", onLook);
   events.on("agent.changed", onAgent);
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {

@@ -1,9 +1,10 @@
 import { uniq } from "es-toolkit";
+import type { LookColor } from "~~/shared/types/look";
 import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
 import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import { NameIcon } from "../name-icon";
-import { LeadNames } from "./lead";
+import { DraftLeads, type DraftLead } from "./lead";
 import type { DraftText } from "./talk";
 
 /** Where the draft of a project stands. */
@@ -34,6 +35,7 @@ export interface DraftDomain extends DraftTeam {
   folders: string[];
   /** Who leads it. The name is picked here because the face is drawn from it, and the lead starts under it. */
   lead: string;
+  color: LookColor;
   teams: DraftTeam[];
   icon?: string;
   texts?: DraftTexts;
@@ -120,19 +122,18 @@ const isSame = (one: string, other: string): boolean => Workstreams.slugOf(one) 
 
 const newTeam = (name: string, note = ""): DraftTeam => ({ id: crypto.randomUUID(), name, note, rule: "" });
 
+const leadOf = ({ color, lead }: DraftDomain): DraftLead => ({ color, name: lead });
+
 export interface NewDomainOptions {
   name: string;
   taken: DraftDomain[];
   note?: string;
 }
 
-const newDomain = ({ name, note, taken }: NewDomainOptions): DraftDomain => ({
-  ...newTeam(name, note),
-  folders: [],
-  isMine: true,
-  lead: LeadNames.pick(taken.map((one) => one.lead)),
-  teams: [],
-});
+const newDomain = ({ name, note, taken }: NewDomainOptions): DraftDomain => {
+  const { color, name: lead } = DraftLeads.pick({ domain: name, taken: taken.map(leadOf) });
+  return { ...newTeam(name, note), color, folders: [], isMine: true, lead, teams: [] };
+};
 
 const amended = (domains: DraftDomain[], { change, id }: { change: Partial<DraftDomain>; id: string }): DraftDomain[] =>
   domains.map((one) => {
@@ -159,13 +160,14 @@ const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
   });
 };
 
+type Unled = Omit<DraftDomain, "color" | "lead"> & Partial<Pick<DraftDomain, "color" | "lead">>;
+
 const teamOf = ({ title, note = "" }: ProposedTeam): DraftTeam => ({ ...newTeam(title), note });
 
-const domainOf = ({ name, note, folders, icon }: ProposedDomain, teams: ProposedTeam[]): DraftDomain => ({
+const domainOf = ({ name, note, folders, icon }: ProposedDomain, teams: ProposedTeam[]): Unled => ({
   ...newTeam(name),
   ...(icon && NameIcon.isIcon(icon) ? { icon } : {}),
   folders,
-  lead: "",
   note,
   teams: teams.filter((one) => one.home === name).map(teamOf),
 });
@@ -194,35 +196,36 @@ const kept = <T extends DraftTeam>(was: T, now: T): T => ({
   ...(was.isRuleTyped ? { isRuleTyped: true, rule: was.rule } : {}),
 });
 
-const sameFolders = (one: DraftDomain, other: DraftDomain): boolean =>
+const sameFolders = (one: DraftDomain, other: Unled): boolean =>
   one.folders.length > 0 && [...one.folders].sort().join() === [...other.folders].sort().join();
 
-const withLeads = (domains: DraftDomain[]): DraftDomain[] => {
-  const taken = domains.map((one) => one.lead).filter(Boolean);
+const withLeads = (domains: Unled[]): DraftDomain[] => {
+  const taken = domains.flatMap(({ color, lead }) => (color && lead ? [{ color, name: lead }] : []));
   return domains.map((one) => {
-    if (one.lead) return one;
-    const lead = LeadNames.pick(taken);
-    taken.push(lead);
-    return { ...one, lead };
+    const { color, lead } = one;
+    if (color && lead) return { ...one, color, lead };
+    const made = DraftLeads.pick({ domain: one.name, taken });
+    taken.push(made);
+    return { ...one, color: made.color, lead: made.name };
   });
 };
 
 // A proposal names everything afresh, so a domain is matched by its name, then by its folders, and keeps its lead.
 const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
   const left = new Set(before);
-  const next = domains.map((one) => {
+  const next = domains.map((one): Unled => {
     const fresh = domainOf(one, teams);
     const pool = [...left];
     const was = pool.find((old) => isSame(old.name, fresh.name)) ?? pool.find((old) => sameFolders(old, fresh));
     if (!was) return fresh;
     left.delete(was);
-    const { icon = fresh.icon, isMine, lead, texts } = was;
+    const { color, icon = fresh.icon, isMine, lead, texts } = was;
     const kids = fresh.teams.map((team) => {
       const same = was.teams.find((old) => isSame(old.name, team.name));
       return same ? kept(same, team) : team;
     });
     const own = filled({ icon, isMine, texts });
-    return { ...kept(was, fresh), lead, teams: kids, ...own };
+    return { ...kept(was, fresh), color, lead, teams: kids, ...own };
   });
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);
 };

@@ -36,7 +36,7 @@ const isOnly = computed(() => trees.rows.length === 1);
         <template v-if="row.person">
           <OrgAgentIcon
             v-if="row.person.isAgent"
-            :born="row.person.born"
+            :face="row.person.face"
             :name="row.person.name"
             :presence="row.person.isOnline ? 'online' : 'offline'"
             :role="row.person.role"

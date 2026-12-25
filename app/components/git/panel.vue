@@ -40,7 +40,7 @@ const send = (step: GitStep): void =>
           <span>
             <OrgAgentIcon
               v-if="person.isAgent"
-              :born="person.born"
+              :face="person.face"
               :name="person.name"
               :presence="person.isOnline ? 'online' : 'offline'"
               :role="person.role"

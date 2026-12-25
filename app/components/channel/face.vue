@@ -6,7 +6,7 @@ import type { Speaker } from "~/utils/channel/cast";
 
 const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
-export const agentOf = (one: Speaker): Agent => faceOf({ name: one.name, born: one.face?.born, role: roleOf(one) });
+export const agentOf = (one: Speaker): Agent => faceOf({ ...one.face, name: one.name, role: roleOf(one) });
 </script>
 
 <script lang="ts" setup>
@@ -44,13 +44,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :aria-label="`Open ${speaker.name}'s conversation`"
     @click="open"
   >
-    <OrgAgentIcon
-      :born="speaker.face.born"
-      :name="speaker.name"
-      :presence="presence"
-      :role="roleOf(speaker)"
-      :size="size"
-    />
+    <OrgAgentIcon :face="speaker.face" :name="speaker.name" :presence="presence" :role="roleOf(speaker)" :size="size" />
   </button>
   <span
     v-else-if="speaker.kind === 'you'"
@@ -62,7 +56,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
   >
   <OrgAgentIcon
     v-else
-    :born="speaker.face?.born"
+    :face="speaker.face"
     :name="speaker.name"
     :presence="presence"
     :role="roleOf(speaker)"

@@ -10,7 +10,7 @@ const shell = computed(() => $agentShells().shellOf(tab));
 <template>
   <Tooltip v-if="shell" :label="`${shell.agent}'s shell, ${shell.task.command}`">
     <span class="agent-tab">
-      <OrgAgentIcon v-if="shell.face" :born="shell.face.born" :name="shell.agent" :role="shell.role" :size="14" />
+      <OrgAgentIcon v-if="shell.face" :face="shell.face" :name="shell.agent" :role="shell.role" :size="14" />
       <span v-if="shell.isRunning" class="live" role="img" aria-label="Running" />
       {{ tab.title }}
     </span>

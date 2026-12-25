@@ -78,6 +78,11 @@ watch(
   @apply absolute bottom-[calc(var(--size)/2+--spacing(4))] left-0 flex w-0 flex-col items-center gap-1.5 transition-[bottom] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
+/* What a lead wears stands over its head. */
+.chief[data-ruling="true"] .says {
+  @apply bottom-[calc(var(--size)/2+--spacing(8))];
+}
+
 .say {
   @apply relative m-0 w-max max-w-170 rounded-bubble-lg bg-surface-raised px-6.5 pt-3.25 pb-3.75 text-center ink-text-title leading-9 font-medium text-balance text-ink;
   transform-origin: 50% 160%;

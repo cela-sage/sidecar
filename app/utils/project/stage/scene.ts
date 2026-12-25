@@ -27,7 +27,7 @@ export interface CastPlaces {
   leads: Seat[];
 }
 
-const RULED = { size: 72, y: 214 };
+const RULED = { size: 72, y: 224 };
 
 /** One lead alone at the top, where Chief of Staff was, with the others gone to the sides. */
 export const rulesOf = (room: Size, { at, count }: { at: number; count: number }): CastPlaces => {
@@ -42,7 +42,7 @@ export interface VoicesPlaces extends CastPlaces {
   lane: number;
 }
 
-const TEXTS = { lane: 250, size: FACE, y: 70 };
+const TEXTS = { lane: 250, size: FACE, y: 78 };
 const OPEN = { lane: 196, size: 72, y: 148 };
 
 /** The leads side by side under their first text, or closer together with all the voices of the open one over it. */

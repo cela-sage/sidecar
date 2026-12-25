@@ -220,7 +220,7 @@ useShortcuts({
               <OrgAgentIcon
                 v-for="face in one.faces"
                 :key="face.key"
-                :born="face.face.born"
+                :face="face.face"
                 :name="face.face.name"
                 :role="face.role"
                 :size="14"

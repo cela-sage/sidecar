@@ -32,6 +32,7 @@ const MOVES: Record<VoicePick["name"], string> = {
 };
 
 const flow = $projectFlow();
+const leads = $projectChart();
 const rules = $projectRule();
 const voices = $projectVoices();
 const hand = $projectTeam();
@@ -48,7 +49,7 @@ const state = computed(() => {
   const isBusy = isRuled.value ? job.value === "changing" || job.value === "writing" : voices.isWriting(domain.id);
   return isBusy && (isRuled.value || flow.step === "voices") ? "thinking" : "idle";
 });
-const face = computed(() => faceOf({ name: domain.lead, role: "DL", state: state.value }));
+const face = computed(() => leads.leadFace(domain, state.value));
 const tone = computed(() => Agent.hue(Agent.colorOf(face.value)));
 
 const play = (move: string): void => {
@@ -205,12 +206,12 @@ watch(
 }
 
 .line {
-  @apply absolute bottom-[calc(100%+--spacing(3.25))] left-1/2 w-max max-w-[calc(var(--lane)---spacing(3.5))] -translate-x-1/2 rounded-bubble bg-surface-raised px-4 py-3 text-left ink-text-heading font-normal text-pretty text-ink transition-colors duration-quick ease-out;
+  @apply absolute bottom-[calc(100%+--spacing(8))] left-1/2 w-max max-w-[calc(var(--lane)---spacing(3.5))] -translate-x-1/2 rounded-bubble bg-surface-raised px-4 py-3 text-left ink-text-heading font-normal text-pretty text-ink transition-colors duration-quick ease-out;
   transform-origin: 50% calc(100% + 60px);
 }
 
 .line::before {
-  @apply absolute inset-x-0 top-full h-3.25 content-[""];
+  @apply absolute inset-x-0 top-full h-8 content-[""];
 }
 
 .line::after {
