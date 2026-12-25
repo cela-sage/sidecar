@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.321.1
+
+### Fixed
+
+- The log no longer reports a command Sidecar ended itself, or a script that already stopped ([#80](../../pull/80))
+
 ## 0.321.0
 
 ### Added
