@@ -11,7 +11,7 @@ import { Channels } from "../../channel/post.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { ChannelSync } from "../../channel/sync.ts";
 import { ClaudeRestarts } from "../../claude/restart.ts";
-import { Owner, type OwnerRefusal } from "../../owner.ts";
+import { Owner } from "../../owner.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { DismissReach, type DismissSeat, type DismissableOf } from "../../tasks/dismissal/reach.ts";
 import { DismissTargets } from "../../tasks/dismissal/targets.ts";
@@ -76,14 +76,6 @@ const SEAT_NAMES: { [R in Exclude<Role, "EA">]: string } = {
   SL: "Solution Lead",
   AL: "Accountable Lead",
   IC: "Individual Contributor",
-};
-
-const REFUSED: { [K in OwnerRefusal["kind"]]: (user: string) => string } = {
-  no: (user) => `${user} said no on Touch ID, so nothing changed`,
-  held: (user) => `${user} said no to this same ask a few minutes ago, so no prompt was raised and nothing changed`,
-  unanswered: (user) => `${user} did not answer Touch ID in time, so nothing changed`,
-  busy: () => "Touch ID is already asking about another change, so nothing changed",
-  unable: (user) => `Sidecar could not ask ${user} for a fingerprint, so nothing changed`,
 };
 
 const seated = ({ caller }: Aimed): string | undefined =>
@@ -209,8 +201,7 @@ const approve = async ({ aimed, act, key, by, actor }: Approval): Promise<void> 
     ...tier,
     ...(reason ? { why: reason } : {}),
   });
-  const refusal = await Owner.refusalOf({ reason: asked, held: `${by}\n${act}\n${key}` });
-  if (refusal) throw new Refusal(REFUSED[refusal.kind](user), 2);
+  await Owner.demand({ reason: asked, held: `${by}\n${act}\n${key}` });
   const since = ACTS[act].blocked(key, label);
   if (since) throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${since}, so nothing changed`, 2);
 };
