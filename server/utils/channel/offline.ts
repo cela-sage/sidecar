@@ -8,7 +8,7 @@ import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
-import { DockTabs } from "../dock.ts";
+import { DockTabs } from "../dock/index.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Compaction } from "../conversation/turn/compaction.ts";

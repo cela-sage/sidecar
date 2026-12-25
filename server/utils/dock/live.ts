@@ -1,41 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename } from "node:path";
 import type { IPty } from "node-pty";
-import z from "zod";
-import { Pace } from "../../lib/pace.ts";
-import { Host } from "../../lib/claude.ts";
-import { Pty } from "../../lib/pty.ts";
-import * as Events from "../db/events.ts";
-import type { DockKind, DockSize, DockTab } from "../../shared/types/dock.ts";
-import type { RunConfig } from "../../shared/types/run.ts";
-import { filled } from "../../shared/utils/filled.ts";
-import { RunOutput } from "./runs/failing.ts";
-import { jobOf } from "./conversation/list/jobs.ts";
-import { entryOf } from "./conversation/list/registry.ts";
-import { Env } from "../../lib/env.ts";
+import { Pty } from "../../../lib/pty.ts";
+import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts";
+import * as Events from "../../db/events.ts";
+import { RunOutput } from "../runs/failing.ts";
 
 export interface DockViewer {
   send: (data: string) => void;
   close: (code?: number, reason?: string) => void;
-}
-
-export interface ShellOpening extends DockSize {
-  project: string;
-  folder?: string;
-}
-
-export interface SessionOpening extends DockSize {
-  project: string;
-  key: string;
-  typed?: string;
-  window?: string;
-}
-
-export interface RunOpening extends DockSize {
-  project: string;
-  config: RunConfig;
 }
 
 interface Ending {
@@ -43,21 +15,14 @@ interface Ending {
   signal?: number;
 }
 
-interface RowHooks {
+export interface RowHooks {
   onOutput: (data: string) => void;
   onInput: (data: string) => void;
   onResize: (size: DockSize) => void;
   onExit: (ending: Ending) => void;
 }
 
-interface RowOpening extends DockSize, RowHooks {
-  key: string;
-  argv: [string, ...string[]];
-  env?: Record<string, string>;
-  folder?: string;
-}
-
-interface Live {
+export interface Live {
   tab: DockTab;
   pty: IPty;
   backlog: string;
@@ -69,14 +34,16 @@ interface Live {
   row?: RowHooks;
 }
 
+interface Kept {
+  tab: Omit<DockTab, "id"> & { id?: string };
+  pty: IPty;
+  viewers?: Set<DockViewer>;
+}
+
 const BACKLOG = 256 * 1024;
 const RETITLE_MS = 400;
-const TYPED_QUIET_MS = 300;
-const TYPED_LATEST_MS = 5000;
-// A full reset leaves xterm's cursor hidden, and a finished run hid it.
-const RESET = "\x1bc\x1b[?25h";
+
 const live = new Map<string, Live>();
-const starting = Pace.shared<DockTab>();
 
 // A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
 const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);
@@ -85,6 +52,11 @@ const list = (): DockTab[] => staying().map((one) => one.tab);
 
 const changed = (): void => Events.publish({ topic: "dock.changed", key: "", data: { tabs: list() } });
 
+const mark = (one: Live, tab: Partial<DockTab>): void => {
+  one.tab = { ...one.tab, ...tab };
+  changed();
+};
+
 // The kept tail starts on a fresh line, so a replay never opens inside an escape sequence.
 const kept = (backlog: string): string => {
   if (backlog.length <= BACKLOG) return backlog;
@@ -92,17 +64,15 @@ const kept = (backlog: string): string => {
   return from < 0 ? "" : backlog.slice(from + 1);
 };
 
-const retitle = (one: Live): void => {
-  one.retitle = undefined;
-  const title = one.pty.process;
-  if (!title || title === one.tab.title) return;
-  one.tab = { ...one.tab, title };
-  changed();
-};
-
 const print = (one: Live, data: string): void => {
   one.backlog = kept(one.backlog + data);
   for (const viewer of one.viewers) viewer.send(data);
+};
+
+const retitle = (one: Live): void => {
+  one.retitle = undefined;
+  const title = one.pty.process;
+  if (title && title !== one.tab.title) mark(one, { title });
 };
 
 // A finished run has no prompt to come back to, so a blinking cursor and no last line read as a hang.
@@ -110,12 +80,17 @@ const closingLine = ({ exitCode, signal }: Ending): string =>
   `\x1b[0m\r\n\x1b[2mProcess finished with ${signal ? `signal ${signal}` : `exit code ${exitCode}`}\x1b[0m\x1b[?25l`;
 
 // A run keeps its tab and output once it exits. node-pty reports a killed process as exit code 0 with the signal beside it.
+const endingOf = ({ stopping, backlog }: Live, { exitCode, signal }: Ending): Partial<DockTab> => {
+  if (stopping) return { status: "stopped" };
+  if (!exitCode && !signal) return { status: "passed" };
+  return { status: "failed", failing: RunOutput.failingLines(backlog) };
+};
+
 const finish = (one: Live, ending: Ending): void => {
   one.ended = true;
-  if (one.stopping) one.tab = { ...one.tab, status: "stopped" };
-  else if (ending.exitCode === 0 && !ending.signal) one.tab = { ...one.tab, status: "passed" };
-  else one.tab = { ...one.tab, status: "failed", failing: RunOutput.failingLines(one.backlog) };
+  const tab = endingOf(one, ending);
   print(one, closingLine(ending));
+  mark(one, tab);
 };
 
 const forget = (one: Live): void => {
@@ -124,143 +99,50 @@ const forget = (one: Live): void => {
   if (!one.row) changed();
 };
 
-export interface TabsKeepOptions {
-  tab: DockTab;
-  pty: IPty;
-  viewers?: Set<DockViewer>;
-}
-
-const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: TabsKeepOptions): DockTab => {
-  const one: Live = { tab, pty, backlog: "", viewers };
-  live.set(tab.id, one);
+const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: Kept): DockTab => {
+  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: "", viewers };
+  const { id, kind } = one.tab;
+  live.set(id, one);
   pty.onData((data) => {
-    if (live.get(tab.id) !== one) return;
+    if (live.get(id) !== one) return;
     print(one, data);
-    if (tab.kind === "shell" && !one.retitle) one.retitle = setTimeout(() => retitle(one), RETITLE_MS);
+    if (kind === "shell") one.retitle ??= setTimeout(() => retitle(one), RETITLE_MS);
   });
   pty.onExit((ending) => {
     clearTimeout(one.retitle);
-    if (live.get(tab.id) !== one) return;
-    if (tab.kind !== "run") return forget(one);
-    finish(one, ending);
-    changed();
+    if (live.get(id) !== one) return;
+    if (kind === "run") finish(one, ending);
+    else forget(one);
   });
   changed();
-  return tab;
+  return one.tab;
 };
 
-// An Enter typed into a permission prompt or a question picks its first option, so nothing is typed while one is open.
-const isWaiting = (key: string): boolean => entryOf(key)?.status === "waiting";
-
-export interface TabsTypeInOptions {
-  pty: IPty;
-  line: string;
-  isSafe?: () => boolean;
-}
-
-// `claude attach` keeps what is typed while a stopped session starts, so the line goes in once the attach has drawn.
-const typeIn = ({ pty, line, isSafe = () => true }: TabsTypeInOptions): void => {
-  let quiet: ReturnType<typeof setTimeout> | undefined;
-  const stop = (): void => {
-    clearTimeout(quiet);
-    clearTimeout(latest);
-    heard.dispose();
-    ended.dispose();
-  };
-  const type = (): void => {
-    stop();
-    if (isSafe()) pty.write(`${line}\r`);
-  };
-  const latest = setTimeout(type, TYPED_LATEST_MS);
-  const heard = pty.onData(() => {
-    clearTimeout(quiet);
-    quiet = setTimeout(type, TYPED_QUIET_MS);
+/** Keeps a terminal that a chat's row shows, which says what it hears to the row instead of the dock. */
+const keepRow = ({ tab, pty, row }: Kept & { row: RowHooks }): string => {
+  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: "", viewers: new Set(), row };
+  live.set(one.tab.id, one);
+  pty.onData((data) => {
+    row.onOutput(data);
+    print(one, data);
   });
-  const ended = pty.onExit(stop);
-};
-
-const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
-  const file = Env.machine.shell;
-  const cwd = folder && existsSync(folder) ? folder : homedir();
-  const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
-  return keep({ tab: { id: randomUUID(), project, kind: "shell", title: basename(file) }, pty });
-};
-
-const holding = (key: string): Live | undefined => staying().find((one) => one.tab.key === key);
-
-// A command or the user asking for a tab the dock attached by itself makes it theirs, so it no longer lets go on a move.
-const claim = (one: Live): void => {
-  one.tab = { ...one.tab, window: undefined };
-  changed();
-};
-
-const session = ({ project, key, cols, rows, typed, window }: SessionOpening): DockTab => {
-  const held = holding(key);
-  if (held) {
-    if (held.tab.window && !window) claim(held);
-    if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
-    return held.tab;
-  }
-  const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
-  if (typed) typeIn({ pty, line: typed, isSafe: () => !isWaiting(key) });
-  return keep({
-    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...filled({ window }) },
-    pty,
+  pty.onExit((ending) => {
+    one.ended = true;
+    row.onExit(ending);
   });
+  return one.tab.id;
 };
 
-const runOf = (project: string, config: string): Live | undefined =>
-  [...live.values()].find((one) => one.tab.project === project && one.tab.config === config);
-
-const stopping = async (one: Live): Promise<void> => {
+const end = async (one: Live): Promise<void> => {
   if (one.ended) return;
   one.stopping = true;
   await Pty.interrupt(one.pty);
 };
 
-// A rerun takes the old run's tab and viewers, and waits for it to end so a dev server's port is free again.
-const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockTab> => {
-  const before = runOf(project, config.id);
-  if (before) await stopping(before);
-  for (const viewer of before?.viewers ?? []) viewer.send(RESET);
-  const file = Env.machine.shell;
-  const cwd = existsSync(config.folder) ? config.folder : homedir();
-  const pty = Pty.spawn({ file, args: ["-l", "-c", config.command], cwd, cols, rows });
-  const tab: DockTab = {
-    id: before?.tab.id ?? randomUUID(),
-    project,
-    kind: "run",
-    title: config.name,
-    config: config.id,
-    status: "running",
-  };
-  return keep({ tab, pty, viewers: before?.viewers });
-};
-
-const run = (opening: RunOpening): Promise<DockTab> =>
-  starting(`${opening.project}\n${opening.config.id}`, () => rerun(opening));
-
-const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: RowOpening): string => {
-  const cwd = folder && existsSync(folder) ? folder : homedir();
-  const pty = Pty.spawn({ file, args, env, cwd, cols, rows });
-  const tab: DockTab = { id: randomUUID(), project: "", kind: "run", title: key, key };
-  const one: Live = { tab, pty, backlog: "", viewers: new Set(), row: hooks };
-  live.set(tab.id, one);
-  pty.onData((data) => {
-    hooks.onOutput(data);
-    print(one, data);
-  });
-  pty.onExit((ending) => {
-    one.ended = true;
-    hooks.onExit(ending);
-  });
-  return tab.id;
-};
-
 const stop = async (id: string): Promise<boolean> => {
   const one = live.get(id);
   if (one?.tab.kind !== "run") return false;
-  await stopping(one);
+  await end(one);
   return true;
 };
 
@@ -273,7 +155,7 @@ const CLOSE: Record<DockKind, (one: Live) => Promise<void>> = {
     return Pty.detach(one.pty);
   },
   run: async (one) => {
-    await stopping(one);
+    await end(one);
     forget(one);
   },
 };
@@ -311,10 +193,10 @@ const resize = (id: string, { cols, rows }: DockSize): void => {
   one.pty.resize(cols, rows);
 };
 
-/** How big a terminal may be drawn. */
-export const TerminalSize = z.object({
-  cols: z.number().int().min(2).max(500),
-  rows: z.number().int().min(2).max(300),
-}) satisfies z.ZodType<DockSize>;
+const holding = (key: string): Live | undefined => staying().find((one) => one.tab.key === key);
 
-export const DockTabs = { close, isWaiting, join, leave, list, resize, row, run, session, shell, stop, write };
+const runOf = (project: string, config: string): Live | undefined =>
+  [...live.values()].find((one) => one.tab.project === project && one.tab.config === config);
+
+/** Every terminal Sidecar holds open, what it printed and who watches it. */
+export const Terminals = { close, end, holding, join, keep, keepRow, leave, list, mark, resize, runOf, stop, write };
