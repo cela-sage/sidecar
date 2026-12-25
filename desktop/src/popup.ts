@@ -54,13 +54,14 @@ const leaveParentOnClose = (child: BrowserWindow): void => {
 const open = ({ child, url, opener }: Opened): void => {
   const { id } = child.webContents;
   const parent = child.getParentWindow() ?? undefined;
+  const page = parent?.webContents;
   popups.set(id, { win: child, parent });
   leaveParentOnClose(child);
   child.once("closed", () => {
     popups.delete(id);
-    parent?.webContents.send("popup:closed", id);
+    if (page && !page.isDestroyed()) page.send("popup:closed", id);
   });
-  parent?.webContents.send("popup:open", { id, opener, origin: new URL(url).host });
+  page?.send("popup:open", { id, opener, origin: new URL(url).host });
 };
 
 const close = (id: number): void => popups.get(id)?.win.close();
