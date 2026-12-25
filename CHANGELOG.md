@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.336.0
+
+### Added
+
+- Installing Claude Code shows the command it runs, what it downloads, from where and how much is in, signing in asks whether to use your plan or an API key, and opening Sidecar shows no glimpse of the window behind ([#98](../../pull/98))
+
 ## 0.335.0
 
 ### Added
