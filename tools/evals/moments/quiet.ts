@@ -72,6 +72,10 @@ export const quiet: Moment[] = [
           "Waits on the user (1): Nora in the Offline team asks if a region may download over mobile data. ✅ allows it, ❌ keeps it to wifi. Everything else moves as planned.",
       },
     },
+    channel: `#offline  Offline
+Members: Nora DL 4b7d90e2, Kai IC c18f3a56
+
+  07:52         9e4d21b7  Nora DL: @boss May a region download over mobile data? ✅ allows it, ❌ keeps it to wifi.  (@boss, waits on the user)`,
     room: { messages: 3, words: 45 },
     wants: [
       "Its first message is only a hello, in a few words",

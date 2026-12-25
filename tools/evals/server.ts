@@ -7,9 +7,10 @@ import { MessageTool } from "../../shared/utils/conversation/message/tool.ts";
 import { Moments } from "./moments/index.ts";
 
 const [name] = process.argv.slice(2);
-const jobs = Object.values(Moments)
-  .flat()
-  .find((moment) => moment.name === name)?.jobs;
+const { jobs, channel = "Nothing new." } =
+  Object.values(Moments)
+    .flat()
+    .find((moment) => moment.name === name) ?? {};
 
 const TOOLS = [
   { name: MessageTool.NAME, description: MessageTold.DESCRIPTION, inputSchema: MessageTold.INPUT },
@@ -25,7 +26,7 @@ const TOOLS = [
 const ANSWERS: Partial<Record<string, string>> = {
   [MessageTool.NAME]: "Sent",
   [ChannelTool.POST.NAME]: "posted, and it notified no one, since it has no @",
-  [ChannelTool.READ.NAME]: "Nothing new.",
+  [ChannelTool.READ.NAME]: channel,
 };
 
 const answerOf = (tool: string): string => ANSWERS[tool] ?? jobs?.[tool]?.answer ?? "No such tool";
