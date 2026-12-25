@@ -62,6 +62,7 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
             <span class="used">{{ weekly.percent }}% used</span>
           </Tooltip>
         </SettingsRow>
+        <SettingsGlobalConfig />
         <SettingsClaude />
         <SettingsRest />
       </div>

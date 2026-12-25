@@ -22,3 +22,8 @@ export interface ClaudeUpdated {
   isOk: boolean;
   words: string;
 }
+
+/** Whether agents get what the user set up for Claude Code everywhere. */
+export interface GlobalConfigState {
+  isOn: boolean;
+}
