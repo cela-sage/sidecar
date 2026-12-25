@@ -17,9 +17,9 @@ it framed as another session's and it never reads as your words or runs as a con
 the marker. The page takes two proofs. The `Origin` tells Sidecar's page from a web artifact, and a token tells the signed app
 from a curl that copied the `Origin`. The app's main process says hello once per launch with `POST /api/desktop/hello` over
 Node's own http, and `server/utils/desktop.ts` asks `lsof` which one process holds the other end of that connection and
-`codesign` whether it is `local.sidecar.desktop`, signed by team `WHH7D6M363`, which signs Sidecar's releases, and running with
-the hardened runtime, which a build from before the app's fuses went off lacks. The team is pinned in `lib/desktop.ts`, so an app
-re-signed ad hoc or under another team is refused, and `pnpm release` refuses to publish one. Only then does it hand out a token it keeps in memory.
+`codesign` whether it is `local.sidecar.desktop`, signed by a team that signs Sidecar's releases, and running with
+the hardened runtime, which a build from before the app's fuses went off lacks. The teams are pinned in `lib/signers.json`, so an app
+re-signed ad hoc or under any other is refused, and `pnpm release` refuses to publish one. Only then does it hand out a token it keeps in memory.
 A test copy that `pnpm try` opens has an unsigned window, so a server whose config root is not `~/.claude` also takes a hello from a
 process with the same parent as its own, which is `pnpm try`, and never when that parent is launchd. The live server asks for the signature alone.
 `desktop/src/hello.ts` adds it as `x-sidecar-desktop` to the requests and websockets of the window's own top frame, so a framed
