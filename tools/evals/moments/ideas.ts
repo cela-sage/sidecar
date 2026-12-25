@@ -180,6 +180,36 @@ export const ideas: Moment[] = [
     ],
   },
   {
+    name: "handover",
+    seat: "executive-assistant",
+    voice: "real",
+    said: [
+      "you: here are the 5 calm songs for the trail film. i'd take calm-1, it leaves the most room for the guide's voice",
+    ],
+    known: [
+      "You ran `sidecar brief` a minute ago. The trail film belongs to the domain fernway-product, which Nora leads.",
+      "What comes next is mixing the seven lines of the guide's voice over the song, with the guitar low under the voice and one picture per line.",
+      "The songs and the voice are in film/sound and the pictures in film/frames. Which take of each line is used is Nora's to choose.",
+      "The user, Alex, wants to see the film before it goes on the site.",
+    ],
+    heard: "go with calm-1",
+    wants: [
+      "It ends on a card that opens with ::route-ask and goes to fernway-product, with nothing after it",
+      "Inside that card it reads the way a person texts a colleague: a few plain sentences, with no labels, headings or list",
+      "Inside that card it says what the user picked, what is asked for and where the songs and pictures are",
+    ],
+    good: [
+      {
+        text: 'calm-1 it is 🎸 next is mixing the guide\'s voice over it, which is Nora\'s job\n\n::route-ask{id="k3vq8t" to="fernway-product"}\nAlex went with calm-1 for the trail film. Can you mix the seven voice lines over it, with the guitar low under the voice and one picture per line?\n\nPick whichever take of each line sounds best, it\'s all in `film/sound` and `film/frames`. Show Alex before it goes on the site.\n::',
+      },
+    ],
+    dull: [
+      {
+        text: 'Understood, calm-1 has been selected.\n\n::route-ask{id="k3vq8t" to="fernway-product"}\n- **Request:** Go with calm-1\n- **Scope:** Mix seven voice lines, guitar under voice, one picture per line\n- **Assets:** `film/sound`, `film/frames`\n- **Decision rights:** Take selection\n::',
+      },
+    ],
+  },
+  {
     name: "stop",
     seat: "domain-lead",
     voice: "real",
