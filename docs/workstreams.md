@@ -47,8 +47,8 @@ latest title in its transcript, because agent view keeps the name it started wit
 turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
 `#<slug>` naming it opens the ticket. The project's Chief of Staff, seated as EA, has the first row, above the Board. No conversation is ever done: an Individual Contributor is online or offline, and an
-offline one stays under its workstream after the online ones, each group sorted by name, until you drag that team's Individual Contributors into an order of your own. A conversation whose agent has a name shows its icon and that
-name in place of its subject. The icon always keeps its colour, and its eyes say its presence, open while its process runs and closed
+offline one stays under its workstream after the online ones, each group sorted by name, until you drag that team's Individual Contributors into an order of your own. A conversation whose agent has a name shows its face and that
+name in place of its subject. The face always keeps its colour, and its eyes say its presence, open while its process runs and closed
 once it is offline or removed. Beside something an agent wrote the eyes stay open, since the face there says who. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
 open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a
@@ -240,7 +240,7 @@ stopping, and the channel writes its offline line when the process ends. The rou
 resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
 A conversation you let go has no session left, so it leaves the tree, and wherever it still shows, in a
-channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl`. While a conversation is offline its model
+channel or a DM, it keeps its name and its face. While a conversation is offline its model
 and its permission mode are off with the reason in their tips, its context panel keeps the last share read and says to wake the agent for the rest,
 and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
 message resumes it.
@@ -1222,11 +1222,13 @@ it keeps its own title, its row in the tree and its own workstream. Only an `uni
 member that joined by its title stays until its conversation is removed, and `uninvite` refuses such a member. The user
 and a Chief of Staff invite from Sidecar, and the channel's Domain Lead from the CLI, which refuses anyone else.
 
-The first time a conversation shows up online with a title, or its first join line, draws its name and its icon, at
-random and once: a short given name no conversation of its project that still exists holds, and an icon from the 64 of the pack. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws from a reserve of more given names, so a name stays one word. Both are kept in `~/.claude/sidecar/agents.jsonl`
-keyed by the conversation's key, so they hold across reloads and restarts, and the server puts them on every
-conversation it lists and on every channel member as `agent: { name, icon }`. A Chief of Staff gets neither and keeps
-the mascot.
+The first time a conversation shows up online with a title, or its first join line, draws its name at random and once: a short given name no conversation of its project that still exists holds. A Domain Lead's comes from the names of its domain or the memorable ones, a Solution or Accountable Lead's from the short ones and an Individual Contributor's from the plain ones, and among the free names the ones whose face nobody else has come first. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws from a reserve of more given names, so a name stays one word. The name is a `face` document under the conversation's key, so it holds across reloads and restarts. A Chief of Staff gets none and keeps the mascot.
+
+A face says the job at a glance. Everyone in a domain has the domain's color, one of twelve, and no two domains of a project share one. A lead has a low rounded head that wears one thing in its own shade: a Domain Lead what stands for its domain, a Solution Lead a bulb and an Accountable Lead a flag. An Individual Contributor wears nothing and is told apart by its shape and its eyes, which come from its name. The color and what the Domain Lead wears belong to the domain, in a `look` document under `<project>/<domain>`, so they stay when the lead leaves, while the eyes go along with the agent. The server puts all of it on every conversation it lists and on every channel member as `agent: { name, color, eyes, shape, wear }`.
+
+Twenty-one usual domains, such as Engineering, Finance or Kitchen, find their lead's drawing ready. For any other, Sprout draws once its Domain Lead starts: Opus draws four different things as a few SVG shapes, each one landing as soon as it is done, then looks at a picture of them on the head, large and at the sidebar's size in both themes, draws the weak ones again and names the best, which the lead puts on. A drawing that is not made of plain shapes in the two inks a head has is dropped. Until one lands the lead has the bare head.
+
+Chief of Staff changes a look when you ask. For a color it attaches `colors` to its message: the domain's agents over the twelve colors, where a tap changes them everywhere at once, and one another domain has makes the two trade. For a face it attaches `faces`: four to tap, Four more, and Keep for the one it had. A Domain Lead's four are drawn there and then, and anyone else's are other eyes and shapes. `sidecar domain color <project>-<domain> <color>` and `sidecar domain wear <project>-<domain> "<what>"` do the same from words. Every change publishes `look.changed`.
 
 ```sh
 sidecar task <slug> post "Row menu order: Open, Mention, Reveal. @Pip this one's yours"

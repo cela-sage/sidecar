@@ -128,6 +128,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `icon`: an icon Chief of Staff draws for a project or a domain
 - `link`: a link a conversation printed, and the local files a link opened
 - `log`: what went wrong or slow, kept by day with none of the user's words
+- `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears, and Sprout drawing that
 - `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
 - `model`: the model and effort a conversation runs on, and the fast model the server asks
 - `notebook`: a `.ipynb` and its Jupyter kernel
