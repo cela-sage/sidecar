@@ -4,7 +4,6 @@ import { basename, join } from "node:path";
 import type { GitLanding } from "../../../../shared/types/git.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { Patch } from "./patch.ts";
-import { printed } from "./plan.ts";
 import { Repo } from "../repo.ts";
 import { Rolled, type GitKept } from "./rolled.ts";
 import { Runs } from "../runs.ts";
@@ -35,7 +34,7 @@ export interface RollbackCommandForOptions {
 }
 
 const commandFor = ({ root, isUntracked, paths }: RollbackCommandForOptions): string =>
-  isUntracked ? `rm -- ${root}/${paths[0]}` : printed(restoreCall(root, paths));
+  isUntracked ? `rm -- ${root}/${paths[0]}` : Steps.printed(restoreCall(root, paths));
 
 const indexEntryOf = async (root: string, path: string): Promise<GitKept["files"][number]["index"]> => {
   const listed = await Git.read(root, "ls-files", "-s", "--", path);
@@ -79,7 +78,7 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
   const finish = async ({ call, stepLabel, sub, title }: RollbackFinishOptions): Promise<GitLanding> => {
     const landing = Runs.begin(repo.root, {
       meta: "Sidecar keeps the text",
-      steps: [{ command: printed(call), label: stepLabel, mark: "todo", sub }],
+      steps: [{ command: Steps.printed(call), label: stepLabel, mark: "todo", sub }],
       title,
     });
     const answer = await Steps.run(call);

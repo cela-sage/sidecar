@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, parse, resolve, sep } from "node:path";
 import { isObject } from "./text.ts";
 import { Json } from "./json.ts";
@@ -34,6 +35,10 @@ export const isInside = (root: string, path: string): boolean => {
   const to = resolve(path);
   return to === from || to.startsWith(from + sep);
 };
+
+/** A path as the user reads it, from `~` when it is in their home folder. */
+export const homePath = (path: string): string =>
+  isInside(homedir(), path) ? `~${path.slice(homedir().length)}` : path;
 
 export const mtimeOf = (path: string): number | undefined => {
   try {

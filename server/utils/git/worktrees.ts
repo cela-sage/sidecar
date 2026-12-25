@@ -13,11 +13,12 @@ import type {
 } from "../../../shared/types/git.ts";
 import { plural, shortSha } from "../../../shared/utils/text.ts";
 import type { GitTreeRef } from "./parse.ts";
-import { commitsWord, printed, tilde } from "./change/plan.ts";
 import { Runs } from "./runs.ts";
 import { Status } from "./change/status.ts";
 import { Git } from "../../../lib/git.ts";
+import { homePath } from "../../../lib/file.ts";
 import { Logs } from "./log.ts";
+import { Steps } from "./step.ts";
 
 export interface GitTreesOptions {
   root: string;
@@ -48,7 +49,7 @@ type Refusal = Pick<GitStep, "command" | "label" | "refusal" | "sub"> & { intro:
 const refsOf = async (root: string): Promise<GitTreeRef[]> => (await Status.treesOf(root)).filter((one) => !one.isBare);
 
 const shownOf = (path: string, base: string): string =>
-  path.startsWith(`${base}/`) ? path.slice(base.length + 1) : tilde(path);
+  path.startsWith(`${base}/`) ? path.slice(base.length + 1) : homePath(path);
 
 const peopleAt = (refs: GitTreeRef[], people: GitPerson[]): Map<string, GitPerson[]> => {
   const longestFirst = orderBy(refs, [({ path }) => path.length], ["desc"]);
@@ -131,7 +132,7 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   if (person?.isOnline) {
     const who = whoOf(person);
     return {
-      command: `${tilde(ref.path)} · ${person.key}`,
+      command: `${homePath(ref.path)} · ${person.key}`,
       intro: `${who} is online in it, and removing it would pull the folder out from under the conversation, so nothing ran.`,
       label: "Check the conversations",
       refusal: `${who} is online here`,
@@ -141,7 +142,7 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   }
   if (changes) {
     return {
-      command: printed({ args: ["-C", ref.path, "status", "--porcelain"] }),
+      command: Steps.printed({ args: ["-C", ref.path, "status", "--porcelain"] }),
       intro: `It has ${plural(changes, "uncommitted change")}, and removing it would lose them, so nothing ran.`,
       label: "Check the worktree",
       refusal: status,
@@ -152,12 +153,12 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
   if (isHeld) return undefined;
   const short = shortSha(ref.head);
   return {
-    command: printed({ args: ["-C", facts.root, "for-each-ref", "--contains", short, "refs/heads"] }),
-    intro: `${commitsWord(ahead)} of it ${ahead === 1 ? "is" : "are"} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
+    command: Steps.printed({ args: ["-C", facts.root, "for-each-ref", "--contains", short, "refs/heads"] }),
+    intro: `${plural(ahead, "commit")} of it ${ahead === 1 ? "is" : "are"} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
     label: "Check its commits",
     refusal: `no branch holds ${short}`,
     sub: "a branch has to hold them",
-    tip: `${commitsWord(ahead)} on no branch · press to see why`,
+    tip: `${plural(ahead, "commit")} on no branch · press to see why`,
   };
 };
 
@@ -168,7 +169,7 @@ const removeCall = ({ base, ref }: TreeFacts): { args: string[] } => ({
 const whatStays = ({ ahead, isLanded, mainName, ref }: TreeFacts): Pick<GitPanel, "intro" | "meta"> => {
   const short = shortSha(ref.head);
   const main = mainName ?? "main";
-  const commits = commitsWord(ahead);
+  const commits = plural(ahead, "commit");
   if (isLanded) {
     return {
       intro: `Everything in it is on ${main} and it has no changes, so nothing is lost. The folder goes and the branch stays.`,
@@ -191,7 +192,9 @@ const armedPanel = (facts: TreeFacts): GitPanel => {
   const { base, ref } = facts;
   return {
     ...whatStays(facts),
-    steps: [{ command: printed(removeCall(facts)), label: "Remove the worktree", mark: "todo", sub: "never forced" }],
+    steps: [
+      { command: Steps.printed(removeCall(facts)), label: "Remove the worktree", mark: "todo", sub: "never forced" },
+    ],
     title: `Remove ${shownOf(ref.path, base)}`,
   };
 };

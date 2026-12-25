@@ -11,10 +11,11 @@ import type {
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
 import type { GitTreeRef } from "./parse.ts";
-import { commitsWord, printed, tilde } from "./change/plan.ts";
 import { Runs } from "./runs.ts";
 import { Status } from "./change/status.ts";
+import { Steps } from "./step.ts";
 import { Git } from "../../../lib/git.ts";
+import { homePath } from "../../../lib/file.ts";
 
 export interface GitBranchVerb {
   repo: GitRepo;
@@ -66,7 +67,7 @@ const holderOf = ({ ref, base, people }: BranchesHolderOptions): GitBranchRow["h
     const tip = name ? `${name} has it checked out in the base` : "It is checked out in the base";
     return { person, tip: `${tip}, so git won't switch to it here` };
   }
-  const place = tilde(ref.path);
+  const place = homePath(ref.path);
   return {
     person,
     tip: `${name ? `${name} works in it, in ${place}` : `It is checked out in ${place}`}, so git won't switch to it here`,
@@ -124,7 +125,7 @@ const stoppedByChanges = async (repo: GitRepo, title: string): Promise<GitLandin
     intro: `${count} uncommitted ${count === 1 ? "change stands" : "changes stand"} in the way, so nothing ran. Commit them or roll them back in the working tree, and they stay yours until you do.`,
     steps: [
       {
-        command: printed({ args: ["-C", repo.root, "status", "--porcelain"] }),
+        command: Steps.printed({ args: ["-C", repo.root, "status", "--porcelain"] }),
         label: "Check the working tree",
         mark: "bad",
         refusal: dirty,
@@ -143,12 +144,12 @@ const switchTo = async ({ name, onChange, repo }: GitSwitchOptions): Promise<Git
   const trees = await Status.treesOf(root);
   const held = trees.find((one) => one.branch === local && one.path !== root);
   if (held) {
-    const place = tilde(held.path);
+    const place = homePath(held.path);
     return Runs.stop(root, {
       intro: `${local} is checked out in ${place}, and git keeps a branch in one worktree at a time, so nothing ran.`,
       steps: [
         {
-          command: printed({ args: ["-C", root, "worktree", "list", "--porcelain"] }),
+          command: Steps.printed({ args: ["-C", root, "worktree", "list", "--porcelain"] }),
           label: "Check the worktrees",
           mark: "bad",
           refusal: `${local} is checked out in ${place}`,

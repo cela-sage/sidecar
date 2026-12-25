@@ -1,37 +1,40 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { mtimeOf } from "../../../lib/file.ts";
-import type { GitAgainst, GitCommitPush, GitFact, GitLast, GitRepo, GitWorkChange } from "../../../shared/types/git.ts";
-import { shortSha } from "../../../shared/utils/text.ts";
+import { homePath, mtimeOf } from "../../../lib/file.ts";
+import { Git } from "../../../lib/git.ts";
+import type { GitAgainst, GitFact, GitLast, GitRepo } from "../../../shared/types/git.ts";
+import { plural, shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
-import { Parse, type GitStatus } from "./parse.ts";
-import {
-  Plan,
-  commitsWord,
-  printed,
-  tilde,
-  type GitPlanFacts,
-  type GitPlanned,
-  type GitWorktreeFacts,
-} from "./change/plan.ts";
+import { Facts, type GitPlanFacts } from "./change/facts.ts";
+import { Plan, type GitPlanned } from "./change/plan.ts";
 import { Rolled } from "./change/rolled.ts";
 import { Status } from "./change/status.ts";
-import { Git } from "../../../lib/git.ts";
 import { Logs } from "./log.ts";
+import { Parse, type GitStatus } from "./parse.ts";
 
 export type GitRead =
   { kind: "none" } | { kind: "gone"; path: string } | { kind: "repo"; repo: GitRepo; planned?: GitPlanned };
 
-interface WorktreeFactsOptions {
+interface Checkout {
   root: string;
-  base: string;
-  main: string;
   status: GitStatus;
-  against?: GitAgainst;
+  /** The checkout this one was cut from, or itself. */
+  base?: string;
+  main?: string;
   remote?: string;
   hasPrePush: boolean;
 }
+
+interface Standing {
+  against?: GitAgainst;
+  facts?: GitPlanFacts;
+  foot?: string;
+}
+
+const RECENT = 5;
+const PATHS = ["FETCH_HEAD", "hooks/pre-push", "hooks/pre-commit"].flatMap((path) => ["--git-path", path]);
+const DIVERGED = "Diverged, so Update and Push are off. Rebase and merge are later parts, so nothing here moves it.";
 
 // The repo's own default wins, so a repo on master still gets a button.
 const mainOf = async (dir: string): Promise<string | undefined> => {
@@ -43,189 +46,84 @@ const mainOf = async (dir: string): Promise<string | undefined> => {
   return undefined;
 };
 
-const worktreeFacts = async ({
-  against,
-  base,
-  hasPrePush,
-  main,
-  remote,
-  root,
-  status,
-}: WorktreeFactsOptions): Promise<GitWorktreeFacts> => {
-  const LOCKFILE = "pnpm-lock.yaml";
-  const origin = `origin/${main}`;
-  const hasOrigin = !!remote && (await Git.shaOf(root, `refs/remotes/${origin}`));
-  const [baseBranch, mainIsAncestor, originIsAncestor, originHasHead, mainLead, originLead] = await Promise.all([
-    Git.branchOf(base),
-    Git.isAncestor(root, { commit: main, of: "HEAD" }),
-    hasOrigin ? Git.isAncestor(root, { commit: origin, of: "HEAD" }) : true,
-    hasOrigin ? Git.isAncestor(root, { commit: "HEAD", of: origin }) : false,
-    Git.count(root, `HEAD..${main}`).catch(() => 0),
-    hasOrigin ? Git.count(root, `HEAD..${origin}`).catch(() => 0) : 0,
-  ]);
+const syncOf = ({ ahead = 0, behind = 0, branch, upstream }: GitStatus): Partial<GitRepo> => {
+  if (!upstream || !branch) return {};
+  const isDiverged = !!ahead && !!behind;
   return {
-    base,
-    baseBranch,
-    changesLockfile: !!against?.files.some((one) => one.path === LOCKFILE),
-    commits: against?.total ?? 0,
-    hasPrePush,
-    isDetached: !status.branch,
-    main,
-    mainIsAncestor,
-    mainLead,
-    originHasHead,
-    originIsAncestor,
-    originLead,
-    ref: status.branch ?? status.sha ?? "HEAD",
-    remote,
-    root,
-    seat: "worktree",
-    shortHead: shortSha(status.sha ?? ""),
-    uncommitted: status.work.length,
+    ahead: `↑${ahead} ↓${behind}`,
+    aheadTip: `${ahead} ahead of ${upstream}, ${behind} behind`,
+    canUpdate: !isDiverged,
+    hasUpdate: !!behind && !ahead,
+    isDiverged,
   };
 };
 
-const aheadOf = (status: GitStatus): Pick<GitRepo, "ahead" | "aheadTip"> => {
-  if (!status.upstream || !status.branch) return {};
-  const ahead = status.ahead ?? 0;
-  const behind = status.behind ?? 0;
-  return { ahead: `↑${ahead} ↓${behind}`, aheadTip: `${ahead} ahead of ${status.upstream}, ${behind} behind` };
-};
+const isWorktree = ({ base, root }: Checkout): boolean => !!base && base !== root;
 
-const factsOf = ({
-  base,
-  root,
-  status,
-  subject,
-}: {
-  base?: string;
-  root: string;
-  status: GitStatus;
-  subject: string;
-}): GitFact[] => {
+const factsOf = (checkout: Checkout, subject: string): GitFact[] => {
+  const { base = "", root, status } = checkout;
   const isDetached = !status.branch;
   const upstream: GitFact = status.upstream
     ? { k: "upstream", v: status.upstream }
     : { isMuted: true, k: "upstream", v: isDetached ? "none, a detached HEAD has none" : "none" };
-  const seat: GitFact[] =
-    base && base !== root
-      ? [
-          { k: "worktree", v: root.startsWith(`${base}/`) ? root.slice(base.length + 1) : tilde(root) },
-          { k: "base", v: tilde(base) },
-        ]
-      : [{ k: "checkout", v: tilde(root) }];
+  const seat: GitFact[] = isWorktree(checkout)
+    ? [
+        { k: "worktree", v: root.startsWith(`${base}/`) ? root.slice(base.length + 1) : homePath(root) },
+        { k: "base", v: homePath(base) },
+      ]
+    : [{ k: "checkout", v: homePath(root) }];
   return [...(isDetached ? [{ k: "commit", v: subject }] : []), upstream, ...seat];
 };
 
 const lastOf = async (root: string, sha: string): Promise<GitLast> => {
+  const short = shortSha(sha);
   const [message, branches] = await Promise.all([
     Git.read(root, "log", "-1", "--format=%s%x1f%b"),
-    Git.read(root, "branch", "-r", "--contains", shortSha(sha)),
+    Git.read(root, "branch", "-r", "--contains", short),
   ]);
   const [subject = "", body = ""] = message.split("\x1f");
   const remotes = branches
     .split("\n")
     .map((one) => one.trim())
     .filter((one) => one && !one.includes("->"));
-  return { body: body.trim(), remotes, sha, short: shortSha(sha), subject: subject.trim() };
+  return { body: body.trim(), remotes, sha, short, subject: subject.trim() };
 };
 
-const commitStepCommand = (root: string): string => printed({ args: ["-C", root, "commit", "-F", "-"] });
-
-export interface RepoCommitPushOptions {
-  root: string;
-  facts: GitPlanFacts;
-  work: GitWorkChange[];
-}
-
-const commitPushOf = ({ root, facts, work }: RepoCommitPushOptions): GitCommitPush => {
-  const next = Plan.of(Plan.afterACommit(facts));
-  if (next.block) return next.block;
-  const staged = work.filter((one) => one.box !== "off").length;
-  const stays = work.filter((one) => one.box !== "on").length;
-  const into =
-    facts.seat === "worktree"
-      ? `${facts.isDetached ? facts.shortHead : facts.ref} into ${facts.main}`
-      : `${facts.main} to origin`;
-  const files = `${staged} ${staged === 1 ? "file" : "files"}`;
-  const intro = next.plan.panel.intro ?? "";
-  return {
-    armedLabel: next.plan.armedLabel ? "Commit and push? Press again" : undefined,
-    kind: "open",
-    panel: {
-      intro: `Commits what is checked, ${intro.charAt(0).toLowerCase()}${intro.slice(1)}`,
-      meta: `${files}, then ${commitsWord(facts.commits + 1)} · ${into}`,
-      ...(stays
-        ? {
-            note: `${stays} ${stays === 1 ? "change stays" : "changes stay"} in the worktree, because only what is checked goes.`,
-          }
-        : {}),
-      steps: [
-        { command: commitStepCommand(root), label: "Commit", mark: "todo", sub: "runs the repo's hooks" },
-        ...next.plan.panel.steps,
-      ],
-      title: "Commit and push",
-    },
-  };
-};
-
-interface LogScopeOptions {
-  root: string;
-  status: GitStatus;
-  shortHead: string;
-  remote?: string;
-  planned?: GitPlanned;
-}
-
-const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScopeOptions): Promise<string> => {
+const logScopeOf = async ({ remote, root, status }: Checkout, facts?: GitPlanFacts): Promise<string> => {
   if (!remote) return "";
-  const { ahead = 0, behind = 0, branch, upstream } = status;
-  if (!branch) return `Detached at ${shortHead}, so no branch holds these commits`;
+  const { ahead = 0, behind = 0, branch, sha = "", upstream } = status;
+  if (!branch) return `Detached at ${shortSha(sha)}, so no branch holds these commits`;
   if (upstream && ahead && behind) {
     const fork = await Git.forkOf(root, "HEAD", upstream);
     return `${branch} and ${upstream} have both moved${fork ? ` since ${shortSha(fork)}` : ""}`;
   }
-  if (upstream && behind) return `${commitsWord(behind)} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
-  const facts = planned?.facts;
-  if (facts?.seat === "worktree") {
-    return facts.commits ? `${commitsWord(facts.commits)} would go to ${facts.main} on origin` : "Nothing to push";
-  }
-  if (!upstream) {
-    const only = await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0);
-    return only === 1
-      ? "No upstream, so this commit is not on origin under this name"
-      : `No upstream, so none of these ${only} is on origin under this name`;
-  }
-  return ahead ? `${commitsWord(ahead)} would go to ${upstream}` : "Nothing to push";
+  if (upstream && behind) return `${plural(behind, "commit")} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
+  if (facts?.seat === "worktree")
+    return facts.commits ? `${plural(facts.commits, "commit")} would go to ${facts.main} on origin` : "Nothing to push";
+  if (upstream) return ahead ? `${plural(ahead, "commit")} would go to ${upstream}` : "Nothing to push";
+  const only = await Facts.onlyHere(root);
+  return only === 1
+    ? "No upstream, so this commit is not on origin under this name"
+    : `No upstream, so none of these ${only} is on origin under this name`;
 };
 
-const syncOf = ({
-  ahead = 0,
-  behind = 0,
-  branch,
-  upstream,
-}: GitStatus): Pick<GitRepo, "canUpdate" | "hasUpdate" | "isDiverged"> => {
-  if (!upstream || !branch) return {};
-  const isDiverged = !!ahead && !!behind;
-  return { canUpdate: !isDiverged, hasUpdate: !!behind && !ahead, isDiverged };
+// A worktree stands against the branch it lands on, and any other checkout against its upstream.
+const standingOf = async (checkout: Checkout): Promise<Standing> => {
+  const { base, main, root, status } = checkout;
+  const heads = { rightName: status.branch ?? "HEAD", root, shortRight: shortSha(status.sha ?? "") };
+  if (base && main && isWorktree(checkout)) {
+    const against = await Against.of({ ...heads, isWorktree: true, ref: main });
+    return { against, facts: await Facts.ofWorktree({ ...checkout, against, base, main }) };
+  }
+  const { ahead, behind, branch, upstream } = status;
+  const against = upstream ? await Against.of({ ...heads, isWorktree: false, ref: upstream }) : undefined;
+  if (branch && ahead && behind) return { against, foot: DIVERGED };
+  return { against, facts: await Facts.ofCheckout(checkout) };
 };
 
 const read = async (cwd: string): Promise<GitRead> => {
   if (!existsSync(cwd)) return { kind: "gone", path: cwd };
-  const located = await Git.answer({
-    args: [
-      "-C",
-      cwd,
-      "rev-parse",
-      "--show-toplevel",
-      "--git-path",
-      "FETCH_HEAD",
-      "--git-path",
-      "hooks/pre-push",
-      "--git-path",
-      "hooks/pre-commit",
-    ],
-  });
+  const located = await Git.answer({ args: ["-C", cwd, "rev-parse", "--show-toplevel", ...PATHS] });
   if (!located.isOk) return { kind: "none" };
   const [root = cwd, fetchHead = "", prePush = "", preCommit = ""] = located.stdout.trim().split("\n");
   const [rawStatus, rawWorktrees, remoteAnswer, rawIndex] = await Promise.all([
@@ -236,98 +134,50 @@ const read = async (cwd: string): Promise<GitRead> => {
   ]);
   const trees = Parse.worktrees(rawWorktrees);
   const status = Status.work({ raw: rawStatus, dir: root, trees });
-  const remote = remoteAnswer.isOk ? remoteAnswer.stdout.trim() : undefined;
+  const { branch, sha = "", upstream, work } = status;
   const base = Parse.baseOf(rawWorktrees);
-  const main = await mainOf(base ?? root);
-  const subject = status.sha ? (await Git.read(root, "log", "-1", "--format=%s")).trim() : "";
-  const shortHead = shortSha(status.sha ?? "");
-  const rightName = status.branch ?? "HEAD";
-  const hasPrePush = existsSync(resolve(cwd, prePush));
-
-  const [last, recent] = status.sha
-    ? await Promise.all([lastOf(root, status.sha), Logs.commitsIn(root, { most: 5 })])
+  const checkout: Checkout = {
+    base,
+    hasPrePush: existsSync(resolve(cwd, prePush)),
+    main: await mainOf(base ?? root),
+    remote: remoteAnswer.isOk ? remoteAnswer.stdout.trim() : undefined,
+    root,
+    status,
+  };
+  const [last, recent] = sha
+    ? await Promise.all([lastOf(root, sha), Logs.commitsIn(root, { most: RECENT })])
     : [undefined, []];
-
+  const { against, facts, foot }: Standing = sha ? await standingOf(checkout) : {};
+  const planned = facts && Plan.of(facts);
   const repo: GitRepo = {
-    ...aheadOf(status),
     ...syncOf(status),
-    facts: factsOf({ base, root, status, subject }),
-    fetchedAt: remote ? mtimeOf(resolve(cwd, fetchHead)) : undefined,
+    against,
+    ...(facts ? { commitPush: Plan.withCommit({ root, facts, work }) } : {}),
+    facts: factsOf(checkout, last?.subject ?? ""),
+    fetchedAt: checkout.remote ? mtimeOf(resolve(cwd, fetchHead)) : undefined,
+    foot,
+    gitPrefix: `git -C ${homePath(root)}`,
     hasPreCommit: existsSync(resolve(cwd, preCommit)),
-    gitPrefix: `git -C ${tilde(root)}`,
-    hasRemote: !!remote,
-    isBase: !base || base === root,
-    isDetached: !status.branch,
+    hasRemote: !!checkout.remote,
+    isBase: !isWorktree(checkout),
+    isDetached: !branch,
     kind: "repo",
-    label: status.branch ?? `Detached at ${shortHead}`,
+    label: branch ?? `Detached at ${shortSha(sha)}`,
     last,
-    logScope: "",
-    mainName: main,
+    logScope: sha ? await logScopeOf(checkout, facts) : "",
+    mainName: checkout.main,
+    plan: planned?.plan,
     recent,
     rolled: Rolled.latestOf(root),
     root,
-    sha: status.sha ?? "",
-    shortHead,
+    sha,
+    shortHead: shortSha(sha),
     tree: createHash("sha1").update(rawIndex).digest("hex"),
     treeCount: trees.length,
-    upstream: status.upstream,
-    work: status.work,
+    upstream,
+    work,
   };
-  if (!status.sha) return { kind: "repo", repo };
-  const scoped = (planned?: GitPlanned): Promise<string> => logScopeOf({ planned, remote, root, shortHead, status });
-
-  if (base && base !== root && main) {
-    const against = await Against.of({ isWorktree: true, ref: main, rightName, root, shortRight: shortHead });
-    const facts = await worktreeFacts({ against, base, hasPrePush, main, remote, root, status });
-    const planned = Plan.of(facts);
-    return {
-      kind: "repo",
-      planned,
-      repo: {
-        ...repo,
-        against,
-        commitPush: commitPushOf({ root, facts, work: status.work }),
-        logScope: await scoped(planned),
-        plan: planned.plan,
-      },
-    };
-  }
-
-  const isOnMain = status.branch === main;
-  const against = status.upstream
-    ? await Against.of({ isWorktree: false, ref: status.upstream, rightName, root, shortRight: shortHead })
-    : undefined;
-  if (repo.isDiverged) {
-    const foot = "Diverged, so Update and Push are off. Rebase and merge are later parts, so nothing here moves it.";
-    return { kind: "repo", repo: { ...repo, against, foot, logScope: await scoped() } };
-  }
-  if (!remote || !status.branch || !main) return { kind: "repo", repo: { ...repo, against, logScope: await scoped() } };
-  const facts: GitPlanFacts =
-    isOnMain && status.upstream
-      ? { base: root, commits: status.ahead ?? 0, hasPrePush, main, remote, seat: "main" }
-      : {
-          base: root,
-          commits: status.upstream
-            ? (status.ahead ?? 0)
-            : await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0),
-          hasPrePush,
-          main: status.branch,
-          remote,
-          seat: "branch",
-          upstream: status.upstream,
-        };
-  const planned = Plan.of(facts);
-  return {
-    kind: "repo",
-    planned,
-    repo: {
-      ...repo,
-      against,
-      commitPush: commitPushOf({ root, facts, work: status.work }),
-      logScope: await scoped(planned),
-      plan: planned.plan,
-    },
-  };
+  return { kind: "repo", planned, repo };
 };
 
 export const Repo = { mainOf, read };

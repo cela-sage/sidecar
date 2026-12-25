@@ -1,11 +1,11 @@
 import type { GitLanding, GitRepo } from "../../../../shared/types/git.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { plural } from "../../../../shared/utils/text.ts";
-import { printed } from "./plan.ts";
 import { Repo } from "../repo.ts";
 import { Runs, type GitStop } from "../runs.ts";
 import { Texts } from "../texts.ts";
 import { Git } from "../../../../lib/git.ts";
+import { Steps } from "../step.ts";
 
 export interface GitCommitOptions {
   cwd: string;
@@ -82,7 +82,7 @@ const commit = async ({
   };
   const landing = Runs.begin(repo.root, {
     meta: `${plural(staged, "file")} · ${repo.label}`,
-    steps: [{ command: printed(call), label: "Commit", mark: "todo", sub: "runs the repo's hooks" }],
+    steps: [{ command: Steps.printed(call), label: "Commit", mark: "todo", sub: "runs the repo's hooks" }],
     title: isAmend ? "Amending" : "Committing",
   });
 
@@ -179,7 +179,7 @@ const checkAmend = async (cwd: string): Promise<GitLanding | undefined> => {
     intro: `${last.short} is already on ${last.remotes[0]}, so amending it would need a force push, which this face never does. A new commit goes on top instead.`,
     steps: [
       {
-        command: printed({ args: ["-C", root, "branch", "-r", "--contains", last.short] }),
+        command: Steps.printed({ args: ["-C", root, "branch", "-r", "--contains", last.short] }),
         label: "Check the last commit",
         mark: "bad",
         refusal: last.remotes.join("\n"),
