@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.310.0
+
+### Added
+
+- Chief of Staff's little ones show the moment they start, wait for you with "Send home", and what you write always goes to Chief of Staff ([#60](../../pull/60))
+
 ## 0.309.0
 
 ### Added
