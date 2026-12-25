@@ -15,7 +15,7 @@ type EntryOf = { [E in HistoryEntry as E["kind"]]: E };
 
 const ROLE_NAME: Record<Role, string> = {
   EA: "the Chief of Staff",
-  OA: "the little Chief of Staff",
+  OA: "Sprout",
   DL: "the Domain Lead",
   SL: "the Solution Lead",
   AL: "the Accountable Lead",

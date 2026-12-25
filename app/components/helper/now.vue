@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Icon, type Agent } from "@cela/design";
 import type { Helper } from "~~/shared/types/helper";
+import { HelperSays } from "~/utils/helper/says";
 
 const { helper } = defineProps<{ helper: Helper }>();
 
@@ -32,8 +33,8 @@ onBeforeUnmount(() => void helpers.see(helper));
     Needs you to go on
     <Icon name="chevronRight" />
   </button>
-  <p v-else-if="helper.phase === 'waiting'" class="waits">Waits for you<HelperSendHome :helper="helper" /></p>
-  <p v-else-if="helper.phase === 'home' && !helper.doneAt" class="waits">Sent home</p>
+  <p v-else-if="helper.phase === 'waiting'" class="waits">{{ HelperSays.WAITS }}<HelperSendHome :helper="helper" /></p>
+  <p v-else-if="helper.phase === 'home'" class="waits">{{ HelperSays.homeOf(helper) }}</p>
   <ConversationNow
     v-else-if="helper.phase === 'working' && line"
     v-model:open="isOpen"

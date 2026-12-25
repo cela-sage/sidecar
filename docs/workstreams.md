@@ -886,7 +886,7 @@ output and anything an agent relayed get no Run.
 
 ## Context by seat
 
-Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Chief of Staff, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent opens in the folder its ticket was built in, and a little Chief of Staff in the project's first. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
+Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Chief of Staff, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent opens in the folder its ticket was built in, and a little one in the project's first. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
 
 Claude Code starts nobody in a folder that was never accepted in its trust prompt. Sidecar accepts its own `projects` folder, in Claude Code's `.claude.json` under the lock Claude Code itself takes, and never a folder of the user's: an added folder nobody accepted is left out of the start, and Chief of Staff's project card names it with what to run. Where `~/.claude` is kept in git, Claude Code asks for that whole repo, so everyone opens in the project's first folder instead.
 
@@ -1332,12 +1332,14 @@ posted twice is one row on its newest post, and what was built and never posted 
 
 A job that would keep Chief of Staff busy goes to a little one, a second conversation on the role file
 `agents/one-off-assistant.md`, seated `OA` on the project, so Chief of Staff goes on answering you. It has Chief of Staff's
-colours and eyes on a low tile with a leaf on top, and is called Little Chief of Staff. Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
+colours and eyes on a low tile with a leaf on top. On screen it is called Sprout, and Chief of Staff calls it its little one.
+Chief of Staff starts one with `sidecar helper start "<title>" "<brief>"`
 and the job's card lands in its chat at once, whatever else it is writing. The little one splits off Chief of Staff's face at
 the prompt and lands in that card, one split at a time, and the split follows the card when the chat moves under it. The card
-then says what it is doing, Waits for you with Send home beside it when it stopped without a result or a question or a
-permission prompt holds it, and how long it took once it is done. While a script or an agent it started still runs after its
-own turn, the card says that instead, as in Watching the new reviews.
+then says what it is doing, as in Sprout · On it, and Sprout waits for you with Send home beside it when it stopped without a
+result or a question or a permission prompt holds it. Once it is done the card says how long it took, and then that Sprout went
+home. While a script or an agent it started still runs after its own turn, the card says that instead, as in Sprout · Watching the
+new reviews.
 
 Every job is a thread in Chief of Staff's room, a channel of its own under Chief of Staff in the sidebar, opened with the
 project's first job. The thread starts with the job's title and its brief folded under it, and holds each message it sends you
@@ -1349,7 +1351,7 @@ When it is done it says so with `sidecar helper done`, and Chief of Staff gets w
 the same card, which the Mac notifies you of like any answer. Once you have seen that, for two and a half seconds in view or by leaving the thread, the little one goes back
 into Chief of Staff, the scripts it left running stop and its conversation is deleted, transcript and folders included. Send
 home, or Chief of Staff's `sidecar helper home <post>`, does the same at once whatever became of the job, and its thread then
-ends on Sent home. Its messages stay in the thread under a sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
+ends on Sprout was sent home, where one with a result ends on Sprout went home. Its messages stay in the thread under a sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
 and the pages it made join Chief of Staff's list. Write in that thread again and a new little one takes the job over, told
 every message that was kept.
 

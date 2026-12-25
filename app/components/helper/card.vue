@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
 import type { Helper } from "~~/shared/types/helper";
+import { HelperSays } from "~/utils/helper/says";
 
 const { at, helper, room } = defineProps<{
   /** When the message that carries it was sent. */
@@ -21,9 +22,10 @@ const state = computed(() => {
   if (isWaiting.value) return "needs";
   return HelperJob.isOpen(helper) ? "working" : "idle";
 });
-const took = computed(() => {
+const ended = computed(() => {
   const { doneAt, startedAt } = helper;
-  return doneAt ? `Done in ${When.elapsed(Date.parse(doneAt) - Date.parse(startedAt))}` : "Sent home";
+  if (isHome.value || !doneAt) return HelperSays.homeOf(helper);
+  return `${HelperSays.NAME} · Done in ${When.elapsed(Date.parse(doneAt) - Date.parse(startedAt))}`;
 });
 </script>
 
@@ -35,9 +37,11 @@ const took = computed(() => {
       </span>
       <span class="words">
         <span class="title">{{ helper.title }}</span>
-        <span v-if="isWaiting" class="line">Waits for you</span>
-        <HelperLine v-else-if="helper.phase === 'working'" class="line" :helper="helper" />
-        <span v-else class="line">{{ took }}</span>
+        <span v-if="isWaiting" class="line">{{ HelperSays.WAITS }}</span>
+        <span v-else-if="helper.phase === 'working'" class="line">
+          {{ HelperSays.NAME }} · <HelperLine :helper="helper" />
+        </span>
+        <span v-else class="line">{{ ended }}</span>
       </span>
       <template v-if="!isWaiting">
         <span class="room">{{ room }}</span>

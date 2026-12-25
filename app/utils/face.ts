@@ -11,7 +11,7 @@ export interface FaceOf {
 
 export const ROLE_NAME: Record<Role, string> = {
   EA: "Chief of Staff",
-  OA: "Little Chief of Staff",
+  OA: "Sprout",
   DL: "Domain Lead",
   SL: "Solution Lead",
   AL: "Accountable Lead",
