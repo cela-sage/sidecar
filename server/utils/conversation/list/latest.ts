@@ -1,5 +1,6 @@
 import type { LatestMessage } from "../../../../shared/types/conversation/status.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
+import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
@@ -52,7 +53,8 @@ const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
 const next = (was: Heard, turn: ConversationTurn): Heard => {
   if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
   if (turn.kind === "acting") return { latest: was.latest };
-  if (turn.kind === "narration" && !was.isTold) return { ...was, remark: lineOf(turn) };
+  if (turn.kind === "narration" && !was.isTold && turn.text.trim() !== MessageTool.DONE)
+    return { ...was, remark: lineOf(turn) };
   return was;
 };
 

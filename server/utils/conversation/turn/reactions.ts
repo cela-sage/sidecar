@@ -1,10 +1,15 @@
-import { omit } from "es-toolkit";
+import { maxBy, omit } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
-import { Reactor, type ChatReacting, type ChatReactions } from "../../../../shared/types/reaction.ts";
+import {
+  Reactor,
+  type ChatReacting,
+  type ChatReaction,
+  type ChatReactions,
+} from "../../../../shared/types/reaction.ts";
 import { ChatSpot } from "../../../../shared/utils/conversation/index.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
-import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
+import { QuoteReactions, type QuoteNote } from "../../../../shared/utils/quote/index.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Documents } from "../../../db/documents.ts";
 import * as Events from "../../../db/events.ts";
@@ -21,7 +26,21 @@ export interface ReactionAnswer {
   key: string;
 }
 
+export interface ReactionsDropped {
+  to: number;
+  why?: string;
+}
+
+/** What an agent has not read yet, as the notes that tell it, up to the newest one. */
+export interface ReactionsOwed {
+  notes: QuoteNote[];
+  to: number;
+}
+
 const KIND = "chat-reactions";
+
+const carried = new Map<string, number>();
+const read = new Map<string, Set<string>>();
 
 const Kept = z.record(
   z.string(),
@@ -32,6 +51,7 @@ const Kept = z.record(
       by: z.enum(Reactor),
       emoji: z.string(),
       isHeard: z.literal(true).optional(),
+      missed: z.string().optional(),
     }),
   ),
 ) satisfies z.ZodType<ChatReactions>;
@@ -49,39 +69,89 @@ const save = (key: string, value: ChatReactions): void => {
   Events.publish({ topic: "reaction.changed", key, data: { key } });
 };
 
+const nameOf = (spot: string, emoji: string): string => `${spot} ${emoji}`;
+
+/** Puts a reaction on or takes it back. One its agent read before is no news when it is given again. */
 const write = ({ about, by, emoji: asked, key, remove = false, spot }: ReactionWrite): boolean => {
   const emoji = emojiOf(asked);
   const kept = all(key);
   const before = kept[spot] ?? [];
   const others = before.filter((one) => one.by !== by || one.emoji !== emoji);
   if (remove === (others.length === before.length)) return false;
-  const now = remove ? others : [...before, { ...filled({ about }), at: Date.now(), by, emoji }];
+  const isHeard = by === "you" && read.get(key)?.has(nameOf(spot, emoji)) ? (true as const) : undefined;
+  const now = remove ? others : [...before, { ...filled({ about, isHeard }), at: Date.now(), by, emoji }];
   const rest = omit(kept, [spot]);
   save(key, now.length ? { ...rest, [spot]: now } : rest);
   return true;
 };
 
-/** The agent has read the user's reactions up to this moment, with the message that carried them. */
-const heard = (key: string, to: number): void => {
+/** Hands out what an agent has not read, once, so two messages on their way never carry the same reaction. */
+const take = (key: string): ReactionsOwed => {
+  const since = carried.get(key) ?? 0;
+  const owed = Object.values(all(key))
+    .map((list) => list.filter((one) => one.by === "you" && !one.isHeard && one.at > since))
+    .filter((list) => list.length);
+  const to = Math.max(since, ...owed.flat().map(({ at }) => at));
+  carried.set(key, to);
+  const notes = owed.flatMap((list): QuoteNote[] => {
+    const about = list.at(-1)?.about;
+    return about ? [{ ...about, note: list.map(({ emoji }) => emoji).join(" ") }] : [];
+  });
+  return { notes, to };
+};
+
+interface ReactionsChange {
+  next: (one: ChatReaction) => ChatReaction;
+  to: number;
+}
+
+const change = (key: string, { next, to }: ReactionsChange): void => {
   const kept = Object.entries(all(key)).map(([spot, list]) => [
     spot,
-    list.map((one) => (one.by === "you" && one.at <= to ? { ...one, isHeard: true as const } : one)),
+    list.map((one) => (one.by === "you" && !one.isHeard && one.at <= to ? next(one) : one)),
   ]);
   if (kept.length) save(key, Object.fromEntries(kept));
 };
 
-const isShown = (turn: ConversationTurn): boolean =>
-  turn.role === "user" && turn.via !== "channel" && !turn.queued && !!QuoteReactions.without(turn.text).trim();
+/** The agent has read the user's reactions up to this moment. */
+const heard = (key: string, to: number): void => {
+  change(key, { next: (one) => ({ ...omit(one, ["missed"]), isHeard: true }), to });
+  const names = Object.entries(all(key)).flatMap(([spot, list]) =>
+    list.flatMap(({ emoji, isHeard }) => (isHeard ? [nameOf(spot, emoji)] : [])),
+  );
+  read.set(key, new Set([...(read.get(key) ?? []), ...names]));
+};
 
-/** An agent's reaction, on the newest message the user wrote it. */
+/** What carried them never landed, so the next message does, and `why` says so on each where nothing else tells it. */
+const dropped = (key: string, { to, why }: ReactionsDropped): void => {
+  carried.delete(key);
+  if (why) change(key, { next: (one) => ({ ...one, missed: why }), to });
+};
+
+const isOwn = ({ queued, role, via }: ConversationTurn): boolean => role === "user" && via !== "channel" && !queued;
+
+const newestRead = (key: string): string | undefined => {
+  const heardOnes = Object.entries(all(key)).flatMap(([spot, list]) =>
+    list.flatMap(({ at, by, isHeard }) => (by === "you" && isHeard ? [{ at, spot }] : [])),
+  );
+  return maxBy(heardOnes, ({ at }) => at)?.spot;
+};
+
+/** An agent's reaction, on the newest message the user wrote it, or beside theirs where that is a reaction. */
 const answer = ({ emoji, key }: ReactionAnswer): void => {
-  const turn = pageOf({ key }).turns.findLast(isShown);
-  if (!turn) throw new Refusal("nobody has written you here yet, so there is no message to react to", 2);
-  write({ by: "agent", emoji, key, spot: ChatSpot.of(turn) });
+  const own = pageOf({ key }).turns.filter(isOwn);
+  const last = own.at(-1);
+  const shown = own.findLast(({ text }) => !!QuoteReactions.without(text).trim());
+  const beside = last && QuoteReactions.isAlone(last.text) ? newestRead(key) : undefined;
+  const spot = beside ?? (shown && ChatSpot.of(shown));
+  if (!spot) throw new Refusal("nobody has written you here yet, so there is no message to react to", 2);
+  write({ by: "agent", emoji, key, spot });
 };
 
 const forget = (key: string): void => {
   Documents.drop(KIND, key);
+  carried.delete(key);
+  read.delete(key);
 };
 
-export const Reactions = { all, answer, forget, heard, write };
+export const Reactions = { all, answer, dropped, forget, heard, take, write };

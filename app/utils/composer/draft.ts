@@ -1,7 +1,7 @@
 import type { ElementPick, PickAnchor } from "~~/shared/types/pick";
 import { AttachedFiles } from "../../../shared/utils/attachment/index.ts";
 import { PickBlock, type PickThreadRef } from "../../../shared/utils/pick-block.ts";
-import { QuoteNotes, type QuoteNote } from "../../../shared/utils/quote/index.ts";
+import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import type { Attachment } from "../attachments.ts";
 import { ShellBlock } from "../shell/index.ts";
 
@@ -56,15 +56,12 @@ const quoteOf = ({ label, text, thread }: PromptBlock): string =>
     "\n",
   );
 
-// Reactions the agent has not read yet go ahead of the notes, and an emoji reads as one only alone under its quote, so what else goes stands after the rule.
-const wordsOf = ({ text, files, blocks }: Draft, reactions: QuoteNote[] = []): string => {
+const wordsOf = ({ text, files, blocks }: Draft): string => {
   const threads = new Map(blocks.flatMap((one) => (one.thread ? [[one.id, one.thread] as const] : [])));
   const picks = blocks.flatMap((one) => (one.pick ? [one.pick] : []));
-  const notes = [...reactions, ...blocks.flatMap((one) => (one.remark ? [one.remark] : []))];
+  const notes = blocks.flatMap((one) => (one.remark ? [one.remark] : []));
   const extras = blocks.filter((one) => !one.pick && !one.remark).map(quoteOf);
-  const said = reactions.length
-    ? [QuoteNotes.textOf(notes, [text.trim(), ...extras].filter(Boolean).join("\n\n"))]
-    : [QuoteNotes.textOf(notes, text.trim()), ...extras];
+  const said = [QuoteNotes.textOf(notes, text.trim()), ...extras];
   return AttachedFiles.append([PickBlock.of(picks, threads), ...said].filter(Boolean).join("\n\n"), [
     ...files.map((one) => one.path),
     ...picks.flatMap((one) => one.picture ?? []),

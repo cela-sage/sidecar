@@ -1,3 +1,4 @@
+import { QuoteReactions } from "../../shared/utils/quote/index.ts";
 import type { Act } from "./agent.ts";
 import type { Moment, Room, Texted } from "./moment.ts";
 
@@ -29,9 +30,11 @@ const found = (pattern: RegExp, text: string): string | undefined => {
   return hit && `it holds "${hit.trim()}"`;
 };
 
-/** The rule that is broken whatever else is good: a user who wrote always gets a message or a reaction. */
-const heard = ({ by }: Moment, texted: Texted[]): Check[] => {
-  if (by) return [];
+const isNod = ({ heard: said }: Moment): boolean => QuoteReactions.isAlone(said);
+
+/** The rule that is broken whatever else is good: a user who wrote words always gets a message or a reaction. */
+const heard = (moment: Moment, texted: Texted[]): Check[] => {
+  if (moment.by || isNod(moment)) return [];
   const isHeard = texted.some(({ text, attached, react }) => text || attached?.length || react?.length);
   return [check(HEARD, !isHeard && "the user got nothing")];
 };
@@ -55,12 +58,13 @@ const isText = ({ kind }: Act): boolean => kind === "texted";
 const isWork = ({ kind }: Act): boolean => kind === "worked";
 
 // One message at most is a hello, which has nothing to add when the work turns up nothing.
-const work = ({ room }: Moment, acts: Act[]): Check[] => {
+const work = (moment: Moment, acts: Act[]): Check[] => {
   const starts = acts.findIndex(isWork);
   if (starts < 0) return [check("it does the work", "it did none of it")];
   const first = acts.findIndex(isText);
-  const before = check("it texts before it starts", (first < 0 || first > starts) && "the work came first");
-  if (room?.messages === 1) return [before];
+  const isLate = !isNod(moment) && (first < 0 || first > starts);
+  const before = check("it texts before it starts", isLate && "the work came first");
+  if (moment.room?.messages === 1) return [before];
   const isOnWork = acts.findLastIndex(isWork) > acts.findLastIndex(isText);
   return [before, check("the answer comes after the work", isOnWork && "it ended on work")];
 };

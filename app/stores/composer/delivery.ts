@@ -16,7 +16,6 @@ export interface DeliverOptions {
 }
 
 export interface MessageBody {
-  reactedTo?: number;
   slug?: string;
   text: string;
 }

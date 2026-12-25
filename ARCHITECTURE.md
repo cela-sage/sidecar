@@ -169,7 +169,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **1. A message from the app reaching a conversation.**
 
-1. `app/components/composer/input.vue` emits `send`, and `$composer().prompt` in `app/stores/composer/prompt.ts` queues the draft and posts it to `server/api/sessions/[key]/message.post.ts`.
+1. `app/components/composer/input.vue` emits `send`, and `$composer().prompt` in `app/stores/composer/prompt.ts` queues the draft and posts it to `server/api/sessions/[key]/message.post.ts`. `UserWords` in `server/utils/conversation/reach/user.ts` puts the reactions the agent has not read ahead of it, and a reaction with no message after it goes the same way by itself.
 2. `deliver` in `server/utils/conversation/reach/inbox.ts` finds the process in the registry, wakes it when it is offline, waits until its mod has reported and for any hold, and writes the words to the process's inbox socket with Sidecar's marker (`server/utils/conversation/reach/marker.ts`).
 3. `hooks/conversation/delivery.ts` takes it at `session.receive`: a control such as a stop or a command runs in the mod, and anything else goes on as the user's words.
 4. `Landings.after` in `server/utils/conversation/reach/landing.ts` waits for what the mod says became of it, so the prompt keeps words that Claude Code dropped as a repeat.
@@ -211,7 +211,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `hooks/message.ts` registers the tool `message`, whose description tells the agent that the user reads these messages and nothing else.
 2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` refuses what does not hold in words the agent can act on. The message itself comes with its row, as in walk 6, and `server/utils/conversation/row/said.ts` reads it.
-3. Nothing the user writes goes unanswered: when the agent would stop, `hooks/question/register.ts` asks the server whether they heard back (`server/utils/conversation/reach/owed.ts`), and without an answer the turn goes on, up to three times.
+3. Nothing the user writes goes unanswered, and only a reaction may: when the agent would stop, `hooks/question/register.ts` asks the server whether they heard back (`server/utils/conversation/reach/owed.ts`), and without an answer the turn goes on, up to three times.
 4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
 
 **8. A little one doing one long job.**

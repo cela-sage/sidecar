@@ -1,3 +1,4 @@
+import { QuoteReactions } from "../quote/index.ts";
 import { MessageTool } from "./message/tool.ts";
 
 export interface ClosingTurn {
@@ -9,14 +10,17 @@ export interface ClosingTurn {
 
 export interface Closing<T extends ClosingTurn> {
   hear: (turn: T) => void;
-  /** The words the turn ends on that no message said, and a fresh start for the next turn. */
-  take: () => T | undefined;
+  /** The words the turn ends on that no message said, and a fresh start for the next turn, with the message that opens it. */
+  take: (opener?: T) => T | undefined;
 }
 
 /** `over` is a turn that ended on a message and that a Stop hook runs on, such as for the title it asks for. */
 type Sent = "nothing" | "just" | "before" | "over";
 
-/** Tells an agent's answer from a remark: its last words, unless a message it sent already said them or they only close the turn. */
+/**
+ * Tells an agent's answer from a remark: its last words, unless a message it sent already said them or they only close
+ * the turn. A reaction asks for no answer, so a turn it opens can close with nothing said.
+ */
 export const createClosing = <T extends ClosingTurn>(): Closing<T> => {
   let words: T | undefined;
   let sent: Sent = "nothing";
@@ -35,10 +39,10 @@ export const createClosing = <T extends ClosingTurn>(): Closing<T> => {
         if (sent === "just" || turn.role === "user") sent = "before";
       }
     },
-    take: () => {
+    take: (opener) => {
       const last = words;
       words = undefined;
-      sent = "nothing";
+      sent = opener && QuoteReactions.isAlone(opener.text) ? "before" : "nothing";
       return last;
     },
   };

@@ -2,7 +2,7 @@ import { atom, read, update } from "claude-code";
 
 import type { EngineInterface } from "claude-code";
 
-import type { OwedAnswer } from "../../shared/types/conversation/sent";
+import type { OwedAnswer, OwedWords } from "../../shared/types/conversation/sent";
 
 // Held by the host rather than the module, since a reload during the turn resets module variables.
 const owed = atom({ plugin: "sidecar", key: "owed" }, { words: [], asks: 0 });
@@ -14,10 +14,10 @@ const ASKS_MAX = 3;
 const isAnswer = (value: unknown): value is OwedAnswer =>
   !!value && typeof value === "object" && (!("ask" in value) || typeof value.ask === "string");
 
-/** Something the user wrote reached this turn, which can't end before they hear back. */
-export async function owe($: EngineInterface, note?: string): Promise<void> {
+/** Something the user wrote reached this turn, and Sidecar says as it ends whether they still wait to hear back. */
+export async function owe($: EngineInterface, said: Omit<OwedWords, "at">): Promise<void> {
   const at = await $.clock.now();
-  await update($, owed, ({ words }) => ({ words: [...words, { at, ...(note ? { note } : {}) }], asks: 0 }));
+  await update($, owed, ({ words }) => ({ words: [...words, { at, ...said }], asks: 0 }));
 }
 
 /** A message in this chat, wherever they wrote. */

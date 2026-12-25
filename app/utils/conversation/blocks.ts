@@ -187,7 +187,8 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
       );
       const text = QuoteReactions.without(attached.text).trim();
       if (pasted.length && last?.kind === "you") last.images.push(...pasted);
-      if (!pasted.length && text) out.push({ kind: "you", key: id, turn, text, images: [] });
+      const isNod = !turn.joined && !turn.queued && QuoteReactions.isAlone(turn.text);
+      if (!pasted.length && (text || isNod)) out.push({ kind: "you", key: id, turn, text, images: [] });
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
     } else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });

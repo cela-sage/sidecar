@@ -5,6 +5,7 @@ import type { PromptSent } from "~/stores/composer/delivery";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
+import { QuoteReactions } from "~~/shared/utils/quote";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
@@ -100,8 +101,11 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     if (isWaking.value) return "Waking up";
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
-    const isNote = live.stream.value.findLast(({ role }) => role === "user")?.via === "channel";
-    if (live.isAwaiting.value) return isNote ? "Reading a note" : "Reading your message";
+    if (live.isAwaiting.value) {
+      const asked = live.stream.value.findLast(({ role }) => role === "user");
+      if (asked?.via === "channel") return "Reading a note";
+      return asked && QuoteReactions.isAlone(asked.text) ? "Reading your reaction" : "Reading your message";
+    }
     const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
     const turns = [...work.value, ...calling].filter(isUnderWay);
@@ -130,13 +134,16 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   );
 
   // A message queued behind a running turn reaches the stream only once delivered, so the sent copy stands in until then.
-  const landedOf = (one: PromptSent): boolean =>
-    live.stream.value.some(
+  // It can land with the reactions its agent had not read, which the server puts ahead of it.
+  const landedOf = (one: PromptSent): boolean => {
+    const words = QuoteReactions.without(one.text).trim();
+    return live.stream.value.some(
       (said) =>
         (said.role === "user" || said.kind === "command") &&
         said.at >= one.at - EARLY_MS &&
-        said.text.trim() === one.text.trim(),
+        QuoteReactions.without(said.text).trim() === words,
     );
+  };
   const pending = computed(() => delivery.sent.filter((one) => one.key === key.value && !landedOf(one)));
 
   watch([() => live.stream.value.length, () => delivery.sent.length], () => {

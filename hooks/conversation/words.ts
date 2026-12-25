@@ -70,7 +70,7 @@ async function enter($: EngineInterface, text: string): Promise<void> {
   if (!sent || sent.drop) return keep($, text);
   const isNote = (await read($, notes)).includes(text);
   if (isNote) await update($, notes, spent(text));
-  await owe($, isNote ? text : undefined);
+  await owe($, { text, isNote });
 }
 
 // Claude Code lets words that enter a running turn approve nothing, so near its end they wait and start their own.
@@ -105,7 +105,7 @@ export const registerWords = (on: On, api: string): void => {
       const said = block?.type === "text" && !rest.length ? block.text : undefined;
       const text = typeof said === "string" ? said : undefined;
       const blocks = text && (await read($, notes)).includes(text) ? ChannelNote.blocksOf(text) : undefined;
-      await owe($, blocks && text).catch(() => undefined);
+      await owe($, { text: text ?? "", isNote: !!blocks }).catch(() => undefined);
       if (!text || !blocks) return next(e);
       await update($, notes, spent(text));
       const content = blocks.map((one) => ({ type: "text" as const, text: one }));

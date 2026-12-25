@@ -28,8 +28,8 @@ so a route that demands the page answers 403 and a message route delivers it fra
 before anything runs, because that is the app after a server restart: the app drops it and says hello again, and
 `request` in `shared/api/request.ts` sends a refused write once more. What the main process itself asks, such as stopping every agent on a quit, goes through
 `desktop/src/api.ts`, which adds the same `Origin` and token to a write. Editing the installed app or the server's code on disk, and
-signing a program of its own with your identity, stay the classifier's, because an agent runs as you. The page's own message and
-your decision on a card also carry
+signing a program of its own with your identity, stay the classifier's, because an agent runs as you. The page's own message, your
+reaction in a chat and your decision on a card also carry
 `from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries
 `sidecar-channel-user`. The server notes whether a send carried either as it writes it, and
 the mod asks for that note at `session.receive` through `POST /api/sessions/:key/sent`, which answers once per send, so

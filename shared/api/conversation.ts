@@ -39,7 +39,7 @@ export const conversation = {
   facts: (key: string): Promise<ConversationFacts> => request(route`/api/sessions/${key}/status`),
   list: (): Promise<LiveSession[]> => request("/api/sessions"),
   live: (key?: string): Promise<LiveSession[]> => request("/api/sessions", { query: { key, scope: "live" } }),
-  message: (key: string, body: { reactedTo?: number; slug?: string; text: string }): Promise<Delivery> =>
+  message: (key: string, body: { slug?: string; text: string }): Promise<Delivery> =>
     request(route`/api/sessions/${key}/message`, { body, method: "POST" }),
   newest: (key: string): Promise<ConversationPage> =>
     request(route`/api/sessions/${key}/conversation`, { query: { page: "newest" } }),
