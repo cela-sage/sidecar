@@ -132,6 +132,8 @@ export interface LiveSession {
   key: string;
   name?: string;
   cwd: string;
+  // Its project's own folder where it runs in Sidecar's folder for the project, and its cwd anywhere else.
+  folder: string;
   presence: Presence;
   color?: string;
   artifacts: string[];

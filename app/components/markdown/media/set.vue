@@ -6,7 +6,7 @@ const { conversation: own, paths } = defineProps<{ conversation?: string; paths:
 const sc = useSidecar();
 const provided = inject(ProseKeys.files, undefined);
 const conversation = computed(() => own ?? provided);
-const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation.value)?.cwd);
+const folder = computed(() => sc.sessions.value.find((one) => one.key === conversation.value)?.folder);
 const { run: readStat } = useAction(api.file.stat);
 const sizes = ref(new Map<string, number>());
 
@@ -17,7 +17,7 @@ const named = computed(() =>
     if (kind !== "image" && kind !== "video" && kind !== "audio") return [];
     const saved = UploadedFiles.srcOf(path);
     if (saved) return [{ path, kind, absolute: path, src: saved, isSaved: true }];
-    const absolute = path.startsWith("/") ? path : cwd.value && `${cwd.value}/${path.replace(/^\.\//, "")}`;
+    const absolute = path.startsWith("/") ? path : folder.value && `${folder.value}/${path.replace(/^\.\//, "")}`;
     if (!conversation.value || !absolute || path.startsWith("~")) return [];
     return [
       {

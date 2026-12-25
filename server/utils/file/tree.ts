@@ -5,6 +5,7 @@ import { isInside } from "../../../lib/file.ts";
 import { Exec } from "../git/exec.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries, type RegistryEntry } from "../conversation/list/registry.ts";
+import { ProjectHome } from "../project/home.ts";
 import { cwdFromSlug } from "../conversation/list/slug.ts";
 import { identityOf, transcriptOf } from "../conversation/list/transcripts.ts";
 
@@ -20,6 +21,12 @@ export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): st
   if (live) return live;
   const ref = transcriptOf(key);
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;
+};
+
+/** The folder the user knows the conversation by, whose files and branch it shows. */
+export const shownFolderOf = (key: string): string | undefined => {
+  const cwd = cwdOf(key);
+  return cwd && ProjectHome.shownFor(cwd);
 };
 
 // Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.

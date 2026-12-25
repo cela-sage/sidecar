@@ -23,8 +23,8 @@ const excerpt = ref("");
 const hasRead = ref(false);
 const isPeeking = ref(false);
 
-const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation)?.cwd);
-const absolute = computed(() => FileRefs.absolute({ path, cwd: cwd.value }));
+const root = computed(() => sc.sessions.value.find((one) => one.key === conversation)?.folder);
+const absolute = computed(() => FileRefs.absolute({ path, cwd: root.value }));
 const kind = computed(() => FileKind.of(path));
 const icon = computed((): IconName => (kind.value && ICONS[kind.value]) || "fileText");
 const name = computed(() => basename(path));

@@ -96,8 +96,8 @@ which zod parses again, cached until the workstream changes, and the ticket stay
 tell. `PATCH /api/tasks/:slug` with a project assigns a task through the lane, so it lands in the history and on the bus.
 Eight seconds after, unless it went back to the inbox, the project's Domain Lead, its newest live conversation
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
-Domain Lead running, Sidecar starts one, `claude --bg --agent domain-lead` seated on that domain in
-the project's folder, with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
+Domain Lead running, Sidecar starts one, `claude --bg --agent domain-lead` seated on that domain,
+with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
 for any role.
 
 Put everyone to sleep, in Settings, reads who is online from `GET /api/sessions/stop-all`, and it asks first,
@@ -632,7 +632,7 @@ process started. After 60 seconds with no report it answers `mod-not-ready`, whi
 sent. A report under the key the process started on counts after a move, and the mod sends its first report again every 15
 seconds while the server is down. It never uses `--resume` on a job's own conversation while the job's folder is there,
 because that starts a new conversation under a new key. `claude respawn` restarts a job in the folder it last ran in and
-refuses one that is gone, such as a removed worktree, so that job resumes in its seat's project folder instead, and the new
+refuses one that is gone, such as a removed worktree, so that job resumes where its seat opens instead, and the new
 key claude prints is recorded as a move with its board, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
@@ -880,6 +880,10 @@ output and anything an agent relayed get no Run.
 
 ## Context by seat
 
+Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Chief of Staff, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent and a little Chief of Staff open in the project's first. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
+
+Claude Code starts nobody in a folder that was never accepted in its trust prompt. Sidecar accepts its own `projects` folder, in Claude Code's `.claude.json` under the lock Claude Code itself takes, and never a folder of the user's: an added folder nobody accepted is left out of the start, and Chief of Staff's project card names it with what to run. Where `~/.claude` is kept in git, Claude Code asks for that whole repo, so everyone opens in the project's first folder instead.
+
 Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Chief of Staff, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Chief of Staff when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
@@ -1057,7 +1061,7 @@ finished again, while an archived parent never moves, because Archived is your m
 Sidecar's and names the subtasks that made it. The dispatcher never hands a parent to a lead, even
 one with a team.
 A todo ticket whose team has no lead, online or offline, makes Sidecar start one, seated in the team and naming itself,
-in the project's folder on the lead seat's model, effort and line, once per team, so no second ticket starts another.
+on the lead seat's model, effort and line, once per team, so no second ticket starts another.
 The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 

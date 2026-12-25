@@ -3,7 +3,7 @@ import { uniq } from "es-toolkit";
 import { Brought } from "../../git/change/brought.ts";
 import { Exec } from "../../git/exec.ts";
 import { GitPlace } from "../../git/place.ts";
-import { cwdOf } from "../../file/tree.ts";
+import { shownFolderOf } from "../../file/tree.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
 import { Books, type Tracked } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
@@ -68,9 +68,10 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
   const root = tracked?.root ?? (await GitPlace.at(dirname(path)))?.root;
   const kept = asSeen({ session, standing: standing ?? { original: was, now: was, isClean: true } });
   Books.put({ session, path, tracked: { ...kept, ...(root ? { root } : {}) } });
+  const key = keyOf(session);
   const { heads } = Books.of(session);
   const head = root && !heads[root] ? await headOf(root) : undefined;
-  const folder = cwdOf(keyOf(session));
+  const folder = shownFolderOf(key);
   Books.change(session, {
     last: { path, ...(folder ? { folder } : {}) },
     ...(root && head ? { heads: { ...heads, [root]: head } } : {}),

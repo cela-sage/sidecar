@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import { promisify } from "node:util";
 import { until } from "../../../../lib/polling.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
-import { Projects } from "../../project/index.ts";
 import { Board } from "../../board/file.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows } from "../list/follow.ts";
@@ -11,7 +10,9 @@ import { liveSessions } from "../list/index.ts";
 import { jobSessionIdOf, jobs, jobStateOf, refreshJobs } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
+import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
+import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
@@ -40,24 +41,29 @@ export const canWake = (key: string): boolean => {
 
 const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
   const picked = Roles.agentFor(seat);
-  return ["--bg", "--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
+  return ["--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
 };
 
-const folderOf = ({ key, cwd }: LiveSession): string => {
+const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   if (existsSync(cwd)) return cwd;
-  const project = Projects.find(Seating.of(key)?.project);
-  if (project?.folder && existsSync(project.folder)) return project.folder;
+  const folder = await ProjectHome.folderFor(Seating.of(key) ?? {});
+  if (folder && existsSync(folder)) return folder;
   throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);
 };
 
 // respawn restarts a job in the folder it last ran in and refuses one that is gone, so that job resumes elsewhere, which claude does under a new key.
 const start = async (session: LiveSession): Promise<string> => {
   const job = jobHolding(session.key);
-  const cwd = folderOf(session);
+  const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
-  const args = job && isHome ? ["respawn", job] : resumeArgs(session);
-  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS });
-  const to = isHome ? undefined : Host.printedKey(ran.stdout);
+  if (job && isHome) {
+    await run(Host.binary(), ["respawn", job], { cwd, env: Host.env(), timeout: START_MS });
+    return session.key;
+  }
+  const { project, probe } = session.seat ?? {};
+  const ran = await Job.start({ cwd, args: resumeArgs(session), ...(project && !probe ? { project } : {}) });
+  if ("failed" in ran) throw new Error(ran.failed);
+  const to = isHome ? undefined : ran.key;
   if (!to || to === session.key) return session.key;
   const id = jobSessionIdOf(to);
   if (id) Board.carry({ from: session.id, to: id });

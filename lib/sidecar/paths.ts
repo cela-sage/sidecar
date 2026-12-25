@@ -29,7 +29,7 @@ const resolveRoot = (start: string): string => {
 };
 
 // The disk's own spelling, so a symlink or another letter case on a case-blind volume names the file it opens.
-const realOf = (path: string): string => {
+export const realOf = (path: string): string => {
   try {
     return realpathSync.native(path);
   } catch {

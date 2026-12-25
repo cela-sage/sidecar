@@ -16,6 +16,7 @@ import { Faces } from "../list/avatar.ts";
 import { entryOf } from "../list/registry.ts";
 import { stopSession } from "./removal.ts";
 import { Roles, type Relaunch } from "./role.ts";
+import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { transcriptOf } from "../list/transcripts.ts";
@@ -43,7 +44,7 @@ export interface Respawning {
   tier?: Tier;
 }
 
-interface Fresh extends Pick<Relaunch, "agent" | "model" | "effort" | "cwd"> {
+interface Fresh extends Pick<Relaunch, "agent" | "model" | "effort" | "cwd" | "project"> {
   job: JobEntry;
   name: string;
   told?: string;
@@ -163,7 +164,8 @@ const freshOf = async (key: string, tier: Tier): Promise<Fresh> => {
   return {
     job,
     name,
-    cwd: job.cwd,
+    cwd: held?.probe ? job.cwd : await ProjectHome.folderAgain(held ?? {}, job.cwd),
+    ...(held?.project && !held.probe ? { project: held.project } : {}),
     ...(told ? { told } : {}),
     ...(agent ? { agent } : {}),
     ...(model ? { model } : {}),

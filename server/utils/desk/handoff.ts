@@ -69,7 +69,6 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   later(file.slug, async () => {
     const ran = await Roles.launch({
       seat: { role: "DL", project: project.key, domain },
-      cwd: project.folder,
       prompt: text,
       by: "YOU",
       isHis: true,

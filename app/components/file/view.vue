@@ -20,7 +20,7 @@ const latest = computed(() => {
 
 const folder = useFolderTree({
   key: () => sc.sessionKey.value ?? "",
-  root: () => session.value?.cwd ?? "",
+  root: () => session.value?.folder ?? "",
   showIgnored,
 });
 // Every page the catalogue holds opens as an artifact, stamped on this conversation or not.
@@ -80,7 +80,7 @@ const markOf = (entry: TreeEntry): SessionFile | undefined => {
             </template>
           </FileTree>
         </Disclosure>
-        <Disclosure v-if="files" v-model:open="isWholeOpen" :label="`Everything in ${basename(session.cwd)}`">
+        <Disclosure v-if="files" v-model:open="isWholeOpen" :label="`Everything in ${basename(session.folder)}`">
           <template v-if="isWholeOpen" #end>
             <Tooltip label="Files git ignores">
               <Chip :pressed="showIgnored" @click="showIgnored = !showIgnored">Ignored</Chip>

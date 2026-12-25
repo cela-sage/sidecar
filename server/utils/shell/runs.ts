@@ -13,7 +13,7 @@ import { Asked } from "../question/record.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
-import { cwdOf } from "../file/tree.ts";
+import { shownFolderOf } from "../file/tree.ts";
 import { ShellLedger } from "./ledger.ts";
 import { ShellScreen, type ShellPrinted } from "./screen.ts";
 
@@ -117,7 +117,7 @@ const start = (id: string): void => {
   const run = ShellLedger.get(id);
   const holding = holdings.get(id);
   if (run?.state !== "waiting" || !holding) return;
-  const folder = cwdOf(run.key) ?? run.folder;
+  const folder = shownFolderOf(run.key) ?? run.folder;
   const screen = ShellScreen.open({ cols: holding.cols, rows: ROWS });
   holding.screen = screen;
   const ranAt = Date.now();
@@ -151,7 +151,7 @@ const start = (id: string): void => {
 };
 
 const press = async ({ key, command, cols }: ShellPress): Promise<ShellRun> => {
-  const folder = cwdOf(key);
+  const folder = shownFolderOf(key);
   if (!folder) throw createError({ statusCode: 404, statusMessage: "No such conversation" });
   const run: ShellRun = { id: randomUUID(), key, command, folder, startedAt: Date.now(), state: "waiting" };
   ShellLedger.add(run);
