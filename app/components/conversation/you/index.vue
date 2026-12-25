@@ -48,7 +48,6 @@ const bubble = computed(() => ({
         <ConversationBlockCopy :text="block.text" />
       </template>
     </ConversationYouSent>
-    <ConversationNote :spot="bubble.spot" />
   </div>
 </template>
 

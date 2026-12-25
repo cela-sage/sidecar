@@ -91,6 +91,12 @@ body {
   background-color: color-mix(in oklch, var(--ink) 16%, transparent);
 }
 
+/* The words a note is being written on keep the look of a selection, which the note's field takes from them. */
+::highlight(sidecar-selection) {
+  background-color: Highlight;
+  color: HighlightText;
+}
+
 /* Laid over a row's right end on its --row-bg, so the name runs under the actions and never rewraps. */
 @utility row-actions {
   @apply pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-l-none bg-linear-to-r from-transparent to-(--row-bg) to-[--spacing(4.5)] py-0 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;

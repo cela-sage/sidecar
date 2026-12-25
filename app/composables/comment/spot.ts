@@ -27,8 +27,6 @@ export interface CommentHover {
 }
 
 export interface CommentSpot extends CommentTarget {
-  /** Set only for a selection in a message of the conversation, which opens the note box instead of becoming a piece at once. */
-  message?: string;
   /** Set only by a surface that has somewhere to show the answer. */
   ask?: SideAnchor;
   canEdit?: boolean;
@@ -43,17 +41,8 @@ export interface CommentOwner {
   slug?: string;
 }
 
-export interface CommentBubble {
-  left: number;
-  right: number;
-  side: "mine" | "theirs";
-  spot: string;
-}
-
 /** A live text selection the chip offers to ask about; `end` is its last line in the window. */
 export interface CommentOffer {
-  /** The chat message it is in, which the chip stands beside. */
-  bubble?: CommentBubble;
   end: ViewBox;
   spot: CommentSpot;
 }

@@ -344,8 +344,9 @@ comment mode finds the block under the pointer with the page's `blockAt`: a para
 rings alone, a cell rings its table row, and a code block, a shell block or a drawn visual rings whole, since its frame
 lets the pointer through while comment mode is armed. ⌥ rings what holds it, the list, the table or the whole answer, and
 a click on a link, Copy, Run or Show the source while armed picks the block instead. With comment mode off, a selection
-in a message shows Note beside its bubble, and a press opens the note in the chat, under that message. The note joins the prompt as a piece, `“quote” · your answer at 10:02`, and goes with the prompt's Send, and since an
-answer has no slug it is never kept as a thread.
+in a message opens a reply bar over the selected words, which moves with them and shows them as a quote once they are out
+of sight. ↵ makes the reply a piece of the prompt, `“quote” · your answer at 10:02`, and moves the focus there, so a
+second ↵ sends it. Since an answer has no slug it is never kept as a thread.
 
 Conversation is the session as a chat, read from `/api/sessions/:key/conversation` and its live stream. With
 `?page=newest` the read answers the last ten exchanges with `before`, the cursor of the page older than them, and the

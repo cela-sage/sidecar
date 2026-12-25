@@ -98,7 +98,7 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
       </p>
     </template>
     <template v-if="$slots.aside" #aside>
-      <ConversationBeside :spot="spot"><slot name="aside" /></ConversationBeside>
+      <slot name="aside" />
     </template>
   </Bubble>
 </template>
