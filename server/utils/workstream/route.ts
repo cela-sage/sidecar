@@ -18,7 +18,13 @@ const changed = async <T extends TaskAssigned>(slug: string, answer: T): Promise
 
 const refused = (error: unknown): never => {
   if (!(error instanceof Refusal)) throw error;
-  throw createError({ statusCode: 409, statusMessage: "refused", message: error.message, data: { code: error.code } });
+  throw createError({
+    statusCode: 409,
+    statusMessage: "refused",
+    message: error.message,
+    data: { code: error.code },
+    cause: error,
+  });
 };
 
 export const TaskRoute = { changed, refused, task };
