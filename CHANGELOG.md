@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.318.0
+
+### Added
+
+- Agents compact at their limit even inside a long turn, and a builder remembers what it built when a ticket comes back ([#73](../../pull/73))
+
 ## 0.317.0
 
 ### Added
