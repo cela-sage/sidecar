@@ -4,7 +4,8 @@ import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { ChannelFold, type Folded } from "../../channel/fold.ts";
+import type { Folded } from "../../channel/fold.ts";
+import { ChannelView } from "../../channel/view.ts";
 import { ChannelSync } from "../../channel/sync.ts";
 import { Faces } from "../../conversation/list/avatar.ts";
 import { Seating } from "../../team/seating.ts";
@@ -55,7 +56,7 @@ const seedOf = (room: Room, post: string): AskSeedOf<"mention"> | undefined => {
 const readRoom = (file: TaskFile): AskRead => {
   const room = { file, folded: ChannelSync.refold(file.slug) };
   const isLive = !Workstreams.isArchived(file.task.state);
-  const open = isLive ? ChannelFold.raisedOf(room.folded).flatMap((post) => seedOf(room, post) ?? []) : [];
+  const open = isLive ? ChannelView.raisedOf(room.folded).flatMap((post) => seedOf(room, post) ?? []) : [];
   const settled = [...room.folded.posts.values()].flatMap((one): AskSettled[] => {
     const seed = one.reach.boss && one.answered ? seedOf(room, one.id) : undefined;
     return seed && one.answered ? [{ seed, outcome: { how: "answered", at: one.answered } }] : [];

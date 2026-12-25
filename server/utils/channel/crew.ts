@@ -1,6 +1,7 @@
 import { difference, uniq } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Killed, Resumed } from "../../../shared/types/channel.ts";
+import type { Moved } from "../../../shared/types/conversation/status.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { ChannelStore } from "./store.ts";
@@ -54,4 +55,19 @@ const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
   return { resumed: done, refused: [...unable, ...refused] };
 };
 
-export const Crew = { kill, resume };
+export interface MoveInput extends Moved {
+  kind: "clear" | "unclear" | "respawn" | "branch" | "move";
+  by?: string;
+}
+
+const memberOf = (key: string): string[] =>
+  ChannelSync.rooms().filter((slug) => ChannelSync.refold(slug).joined.has(key));
+
+const moved = ({ from, to, kind, by = "YOU" }: MoveInput): void => {
+  for (const slug of memberOf(from)) {
+    ChannelStore.append(slug, kind === "branch" || kind === "move" ? { kind, from, to } : { kind, from, to, by });
+    ChannelSync.changed(slug);
+  }
+};
+
+export const Crew = { kill, memberOf, moved, resume };

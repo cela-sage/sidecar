@@ -1,6 +1,6 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import { Channels } from "../channel/post.ts";
+import { Channels } from "../channel/index.ts";
 import { Profile, type Dropping, type ProfileRead, type Proposal } from "../person/profile.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HeldChanges } from "./held-changes.ts";

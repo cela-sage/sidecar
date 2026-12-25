@@ -8,7 +8,7 @@ import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { AgentActs } from "../../../../shared/utils/agent-acts.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { Channels } from "../../channel/post.ts";
+import { Channels } from "../../channel/index.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { ChannelSync } from "../../channel/sync.ts";
 import { ClaudeRestarts } from "../../claude/restart.ts";

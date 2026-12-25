@@ -3,7 +3,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
 import type { PressRouteCard } from "../../../shared/utils/press/index.ts";
-import { Channels } from "../channel/post.ts";
+import { Channels } from "../channel/index.ts";
 import { Desk } from "../desk/index.ts";
 import { Projects } from "../project/index.ts";
 import type { Caller } from "../workstream/caller.ts";

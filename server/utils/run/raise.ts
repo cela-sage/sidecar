@@ -1,5 +1,5 @@
 import { SidecarConfig } from "../../../lib/config.ts";
-import { Channels } from "../channel/post.ts";
+import { Channels } from "../channel/index.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HeldChanges } from "../tasks/held-changes.ts";
 

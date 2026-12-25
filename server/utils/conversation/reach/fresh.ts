@@ -6,7 +6,7 @@ import { Board } from "../../board/file.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
-import type { MoveInput } from "../../channel/post.ts";
+import type { MoveInput } from "../../channel/crew.ts";
 import { Follows } from "../list/follow.ts";
 import { freshJobOf, jobSessionIdOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Roles, type Relaunch } from "../process/role.ts";

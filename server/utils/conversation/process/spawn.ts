@@ -6,7 +6,7 @@ import type { LeadRole, Project, TaskFile } from "../../../../shared/types/works
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { Channels } from "../../channel/post.ts";
+import { Channels } from "../../channel/index.ts";
 import type { Author } from "../../channel/reach.ts";
 import { ChannelSync } from "../../channel/sync.ts";
 import { Projects } from "../../project/index.ts";
