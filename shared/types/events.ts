@@ -7,8 +7,7 @@ import type { AskKind, TaskState, Who } from "./workstream/state.ts";
 import type { Busy } from "../utils/conversation/busy.ts";
 
 export interface Topics {
-  /** A link an agent wrote lists beside its pages, and is news to nobody. */
-  "artifact.created": { slug: string; title: string; path: string; isLink?: true };
+  "artifact.created": { slug: string; title: string; path: string };
   "task.changed": { slug: string; state: TaskState };
   "task.escalated": { slug: string; title: string; thread: string; kind: AskKind; question: string };
   "task.decided": { slug: string; thread: string; text: string; who: Who };

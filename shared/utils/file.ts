@@ -29,11 +29,20 @@ const extensionOf = (path: string): string => {
 
 const of = (path: string): FileKind | undefined => KIND_OF.get(extensionOf(path));
 
-export const FileKind = { extensionOf, of };
+const nameOf = (path: string): string => path.split("/").at(-1) ?? path;
+
+const MEDIA = new Set<FileKind | undefined>(["audio", "image", "video"]);
+
+/** A picture, a sound or a video, which a page shows and plays without reading it. */
+const isMedia = (path: string): boolean => MEDIA.has(of(path));
+
+export const FileKind = { extensionOf, isMedia, nameOf, of };
 
 /** One file by its name, "map.ts", and several by their count, "3 files". */
-export const filesNamed = (paths: readonly string[]): string =>
-  paths.length === 1 ? (paths[0]?.split("/").at(-1) ?? "") : plural(paths.length, "file");
+export const filesNamed = (paths: readonly string[]): string => {
+  const [only] = paths;
+  return only && paths.length === 1 ? nameOf(only) : plural(paths.length, "file");
+};
 
 export const foldersFirst = (a: TreeEntry, b: TreeEntry): number => {
   if (a.kind === b.kind) return a.name.localeCompare(b.name);

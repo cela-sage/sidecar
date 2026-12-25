@@ -4,6 +4,7 @@ import { BlockedWords } from "../../../../shared/utils/permission.ts";
 import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SlashCommand } from "../../../../shared/utils/command.ts";
 import { Json } from "../../../../lib/json.ts";
+import { STOP_BLOCKED } from "../../../../shared/utils/conversation/closing.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 
@@ -16,7 +17,7 @@ const TAGS: [RegExp, (hit: RegExpMatchArray) => string][] = [
   [/<task-notification>[\s\S]*?<task-id>([^<]+)<\/task-id>/, (m) => `Task(${m[1]?.trim()})`],
   [/<task-notification>/, () => "Task notification"],
   [/<user-prompt-submit-hook>/, () => "Hook(UserPromptSubmit)"],
-  [/^Stop hook feedback:/, () => "Hook(Stop)"],
+  [/^Stop hook feedback:/, () => STOP_BLOCKED],
   [/<persisted-output>/, () => "Output persisted"],
 ];
 

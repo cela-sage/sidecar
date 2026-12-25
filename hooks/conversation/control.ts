@@ -5,7 +5,7 @@ export type ControlAction =
   | { do: "commands" }
   | { do: "breakdown"; summary?: number }
   | { do: "model"; model: string }
-  | { do: "effort"; level: EffortLevel | "auto" }
+  | { do: "effort"; level: EffortLevel | "auto"; isOwn?: true }
   | { do: "command"; name: string; args: string }
   | { do: "tell"; text: string };
 
@@ -20,7 +20,12 @@ const isAction = (value: unknown): value is ControlAction => {
   if (value.do === "stop" || value.do === "commands") return Object.keys(value).length === 1;
   if (value.do === "breakdown") return !("summary" in value) || typeof value.summary === "number";
   if (value.do === "model") return "model" in value && typeof value.model === "string" && MODEL.test(value.model);
-  if (value.do === "effort") return "level" in value && (value.level === "auto" || isLevel(value.level));
+  if (value.do === "effort")
+    return (
+      "level" in value &&
+      (value.level === "auto" || isLevel(value.level)) &&
+      (!("isOwn" in value) || value.isOwn === true)
+    );
   if (value.do === "tell") return "text" in value && typeof value.text === "string" && !!value.text.trim();
   return (
     value.do === "command" &&

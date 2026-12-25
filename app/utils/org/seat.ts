@@ -77,7 +77,7 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     key,
     name: row.agent?.name ?? row.name,
     ...filled({ face: row.agent }),
-    work: row.work ?? row.name,
+    work: row.work ?? row.title,
     mark: row.mark,
     presence: row.presence,
     ...filled({ role: row.role }),

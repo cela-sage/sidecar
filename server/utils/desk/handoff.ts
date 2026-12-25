@@ -1,3 +1,4 @@
+import { SidecarConfig } from "../../../lib/config.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Roles } from "../conversation/process/role.ts";
@@ -48,7 +49,7 @@ const send = async ({
   text: string;
   slug: string;
 }): Promise<void> => {
-  const sent = await deliver({ key, text, slug, isHis: true });
+  const sent = await deliver({ key, text, slug });
   if (!sent.delivered) console.error(`sidecar: ${name} did not take ${slug}: ${sent.reason}`);
 };
 
@@ -57,7 +58,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   if (!project.folder) return {};
   const { domain } = file.task;
   const lead = Roles.leadOf(project, domain);
-  const text = `You're the Domain Lead of ${project.name}. I put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. sidecar task ${file.slug} has its history.`;
+  const text = `You're the Domain Lead of ${project.name}. ${SidecarConfig.user()} put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. sidecar task ${file.slug} has its history.`;
   if (lead) {
     later(file.slug, () => send({ ...lead, text, slug: file.slug }));
     return { lead: lead.name };
@@ -71,7 +72,6 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
       seat: { role: "DL", project: project.key, domain },
       prompt: text,
       by: "YOU",
-      isHis: true,
     });
     if ("failed" in ran) {
       console.error(`sidecar: no Domain Lead started for ${file.slug}: ${ran.failed}`);

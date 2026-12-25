@@ -28,7 +28,7 @@ const WEB_TOOLS = new Set(["WebFetch", "WebSearch"]);
 
 export interface LinkAdoption {
   key: string;
-  /** Said just now, so it is announced the way a new page is; a catch-up on older turns lands quietly. */
+  /** Said just now, so every open window lists it at once; a catch-up on older turns tells none. */
   isLive?: boolean;
   /** How far into the transcript every turn is adopted. */
   offset: number;
@@ -121,11 +121,11 @@ const placeSite = ({ held, href, isLive, key }: SitePlacing): void => {
     Events.publish({
       topic: "artifact.created",
       key,
-      data: { slug: made.slug, title: url.host, path: recordPath(made.slug), isLink: true },
+      data: { slug: made.slug, title: url.host, path: recordPath(made.slug) },
     });
 };
 
-// A new page in the folder is announced by the artifacts plugin, so announcing it here too would toast it twice.
+// The artifacts plugin tells of a new page in the folder, so telling of it here too would say it twice.
 const placeFile = ({ isLive, key, path }: FilePlacing): void => {
   const showing = artifactsOf(key);
   const slug = Tracked.enter(path, key);

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AskCard, QuestionCard, TextField, type AskRow } from "@cela/design";
+import { TextField, type AskRow } from "@cela/design";
 import { sortBy } from "es-toolkit";
 import type { PressAction, PressStamp } from "~~/shared/utils/press/index.ts";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -13,14 +13,14 @@ interface ActWords {
   label: string;
   kicker: string;
   title: string;
-  go: string;
+  /** What the press does, under the title. */
+  line?: string;
+  go?: string;
   no?: string;
-  runs: string;
 }
 
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
-const { earlier, face, kickerOf, outcome, pickedOf, pressed, pressing, record, send, shownOf, whenOf, world } =
-  usePressCard(() => press);
+const { face, kickerOf, lookOf, outcome, pressing, record, send, shownOf, whenOf, world } = usePressCard(() => press);
 const desk = $desk();
 const channel = $channel();
 const note = ref("");
@@ -34,8 +34,6 @@ const asked = computed(() =>
   ),
 );
 
-const backlogOf = (action: PressAction): string =>
-  PressWorlds.backlogOf(PressWorlds.homeOf(world.value, action.in), action.in);
 const home = computed(() => PressWorlds.homeOf(world.value, single.value?.in));
 
 const whereOf = (action: PressAction): string => {
@@ -53,49 +51,51 @@ const WORDS: Record<PressAction["act"], (action: PressAction) => ActWords> = {
   create: (one) => ({
     label: "Create",
     kicker: kickerOf("proposes"),
-    title: `Create this ticket ${backlogOf(one)}?`,
+    title: "Create this ticket?",
+    line: whereOf(one),
     go: "Create ticket",
-    runs: `a new ticket ${backlogOf(one)}`,
   }),
   start: (one) => ({
     label: "Start",
     kicker: kickerOf("proposes"),
     title: "Start this ticket?",
+    line: `It moves to todo, ${testedBy(one)}.`,
     go: "Move to todo",
-    runs: `todo${ticket.value?.task.team ? ` for ${PressWorlds.spokenOf(world.value, ticket.value.task.team)}` : ""}, ${testedBy(one)}`,
   }),
   decide: () => ({
     label: "Decide",
     kicker: kickerOf("asks"),
     title: asked.value?.question ?? "Decide this escalation?",
-    go: "Decide",
-    runs: "your pick settles it",
   }),
   hire: () => ({
     label: "Hire",
     kicker: kickerOf("asks to hire"),
     title: asked.value?.question ?? "Approve this hire?",
+    line: "A specialist on the team's budget.",
     go: "Approve hire",
     no: "Refuse",
-    runs: "a specialist on the team's budget",
   }),
   review: () => ({
     label: "Review",
     kicker: kickerOf("asks for your review"),
     title: "Pass your review?",
+    line: "Sent back, it returns to todo with your note.",
     go: "Pass",
     no: "Send back",
-    runs: "the step passes, or goes back to todo with your note",
   }),
   close: () => ({
     label: "Close",
     kicker: kickerOf("proposes"),
     title: "Close this ticket?",
+    line: "It moves to Archived.",
     go: "Close it",
-    runs: "the ticket moves to archived",
   }),
 };
 
+const hasBody = computed(() => {
+  if (!single.value || single.value.act === "decide") return false;
+  return single.value.act === "create" || single.value.act === "review" || !!ticket.value || !!single.value.sentence;
+});
 const words = computed(() => (single.value ? WORDS[single.value.act](single.value) : undefined));
 
 const rowOf = (action: PressAction, at: number): AskRow => {
@@ -130,23 +130,12 @@ const rowsShown = computed((): PressShown => {
   return shown === "asked" && returnedRow.value && !isLeft ? "returned" : shown;
 });
 const rowsOutcome = computed(() => (rowsShown.value === "returned" ? returnedRow.value : outcome.value));
-const questionShown = computed((): "asked" | "pressing" | "replaced" | "returned" => {
-  const shown = shownOf(outcome.value);
-  return shown === "pressing" || shown === "replaced" || shown === "returned" ? shown : "asked";
-});
-const options = computed(() => asked.value?.options.map((label) => ({ label })) ?? []);
-
 const go = (): void => {
   void send({ act: "go" });
 };
 
 const no = (): void => {
   void send({ act: "no", ...(note.value.trim() ? { text: note.value.trim() } : {}) });
-};
-
-const decide = (choice: "other" | number): void => {
-  const label = typeof choice === "number" ? asked.value?.options[choice] : undefined;
-  if (label) void send({ act: "go", pick: label });
 };
 
 const openTicket = (): void => {
@@ -157,94 +146,66 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
 </script>
 
 <template>
-  <AskCard
+  <PressCard
     v-if="card?.isRows"
-    action="Do the other"
-    :agent="face"
-    class="press"
-    :earlier="earlier"
-    :kicker="kickerOf('proposes')"
-    :pressed="pressed"
+    v-bind="lookOf(rowsOutcome, rowsShown)"
+    :face="face"
+    :go="rows.some((row) => row.sent) ? 'Do the other' : 'Do all'"
+    :label="kickerOf('proposes')"
+    line="One by one, or all of them at once."
     :rows="rows"
-    runs="each action as its row says"
-    :error="PressWorlds.failedOf(rowsOutcome)"
-    :sent="outcome?.line"
-    :state="rowsShown"
     :title="`Take these ${rows.length} actions?`"
-    :when="whenOf(rowsOutcome)"
-    @action="send({ act: 'go', isAll: true })"
-    @dismiss="send({ act: 'no' })"
+    @go="send({ act: 'go', isAll: true })"
+    @no="send({ act: 'no' })"
     @row="send({ act: 'go', row: Number($event) })"
   />
-  <div v-else-if="single?.act === 'decide' && shownOf(outcome) !== 'sent'" class="press decide">
-    <QuestionCard
-      :agent="face"
-      :earlier="earlier"
-      :kicker="words?.kicker"
-      other=""
-      :options="options"
-      :pressed="pickedOf(asked?.options ?? [])"
-      :question="words?.title ?? ''"
-      :error="PressWorlds.failedOf(outcome)"
-      :state="questionShown"
-      :when="questionShown === 'asked' ? undefined : whenOf(outcome)"
-      @pick="decide"
-    />
-  </div>
-  <AskCard
+  <PressCard
     v-else-if="single && words"
-    :action="words.go"
-    :agent="face"
-    class="press"
-    :dismiss="words.no ?? 'Not now'"
-    :earlier="earlier"
-    :error="PressWorlds.failedOf(outcome)"
-    :kicker="words.kicker"
+    v-bind="lookOf(outcome)"
+    :face="face"
+    :go="words.go"
+    :label="words.kicker"
+    :line="words.line"
+    :no="words.no"
     :open="outcome?.ticket ? 'Open' : undefined"
-    :pressed="pressed"
-    :runs="words.runs"
-    :sent="outcome?.line"
-    :state="shownOf(outcome)"
     :title="words.title"
-    :when="whenOf(outcome)"
-    @action="go"
-    @dismiss="no"
+    @go="go"
+    @no="no"
     @open="openTicket"
   >
-    <div class="body">
+    <template v-if="single.act === 'create' && home.domain" #line>
+      Backlog of
+      <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel>
+      <template v-if="home.team">
+        <span>{{ ", for " }}</span>
+        <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel>
+      </template>
+    </template>
+    <template v-else-if="single.act === 'start' && ticket?.task.team" #line>
+      Todo of
+      <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>
+      <span>, {{ testedBy(single) }}</span>
+    </template>
+    <div v-if="hasBody" class="body">
       <p v-if="single.act === 'create'" class="name">{{ single.title }}</p>
       <p v-else-if="ticket" class="name">
         <span v-if="ticket.task.id" class="key">{{ ticket.task.id }}</span>
         {{ ticket.title }}
       </p>
       <p v-if="single.sentence" class="sentence">{{ single.sentence }}</p>
-      <p v-if="single.act === 'create' && home.domain" class="where">
-        Backlog of
-        <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel>
-        <template v-if="home.team">
-          <span>{{ ", for " }}</span>
-          <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel>
-        </template>
-      </p>
-      <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
-        <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>
-        <span>, {{ testedBy(single) }}</span>
-      </p>
       <TextField v-if="single.act === 'review'" v-model="note" label="Why it goes back, if it does" />
     </div>
-  </AskCard>
+    <PressOptions
+      v-if="single.act === 'decide' && asked"
+      :options="asked.options"
+      :picked="pressing?.pick"
+      @pick="send({ act: 'go', pick: $event })"
+    />
+  </PressCard>
   <slot v-else />
 </template>
 
 <style scoped>
-.press {
-  @apply mx-0 mt-0 mb-[1lh];
-}
-
-.decide {
-  @apply flex flex-col gap-1.5;
-}
-
 .body {
   @apply flex flex-col gap-1;
 }
@@ -258,10 +219,6 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
 }
 
 .sentence {
-  @apply m-0 ink-text-caption text-ink-secondary;
-}
-
-.where {
-  @apply m-0 ink-text-caption text-ink-tertiary;
+  @apply m-0 ink-text-small text-pretty text-ink-secondary;
 }
 </style>

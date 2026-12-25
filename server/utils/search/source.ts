@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -58,7 +59,7 @@ const agents = (): SearchDoc[] =>
   liveSessions({ scope: "all" }).map((session): SearchDoc => {
     const title = session.name ?? session.key;
     const { seat } = session;
-    const name = session.agent?.name ?? title;
+    const name = Seated.nameOf(session);
     return {
       id: `agent:${session.key}`,
       kind: "agent",

@@ -1,4 +1,5 @@
 import type { Place } from "~~/shared/types/place";
+import { Seated } from "~~/shared/utils/seated";
 import type { NavHistory } from "~/utils/nav";
 
 type Kind = Place["kind"];
@@ -60,7 +61,7 @@ export const $nav = defineStore(() => {
   const LABEL: { [K in Kind]: (place: PlaceOf<K>) => string } = {
     conversation: ({ key }) => {
       const session = sidecar.sessionOf(key);
-      return session ? (session.agent?.name ?? nameOf(session)) : key;
+      return session ? Seated.nameOf(session) : key;
     },
     channel: ({ slug }) => `#${slug}`,
     board: ({ project }) => `the board of ${task.projects.find((one) => one.key === project)?.name ?? project}`,

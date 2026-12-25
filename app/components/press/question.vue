@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { AskCard, QuestionCard } from "@cela/design";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
 
 defineOptions({ inheritAttrs: false });
@@ -7,55 +6,12 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
-const { earlier, face, isReplaced, kickerOf, outcome, pickedOf, send, shownOf, whenOf } = usePressCard(() => press);
-const options = computed(() => card.value?.options.map((label) => ({ label })) ?? []);
-const shown = computed((): "asked" | "pressing" | "replaced" => {
-  const now = shownOf(outcome.value);
-  return now === "pressing" || now === "replaced" ? now : "asked";
-});
-
-const pick = (choice: "other" | number): void => {
-  const label = typeof choice === "number" ? card.value?.options[choice] : undefined;
-  if (label) void send({ act: "go", pick: label });
-};
+const { face, kickerOf, lookOf, outcome, pressing, send } = usePressCard(() => press);
 </script>
 
 <template>
-  <template v-if="card">
-    <AskCard
-      v-if="shownOf(outcome) === 'sent'"
-      action=""
-      class="press"
-      :sent="outcome?.line"
-      state="sent"
-      :title="card.question"
-      :when="whenOf(outcome)"
-    />
-    <div v-else class="press question">
-      <QuestionCard
-        :agent="face"
-        :earlier="earlier"
-        :kicker="kickerOf('asks')"
-        other=""
-        :options="options"
-        :question="card.question"
-        :error="PressWorlds.failedOf(outcome)"
-        :pressed="pickedOf(card.options)"
-        :state="shown"
-        :when="isReplaced ? whenOf(outcome) : undefined"
-        @pick="pick"
-      />
-    </div>
-  </template>
+  <PressCard v-if="card" v-bind="lookOf(outcome)" :face="face" :label="kickerOf('asks')" :title="card.question">
+    <PressOptions :options="card.options" :picked="pressing?.pick" @pick="send({ act: 'go', pick: $event })" />
+  </PressCard>
   <slot v-else />
 </template>
-
-<style scoped>
-.press {
-  @apply mx-0 mt-0 mb-[1lh];
-}
-
-.question {
-  @apply flex flex-col gap-1.5;
-}
-</style>

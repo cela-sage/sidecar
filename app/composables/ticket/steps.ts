@@ -1,4 +1,5 @@
 import type { ComputedRef } from "vue";
+import { Seated } from "~~/shared/utils/seated";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/workstream/look";
 
@@ -34,7 +35,7 @@ export const useTicketSteps = (metaOf: () => TaskMeta): TicketSteps => {
 
   const nameBy = (key?: string): string | undefined => {
     const session = sidecar.sessionOf(key);
-    return session && (session.agent?.name ?? nameOf(session));
+    return session && Seated.nameOf(session);
   };
 
   const tasks = computed(() => (metaOf().task.state === "running" ? TicketBoard.subtasksOf(list.all, metaOf()) : []));

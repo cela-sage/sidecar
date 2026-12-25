@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { type BlockedRow, type BlockedState, isApproving } from "~~/shared/types/permission";
+import { Seated } from "~~/shared/utils/seated";
 
 const RECENT_MS = 60_000;
 const TIP = "Retries it now, or when its turn ends, and auto mode checks it again";
@@ -27,7 +28,7 @@ const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
   const place = Org.placeOf(tree.value, key);
   if (place?.group) return `${place.group.project.name} · ${place.row.name}`;
   const session = sidecar.sessionOf(key);
-  return session ? nameOf(session) : undefined;
+  return session ? Seated.nameOf(session) : undefined;
 };
 
 const whyOf = ({ reason, state }: BlockedRow): string => {

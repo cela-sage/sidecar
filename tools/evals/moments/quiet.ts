@@ -125,7 +125,7 @@ Members: Nora DL 4b7d90e2, Kai IC c18f3a56
     good: [
       { text: "morning ☀️" },
       {
-        text: "one thing for you: can regions download over mobile data too? ✅ and Nora turns it on, ❌ and it stays wifi only",
+        text: "one thing for you: regions only download on wifi today, and Nora can open that to mobile data\n\n::question\nDownload over mobile data too?\n\n- Yes, turn it on\n- No, wifi only\n::",
       },
     ],
     dull: [

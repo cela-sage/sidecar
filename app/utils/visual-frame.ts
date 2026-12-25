@@ -1,6 +1,7 @@
 import ARROW from "@cela/design/drawing/arrow?raw";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
 import STYLE from "~/assets/css/visual.css?inline";
+import { WidgetFiles, type WidgetFilesAt } from "./widget-files";
 
 export type VisualKind = "html" | "svg";
 
@@ -14,14 +15,15 @@ export interface VisualSource {
   kind: VisualKind;
   look: VisualLook;
   text: string;
+  files?: WidgetFilesAt;
 }
 
 const KINDS = new Set<unknown>(["html", "svg"]);
 
 const isKind = (language: unknown): language is VisualKind => KINDS.has(language);
 
-const POLICY =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
+const policyOf = (files = ""): string =>
+  `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: ${files}; font-src data:; media-src data: ${files}`;
 
 const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
 const ESCAPED = /\\(.)/g;
@@ -148,8 +150,9 @@ const bridgeOf = (look: VisualLook): string => `(() => {
 })();`;
 
 // The policy comes first in the head, since a meta CSP only binds what is parsed after it.
-const docOf = ({ kind, look, text }: VisualSource): string => {
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><style>${STYLE}</style><script>${bridgeOf(look)}</script>`;
+const docOf = ({ files, kind, look, text }: VisualSource): string => {
+  const script = `${bridgeOf(look)}${files ? WidgetFiles.scriptOf(files) : ""}`;
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policyOf(files && WidgetFiles.rootOf(files))}"><style>${STYLE}</style><script>${script}</script>`;
   if (kind === "svg" || !/<html[\s>]/i.test(text))
     return `<!doctype html><html><head>${head}</head><body>${text}</body></html>`;
   if (/<head[\s>]/i.test(text)) return text.replace(/<head[^>]*>/i, (open) => `${open}${head}`);

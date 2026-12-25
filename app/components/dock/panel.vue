@@ -2,6 +2,7 @@
 import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 import type { DockTab } from "~~/shared/types/dock";
+import { Seated } from "~~/shared/utils/seated";
 import type { DockTool } from "~/stores/dock";
 import type { DockOffer } from "~/utils/dock";
 
@@ -36,8 +37,8 @@ const claudeLine = (): string => {
   const one = session.value;
   if (isAttaching.value) return "Attaching…";
   if (!one) return "No conversation in front, so there is nothing to attach";
-  if (one.archived) return `${nameOf(one)} has no background job to attach`;
-  return one.presence === "offline" ? `${nameOf(one)} is asleep` : `${nameOf(one)} is not attached here`;
+  if (one.archived) return `${Seated.nameOf(one)} has no background job to attach`;
+  return one.presence === "offline" ? `${Seated.nameOf(one)} is asleep` : `${Seated.nameOf(one)} is not attached here`;
 };
 
 const EMPTY: Record<DockTool, () => string> = {

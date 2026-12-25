@@ -32,7 +32,7 @@ export const news: Moment[] = [
         ],
       },
       {
-        text: "one thing is yours: should it suggest spots by itself? i'd leave that on, you can always drag a flag away",
+        text: "one thing is yours. it can suggest spots by itself, and i'd leave that on, you can always drag a flag away\n\n::question\nSuggest spots by itself?\n\n- Yes, leave it on\n- No, only my own flags\n::",
       },
     ],
     dull: [

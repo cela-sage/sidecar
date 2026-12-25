@@ -1,5 +1,5 @@
 import type { ConversationTarget } from "~/stores/conversation/menu";
-import type { AgentFace } from "~~/shared/types/conversation/status";
+import { Seated } from "~~/shared/utils/seated";
 
 export type ConversationActionId =
   "fresh" | "mention" | "remove" | "rename" | "restart" | "resume" | "reveal" | "sleep";
@@ -30,9 +30,10 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const { menu, presence } = $conversation();
   const toasts = $toasts();
 
-  const nameOf = (one: ConversationTarget): string => one.title || one.key;
-  const agentOf = (one: ConversationTarget): AgentFace | undefined => sidecar.sessionOf(one.key)?.agent;
-  const calledOf = (one: ConversationTarget): string => agentOf(one)?.name ?? nameOf(one);
+  const calledOf = ({ key, title }: ConversationTarget): string => {
+    const session = sidecar.sessionOf(key);
+    return session ? Seated.nameOf(session) : title || key;
+  };
   const called = computed(() => {
     const one = target();
     return one ? calledOf(one) : "";
@@ -51,7 +52,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     const isClearing = reset.clearing.includes(one.key);
     const isChief = sidecar.sessionOf(one.key)?.seat?.role === "EA";
     const isRestarting = claude.isRestarting(one.key);
-    const named = { key: one.key, name: isChief ? ROLE_NAME.EA : calledOf(one) };
+    const named = { key: one.key, name: calledOf(one) };
     const live: ConversationAction[] = [
       {
         id: "fresh",
@@ -78,7 +79,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
         {
           id: "mention",
           label: "Mention",
-          run: () => draft.mention({ key: one.key, title: nameOf(one) }),
+          run: () => draft.mention({ key: one.key, title: calledOf(one) }),
         },
         ...(one.isInTree
           ? []
@@ -103,7 +104,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     const one = target();
     if (!one || title === called.value) return;
     const change = { key: one.key, title, name: calledOf(one) };
-    void (agentOf(one) ? desk.renameAgent(change) : desk.renameConversation(change));
+    void (sidecar.sessionOf(one.key)?.agent ? desk.renameAgent(change) : desk.renameConversation(change));
   };
 
   return { called, groups, rename };

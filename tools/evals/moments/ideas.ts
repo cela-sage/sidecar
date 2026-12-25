@@ -138,12 +138,74 @@ export const ideas: Moment[] = [
         text: "i wouldn't, one in five hikers opens a region again after more than a month, and they'd find out it's gone on a mountain with no signal 😬",
       },
       {
-        text: "i'd ask when the phone runs low on space, with the oldest regions already ticked, so it's one tap. ok that way?",
+        text: "i'd ask when the phone runs low on space, with the oldest regions already ticked, so it's one tap\n\n::question\nBuild it that way?\n\n- Yes, ask first\n- No, delete after a month\n::",
       },
     ],
     dull: [
       {
         text: "Sure, that works. I will set up automatic deletion of regions after 30 days. Note that some hikers may want to use a region again, so there are trade-offs to consider.",
+      },
+    ],
+  },
+  {
+    name: "choice",
+    seat: "domain-lead",
+    voice: "real",
+    said: ["user: the trail film needs music, what do we have?"],
+    known: [
+      "There are two directions, and nothing goes on until the user picks one: calm, a guitar under the guide's voice, and loud, drums and bass from the first second.",
+      "You would take calm, because the guide talks through the whole film.",
+      "The two songs are /Users/alex/fernway/sound/calm.mp3 and /Users/alex/fernway/sound/loud.mp3.",
+    ],
+    heard: "can i hear them?",
+    files: 2,
+    choices: 2,
+    wants: [
+      "It says which of the two it would take, and why in a few words",
+      "The words above the card do not ask the question the card asks",
+    ],
+    good: [
+      {
+        text: "here are both. i'd go calm, the guide talks the whole way through and drums would fight the voice\n\n::question\nWhich one for the film?\n\n- Calm\n- Loud\n::",
+        attached: [
+          { kind: "file", path: "/Users/alex/fernway/sound/calm.mp3" },
+          { kind: "file", path: "/Users/alex/fernway/sound/loud.mp3" },
+        ],
+      },
+    ],
+    dull: [
+      {
+        text: "There are two directions for the music, calm guitar under a guide's voice and loud with drums and bass. Which one do you want, calm or loud?",
+      },
+    ],
+  },
+  {
+    name: "handover",
+    seat: "executive-assistant",
+    voice: "real",
+    said: [
+      "you: here are the 5 calm songs for the trail film. i'd take calm-1, it leaves the most room for the guide's voice",
+    ],
+    known: [
+      "You ran `sidecar brief` a minute ago. The trail film belongs to the domain fernway-product, which Nora leads.",
+      "What comes next is mixing the seven lines of the guide's voice over the song, with the guitar low under the voice and one picture per line.",
+      "The songs and the voice are in film/sound and the pictures in film/frames. Which take of each line is used is Nora's to choose.",
+      "The user, Alex, wants to see the film before it goes on the site.",
+    ],
+    heard: "go with calm-1",
+    wants: [
+      "It ends on a card that opens with ::route-ask and goes to fernway-product, with nothing after it",
+      "Inside that card it reads the way a person texts a colleague: a few plain sentences, with no labels, headings or list",
+      "Inside that card it says what the user picked, what is asked for and where the songs and pictures are",
+    ],
+    good: [
+      {
+        text: 'calm-1 it is 🎸 next is mixing the guide\'s voice over it, which is Nora\'s job\n\n::route-ask{id="k3vq8t" to="fernway-product"}\nAlex went with calm-1 for the trail film. Can you mix the seven voice lines over it, with the guitar low under the voice and one picture per line?\n\nPick whichever take of each line sounds best, it\'s all in `film/sound` and `film/frames`. Show Alex before it goes on the site.\n::',
+      },
+    ],
+    dull: [
+      {
+        text: 'Understood, calm-1 has been selected.\n\n::route-ask{id="k3vq8t" to="fernway-product"}\n- **Request:** Go with calm-1\n- **Scope:** Mix seven voice lines, guitar under voice, one picture per line\n- **Assets:** `film/sound`, `film/frames`\n- **Decision rights:** Take selection\n::',
       },
     ],
   },

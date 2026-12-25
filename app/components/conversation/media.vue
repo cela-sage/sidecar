@@ -1,6 +1,5 @@
 <script lang="ts">
 import { ErrorLine, Icon, IconButton, Tooltip, type IconName } from "@cela/design";
-import { clamp } from "es-toolkit";
 
 export interface ChatMedia {
   path: string;
@@ -13,11 +12,9 @@ export interface ChatMedia {
 <script lang="ts" setup>
 const { media } = defineProps<{ media: ChatMedia }>();
 
-const BARS = 120;
 const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const links = useLinks();
-const { run: readBytes } = useAction(api.file.bytes);
 const openFailure = ref<string>();
 
 const openPath = async (): Promise<void> => {
@@ -27,76 +24,12 @@ const openPath = async (): Promise<void> => {
 const overlay = $previewOverlay();
 const byline = inject(ProseKeys.byline, undefined);
 const player = useTemplateRef<HTMLMediaElement>("player");
-const duration = ref(0);
-const time = ref(0);
-const isPlaying = ref(false);
-const bars = ref<number[]>([]);
+const { clock, isPlaying, length, progress, read, seek, time, toggle } = usePlayer(player);
 
 const meta = computed(() =>
   [FileKind.extensionOf(media.path).toUpperCase(), media.size && sizeLabel(media.size)].filter(Boolean).join(" · "),
 );
-const progress = computed(() => (duration.value ? time.value / duration.value : 0));
-const played = computed(() => Math.round(progress.value * bars.value.length));
-
-const clock = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-
-const preview = (): void => {
-  const isSvg = FileKind.extensionOf(media.path) === "svg";
-  overlay.open({
-    byline: byline?.value,
-    kind: isSvg ? "svg" : "picture",
-    path: media.path,
-    src: media.src,
-    title: media.path.split("/").at(-1) ?? media.path,
-  });
-};
-
-const toggle = (): void => {
-  const element = player.value;
-  if (!element) return;
-  if (element.paused) void element.play().catch(() => undefined);
-  else element.pause();
-};
-
-const seek = (event: MouseEvent): void => {
-  const element = player.value;
-  const track = event.currentTarget;
-  if (!element || !duration.value || !(track instanceof HTMLElement)) return;
-  const box = track.getBoundingClientRect();
-  element.currentTime = clamp((event.clientX - box.left) / box.width, 0, 1) * duration.value;
-};
-
-const heard = (): void => {
-  const element = player.value;
-  if (!element) return;
-  time.value = element.currentTime;
-  duration.value = Number.isFinite(element.duration) ? element.duration : 0;
-  isPlaying.value = !element.paused && !element.ended;
-};
-
-// An offline context, since a live one created without a gesture warns in the console.
-const waveOf = async (body: ArrayBuffer): Promise<number[]> => {
-  const decoded = await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(body);
-  const samples = decoded.getChannelData(0);
-  const step = Math.max(1, Math.floor(samples.length / BARS));
-  const peaks = Array.from({ length: BARS }, (_, at) => {
-    let peak = 0;
-    for (let index = at * step; index < Math.min((at + 1) * step, samples.length); index++)
-      peak = Math.max(peak, Math.abs(samples[index] ?? 0));
-    return peak;
-  });
-  const top = Math.max(...peaks, 0.0001);
-  return peaks.map((peak) => Math.max(0.12, peak / top));
-};
-
-onMounted(async () => {
-  if (media.kind !== "audio") return;
-  const body = await readBytes(media.src).catch(() => undefined);
-  bars.value = body
-    ? await waveOf(body).catch(() => Array.from({ length: BARS }, () => 0.12))
-    : Array.from({ length: BARS }, () => 0.12);
-});
+const preview = (): void => overlay.open(Glances.of(media, byline?.value));
 </script>
 
 <template>
@@ -111,7 +44,7 @@ onMounted(async () => {
       <Tooltip class="path-tip" label="Open in Files">
         <a class="path" :href="media.path" @click.prevent="openPath">
           <Icon class="kind" :name="ICONS[media.kind]" :size="12" />
-          <span class="name">{{ media.path }}</span>
+          <span class="name">{{ FileKind.nameOf(media.path) }}</span>
         </a>
       </Tooltip>
       <span class="meta">{{ meta }}</span>
@@ -126,11 +59,11 @@ onMounted(async () => {
         preload="metadata"
         :src="`${media.src}#t=0.1`"
         @click="toggle"
-        @ended="heard"
-        @loadedmetadata="heard"
-        @pause="heard"
-        @play="heard"
-        @timeupdate="heard"
+        @ended="read"
+        @loadedmetadata="read"
+        @pause="read"
+        @play="read"
+        @timeupdate="read"
       />
       <span v-if="!isPlaying" class="big-play">
         <Tooltip label="Play">
@@ -147,7 +80,7 @@ onMounted(async () => {
           />
         </Tooltip>
         <span class="track" aria-hidden="true" @click="seek"><span class="fill" :style="{ '--p': progress }" /></span>
-        <span class="time">{{ clock(time) }} / {{ clock(duration) }}</span>
+        <span class="time">{{ time }} / {{ length }}</span>
       </div>
     </div>
 
@@ -156,25 +89,17 @@ onMounted(async () => {
         ref="player"
         preload="metadata"
         :src="media.src"
-        @ended="heard"
-        @loadedmetadata="heard"
-        @pause="heard"
-        @play="heard"
-        @timeupdate="heard"
+        @ended="read"
+        @loadedmetadata="read"
+        @pause="read"
+        @play="read"
+        @timeupdate="read"
       />
       <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
         <IconButton :icon="isPlaying ? 'pause' : 'play'" :label="isPlaying ? 'Pause' : 'Play'" @click="toggle" />
       </Tooltip>
-      <span class="wave" aria-hidden="true" @click="seek">
-        <span
-          v-for="(height, at) in bars"
-          :key="at"
-          class="bar"
-          :data-played="at < played"
-          :style="{ '--h': height }"
-        />
-      </span>
-      <span class="time">{{ clock(isPlaying || time ? time : duration) }}</span>
+      <MarkdownMediaWave class="wave" :progress="progress" :src="media.src" @seek="seek" />
+      <span class="time">{{ clock }}</span>
     </div>
   </figure>
 </template>
@@ -260,16 +185,7 @@ onMounted(async () => {
 }
 
 .wave {
-  @apply flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-0.5 overflow-hidden;
-}
-
-.bar {
-  @apply w-0.75 flex-none rounded-xs bg-line-strong;
-  height: calc(var(--h) * 100%);
-}
-
-.bar[data-played="true"] {
-  @apply bg-invert;
+  @apply h-7;
 }
 
 .sound .time {

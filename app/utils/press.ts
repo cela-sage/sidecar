@@ -1,7 +1,8 @@
-import type { AskTarget, AskTargetGroup } from "@cela/design";
+import type { Agent, AskTarget, AskTargetGroup } from "@cela/design";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { PressOutcome } from "~~/shared/types/press";
 import type { LiveSession, Seat } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
 import type { PressPlace, PressSeats } from "~~/shared/utils/press/index.ts";
 import { Seated } from "~~/shared/utils/seated";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -22,7 +23,7 @@ const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
   return domain ? `${name} in ${domain}` : name;
 };
 
-const faceOfSession = (session: LiveSession): AskTarget["agent"] =>
+const faceOfSession = (session: LiveSession): Agent =>
   faceOf({ ...session.agent, name: Seated.nameOf(session), role: session.seat?.role });
 
 const domainLeadOf = ({ sessions }: PressWorld, { task }: TaskMeta): LiveSession | undefined =>
@@ -109,7 +110,10 @@ const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions)
       label: "Agents",
       targets: hasAgents
         ? world.sessions
-            .filter((one) => one.seat?.role && one.presence === "online" && isHere(one.seat.project))
+            .filter(
+              (one) =>
+                one.seat?.role && !Seated.isChief(one.seat) && one.presence === "online" && isHere(one.seat.project),
+            )
             .map(agentTarget)
         : [],
     },
@@ -130,11 +134,6 @@ const homeOf = (world: PressWorld, to?: string): PressHome => {
   return { team: found.meta, ...filled({ domain }) };
 };
 
-const backlogOf = ({ domain, team }: PressHome, to?: string): string => {
-  const backlog = `${domain?.title ?? (team ? "its domain" : to) ?? "its domain"}'s backlog`;
-  return team ? `for ${team.title} in ${backlog}` : `in ${backlog}`;
-};
-
 const ticketOf = (world: PressWorld, given: string): TaskMeta | undefined => {
   const named = given.toLowerCase();
   return metasOf(world).find((one) =>
@@ -142,36 +141,49 @@ const ticketOf = (world: PressWorld, given: string): TaskMeta | undefined => {
   );
 };
 
-const leadNameOf = (world: PressWorld, to?: string): string | undefined => {
-  const found = to ? find(world, to) : undefined;
-  if (!found) return undefined;
-  if (found.kind === "agent") return Seated.nameOf(found.session);
-  const lead = found.kind === "domain" ? domainLeadOf(world, found.meta) : teamLeadOf(world, found.meta);
-  return lead && Seated.nameOf(lead);
-};
-
 const domainSlugOf = (world: PressWorld, seat?: Seat): string | undefined =>
   metasOf(world).find(
     ({ task }) => Workstreams.isDomain(task) && task.project === seat?.project && task.domain === seat?.domain,
   )?.slug;
 
-const channelOf = (world: PressWorld, to?: string): string | undefined => {
-  const found = to ? find(world, to) : undefined;
-  if (!found) return undefined;
-  if (found.kind !== "agent") return found.meta.slug;
-  const { seat } = found.session;
-  return seat?.team ?? domainSlugOf(world, seat);
-};
-
-const runsOf = (world: PressWorld, to?: string): string | undefined => {
-  const lead = leadNameOf(world, to);
-  const channel = channelOf(world, to);
-  return lead ? `a handover to ${lead}${channel ? ` in ${spokenOf(world, channel)}` : ""}` : undefined;
-};
-
 const whereOf = (world: PressWorld, seat?: Seat): string | undefined => {
   const slug = seat?.team ?? domainSlugOf(world, seat);
   return slug ? spokenOf(world, slug) : undefined;
+};
+
+export interface PressHand {
+  /** Every place that comes down to them, such as a domain and who leads it. */
+  ids: string[];
+  name: string;
+  says: string;
+  face?: Agent;
+}
+
+const LEADS = new Set<Role | undefined>(["AL", "DL"]);
+
+const handOfAgent = (world: PressWorld, session: LiveSession): PressHand => {
+  const { seat } = session;
+  const name = Seated.nameOf(session);
+  const where = whereOf(world, seat);
+  const role = seat?.role ? ROLE_NAME[seat.role] : "An agent";
+  const says = where ? `${role} in ${where}` : role;
+  return {
+    ids: [session.key],
+    name,
+    face: faceOfSession(session),
+    says: where && LEADS.has(seat?.role) ? `${name} leads ${where}` : says,
+  };
+};
+
+// Who gets what is handed over, by the name the user knows them by, or the place itself while nobody leads it.
+const handOf = (world: PressWorld, to?: string): PressHand | undefined => {
+  const found = to ? find(world, to) : undefined;
+  if (!found) return undefined;
+  if (found.kind === "agent") return handOfAgent(world, found.session);
+  const lead = found.kind === "domain" ? domainLeadOf(world, found.meta) : teamLeadOf(world, found.meta);
+  const { slug } = found.meta;
+  if (!lead) return { ids: [slug], name: spokenOf(world, slug), says: "Nobody leads it yet" };
+  return { ...handOfAgent(world, lead), ids: [slug, lead.key] };
 };
 
 export interface PressKicker {
@@ -195,13 +207,12 @@ const sentOf = (outcome?: PressOutcome): string | undefined =>
   outcome?.state === "done" || outcome?.state === "declined" ? outcome.line : undefined;
 
 export const PressWorlds = {
-  backlogOf,
   failedOf,
   faceOfSession,
   kickerOf,
   groupsOf,
+  handOf,
   homeOf,
-  runsOf,
   seatsOf,
   sentOf,
   spokenOf,

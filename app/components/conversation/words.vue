@@ -28,7 +28,7 @@ const { cast, conversation, turn, value } = defineProps<{
 }
 
 /* What a message carries sits in the bubble edge to edge, a step under it. */
-.words :deep(:is(figure, .ink-table, .prose > * > pre)) {
+.words :deep(:is(figure, .ink-ask, .ink-table, .prose > * > pre)) {
   @apply -mx-2 rounded-lg border-0 bg-surface;
 }
 
@@ -36,11 +36,15 @@ const { cast, conversation, turn, value } = defineProps<{
   @apply max-w-none px-3 py-1 ink-text-body;
 }
 
+.words :deep(.ink-ask) {
+  @apply w-auto max-w-none;
+}
+
 .words :deep(.ink-table__grid :is(td, th)) {
   @apply py-2;
 }
 
-.words :deep(.comark-content > :is(figure, .ink-table, pre):last-child) {
+.words :deep(.comark-content > :is(figure, .ink-ask, .ink-table, pre):last-child) {
   @apply -mb-0.5;
 }
 </style>

@@ -33,6 +33,8 @@ export interface Moment {
   files?: number;
   /** The fence the user has to get, for a chat where they ask to see something. */
   draws?: "html" | "svg";
+  /** The fewest answers the user gets to press, where the text leaves them a choice. */
+  choices?: number;
   wants: string[];
   good: Texted[];
   dull: Texted[];

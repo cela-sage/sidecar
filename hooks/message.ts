@@ -21,8 +21,8 @@ const isTaken = (value: unknown): value is MessageTaken =>
   !!value && typeof value === "object" && (!("refused" in value) || typeof value.refused === "string");
 
 // An emoji lands on their newest message in this chat, so whether it answers them is Sidecar's to tell.
-const hasWords = ({ text, attach }: { text: unknown; attach: unknown }): boolean =>
-  (typeof text === "string" && !!text.trim()) || (Array.isArray(attach) && !!attach.length);
+const hasWords = ({ text, ask, attach }: { text: unknown; ask: unknown; attach: unknown }): boolean =>
+  !!ask || (typeof text === "string" && !!text.trim()) || (Array.isArray(attach) && !!attach.length);
 
 let isJustSent = false;
 
@@ -73,11 +73,11 @@ export const registerMessage = (on: On, api: string): void => {
 
   on("tool.run", { tool: MessageTool.ID }, async ($, e) => {
     if (e.agentId) return { deny: NOT_YOURS };
-    const { text, attach, react } = e;
-    const refused = await refusalOf($, { api, input: { text, attach, react } }).catch(() => undefined);
+    const { text, ask, attach, react } = e;
+    const refused = await refusalOf($, { api, input: { text, ask, attach, react } }).catch(() => undefined);
     if (refused) return { deny: refused };
     isJustSent = true;
-    if (hasWords({ text, attach })) await settleOwed($).catch(() => undefined);
+    if (hasWords({ text, ask, attach })) await settleOwed($).catch(() => undefined);
     return { result: "Sent" };
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };

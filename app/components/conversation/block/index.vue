@@ -71,6 +71,7 @@ const usage = $usage();
     :report="block.turn.out"
   />
   <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
+  <ConversationBlockLead v-else-if="block.kind === 'lead'" :conversation="conversation" />
   <ConversationBlockSummary
     v-else-if="block.kind === 'summary'"
     :conversation="conversation"

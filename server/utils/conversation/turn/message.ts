@@ -4,8 +4,13 @@ import { upperFirst } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
-import { MessageAttachment, type MessageTaken } from "../../../../shared/types/conversation/turn/message.ts";
+import {
+  MessageAsk,
+  MessageAttachment,
+  type MessageTaken,
+} from "../../../../shared/types/conversation/turn/message.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { ChannelStore } from "../../channel/store.ts";
@@ -23,6 +28,7 @@ import { Reactions } from "./reactions.ts";
 
 const Sent = z.object({
   text: z.string().trim().default(""),
+  ask: MessageAsk.optional(),
   attach: z.array(z.unknown()).default([]),
   react: z.array(z.string()).default([]),
 });
@@ -107,7 +113,7 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
 const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
   if (!read.success) return { refused: z.prettifyError(read.error) };
-  const sent = read.data;
+  const sent = { ...read.data, text: AgentMessages.textOf(read.data) };
   const wrong = wrongIn({ key, ...sent });
   if (wrong.length) return { refused: wrong.join(" ") };
   try {

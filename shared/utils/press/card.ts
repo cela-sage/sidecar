@@ -115,13 +115,6 @@ const itemsOf = (children: Node[]): string[] =>
     return items.map((item) => textOf(item).trim()).filter(Boolean);
   });
 
-const linesOf = (nodes: Node[]): string[] =>
-  nodes.flatMap((one) => {
-    if (isNamed(one, "ul", "ol")) return itemsOf([one]).map((item) => `- ${item}`);
-    const text = textOf(one).trim();
-    return text ? [text] : [];
-  });
-
 const childrenOf = ([, , ...children]: ElementNode): Node[] =>
   children.filter((one) => isElement(one) || (typeof one === "string" && !!one.trim()));
 
@@ -259,4 +252,4 @@ const withCardsFrom = (nodes: Node[], { next, isInert }: CardWalk): Node[] =>
 const withCards = (nodes: Node[], { isSeated }: CardsOptions): Node[] =>
   withCardsFrom(nodes, { next: { n: 0 }, isInert: !isSeated });
 
-export const PressCards = { cardOf, cardsOf, idOf, isElement, isNamed, linesOf, withCards };
+export const PressCards = { cardOf, cardsOf, idOf, isElement, isNamed, withCards };

@@ -87,7 +87,8 @@ export const $list = defineStore(() => {
     if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
     if (!(await delivery.deliver({ key, send: () => sendCommand(key, command) }))) return "failed";
     screen.expect(key, command.name);
-    if (command.name === "effort" && SessionModels.effortOf(command.args)) choice.setEffort(key, command.args);
+    if (command.name === "effort" && SessionModels.effortOf(command.args))
+      choice.noteEffort({ key, effort: command.args });
     return "sent";
   };
 

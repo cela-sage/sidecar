@@ -5,20 +5,6 @@ import type { Maybe } from "~/composables/conversation/list";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { createClosing } from "~~/shared/utils/conversation";
 
-const ECHO_MS = 60_000;
-const RECEIPT_MS = 5_000;
-
-// The row can land long after its receipt, once the turn reads it or a fresh turn runs it, but never before it was sent.
-const isReceiptOf = (receipt: ConversationTurn, row: ConversationTurn): boolean =>
-  receipt.text === row.text && row.at > receipt.at - RECEIPT_MS;
-
-type Kind = NonNullable<ConversationTurn["kind"]>;
-
-const WRITTEN_AS: Partial<Record<Kind, Kind>> = { answer: "narration", message: "acting" };
-
-const isRowOf = (written: ConversationTurn, { kind, ref }: ConversationTurn): boolean =>
-  written.kind === ((kind && WRITTEN_AS[kind]) ?? kind) && (kind !== "message" || written.ref === ref);
-
 export interface ConversationReceipt {
   text: string;
   at: number;
@@ -80,10 +66,7 @@ export const createReader = (): ConversationReader => {
   // A re-queued message repeats on a later slice, with replies already between the two copies.
   const held = (turn: ConversationTurn): boolean => {
     if (turn.row && turns.some(({ row }) => row === turn.row)) return true;
-    return (
-      turn.role === "user" &&
-      turns.some((row) => row.role === "user" && row.text === turn.text && Math.abs(turn.at - row.at) < ECHO_MS)
-    );
+    return turn.role === "user" && turns.some((row) => TurnMatch.isEcho(row, turn));
   };
 
   const rest = (): void => {
@@ -114,6 +97,12 @@ export const createReader = (): ConversationReader => {
     triggerRef(stream);
   };
 
+  const answer = (words?: ConversationTurn): void => {
+    if (!words) return;
+    const answered: ConversationTurn = { ...words, kind: "answer" };
+    if (!held(answered)) land(answered);
+  };
+
   // Claude Code can run a mid-turn message as a fresh turn instead, so no receipt stays queued past its turn.
   const release = (): void => {
     for (const receipt of [...received].filter((turn) => turn.queued)) {
@@ -130,10 +119,7 @@ export const createReader = (): ConversationReader => {
     rest();
     writing.value = [];
     release();
-    const words = closing.take(opener);
-    if (!words) return;
-    const answer: ConversationTurn = { ...words, kind: "answer" };
-    if (!held(answer)) land(answer);
+    answer(closing.take(opener));
   };
 
   // The transcript writes a delivery's row only when the running turn next reads it, so the mod's receipt shows it sooner, queued while a turn runs.
@@ -145,14 +131,14 @@ export const createReader = (): ConversationReader => {
       ...filled({ via }),
       ...(isRunning ? { queued: true } : {}),
     };
-    if (turns.some((row) => row.role === "user" && !row.queued && isReceiptOf(turn, row))) return;
+    if (turns.some((row) => row.role === "user" && !row.queued && TurnMatch.isReceipt(turn, row))) return;
     received.add(turn);
     show(turn);
   };
 
   // The row lands where the turn read it, so its receipt gives way rather than standing in for it.
   const dropReceipt = (row: ConversationTurn): void => {
-    const receipt = [...received].find((turn) => isReceiptOf(turn, row));
+    const receipt = [...received].find((turn) => TurnMatch.isReceipt(turn, row));
     if (!receipt) return;
     received.delete(receipt);
     stream.value = stream.value.filter((turn) => turn !== receipt);
@@ -165,7 +151,7 @@ export const createReader = (): ConversationReader => {
 
   // A row takes the place of the words the chat saw being written, so what is on screen stays where it is.
   const written = (turn: ConversationTurn): ConversationTurn => {
-    const at = writing.value.findIndex((one) => isRowOf(one, turn));
+    const at = writing.value.findIndex((one) => TurnMatch.isWritten(one, turn));
     if (at < 0) return turn;
     const begunAt = writing.value[at]?.at;
     writing.value = writing.value.slice(at + 1);
@@ -197,7 +183,10 @@ export const createReader = (): ConversationReader => {
       }
       return;
     }
-    if (turn.kind === "stop") return;
+    if (turn.kind === "stop") {
+      answer(closing.hear(turn));
+      return;
+    }
     if (turn.kind === "end") {
       settle();
       return;
@@ -222,6 +211,7 @@ export const createReader = (): ConversationReader => {
       return;
     }
     if (turn.role === "system") {
+      closing.hear(turn);
       if (echoesNote(turn, turns.at(-1))) return;
       const joined = commands.join(turn, turns);
       turns.push(turn);

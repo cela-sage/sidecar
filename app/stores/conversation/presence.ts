@@ -1,4 +1,5 @@
 import type { PresenceChange } from "~~/shared/types/conversation/status";
+import { Seated } from "~~/shared/utils/seated";
 
 export const $presence = defineStore(() => {
   const sidecar = $sidecar();
@@ -22,7 +23,7 @@ export const $presence = defineStore(() => {
 
   const called = (key: string): string => {
     const session = sidecar.sessionOf(key);
-    return session ? nameOf(session) : key;
+    return session ? Seated.nameOf(session) : key;
   };
 
   const SAID = {

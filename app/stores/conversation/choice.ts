@@ -15,6 +15,11 @@ export interface ModelChoice {
   model: string;
 }
 
+export interface EffortChoice {
+  key: string;
+  effort: string;
+}
+
 export interface ModeChoice {
   key: string;
   mode: string;
@@ -27,14 +32,23 @@ export const $choice = defineStore(() => {
   const busy = $busy();
   const toasts = $toasts();
   const { screen } = $command();
+  const { run: sendEffort } = useAction(api.model.effort);
   const { run: sendModel } = useAction(api.model.pick);
   const models = ref<Partial<Record<string, ChosenModel>>>({});
   const efforts = ref<Partial<Record<string, Chosen>>>({});
   const modes = ref<Partial<Record<string, Chosen>>>({});
   const waiting = ref<Partial<Record<string, string>>>({});
 
-  const setEffort = (key: string, value: string): void => {
-    efforts.value = { ...efforts.value, [key]: { at: Date.now(), value } };
+  /** A level the conversation took, from the menu or from an /effort the user typed. */
+  const noteEffort = ({ key, effort }: EffortChoice): void => {
+    efforts.value = { ...efforts.value, [key]: { at: Date.now(), value: effort } };
+  };
+
+  const setEffort = async (choice: EffortChoice): Promise<void> => {
+    const failure = await Deliveries.failure(sendEffort(choice.key, choice.effort));
+    if (failure)
+      toasts.show(withNextStep(failure, "Pick the effort again once the conversation is running."), "destructive");
+    else noteEffort(choice);
   };
 
   const setMode = async ({ key, mode, command }: ModeChoice): Promise<void> => {
@@ -78,5 +92,5 @@ export const $choice = defineStore(() => {
     },
   );
 
-  return { efforts, models, modes, resendModel, setEffort, setMode, setModel, waiting };
+  return { efforts, models, modes, noteEffort, resendModel, setEffort, setMode, setModel, waiting };
 });

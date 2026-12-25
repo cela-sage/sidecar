@@ -36,6 +36,9 @@ const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
   return block.kind === "aside" && hasSpoken && !block.isJoined;
 };
 
+// Work a Stop hook asked for once the turn had its answer stays with that turn.
+const isAfter = (block: ConversationBlock): boolean => turnsOf(block).some((turn) => turn.isAfter);
+
 // The user's reaction stands on the bubble they gave it to and asks for no answer, so its turn opens on nothing and owes no words.
 const isNod = (block?: ConversationBlock): boolean => block?.kind === "you" && !block.text && !block.images.length;
 
@@ -70,7 +73,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
       if (hasSpoken || blocks[at + 1]?.kind !== "aside") close(block.worked);
       continue;
     }
-    if (hasAnswered || isOpening(block, hasSpoken)) {
+    if ((hasAnswered && !isAfter(block)) || isOpening(block, hasSpoken)) {
       close();
       hasSpoken = isNod(block);
     }

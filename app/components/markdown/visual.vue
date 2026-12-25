@@ -27,6 +27,8 @@ const ASK_GAP_MS = 1000;
 
 const conversation = inject(ProseKeys.conversation, undefined);
 const reply = inject(ProseKeys.reply, undefined);
+const files = inject(ProseKeys.files, conversation);
+const sidecar = $sidecar();
 const { delivery } = $composer();
 const toasts = $toasts();
 const links = useLinks();
@@ -37,7 +39,13 @@ const holds = ref<z.infer<typeof Holds>>();
 const width = ref(0);
 const pointed = shallowRef<z.infer<typeof Point>>();
 const firstLook = { theme, who: drawer.value.color };
-const doc = computed(() => VisualFrame.docOf({ kind, look: firstLook, text }));
+const cwd = computed(() => sidecar.sessionOf(files)?.cwd);
+const { data: pass, isLoaded: isPassed } = useApi(() => (files ? api.file.pass(files) : undefined));
+const isReady = computed(() => !files || isPassed.value);
+const shown = computed(() =>
+  files && pass.value ? { key: files, pass: pass.value, ...filled({ cwd: cwd.value }) } : undefined,
+);
+const doc = computed(() => VisualFrame.docOf({ kind, look: firstLook, text, ...filled({ files: shown.value }) }));
 let askedAt = 0;
 
 // The frame reports where its part sits, so the box is kept inside the frame and a script cannot place a tip elsewhere.
@@ -87,7 +95,7 @@ useEventListener(window, "message", (event: MessageEvent) => {
     :style="width ? { '--natural': `${width}px` } : undefined"
   >
     <iframe
-      v-if="isSeen"
+      v-if="isSeen && isReady"
       ref="frame"
       sandbox="allow-scripts"
       :srcdoc="doc"
