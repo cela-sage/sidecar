@@ -48,6 +48,7 @@ const INPUT = {
       description: "A question whose answer is one of a few, which they press. It ends the message",
       additionalProperties: false,
       properties: {
+        id: { type: "string", description: "Only the id a note from Sidecar gave you for this very question" },
         question: { type: "string", description: "The question in one short line, such as: Calm or loud?" },
         choices: {
           type: "array",

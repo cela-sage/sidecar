@@ -15,7 +15,7 @@ const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const DRAWING = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
 const OWN_LOOK =
   /<style\b|\b(?:fill|stroke|color|background(?:-color)?|font(?:-(?:family|size|weight))?)\s*[:=]\s*["']?(?!none\b)[#\w][^"';>]*/i;
-const QUESTION = /^::question\n[\s\S]*?^::$/m;
+const QUESTION = /^::question(?:\{[^\n]*\})?\n[\s\S]*?^::$/m;
 const PATH = /(?:^|[\s("'`])(?:~|\.{0,2})\/[\w.-]+(?:\/[\w.-]+)+/;
 const ID = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
 const TYPED_BY_NOBODY =
