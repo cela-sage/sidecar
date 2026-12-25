@@ -15,6 +15,7 @@ export interface Talker {
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
   const sc = useSidecar();
   const chief = $chief();
+  const helpers = $helper();
   const tree = useOrgTree();
   return computed(() => {
     const key = keyOf() ?? "";
@@ -23,7 +24,8 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
     if (role === "OA") {
       const name = ROLE_NAME.OA;
-      return { face: faceOf({ name, role }), isAsleep: isOffline(sc.sessions.value, key), name, role };
+      const isAsleep = helpers.isGone(key) || isOffline(sc.sessions.value, key);
+      return { face: faceOf({ name, role }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;

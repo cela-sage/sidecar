@@ -29,11 +29,14 @@ const {
   speaker: Speaker;
 }>();
 
+const helpers = $helper();
 const nav = $nav();
 
 const presence = computed(() => (look === "dot" || speaker.presence === "removed" ? speaker.presence : undefined));
 const isFaded = computed(() => look === "faded" && speaker.presence === "offline");
-const isAsleep = computed(() => speaker.role === "OA" && speaker.presence !== "online");
+const isAsleep = computed(
+  () => speaker.role === "OA" && (speaker.presence !== "online" || helpers.isGone(speaker.key)),
+);
 const canOpen = computed(() => isOpenable && speaker.presence !== "removed");
 
 const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
