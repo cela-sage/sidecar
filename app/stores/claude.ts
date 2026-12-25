@@ -15,7 +15,7 @@ export const $claude = defineStore(() => {
   const pending = computed(() => ClaudeVersion.pending(state.value));
   const installedOn = computed(() => {
     const at = state.value.installed?.installedAt;
-    return at ? SheetTime.dayOf(at) : undefined;
+    return at ? When.day(at) : undefined;
   });
 
   const restartsOn = (key: string): string | undefined => sidecar.sessionOf(key)?.restartsOn;

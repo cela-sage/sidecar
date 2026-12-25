@@ -1,10 +1,10 @@
 import { SidecarConfig } from "../../../lib/config.ts";
-import { clock } from "../../../lib/clock.ts";
 import type { ChannelLine, ChannelPost, ChannelReaction, Taken } from "../../../shared/types/channel.ts";
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { plural } from "../../../shared/utils/text.ts";
+import { When } from "../../../shared/utils/when.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 
 type Line<K extends ChannelLine["kind"]> = Extract<ChannelLine, { kind: K }>;
@@ -107,7 +107,7 @@ interface LineText<K extends ChannelLine["kind"]> {
 }
 
 const lineOf = <K extends ChannelLine["kind"]>({ kind, line, who }: LineText<K>): string =>
-  `  ${clock(line.at).padEnd(15)} ${LINES[kind](line, who)}`;
+  `  ${When.stamp(line.at).padEnd(15)} ${LINES[kind](line, who)}`;
 
 const whoIn = ({ members, removed }: Taken): Who => {
   const names = Faces.names();
