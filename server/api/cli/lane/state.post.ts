@@ -1,7 +1,7 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import type { LaneFiled } from "~~/shared/types/workstream/lane";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 import { TaskState, Tester } from "~~/shared/types/workstream/state";
 
 const Body = LaneCli.OnTask.extend({
@@ -11,7 +11,4 @@ const Body = LaneCli.OnTask.extend({
   testing: z.array(z.enum(Tester)).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<LaneFiled> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await LaneCli.state(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<LaneFiled> => LaneCli.state(body));

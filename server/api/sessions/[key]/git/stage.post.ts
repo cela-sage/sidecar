@@ -1,7 +1,6 @@
 import z from "zod";
-import * as Events from "~~/server/db/events";
 import { Git } from "~~/server/utils/git";
-import { gitConversationOf } from "~~/server/utils/git/route";
+import { gitRoute } from "~~/server/utils/git/route";
 
 const Lines = z.array(z.number().int().min(0));
 const Body = z.union([
@@ -16,9 +15,7 @@ const Body = z.union([
   z.object({ isOn: z.boolean(), path: z.string().min(1).optional(), turn: z.number().int().min(0) }),
 ]);
 
-export default defineEventHandler(async (event): Promise<void> => {
-  const { cwd, key } = gitConversationOf(event);
-  const ask = await readValidatedBody(event, (raw) => Body.parse(raw));
-  await Git.stage(cwd, "turn" in ask ? { ...ask, key } : ask);
-  Events.publish({ topic: "git.changed", key, data: { key } });
+export default gitRoute({ body: Body }, async ({ cwd, key, onChange, body }): Promise<void> => {
+  await Git.stage(cwd, "turn" in body ? { ...body, key } : body);
+  onChange();
 });

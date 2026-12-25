@@ -1,6 +1,7 @@
 import { ProjectProposals } from "~~/server/utils/project/proposal";
+import { Param, route } from "~~/server/utils/route";
 
-export default defineEventHandler((event): void => {
-  ProjectProposals.stop(getRouterParam(event, "id") ?? "");
+export default route({ id: Param }, ({ id, event }): void => {
+  ProjectProposals.stop(id);
   setResponseStatus(event, 204);
 });

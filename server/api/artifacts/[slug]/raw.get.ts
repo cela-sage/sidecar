@@ -1,10 +1,8 @@
-import { readArtifact } from "~~/server/utils/artifact/page";
+import { ArtifactFile } from "~~/server/utils/artifact/file";
 import { Media } from "~~/server/utils/artifact/media";
+import { Param, route } from "~~/server/utils/route";
 
-export default defineEventHandler(async (event): Promise<unknown> => {
-  const slug = getRouterParam(event, "slug") ?? "";
-  const source = await readArtifact(slug);
-  if (!source || source.kind === "web")
-    throw createError({ statusCode: 404, statusMessage: `no file matching '${slug}'` });
+export default route({ slug: Param }, async ({ slug, event }): Promise<unknown> => {
+  const source = await ArtifactFile.demand(slug);
   return Media.send(event, { file: source.path, name: source.path });
 });

@@ -1,12 +1,5 @@
 import { ProjectProposals } from "~~/server/utils/project/proposal";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { Param, route } from "~~/server/utils/route";
 import type { ProjectProposal } from "~~/shared/types/project";
 
-export default defineEventHandler(async (event): Promise<ProjectProposal> => {
-  const id = getRouterParam(event, "id") ?? "";
-  try {
-    return ProjectProposals.of(id);
-  } catch (error) {
-    return TaskRoute.refused(error);
-  }
-});
+export default route({ id: Param }, ({ id }): ProjectProposal => ProjectProposals.of(id));

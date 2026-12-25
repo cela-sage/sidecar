@@ -1,7 +1,7 @@
 import z from "zod";
 import type { GitLogPage } from "~~/shared/types/git";
 import { Git } from "~~/server/utils/git";
-import { GitRefName, gitConversationOf, gitCrewOf } from "~~/server/utils/git/route";
+import { GitRefName, gitCrewOf, gitRoute } from "~~/server/utils/git/route";
 
 const Query = z.object({
   author: z.string().min(1).optional(),
@@ -11,8 +11,6 @@ const Query = z.object({
   text: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<GitLogPage> => {
-  const filter = await getValidatedQuery(event, (raw) => Query.parse(raw));
-  const { cwd, key } = gitConversationOf(event);
-  return Git.log({ cwd, filter, crew: gitCrewOf(key) });
-});
+export default gitRoute({ query: Query }, ({ cwd, key, query }): Promise<GitLogPage> =>
+  Git.log({ cwd, filter: query, crew: gitCrewOf(key) }),
+);

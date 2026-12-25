@@ -1,9 +1,7 @@
-import * as Events from "~~/server/db/events";
 import { Git } from "~~/server/utils/git";
-import { gitConversationOf } from "~~/server/utils/git/route";
+import { gitRoute } from "~~/server/utils/git/route";
 
-export default defineEventHandler(async (event): Promise<void> => {
-  const { cwd, key } = gitConversationOf(event);
+export default gitRoute({}, async ({ cwd, onChange }): Promise<void> => {
   await Git.undo(cwd);
-  Events.publish({ topic: "git.changed", key, data: { key } });
+  onChange();
 });

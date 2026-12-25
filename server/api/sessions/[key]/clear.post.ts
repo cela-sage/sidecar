@@ -1,10 +1,5 @@
 import { Lifecycle } from "~~/server/utils/conversation/process/lifecycle";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { Param, ownRoute } from "~~/server/utils/route";
 import type { Moved } from "~~/shared/types/conversation/status";
 
-export default defineEventHandler((event): Promise<Moved> => {
-  OwnPage.demand(event);
-  const key = getRouterParam(event, "key") || "";
-  return Lifecycle.clear(key).catch(TaskRoute.refused);
-});
+export default ownRoute({ key: Param }, ({ key }): Promise<Moved> => Lifecycle.clear(key));

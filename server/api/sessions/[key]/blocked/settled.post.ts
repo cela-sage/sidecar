@@ -1,5 +1,6 @@
 import { Blocked } from "~~/server/utils/permission/blocked";
+import { Param, route } from "~~/server/utils/route";
 
-export default defineEventHandler((event): void => {
-  Blocked.settled(getRouterParam(event, "key") ?? "");
+export default route({ key: Param }, ({ key }): void => {
+  Blocked.settled(key);
 });

@@ -1,8 +1,5 @@
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Background } from "~~/server/utils/conversation/process/background";
+import { Param, ownRoute } from "~~/server/utils/route";
 import type { StopDone } from "~~/shared/types/conversation/background";
 
-export default defineEventHandler((event): Promise<StopDone> => {
-  OwnPage.demand(event);
-  return Background.stop(getRouterParam(event, "key") || "", getRouterParam(event, "id") || "");
-});
+export default ownRoute({ key: Param, id: Param }, ({ key, id }): Promise<StopDone> => Background.stop(key, id));

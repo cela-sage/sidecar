@@ -1,8 +1,10 @@
-import type { ConversationVersions } from "~~/shared/types/version";
+import z from "zod";
+import { Param, route } from "~~/server/utils/route";
 import { Versions } from "~~/server/utils/version/repo";
+import type { ConversationVersions } from "~~/shared/types/version";
 
-export default defineEventHandler((event): Promise<ConversationVersions> => {
-  const key = getRouterParam(event, "key") || "";
-  const path = getQuery(event).path;
-  return Versions.list({ key, path: typeof path === "string" ? path : undefined });
-});
+const Query = z.object({ path: z.string().optional() });
+
+export default route({ key: Param, query: Query }, ({ key, query }): Promise<ConversationVersions> =>
+  Versions.list({ key, ...query }),
+);

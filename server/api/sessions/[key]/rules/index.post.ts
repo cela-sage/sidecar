@@ -1,8 +1,8 @@
 import z from "zod";
 import { Owner } from "~~/server/utils/owner";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Rules } from "~~/server/utils/permission/rule";
 import { cwdOf } from "~~/server/utils/file/tree";
+import { Param, ownRoute } from "~~/server/utils/route";
 import type { PermissionRule } from "~~/shared/types/permission";
 import { OwnerAsks } from "~~/shared/utils/owner";
 import { RuleSyntax } from "~~/shared/utils/permission";
@@ -14,10 +14,8 @@ const Body = z.object({
   rule: z.string().trim().min(1),
 });
 
-export default defineEventHandler(async (event): Promise<{ rules: PermissionRule[] }> => {
-  OwnPage.demand(event);
-  const cwd = cwdOf(getRouterParam(event, "key") || "");
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default ownRoute({ key: Param, body: Body }, async ({ key, body }): Promise<{ rules: PermissionRule[] }> => {
+  const cwd = cwdOf(key);
   const problem = RuleSyntax.problemOf(body.rule);
   if (!cwd) throw createError({ statusCode: 404, statusMessage: "This conversation has no folder" });
   if (problem) throw createError({ statusCode: 422, statusMessage: problem });

@@ -1,8 +1,11 @@
-import { Etag } from "~~/server/utils/etag";
+import z from "zod";
 import { liveSessions } from "~~/server/utils/conversation/list";
+import { Etag } from "~~/server/utils/etag";
+import { route } from "~~/server/utils/route";
 
-export default defineEventHandler((event): string | undefined => {
-  const query = getQuery(event);
-  const key = typeof query.key === "string" && query.key ? query.key : undefined;
-  return Etag.json(event, liveSessions({ scope: query.scope === "live" ? "live" : "all", key }));
+const Query = z.object({
+  key: z.string().min(1).optional().catch(undefined),
+  scope: z.enum(["all", "live"]).catch("all"),
 });
+
+export default route({ query: Query }, ({ query, event }): string | undefined => Etag.json(event, liveSessions(query)));

@@ -1,9 +1,8 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Board } from "~~/server/utils/board/file";
 import { BoardMarks } from "~~/server/utils/board/marks";
-import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Worked } from "~~/server/utils/conversation/turn/work";
+import { ownRoute, Param, SessionKey } from "~~/server/utils/route";
 import type { BoardItem } from "~~/shared/types/board";
 
 const Body = z.object({ status: z.enum(["pending", "in_progress", "completed"]) });
@@ -13,15 +12,14 @@ const DENIED = {
   busy: { statusCode: 409, message: "Claude is changing this item right now, so press again" },
 };
 
-export default defineEventHandler(async (event): Promise<{ item: BoardItem }> => {
-  OwnPage.demand(event);
-  const key = getRouterParam(event, "key") || "";
-  const id = getRouterParam(event, "id") || "";
-  const body = Body.safeParse(await readBody(event));
-  const sessionId = isKey(key) ? Worked.sessionIdOf(key) : undefined;
-  if (!sessionId || !/^\d+$/.test(id) || !body.success) throw createError({ statusCode: 400 });
-  const marked = await Board.mark({ sessionId, id, status: body.data.status });
-  if ("deny" in marked) throw createError({ ...DENIED[marked.deny], data: { message: DENIED[marked.deny].message } });
-  void BoardMarks.heard({ key, id, status: body.data.status });
-  return marked;
-});
+export default ownRoute(
+  { key: SessionKey, id: Param, body: Body },
+  async ({ key, id, body: { status } }): Promise<{ item: BoardItem }> => {
+    const sessionId = Worked.sessionIdOf(key);
+    if (!sessionId || !/^\d+$/.test(id)) throw createError({ statusCode: 400 });
+    const marked = await Board.mark({ sessionId, id, status });
+    if ("deny" in marked) throw createError({ ...DENIED[marked.deny], data: { message: DENIED[marked.deny].message } });
+    void BoardMarks.heard({ key, id, status });
+    return marked;
+  },
+);

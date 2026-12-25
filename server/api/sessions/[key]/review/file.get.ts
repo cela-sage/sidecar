@@ -1,12 +1,11 @@
 import z from "zod";
 import type { ReviewFile } from "~~/shared/types/review";
 import { ReviewShown } from "~~/server/utils/review/snapshot";
+import { Param, route } from "~~/server/utils/route";
 
 const Query = z.object({ path: z.string().startsWith("/") });
 
-export default defineEventHandler(async (event): Promise<ReviewFile> => {
-  const key = getRouterParam(event, "key") || "";
-  const { path } = await getValidatedQuery(event, (raw) => Query.parse(raw));
+export default route({ key: Param, query: Query }, async ({ key, query: { path } }): Promise<ReviewFile> => {
   const file = await ReviewShown.fileOf({ key, path });
   if (!file) throw createError({ statusCode: 404, statusMessage: "nothing to review there" });
   return file;

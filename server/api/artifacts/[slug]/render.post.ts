@@ -2,12 +2,11 @@ import z from "zod";
 import { describeDraft } from "~~/server/utils/artifact/page";
 import { MarkdownSource } from "~~/server/utils/edit/source";
 import { Markdown } from "~~/server/utils/markdown";
+import { Param, route } from "~~/server/utils/route";
 
 const Body = z.object({ text: z.string() });
 
-export default defineEventHandler(async (event): Promise<string> => {
-  const slug = getRouterParam(event, "slug") ?? "";
-  const { text } = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default route({ slug: Param, body: Body }, async ({ slug, body: { text }, event }): Promise<string> => {
   const source = await MarkdownSource.markdown(slug);
   const draft = describeDraft({ path: source.path, slug, text });
   setResponseHeaders(event, { "cache-control": "no-store", "content-type": "text/html; charset=utf-8" });

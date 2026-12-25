@@ -1,16 +1,7 @@
-import type { DiffTarget, FileDiff } from "~~/shared/types/version";
-import { Versions } from "~~/server/utils/version/repo";
+import { Param, route } from "~~/server/utils/route";
+import { VersionRange, Versions } from "~~/server/utils/version/repo";
+import type { FileDiff } from "~~/shared/types/version";
 
-const targetOf = (raw: unknown): DiffTarget => {
-  if (raw === "head" || raw === "next") return raw;
-  return Number(raw) || 0;
-};
-
-export default defineEventHandler((event): Promise<FileDiff> => {
-  const key = getRouterParam(event, "key") || "";
-  const { path, from, to } = getQuery(event);
-  const target = targetOf(to);
-  if (typeof path !== "string" || !path)
-    return Promise.resolve({ path: "", from: 0, to: target, computed: false, reason: "missing-content" });
-  return Versions.diff({ key, path, from: Number(from) || 0, to: target });
-});
+export default route({ key: Param, query: VersionRange }, ({ key, query }): Promise<FileDiff> =>
+  Versions.diff({ key, ...query }),
+);

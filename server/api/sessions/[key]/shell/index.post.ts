@@ -1,12 +1,11 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Param, ownRoute } from "~~/server/utils/route";
+import { TerminalSize } from "~~/server/utils/dock";
 import { ShellRuns } from "~~/server/utils/shell/runs";
 import type { ShellRun } from "~~/shared/types/shell";
 
-const Body = z.object({ command: z.string().min(1), cols: z.number().int().min(2).max(500) });
+const Body = z.object({ command: z.string().min(1), cols: TerminalSize.shape.cols });
 
-export default defineEventHandler(async (event): Promise<ShellRun> => {
-  OwnPage.demand(event);
-  const { command, cols } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return ShellRuns.press({ key: getRouterParam(event, "key") ?? "", command, cols });
-});
+export default ownRoute({ key: Param, body: Body }, ({ key, body: { command, cols } }): Promise<ShellRun> =>
+  ShellRuns.press({ key, command, cols }),
+);

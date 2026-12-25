@@ -1,7 +1,7 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import type { LaneDecided } from "~~/shared/types/workstream/lane";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = LaneCli.OnTask.extend({
   answer: z.string(),
@@ -10,7 +10,4 @@ const Body = LaneCli.OnTask.extend({
   told: z.string().optional(),
 });
 
-export default defineEventHandler(async (event): Promise<LaneDecided> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await LaneCli.decide(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<LaneDecided> => LaneCli.decide(body));

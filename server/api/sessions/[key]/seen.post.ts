@@ -1,13 +1,12 @@
 import z from "zod";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Seen } from "~~/server/utils/conversation/list/seen";
+import { Param, route } from "~~/server/utils/route";
 
 const Body = z.object({ endedAt: z.number() });
 
-export default defineEventHandler(async (event): Promise<void> => {
-  const key = getRouterParam(event, "key") || "";
+export default route({ key: Param, body: Body }, ({ key, body: { endedAt }, event }): void => {
   if (!isKey(key)) throw createError({ statusCode: 400, statusMessage: "invalid key" });
-  const { endedAt } = await readValidatedBody(event, (raw) => Body.parse(raw ?? {}));
   Seen.see(key, endedAt);
   setResponseStatus(event, 204);
 });

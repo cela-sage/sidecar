@@ -1,5 +1,6 @@
 import type { ConversationTurn } from "~~/server/utils/conversation/turn/chat";
 import { LiveTurns, type LivePlace, type LiveTurned, type LiveWritten } from "~~/server/utils/conversation/turn/live";
+import { Param, route } from "~~/server/utils/route";
 
 interface Heard {
   turns: ConversationTurn[];
@@ -7,8 +8,7 @@ interface Heard {
 }
 
 // A page comes with its place in line and a reconnect with the last one it saw, so nothing said in between is lost.
-export default defineEventHandler((event): Promise<void> => {
-  const key = getRouterParam(event, "key") || "";
+export default route({ key: Param }, ({ key, event }): Promise<void> => {
   const stream = createEventStream(event);
   const push = ({ turns, cursor }: Heard): void =>
     void stream.push({ id: cursor, event: "turns", data: JSON.stringify(turns) });

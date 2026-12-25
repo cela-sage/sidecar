@@ -1,7 +1,5 @@
 import { ProjectProposals } from "~~/server/utils/project/proposal";
+import { route } from "~~/server/utils/route";
 import type { ProjectProposal } from "~~/shared/types/project";
 
-export default defineEventHandler(async (event): Promise<ProjectProposal> => {
-  const asked = await readValidatedBody(event, (raw) => ProjectProposals.Asked.parse(raw));
-  return ProjectProposals.start(asked);
-});
+export default route({ body: ProjectProposals.Asked }, ({ body }): ProjectProposal => ProjectProposals.start(body));

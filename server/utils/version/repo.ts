@@ -94,6 +94,17 @@ const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.o
   }
 };
 
+const Turn = z.coerce.number().catch(0);
+
+export const VersionAt = z.object({ path: z.string().min(1), turn: Turn });
+
+/** What a page asks of one file between two turns, where `to` can also be the file on disk or the next turn. */
+export const VersionRange = z.object({
+  path: z.string().min(1),
+  from: Turn,
+  to: z.union([z.literal(["head", "next"]), Turn]),
+});
+
 export const Versions = {
   async list({ key, path }: Versions.Query): Promise<ConversationVersions> {
     const found = await call(Listed, ["list", key, ...(path ? ["--path", path] : [])]);

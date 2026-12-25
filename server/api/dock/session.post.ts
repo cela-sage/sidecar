@@ -1,16 +1,13 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
-import { DockTabs } from "~~/server/utils/dock";
-import { isKey } from "~~/server/utils/conversation/list/paths";
+import { DockTabs, TerminalSize } from "~~/server/utils/dock";
 import { Presences } from "~~/server/utils/conversation/list/presence";
+import { ownRoute, SessionKey } from "~~/server/utils/route";
 import type { DockTab } from "~~/shared/types/dock";
 import { SlashCommand } from "~~/shared/utils/command";
 
-const Body = z.object({
+const Body = TerminalSize.extend({
   project: z.string().min(1),
-  key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key"),
-  cols: z.number().int().min(2).max(500),
-  rows: z.number().int().min(2).max(300),
+  key: SessionKey,
   typed: z
     .string()
     .refine((line) => !!SlashCommand.parse(line) && !line.includes("\n"), "one slash command")
@@ -18,9 +15,7 @@ const Body = z.object({
   window: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<DockTab> => {
-  OwnPage.demand(event);
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default ownRoute({ body: Body }, ({ body }): DockTab => {
   if (body.typed && DockTabs.isWaiting(body.key))
     throw createError({
       statusCode: 409,

@@ -1,8 +1,5 @@
 import type { GitBranchList } from "~~/shared/types/git";
 import { Git } from "~~/server/utils/git";
-import { gitConversationOf, gitCrewOf } from "~~/server/utils/git/route";
+import { gitCrewOf, gitRoute } from "~~/server/utils/git/route";
 
-export default defineEventHandler((event): Promise<GitBranchList> => {
-  const { cwd, key } = gitConversationOf(event);
-  return Git.branches(cwd, gitCrewOf(key));
-});
+export default gitRoute({}, ({ cwd, key }): Promise<GitBranchList> => Git.branches(cwd, gitCrewOf(key)));

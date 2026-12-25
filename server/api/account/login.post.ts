@@ -1,11 +1,11 @@
 import z from "zod";
 import { Account } from "~~/server/utils/account";
+import { route } from "~~/server/utils/route";
 import { LoginMethod } from "~~/shared/types/account";
 
 const Body = z.object({ method: z.enum(LoginMethod) });
 
-export default defineEventHandler(async (event): Promise<{ started: true }> => {
-  const { method } = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default route({ body: Body }, ({ body: { method } }): { started: true } => {
   Account.login(method);
   return { started: true };
 });

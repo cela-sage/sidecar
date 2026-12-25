@@ -1,8 +1,5 @@
 import { ProjectChange } from "~~/server/utils/project/change";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { route } from "~~/server/utils/route";
 import type { Project } from "~~/shared/types/workstream/state";
 
-export default defineEventHandler(async (event): Promise<Project> => {
-  const body = await readValidatedBody(event, (raw) => ProjectChange.Body.parse(raw));
-  return await ProjectChange.change(body).catch(TaskRoute.refused);
-});
+export default route({ body: ProjectChange.Body }, ({ body }): Promise<Project> => ProjectChange.change(body));

@@ -29,11 +29,6 @@ const Body = z.object({
   reason: z.string().optional(),
 });
 
-interface DismissAsk extends Omit<z.infer<typeof Body>, "session" | "targets"> {
-  target: DismissKind;
-  given: string[];
-}
-
 export interface Dismissed {
   said: string;
 }
@@ -162,11 +157,14 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
 };
 
 // A conversation with no role reads as the user, but a model types its command, so only a call with no session lands at once.
-const run = async ({ target: kind, given, project, reason }: DismissAsk, session: string): Promise<Dismissed> => {
+const run = async (
+  kind: DismissKind,
+  { session, targets, project, reason }: z.infer<typeof Body>,
+): Promise<Dismissed> => {
   const asker = DismissTargets.askerOf(session);
   const caller = DismissTargets.callerOf(asker, project);
   await refreshJobs();
-  const rows = DismissCheck.rowsOf({ kind, given, caller });
+  const rows = DismissCheck.rowsOf({ kind, given: targets, caller });
   if (!session) {
     const result = await removeRows({ kind, rows, removed: [] });
     if (result.failed) throw new Refusal(result.failed, 2);

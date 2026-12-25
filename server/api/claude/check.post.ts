@@ -1,8 +1,5 @@
 import { ClaudeUpdate } from "~~/server/utils/claude/update";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { ownRoute } from "~~/server/utils/route";
 import type { ClaudeState } from "~~/shared/types/claude";
 
-export default defineEventHandler((event): Promise<ClaudeState> => {
-  OwnPage.demand(event);
-  return ClaudeUpdate.check();
-});
+export default ownRoute({}, (): Promise<ClaudeState> => ClaudeUpdate.check());

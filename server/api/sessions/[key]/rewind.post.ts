@@ -1,12 +1,10 @@
 import z from "zod";
 import { Rewind } from "~~/server/utils/conversation/process/rewind";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { Param, route } from "~~/server/utils/route";
 
 const Body = z.object({ id: z.string().min(1) });
 
-export default defineEventHandler(async (event): Promise<{ key: string }> => {
-  const key = getRouterParam(event, "key") || "";
-  const { id } = await readValidatedBody(event, Body.parse);
-  await Rewind.rewind({ key, id }).catch(TaskRoute.refused);
+export default route({ key: Param, body: Body }, async ({ key, body: { id } }): Promise<{ key: string }> => {
+  await Rewind.rewind({ key, id });
   return { key };
 });

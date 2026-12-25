@@ -1,7 +1,9 @@
 import z from "zod";
-import { readArtifact, writeArtifact } from "~~/server/utils/artifact/page";
+import { ArtifactFile } from "~~/server/utils/artifact/file";
+import { writeArtifact } from "~~/server/utils/artifact/page";
 import { Edits } from "~~/server/utils/edit";
-import { TaskLane } from "~~/server/utils/workstream/lane";
+import { Param, route } from "~~/server/utils/route";
+import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { ArtifactEditReply } from "~~/shared/types/artifact";
 
 const Body = z.object({
@@ -12,15 +14,8 @@ const Body = z.object({
   selection: z.string().default(""),
 });
 
-export default defineEventHandler(async (event): Promise<ArtifactEditReply> => {
-  const slug = getRouterParam(event, "slug");
-  if (!slug) throw createError({ statusCode: 400, statusMessage: "missing slug" });
-
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-
-  const source = await readArtifact(slug);
-  if (!source || source.kind === "web")
-    throw createError({ statusCode: 404, statusMessage: `no artifact matching '${slug}'` });
+export default route({ slug: Param, body: Body }, async ({ slug, body }): Promise<ArtifactEditReply> => {
+  const source = await ArtifactFile.demand(slug);
   const { format } = source;
   if (format !== "html" && format !== "md")
     throw createError({ statusCode: 409, statusMessage: "Only pages and markdown take inline edits" });
@@ -34,9 +29,6 @@ export default defineEventHandler(async (event): Promise<ArtifactEditReply> => {
   }
 
   await writeArtifact({ path: source.path, text: outcome.text });
-  if (body.action === "accept" && source.task) {
-    const file = { path: source.path, slug: source.slug, title: source.title, task: source.task };
-    TaskLane.edited({ file, before: source.text, after: outcome.text });
-  }
+  if (body.action === "accept") TaskRoute.edited(source, outcome.text);
   return { id: outcome.id };
 });

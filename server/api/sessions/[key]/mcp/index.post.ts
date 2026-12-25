@@ -1,6 +1,6 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Mcp } from "~~/server/utils/conversation/config/mcp";
+import { Param, ownRoute } from "~~/server/utils/route";
 import type { McpDone } from "~~/shared/types/conversation/mcp";
 
 const Body = z.object({
@@ -8,8 +8,4 @@ const Body = z.object({
   server: z.string().min(1),
 });
 
-export default defineEventHandler(async (event): Promise<McpDone> => {
-  OwnPage.demand(event);
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return Mcp.change({ key: getRouterParam(event, "key") || "", ...body });
-});
+export default ownRoute({ key: Param, body: Body }, ({ key, body }): Promise<McpDone> => Mcp.change({ key, ...body }));

@@ -1,10 +1,10 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import { Search } from "~~/server/utils/search";
 
 const Ask = z.object({ retry: z.boolean().optional() });
 
-export default defineEventHandler(async (event): Promise<{ ok: true }> => {
-  const { retry } = await readValidatedBody(event, Ask.parse);
+export default route({ body: Ask }, async ({ body: { retry } }): Promise<{ ok: true }> => {
   if (retry) Search.retry();
   else await Search.rebuild();
   return { ok: true };

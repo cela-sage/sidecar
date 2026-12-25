@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { IPty } from "node-pty";
+import z from "zod";
 import { Host } from "../../lib/claude.ts";
 import { Pty } from "../../lib/pty.ts";
 import * as Events from "../db/events.ts";
@@ -310,5 +311,11 @@ const resize = (id: string, { cols, rows }: DockSize): void => {
   one.row?.onResize({ cols, rows });
   one.pty.resize(cols, rows);
 };
+
+/** How big a terminal may be drawn. */
+export const TerminalSize = z.object({
+  cols: z.number().int().min(2).max(500),
+  rows: z.number().int().min(2).max(300),
+}) satisfies z.ZodType<DockSize>;
 
 export const DockTabs = { close, isWaiting, join, leave, list, resize, row, run, session, shell, stop, write };

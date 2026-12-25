@@ -1,4 +1,5 @@
 import z from "zod";
+import { Param, route } from "~~/server/utils/route";
 import { askBlank } from "~~/server/utils/side-question";
 import type { AskClaudeReply } from "~~/shared/types/ask-claude";
 
@@ -6,7 +7,7 @@ import type { AskClaudeReply } from "~~/shared/types/ask-claude";
 const HISTORY_MAX = 20;
 
 const Exchange = z.looseObject({ question: z.string(), response: z.string() });
-const Request = z.object({
+const Body = z.object({
   question: z.string().trim().min(1),
   history: z
     .array(Exchange)
@@ -16,11 +17,8 @@ const Request = z.object({
 });
 
 // A closed tab or a cancel drops the connection, which is the only signal the answer is no longer wanted.
-export default defineEventHandler(async (event): Promise<AskClaudeReply> => {
-  const key = getRouterParam(event, "key") || "";
-  const request = Request.safeParse(await readBody(event));
-  if (!key || !request.success) throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
+export default route({ key: Param, body: Body }, ({ key, body, event }): Promise<AskClaudeReply> => {
   const abort = new AbortController();
   event.node.res.on("close", () => abort.abort());
-  return askBlank({ key, ...request.data, signal: abort.signal });
+  return askBlank({ key, ...body, signal: abort.signal });
 });

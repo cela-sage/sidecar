@@ -1,6 +1,6 @@
 import z from "zod";
 import { Channels } from "~~/server/utils/channel/post";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Param, ownRoute } from "~~/server/utils/route";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { ChannelPost } from "~~/shared/types/channel";
 
@@ -10,17 +10,16 @@ const Body = z.object({
   broadcast: z.boolean().optional(),
 });
 
-export default defineEventHandler(async (event): Promise<ChannelPost> => {
-  OwnPage.demand(event);
-  const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
-  const { text, thread, broadcast } = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Promise<ChannelPost> => {
+  const { text, thread, broadcast } = body;
+  const file = await TaskRoute.task(slug);
   const author = { by: "YOU", who: "YOU" } as const;
-  return await Channels.post({
+  return Channels.post({
     given: file.slug,
     author,
     text,
     isFromPage: true,
     ...(thread ? { thread } : {}),
     ...(broadcast ? { broadcast } : {}),
-  }).catch(TaskRoute.refused);
+  });
 });

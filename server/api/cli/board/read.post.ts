@@ -1,5 +1,6 @@
 import { ChannelCli } from "~~/server/utils/channel/cli";
 import { Faces } from "~~/server/utils/conversation/list/avatar";
+import { route } from "~~/server/utils/route";
 import { TeamBoards } from "~~/server/utils/team/board";
 import { TaskFiles } from "~~/server/utils/workstream/file";
 import type { DomainBoard, TeamBoard } from "~~/shared/types/board";
@@ -11,8 +12,7 @@ interface BoardReply {
   names: Record<string, string>;
 }
 
-export default defineEventHandler(async (event): Promise<BoardReply> => {
-  const { given, session } = await readValidatedBody(event, (raw) => ChannelCli.Asked.parse(raw));
+export default route({ body: ChannelCli.Asked }, ({ body: { given, session } }): BoardReply => {
   const { slug, task } = TaskFiles.open(given, session || undefined);
   const names = Faces.names();
   return Workstreams.isDomain(task)

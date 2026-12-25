@@ -1,11 +1,10 @@
+import z from "zod";
 import { AgentShells } from "~~/server/utils/conversation/process/agent-shell";
+import { route } from "~~/server/utils/route";
 import type { TaskRow } from "~~/shared/types/conversation/background";
 
-export default defineEventHandler((event): Record<string, TaskRow[]> => {
-  const { keys } = getQuery(event);
-  return AgentShells.shellsOf(
-    String(keys ?? "")
-      .split(",")
-      .filter(Boolean),
-  );
-});
+const Query = z.object({ keys: z.string().default("") });
+
+export default route({ query: Query }, ({ query }): Record<string, TaskRow[]> =>
+  AgentShells.shellsOf(query.keys.split(",").filter(Boolean)),
+);

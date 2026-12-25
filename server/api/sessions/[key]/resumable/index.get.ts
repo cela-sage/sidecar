@@ -1,5 +1,6 @@
 import z from "zod";
 import { Resumable } from "~~/server/utils/conversation/process/resumable";
+import { Param, route } from "~~/server/utils/route";
 import { RESUME_SCOPES, type ResumableList } from "~~/shared/types/conversation/resumable";
 
 const Query = z.object({
@@ -8,7 +9,6 @@ const Query = z.object({
   from: z.coerce.number().int().min(0).default(0),
 });
 
-export default defineEventHandler(async (event): Promise<ResumableList> => {
-  const asked = await getValidatedQuery(event, Query.parse);
-  return Resumable.list({ key: getRouterParam(event, "key") || "", ...asked });
-});
+export default route({ key: Param, query: Query }, ({ key, query }): Promise<ResumableList> =>
+  Resumable.list({ key, ...query }),
+);

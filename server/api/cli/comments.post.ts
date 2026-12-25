@@ -1,6 +1,6 @@
 import z from "zod";
 import { Commands, type CommentsAsk } from "~~/server/utils/comment/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { route } from "~~/server/utils/route";
 
 const Body = z.object({
   given: z.string().min(1),
@@ -12,11 +12,4 @@ const Body = z.object({
   noIngest: z.boolean().optional(),
 }) satisfies z.ZodType<CommentsAsk>;
 
-export default defineEventHandler(async (event): Promise<{ lines: string[] }> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  try {
-    return { lines: Commands.comments(asked) };
-  } catch (error) {
-    return TaskRoute.refused(error);
-  }
-});
+export default route({ body: Body }, ({ body }): { lines: string[] } => ({ lines: Commands.comments(body) }));

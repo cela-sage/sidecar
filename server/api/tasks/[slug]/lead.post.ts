@@ -1,37 +1,25 @@
 import z from "zod";
+import { Refusal } from "~~/lib/refusal";
 import { Desk } from "~~/server/utils/desk";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Projects } from "~~/server/utils/project";
 import { liveSessions } from "~~/server/utils/conversation/list";
 import { Places } from "~~/server/utils/team/place";
-import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Roles } from "~~/server/utils/conversation/process/role";
 import { Domains } from "~~/server/utils/project/domain";
+import { ownRoute, Param, SessionKey } from "~~/server/utils/route";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { LeadJoined } from "~~/shared/types/desk";
-import type { Seat } from "~~/shared/types/conversation/status";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 
-const Body = z.object({ key: z.string().toLowerCase().refine(isKey, "a session's 8-hex key") });
+const Body = z.object({ key: SessionKey });
 
-export default defineEventHandler(async (event): Promise<LeadJoined> => {
-  OwnPage.demand(event);
-  const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
-  const { key } = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default ownRoute({ slug: Param, body: Body }, async ({ slug, body: { key } }): Promise<LeadJoined> => {
+  const file = await TaskRoute.task(slug);
   const project = Projects.list().find((one) => one.key === file.task.project);
   if (!project || Workstreams.isArchived(file.task.state))
-    throw createError({
-      statusCode: 409,
-      statusMessage: "refused",
-      message: `${file.slug} takes no Individual Contributor now`,
-    });
-  let seat: Seat;
-  try {
-    Domains.demand(file);
-    seat = Places.seatOf({ where: file, agent: Roles.agentOf("IC") });
-  } catch (error) {
-    return TaskRoute.refused(error);
-  }
+    throw new Refusal(`${file.slug} takes no Individual Contributor now`);
+  Domains.demand(file);
+  const seat = Places.seatOf({ where: file, agent: Roles.agentOf("IC") });
   const session = liveSessions({ key }).find((one) => one.key === key);
   if (!session) throw createError({ statusCode: 404, statusMessage: "no such conversation" });
   const title = session.name || session.cwd.split("/").filter(Boolean).at(-1) || key;

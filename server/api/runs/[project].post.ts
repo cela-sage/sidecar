@@ -1,21 +1,17 @@
 import z from "zod";
-import { DockTabs } from "~~/server/utils/dock";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { DockTabs, TerminalSize } from "~~/server/utils/dock";
 import { Projects } from "~~/server/utils/project";
+import { Param, ownRoute } from "~~/server/utils/route";
 import { RunConfigs } from "~~/server/utils/run/configs";
 import type { DockTab } from "~~/shared/types/dock";
 
-const Body = z.object({
+const Body = TerminalSize.extend({
   config: z.string().min(1),
-  cols: z.number().int().min(2).max(500),
-  rows: z.number().int().min(2).max(300),
 });
 
-export default defineEventHandler(async (event): Promise<DockTab> => {
-  OwnPage.demand(event);
-  const { config: id, cols, rows } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const project = Projects.find(getRouterParam(event, "project") ?? "");
-  const config = project && RunConfigs.find(project, id);
+export default ownRoute({ project: Param, body: Body }, ({ project: key, body }): Promise<DockTab> => {
+  const project = Projects.find(key);
+  const config = project && RunConfigs.find(project, body.config);
   if (!project || !config) throw createError({ statusCode: 404, statusMessage: "no such run configuration" });
-  return DockTabs.run({ project: project.key, config, cols, rows });
+  return DockTabs.run({ ...body, project: project.key, config });
 });

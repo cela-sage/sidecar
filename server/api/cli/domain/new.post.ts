@@ -1,6 +1,6 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = LaneCli.Asked.extend({
   name: z.string(),
@@ -9,7 +9,4 @@ const Body = LaneCli.Asked.extend({
   scope: z.string().transform((text) => ({ text })),
 });
 
-export default defineEventHandler(async (event): Promise<{ slug: string }> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await LaneCli.openDomain(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<{ slug: string }> => LaneCli.openDomain(body));

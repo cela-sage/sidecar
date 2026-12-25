@@ -1,7 +1,6 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Spawn } from "~~/server/utils/conversation/process/spawn";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { ownRoute } from "~~/server/utils/route";
 import type { Spawned, SpawnRequest } from "~~/shared/types/conversation/spawn";
 import { Voices } from "~~/shared/utils/project";
 
@@ -13,8 +12,4 @@ const Body = z.object({
   voice: Voices.Picked.optional(),
 }) satisfies z.ZodType<SpawnRequest>;
 
-export default defineEventHandler(async (event): Promise<Spawned> => {
-  OwnPage.demand(event);
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return Spawn.start(body).catch(TaskRoute.refused);
-});
+export default ownRoute({ body: Body }, ({ body }): Promise<Spawned> => Spawn.start(body));
