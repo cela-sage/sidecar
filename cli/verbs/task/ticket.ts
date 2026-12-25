@@ -4,7 +4,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { CommentKind, type TicketComment } from "../../../shared/types/ticket.ts";
 import { Priority, TicketLabel, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { clock } from "../../clock.ts";
+import { clock } from "../../../lib/clock.ts";
 import { ServerCall } from "../../client.ts";
 import type { Run } from "./index.ts";
 import { LaneVerbs } from "./workstream.ts";

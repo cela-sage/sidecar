@@ -21,7 +21,7 @@ import {
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { clip } from "../../../shared/utils/text.ts";
-import { clock } from "../../clock.ts";
+import { clock } from "../../../lib/clock.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
 import type { Run } from "./index.ts";

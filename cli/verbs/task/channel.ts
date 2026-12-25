@@ -4,7 +4,7 @@ import type { ChannelLine, ChannelPost, ChannelReaction, Confirmed, Taken } from
 import { AgentActs } from "../../../shared/utils/agent-acts.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
-import { clock } from "../../clock.ts";
+import { clock } from "../../../lib/clock.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
 import { SidecarConfig } from "../../../lib/config.ts";

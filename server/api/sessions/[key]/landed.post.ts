@@ -1,7 +1,7 @@
 import z from "zod";
 import * as Events from "~~/server/db/events.ts";
 import { Landings } from "~~/server/utils/conversation/reach/landing";
-import { ChannelNote } from "~~/shared/utils/channel";
+import { ChannelNote } from "~~/shared/utils/channel/note";
 import { SignedRelay } from "~~/shared/utils/conversation/relay";
 
 const Key = z.string().regex(/^[0-9a-f]{8}$/);

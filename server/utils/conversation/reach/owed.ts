@@ -1,6 +1,6 @@
 import { SidecarConfig } from "../../../../lib/config.ts";
 import type { OwedAnswer, OwedWords } from "../../../../shared/types/conversation/sent.ts";
-import { ChannelNote } from "../../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { TicketComments } from "../../ticket/comments.ts";

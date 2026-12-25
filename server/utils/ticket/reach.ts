@@ -1,7 +1,7 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { TicketOwner } from "../../../shared/utils/ticket/owner.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { liveSessions } from "../conversation/list/index.ts";

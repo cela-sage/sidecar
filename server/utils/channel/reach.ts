@@ -2,7 +2,7 @@ import { uniq, uniqBy } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Hearer } from "../../../shared/utils/hearer.ts";
 import { Moves } from "../conversation/list/move.ts";

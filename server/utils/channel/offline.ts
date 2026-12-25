@@ -5,7 +5,7 @@ import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Desk } from "../desk/index.ts";

@@ -1,5 +1,5 @@
 import { uniq } from "es-toolkit";
-import { ChannelNote } from "../../../shared/utils/channel.ts";
+import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { SignedRelay } from "../../../shared/utils/conversation/relay.ts";
 
 /** What another one wrote to the agent of a chat, with the pictures and pages it came with. */
