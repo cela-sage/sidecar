@@ -63,10 +63,17 @@ const tagOf = (role?: Role): Role | undefined => (role === "EA" || role === "OA"
 const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
   orderBy(sessions, [({ presence }) => presence === "online", ({ lastActive }) => lastActive ?? 0], ["desc", "desc"]);
 
-const nameOf = ({ agent, key, name }: Pick<LiveSession, "agent" | "key" | "name">): string =>
-  agent?.name ?? name ?? key;
+/** What the seats that hold no name of their own are called. */
+const CALLED: Partial<Record<Role, string>> = { EA: "Chief of Staff", OA: "Sprout" };
+
+type Named = Pick<LiveSession, "agent" | "cwd" | "key" | "name" | "seat">;
+
+/** Who a conversation is with, as everyone calls them. Its title says what it is about, so it only stands in for a name. */
+const nameOf = ({ agent, cwd, key, name, seat }: Named): string =>
+  (seat?.role && CALLED[seat.role]) ?? agent?.name ?? (name || cwd.split("/").findLast(Boolean) || key);
 
 export const Seated = {
+  CALLED,
   domainOf,
   homesOf,
   isChief,

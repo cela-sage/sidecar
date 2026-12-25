@@ -2,6 +2,7 @@ import { partition, sortBy } from "es-toolkit";
 import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Members } from "../channel/members.ts";
@@ -12,7 +13,7 @@ const isKept = ({ archived, presence }: LiveSession): boolean => !archived || pr
 
 const personOf = (session: LiveSession, seat: string): BriefPerson => ({
   key: session.key,
-  name: session.agent?.name ?? session.key,
+  name: Seated.nameOf(session),
   seat,
   title: session.name ?? session.key,
   presence: session.presence,

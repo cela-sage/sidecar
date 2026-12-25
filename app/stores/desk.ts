@@ -1,5 +1,6 @@
 import type { Refused } from "~~/shared/types/channel";
 import type { TaskState } from "~~/shared/types/workstream/state";
+import { Seated } from "~~/shared/utils/seated";
 import type { OrgConversation } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
 
@@ -134,7 +135,7 @@ export const $desk = defineStore(() => {
     new Intl.ListFormat("en").format(
       refused.map(({ key, reason }) => {
         const session = sidecar.sessionOf(key);
-        return `${session?.agent?.name ?? (session ? nameOf(session) : key)} (${reason})`;
+        return `${session ? Seated.nameOf(session) : key} (${reason})`;
       }),
     );
 
