@@ -9,6 +9,7 @@ import { filled } from "../../../../shared/utils/filled.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import type { ConversationTurn, TurnVia } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
+import { LeadStarts } from "./lead-start.ts";
 import { saidOf } from "./said.ts";
 import { plain } from "../reach/marker.ts";
 import { readOut } from "../reach/speaker.ts";
@@ -45,23 +46,26 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
 const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = false }: Spoken): ConversationTurn[] => {
-  return readOut(text).map((piece): ConversationTurn => {
+  return readOut(text).flatMap((piece): ConversationTurn[] => {
     if (piece.kind === "note")
-      return { role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) };
-    if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
-    if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
-    if (piece.kind === "shell") return shellTurn(piece.row, at);
+      return [{ role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) }];
+    if (piece.kind === "command") return [{ role: "system", text: piece.line, at, kind: "command" }];
+    if (piece.kind === "printed") return [{ role: "system", text: piece.text, at, kind: "printed" }];
+    if (piece.kind === "shell") return [shellTurn(piece.row, at)];
     const said = plain(piece.text);
     const heard = !isHis && SignedRelay.parse(said) ? "channel" : via;
-    return {
+    const asked = (words: string): ConversationTurn => ({
       role: "user",
-      text: said,
+      text: words,
       at,
       ...filled({ id }),
       ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
       ...filled({ via: heard, picked: piece.picked }),
-    };
+    });
+    const start = LeadStarts.parse(said);
+    if (!start) return [asked(said)];
+    return [{ role: "system", text: "", at, kind: "lead" }, ...(start.ask ? [asked(start.ask)] : [])];
   });
 };
 

@@ -13,7 +13,7 @@ import { withHelpers } from "./helper.ts";
 
 export type ConversationBlock =
   | { kind: "said"; key: string; turn: ConversationTurn; worked?: WorkedTurn }
-  | { kind: "note" | "summary" | "fault"; key: string; turn: ConversationTurn }
+  | { kind: "note" | "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
   | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
@@ -191,7 +191,8 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
       if (!pasted.length && (text || isNod)) out.push({ kind: "you", key: id, turn, text, images: [] });
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
       if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
-    } else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
+    } else if (turn.kind === "lead") out.push({ kind: "lead", key: id, turn });
+    else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
     else if (turn.kind === "fault" && turn.fault) out.push({ kind: "fault", key: id, turn });
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });

@@ -19,6 +19,7 @@ import { Places } from "../../team/place.ts";
 import { liveSessions } from "../list/index.ts";
 import { refreshJobs } from "../list/jobs.ts";
 import { deliver } from "../reach/inbox.ts";
+import { LeadStarts } from "../row/lead-start.ts";
 import { Roles } from "./role.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
@@ -96,21 +97,21 @@ const YOU: Author = { by: "YOU", who: "YOU" };
 
 interface DomainLanding extends Pick<SpawnRequest, "name" | "voice"> {
   file: TaskFile;
-  prompt: string;
+  prompt?: string;
 }
 
 const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promise<Spawned> => {
   const home = Projects.find(file.task.project);
   if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
   const lead = Roles.leadOf(home, file.task.domain);
-  if (lead) {
-    await Channels.post({ given: file.slug, author: YOU, text: `@${lead.key} ${prompt}` });
-    return { key: lead.key, landed: true };
-  }
-  await Channels.post({ given: file.slug, author: YOU, text: prompt });
+  if (prompt) await Channels.post({ given: file.slug, author: YOU, text: lead ? `@${lead.key} ${prompt}` : prompt });
+  if (lead) return { key: lead.key, landed: true };
+  const { slug, title, description: covers } = file;
   const ran = await Roles.launch({
     seat: { role: "DL", ...Seating.placeOf(file, "DL") },
-    prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
+    prompt: prompt
+      ? LeadStarts.landed({ slug, project: home.name, ask: prompt })
+      : LeadStarts.welcomed({ slug, title, project: home.name, ...filled({ covers }) }),
     by: "YOU",
     isHis: true,
     ...filled({ face: name, voice }),
@@ -120,12 +121,13 @@ const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promi
   return { ...filled({ key: ran.key }), landed: true };
 };
 
-const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promise<Spawned> => {
-  const { tier, prompt } = parse(text);
-  const { role, isRaised } = TIERS[tier];
+const start = async ({ text = "", isNew, slug, project, name, voice }: SpawnRequest): Promise<Spawned> => {
   const file = slug ? TaskFiles.open(slug) : undefined;
   if (file && Workstreams.isArchived(file.task.state))
     throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
+  if (file && Workstreams.isDomain(file.task) && isNew) return landOnDomain({ file, ...filled({ name, voice }) });
+  const { tier, prompt } = parse(text);
+  const { role, isRaised } = TIERS[tier];
   if (file && Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...filled({ name, voice }) });
   if (file) Domains.demand(file);
   if (!file && role !== "IC")

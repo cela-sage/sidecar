@@ -11,7 +11,6 @@ export interface LeadStart {
   id: string;
   lead: string;
   look: AgentLook;
-  note: string;
   slug: string;
   state: "failed" | "started" | "starting" | "waiting";
   title: string;
@@ -42,15 +41,11 @@ export const $creation = defineStore(() => {
 
   const late = computed(() => (isSettled.value && made.value?.leads.filter(({ state }) => state === "failed")) || []);
 
-  const handoverOf = ({ note, title }: LeadStart): string =>
-    `You lead ${title} in ${editor.draft.name}${note ? `, which is ${note}` : ""}. The project was set up just now, so read your rules and wait for the first ask.`;
-
   const startLead = async (lead: LeadStart): Promise<void> => {
     lead.state = "starting";
     lead.failure = undefined;
     const { lead: name, slug, voice } = lead;
-    const body = { name, slug, text: handoverOf(lead), ...filled({ voice }) };
-    const spawned = await spawn(body).catch((error: unknown) => {
+    const spawned = await spawn({ isNew: true, name, slug, ...filled({ voice }) }).catch((error: unknown) => {
       lead.failure = capital(failReason(error) ?? "The session failed to start.");
       return undefined;
     });
@@ -90,10 +85,10 @@ export const $creation = defineStore(() => {
     domains.flatMap(({ slug, title }) => {
       const from = drafted.find((one) => one.name === title);
       if (!from) return [];
-      const { id, lead, note } = from;
+      const { id, lead } = from;
       const voice = DraftVoices.pickOf(from);
       const look = DraftLeads.lookOf(from, drafted);
-      return [{ id, lead, look, note, slug, state: "waiting" as const, title, ...filled({ voice }) }];
+      return [{ id, lead, look, slug, state: "waiting" as const, title, ...filled({ voice }) }];
     });
 
   const create = async (): Promise<void> => {
