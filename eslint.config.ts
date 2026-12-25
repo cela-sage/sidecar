@@ -88,7 +88,7 @@ export default withNuxt(
   { files: ["app/stores/saved.ts", "lib/command.ts"], rules: { "no-restricted-imports": "off" } },
   {
     files: [
-      "lib/{claude,git,mode,processes}.ts",
+      "lib/{claude,disk,git,mode,processes}.ts",
       "server/utils/{desktop,git/step,notebook/python,notice/mac,version/repo}.ts",
       "tools/**",
     ],

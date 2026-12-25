@@ -3,6 +3,7 @@ import type { ControlAction } from "../../../../hooks/conversation/control.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Delivery, Presence, PresenceChange, Moved } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows, type FollowInput } from "../list/follow.ts";
 import { deliver } from "../reach/inbox.ts";
@@ -124,7 +125,7 @@ const whoOf = (by: string): string =>
     : `${Faces.nameOf(by)} respawned this conversation on ${SidecarConfig.user()}'s Touch ID`;
 
 const fresh = async ({ key, by = "YOU", tier }: Respawning): Promise<Moved> => {
-  const plan = await FreshStart.planOf({ key, who: whoOf(by), ...(tier ? { tier } : {}) });
+  const plan = await FreshStart.planOf({ key, who: whoOf(by), ...filled({ tier }) });
   await stopped(key);
   const moved = await FreshStart.run({ plan, by, kind: "respawn" });
   console.info(`[respawn] ${plan.name} moved from ${moved.from} to ${moved.to}, leaving job ${plan.job.job} stopped`);

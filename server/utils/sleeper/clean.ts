@@ -2,6 +2,7 @@ import { uniqBy } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { OwnerAsks } from "../../../shared/utils/owner.ts";
 import { andList } from "../../../shared/utils/text.ts";
 import { Presences } from "../conversation/list/presence.ts";
@@ -69,7 +70,7 @@ const run = async ({ session, targets, project, reason }: CleanAsk): Promise<Cle
   if (asker.who !== "YOU" && asker.who !== "EA")
     throw new Refusal("only a project's Chief of Staff asks for its sleeping agents' files", 2);
   const { seat } = DismissTargets.seatOf(asker);
-  const within = TaskCaller.projectOf({ caller: { who: asker.who, ...(seat ? { seat } : {}) }, asked: project });
+  const within = TaskCaller.projectOf({ caller: { who: asker.who, ...filled({ seat }) }, asked: project });
   const found = targets.map((one) => DismissTargets.resolve.agent(one, within));
   const sleepers = uniqBy(
     found.map(({ session: { key }, label }) => ({ key, label })),
@@ -85,7 +86,7 @@ const run = async ({ session, targets, project, reason }: CleanAsk): Promise<Cle
         actor: DismissTargets.actorOf(asker),
         names,
         bytes: SleeperBook.bytesOf(keys),
-        ...(reason ? { why: reason } : {}),
+        ...filled({ why: reason }),
       }),
       held: `${asker.key}\nclean\n${keys.join()}`,
     });

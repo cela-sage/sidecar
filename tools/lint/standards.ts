@@ -1,4 +1,4 @@
-const PROGRAM = "Ask the program's own module: Git, Host for Claude Code, Processes, Mac or Mode.";
+const PROGRAM = "Ask the program's own module: Git, Host for Claude Code, Processes, Disk, Mac or Mode.";
 
 const imports = {
   paths: [

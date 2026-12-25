@@ -2,9 +2,12 @@ import { join } from "node:path";
 import { sumBy } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
+import { Env } from "../../../lib/env.ts";
+import { Pace } from "../../../lib/pace.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
-import { andList, gigabytes, plural } from "../../../shared/utils/text.ts";
+import { Count } from "../../../shared/utils/count.ts";
+import { andList, plural } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
 import { ChiefOfStaff } from "../chief.ts";
 import { SettingsFile } from "../conversation/config/settings-file.ts";
@@ -20,22 +23,12 @@ interface Leftover {
   unsaved: UnsavedWork[];
 }
 
-const DAY_MS = 24 * 60 * 60_000;
 const YEAR_DAYS = 365;
 const PATHS_SHOWN = 3;
 const KEEP = { kind: "sleeper-keep", key: "asked", schema: z.object({ askedAt: z.number() }) };
 const Days = z.number().catch(30);
 
-const envNumber = (name: string, fallback: number): number =>
-  z.coerce.number().nonnegative().catch(fallback).parse(process.env[name]);
-
-const asleepMs = (): number => envNumber("SIDECAR_SLEEPER_DAYS", 14) * DAY_MS;
-
-const enoughBytes = (): number => envNumber("SIDECAR_SLEEPER_GB", 1) * 1024 ** 3;
-
-const againMs = (): number => envNumber("SIDECAR_SLEEPER_AGAIN_DAYS", 7) * DAY_MS;
-
-let isRunning = false;
+const sweeping = Pace.shared();
 
 const nameOf = ({ key, agent }: LiveSession): string => agent?.name ?? Faces.nameOf(key);
 
@@ -49,7 +42,7 @@ const sleepers = (): LiveSession[] =>
       seat.role !== "EA" &&
       seat.role !== "OA" &&
       !!lastActive &&
-      Date.now() - lastActive > asleepMs(),
+      Date.now() - lastActive > Env.sleeper.asleepMs,
   );
 
 // Its files stand still while it sleeps, so they are measured once for each sleep.
@@ -62,7 +55,7 @@ const lineOf = ({ session, bytes, unsaved }: Leftover): string => {
   const shown = unsaved.slice(0, PATHS_SHOWN).map(({ path, what }) => `${path} (${what})`);
   const more = unsaved.length - shown.length;
   const work = andList([...shown, ...(more ? [plural(more, "other folder")] : [])]);
-  return `- @${nameOf(session)} (${session.key}), up to ${gigabytes(bytes)}${work ? `. Saved nowhere else: ${work}` : ""}`;
+  return `- @${nameOf(session)} (${session.key}), up to ${Count.gigabytes(bytes)}${work ? `. Saved nowhere else: ${work}` : ""}`;
 };
 
 const filesWords = (left: Leftover[]): string => {
@@ -70,7 +63,7 @@ const filesWords = (left: Leftover[]): string => {
   const total = sumBy(left, ({ bytes }) => bytes);
   const keys = left.map(({ session }) => session.key).join(" ");
   return [
-    `${plural(left.length, "agent")} of your project slept for two weeks or more, and the files in their scratch folders and worktrees take up to ${gigabytes(total)}:`,
+    `${plural(left.length, "agent")} of your project slept for two weeks or more, and the files in their scratch folders and worktrees take up to ${Count.gigabytes(total)}:`,
     left.map(lineOf).join("\n"),
     `Ask ${user} once, in a line or two, whether these files can go. Say how much it is, that the agents and their chats stay, and what work is saved nowhere else.`,
     `After a yes, run \`sidecar agent clean ${keys}\`, or name only the agents ${user} picks. It asks for Touch ID, and leaves every folder with unsaved work where it is. After a no, do nothing: Sidecar does not ask about these again while they sleep.`,
@@ -82,8 +75,8 @@ const askFiles = async (project: string, asleep: LiveSession[]): Promise<void> =
     const held = SleeperBook.of(session.key);
     return held ? [{ session, held }] : [];
   });
-  if (measured.some(({ held }) => Date.now() - (held.askedAt ?? 0) < againMs())) return;
-  const due = measured.filter(({ held }) => !held.askedAt && held.bytes >= enoughBytes());
+  if (measured.some(({ held }) => Date.now() - (held.askedAt ?? 0) < Env.sleeper.againMs)) return;
+  const due = measured.filter(({ held }) => !held.askedAt && held.bytes >= Env.sleeper.enoughBytes);
   const chief = due.length ? ChiefOfStaff.lasting(project) : undefined;
   if (!chief) return;
   const left: Leftover[] = [];
@@ -113,19 +106,15 @@ const askKeep = async (asleep: LiveSession[]): Promise<void> => {
   if (sent.delivered) Documents.put({ ...KEEP, value: { askedAt: Date.now() } });
 };
 
-/** Has Chief of Staff ask about what sleeping agents hold: their files once they are many, and how long their conversations stay. */
-const sweep = async (): Promise<void> => {
-  if (isRunning) return;
-  isRunning = true;
-  try {
-    const asleep = sleepers();
-    await askKeep(asleep);
-    for (const one of asleep) await measure(one);
-    for (const [project, theirs] of Map.groupBy(asleep, ({ seat }) => seat?.project ?? ""))
-      await askFiles(project, theirs);
-  } finally {
-    isRunning = false;
-  }
+const askAll = async (): Promise<void> => {
+  const asleep = sleepers();
+  await askKeep(asleep);
+  for (const one of asleep) await measure(one);
+  for (const [project, theirs] of Map.groupBy(asleep, ({ seat }) => seat?.project ?? ""))
+    await askFiles(project, theirs);
 };
+
+/** Has Chief of Staff ask about what sleeping agents hold: their files once they are many, and how long their conversations stay. */
+const sweep = (): Promise<void> => sweeping("all", askAll);
 
 export const SleeperSweep = { sweep };

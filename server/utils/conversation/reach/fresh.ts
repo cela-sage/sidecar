@@ -1,13 +1,14 @@
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Board } from "../../board/file.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import type { MoveInput } from "../../channel/post.ts";
 import { Follows } from "../list/follow.ts";
-import { jobSessionIdOf, jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
+import { freshJobOf, jobSessionIdOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Roles, type Relaunch } from "../process/role.ts";
 
 export type Tier = Pick<Relaunch, "model" | "effort">;
@@ -40,7 +41,7 @@ const flagOf = (flags: string[], name: string): string | undefined => {
 
 /** Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers. */
 const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => {
-  const job = (await refreshJobs()).find((one) => one.key === key);
+  const job = await freshJobOf(key);
   if (!job?.background) throw new Refusal("only a background session can be respawned");
   const state = jobStateOf(job.job);
   const isolation = state?.bgIsolation;
@@ -67,9 +68,7 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
     prompt: told ? `${note}\n\n${told}` : note,
     cwd: held?.probe ? job.cwd : await ProjectHome.folderAgain(held ?? {}, job.cwd),
     ...(held?.project && !held.probe ? { project: held.project } : {}),
-    ...(agent ? { agent } : {}),
-    ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
+    ...filled({ agent, model, effort }),
   };
 };
 

@@ -1,5 +1,7 @@
 import z from "zod";
 
+const DAY_MS = 24 * 60 * 60_000;
+
 const read = (...names: string[]): string | undefined => names.map((name) => process.env[name]).find(Boolean);
 
 const wait = (name: string, fallback: number): number =>
@@ -77,6 +79,12 @@ export const Env = {
     isEcho: read("SIDECAR_LAUNCH") === "echo",
     probe: read("SIDECAR_PROBE"),
     root: read("SIDECAR_ROOT"),
+  },
+  sleeper: {
+    againMs: wait("SIDECAR_SLEEPER_AGAIN_DAYS", 7) * DAY_MS,
+    asleepMs: wait("SIDECAR_SLEEPER_DAYS", 14) * DAY_MS,
+    enoughBytes: wait("SIDECAR_SLEEPER_GB", 1) * 1024 ** 3,
+    sweepMs: every("SIDECAR_SLEEPER_SWEEP_MS", 600_000),
   },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },

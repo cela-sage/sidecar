@@ -15,5 +15,7 @@ const fine = (count: number): string =>
 
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
 
-/** How many tokens or how much money, as a line says it. */
-export const Count = { fine, money, whole };
+const gigabytes = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1024 ** 3))} GB`;
+
+/** How many tokens, how much money or how much disk, as a line says it. */
+export const Count = { fine, gigabytes, money, whole };

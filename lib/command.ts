@@ -61,5 +61,5 @@ const answer = async (argv: readonly string[], options?: CommandOptions): Promis
 const ask = async (argv: readonly string[], options?: CommandOptions): Promise<string> =>
   (await run(argv, options).catch(() => undefined))?.stdout.trim() ?? "";
 
-/** What each program's own module runs it with: `Git`, `Host` for Claude Code, `Processes`, `Mac`, `Mode`. */
+/** What each program's own module runs it with: `Git`, `Host` for Claude Code, `Processes`, `Disk`, `Mac`, `Mode`. */
 export const Command = { answer, ask, run };
