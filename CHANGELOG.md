@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.339.0
+
+### Added
+
+- Quitting shows each agent as it stops, and asks in one line ([#105](../../pull/105))
+
 ## 0.338.1
 
 ### Fixed
