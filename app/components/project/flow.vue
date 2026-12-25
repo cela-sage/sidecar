@@ -84,7 +84,7 @@ watch(
 }
 
 .close {
-  @apply absolute top-3 right-3 z-6;
+  @apply absolute top-2 right-3 z-6;
 }
 
 .shell[data-drags="true"] .close {
