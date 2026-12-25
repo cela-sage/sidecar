@@ -56,6 +56,7 @@ const {
 const emit = defineEmits<{
   escape: [];
   files: [files: File[]];
+  list: [];
   open: [id: string, at: ViewBox];
   remove: [id: string];
   send: [];
@@ -111,6 +112,7 @@ const sources = computed(() => ({
 
 const {
   cursor,
+  dismiss,
   onKey: onPickKey,
   pick,
   picks,
@@ -174,8 +176,14 @@ const onKey = (event: KeyboardEvent): void => {
 };
 
 watch(text, () => void nextTick(track));
+watch(
+  () => !!picks.value.length,
+  (isOpen) => {
+    if (isOpen) emit("list");
+  },
+);
 
-defineExpose({ focus, focusEnd, signs, start: (sign: MentionSign): void => start(sign) });
+defineExpose({ dismiss, focus, focusEnd, signs, start: (sign: MentionSign): void => start(sign) });
 </script>
 
 <template>

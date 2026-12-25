@@ -26,11 +26,36 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 ### Changed
 
 - **Sidecar's code is easier to read, and nothing on screen changes.** Routes, props and exports that nothing used are gone, list and number logic goes through es-toolkit, and what several files each wrote for themselves lives in one module.
-- **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
 
 ### Fixed
 
 - `node tools/editor/save.ts`, the check that a page edited in Sidecar keeps its bytes, starts again.
+
+## 0.300.0
+
+### Added
+
+- **What fills the context, part by part.** Press the ring under the prompt, or type `/context`: a panel opens above the prompt with the percent, the tokens and a coloured bar of eight parts, from the system prompt to the conversation. View report shows which rules, skills, MCP servers and messages take the most.
+
+### Changed
+
+- **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
+
+### Fixed
+
+- While a question waits in Chief of Staff's chat, `/` opens the commands and runs them there, and the model and the ring stay under the prompt. Other words still answer the question.
+- `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
+- What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
+
+## 0.299.0
+
+### Changed
+
+- **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
+
+### Fixed
+
+- **A reminder to answer you stays out of the chat.** An agent that is told to answer you before it stops no longer shows that reminder as your own words, with its reaction on it and its answer sent twice.
 
 ## 0.298.0
 

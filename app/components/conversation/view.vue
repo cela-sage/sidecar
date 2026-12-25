@@ -86,21 +86,31 @@ useResizeObserver(column, ([entry]) => {
         </ConversationStream>
       </div>
     </div>
-    <ChiefAnswer v-if="asked" :card="asked" />
-    <ConversationPrompt v-else :is-waiting="isWaiting">
-      <template #plus="{ attach, shelf, signs, start }">
+    <ConversationPrompt :asked="asked">
+      <template #plus="{ attach, isOpen, shelf, show, signs, start }">
         <ConversationPlus
-          :effort="effort"
-          :has-history="!!talk.blocks.value.length"
-          :is-held="!!prompt.holding[key]"
-          :is-picked="isPicked"
-          :is-waiting="isWaiting"
           :mode="mode"
-          :model="model"
+          :open="isOpen"
           :shelf="shelf"
           :signs="signs"
           @files="attach"
           @sign="start"
+          @update:open="show"
+        />
+      </template>
+      <template #model="{ isOpen, shelf, show }">
+        <ModelPicker
+          :open="isOpen"
+          :effort="effort"
+          :has-history="!!talk.blocks.value.length"
+          :is-held="!!prompt.holding[key]"
+          :is-loading="!talk.live.isReplayed.value"
+          :is-picked="isPicked"
+          :is-waiting="isWaiting"
+          :model="model"
+          :scope="talker.name"
+          :shelf="shelf"
+          @update:open="show"
         />
       </template>
     </ConversationPrompt>

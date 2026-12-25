@@ -101,22 +101,19 @@ export const composer: ShotState[] = [
   {
     id: "composer-plus-row-hover",
     screen: SCREEN,
-    state: "The plus menu open, Model hovered",
+    state: "The plus menu open, Mode hovered",
     path: Path.chat,
     steps: [
       { do: "click", at: At.plus },
-      { do: "hover", at: At.menuRow, text: "Model" },
+      { do: "hover", at: At.menuRow, text: "Mode" },
     ],
   },
   {
     id: "composer-model",
     screen: SCREEN,
-    state: "The model picker, opened from the plus menu",
+    state: "The model picker, opened from the name under the prompt",
     path: Path.chat,
-    steps: [
-      { do: "click", at: At.plus },
-      { do: "click", at: At.menuRow, text: "Model" },
-    ],
+    steps: [{ do: "click", at: At.model }],
   },
   {
     id: "composer-mode",
@@ -125,7 +122,7 @@ export const composer: ShotState[] = [
     path: Path.chat,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.plusRow, nth: 5 },
+      { do: "click", at: At.menuRow, text: "Mode" },
     ],
   },
   {
@@ -152,12 +149,9 @@ export const composer: ShotState[] = [
   {
     id: "composer-model-online",
     screen: SCREEN,
-    state: "An online conversation, the model list opened from the plus menu",
+    state: "An online conversation, the model list opened from the name under the prompt",
     path: Path.online,
-    steps: [
-      { do: "click", at: At.plus },
-      { do: "click", at: At.menuRow, text: "Model" },
-    ],
+    steps: [{ do: "click", at: At.model }],
   },
   {
     id: "composer-model-confirm",
@@ -165,8 +159,7 @@ export const composer: ShotState[] = [
     state: "An online conversation with history, another model picked, and its confirm before the switch",
     path: Path.online,
     steps: [
-      { do: "click", at: At.plus },
-      { do: "click", at: At.menuRow, text: "Model" },
+      { do: "click", at: At.model },
       { do: "click", at: At.menuRow, text: "Haiku" },
     ],
   },
@@ -177,15 +170,15 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.plusRow, nth: 5 },
+      { do: "click", at: At.menuRow, text: "Mode" },
     ],
   },
   {
     id: "composer-context-warning",
     screen: SCREEN,
-    state: "Context past its line, the composer's warning pressed and the context panel beside it",
+    state: "Context past its line, the ring that says so pressed and the context panel over the prompt",
     path: Path.online,
-    steps: [{ do: "click", at: "button.ink-composer__hint" }],
+    steps: [{ do: "click", at: At.context }],
   },
   {
     id: "rules-place",
@@ -194,7 +187,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.plusRow, nth: 5 },
+      { do: "click", at: At.menuRow, text: "Mode" },
       { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 2 },
       { do: "wait", ms: 800 },
       { do: "click", at: '[aria-label="Rules"] button[aria-haspopup="menu"]' },
@@ -214,7 +207,7 @@ export const composer: ShotState[] = [
     path: Path.online,
     steps: [
       { do: "click", at: At.plus },
-      { do: "click", at: At.plusRow, nth: 5 },
+      { do: "click", at: At.menuRow, text: "Mode" },
       { do: "click", at: '[aria-label="Permission mode"] [role="menuitem"]', nth: 1 },
       { do: "wait", ms: 800 },
     ],

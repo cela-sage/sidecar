@@ -16,9 +16,28 @@ export interface ContextFigures {
   percent?: number;
 }
 
-export interface ContextPart {
-  label: string;
+export const ContextPartKind = [
+  "system",
+  "tools",
+  "rules",
+  "skills",
+  "mcp",
+  "agents",
+  "summary",
+  "conversation",
+] as const;
+
+export type ContextPartKind = (typeof ContextPartKind)[number];
+
+export interface ContextItem {
+  name: string;
   tokens: number;
+}
+
+export interface ContextPart {
+  kind: ContextPartKind;
+  tokens: number;
+  items?: ContextItem[];
 }
 
 export interface ContextBreakdown {
@@ -31,6 +50,7 @@ export interface MeasuredCompaction {
   at: number;
   before: number;
   after: number;
+  summary?: number;
 }
 
 export interface SessionUsage {

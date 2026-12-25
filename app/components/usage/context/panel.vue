@@ -1,201 +1,255 @@
 <script lang="ts" setup>
-import { Button, Tooltip } from "@cela/design";
+import { Button, Fold, IconButton, Tooltip } from "@cela/design";
+import type { ContextPartKind } from "~~/shared/types/usage";
+import { useContextFill } from "~/composables/conversation/context";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-const { isBusy } = defineProps<{ isBusy: boolean }>();
-const emit = defineEmits<{ done: [] }>();
+const { conversation, isBusy, name } = defineProps<{ conversation: string; isBusy: boolean; name: string }>();
+const emit = defineEmits<{ close: [] }>();
 
-const sc = useSidecar();
-const models = $models();
 const usage = $usage();
+const presence = $presence();
+const fill = useContextFill();
+const field = useTemplateRef<HTMLTextAreaElement>("field");
 const focus = ref("");
+const isReport = ref(false);
+const isCompact = ref(false);
+const pointed = ref<ContextPartKind>();
 
-const key = computed(() => sc.sessionKey.value ?? "");
 const breakdown = computed(() => usage.front?.breakdown);
-const size = computed(() => usage.front?.context.window ?? 1);
-const used = computed(() => usage.front?.context.tokens ?? 0);
+const shareOf = (tokens: number): string => `${Math.min((tokens / (fill.value?.window ?? 1)) * 100, 100)}%`;
 const parts = computed(() =>
-  (breakdown.value?.parts ?? []).map((part) => ({ ...part, width: `${(part.tokens / size.value) * 100}%` })),
+  (breakdown.value?.parts ?? []).map((part) => ({ ...part, ...ContextLook.of(part), width: shareOf(part.tokens) })),
 );
-const total = computed(() =>
-  breakdown.value && used.value
-    ? `${Usage.kilo(used.value)} of ${Usage.kilo(size.value)} · ${models.nameOf(breakdown.value.model)}`
-    : "",
-);
-const free = computed(() => Math.max(0, size.value - used.value));
-const line = computed(() => usage.front?.line);
-const lineAt = computed(() => (line.value ? `${Math.min((line.value / size.value) * 100, 100)}%` : undefined));
+const compacts = computed(() => {
+  const { line, window = 0 } = fill.value ?? {};
+  const own = breakdown.value?.autoCompactPercent;
+  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Usage.kilo(line.tokens)}` };
+  return own ? { at: (own / 100) * window, says: `Compacts by itself at ${own}%` } : undefined;
+});
 const note = computed(() => {
   if (usage.isCompacting) return "Summarizing the conversation";
-  if (isBusy) return "Claude is working. Compact once it stops.";
-  if (focus.value.trim()) return "Compact keeps what you name here";
-  if (line.value) return `Sidecar compacts it when a turn ends past ${Usage.kilo(line.value)}`;
-  const at = breakdown.value?.autoCompactPercent;
-  return at ? `Compacts by itself at ${at}%` : "";
+  if (isBusy) return `${name} is working, so compact once they stop`;
+  return compacts.value?.says ?? "";
 });
 
-const compact = (): void => {
-  if (!isBusy) void usage.compact(key.value, focus.value);
+const waiting = computed(() => {
+  if (presence.isOffline) return `Wake ${name} up to see what fills it`;
+  return fill.value ? "Reading what fills it" : `Shows once ${name} answers`;
+});
+
+const close = (): void => emit("close");
+
+const openCompact = async (): Promise<void> => {
+  isCompact.value = !isCompact.value;
+  await nextTick();
+  if (isCompact.value) field.value?.focus();
 };
 
-onMounted(() => usage.read(key.value));
-onBeforeUnmount(() => usage.release(key.value));
+const compact = (): void => {
+  if (!isBusy) void usage.compact(conversation, focus.value);
+};
+
+onMounted(() => usage.read(conversation));
+onBeforeUnmount(() => usage.release(conversation));
+useShortcuts({}, { dismiss: close, layer: Layer.Surface });
 
 watch(
   () => usage.isCompacting,
-  (now, before) => {
-    if (before && !now) emit("done");
+  (now) => {
+    if (now) return;
+    isCompact.value = false;
+    focus.value = "";
   },
 );
 </script>
 
 <template>
-  <div class="panel" role="dialog" aria-label="Context">
-    <div class="head">
-      <span class="title">Context</span>
-      <span class="total">{{ total }}</span>
-    </div>
-    <p v-if="!breakdown" class="quiet">Reading the context</p>
-    <template v-else>
-      <div class="bar" aria-hidden="true">
-        <span
-          v-for="(part, at) in parts"
-          :key="part.label"
-          class="segment"
-          :data-shade="at"
-          :style="{ width: part.width }"
-        />
-        <span v-if="lineAt" class="line-mark" :style="{ left: lineAt }" />
-      </div>
-      <div class="rows">
-        <div v-for="(part, at) in parts" :key="part.label" class="line">
-          <span class="swatch" :data-shade="at" aria-hidden="true" />
-          <span class="name">{{ part.label }}</span>
-          <span class="size">{{ Usage.kilo(part.tokens) }}</span>
-        </div>
-        <div class="line" data-free="true">
-          <span class="swatch" aria-hidden="true" />
-          <span class="name">Free</span>
-          <span class="size">{{ Usage.kilo(free) }}</span>
-        </div>
-      </div>
-    </template>
-    <label class="focus">
-      <span class="focus-label mono-meta">Focus the summary on</span>
-      <textarea
-        v-model="focus"
-        class="field"
-        :disabled="usage.isCompacting"
-        placeholder="What the summary should keep"
-        rows="1"
-      />
-    </label>
-    <div class="foot">
-      <span class="note">{{ note }}</span>
-      <Tooltip
-        v-if="!usage.isCompacting"
-        :label="isBusy ? '/compact, once Claude stops' : focus.trim() ? '/compact with your focus' : '/compact'"
+  <section aria-label="Context usage" class="card" data-region="context-usage">
+    <header class="head">
+      <span class="title">Context usage</span>
+      <button
+        v-if="parts.length"
+        :aria-expanded="isReport"
+        class="act plain-button focusable"
+        type="button"
+        @click="isReport = !isReport"
       >
-        <Button :disabled="isBusy" size="sm" variant="primary" @click="compact">Compact</Button>
+        {{ isReport ? "Hide report" : "View report" }}
+      </button>
+      <button
+        v-if="!presence.isOffline"
+        :aria-expanded="isCompact"
+        class="act plain-button focusable"
+        type="button"
+        @click="openCompact"
+      >
+        {{ isCompact ? "Cancel" : "Compact" }}
+      </button>
+      <Tooltip class="shut" kbd="esc" label="Close">
+        <IconButton icon="minus" label="Close" size="sm" @click="close" />
+      </Tooltip>
+    </header>
+    <Fold :open="isCompact">
+      <div class="compact">
+        <textarea
+          ref="field"
+          v-model="focus"
+          aria-label="What the summary should keep"
+          class="field"
+          :disabled="usage.isCompacting"
+          placeholder="What the summary should keep"
+          rows="1"
+        />
+        <div class="foot">
+          <span class="note">{{ note }}</span>
+          <Button :disabled="isBusy || usage.isCompacting" size="sm" variant="primary" @click="compact">Compact</Button>
+        </div>
+      </div>
+    </Fold>
+    <p v-if="fill" class="figures">
+      <span>{{ fill.percent }}% full</span>
+      <span v-if="fill.tokens">{{ ContextLook.size(fill.tokens) }} / {{ Usage.kilo(fill.window) }} tokens</span>
+    </p>
+    <div v-if="fill" class="bar" :data-pointed="!!pointed">
+      <span
+        v-for="part in parts"
+        :key="part.kind"
+        class="segment"
+        :data-lit="part.kind === pointed"
+        :data-tint="part.tint"
+        :style="{ width: part.width }"
+        @mouseenter="pointed = part.kind"
+        @mouseleave="pointed = undefined"
+      />
+      <span v-if="!parts.length" class="segment" data-tint="slate" :style="{ width: `${fill.percent}%` }" />
+      <Tooltip v-if="compacts" class="line" :label="compacts.says" :style="{ left: shareOf(compacts.at) }">
+        <span class="line-mark" />
       </Tooltip>
     </div>
-  </div>
+    <p v-if="!parts.length" class="quiet">{{ waiting }}</p>
+    <ul v-else class="parts">
+      <li
+        v-for="part in parts"
+        :key="part.kind"
+        class="part"
+        @mouseenter="pointed = part.kind"
+        @mouseleave="pointed = undefined"
+      >
+        <span class="swatch" :data-tint="part.tint" aria-hidden="true" />
+        <span class="name">{{ part.label }}</span>
+        <span class="size">{{ ContextLook.size(part.tokens) }}</span>
+        <Fold v-if="part.items" class="items" :open="isReport">
+          <p v-for="(item, at) in part.items" :key="at" class="item">
+            <span class="name">{{ item.name }}</span>
+            <span class="size">{{ ContextLook.size(item.tokens) }}</span>
+          </p>
+        </Fold>
+      </li>
+    </ul>
+  </section>
 </template>
 
 <style scoped>
-.panel {
-  @apply flex flex-col gap-3 p-3.5;
+.card {
+  @apply mb-2 flex max-h-[50vh] flex-col overflow-hidden rounded-bubble bg-surface-raised [--ink-fill:var(--surface)];
 }
 
 .head {
-  @apply flex items-baseline justify-between gap-2;
+  @apply flex h-11 flex-none items-center gap-3 pr-2 pl-4;
 }
 
 .title {
   @apply ink-text-small-strong;
 }
 
-.total {
-  @apply ink-text-meta text-ink-secondary;
+.act {
+  @apply border-0 bg-transparent p-0 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
 }
 
-.quiet {
-  @apply m-0 ink-text-caption text-ink-tertiary;
+.act:hover,
+.act[aria-expanded="true"] {
+  @apply text-ink;
+}
+
+.shut {
+  @apply ml-auto;
+}
+
+.figures {
+  @apply m-0 flex flex-none justify-between gap-3 px-4 pb-2 ink-text-small text-ink-secondary tabular-nums;
 }
 
 .bar {
-  @apply relative flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--ink-fill,var(--surface-raised));
-}
-
-.line-mark {
-  @apply absolute inset-y-0 w-px bg-ink-tertiary;
+  @apply relative mx-4 mb-2 flex h-1.5 flex-none gap-0.5 rounded-full bg-(--ink-fill);
 }
 
 .segment {
-  @apply flex-none;
+  @apply min-w-1 flex-none rounded-full bg-tint transition-opacity duration-quick ease-out;
 }
 
-.rows {
-  @apply flex flex-col gap-1.5;
+.bar[data-pointed="true"] .segment:not([data-lit="true"]) {
+  @apply opacity-30;
 }
 
-.line {
-  @apply flex items-center gap-2 ink-text-caption;
+.bar > .line {
+  @apply absolute -inset-y-1 w-2 -translate-x-1/2;
+}
+
+.line-mark {
+  @apply mx-auto block h-full w-px bg-ink-tertiary;
+}
+
+.quiet {
+  @apply m-0 px-4 pt-1 pb-3 ink-text-small text-ink-tertiary;
+}
+
+.parts {
+  @apply m-0 min-h-0 list-none overflow-y-auto px-4 pt-1 pb-3;
+}
+
+.part {
+  @apply flex flex-wrap items-center gap-x-2.5 py-1 ink-text-small;
 }
 
 .swatch {
-  @apply size-2 flex-none rounded-xs;
+  @apply size-2.5 flex-none rounded-xs bg-tint;
 }
 
 .name {
-  @apply flex-1 text-ink;
+  @apply min-w-0 flex-1 truncate text-ink;
 }
 
 .size {
-  @apply ink-text-meta text-ink-secondary;
+  @apply flex-none text-ink-secondary tabular-nums;
 }
 
-.line[data-free="true"] .swatch {
-  @apply bg-(--ink-fill,var(--surface-raised));
+.items {
+  @apply basis-full;
 }
 
-.line[data-free="true"] .name {
-  @apply text-ink-secondary;
+.item {
+  @apply m-0 flex gap-2.5 py-0.5 pl-5 first:pt-1.5;
 }
 
-[data-shade="0"] {
-  @apply bg-ink/85;
-}
-
-[data-shade="1"] {
-  @apply bg-ink/55;
-}
-
-[data-shade="2"] {
-  @apply bg-ink/35;
-}
-
-[data-shade="3"] {
-  @apply bg-ink/20;
-}
-
-.focus {
-  @apply flex flex-col gap-1.5;
-}
-
-.focus-label {
+.item .name,
+.item .size {
   @apply text-ink-tertiary;
 }
 
+.compact {
+  @apply flex flex-col gap-2 px-4 pb-3;
+}
+
 .foot {
-  @apply flex items-center gap-2.5 border-t border-line pt-2.5;
+  @apply flex items-center gap-2.5;
 }
 
 .note {
-  @apply min-w-0 flex-1 ink-text-caption text-balance text-ink-secondary;
+  @apply min-w-0 flex-1 ink-text-caption text-ink-secondary;
 }
 
 .field {
-  @apply m-0 box-border max-h-19 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:text-ink-disabled;
-  field-sizing: content;
+  @apply m-0 box-border field-sizing-content max-h-19 min-h-8 w-full resize-none rounded-lg border-0 bg-surface px-3 py-1.5 ink-text-small text-ink outline-none placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:text-ink-disabled;
 }
 </style>

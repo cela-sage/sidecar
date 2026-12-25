@@ -9,14 +9,10 @@ const emit = defineEmits<{ close: [] }>();
 const chrome = useChrome();
 const dock = $dock();
 const turn = $turn();
-const usage = $usage();
-const presence = $presence();
-const busy = $busy();
 const stopping = ref<string>();
 const stopFailed = ref<Partial<Record<string, string>>>({});
 
 const repo = computed(() => session.cwd.split("/").findLast(Boolean));
-const isBusy = computed(() => !presence.isOffline && !!busy.keys[session.key]?.doing);
 
 const openRequest = (): void => {
   if (turn.state.request) window.open(turn.state.request.url, "_blank", "noopener");
@@ -75,10 +71,6 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
       </Tooltip>
       <ErrorLine v-if="stopFailed[row.id]" class="stop-failed" :text="stopFailed[row.id] ?? ''" />
     </div>
-  </template>
-  <template v-if="usage.front && !presence.isOffline">
-    <MenuSeparator />
-    <UsageContextPanel :is-busy="isBusy" @done="emit('close')" />
   </template>
 </template>
 
