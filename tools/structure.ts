@@ -15,6 +15,7 @@ const KIND_ROOTS = new Set([
   "app/components",
   "app/stores",
   "app/composables",
+  "app/composables/api",
   "app/utils",
   "shared/types",
   "shared/utils",

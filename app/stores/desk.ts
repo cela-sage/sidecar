@@ -1,7 +1,4 @@
-import type { Killed, Refused, Resumed } from "~~/shared/types/channel";
-import type { DeskAsk, DeskTriage, LeadJoined } from "~~/shared/types/desk";
-import type { HistoryEntry } from "~~/shared/types/workstream/history";
-import type { Renamed, Retitled } from "~~/shared/types/conversation/status";
+import type { Refused } from "~~/shared/types/channel";
 import type { TaskState } from "~~/shared/types/workstream/state";
 import type { OrgConversation } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -25,16 +22,20 @@ export const $desk = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const task = $task();
-  const asks = ref<DeskAsk[]>([]);
+  const { data: triage, refresh: load } = useApi(api.desk.triage, { immediate: false });
+  const asks = computed(() => triage.value?.asks ?? []);
+  const { run: removeAgent } = useAction(api.conversation.remove);
+  const { run: nameAgent } = useAction(api.conversation.rename);
+  const { run: retitle } = useAction(api.conversation.retitle);
+  const { run: readHistory } = useAction(api.workstream.history);
+  const { run: join } = useAction(api.workstream.join);
+  const { run: leave } = useAction(api.workstream.leave);
+  const { run: retitleTask } = useAction(api.workstream.rename);
+  const { run: killWorkstream } = useAction(api.workstream.kill);
+  const { run: unkillWorkstream } = useAction(api.workstream.resume);
   const carrying = ref<string>();
   const renaming = ref<string>();
   let last: { undo: () => Promise<unknown>; until: number } | undefined;
-
-  const load = async (): Promise<void> => {
-    const triage = await $fetch<DeskTriage>("/api/desk").catch(() => undefined);
-    if (!triage) return;
-    asks.value = triage.asks;
-  };
 
   const titleOf = (meta: TaskMeta): string => meta.title || deslug(meta.slug);
 
@@ -54,9 +55,7 @@ export const $desk = defineStore(() => {
   };
 
   const rename = async (key: string, title: string): Promise<boolean> => {
-    const done = await $fetch<Retitled>(`/api/sessions/${key}`, { method: "PATCH", body: { title } }).catch(
-      () => undefined,
-    );
+    const done = await retitle(key, title).catch(() => undefined);
     if (done) named(key, title);
     return !!done;
   };
@@ -68,7 +67,7 @@ export const $desk = defineStore(() => {
 
   const renameAgent = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
     try {
-      const { agent } = await $fetch<Renamed>(`/api/sessions/${key}`, { method: "PATCH", body: { name: title } });
+      const { agent } = await nameAgent(key, title);
       sc.sessions.value = sc.sessions.value.map((one) => (one.key === key ? { ...one, agent } : one));
     } catch (error) {
       const said = failSentence(`${name} keeps their name`, failReason(error) ?? "Sidecar refused the new one.");
@@ -78,7 +77,7 @@ export const $desk = defineStore(() => {
 
   const removeConversation = async ({ key, name }: { key: string; name: string }): Promise<void> => {
     try {
-      await $fetch(`/api/sessions/${key}`, { method: "DELETE" });
+      await removeAgent(key);
       sc.sessions.value = sc.sessions.value.filter((session) => session.key !== key);
       chrome.toast(`${name} is gone. Their chat stays on disk.`, "success");
     } catch (error) {
@@ -90,12 +89,11 @@ export const $desk = defineStore(() => {
   // Each action the tree or a page presses hands its failure back as a sentence, for the place that pressed it to show.
   const lead = async (row: OrgConversation, meta: TaskMeta): Promise<string | undefined> => {
     const was = sc.sessions.value.find((one) => one.key === row.key)?.name;
-    const at = `/api/tasks/${encodeURIComponent(meta.slug)}/lead`;
-    const joined = await $fetch<LeadJoined>(at, { method: "POST", body: { key: row.key } }).catch(() => undefined);
+    const joined = await join(meta.slug, row.key).catch(() => undefined);
     if (!joined) return `Could not put ${row.name} on ${titleOf(meta)}.`;
     named(row.key, joined.title);
     offer(`${row.name} joined ${titleOf(meta)} as an Individual Contributor, and reads it next.`, async () => {
-      await $fetch(at, { method: "DELETE", query: { key: row.key } }).catch(() => undefined);
+      await leave(meta.slug, row.key).catch(() => undefined);
       if (was && !(await rename(row.key, was)))
         chrome.toast(withNextStep(`Could not rename ${row.name} back`, "Rename it from its menu."), "destructive");
     });
@@ -121,8 +119,7 @@ export const $desk = defineStore(() => {
   };
 
   const restore = async (meta: TaskMeta): Promise<string | undefined> => {
-    const at = `/api/tasks/${encodeURIComponent(meta.slug)}/history`;
-    const { entries } = await $fetch<{ entries: HistoryEntry[] }>(at).catch(() => ({ entries: [] }));
+    const entries = await readHistory(meta.slug).catch(() => []);
     const back = Tasks.stateBeforeArchive(entries);
     const failure = await shelve({ meta, state: back, what: `Could not restore ${titleOf(meta)}` });
     if (failure) return failure;
@@ -132,12 +129,6 @@ export const $desk = defineStore(() => {
     });
     return undefined;
   };
-
-  const killWorkstream = (slug: string): Promise<Killed> =>
-    $fetch<Killed>(`/api/tasks/${encodeURIComponent(slug)}/kill`, { method: "POST" });
-
-  const unkillWorkstream = (slug: string, keys: string[]): Promise<Resumed> =>
-    $fetch<Resumed>(`/api/tasks/${encodeURIComponent(slug)}/resume`, { method: "POST", body: { keys } });
 
   const refusedLine = (refused: Refused[]): string =>
     new Intl.ListFormat("en").format(
@@ -185,14 +176,13 @@ export const $desk = defineStore(() => {
   const renameTask = async (meta: TaskMeta, title: string): Promise<string | undefined> => {
     renaming.value = undefined;
     if (title === titleOf(meta)) return undefined;
-    const at = `/api/tasks/${encodeURIComponent(meta.slug)}`;
-    let failure: string | undefined;
-    const done = await $fetch(at, { method: "PATCH", body: { title } }).catch((error: unknown) => {
-      failure = failLine(error, `Could not rename ${titleOf(meta)}`);
-      return undefined;
-    });
-    if (done) await Promise.all([task.readTasks(), task.slug === meta.slug ? task.refresh() : undefined]);
-    return failure;
+    return failureOf(
+      async () => {
+        await retitleTask(meta.slug, title);
+        await Promise.all([task.readTasks(), task.slug === meta.slug ? task.refresh() : undefined]);
+      },
+      (error) => failLine(error, `Could not rename ${titleOf(meta)}`),
+    );
   };
 
   const undoLast = (): boolean => {

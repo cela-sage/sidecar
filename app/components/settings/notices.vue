@@ -1,29 +1,22 @@
 <script lang="ts" setup>
 import { Switch } from "@cela/design";
-import type { MacNotices } from "~~/shared/types/notice";
 
-const isOn = ref(true);
+const { data: mac } = useApi(api.notice.mac, { default: () => ({ isOn: true }) });
+const { run: setMac } = useAction(api.notice.setMac);
 const failure = ref<string>();
 
-const load = async (): Promise<void> => {
-  const saved = await $fetch<MacNotices>("/api/notices/mac").catch(() => undefined);
-  isOn.value = saved?.isOn ?? true;
-};
-
-const save = async (on: boolean): Promise<void> => {
-  isOn.value = on;
+const save = async (isOn: boolean): Promise<void> => {
+  mac.value = { isOn };
   failure.value = undefined;
-  await $fetch("/api/notices/mac", { body: { isOn: on }, method: "PUT" }).catch((error: unknown) => {
-    isOn.value = !on;
+  await setMac({ isOn }).catch((error: unknown) => {
+    mac.value = { isOn: !isOn };
     failure.value = failLine(error, "It was not saved");
   });
 };
-
-void load();
 </script>
 
 <template>
   <SettingsRow :detail="failure ?? `When it's done or needs you`" name="Mac notifications">
-    <Switch aria-label="Mac notifications" :model-value="isOn" @update:model-value="save" />
+    <Switch aria-label="Mac notifications" :model-value="mac.isOn" @update:model-value="save" />
   </SettingsRow>
 </template>

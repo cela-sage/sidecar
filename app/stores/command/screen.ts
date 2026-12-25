@@ -1,5 +1,4 @@
 import { delay } from "es-toolkit";
-import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const SETTLED_MS = 20_000;
 const FIRST_LOOK_MS = 1500;
@@ -34,9 +33,11 @@ export const $commandScreen = defineStore(() => {
     chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
   };
 
+  const { run: readLive } = useAction(api.conversation.live);
+
   // The page's list can be 5 seconds old, so a screen that just closed would read as this command's.
   const isOpen = async (key: string): Promise<boolean> => {
-    const fresh = await $fetch<LiveSession[]>("/api/sessions", { query: { scope: "live", key } }).catch(() => []);
+    const fresh = await readLive(key).catch(() => []);
     return fresh.find((session) => session.key === key)?.waitingFor === "dialog open";
   };
 

@@ -13,8 +13,7 @@ import EditorToggle from "~/components/editor/toggle.vue";
 import EditorFence from "~/components/editor/fence.vue";
 import { Callout, EditorComponents, EditorNodes, EditorSource, Proposal, Toggle } from "~/utils/editor";
 import type { ProposalSettle } from "~/utils/editor/proposal";
-import type { ArtifactUpload } from "~~/shared/types/artifact";
-import type { FileContent, FileSave } from "~~/shared/types/file";
+import type { FileContent } from "~~/shared/types/file";
 
 export interface EditorFileOptions {
   editorProps?: EditorOptions["editorProps"];
@@ -52,10 +51,12 @@ export const useEditorFile = ({
   let opened: EditorSource.Opened | undefined;
   let saving: Promise<boolean> = Promise.resolve(true);
 
-  const base = computed(() => `/api/artifacts/${encodeURIComponent(slug())}`);
+  const { run: readSource } = useAction(api.artifact.source);
+  const { run: saveSource } = useAction(api.artifact.save);
+  const { run: edit } = useAction(api.artifact.edit);
+  const { run: uploadImage } = useAction(api.artifact.upload);
 
-  const read = (): Promise<FileContent | undefined> =>
-    $fetch<FileContent>(`${base.value}/source`).catch(() => undefined);
+  const read = (): Promise<FileContent | undefined> => readSource(slug()).catch(() => undefined);
 
   const failure = ref<string>();
   // What failed in the editor says so on its line above the page, and the next try clears it.
@@ -83,10 +84,7 @@ export const useEditorFile = ({
     if (saved.reload && saved.opened) EditorSource.show(view, saved.opened);
     opened = saved.disk;
     if (saved.text === got.text) return true;
-    const reply = await $fetch<FileSave>(`${base.value}/source`, {
-      body: { base: got.hash, text: saved.text },
-      method: "PUT",
-    }).catch(() => undefined);
+    const reply = await saveSource(slug(), { base: got.hash, text: saved.text }).catch(() => undefined);
     if (reply?.saved) return landed(saved.opened);
     isDirty.value = true;
     if (!reply) return fail("The save never reached Sidecar. Your next edit saves it again.");
@@ -124,7 +122,7 @@ export const useEditorFile = ({
   const settle = async ({ action, id }: ProposalSettle): Promise<void> => {
     await save();
     failure.value = undefined;
-    await $fetch(`${base.value}/edit`, { body: { action, id }, method: "POST" }).catch((error: unknown) => {
+    await edit(slug(), { action, id }).catch((error: unknown) => {
       failure.value = failLine(error, "That change could not be settled");
     });
     await refresh();
@@ -132,11 +130,7 @@ export const useEditorFile = ({
 
   const upload = async (image: File): Promise<void> => {
     failure.value = undefined;
-    const got = await $fetch<ArtifactUpload>(`${base.value}/uploads`, {
-      body: image,
-      headers: { "content-type": image.type },
-      method: "POST",
-    }).catch((error: unknown) => {
+    const got = await uploadImage(slug(), image).catch((error: unknown) => {
       failure.value = failLine(error, "The image did not upload");
       return undefined;
     });

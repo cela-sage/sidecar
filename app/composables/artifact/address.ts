@@ -27,6 +27,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
   const shown = useFaceShown();
   const isEditing = ref(false);
   const draft = ref("");
+  const { run: openOutside } = useAction(api.artifact.openOutside);
 
   const meta = computed(() => {
     const held = sc.artifact.value;
@@ -76,7 +77,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
       if (address.value) window.open(address.value, "_blank", "noopener");
       return;
     }
-    await $fetch(`/api/artifacts/${toValue(slug)}/outside`, { method: "POST" }).catch((error: unknown) =>
+    await openOutside(toValue(slug)).catch((error: unknown) =>
       chrome.toast(
         withNextStep(
           failLine(error, "The file could not be opened outside Sidecar"),

@@ -1,9 +1,9 @@
 import { omit } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
-import type { Answer } from "~/stores/workstream";
+import type { Decision } from "~/composables/api/workstream";
 
 export interface TaskDecide {
-  decide: (thread: ReviewThread, answer: Answer) => Promise<void>;
+  decide: (thread: ReviewThread, answer: Decision) => Promise<void>;
   failures: Ref<Record<string, string>>;
   isSending: Ref<boolean>;
 }
@@ -14,7 +14,7 @@ export const useTaskDecide = (): TaskDecide => {
   const isSending = ref(false);
   const failures = ref<Record<string, string>>({});
 
-  const decide = async (thread: ReviewThread, answer: Answer): Promise<void> => {
+  const decide = async (thread: ReviewThread, answer: Decision): Promise<void> => {
     isSending.value = true;
     failures.value = omit(failures.value, [thread.id]);
     const decided = await task.decide(thread.id, answer).catch((error: unknown) => {

@@ -1,5 +1,5 @@
 import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
-import type { BoardItem, BoardStatus, TeamBoard, TurnState, WorkedTurn } from "~~/shared/types/board";
+import type { BoardItem, BoardStatus, TeamBoard, TurnState } from "~~/shared/types/board";
 
 const POLL_MS = 1000;
 const SETTLE_MS = 1500;
@@ -19,8 +19,24 @@ export const $turn = defineStore(() => {
   const boards = $boards();
 
   const key = computed(() => sc.sessionKey.value ?? "");
-  const state = shallowRef<TurnState>(EMPTY);
-  const worked = shallowRef<WorkedTurn[]>([]);
+  const {
+    clear: clearTurn,
+    data: state,
+    refresh: readTurn,
+  } = useApi(() => (key.value ? api.conversation.turn(key.value) : undefined), {
+    default: () => EMPTY,
+    immediate: false,
+  });
+  const {
+    clear: clearWorked,
+    data: worked,
+    refresh: readWorked,
+  } = useApi(() => (key.value ? api.conversation.worked(key.value) : undefined), {
+    default: () => [],
+    immediate: false,
+  });
+  const { run: stopTask } = useAction(api.background.stop);
+  const { run: saveMark } = useAction(api.board.mark);
   const marking = ref<Record<string, BoardStatus>>({});
   const isWhole = ref(false);
   const now = ref(Date.now());
@@ -51,21 +67,12 @@ export const $turn = defineStore(() => {
   const isSettling = ref(false);
   const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !(isOpen.value || isSettling.value)));
 
-  const readWorked = async (): Promise<void> => {
-    const asked = key.value;
-    if (!asked) return;
-    const rows = await $fetch<WorkedTurn[]>(`/api/sessions/${encodeURIComponent(asked)}/worked`).catch(() => undefined);
-    if (rows && asked === key.value) worked.value = rows;
-  };
-
   const read = async (): Promise<void> => {
-    const asked = key.value;
-    if (!asked) return;
-    const next = await $fetch<TurnState>(`/api/sessions/${encodeURIComponent(asked)}/turn`).catch(() => undefined);
-    if (!next || asked !== key.value) return;
-    const isNewEnd = next.endedAt !== state.value.endedAt;
-    const hasEnded = next.running.length < state.value.running.length;
-    state.value = next;
+    const before = state.value;
+    const next = await readTurn();
+    if (!next) return;
+    const isNewEnd = next.endedAt !== before.endedAt;
+    const hasEnded = next.running.length < before.running.length;
     if (isNewEnd || hasEnded) void readWorked();
   };
 
@@ -91,8 +98,8 @@ export const $turn = defineStore(() => {
   watch(
     key,
     () => {
-      state.value = EMPTY;
-      worked.value = [];
+      clearTurn();
+      clearWorked();
       marking.value = {};
       isWhole.value = false;
       void read();
@@ -119,10 +126,9 @@ export const $turn = defineStore(() => {
   });
 
   const stop = async (id: string): Promise<string | undefined> => {
-    const { deny } = await $fetch<{ deny?: string }>(
-      `/api/sessions/${encodeURIComponent(key.value)}/background/${encodeURIComponent(id)}/stop`,
-      { method: "POST" },
-    ).catch((error: unknown) => ({ deny: failReason(error) ?? "It did not stop" }));
+    const { deny } = await stopTask({ id, key: key.value }).catch((error: unknown) => ({
+      deny: failReason(error) ?? "It did not stop",
+    }));
     await read();
     return deny;
   };
@@ -132,10 +138,7 @@ export const $turn = defineStore(() => {
     const held = `${on}:${id}`;
     marking.value = { ...marking.value, [held]: status };
     try {
-      await $fetch(`/api/sessions/${encodeURIComponent(on)}/board/${encodeURIComponent(id)}`, {
-        method: "POST",
-        body: { status },
-      });
+      await saveMark({ id, key: on, status });
       return undefined;
     } catch (error) {
       return failReason(error) ?? "The mark did not save";

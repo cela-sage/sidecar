@@ -1,11 +1,5 @@
 import { Json } from "~~/lib/json";
-import {
-  ReviewSnapshot,
-  type ReviewAsk,
-  type ReviewFile,
-  type ReviewReply,
-  type ReviewRow,
-} from "~~/shared/types/review";
+import { ReviewSnapshot, type ReviewAsk, type ReviewRow } from "~~/shared/types/review";
 
 /** Where a press came from, so what it says stands beside it. */
 export type ReviewSpot = "list" | "page";
@@ -56,23 +50,18 @@ export const $review = defineStore(() => {
   });
   watch(row, (now) => (selected.value = now?.path ?? selected.value));
 
-  const file = shallowRef<ReviewFile>();
-  const read = async (): Promise<void> => {
-    const [conversation, path] = [key.value, row.value?.path];
-    if (!conversation || !path) {
-      file.value = undefined;
-      return;
-    }
-    const found = await $fetch<ReviewFile>(`/api/sessions/${encodeURIComponent(conversation)}/review/file`, {
-      query: { path },
-    }).catch(() => undefined);
-    if (key.value === conversation && row.value?.path === path) file.value = found;
-  };
+  const { data: file, refresh: read } = useApi(
+    () => {
+      const path = row.value?.path;
+      return key.value && path ? api.review.file(key.value, path).catch(() => undefined) : undefined;
+    },
+    { immediate: false },
+  );
 
   const isCompact = ref(true);
   const isWrapped = ref(true);
   const isDirty = ref(false);
-  const isActing = ref(false);
+  const { isPending: isActing, run: send } = useAction(api.review.act);
   const note = ref<ReviewNote>();
 
   const isShown = computed(() => chrome.view.current.value === "review" && git.tab === "ledger");
@@ -101,13 +90,9 @@ export const $review = defineStore(() => {
 
   const act = async (ask: ReviewAsk, where: ReviewSpot): Promise<void> => {
     if (!key.value || isActing.value) return;
-    isActing.value = true;
     note.value = undefined;
     try {
-      const reply = await $fetch<ReviewReply>(`/api/sessions/${encodeURIComponent(key.value)}/review`, {
-        body: ask,
-        method: "POST",
-      });
+      const reply = await send(key.value, ask);
       if ("mixed" in reply) return;
       const { refused } = reply;
       const isAsking = refused.reason === "committed" && (ask.do === "undo" || ask.do === "undo-lines");
@@ -120,8 +105,6 @@ export const $review = defineStore(() => {
         where,
         text: withNextStep("That never reached Sidecar's server", "Try again once Sidecar is back."),
       };
-    } finally {
-      isActing.value = false;
     }
   };
 

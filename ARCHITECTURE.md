@@ -63,7 +63,7 @@ A conversation is known by its key, the first 8 hex of its session id (`keyOf` i
 A path reads kind, domain, thing, so one domain has the same word in every kind folder, and `ls` of a kind lists its domains.
 
 - `server/utils/<domain>` is the logic, and `server/api` the routes that call it. `/api/sessions/[key]` is one conversation, `/api/tasks/[slug]` one workstream, and `/api/cli` one route per CLI verb.
-- `app/components/<domain>` draws it, `app/stores` holds its shared state, `app/composables` its behaviour in a component, and `app/utils` its logic with no state.
+- `app/components/<domain>` draws it, `app/stores` holds its shared state, `app/composables` its behaviour in a component, and `app/utils` its logic with no state. `app/composables/api` holds every call to the server, one file per domain, and nothing else in `app/` fetches.
 - `shared/types` holds every wire type, where `shared/types/events.ts` names every event, and `shared/utils` the logic both the server and the app run.
 - `lib` is what the server, the CLI, the mod and the shell import, with no Nuxt in it.
 - `hooks` is the mod, `cli` the CLI and `desktop` the shell.
@@ -76,7 +76,7 @@ Every file's target path is in the target tree, `~/.claude/sidecar/artifacts/sid
 
 1. A shared first word is a folder, and a file never repeats its folder's word, so `app/stores/git-log.ts` becomes `app/stores/git/log.ts`.
 2. A file never sits beside a folder of its own word. A domain with one file in a kind is `<domain>.ts`, and a domain with more is a folder.
-3. A folder inside a domain holds at most 15 files. A kind root such as `app/utils` holds one entry per domain, so it has no limit.
+3. A folder inside a domain holds at most 15 files. A kind root such as `app/utils` or `app/composables/api` holds one entry per domain, so it has no limit.
 4. `index.ts` is a domain's surface. It lists what the domain exports and holds no logic.
 5. A domain goes one group deep, as in `conversation/turn/`.
 6. One word per domain, singular, the same in every kind folder, taken from the list below. A new domain adds its row here first.
@@ -87,10 +87,13 @@ Every file's target path is in the target tree, `~/.claude/sidecar/artifacts/sid
 A component's tag comes from its path, with a repeated word dropped, so `channel/post/bar.vue` is `<ChannelPostBar>`, the same as `channel/post-bar.vue`. A composable keeps its export and a store its variable, which is its id. `app/components/prose/` is taken, because `@comark/nuxt` registers it as global components with no prefix, and so are the tags `<Markdown>` and `<MarkdownDocument>`, which it registers from `@comark/vue` over `app/components/markdown/index.vue`, so Sidecar's renderer is `markdown/message.vue`, `<MarkdownMessage>`. Nitro auto-imports all of `server/utils`, but composables, `app/utils`, stores and `shared` reach only their top level. So a folder there auto-imports through its `index.ts` once `nuxt.config.ts` has `*/index.ts` in `imports.dirs` and in `nitro.imports.dirs`, and nested stores need `pinia.storesDirs`.
 
 - `account`: the Claude account, its logins and its plan
+- `api`: the app asking the server, one file of functions per domain
 - `artifact`: a page or notebook in the artifacts folder, the catalogue, and each conversation's list of pages
 - `attachment`: a file pasted, attached or uploaded with a message
+- `background`: what a conversation left running: its shells, tasks and workflows
 - `board`: a conversation's task board and its marks, where `task` is one item on it
 - `brief`: a card per project, its own only for a Chief of Staff
+- `build`: the app bundle the server hands out
 - `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
 - `chief`: a project's Chief of Staff: starting it, what needs you in its chat, and the prompt that ⌘K turns to it
 - `chrome`: the window frame: sidebar, nav, toasts, theme
@@ -102,8 +105,10 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `conversation`: one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config`
 - `desk`: the asks waiting on you, and handing a workstream to a lead
 - `desktop`: the Electron shell as the app and `lib` see it: `window.sidecarShell` and the bundle id
+- `diagram`: a diagram drawn from its source
 - `diff`: two texts side by side and their hunks
 - `dock`: the terminal dock and its tabs
+- `domain`: a project's domain: its title and icon
 - `edit`: a ⌘⇧K proposal written into a page
 - `editor`: the code editor in Files, Monaco today, and the block editor's blocks and its patch save
 - `emoji`: emoji and their groups
@@ -114,6 +119,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `frame`: a page drawn inside the app: in the chat, the reader or a preview
 - `git`: the Git tab and every git command
 - `helper`: a little Chief of Staff on one long job: starting it, its thread in the room, its card and its way home
+- `icon`: an icon Chief of Staff draws for a project or a domain
 - `link`: a link a conversation printed, and the local files a link opened
 - `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
 - `model`: the model and effort a conversation runs on, and the fast model the server asks
@@ -127,7 +133,9 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `preview`: the overlay that shows a page or a picture large
 - `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
 - `project`: a project, its folders, purpose and domains, and New project
+- `proposal`: the domains and rules Chief of Staff proposes for a new project
 - `question`: an AskUserQuestion: the app's answer and the mod's long-poll
+- `reaction`: an emoji on a message in a chat
 - `review`: what an agent changed that you have not kept
 - `rule`: the `rule.md` a project, domain or team loads
 - `run`: a run configuration and its output

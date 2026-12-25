@@ -17,6 +17,7 @@ const ROW = ".past";
 
 const forms = $commandForms();
 
+const { run: readResumable } = useAction(api.conversation.resumable);
 const list = ref<ResumableList>();
 const rows = ref<ResumableRow[]>([]);
 const scope = ref<ResumeScope>("project");
@@ -30,7 +31,6 @@ const field = useTemplateRef<{ focus: () => void }>("field");
 let source: EventSource | undefined;
 let asked = 0;
 
-const base = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/resumable`);
 const typed = computed(() => query.value.trim());
 const counts = computed(() => list.value?.counts);
 const scopeCount = computed(() => counts.value?.[scope.value] ?? 0);
@@ -51,9 +51,7 @@ const load = async (): Promise<void> => {
   deep.value = undefined;
   asked += 1;
   const mine = asked;
-  const got = await $fetch<ResumableList>(base.value, { query: { scope: scope.value, query: typed.value } }).catch(
-    () => undefined,
-  );
+  const got = await readResumable(conversation, { query: typed.value, scope: scope.value }).catch(() => undefined);
   if (mine !== asked || !got) return;
   list.value = got;
   rows.value = got.rows;
@@ -63,8 +61,10 @@ const more = async (): Promise<void> => {
   if (deep.value || isMoreLoading.value || !list.value || rows.value.length >= list.value.total) return;
   isMoreLoading.value = true;
   const mine = asked;
-  const got = await $fetch<ResumableList>(base.value, {
-    query: { scope: scope.value, query: typed.value, from: rows.value.length },
+  const got = await readResumable(conversation, {
+    from: rows.value.length,
+    query: typed.value,
+    scope: scope.value,
   }).catch(() => undefined);
   isMoreLoading.value = false;
   if (mine === asked && got) rows.value = [...rows.value, ...got.rows];
@@ -82,8 +82,8 @@ const readEveryWord = (): void => {
   rows.value = [];
   deep.value = { words: typed.value, found: 0, isDone: false, startedAt: Date.now() };
   elapsed.value = 0;
-  const url = `${base.value}/search?scope=${scope.value}&query=${encodeURIComponent(typed.value)}`;
-  source = new EventSource(url);
+  const at = `/api/sessions/${encodeURIComponent(conversation)}/resumable/search`;
+  source = new EventSource(`${at}?scope=${scope.value}&query=${encodeURIComponent(typed.value)}`);
   source.addEventListener("row", ({ data }: MessageEvent<string>) => {
     const row = Json.parse(ResumableRow, data);
     if (!row) return console.error("The row event carried a row that does not parse", data);

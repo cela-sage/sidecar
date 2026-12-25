@@ -24,6 +24,7 @@ export const $chief = defineStore(() => {
   const focusAsked = ref(0);
   const newsAsked = ref(0);
   const started = ref<StartedChief>();
+  const { run: startChief } = useAction(api.conversation.startChief);
   const firsts = useLocalStorage<Partial<Record<string, FirstStatus>>>("sc:chief-first", {});
 
   const project = computed(() => front.project?.key ?? "");
@@ -89,10 +90,10 @@ export const $chief = defineStore(() => {
 
   const start = async (text: string): Promise<Started> => {
     const at = project.value;
-    const reply = await $fetch<Started>("/api/assistant", {
-      body: { text, ...(at ? { project: at } : {}) },
-      method: "POST",
-    }).catch((): Started => ({ started: false, reason: "Sidecar could not reach its server." }));
+    const reply = await startChief({ text, ...(at ? { project: at } : {}) }).catch((): Started => ({
+      started: false,
+      reason: "Sidecar could not reach its server.",
+    }));
     if (reply.started && reply.key) started.value = { key: reply.key, project: at };
     return reply;
   };

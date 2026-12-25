@@ -1,15 +1,19 @@
 import { useLocalStorage } from "@vueuse/core";
 import { isEqual } from "es-toolkit";
-import type { ArtifactDetail, ArtifactMeta, ReviewThread } from "~~/shared/types/artifact";
-import type { TaskAssigned, TaskDescribed } from "~~/shared/types/desk";
-import type { ChannelSummary, Topics } from "~~/shared/types/events";
-import type { FileContent } from "~~/shared/types/file";
-import type { HistoryEntry, TaskDecided, TaskStands } from "~~/shared/types/workstream/history";
-import type { Project, TaskState } from "~~/shared/types/workstream/state";
+import type { ReviewThread } from "~~/shared/types/artifact";
+import type { Topics } from "~~/shared/types/events";
+import type { HistoryEntry, TaskDecided } from "~~/shared/types/workstream/history";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import { Parts, type Part } from "~~/shared/utils/parts";
+import type { Decision } from "~/composables/api/workstream";
 
 export type TaskFace = "document" | "history";
-export type Answer = { option: number } | { text: string };
+
+interface TaskAbout {
+  asks: ReviewThread[];
+  entries: HistoryEntry[];
+  parts: Part[];
+}
 
 export interface ShowOptions {
   slug: string;
@@ -18,27 +22,58 @@ export interface ShowOptions {
 
 export const $task = defineStore(() => {
   const sc = useSidecar();
-  const projects = ref<Project[]>([]);
-  const areProjectsLoaded = ref(false);
+  const {
+    data: projects,
+    isLoaded: areProjectsLoaded,
+    refresh: reloadProjects,
+  } = useApi(api.project.list, { default: () => [], immediate: false });
   const isEditing = ref(false);
   const tuneAsks = ref(0);
   const slug = ref<string>();
   const face = ref<TaskFace>("document");
   const editsNext = ref<string>();
   const describing = ref<string>();
-  const entries = ref<HistoryEntry[]>([]);
-  const asks = ref<ReviewThread[]>([]);
-  const parts = ref<Part[]>([]);
-  const stands = ref<TaskStands>();
-  const isStanding = ref(false);
+  const {
+    clear: clearAbout,
+    data: about,
+    refresh,
+  } = useApi(
+    () => {
+      const at = slug.value;
+      const gather = async (from: string): Promise<TaskAbout> => {
+        const [entries, detail, source] = await Promise.all([
+          api.workstream.history(from).catch(() => []),
+          api.artifact.read(from).catch(() => undefined),
+          api.artifact.source(from).catch(() => undefined),
+        ]);
+        return {
+          asks: (detail?.threads ?? []).filter((thread) => !!thread.ask),
+          entries,
+          parts: source && "text" in source ? Parts.of(source.text) : [],
+        };
+      };
+      return at ? gather(at) : undefined;
+    },
+    { default: () => ({ asks: [], entries: [], parts: [] }), immediate: false },
+  );
+  const asks = computed(() => about.value.asks);
+  const entries = computed(() => about.value.entries);
+  const parts = computed(() => about.value.parts);
+  const {
+    clear: clearStands,
+    data: stands,
+    isPending: isStanding,
+    refresh: stand,
+  } = useApi(() => (slug.value ? api.workstream.stands(slug.value).catch(() => undefined) : undefined), {
+    immediate: false,
+  });
+  const { run: readCatalogue } = useAction(api.artifact.list);
+  const { run: sendDecision } = useAction(api.workstream.decide);
+  const { run: sendMove } = useAction(api.workstream.move);
+  const { run: saveDescription } = useAction(api.workstream.describe);
   const picked = ref(-1);
   const onlyDecisions = ref(false);
   const hasRail = useLocalStorage("sc:task-rail", true);
-
-  const reloadProjects = async (): Promise<void> => {
-    projects.value = await $fetch<Project[]>("/api/projects").catch(() => []);
-    areProjectsLoaded.value = true;
-  };
 
   const loadProjects = async (): Promise<void> => {
     if (!projects.value.length) await reloadProjects();
@@ -46,7 +81,7 @@ export const $task = defineStore(() => {
 
   // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
   const readTasks = async (): Promise<void> => {
-    const fresh = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => undefined);
+    const fresh = await readCatalogue().catch(() => undefined);
     if (fresh && !isEqual(fresh, toRaw(sc.catalogue.value))) sc.catalogue.value = fresh;
   };
 
@@ -54,41 +89,12 @@ export const $task = defineStore(() => {
     tuneAsks.value += 1;
   };
 
-  const refresh = async (): Promise<void> => {
-    const at = slug.value;
-    if (!at) return;
-    const path = encodeURIComponent(at);
-    const [history, detail, source] = await Promise.all([
-      $fetch<{ entries: HistoryEntry[] }>(`/api/tasks/${path}/history`).catch(() => ({ entries: [] })),
-      $fetch<ArtifactDetail>(`/api/artifacts/${path}`).catch(() => undefined),
-      $fetch<FileContent>(`/api/artifacts/${path}/source`).catch(() => undefined),
-    ]);
-    if (slug.value !== at) return;
-    entries.value = history.entries;
-    asks.value = (detail?.threads ?? []).filter((thread) => !!thread.ask);
-    parts.value = source && "text" in source ? Parts.of(source.text) : [];
-  };
-
-  const stand = async (): Promise<void> => {
-    const at = slug.value;
-    if (!at) return;
-    isStanding.value = true;
-    const reply = await $fetch<{ stands?: TaskStands }>(`/api/tasks/${encodeURIComponent(at)}/stands`).catch(
-      (): { stands?: TaskStands } => ({}),
-    );
-    if (slug.value !== at) return;
-    stands.value = reply.stands;
-    isStanding.value = false;
-  };
-
   const open = async (next: string): Promise<void> => {
     if (slug.value !== next) {
       slug.value = next;
       face.value = "document";
-      entries.value = [];
-      asks.value = [];
-      parts.value = [];
-      stands.value = undefined;
+      clearAbout();
+      clearStands();
       picked.value = -1;
       onlyDecisions.value = false;
     }
@@ -111,26 +117,19 @@ export const $task = defineStore(() => {
     void open(next);
   };
 
-  const decide = async (thread: string, answer: Answer): Promise<TaskDecided> => {
-    const at = slug.value ?? "";
-    const decided = await $fetch<TaskDecided>(`/api/tasks/${encodeURIComponent(at)}/decide`, {
-      method: "POST",
-      body: { thread, ...answer },
-    });
+  const decide = async (thread: string, answer: Decision): Promise<TaskDecided> => {
+    const decided = await sendDecision(slug.value ?? "", { thread, ...answer });
     await refresh();
     return decided;
   };
 
   const move = async (at: string, state: TaskState): Promise<void> => {
-    await $fetch<TaskAssigned>(`/api/tasks/${encodeURIComponent(at)}`, { method: "PATCH", body: { state } });
+    await sendMove(at, state);
     await Promise.all([readTasks(), refresh()]);
   };
 
   const describe = async (at: string, description: string): Promise<void> => {
-    await $fetch<TaskDescribed>(`/api/tasks/${encodeURIComponent(at)}/description`, {
-      method: "PUT",
-      body: { description },
-    });
+    await saveDescription(at, description);
     await Promise.all([readTasks(), at === slug.value ? refresh() : undefined]);
   };
 
@@ -167,16 +166,13 @@ export const $task = defineStore(() => {
 });
 
 export const $raised = defineStore(() => {
-  const summaries = ref<Record<string, ChannelSummary>>({});
-  const isLoaded = ref(false);
+  const {
+    data: summaries,
+    isLoaded,
+    refresh: load,
+  } = useApi(api.channel.all, { default: () => ({}), immediate: false });
 
   const slugs = computed(() => Object.entries(summaries.value).flatMap(([slug, one]) => (one.raised ? [slug] : [])));
-
-  const load = async (): Promise<void> => {
-    const summary = await $fetch<Record<string, ChannelSummary>>("/api/channels").catch(() => undefined);
-    if (summary) summaries.value = summary;
-    isLoaded.value = true;
-  };
 
   const heard = ({ slug, ...one }: Topics["channel.changed"]): void => {
     summaries.value = { ...summaries.value, [slug]: one };

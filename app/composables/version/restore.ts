@@ -4,8 +4,8 @@ import type { ComputedRef, Ref } from "vue";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
 import type { DiffState } from "~/utils/diff";
 import type { RestorePlan, Turn, TurnFile } from "~/utils/conversation/turn/list";
-import type { ReceiptsSlice, TurnReceipt } from "~~/shared/types/conversation/receipts";
-import type { ConversationVersions, RestoreResult, VersionPair } from "~~/shared/types/version";
+import type { TurnReceipt } from "~~/shared/types/conversation/receipts";
+import type { ConversationVersions, RestoreResult } from "~~/shared/types/version";
 import { errorText } from "~~/lib/text";
 
 export type FileBody = DiffState | { kind: "reading" } | { kind: "pending" };
@@ -82,6 +82,11 @@ export const useHistory = (): History => {
     lastSeen.value = { ...lastSeen.value, [key]: turn };
   };
 
+  const { run: readReceipts } = useAction(api.conversation.receipts);
+  const { run: readConversation } = useAction(api.conversation.read);
+  const { run: readVersions } = useAction(api.version.list);
+  const { run: readPair } = useAction(api.version.pair);
+  const { run: sendRestore } = useAction(api.version.restore);
   const error = ref<string>();
   const loading = ref(false);
   const notices = ref<Partial<Record<string, RestoreNotice>>>({});
@@ -151,13 +156,12 @@ export const useHistory = (): History => {
       return id && !pairs.has(id) && !inFlight.has(id) ? [{ id, file }] : [];
     });
     for (const one of queue) inFlight.add(one.id);
-    const at = encodeURIComponent(key);
     // Both full texts sit in each pair, so a file re-edited all turn would otherwise pile up every version.
     const lane = async (): Promise<void> => {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const entry = entryOf(next.file.path);
-        const query = `path=${encodeURIComponent(next.file.path)}&from=${turn.turn - 1}&to=${turn.turn}`;
-        const pair = await $fetch<VersionPair>(`/api/sessions/${at}/versions/pair?${query}`).catch(() => undefined);
+        const span = { from: turn.turn - 1, path: next.file.path, to: turn.turn };
+        const pair = await readPair(key, span).catch(() => undefined);
         inFlight.delete(next.id);
         if (!entry) continue;
         const state = Diff.readPair({ file: entry, to: turn.turn, pair });
@@ -178,9 +182,8 @@ export const useHistory = (): History => {
     if (isRefreshing) return;
     isRefreshing = true;
     const mine = ticket;
-    const at = encodeURIComponent(key);
     try {
-      const slice = await $fetch<ReceiptsSlice>(`/api/sessions/${at}/receipts`);
+      const slice = await readReceipts(key);
       const newest = slice.turns.at(-1);
       let writes = 0;
       let work = 0;
@@ -192,8 +195,8 @@ export const useHistory = (): History => {
       if (mine !== ticket || next === mark) return;
       const isStale = !versions.value || writes !== touched || !!newest?.wrote.length || !!newest?.deleted.length;
       const [store, snapshot] = await Promise.all([
-        isStale ? $fetch<ConversationVersions>(`/api/sessions/${at}/versions`) : versions.value,
-        $fetch<Snapshot>(`/api/sessions/${at}/conversation`).catch((): Snapshot => ({ offset: 0, turns: [] })),
+        isStale ? readVersions(key) : versions.value,
+        readConversation(key).catch((): Snapshot => ({ offset: 0, turns: [] })),
       ]);
       if (mine !== ticket) return;
       mark = next;
@@ -241,13 +244,9 @@ export const useHistory = (): History => {
     turn: number;
     force?: boolean;
   }): Promise<RestoreResult> => {
-    const key = sc.sessionKey.value ?? "";
     restoring.value = file.path;
     try {
-      return await $fetch<RestoreResult>(`/api/sessions/${encodeURIComponent(key)}/versions/restore`, {
-        method: "POST",
-        body: { path: file.path, turn, force },
-      });
+      return await sendRestore(sc.sessionKey.value ?? "", { force, path: file.path, turn });
     } catch (caught) {
       return {
         path: file.path,

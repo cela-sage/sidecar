@@ -1,15 +1,11 @@
+import type { IconAsked } from "~/composables/api/icon";
 import { FaceIcon, type IconLine } from "~~/shared/utils/project";
 
-export interface IconAsk {
+export interface IconAsk extends IconAsked {
   /** The draft project or domain it is for, or a domain's channel. */
   id: string;
-  name: string;
-  told: string;
   /** Shows what was drawn. The sketch stands until it has. */
   put: (icon: string) => unknown;
-  /** The one before it was not liked. */
-  isAgain?: boolean;
-  now?: string;
   signal?: AbortSignal;
 }
 
@@ -30,18 +26,15 @@ export const $projectIcon = defineStore(() => {
   const sketches = ref<Record<string, string>>({});
   const saying = ref<string>();
 
+  const { run: drawIcon } = useAction(api.icon.draw);
+
   const lay = (id: string, sketch?: string): void => {
     const { [id]: _, ...others } = sketches.value;
     sketches.value = sketch ? { ...others, [id]: sketch } : others;
   };
 
-  const drawn = async ({ id, put, signal, ...body }: IconAsk & { signal: AbortSignal }): Promise<void> => {
-    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/icons/draw", {
-      body,
-      method: "POST",
-      responseType: "stream",
-      signal,
-    });
+  const drawn = async ({ id, put, signal, ...asking }: IconAsk & { signal: AbortSignal }): Promise<void> => {
+    const stream = await drawIcon({ asked: asking, signal });
     let icon = "";
     let last = performance.now();
     const onLine = (line: IconLine): void => {

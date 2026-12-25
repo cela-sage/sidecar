@@ -21,13 +21,10 @@ export type ChannelBeside =
 
 const MARK_MS = 2400;
 
-export interface PostInput {
-  slug: string;
+export interface Saying {
   text: string;
   thread?: string;
 }
-
-export type Saying = Omit<PostInput, "slug">;
 
 export interface Reacting {
   post: string;
@@ -86,13 +83,9 @@ export const $channel = defineStore(() => {
     };
   });
 
-  const read = (slug: string): Promise<Channel> => $fetch<Channel>(`/api/tasks/${encodeURIComponent(slug)}/channel`);
-
-  const send = ({ slug, text, thread: root }: PostInput): Promise<ChannelPost> =>
-    $fetch<ChannelPost>(`/api/tasks/${encodeURIComponent(slug)}/channel`, {
-      method: "POST",
-      body: { text, ...(root ? { thread: root } : {}) },
-    });
+  const { run: read } = useAction(api.channel.read);
+  const { run: send } = useAction(api.channel.send);
+  const { run: sendReaction } = useAction(api.channel.react);
 
   const markSeen = (): void => {
     const latest = room.value && ChannelView.latestOf(room.value);
@@ -195,7 +188,7 @@ export const $channel = defineStore(() => {
     const mine = ChannelPosted.mine(saying);
     held.value = [...held.value, mine];
     let failure: string | undefined;
-    await send({ slug, ...saying }).catch((error: unknown) => {
+    await send(slug, saying).catch((error: unknown) => {
       failure = failLine(error, "Could not post in the channel");
     });
     if (!failure) await load();
@@ -214,10 +207,7 @@ export const $channel = defineStore(() => {
     if (!slug) return false;
     failures.value = { ...failures.value, [id]: undefined };
     try {
-      await $fetch(`/api/tasks/${encodeURIComponent(slug)}/react`, {
-        method: "POST",
-        body: { post: id, emoji, ...(remove ? { remove } : {}) },
-      });
+      await sendReaction(slug, { emoji, post: id, ...(remove ? { remove } : {}) });
     } catch (error) {
       failures.value = { ...failures.value, [id]: failLine(error, "Could not react") };
       return false;

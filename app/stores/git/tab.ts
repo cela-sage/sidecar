@@ -4,7 +4,6 @@ import type {
   GitChange,
   GitCommit,
   GitDiff,
-  GitLanding,
   GitPanel,
   GitRepo,
   GitRows,
@@ -12,9 +11,9 @@ import type {
   GitStep,
   GitTurnFile,
   GitTurnGroup,
-  GitView,
   GitWorkChange,
 } from "~~/shared/types/git";
+import type { GitMessage, GitStage } from "~/composables/api/git";
 
 export type ReviewTab = "ledger" | "git";
 export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";
@@ -59,7 +58,8 @@ export interface GitHost {
   chip: GitChip;
   arm: (next: GitHeld) => void;
   closeArms: () => void;
-  post: (tail: string, payload?: object) => Promise<void>;
+  /** Runs something git does here, says why when it refuses, and reads the repo again. */
+  act: (ask: (key: string) => Promise<unknown>) => Promise<void>;
   refresh: () => Promise<void>;
   tried: <T>(asked: Promise<T>) => Promise<T | undefined>;
 }
@@ -92,7 +92,26 @@ export const $git = defineStore(() => {
   const branches = $gitBranches();
   const trees = $gitTrees();
   const tab = ref<ReviewTab>("ledger");
-  const view = shallowRef<GitView>();
+  const {
+    clear: clearView,
+    data: view,
+    refresh: readView,
+  } = useApi(() => (sc.sessionKey.value ? api.git.view(sc.sessionKey.value) : undefined), { immediate: false });
+  const { data: turnGroups, refresh: readTurns } = useApi(
+    () => (sc.sessionKey.value ? api.git.turns(sc.sessionKey.value) : undefined),
+    { default: () => [], immediate: false },
+  );
+  const { run: readDiff } = useAction(api.git.diff);
+  const { run: stage } = useAction(api.git.stage);
+  const { run: land } = useAction(api.git.land);
+  const { run: dismissLanding } = useAction(api.git.dismissLanding);
+  const { isPending: isFetching, run: fetchRemote } = useAction(api.git.fetch);
+  const { run: sendCommit } = useAction(api.git.commit);
+  const { run: amend } = useAction(api.git.amend);
+  const { isPending: isDrafting, run: writeDraft } = useAction(api.git.draft);
+  const { run: undo } = useAction(api.git.undo);
+  const { run: sendUndoCommit } = useAction(api.git.undoCommit);
+  const { run: sendRollback } = useAction(api.git.rollback);
   const chip = ref<GitChip>("work");
   const picked = ref<GitPick>();
   const diff = shallowRef<GitDiff>();
@@ -104,22 +123,14 @@ export const $git = defineStore(() => {
   const isPushArmed = computed(() => pushArm.value === "confirm");
   const rollArm = ref<GitRollArm>();
   const held = shallowRef<GitHeld>();
-  const isFetching = ref(false);
   const subject = ref("");
   const body = ref("");
   const isAmend = ref(false);
-  const isDrafting = ref(false);
   const hasDraft = ref(false);
   const isRecentOpen = ref(false);
   const isByTurn = ref(false);
-  const turnGroups = shallowRef<GitTurnGroup[]>([]);
   let draftAbort: AbortController | undefined;
   let beforeAmend: { body: string; subject: string } | undefined;
-
-  const urlOf = (tail = ""): string | undefined => {
-    const key = sc.sessionKey.value;
-    return key ? `/api/sessions/${encodeURIComponent(key)}/git${tail}` : undefined;
-  };
 
   const repo = computed(() => (view.value?.kind === "repo" ? view.value : undefined));
   const workCount = computed(() => repo.value?.work.length ?? 0);
@@ -166,37 +177,25 @@ export const $git = defineStore(() => {
   });
 
   const loadTurns = async (): Promise<void> => {
-    const url = urlOf("/turns");
-    if (!url || !isByTurn.value) return;
-    const got = await $fetch<GitTurnGroup[]>(url).catch(() => undefined);
-    if (got) turnGroups.value = got;
+    if (isByTurn.value) await readTurns();
   };
 
   const loadDiff = async (): Promise<void> => {
     const here = current.value;
-    const url = urlOf("/diff");
-    if (!here || !url) {
+    const key = sc.sessionKey.value;
+    if (!here || !key) {
       diff.value = undefined;
       return;
     }
     const revs = revsNow.value;
-    const got = await $fetch<GitDiff>(url, {
-      query: { from: here.from, path: here.path, rev: revs.rev, scope: here.scope, to: revs.to },
-    }).catch(() => undefined);
+    const got = await readDiff(key, { ...here, ...revs }).catch(() => undefined);
     const isStill =
       current.value?.path === here.path && current.value?.scope === here.scope && revs.to === revsNow.value.to;
     if (got && isStill && !isEqual(got, diff.value)) diff.value = got;
   };
 
   const refresh = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
-    const url = urlOf();
-    if (!url) {
-      view.value = undefined;
-      return;
-    }
-    const got = await $fetch<GitView>(url).catch(() => undefined);
-    if (got && key === sc.sessionKey.value) view.value = got;
+    await readView();
     await Promise.all([loadDiff(), loadTurns(), loadChip()]);
   };
 
@@ -221,26 +220,28 @@ export const $git = defineStore(() => {
     }
   };
 
-  const post = async (tail: string, payload?: object): Promise<void> => {
-    const url = urlOf(tail);
-    if (!url) return;
-    await tried($fetch<unknown>(url, { body: payload, method: "POST" }));
+  const act = async (ask: (key: string) => Promise<unknown>): Promise<void> => {
+    const key = sc.sessionKey.value;
+    if (!key) return;
+    await tried(ask(key));
     await refresh();
   };
 
+  const setStage = (body: GitStage): Promise<void> => act((key) => stage(key, body));
+
   const stageFiles = (rows: GitChange[], isOn: boolean): Promise<void> =>
-    post("/stage", { isOn, paths: rows.flatMap((one) => (one.from ? [one.path, one.from] : [one.path])) });
+    setStage({ isOn, paths: rows.flatMap((one) => (one.from ? [one.path, one.from] : [one.path])) });
 
   const stageRows = (rows: GitRows, isOn: boolean): Promise<void> => {
     const here = current.value;
     const stamp = pick.value?.stamp;
     if (!here || !stamp) return Promise.resolve();
-    return post("/stage", { from: here.from, isOn, path: here.path, rows, stamp });
+    return setStage({ from: here.from, isOn, path: here.path, rows, stamp });
   };
 
   const toggleTurn = (group: GitTurnGroup, file?: GitTurnFile): Promise<void> => {
     const box = file?.box ?? group.box;
-    return post("/stage", { isOn: box !== "on", path: file?.path, turn: group.turn });
+    return setStage({ isOn: box !== "on", path: file?.path, turn: group.turn });
   };
 
   const setByTurn = (isOn: boolean): void => {
@@ -290,63 +291,49 @@ export const $git = defineStore(() => {
       return;
     }
     const here = repo.value;
-    const url = urlOf("/land");
-    if (!here?.plan || here.plan.isOff || isRunning.value || !url) return;
+    if (!here?.plan || here.plan.isOff || isRunning.value) return;
     if (here.plan.armedLabel && !isArmed.value) {
       closeArms();
       isArmed.value = true;
       return;
     }
     closeArms();
-    await tried($fetch<GitLanding>(url, { body: { head: here.sha }, method: "POST" }));
-    await refresh();
+    await act((key) => land(key, here.sha));
   };
 
   const closePanel = async (): Promise<void> => {
     if (isArmed.value || pushArm.value || rollArm.value || held.value) return closeArms();
-    const url = urlOf("/land");
-    if (!url || isRunning.value) return;
-    await tried($fetch<unknown>(url, { method: "DELETE" }));
-    await refresh();
+    if (!isRunning.value) await act(dismissLanding);
   };
 
   const fetchOrigin = async (): Promise<void> => {
-    const url = urlOf("/fetch");
-    if (!url || isFetching.value) return;
-    isFetching.value = true;
-    await tried($fetch<unknown>(url, { method: "POST" }));
-    isFetching.value = false;
-    await refresh();
+    if (!isFetching.value) await act(fetchRemote);
   };
 
   const canCommit = computed(() => !!subject.value.trim() && (stagedCount.value > 0 || isAmend.value));
 
   const commit = async (isPush: boolean): Promise<void> => {
     const here = repo.value;
-    const url = urlOf("/commit");
     const pushPlan = here?.commitPush;
     if (isPush && pushPlan?.kind === "blocked") return showPushBlock();
-    if (!here?.tree || !url || !canCommit.value || isRunning.value) return;
+    const tree = here?.tree;
+    if (!tree || !canCommit.value || isRunning.value) return;
     if (isPush && pushPlan?.kind === "open" && pushPlan.armedLabel && !isPushArmed.value) {
       closeArms();
       pushArm.value = "confirm";
       return;
     }
     closeArms();
-    await tried(
-      $fetch<GitLanding>(url, {
-        body: {
-          body: body.value,
-          head: here.sha,
-          isAmend: isAmend.value,
-          isPush,
-          subject: subject.value,
-          tree: here.tree,
-        },
-        method: "POST",
+    await act((key) =>
+      sendCommit(key, {
+        body: body.value,
+        head: here.sha,
+        isAmend: isAmend.value,
+        isPush,
+        subject: subject.value,
+        tree,
       }),
     );
-    await refresh();
   };
 
   const toggleAmend = async (): Promise<void> => {
@@ -358,46 +345,35 @@ export const $git = defineStore(() => {
       body.value = beforeAmend?.body ?? "";
       return;
     }
-    if (last.remotes.length) return post("/amend");
+    if (last.remotes.length) return act(amend);
     beforeAmend = { body: body.value, subject: subject.value };
     isAmend.value = true;
     subject.value = last.subject;
     body.value = last.body;
   };
 
-  const draft = async (): Promise<{ body: string; subject: string } | undefined> => {
-    const url = urlOf("/draft");
-    if (!url || !stagedCount.value || isDrafting.value) return undefined;
-    isDrafting.value = true;
+  const draft = async (): Promise<GitMessage | undefined> => {
+    const key = sc.sessionKey.value;
+    if (!key || !stagedCount.value || isDrafting.value) return undefined;
     draftAbort = new AbortController();
     const touched = isByTurn.value ? turnGroups.value.filter((one) => one.box !== "off") : [];
     const [only] = touched;
-    const asked = $fetch<{ body: string; subject: string }>(url, {
-      body: { turn: touched.length === 1 && only?.turn ? only.turn : undefined },
-      method: "POST",
-      signal: draftAbort.signal,
-    });
-    const got = await tried(asked);
+    const turn = touched.length === 1 && only?.turn ? only.turn : undefined;
+    const got = await tried(writeDraft(key, { signal: draftAbort.signal, turn }));
     if (draftAbort.signal.aborted) failure.value = undefined;
-    isDrafting.value = false;
     hasDraft.value = !!got;
     return got;
   };
 
   const stopDraft = (): void => draftAbort?.abort();
 
-  const undoRollback = (): Promise<void> => post("/undo");
+  const undoRollback = (): Promise<void> => act(undo);
 
   const undoCommit = async (): Promise<void> => {
     const here = repo.value;
-    const url = urlOf("/undo-commit");
-    if (!here || !url) return;
-    const message = await tried(
-      $fetch<{ body: string; subject: string }>(url, {
-        body: { head: here.sha },
-        method: "POST",
-      }),
-    );
+    const key = sc.sessionKey.value;
+    if (!here || !key) return;
+    const message = await tried(sendUndoCommit(key, here.sha));
     if (message) {
       subject.value = message.subject;
       body.value = message.body;
@@ -418,8 +394,10 @@ export const $git = defineStore(() => {
     const stamp = pick.value?.stamp;
     if (!arm || !here) return;
     closeArms();
-    if (arm.kind === "file") return post("/rollback", { from: here.from, path: here.path });
-    if (stamp) await post("/rollback", { from: here.from, hunk: { change: arm.change, stamp }, path: here.path });
+    if (arm.kind === "file") return act((key) => sendRollback(key, { from: here.from, path: here.path }));
+    if (!stamp) return;
+    const hunk = { change: arm.change, stamp };
+    await act((key) => sendRollback(key, { from: here.from, hunk, path: here.path }));
   };
 
   const pressRollFile = (): void => {
@@ -713,7 +691,7 @@ export const $git = defineStore(() => {
   watch(
     () => sc.sessionKey.value,
     () => {
-      view.value = undefined;
+      clearView();
       picked.value = undefined;
       diff.value = undefined;
       closeArms();
@@ -728,6 +706,7 @@ export const $git = defineStore(() => {
   );
 
   return {
+    act,
     amendTip,
     arm,
     body,
@@ -765,7 +744,6 @@ export const $git = defineStore(() => {
     panel,
     pick,
     picked,
-    post,
     press,
     pressRollFile,
     pressRollHunk,

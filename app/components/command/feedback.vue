@@ -6,18 +6,16 @@ const { text = "" } = defineProps<{ text?: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const draft = ref(text);
-const isSending = ref(false);
+const { isPending: isSending, run: sendFeedback } = useAction(api.claude.feedback);
 const sent = ref<string>();
 const failure = ref<string>();
 
 const send = async (): Promise<void> => {
   if (isSending.value || !draft.value.trim()) return;
-  isSending.value = true;
   failure.value = undefined;
-  const done = await $fetch<FeedbackDone>("/api/feedback", { body: { text: draft.value }, method: "POST" }).catch(
-    (error: unknown): FeedbackDone => ({ deny: failReason(error) ?? "Sidecar did not answer" }),
-  );
-  isSending.value = false;
+  const done = await sendFeedback(draft.value).catch((error: unknown): FeedbackDone => ({
+    deny: failReason(error) ?? "Sidecar did not answer",
+  }));
   sent.value = done.id;
   failure.value = done.deny;
 };

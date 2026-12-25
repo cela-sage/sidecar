@@ -20,19 +20,18 @@ const chrome = useChrome();
 const dock = $dock();
 const presence = $presence();
 
-const list = ref<McpList>();
+const { data: list, refresh: load } = useApi(
+  () => api.command.mcp(conversation).catch((): McpList => ({ state: "older" })),
+  { immediate: false },
+);
+const { run: actOn } = useAction(api.command.actOnMcp);
 const working = ref<string>();
 const refused = ref<Partial<Record<string, string>>>({});
 const waiting = ref<Partial<Record<string, string>>>({});
 const loggedIn = ref<string>();
 
-const url = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/mcp`);
 const servers = computed(() => (list.value?.state === "read" ? list.value.servers : []));
 const isWaiting = computed(() => Object.keys(waiting.value).length > 0);
-
-const load = async (): Promise<void> => {
-  list.value = await $fetch<McpList>(url.value).catch((): McpList => ({ state: "older" }));
-};
 
 const settleLogins = (): void => {
   for (const { name, state } of servers.value) {
@@ -70,9 +69,9 @@ watch(
 const act = async ({ server, change }: Change): Promise<McpDone> => {
   working.value = server;
   refused.value = omit(refused.value, [server]);
-  const done = await $fetch<McpDone>(url.value, { body: { act: change, server }, method: "POST" }).catch(
-    (error: unknown): McpDone => ({ deny: failReason(error) ?? "This conversation did not answer" }),
-  );
+  const done = await actOn(conversation, { act: change, server }).catch((error: unknown): McpDone => ({
+    deny: failReason(error) ?? "This conversation did not answer",
+  }));
   working.value = undefined;
   return done;
 };

@@ -1,5 +1,5 @@
 import { useLocalStorage } from "@vueuse/core";
-import type { ProjectCreated } from "~/stores/project/creation";
+import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { OrgOrder } from "~/utils/org/seat";
 
 export type OrgMoving = { kind: "project"; key: string } | { kind: "stream"; key: string; project: string };

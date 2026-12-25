@@ -26,7 +26,7 @@ process with the same parent as its own, which is `pnpm try`, and never when tha
 page, a webview, a popup or a plain browser tab never sends it. A request with the page's `Origin` and no token is not the page,
 so a route that demands the page answers 403 and a message route delivers it framed. A token the server did not hand out gets 401
 before anything runs, because that is the app after a server restart: the app drops it and says hello again, and
-`app/plugins/desktop.client.ts` sends a refused write once more. Editing the installed app or the server's code on disk, and
+`request` in `app/composables/api/request.ts` sends a refused write once more. Editing the installed app or the server's code on disk, and
 signing a program of its own with your identity, stay the classifier's, because an agent runs as you. The page's own message and
 your decision on a card also carry
 `from_plugin: "sidecar-page"`, and a channel note you caused from the page, by a post, a thread reply, a card's Reply or a reaction, carries

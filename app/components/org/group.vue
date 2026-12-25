@@ -16,6 +16,7 @@ const conversationMenu = $conversationMenu();
 const folds = useOrgFolds();
 const tree = useOrgTree();
 const order = $orgOrder();
+const { run: rename } = useAction(api.domain.rename);
 
 const projects = computed(() => tree.value.projects.map((one) => one.project.key));
 const asProject = computed((): OrgMoving => ({ kind: "project", key: group.project.key }));
@@ -57,7 +58,7 @@ const renameFailure = ref<{ slug: string; text: string }>();
 const renameDomain = async (slug: string, title: string): Promise<void> => {
   flow.renamingDomain = undefined;
   renameFailure.value = undefined;
-  await $fetch(`/api/domains/${encodeURIComponent(slug)}/title`, { body: { title }, method: "PUT" }).catch(
+  await rename(slug, title).catch(
     (error: unknown) => (renameFailure.value = { slug, text: failLine(error, "The domain was not renamed") }),
   );
   await task.readTasks();

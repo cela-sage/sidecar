@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { useDebounceFn } from "@vueuse/core";
-
 const { slug, text } = defineProps<{ slug: string; text: string }>();
 
 const RENDER_MS = 250;
@@ -8,21 +6,8 @@ const RENDER_MS = 250;
 const look = useTheme();
 const sc = useSidecar();
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const html = ref<string>();
+const { data: html } = useApi(() => api.artifact.render(slug, text), { debounce: RENDER_MS, watch: () => text });
 let scroll = 0;
-let ticket = 0;
-
-const render = useDebounceFn(async (): Promise<void> => {
-  const mine = ++ticket;
-  const page = await $fetch<string>(`/api/artifacts/${encodeURIComponent(slug)}/render`, {
-    body: { text },
-    method: "POST",
-    responseType: "text",
-  }).catch(() => undefined);
-  if (mine !== ticket || !page) return;
-  scroll = frame.value?.contentWindow?.scrollY ?? scroll;
-  html.value = page;
-}, RENDER_MS);
 
 const onLoad = (): void => {
   const doc = frame.value?.contentDocument;
@@ -30,7 +15,10 @@ const onLoad = (): void => {
   frame.value?.contentWindow?.scrollTo(0, scroll);
 };
 
-watch(() => text, render, { immediate: true });
+// Runs before the new page replaces the old one in the frame, which is the last moment the place can be read.
+watch(html, () => {
+  scroll = frame.value?.contentWindow?.scrollY ?? scroll;
+});
 watch(look.theme, (theme) => frame.value?.contentDocument?.documentElement.setAttribute("data-theme", theme));
 </script>
 

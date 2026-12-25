@@ -32,7 +32,10 @@ export const $projectFlow = defineStore(() => {
   const isFirstSeen = ref(false);
   const phase = ref<OpeningPhase>("idle");
   const renamingDomain = ref<string>();
-  const isCheckout = ref(false);
+  const { data: isCheckout } = useApi(() => (ShellPicks.canPick() ? undefined : api.project.isCheckout()), {
+    default: () => false,
+  });
+  const { run: sendProject } = useAction(api.project.save);
   const isDropRefused = ref(false);
   const filming = ref<StageFilm>();
   const isDone = ref(false);
@@ -40,12 +43,6 @@ export const $projectFlow = defineStore(() => {
   const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
   const staleTip = (what: string): string =>
     [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
-
-  const readInstall = async (): Promise<void> => {
-    const install = await $fetch<{ isCheckout: boolean }>("/api/projects/install").catch(() => undefined);
-    if (install) isCheckout.value = install.isCheckout;
-  };
-  if (!ShellPicks.canPick()) void readInstall();
 
   const isNarrow = computed(() => width.value < NARROW_PX);
   const isOpen = computed(() => place.value.view !== "closed");
@@ -95,7 +92,7 @@ export const $projectFlow = defineStore(() => {
   };
 
   const saveProject = async ({ key, folder: _, ...rest }: Project): Promise<void> => {
-    await $fetch(`/api/projects/${encodeURIComponent(key)}`, { body: rest, method: "PUT" });
+    await sendProject(key, rest);
     await task.reloadProjects();
   };
 

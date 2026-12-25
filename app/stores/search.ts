@@ -1,5 +1,5 @@
-import { useIntervalFn, watchDebounced } from "@vueuse/core";
-import type { AgentResult, SearchAnswer } from "~~/shared/types/search";
+import { useIntervalFn } from "@vueuse/core";
+import type { AgentResult } from "~~/shared/types/search";
 import type { Chip, SearchKind, SearchRow } from "~/utils/search";
 
 const DEBOUNCE_MS = 60;
@@ -15,10 +15,8 @@ export const $search = defineStore(() => {
   const text = ref("");
   const chips = ref<Chip[]>([]);
   const kind = ref<SearchKind>("all");
-  const answer = ref<SearchAnswer>();
   const selected = ref(0);
   const inputEl = shallowRef<HTMLInputElement>();
-  let asked = 0;
 
   const q = computed(() =>
     [...chips.value.map((one) => `${one.key}:${one.key === "in" ? "#" : "@"}${one.value}`), text.value]
@@ -30,17 +28,10 @@ export const $search = defineStore(() => {
 
   const here = computed(() => chips.value.find((one) => one.key === "in")?.value ?? task.slug);
 
-  const ask = async (): Promise<void> => {
-    const turn = ++asked;
-    if (!text.value.trim() && !chips.value.length) {
-      answer.value = undefined;
-      return;
-    }
-    const got = await $fetch<SearchAnswer>("/api/search", { method: "POST", body: { q: q.value } }).catch(
-      () => undefined,
-    );
-    if (turn === asked && got) answer.value = got;
-  };
+  const { data: answer, refresh: ask } = useApi(
+    () => (isTyped.value || chips.value.length ? api.search.ask(q.value) : undefined),
+    { debounce: DEBOUNCE_MS, immediate: false, watch: [q, kind] },
+  );
 
   const offer = computed(() => SearchRows.offerOf(text.value));
 
@@ -66,7 +57,6 @@ export const $search = defineStore(() => {
     selected.value = 0;
   };
 
-  watchDebounced([q, kind], () => void ask(), { debounce: DEBOUNCE_MS });
   watch([text, chips, kind], clearSelection);
   watch(picks, (now) => {
     selected.value = Math.min(selected.value, Math.max(now.length - 1, 0));
@@ -165,9 +155,7 @@ export const $search = defineStore(() => {
 
   const isSelected = (row: SearchRow): boolean => picks.value[selected.value]?.id === row.id;
 
-  const retry = async (): Promise<void> => {
-    await $fetch<unknown>("/api/search/rebuild", { method: "POST", body: { retry: true } });
-  };
+  const { run: retry } = useAction(api.search.rebuild);
 
   return {
     answer,

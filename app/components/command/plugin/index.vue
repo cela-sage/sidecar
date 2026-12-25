@@ -28,6 +28,9 @@ const REFUSED: Partial<Record<PluginAct, string>> = { install: "It isn't install
 
 const chrome = useChrome();
 
+const { run: readPlugins } = useAction(api.command.plugins);
+const { run: actOn } = useAction(api.command.actOnPlugin);
+const { run: runCommand } = useAction(api.command.run);
 const list = ref<PluginList>();
 const failed = ref<string>();
 const tab = ref<Tab>("installed");
@@ -38,7 +41,6 @@ const working = ref<string>();
 const workingWord = ref("Working");
 const refused = ref<Partial<Record<string, string>>>({});
 
-const url = computed(() => `/api/sessions/${encodeURIComponent(conversation)}/plugins`);
 const needle = computed(() => query.value.trim().toLowerCase());
 const installed = computed(() => list.value?.installed ?? []);
 const available = computed(() => list.value?.available ?? []);
@@ -55,7 +57,7 @@ const tabs = computed((): SheetTab<Tab>[] => [
 
 const load = async (): Promise<void> => {
   failed.value = undefined;
-  list.value = await $fetch<PluginList>(url.value).catch((error: unknown) => {
+  list.value = await readPlugins(conversation).catch((error: unknown) => {
     failed.value = failReason(error) ?? "Claude Code did not list your plugins";
     return undefined;
   });
@@ -67,20 +69,18 @@ const act = async ({ id, change, scope }: Change): Promise<PluginDone | undefine
   working.value = id;
   workingWord.value = OwnerAsks.plugin({ act: change, id, scope }) ? "Waiting for your fingerprint" : "Working";
   refused.value = { ...refused.value, [id]: undefined };
-  const done = await $fetch<PluginDone>(url.value, { body: { act: change, id, scope }, method: "POST" }).catch(
-    (error: unknown) => {
-      const why = failReason(error);
-      const said = why ? OwnerAsks.saying(REFUSED[change] ?? "", why) : undefined;
-      refused.value = {
-        ...refused.value,
-        [id]:
-          said && REFUSED[change]
-            ? said
-            : withNextStep(why ?? `The plugin did not ${change}`, "Try again, or run /plugin in the terminal."),
-      };
-      return undefined;
-    },
-  );
+  const done = await actOn(conversation, { act: change, id, scope }).catch((error: unknown) => {
+    const why = failReason(error);
+    const said = why ? OwnerAsks.saying(REFUSED[change] ?? "", why) : undefined;
+    refused.value = {
+      ...refused.value,
+      [id]:
+        said && REFUSED[change]
+          ? said
+          : withNextStep(why ?? `The plugin did not ${change}`, "Try again, or run /plugin in the terminal."),
+    };
+    return undefined;
+  });
   working.value = undefined;
   return done;
 };
@@ -124,10 +124,7 @@ const install = async ({ id }: PluginOffer, scope: PluginScope): Promise<void> =
 
 const reload = async (id: string): Promise<void> => {
   refused.value = { ...refused.value, [id]: undefined };
-  const sent = await $fetch(`/api/sessions/${encodeURIComponent(conversation)}/command`, {
-    body: { name: "reload-plugins", args: "" },
-    method: "POST",
-  }).catch(() => undefined);
+  const sent = await runCommand(conversation, { args: "", name: "reload-plugins" }).catch(() => undefined);
   if (sent) chrome.toast("Reloaded the plugins in this conversation", "success");
   else
     refused.value = {

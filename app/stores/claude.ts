@@ -1,5 +1,4 @@
 import type { ClaudeState, ClaudeUpdated } from "~~/shared/types/claude";
-import type { PresenceChange } from "~~/shared/types/conversation/status";
 
 const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
 
@@ -7,7 +6,10 @@ export const $claude = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const presence = $presence();
-  const state = ref<ClaudeState>(EMPTY);
+  const { data: state, refresh: load } = useApi(api.claude.state, { default: () => EMPTY, immediate: false });
+  const { run: lookForNewer } = useAction(api.claude.check);
+  const { run: startUpdate } = useAction(api.claude.update);
+  const { run: startAgain } = useAction(api.conversation.restart);
   const restarting = ref<string[]>([]);
 
   const pending = computed(() => ClaudeVersion.pending(state.value));
@@ -22,32 +24,21 @@ export const $claude = defineStore(() => {
     state.value = next;
   };
 
-  const load = async (): Promise<void> => {
-    const next = await $fetch<ClaudeState>("/api/claude").catch(() => undefined);
-    if (next) heard(next);
-  };
-
-  const asked = async (path: "check" | "update", failed: (error: unknown) => string): Promise<string | undefined> => {
-    let failure: string | undefined;
-    const next = await $fetch<ClaudeState>(`/api/claude/${path}`, { method: "POST" }).catch((error: unknown) => {
-      failure = failed(error);
-    });
-    if (next) heard(next);
-    return failure;
-  };
-
   // Both hand their failure back, so it shows beside the button that was pressed.
   const check = (): Promise<string | undefined> =>
-    asked("check", (error) =>
-      withNextStep(failLine(error, "Could not look for a newer Claude Code"), "Check again in a moment."),
+    failureOf(
+      async () => heard(await lookForNewer()),
+      (error) => withNextStep(failLine(error, "Could not look for a newer Claude Code"), "Check again in a moment."),
     );
 
   const update = (): Promise<string | undefined> =>
-    asked("update", (error) =>
-      withNextStep(
-        failLine(error, "Could not start the update"),
-        "Press Update again, or run claude update in a terminal.",
-      ),
+    failureOf(
+      async () => heard(await startUpdate()),
+      (error) =>
+        withNextStep(
+          failLine(error, "Could not start the update"),
+          "Press Update again, or run claude update in a terminal.",
+        ),
     );
 
   const updated = ({ isOk, words }: ClaudeUpdated): void =>
@@ -58,13 +49,11 @@ export const $claude = defineStore(() => {
   // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {
     restarting.value = [...restarting.value, key];
-    const url = `/api/sessions/${encodeURIComponent(key)}/restart`;
-    let failure: string | undefined;
-    const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
-      failure = withNextStep(failReason(error) ?? "Could not restart it", "Press Restart again in a moment.");
-    });
+    const failure = await failureOf(
+      async () => presence.heard(await startAgain(key)),
+      (error) => withNextStep(failReason(error) ?? "Could not restart it", "Press Restart again in a moment."),
+    );
     restarting.value = restarting.value.filter((one) => one !== key);
-    if (done) presence.heard(done);
     return failure;
   };
 

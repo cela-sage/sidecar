@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import type { FileStat } from "~~/shared/types/file";
 import type { ChatMedia } from "~/components/conversation/media.vue";
 
 const { conversation: own, paths } = defineProps<{ conversation?: string; paths: string }>();
@@ -8,6 +7,7 @@ const sc = useSidecar();
 const provided = inject(ProseKeys.files, undefined);
 const conversation = computed(() => own ?? provided);
 const cwd = computed(() => sc.sessions.value.find((one) => one.key === conversation.value)?.cwd);
+const { run: readStat } = useAction(api.file.stat);
 const sizes = ref(new Map<string, number>());
 
 // A saved upload is served by the uploads route and has no size, so no conversation has to vouch for it.
@@ -44,12 +44,10 @@ const sounds = computed(() => items.value.filter((one) => one.kind === "audio"))
 watch(
   named,
   async (list) => {
-    if (!conversation.value) return;
-    const at = `/api/sessions/${encodeURIComponent(conversation.value)}/files/stat`;
+    const at = conversation.value;
+    if (!at) return;
     const stats = await Promise.all(
-      list.map((one) =>
-        one.isSaved ? undefined : $fetch<FileStat>(at, { query: { path: one.absolute } }).catch(() => undefined),
-      ),
+      list.map((one) => (one.isSaved ? undefined : readStat(at, one.absolute).catch(() => undefined))),
     );
     sizes.value = new Map(stats.flatMap((one) => (one?.size ? [[one.path, one.size] as const] : [])));
   },

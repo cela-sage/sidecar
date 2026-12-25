@@ -5,13 +5,12 @@ export const $seen = defineStore(() => {
   const sc = useSidecar();
   const task = $task();
   const visibility = useDocumentVisibility();
-  const keys = ref<Record<string, number>>({});
-  const isLoaded = ref(false);
-
-  const load = async (): Promise<void> => {
-    keys.value = await $fetch<Record<string, number>>("/api/sessions/unseen").catch(() => keys.value);
-    isLoaded.value = true;
-  };
+  const {
+    data: keys,
+    isLoaded,
+    refresh: load,
+  } = useApi(api.conversation.unseen, { default: () => ({}), immediate: false });
+  const { run: markSeen } = useAction(api.conversation.see);
 
   const heard = ({ key, endedAt }: Topics["conversation.unseen"]): void => {
     const { [key]: _, ...rest } = keys.value;
@@ -23,7 +22,7 @@ export const $seen = defineStore(() => {
     const endedAt = keys.value[key];
     if (!endedAt) return;
     heard({ key });
-    await $fetch(`/api/sessions/${encodeURIComponent(key)}/seen`, { body: { endedAt }, method: "POST" }).catch(load);
+    await markSeen(key, endedAt).catch(load);
   };
 
   const inFront = computed(() => [

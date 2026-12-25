@@ -7,6 +7,7 @@ const sc = useSidecar();
 const copy = useCopy();
 const links = useLinks();
 const look = useTheme();
+const { run: readText } = useAction(api.file.text);
 const files = own ?? inject(ProseKeys.files, undefined);
 const root = useTemplateRef<HTMLElement>("root");
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
@@ -45,7 +46,7 @@ const open = async (): Promise<void> => {
 const copySource = async (): Promise<void> => {
   if (!sourceSrc.value) return;
   failure.value = undefined;
-  const text = await $fetch<string>(sourceSrc.value, { responseType: "text" }).catch(() => undefined);
+  const text = await readText(sourceSrc.value).catch(() => undefined);
   if (!text) {
     failure.value = "The page's source did not load. Try again once the page has loaded.";
     return;

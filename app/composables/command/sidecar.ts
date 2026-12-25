@@ -1,6 +1,4 @@
 import type { Ref } from "vue";
-import type { Guested } from "~~/shared/types/channel";
-import type { PresenceChange } from "~~/shared/types/conversation/status";
 import type { Spawned, SpawnWhere } from "~~/shared/types/conversation/spawn";
 import type { LeadRole } from "~~/shared/types/workstream/state";
 import type { SidecarCall, SidecarName } from "~~/shared/utils/command";
@@ -21,8 +19,8 @@ const SEATS: Record<LeadRole, string> = {
 };
 
 const MOVES = {
-  kill: { act: "go to sleep", done: "asleep" },
-  resume: { act: "wake up", done: "awake" },
+  sleep: { act: "go to sleep", done: "asleep" },
+  wake: { act: "wake up", done: "awake" },
 } as const;
 
 const spawnedText = ({ role, note, landed }: Spawned): string => {
@@ -35,6 +33,13 @@ export const useSidecarCommand = (): SidecarCommand => {
   const chrome = useChrome();
   const channel = $channel();
   const reset = $contextReset();
+  const { run: spawnAgent } = useAction(api.conversation.spawn);
+  const { run: sleep } = useAction(api.conversation.sleep);
+  const { run: wake } = useAction(api.conversation.wake);
+  const { run: invite } = useAction(api.channel.invite);
+  const { run: uninvite } = useAction(api.channel.uninvite);
+  const moves = { sleep, wake };
+  const guests = { invite, uninvite };
 
   const failure = ref<string>();
   const fail =
@@ -51,15 +56,13 @@ export const useSidecarCommand = (): SidecarCommand => {
       : ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value);
 
   const spawn: Runner = async ({ args }, where) => {
-    const made = await $fetch<Spawned>("/api/spawn", { method: "POST", body: { text: args, ...where } }).catch(
-      fail("The agent did not start"),
-    );
+    const made = await spawnAgent({ text: args, ...where }).catch(fail("The agent did not start"));
     if (made) chrome.toast(spawnedText(made), made.note ? "warning" : "success");
     return !!made;
   };
 
   const move =
-    (route: keyof typeof MOVES): Runner =>
+    (way: keyof typeof MOVES): Runner =>
     async ({ name, args }, where) => {
       const aim = ChannelCast.aimOf(args, castOf(where.slug));
       if (!aim) {
@@ -67,14 +70,12 @@ export const useSidecarCommand = (): SidecarCommand => {
         return false;
       }
       if (aim.presence === "removed") {
-        failure.value = `${aim.name} was removed, so it can't ${MOVES[route].act}.`;
+        failure.value = `${aim.name} was removed, so it can't ${MOVES[way].act}.`;
         return false;
       }
-      const changed = await $fetch<PresenceChange>(`/api/sessions/${encodeURIComponent(aim.key)}/${route}`, {
-        method: "POST",
-      }).catch(fail(`${aim.name} did not ${MOVES[route].act}`));
+      const changed = await moves[way](aim.key).catch(fail(`${aim.name} did not ${MOVES[way].act}`));
       if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
-      else if (changed) chrome.toast(`${aim.name} is ${MOVES[route].done}`, "success");
+      else if (changed) chrome.toast(`${aim.name} is ${MOVES[way].done}`, "success");
       return !!changed;
     };
 
@@ -90,10 +91,7 @@ export const useSidecarCommand = (): SidecarCommand => {
         failure.value = `Name the agent: /${name} @name.`;
         return false;
       }
-      const done = await $fetch<Guested>(`/api/tasks/${encodeURIComponent(slug)}/${verb}`, {
-        method: "POST",
-        body: { key: aim.key },
-      }).catch(fail(`/${name} did not reach ${aim.name}`));
+      const done = await guests[verb](slug, aim.key).catch(fail(`/${name} did not reach ${aim.name}`));
       if (done)
         chrome.toast(
           verb === "invite" ? `${done.name} is a guest of #${slug}` : `${done.name} left #${slug}`,
@@ -121,8 +119,8 @@ export const useSidecarCommand = (): SidecarCommand => {
 
   const RUN: Record<SidecarName, Runner> = {
     spawn,
-    offline: move("kill"),
-    online: move("resume"),
+    offline: move("sleep"),
+    online: move("wake"),
     invite: guest("invite"),
     uninvite: guest("uninvite"),
     respawn,

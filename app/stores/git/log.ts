@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
-import type { GitBlameLine, GitCommitCard, GitLogPage, GitLogRow, GitMaker } from "~~/shared/types/git";
+import type { GitBlameLine, GitLogRow, GitMaker } from "~~/shared/types/git";
+import type { GitLogAsk } from "~/composables/api/git";
 
 export interface GitBlameShown {
   sha: string;
@@ -24,19 +25,19 @@ export const $gitLog = defineStore(() => {
   const path = ref<string>();
   const branch = ref<string>();
   const selected = ref<string>();
-  const card = shallowRef<GitCommitCard>();
+  const { data: card, refresh: readCard } = useApi(
+    () => (sc.sessionKey.value && selected.value ? api.git.show(sc.sessionKey.value, selected.value) : undefined),
+    { immediate: false, watch: selected },
+  );
+  const { run: readPage } = useAction(api.git.log);
+  const { run: readBlame } = useAction(api.git.blame);
   const isBlame = ref(false);
   const blameLines = shallowRef<GitBlameLine[]>([]);
   let stamp = "";
 
-  const urlOf = (tail: string): string | undefined => {
-    const key = sc.sessionKey.value;
-    return key ? `/api/sessions/${encodeURIComponent(key)}/git${tail}` : undefined;
-  };
-
   const isFiltering = computed(() => !!text.value.trim() || !!author.value || !!path.value);
 
-  const queryOf = (skip: number): Record<string, string | number | undefined> => ({
+  const queryOf = (skip: number): GitLogAsk => ({
     author: author.value,
     branch: branch.value,
     path: path.value,
@@ -44,36 +45,25 @@ export const $gitLog = defineStore(() => {
     ...(text.value.trim() ? { text: text.value.trim() } : {}),
   });
 
-  const loadCard = async (sha: string): Promise<void> => {
-    const url = urlOf("/show");
-    if (!url) return;
-    const got = await $fetch<GitCommitCard>(url, { query: { sha } }).catch(() => undefined);
-    if (got && selected.value === sha) card.value = got;
-  };
-
   const pick = (sha: string): void => {
-    selected.value = sha;
-    void loadCard(sha);
+    if (selected.value === sha) void readCard();
+    else selected.value = sha;
   };
 
   const load = async (): Promise<void> => {
-    const url = urlOf("/log");
-    if (!url) return;
-    const got = await $fetch<GitLogPage>(url, { query: queryOf(0) }).catch(() => undefined);
+    const key = sc.sessionKey.value;
+    if (!key) return;
+    const got = await readPage(key, queryOf(0)).catch(() => undefined);
     if (!got) return;
     rows.value = got.rows;
     hasMore.value = got.hasMore;
-    if (got.rows.some((one) => one.sha === selected.value)) return;
-    const [first] = got.rows;
-    selected.value = first?.sha;
-    if (first) void loadCard(first.sha);
-    else card.value = undefined;
+    if (!got.rows.some((one) => one.sha === selected.value)) selected.value = got.rows[0]?.sha;
   };
 
   const more = async (): Promise<void> => {
-    const url = urlOf("/log");
-    if (!url || !hasMore.value) return;
-    const got = await $fetch<GitLogPage>(url, { query: queryOf(rows.value.length) }).catch(() => undefined);
+    const key = sc.sessionKey.value;
+    if (!key || !hasMore.value) return;
+    const got = await readPage(key, queryOf(rows.value.length)).catch(() => undefined);
     if (!got) return;
     rows.value = [...rows.value, ...got.rows];
     hasMore.value = got.hasMore;
@@ -100,13 +90,12 @@ export const $gitLog = defineStore(() => {
 
   const open = async (sha: string): Promise<void> => {
     clearFilters();
-    selected.value = sha;
+    pick(sha);
     await load();
     if (!rows.value.some((one) => one.sha === sha)) {
       text.value = sha.slice(0, 7);
       await load();
     }
-    void loadCard(sha);
   };
 
   const openMaker = ({ key, turn }: GitMaker): void => {
@@ -116,9 +105,8 @@ export const $gitLog = defineStore(() => {
   };
 
   const loadBlame = async ({ path: file, rev }: GitBlameAsk): Promise<void> => {
-    const url = urlOf("/blame");
-    if (!url) return;
-    blameLines.value = (await $fetch<GitBlameLine[]>(url, { query: { path: file, rev } }).catch(() => undefined)) ?? [];
+    const key = sc.sessionKey.value;
+    if (key) blameLines.value = await readBlame(key, { path: file, rev }).catch(() => []);
   };
 
   const blameShown = computed<GitBlameShown[]>(() =>
@@ -149,7 +137,6 @@ export const $gitLog = defineStore(() => {
       stamp = "";
       rows.value = [];
       selected.value = undefined;
-      card.value = undefined;
       clearFilters();
     },
   );

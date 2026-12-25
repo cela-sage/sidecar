@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import type { ArtifactMeta } from "~~/shared/types/artifact";
-
 const sc = useSidecar();
 const chrome = useChrome();
 const follow = $follow();
 const artifact = $artifact();
 const web = $web();
+const task = $task();
+const { run: readArtifact } = useAction(api.artifact.read);
 const { entries, picked, selected } = useMade();
 
 const shown = useFaceShown();
@@ -36,7 +36,7 @@ watch(picked, (now, before) => {
 const showAgain = async (slug: string): Promise<void> => {
   const meta = sc.catalogue.value.find((one) => one.slug === slug);
   if (meta?.kind !== "web") return;
-  const got = await $fetch<ArtifactMeta>(`/api/artifacts/${slug}`).catch(() => undefined);
+  const got = await readArtifact(slug).catch(() => undefined);
   const at = web.page?.url;
   if (got?.url && selected.value === slug && (!at || Web.addressOf(got.url) !== Web.addressOf(at)))
     web.visit(new URL(got.url));
@@ -48,7 +48,7 @@ watch(
   async (slug) => {
     if (!slug) return;
     const isKnown = (): boolean => sc.catalogue.value.some((meta) => meta.slug === slug);
-    if (!isKnown()) sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => sc.catalogue.value);
+    if (!isKnown()) await task.readTasks();
     if (follow.opening !== slug) return;
     follow.opening = undefined;
     if (slug === selected.value) void showAgain(slug);

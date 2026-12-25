@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
-import type { InstalledPlugin, PluginAdds } from "~~/shared/types/conversation/plugin";
+import type { InstalledPlugin } from "~~/shared/types/conversation/plugin";
 
 export interface PluginTold {
   note: string;
@@ -27,18 +27,19 @@ const emit = defineEmits<{ flip: []; update: []; uninstall: []; reload: [] }>();
 
 const isAsking = ref(false);
 const isOpen = ref(false);
-const adds = ref<PluginAdds[]>();
+const { data: adds, refresh: readAdds } = useApi(
+  () => api.command.pluginAdds(conversation, plugin.id).catch(() => []),
+  { immediate: false },
+);
 
 const tone = computed(() => {
   if (isFresh) return "soft";
   return isOpen.value ? "open" : undefined;
 });
 
-const toggle = async (): Promise<void> => {
+const toggle = (): void => {
   isOpen.value = !isOpen.value;
-  if (!isOpen.value || adds.value) return;
-  const url = `/api/sessions/${encodeURIComponent(conversation)}/plugins/details`;
-  adds.value = await $fetch<PluginAdds[]>(url, { query: { id: plugin.id } }).catch(() => []);
+  if (isOpen.value && !adds.value) void readAdds();
 };
 
 const uninstall = (): void => {

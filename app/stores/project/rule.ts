@@ -40,6 +40,7 @@ export const $projectRule = defineStore(() => {
   const isTyping = ref(false);
   const jobs = ref<Record<string, RuleJob>>({});
   const stoppers = new Map<string, AbortController>();
+  const { run: writeScope } = useAction(api.project.scope);
 
   const project = computed((): Target => ({
     id: ProjectDrafts.PROJECT,
@@ -96,7 +97,7 @@ export const $projectRule = defineStore(() => {
   const streamed = async ({ signal, target, told }: Writing): Promise<string> => {
     const { home, id, level, name, text } = target;
     const { draft } = np;
-    const body = {
+    const asked = {
       current: ProjectDrafts.namesOf(draft.domains),
       folders: draft.folders,
       gone: np.gone,
@@ -107,12 +108,7 @@ export const $projectRule = defineStore(() => {
       ...(draft.proposalId ? { proposal: draft.proposalId } : {}),
       ...(told ? { change: { text, told } } : {}),
     };
-    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/scope", {
-      body,
-      method: "POST",
-      responseType: "stream",
-      signal,
-    });
+    const stream = await writeScope({ asked, signal });
     const blocks: string[] = [];
     let isDone = false;
     const onLine = (line: ScopeLine): void => {

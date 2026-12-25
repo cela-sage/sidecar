@@ -1,11 +1,13 @@
-import type { PresenceChange, StopAllReach, StoppedAll } from "~~/shared/types/conversation/status";
-
-const STOP_ALL = "/api/sessions/stop-all";
+import type { PresenceChange } from "~~/shared/types/conversation/status";
 
 export const $presence = defineStore(() => {
   const sc = useSidecar();
   const chrome = useChrome();
   const resuming = ref<string[]>([]);
+  const { run: sleep } = useAction(api.conversation.sleep);
+  const { run: wake } = useAction(api.conversation.wake);
+  const { run: readReach } = useAction(api.conversation.stopAllReach);
+  const { run: sendStopAll } = useAction(api.conversation.stopAll);
 
   const front = computed(() => isOffline(sc.sessions.value, sc.sessionKey.value ?? ""));
   const isResuming = computed(() => resuming.value.includes(sc.sessionKey.value ?? ""));
@@ -25,28 +27,26 @@ export const $presence = defineStore(() => {
 
   const SAID = {
     kill: {
+      send: sleep,
       failed: "take offline",
       done: (name: string) => `${name} is asleep. Its transcript stays, and Wake up brings it back.`,
     },
-    resume: { failed: "resume", done: (name: string) => `${name} is awake again` },
+    resume: { send: wake, failed: "resume", done: (name: string) => `${name} is awake again` },
   };
 
   // A change names what failed and shows nothing, so each caller places the sentence where its thing is.
-  const change = async (key: string, verb: keyof typeof SAID): Promise<string | undefined> => {
-    const url = `/api/sessions/${encodeURIComponent(key)}/${verb}`;
-    let failure: string | undefined;
-    const done = await $fetch<PresenceChange>(url, { method: "POST" }).catch((error: unknown) => {
-      failure = failSentence(
-        `Could not ${SAID[verb].failed} ${called(key)}`,
-        failReason(error) ?? "Sidecar refused it.",
-      );
-      return undefined;
-    });
-    if (!done) return failure;
-    heard(done);
-    if (done.stopping) chrome.toast(`${called(key)} is still stopping, and goes to sleep when it ends.`, "warning");
-    else chrome.toast(SAID[verb].done(called(key)), "success");
-    return undefined;
+  const change = (key: string, verb: keyof typeof SAID): Promise<string | undefined> => {
+    const { done, failed, send } = SAID[verb];
+    return failureOf(
+      async () => {
+        const changed = await send(key);
+        heard(changed);
+        const name = called(key);
+        if (changed.stopping) chrome.toast(`${name} is still stopping, and goes to sleep when it ends.`, "warning");
+        else chrome.toast(done(name), "success");
+      },
+      (error) => failSentence(`Could not ${failed} ${called(key)}`, failReason(error) ?? "Sidecar refused it."),
+    );
   };
 
   const takeOffline = (key: string): Promise<string | undefined> => change(key, "kill");
@@ -64,13 +64,13 @@ export const $presence = defineStore(() => {
   };
 
   const agentsOnline = async (): Promise<number> => {
-    const { keys } = await $fetch<StopAllReach>(STOP_ALL).catch((): StopAllReach => ({ keys: [] }));
-    return keys.length;
+    const reach = await readReach().catch(() => undefined);
+    return reach?.keys.length ?? 0;
   };
 
   const stopAll = async (): Promise<void> => {
     chrome.toast("Stopping every agent…");
-    const done = await $fetch<StoppedAll>(STOP_ALL, { method: "POST" }).catch((error: unknown) => {
+    const done = await sendStopAll().catch((error: unknown) => {
       chrome.toast(
         withNextStep(
           failSentence("Could not stop the agents", failReason(error) ?? "Sidecar refused it."),

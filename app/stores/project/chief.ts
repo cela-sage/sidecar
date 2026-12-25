@@ -32,13 +32,13 @@ const DONE = "there you go";
 /** Chief of Staff on a project that is being set up, who does what it is asked and says so. */
 export const $projectChief = defineStore(() => {
   const np = $newProject();
-  const flow = $projectFlow();
   const acts = $projectAct();
+  const { run: askServer } = useAction(api.project.ask);
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
   const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
     const { domains, folders, icon, image, name, proposalId, summary, token } = np.draft;
-    const body = {
+    const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders,
       gone: np.gone,
@@ -48,7 +48,7 @@ export const $projectChief = defineStore(() => {
         ...(texts ? { text: DraftVoices.lineOf(texts) } : {}),
       })),
       name,
-      step: flow.step,
+      step: np.draft.step,
       summary,
       tag: token,
       talk,
@@ -57,12 +57,7 @@ export const $projectChief = defineStore(() => {
       ...(image ? { image } : {}),
       ...(proposalId ? { proposal: proposalId } : {}),
     };
-    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/ask", {
-      body,
-      method: "POST",
-      responseType: "stream",
-      signal,
-    });
+    const stream = await askServer({ asked, signal });
     const work = { ask: Symbol(told), signal };
     const own: Partial<ChiefAnswer>[] = [];
     let answer: ChiefAnswer | undefined;

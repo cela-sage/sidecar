@@ -55,6 +55,10 @@ export const useConversationPick = (name: string): WritableComputedRef<string | 
 /** Called once by the page. Loads everything, then keeps the live half fresh. */
 export const loadSidecar = (): void => {
   const sc = useSidecar();
+  const { run: readLive } = useAction(api.conversation.live);
+  const { run: readAll } = useAction(api.conversation.list);
+  const { run: readCatalogue } = useAction(api.artifact.list);
+  const { run: readArtifact } = useAction(api.artifact.read);
 
   let running: Promise<void> | undefined;
   let again = false;
@@ -64,21 +68,16 @@ export const loadSidecar = (): void => {
   // The full list grows with every conversation ever had, so the poll asks only for what can still change.
   // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
   const pullLive = async (): Promise<void> => {
-    const fresh = await $fetch<LiveSession[]>("/api/sessions", {
-      query: { scope: "live", key: sc.sessionKey.value },
-    });
+    const fresh = await readLive(sc.sessionKey.value);
     const listed = new Set(sc.sessions.value.find((s) => s.key === sc.sessionKey.value)?.artifacts);
     if (fresh.find((s) => s.key === sc.sessionKey.value)?.artifacts.some((slug) => !listed.has(slug)))
-      sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts");
+      sc.catalogue.value = await readCatalogue();
     sc.sessions.value = mergeLive({ current: sc.sessions.value, next: fresh, moved });
   };
 
   const pullOnce = async (): Promise<void> => {
     try {
-      const [catalogue, list] = await Promise.all([
-        $fetch<ArtifactMeta[]>("/api/artifacts"),
-        $fetch<LiveSession[]>("/api/sessions"),
-      ]);
+      const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
       sc.catalogue.value = catalogue;
       sc.sessions.value = settleSessions({ current: sc.sessions.value, next: list, moved });
       sc.failure.value = undefined;
@@ -123,7 +122,7 @@ export const loadSidecar = (): void => {
 
   // The catalogue is read once, so a page made after that would never list without this.
   const onCreated = async (): Promise<void> => {
-    sc.catalogue.value = await $fetch<ArtifactMeta[]>("/api/artifacts").catch(() => sc.catalogue.value);
+    sc.catalogue.value = await readCatalogue().catch(() => sc.catalogue.value);
   };
 
   // A specialist spawned since the last poll is not listed yet, and the next poll brings it in with its state.
@@ -178,7 +177,7 @@ export const loadSidecar = (): void => {
       return;
     }
     if (sc.missing.value === slug) sc.missing.value = undefined;
-    const got = await $fetch<ArtifactDetail>(`/api/artifacts/${slug}`).catch(() => undefined);
+    const got = await readArtifact(slug).catch(() => undefined);
     if (sc.slug.value !== slug) return;
     sc.artifact.value = got;
     sc.missing.value = got ? undefined : slug;

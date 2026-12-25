@@ -8,6 +8,7 @@ const DWELL_MS = 350;
 const sc = useSidecar();
 const web = $web();
 const artifact = $artifact();
+const { run: readPreview } = useAction(api.web.preview);
 const card = ref<LinkPreview>();
 const hasShot = ref(false);
 const looked = new Map<string, LinkPreview | false>();
@@ -21,7 +22,7 @@ const parts = computed(() => {
 
 const lookUp = async (link: string): Promise<void> => {
   const from = sc.artifact.value?.kind === "web" ? web.page?.url : undefined;
-  const got = await $fetch<LinkPreview>("/api/web/preview", { query: { from, url: link } }).catch(() => undefined);
+  const got = await readPreview(link, from).catch(() => undefined);
   looked.set(link, got ?? false);
   if (artifact.link === link) card.value = got;
 };

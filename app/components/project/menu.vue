@@ -19,6 +19,7 @@ const chrome = useChrome();
 const icons = $projectIcon();
 const sc = useSidecar();
 const task = $task();
+const { run: setIcon } = useAction(api.domain.setIcon);
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<ProjectMenuTarget>();
 const isPickingIcon = ref(false);
@@ -33,7 +34,7 @@ watch(isOpen, (open) => {
 });
 
 const put = async (slug: string, icon: string): Promise<void> => {
-  await $fetch(`/api/domains/${encodeURIComponent(slug)}/icon`, { body: { icon }, method: "PUT" });
+  await setIcon(slug, icon);
   await task.readTasks();
 };
 

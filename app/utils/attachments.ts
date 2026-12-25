@@ -11,13 +11,8 @@ const release = (files: Attachment[]): void => {
   for (const { preview } of files) if (preview) URL.revokeObjectURL(preview);
 };
 
-const upload = async (file: File): Promise<Attachment> => {
-  const saved = await $fetch<AttachedFile>(`/api/uploads?name=${encodeURIComponent(file.name)}`, {
-    body: file,
-    headers: { "content-type": file.type || "application/octet-stream" },
-    method: "POST",
-  });
-  return { ...saved, preview: previewOf(file) };
-};
+const { run: save } = useAction(api.attachment.upload);
+
+const upload = async (file: File): Promise<Attachment> => ({ ...(await save(file)), preview: previewOf(file) });
 
 export const Attachments = { release, upload };

@@ -25,6 +25,7 @@ export const $projectAct = defineStore(() => {
   const icons = $projectIcon();
   const rules = $projectRule();
   const voices = $projectVoices();
+  const { run: findImage } = useAction(api.project.logo);
 
   // What is asked while the ink still runs is answered after it, so nothing on the stage is cut short.
   const filmed = async (): Promise<void> => {
@@ -53,8 +54,7 @@ export const $projectAct = defineStore(() => {
 
   /** Puts up the favicon or logo that the folders hold, and asks for an image where they hold none. */
   const findLogo = async (signal: AbortSignal): Promise<Partial<ChiefAnswer> | undefined> => {
-    const body = { folders: np.draft.folders };
-    const { path } = await $fetch<{ path?: string }>("/api/projects/logo", { body, method: "POST", signal });
+    const path = await findImage(np.draft.folders, signal);
     if (path) return void np.setFace({ image: path });
     if (!ShellPicks.canPick()) return { text: "couldn't find one in your folders" };
     return { replies: [chooseImage], text: "couldn't find one in your folders. got an image?" };

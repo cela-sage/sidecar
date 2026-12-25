@@ -1,5 +1,5 @@
-import type { FileContent, FileSave } from "~~/shared/types/file";
-import type { TicketChat, TicketComment, TicketCommented } from "~~/shared/types/ticket";
+import type { FileContent } from "~~/shared/types/file";
+import type { TicketChat, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
 import { TicketSource } from "~~/shared/utils/ticket/source";
 import { TicketBody } from "~/utils/ticket/body";
@@ -19,8 +19,13 @@ export const $ticketTalk = defineStore(() => {
   const failure = ref<string>();
   const isRead = ref(false);
 
-  const pathOf = (at: string, what: string): string => `/api/tasks/${encodeURIComponent(at)}/${what}`;
-  const sourceOf = (at: string): string => `/api/artifacts/${encodeURIComponent(at)}/source`;
+  const { run: readHistory } = useAction(api.workstream.history);
+  const { run: readComments } = useAction(api.ticket.comments);
+  const { run: readChat } = useAction(api.ticket.chat);
+  const { run: readSource } = useAction(api.artifact.source);
+  const { run: saveSource } = useAction(api.artifact.save);
+  const { run: sendComment } = useAction(api.ticket.comment);
+  const { run: sendTalk } = useAction(api.ticket.say);
   const isDrafting = computed(() => ticket.meta?.task.state === "backlog");
   const isSending = computed(() => held.value.length > 0);
   const isWriting = computed(() => chat.value.isLive);
@@ -31,13 +36,13 @@ export const $ticketTalk = defineStore(() => {
     const at = ticket.slug;
     if (!at) return;
     const [history, notes, turns, content] = await Promise.all([
-      $fetch<{ entries: HistoryEntry[] }>(pathOf(at, "history")).catch(() => undefined),
-      $fetch<TicketComment[]>(pathOf(at, "comments")).catch(() => undefined),
-      $fetch<TicketChat>(pathOf(at, "chat")).catch(() => undefined),
-      $fetch<FileContent>(sourceOf(at)).catch(() => undefined),
+      readHistory(at).catch(() => undefined),
+      readComments(at).catch(() => undefined),
+      readChat(at).catch(() => undefined),
+      readSource(at).catch(() => undefined),
     ]);
     if (ticket.slug !== at) return;
-    entries.value = history?.entries ?? entries.value;
+    entries.value = history ?? entries.value;
     comments.value = notes ?? comments.value;
     chat.value = turns ?? chat.value;
     source.value = content ?? source.value;
@@ -45,15 +50,12 @@ export const $ticketTalk = defineStore(() => {
   };
 
   const talk = async (at: string, body: { text: string } | { again: true }): Promise<void> => {
-    const turns = await $fetch<TicketChat>(pathOf(at, "chat"), { method: "POST", body });
+    const turns = await sendTalk(at, body);
     if (ticket.slug === at) chat.value = turns;
   };
 
   const comment = async (at: string, text: string): Promise<void> => {
-    const { comments: all, missed } = await $fetch<TicketCommented>(pathOf(at, "comments"), {
-      method: "POST",
-      body: { text },
-    });
+    const { comments: all, missed } = await sendComment(at, text);
     if (ticket.slug !== at) return;
     comments.value = all;
     if (missed.length) failure.value = `Did not reach ${andList(missed)}`;
@@ -87,15 +89,13 @@ export const $ticketTalk = defineStore(() => {
   const take = async (proposal: string): Promise<void> => {
     const at = ticket.slug;
     if (!at) return;
-    const base = sourceOf(at);
     failure.value = undefined;
-    const now = await $fetch<FileContent>(base).catch(() => undefined);
+    const now = await readSource(at).catch(() => undefined);
     const saved =
       now && "text" in now
-        ? await $fetch<FileSave>(base, {
-            method: "PUT",
-            body: { base: now.hash, text: TicketSource.withBody(now.text, proposal) },
-          }).catch(() => undefined)
+        ? await saveSource(at, { base: now.hash, text: TicketSource.withBody(now.text, proposal) }).catch(
+            () => undefined,
+          )
         : undefined;
     if (!saved?.saved) failure.value = "The page did not change";
   };

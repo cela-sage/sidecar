@@ -13,18 +13,15 @@ const KEPT_MS = 3000;
 const SETTLE_MS = 400;
 
 export const $stopped = defineStore(() => {
-  const rows = ref<StoppedRow[]>([]);
-  const isLoaded = ref(false);
+  const { data: rows, isLoaded, refresh } = useApi(api.conversation.stopped, { default: () => [], immediate: false });
   const batch = ref<StoppedBatch>();
   const answered = ref<Record<string, { at: number; result: StoppedResult }>>({});
   const failures = ref<Partial<Record<string, string>>>({});
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const load = async (): Promise<void> => {
-    const got = await $fetch<StoppedRow[]>("/api/stopped").catch(() => undefined);
-    isLoaded.value = true;
+    const got = await refresh();
     if (!got) return;
-    rows.value = got;
     const kept = batch.value;
     if (kept && !kept.isSending && Object.values(kept.results).some((one) => one.why === "failed")) {
       const open = kept.rows.filter((one) => got.some((now) => now.key === one.key));

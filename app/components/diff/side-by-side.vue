@@ -6,7 +6,6 @@ import type { CommentOffer, CommentSpot } from "~/composables/chrome/state";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/editor/code/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/editor/code/picks";
-import type { FileSave } from "~~/shared/types/file";
 import type { ReviewFile } from "~~/shared/types/review";
 
 interface Base {
@@ -73,7 +72,7 @@ const review = $review();
 const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
 const isDirty = ref(false);
-const isSaving = ref(false);
+const { isPending: isSaving, run: saveFile } = useAction(api.file.save);
 const saveFailure = ref<string>();
 // A turn can touch dozens of files, so a card builds its editor only once it scrolls near the view.
 const isNear = ref(isFill);
@@ -84,7 +83,7 @@ const hunks = ref<HunkAt[]>([]);
 const seam = ref(0);
 const asking = shallowRef<{ api: typeof MonacoApi; editor: MonacoApi.editor.ICodeEditor }>();
 
-let api: typeof MonacoApi | undefined;
+let monaco: typeof MonacoApi | undefined;
 let diff: MonacoApi.editor.IStandaloneDiffEditor | undefined;
 let models: MonacoApi.editor.ITextModel[] = [];
 let pens: Notes[] = [];
@@ -187,13 +186,9 @@ const save = async (): Promise<void> => {
   const conversation = sc.sessionKey.value;
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
   const text = modified.getValue();
-  isSaving.value = true;
   saveFailure.value = undefined;
   try {
-    const reply = await $fetch<FileSave>(`/api/sessions/${encodeURIComponent(conversation)}/files/content`, {
-      body: { base: base.hash, path: file.path, text },
-      method: "PUT",
-    });
+    const reply = await saveFile(conversation, { base: base.hash, path: file.path, text });
     if (reply.saved) {
       base = { hash: reply.hash, text };
       markDirty();
@@ -205,14 +200,12 @@ const save = async (): Promise<void> => {
     }
   } catch {
     saveFailure.value = withNextStep("The save never reached Sidecar", "Save again once Sidecar is back.");
-  } finally {
-    isSaving.value = false;
   }
 };
 
 // The URI's extension picks the language, and a sequence keeps two cards of one file apart.
 const setModels = (): void => {
-  if (!api || !diff) return;
+  if (!monaco || !diff) return;
   const [original, modified] = models;
   if (original && modified) {
     if (original.getValue() !== textOf(file.original)) original.setValue(textOf(file.original));
@@ -221,12 +214,12 @@ const setModels = (): void => {
   }
   const seq = ++modelSeq;
   const uriOf = (side: string): MonacoApi.Uri =>
-    api!.Uri.from({ path: `/${side}-${seq}/${basename(file.path)}`, scheme: "inmemory" });
+    monaco!.Uri.from({ path: `/${side}-${seq}/${basename(file.path)}`, scheme: "inmemory" });
   const draft = isReadonly ? undefined : drafts.get(file.path);
   if (draft) base = draft.base;
   models = [
-    api.editor.createModel(textOf(file.original), Monaco.languageOf(file.path), uriOf("original")),
-    api.editor.createModel(draft?.text ?? textOf(file.current), Monaco.languageOf(file.path), uriOf("modified")),
+    monaco.editor.createModel(textOf(file.original), Monaco.languageOf(file.path), uriOf("original")),
+    monaco.editor.createModel(draft?.text ?? textOf(file.current), Monaco.languageOf(file.path), uriOf("modified")),
   ];
   models[1]!.onDidChangeContent(markDirty);
   diff.setModel({ modified: models[1]!, original: models[0]! });
@@ -235,16 +228,18 @@ const setModels = (): void => {
 
 // Two sides each keep a line a person reads, or the diff draws as one column, and Blame's column counts against its side.
 const inlineBelow = (marks: BlameMark[]): number => {
-  const width = diff?.getModifiedEditor().getOption(api!.editor.EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+  const width = diff
+    ?.getModifiedEditor()
+    .getOption(monaco!.editor.EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
   const char = width || 7.2;
   return Math.ceil((2 * (GUTTER_CHARS + READABLE_CHARS) + (marks.length ? EditorBlame.EXTRA_CHARS : 0)) * char);
 };
 
 // A card inside History's scrolling list hands the wheel back once its own lines run out.
 const build = async (): Promise<void> => {
-  api = await Monaco.load();
+  monaco = await Monaco.load();
   if (!host.value || diff) return;
-  diff = api.editor.createDiffEditor(host.value, {
+  diff = monaco.editor.createDiffEditor(host.value, {
     ...Monaco.look(),
     diffWordWrap: isWrapped ? "on" : "off",
     fontSize: 12,
@@ -266,14 +261,14 @@ const build = async (): Promise<void> => {
   });
   setModels();
   const sides = [diff.getOriginalEditor(), diff.getModifiedEditor()];
-  sides[1]!.addCommand(api.KeyMod.CtrlCmd | api.KeyCode.KeyS, () => void save());
+  sides[1]!.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
   picks = sides.map((editor, index) =>
-    EditorPicks.attach({ api: api!, editor, onBox: (line) => emit("box", index === 0 ? "old" : "new", line) }),
+    EditorPicks.attach({ api: monaco!, editor, onBox: (line) => emit("box", index === 0 ? "old" : "new", line) }),
   );
   pens = sides.map((editor, index) => {
     const side = index === 0 ? "old" : "new";
     return EditorNotes.attach({
-      api: api!,
+      api: monaco!,
       editor,
       isTaken: (line) => !!picks[index]?.has(line),
       onNote: (at) => openNote(side, at),
@@ -288,12 +283,12 @@ const build = async (): Promise<void> => {
       placeHunks();
     });
   }
-  if (!isReadonly) asking.value = { api, editor: sides[1]! };
+  if (!isReadonly) asking.value = { api: monaco, editor: sides[1]! };
   diff.onDidUpdateDiff(() => {
     contentHeight.value = Math.max(...sides.map((one) => one.getContentHeight()));
     placeHunks();
   });
-  blames = EditorBlame.attach({ api, editor: sides[1]!, onLine: (line) => emit("blame", line) });
+  blames = EditorBlame.attach({ api: monaco, editor: sides[1]!, onLine: (line) => emit("blame", line) });
   blames.paint(blame);
   paintNotes();
   paintPicks();

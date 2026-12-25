@@ -10,7 +10,7 @@ const PLACE: Record<HookPlace, string> = { user: "All projects", project: "Proje
 
 const links = useLinks();
 
-const list = ref<HookList>();
+const { data: list } = useApi(() => api.command.hooks(conversation).catch((): HookList => ({ file: "", hooks: [] })));
 const query = ref("");
 const opened = ref<string>();
 
@@ -22,12 +22,6 @@ const hooks = computed(() =>
 );
 const groups = computed(() => [...Map.groupBy(hooks.value, (one) => one.event)]);
 const isNone = computed(() => !!list.value && !list.value.hooks.length);
-
-onMounted(async () => {
-  list.value = await $fetch<HookList>(`/api/sessions/${encodeURIComponent(conversation)}/hooks`).catch(
-    (): HookList => ({ file: "", hooks: [] }),
-  );
-});
 
 const openFile = (): void => {
   if (!list.value?.file) return;

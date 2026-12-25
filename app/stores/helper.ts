@@ -7,13 +7,14 @@ import type { Helper } from "~~/shared/types/helper";
 export const $helper = defineStore(() => {
   const sc = useSidecar();
   const busy = $busy();
-  const all = ref<Helper[]>([]);
+  const { data: all, refresh } = useApi(api.helper.list, { default: () => [], immediate: false });
+  const { run: markSeen } = useAction(api.helper.seen);
   const isParting = ref(false);
   const parted = new Set<string>();
 
   // The first job opens the room, which the sidebar and the job's card then name.
   const load = async (): Promise<void> => {
-    all.value = await $fetch<Helper[]>("/api/helpers").catch(() => all.value);
+    await refresh();
     const isKnown = ({ room }: Helper): boolean => sc.catalogue.value.some(({ slug }) => slug === room);
     if (!all.value.every(isKnown)) await $task().readTasks();
   };
@@ -31,7 +32,7 @@ export const $helper = defineStore(() => {
 
   /** Says the user has read the result, which sends the little one home. */
   const see = async ({ id, phase }: Helper): Promise<void> => {
-    if (phase === "done") await $fetch(`/api/helpers/${encodeURIComponent(id)}/seen`, { method: "POST" }).catch(load);
+    if (phase === "done") await markSeen(id).catch(load);
   };
 
   /** Each little one is seen to leave once, in whichever chat shows it first. */

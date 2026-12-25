@@ -9,8 +9,19 @@ const RETRY_MS = 2000;
 export const $usage = defineStore(() => {
   const sc = useSidecar();
   const prompt = $prompt();
-  const held = ref<Partial<Record<string, SessionUsage>>>({});
   const reading = ref<string>();
+
+  // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
+  const keepingParts = (key: string, usage: SessionUsage): SessionUsage => {
+    const breakdown = reading.value === key ? held.value[key]?.breakdown : undefined;
+    return { ...(breakdown ? { breakdown } : {}), ...usage };
+  };
+
+  const { book: held, read: load } = useApiBook(async (key: string) => {
+    const usage = await api.usage.of(key, { hasBreakdown: reading.value === key });
+    return usage && keepingParts(key, usage);
+  });
+
   const visibility = useDocumentVisibility();
 
   // Held open only while the window is on screen, which is how the server knows to keep the limits fresh.
@@ -25,17 +36,6 @@ export const $usage = defineStore(() => {
 
   const front = computed(() => held.value[sc.sessionKey.value ?? ""]);
   const isCompacting = computed(() => !!front.value?.isCompacting);
-
-  // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
-  const load = async (key: string): Promise<void> => {
-    const query = reading.value === key ? { breakdown: 1 } : undefined;
-    const reply = await $fetch<{ usage?: SessionUsage }>(`/api/sessions/${encodeURIComponent(key)}/usage`, {
-      query,
-    }).catch(() => undefined);
-    if (!reply) return;
-    const parts = reading.value === key ? held.value[key]?.breakdown : undefined;
-    held.value = { ...held.value, [key]: reply.usage && { ...(parts ? { breakdown: parts } : {}), ...reply.usage } };
-  };
 
   const heard = ({ key }: Topics["usage.changed"]): void => {
     if (key === sc.sessionKey.value || held.value[key]) void load(key);

@@ -8,6 +8,7 @@ export const $projectVoices = defineStore(() => {
   const np = $newProject();
   const open = ref<string>();
   const writing = ref<string[]>([]);
+  const { run: writeVoices } = useAction(api.project.voices);
   let stopper = new AbortController();
 
   const domains = computed(() => np.draft.domains);
@@ -44,7 +45,7 @@ export const $projectVoices = defineStore(() => {
         texts ? [[name, { label: DraftVoices.labelOf(texts), text: DraftVoices.lineOf(texts) }]] : [],
       ),
     );
-    const body = {
+    const asked = {
       current: ProjectDrafts.namesOf(draft.domains),
       gone: np.gone,
       leads: leads.map(({ lead, name, note }) => ({ lead, name, note })),
@@ -52,12 +53,7 @@ export const $projectVoices = defineStore(() => {
       ...(draft.proposalId ? { proposal: draft.proposalId } : {}),
       ...(told ? { change: { now, told } } : {}),
     };
-    const stream = await $fetch<ReadableStream<Uint8Array>, string>("/api/projects/voices", {
-      body,
-      method: "POST",
-      responseType: "stream",
-      signal,
-    });
+    const stream = await writeVoices({ asked, signal });
     await jsonLines(stream, { onLine: (line) => land(line, { leads, said: told }), shape: Voices.Line, signal });
   };
 

@@ -1,4 +1,4 @@
-import type { ChatReacting, ChatReaction, ChatReactions } from "~~/shared/types/reaction";
+import type { ChatReacting, ChatReaction } from "~~/shared/types/reaction";
 
 export interface ReactionAsk extends ChatReacting {
   key: string;
@@ -11,18 +11,10 @@ export interface ReactionsOwed {
 }
 
 export const $reaction = defineStore(() => {
-  const books = shallowRef<Partial<Record<string, ChatReactions>>>({});
+  const { book: books, keep, read } = useApiBook(api.reaction.book);
+  const { run: send } = useAction(api.reaction.send);
   const failures = ref<Partial<Record<string, string>>>({});
   const carried = new Map<string, number>();
-
-  const keep = (key: string, book: ChatReactions): void => {
-    books.value = { ...books.value, [key]: book };
-  };
-
-  const read = async (key: string): Promise<void> => {
-    const got = await $fetch<ChatReactions>(`/api/sessions/${key}/reactions`).catch(() => undefined);
-    if (got) keep(key, got);
-  };
 
   const load = useBookReads("reaction.changed", read);
 
@@ -37,12 +29,10 @@ export const $reaction = defineStore(() => {
     const now: ChatReaction[] = remove ? others : [...others, { about, at: Date.now(), by: "you", emoji }];
     keep(key, { ...books.value[key], [spot]: now });
     failures.value = { ...failures.value, [spot]: undefined };
-    const got = await $fetch<ChatReactions>(`/api/sessions/${key}/reactions`, { method: "POST", body: ask }).catch(
-      (error: unknown) => {
-        failures.value = { ...failures.value, [spot]: failLine(error, "Could not react") };
-        return undefined;
-      },
-    );
+    const got = await send(key, ask).catch((error: unknown) => {
+      failures.value = { ...failures.value, [spot]: failLine(error, "Could not react") };
+      return undefined;
+    });
     if (got) keep(key, got);
     else await read(key);
     return !!got;

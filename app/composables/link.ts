@@ -1,5 +1,4 @@
 import type { Ref } from "vue";
-import type { FileOpenReply } from "~~/shared/types/file";
 
 export interface LinkOpenOptions {
   /** The folder a relative link is read against: the page's own, else the conversation's. */
@@ -42,6 +41,7 @@ export const useLinks = (): Links => {
   const channel = $channel();
   const filesPick = useConversationPick("fl:picks");
   const fileLines = useFileLines();
+  const { run: openFile } = useAction(api.file.open);
 
   const owns = (href: string): boolean => {
     const raw = href.trim();
@@ -73,10 +73,7 @@ export const useLinks = (): Links => {
         follow.show({ key, slug: opened.slug });
         return;
       }
-      const got = await $fetch<FileOpenReply>("/api/files/open", {
-        body: { base: base ?? cwd(), path: pathOf(raw), session: key },
-        method: "POST",
-      });
+      const got = await openFile({ base: base ?? cwd(), path: pathOf(raw), session: key });
       if (got.at === "artifacts" && (ticket.showBeside(got.slug) || channel.showPage(got.slug))) return;
       task.close();
       ticket.close();
