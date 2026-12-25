@@ -128,17 +128,11 @@ watch(look.theme, tell);
 
 /* A page that paints no background of its own gets a browser's white, not the surface behind it, in either theme. */
 iframe {
-  @apply pointer-events-none relative block size-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply pointer-events-none relative block size-full border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
   background-color: white;
 }
 
 .view[data-loaded="true"] iframe {
   @apply opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  iframe {
-    @apply transition-none;
-  }
 }
 </style>

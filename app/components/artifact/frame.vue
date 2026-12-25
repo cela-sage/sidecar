@@ -157,7 +157,7 @@ defineExpose({
 
 /* Boots tall so the artifact's own reveal observer sees the whole page in view, then shrinks to fit. */
 iframe {
-  @apply block h-600 w-full shrink-0 grow border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply block h-600 w-full shrink-0 grow border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
 .sheet[data-loaded] iframe {
@@ -166,11 +166,5 @@ iframe {
 
 .pending {
   @apply absolute top-6 left-6 m-0 ink-text-small text-ink-secondary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  iframe {
-    @apply transition-none;
-  }
 }
 </style>

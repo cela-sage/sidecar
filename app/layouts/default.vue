@@ -170,7 +170,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out motion-reduce:transition-none;
 }
 
 .limits {
@@ -179,7 +179,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
 .side {
-  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out;
+  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out motion-reduce:transition-none;
 }
 
 /* A sheet that fills the window covers the sidebar and the limits too. */
@@ -219,6 +219,7 @@ useResizeObserver(boardEl, ([entry]) => {
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .cover-enter-from,
@@ -251,11 +252,11 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .foot {
-  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out;
+  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out motion-reduce:transition-none;
 }
 
 .foot-dock {
-  @apply flex min-w-0 flex-1 flex-col gap-2 transition-[margin-right] duration-base ease-out;
+  @apply flex min-w-0 flex-1 flex-col gap-2 transition-[margin-right] duration-base ease-out motion-reduce:transition-none;
   margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - --spacing(2)));
 }
 
@@ -282,16 +283,5 @@ useResizeObserver(boardEl, ([entry]) => {
 
 :root[data-pane-dragging] :is(.shell, .side, .foot-dock) {
   @apply transition-none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shell,
-  .side,
-  .foot,
-  .foot-dock,
-  .cover-enter-active,
-  .cover-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

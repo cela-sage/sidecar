@@ -77,7 +77,7 @@ useShortcuts(
 }
 
 .stream {
-  @apply absolute inset-y-0 left-0 flex w-full min-w-0 flex-col transition-[width] duration-slow ease-out;
+  @apply absolute inset-y-0 left-0 flex w-full min-w-0 flex-col transition-[width] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .front[data-open="true"] .stream {
@@ -85,7 +85,7 @@ useShortcuts(
 }
 
 .pane {
-  @apply absolute inset-y-0 left-0 z-2 flex w-1/2 min-w-0 flex-col border-l border-l-line bg-surface transition-[left] duration-slow ease-out;
+  @apply absolute inset-y-0 left-0 z-2 flex w-1/2 min-w-0 flex-col border-l border-l-line bg-surface transition-[left] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .pane[data-at="right"] {
@@ -100,7 +100,7 @@ useShortcuts(
 }
 
 .foot {
-  @apply absolute bottom-0 left-0 z-3 w-full transition-[width,left] duration-slow ease-out;
+  @apply absolute bottom-0 left-0 z-3 w-full transition-[width,left] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .foot[data-at="left"],
@@ -115,13 +115,5 @@ useShortcuts(
 .stream[data-hears="true"],
 .pane[data-hears="true"] {
   --under: var(--foot);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stream,
-  .pane,
-  .foot {
-    @apply transition-none;
-  }
 }
 </style>

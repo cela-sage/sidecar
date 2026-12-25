@@ -105,6 +105,7 @@ onMounted(() => void blocked.load());
 
 .row-move {
   transition: transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .row-leave-active {
@@ -114,12 +115,6 @@ onMounted(() => void blocked.load());
 
 .row-leave-to {
   @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .row-move {
-    transition: none;
-  }
 }
 
 .cut {

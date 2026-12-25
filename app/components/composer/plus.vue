@@ -86,7 +86,7 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 }
 
 .toggle {
-  @apply transition-[rotate] duration-quick ease-out;
+  @apply transition-[rotate] duration-quick ease-out motion-reduce:transition-none;
 }
 
 .toggle[data-open="true"] {
@@ -95,11 +95,5 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 
 .sign {
   @apply px-1 ink-text-caption text-ink-tertiary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toggle {
-    @apply transition-none;
-  }
 }
 </style>

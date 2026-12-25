@@ -51,11 +51,13 @@ const size = computed(() => {
 
 .mark {
   animation: come var(--duration-base) var(--ease-out) backwards;
+  @apply motion-reduce:animate-none;
 }
 
 .words {
   @apply field-sizing-content max-w-full min-w-20 border-0 bg-transparent p-0 text-center ink-text-display-xl text-(length:--font) leading-[1.2] font-medium text-ink caret-ink outline-none;
   animation: rise var(--duration-arrive) var(--ease-out) backwards;
+  @apply motion-reduce:animate-none;
 }
 
 .words::placeholder {
@@ -80,13 +82,6 @@ const size = computed(() => {
   from {
     translate: 0 --spacing(6);
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mark,
-  .words {
-    @apply animate-none;
   }
 }
 </style>

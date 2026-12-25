@@ -159,17 +159,11 @@ useShortcuts({ N: { run: start, when: () => !ticket.slug } });
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .sheet-enter-from,
 .sheet-leave-to {
   @apply scale-98 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet-enter-active,
-  .sheet-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

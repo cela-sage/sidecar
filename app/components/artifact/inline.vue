@@ -150,10 +150,4 @@ footer {
 .hint {
   @apply ml-auto ink-text-meta text-ink-tertiary;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    @apply transition-none;
-  }
-}
 </style>

@@ -166,7 +166,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 /* The talk hangs under its page, and once the page stands beside it, it comes down to the prompt as any chat does. */
 .log::before,
 .log::after {
-  @apply grow transition-[flex-grow] duration-slow ease-out content-[''];
+  @apply grow transition-[flex-grow] duration-slow ease-out content-[''] motion-reduce:transition-none;
 }
 
 .log:not([data-reading="true"])::before,
@@ -175,7 +175,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 }
 
 .paper {
-  @apply grid grid-rows-[1fr] pb-6 transition-[grid-template-rows,padding,opacity] duration-slow ease-out;
+  @apply grid grid-rows-[1fr] pb-6 transition-[grid-template-rows,padding,opacity] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .log[data-reading="true"] .paper {
@@ -191,7 +191,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 }
 
 .drawer {
-  @apply min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width] duration-slow ease-out;
+  @apply min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .drawer-enter-from,
@@ -215,14 +215,5 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 
 :root[data-pane-dragging] .drawer {
   @apply transition-none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .log::before,
-  .log::after,
-  .paper,
-  .drawer {
-    @apply transition-none;
-  }
 }
 </style>

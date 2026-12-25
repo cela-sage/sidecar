@@ -66,7 +66,7 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 
 .kernel[data-state="busy"] .light,
 .kernel[data-state="starting"] .light {
-  @apply animate-pulse bg-invert;
+  @apply animate-pulse bg-invert motion-reduce:animate-none;
 }
 
 .kernel[data-state="dead"] .light,
@@ -84,11 +84,5 @@ const hasKernel = computed(() => !["missing", "off"].includes(kernel.value));
 
 .spacer {
   @apply flex-1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kernel .light {
-    @apply animate-none;
-  }
 }
 </style>

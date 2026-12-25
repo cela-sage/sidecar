@@ -100,7 +100,7 @@ watch(look.theme, (theme) => PageFrame.tell({ frame: frame.value ?? undefined, t
 }
 
 iframe {
-  @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
 .visual[data-sized="true"] iframe {
@@ -114,11 +114,5 @@ iframe {
 .ask > :deep(.ink-tip),
 .ask-box {
   @apply block size-full;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  iframe {
-    @apply transition-none;
-  }
 }
 </style>

@@ -65,6 +65,7 @@ const ended = computed(() => {
   transition:
     clip-path var(--duration-travel) var(--ease-out),
     background-color var(--duration-quick) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .card[data-open="true"]::before {
@@ -121,11 +122,5 @@ const ended = computed(() => {
 .room,
 .turn {
   @apply relative flex-none ink-text-small text-ink-tertiary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card::before {
-    @apply transition-none;
-  }
 }
 </style>

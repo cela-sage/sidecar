@@ -135,7 +135,7 @@ watch(
 .lead {
   --wide: --spacing(32);
 
-  @apply absolute top-0 left-0 size-0 translate-x-(--x) translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out;
+  @apply absolute top-0 left-0 size-0 translate-x-(--x) translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .lead[data-giving="true"],
@@ -167,7 +167,7 @@ watch(
 }
 
 .press {
-  @apply absolute top-[calc(var(--size)/-2---spacing(1.25))] left-[calc(var(--wide)/-2)] flex w-(--wide) flex-col items-center rounded-xl border-0 bg-transparent p-0 pt-1.25 transition-[top] duration-travel ease-in-out;
+  @apply absolute top-[calc(var(--size)/-2---spacing(1.25))] left-[calc(var(--wide)/-2)] flex w-(--wide) flex-col items-center rounded-xl border-0 bg-transparent p-0 pt-1.25 transition-[top] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .lead[data-ruling="true"] .press,
@@ -193,11 +193,11 @@ watch(
 }
 
 .spot {
-  @apply relative block size-(--size) flex-none transition-[width,height] duration-travel ease-in-out;
+  @apply relative block size-(--size) flex-none transition-[width,height] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .face {
-  @apply absolute top-1/2 left-1/2 -mt-12 -ml-12 grid size-24 scale-(--s) leading-none transition-[scale] duration-travel ease-in-out;
+  @apply absolute top-1/2 left-1/2 -mt-12 -ml-12 grid size-24 scale-(--s) leading-none transition-[scale] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .press:hover .line {
@@ -220,10 +220,11 @@ watch(
 .line-enter-active {
   @apply transition-[scale,opacity] duration-arrive ease-out;
   transition-delay: calc(var(--n) * 160ms + 300ms);
+  @apply motion-reduce:transition-none;
 }
 
 .line-leave-active {
-  @apply transition-[scale,opacity] duration-base ease-out;
+  @apply transition-[scale,opacity] duration-base ease-out motion-reduce:transition-none;
 }
 
 .line-enter-from,
@@ -266,17 +267,6 @@ watch(
   from,
   to {
     pointer-events: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lead,
-  .press,
-  .face,
-  .spot,
-  .line-enter-active,
-  .line-leave-active {
-    @apply transition-none;
   }
 }
 </style>

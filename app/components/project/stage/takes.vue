@@ -40,6 +40,7 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 .take {
   @apply pointer-events-none col-span-2 grid grid-cols-subgrid border-0 bg-transparent p-0 text-left outline-none;
   animation: take var(--duration-arrive) var(--ease-out) calc(var(--up) * 40ms + 120ms) backwards;
+  @apply motion-reduce:animate-none;
 }
 
 @keyframes take {
@@ -85,11 +86,5 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 
 .take[aria-pressed="true"] .words {
   @apply bg-(--who) text-on-invert;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .take {
-    @apply animate-none;
-  }
 }
 </style>

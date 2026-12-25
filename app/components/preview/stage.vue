@@ -178,7 +178,7 @@ defineExpose({ follow });
 
 /* A page that paints no background of its own would show the editor's dark through it. */
 .frame {
-  @apply min-w-0 flex-1 border-0 bg-canvas opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply min-w-0 flex-1 border-0 bg-canvas opacity-0 transition-opacity duration-(--duration-base) ease-out motion-reduce:transition-none;
 }
 
 .scroller {
@@ -192,7 +192,7 @@ defineExpose({ follow });
 }
 
 .content {
-  @apply origin-top-left opacity-0 transition-opacity duration-(--duration-base) ease-out;
+  @apply origin-top-left opacity-0 transition-opacity duration-(--duration-base) ease-out motion-reduce:transition-none;
 }
 
 .stage[data-loaded="true"] .frame,
@@ -213,12 +213,5 @@ audio {
 
 .state {
   @apply pointer-events-none absolute inset-0 m-0 text-center ink-text-body text-ink-secondary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .frame,
-  .content {
-    @apply transition-none;
-  }
 }
 </style>

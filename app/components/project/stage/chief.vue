@@ -56,11 +56,11 @@ watch(
 
 <style scoped>
 .chief {
-  @apply pointer-events-none absolute top-0 left-0 z-2 size-0 translate-x-(--x) translate-y-(--y) transition-[translate] duration-travel ease-in-out;
+  @apply pointer-events-none absolute top-0 left-0 z-2 size-0 translate-x-(--x) translate-y-(--y) transition-[translate] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .face {
-  @apply absolute -top-12 -left-12 grid size-24 scale-(--s) leading-none transition-[scale,opacity] duration-travel ease-in-out;
+  @apply absolute -top-12 -left-12 grid size-24 scale-(--s) leading-none transition-[scale,opacity] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .chief[data-ruling="true"] .face,
@@ -69,7 +69,7 @@ watch(
 }
 
 .says {
-  @apply absolute bottom-[calc(var(--size)/2+--spacing(4))] left-0 flex w-0 flex-col items-center gap-1.5 transition-[bottom] duration-travel ease-in-out;
+  @apply absolute bottom-[calc(var(--size)/2+--spacing(4))] left-0 flex w-0 flex-col items-center gap-1.5 transition-[bottom] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .say {
@@ -82,7 +82,7 @@ watch(
 }
 
 .say-enter-active {
-  @apply transition-[scale,opacity] duration-arrive ease-out;
+  @apply transition-[scale,opacity] duration-arrive ease-out motion-reduce:transition-none;
 }
 
 .say-enter-from {
@@ -90,7 +90,7 @@ watch(
 }
 
 .say-leave-active {
-  @apply absolute bottom-0 transition-opacity duration-quick ease-out;
+  @apply absolute bottom-0 transition-opacity duration-quick ease-out motion-reduce:transition-none;
 }
 
 .say-leave-to {
@@ -98,17 +98,6 @@ watch(
 }
 
 .say-move {
-  @apply transition-transform duration-slow ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chief,
-  .face,
-  .says,
-  .say-enter-active,
-  .say-leave-active,
-  .say-move {
-    @apply transition-none;
-  }
+  @apply transition-transform duration-slow ease-out motion-reduce:transition-none;
 }
 </style>
