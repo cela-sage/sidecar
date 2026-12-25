@@ -19,6 +19,7 @@ import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";
+import { HelperWork } from "../helper/work.ts";
 import { HeldChanges } from "../tasks/held-changes.ts";
 import { TicketAnswers } from "../ticket/answers.ts";
 import { TicketMentions } from "../ticket/mentions.ts";
@@ -136,6 +137,8 @@ const post = async ({
   isFromPage = false,
 }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
+  if (Workstreams.isRoom(file.task))
+    return await HelperWork.hear({ room: file.slug, author, text, ...(thread ? { thread } : {}) });
   if (broadcast && !thread)
     throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
   if (finished && (author.who === "YOU" || author.who === "EA"))
@@ -319,6 +322,7 @@ const react = async ({
   const first = emoji === Emoji.TAKE && !remove ? firstTaker(before, author.by) : undefined;
   if (remove ? !has : has) return { post: before, changed: false, ...(first ? { first } : {}) };
   ChannelStore.append(file.slug, { kind: remove ? "unreact" : "react", post: id, by: author.by, emoji });
+  if (author.who === "YOU" && !remove && Workstreams.isRoom(file.task)) await HelperWork.heardReaction(before, emoji);
   const posted = ChannelSync.refold(file.slug).posts.get(id);
   if (!posted) throw new Error(`post ${id} did not land in #${file.slug}`);
   const timer = `${file.slug}/${id}`;

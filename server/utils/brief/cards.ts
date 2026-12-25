@@ -59,7 +59,7 @@ const groupedOf = ({
 }: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
   const domains = new Map<string, BriefWorkstream[]>();
   const workstreams: BriefWorkstream[] = [];
-  for (const file of files.filter(({ task }) => !Workstreams.isDomain(task))) {
+  for (const file of files.filter(({ task }) => !Workstreams.isDomain(task) && !Workstreams.isRoom(task))) {
     const row = workstreamOf({ file, sessions, ...(project ? { project } : {}) });
     const { domain } = file.task;
     if (!domain) workstreams.push(row);

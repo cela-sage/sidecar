@@ -7,6 +7,8 @@ import { MessageAttachment, type MessageTaken } from "../../../../shared/types/c
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { ChannelStore } from "../../channel/store.ts";
+import { HelperStore } from "../../helper/store.ts";
+import { HelperThread } from "../../helper/thread.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { TaskLane } from "../../workstream/lane.ts";
@@ -65,16 +67,31 @@ const wrongIn = ({ text, attach, react }: Sent): string[] => {
   ];
 };
 
+interface Landing extends Sent {
+  key: string;
+}
+
+/** An agent's words stay in its transcript, and a little Chief of Staff's go to its thread, since that is what outlives it. */
+const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
+  const helper = HelperStore.byKey(key);
+  for (const emoji of react) {
+    if (helper) HelperThread.react({ helper, key, emoji: Emoji.parse(emoji) ?? emoji });
+    else Reactions.answer({ key, emoji });
+  }
+  if (helper && (text || attach.length))
+    await HelperThread.text({ helper, key, text, attached: z.array(MessageAttachment).parse(attach) });
+  if (text) TaskLane.heard({ caller: TaskCaller.of(key), kind: "turn", text });
+};
+
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */
-const take = (key: string, raw: unknown): MessageTaken => {
+const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
   if (!read.success) return { refused: z.prettifyError(read.error) };
   const sent = read.data;
   const wrong = wrongIn(sent);
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
-    for (const emoji of sent.react) Reactions.answer({ key, emoji });
-    if (sent.text) TaskLane.heard({ caller: TaskCaller.of(key), kind: "turn", text: sent.text });
+    await land({ key, ...sent });
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };
     throw error;

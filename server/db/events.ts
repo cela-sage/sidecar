@@ -126,6 +126,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const id = text(data.id);
     return id ? { id } : undefined;
   },
+  "helper.changed": (data) => {
+    const id = text(data.id);
+    return id ? { id } : undefined;
+  },
   "git.changed": (data) => {
     const key = text(data.key);
     return key ? { key } : undefined;

@@ -41,6 +41,7 @@ const QA_FOCUS =
 
 const FOCUS: Record<Role, string> = {
   EA: "Keep active items waiting on the user and unresolved threads; drop old brief dumps since sidecar brief is always re-read live.",
+  OA: "Keep the job it was given, what the user added to it, the messages and files sent so far, and open questions; drop raw file dumps.",
   DL: "Keep active ticket slugs, team ownership, open escalations, and user decisions; drop closed tickets and raw CLI output.",
   SL: "Keep the active ticket slug, touched screens and flows, open design decisions, and project conventions; drop raw file dumps.",
   AL: "Keep the active ticket slug, open board tasks and owners, worktree branches, and blockers; drop raw command output and finished tasks.",
