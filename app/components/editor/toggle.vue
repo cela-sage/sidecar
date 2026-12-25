@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { EditorCaret } from "~/composables/editor/caret";
 import { Icon, Tooltip } from "@cela/design";
 import { NodeViewContent, NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 

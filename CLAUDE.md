@@ -20,6 +20,28 @@ Sidecar runs only as the Electron shell in `desktop/` around the Nuxt app, so `w
 
 The backend holds every business rule and every touch on the user's machine: Sidecar's server decides, and the shell's main process in `desktop/` does what only an app can, such as showing a notification. `app/` holds UI and UX logic alone, so a page shows what the server says and sends it what the user did.
 
+## One way for each thing · fires: before code reads, asks, runs, keeps, waits for or says something
+
+Each of these has one way, so new code takes it, and a way that lacks something is extended in its own file, never written beside. Lint refuses the others where the last column says so.
+
+| Domain                                   | The way                                                                                                           | Lives in                          | Lint |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---- |
+| Asking the server, in the app            | `useApi(() => api.git.view(key))`, `useAction`, `useApiBook`                                                      | `shared/api`                      | yes  |
+| Asking the server, in the CLI            | `ServerCall.ask({ path, reply })`                                                                                 | `cli/client.ts`                   |      |
+| Answering either                         | `route({ slug: Param, body: Body }, …)`, `ownRoute`, `gitRoute`                                                   | `server/utils/route.ts`           |      |
+| Refusing                                 | `throw new Refusal("why, as the user reads it")`                                                                  | `lib/refusal.ts`                  |      |
+| A variable of the environment            | `Env.server.url`, and `Env.inherit({ … })` for a program started from here                                        | `lib/env.ts`                      | yes  |
+| A program run to its end                 | `Command.run(["git", "status"], { cwd })`, `Command.ask` where a failure is no answer, `Host.run` for Claude Code | `lib/command.ts`, `lib/claude.ts` | yes  |
+| Doing it again                           | `Pace.until` it is so, `Pace.kept(ms)`, `Pace.tries(ms)`, one `Pace.shared()` run                                 | `lib/pace.ts`                     |      |
+| A conversation, on the server            | `sessionOf(key)`, `onlineKeys()`                                                                                  | `server/utils/conversation/list`  |      |
+| A conversation or a page, in the app     | `$sidecar().sessionOf(key)`, `$sidecar().metaOf(slug)`                                                            | `app/stores/sidecar.ts`           |      |
+| State that components share              | a store, `$toasts`, `$face`, `$comment`, never `useState`                                                         | `app/stores`                      | yes  |
+| What the window remembers after a reload | a field of `$saved`, `$saved().dock.height`                                                                       | `app/stores/saved.ts`             | yes  |
+| What is picked beside each conversation  | `$picks().file`                                                                                                   | `app/stores/picks.ts`             |      |
+| A date, a time or how long               | `When.stamp(at)`, `When.elapsed(ms)`, `When.full()` for an agent                                                  | `shared/utils/when.ts`            | yes  |
+| Tokens and money                         | `Count.whole(tokens)`, `Count.money(usd)`                                                                         | `shared/utils/count.ts`           |      |
+| Lists, objects and words                 | es-toolkit and the helpers of the Shared helpers section                                                          | `shared/utils`                    |      |
+
 ## Asking the server · fires: on every call from `app/` or `desktop/` to Sidecar's server
 
 Every call is a function in `shared/api`, one file per domain, and a fetch is written nowhere else in `app/`, `desktop/` or `shared/`. A function names what the server is asked and types its answer, `git.switch(key, name)`, so a caller never holds a path. The page's `api` in `app/composables/api` lists every domain, and the shell's in `desktop/src/api.ts` the ones it asks, sent with the app's token. In `app/`, a component or a store hands it to one of three: `useApi(() => api.git.view(key))` for an answer the screen shows, read again on `refresh` or when what it watches changes, `const { run: switchBranch } = useAction(api.git.switch)` for what a press does, whose `run` throws so the caller says the failure beside the press, and `useApiBook(api.conversation.receipts)` for one answer per key. What stands in for a refused answer is a `.catch` inside the function given to `useApi`. Lint refuses a fetch anywhere else, and in `app/` a bare `api` call. An `EventSource` or a socket that stays open is not a call, so it opens where it is used, and neither is the shell's hello, whose connection is what proves the app.

@@ -1,4 +1,5 @@
 import type { NodeViewProps } from "@tiptap/core";
+import { EditorCaret } from "./caret.ts";
 
 export interface SourceView {
   edit: () => void;

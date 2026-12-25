@@ -11,7 +11,6 @@ export namespace EditorSource {
 }
 
 export { Callout } from "./callout.ts";
-export { EditorCaret } from "./caret.ts";
 export { BlockTone, EditorNodes } from "./nodes.ts";
 export { Proposal } from "./proposal.ts";
 export { EditorCommand, type EditorKind, type EditorMark } from "./commands.ts";

@@ -187,7 +187,10 @@ const restricted = [
     selector: "CallExpression[callee.property.name=/^toLocale/] Property[key.name=/^(dateStyle|timeStyle|day|hour)$/]",
     message: "Say a time with When.",
   },
-  { selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']", message: "Say a time with When." },
+  {
+    selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
+    message: "Say a time with When.",
+  },
 ];
 
 const SERVER = "Ask the server through a function of api, which app/ hands to useApi, useApiBook or useAction.";

@@ -64,26 +64,6 @@
       "count": 1
     }
   },
-  "app/composables/chrome/state.ts": {
-    "no-restricted-syntax": {
-      "count": 4
-    }
-  },
-  "app/composables/comment/mode.ts": {
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "app/composables/conversation/list.ts": {
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
-  "app/composables/link.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/composables/version/restore.ts": {
     "max-lines": {
       "count": 1
@@ -120,11 +100,6 @@
     }
   },
   "server/scripts/version-writer.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "server/utils/artifact/page.ts": {
     "max-lines": {
       "count": 1
     }
