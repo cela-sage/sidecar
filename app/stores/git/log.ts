@@ -2,6 +2,7 @@ import { clamp } from "es-toolkit";
 import type { GitBlameLine, GitLogRow } from "~~/shared/types/git/log";
 import type { GitMaker } from "~~/shared/types/git/person";
 import type { GitLogAsk } from "~~/shared/api/git";
+import { $tab } from "./tab.ts";
 
 export interface GitBlameShown {
   sha: string;
@@ -15,9 +16,9 @@ export interface GitBlameAsk {
   rev?: string;
 }
 
-export const $gitLog = defineStore(() => {
+export const $log = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
+  const tab = $tab();
   const stage = $face();
   const picks = $picks();
   const rows = shallowRef<GitLogRow[]>([]);
@@ -72,8 +73,8 @@ export const $gitLog = defineStore(() => {
   };
 
   const loadNew = async (): Promise<void> => {
-    if (git.chip !== "log" || !git.repo) return;
-    const next = `${git.repo.sha}:${git.repo.fetchedAt ?? 0}`;
+    if (tab.chip !== "log" || !tab.repo) return;
+    const next = `${tab.repo.sha}:${tab.repo.fetchedAt ?? 0}`;
     if (next === stamp) return;
     stamp = next;
     await load();
@@ -135,9 +136,9 @@ export const $gitLog = defineStore(() => {
     typing = setTimeout(() => void load(), TYPING_MS);
   });
 
-  git.onRead(loadNew);
+  tab.onRead(loadNew);
 
-  watch(() => git.chip, loadNew);
+  watch(() => tab.chip, loadNew);
   watch(
     () => sidecar.sessionKey,
     () => {

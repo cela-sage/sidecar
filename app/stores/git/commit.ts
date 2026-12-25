@@ -1,5 +1,9 @@
 import type { GitMessage } from "~~/shared/api/git";
 import type { GitButton } from "./land";
+import { $arm } from "./arm.ts";
+import { $land } from "./land.ts";
+import { $stage } from "./stage.ts";
+import { $tab } from "./tab.ts";
 
 export interface GitSecondButton extends GitButton {
   isPrimary: boolean;
@@ -10,12 +14,12 @@ const NEEDS_STAGE = "Check a file or a hunk first";
 const NEEDS_SUBJECT = "Write a subject first";
 
 /** The message being written, and the commit, amend or push it makes. */
-export const $gitCommit = defineStore(() => {
+export const $commit = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const arm = $gitArm();
-  const stage = $gitStage();
-  const landing = $gitLand();
+  const tab = $tab();
+  const arm = $arm();
+  const stage = $stage();
+  const land = $land();
   const { run: send } = useAction(api.git.commit);
   const { run: amend } = useAction(api.git.amend);
   const { isPending: isDrafting, run: write } = useAction(api.git.draft);
@@ -28,8 +32,8 @@ export const $gitCommit = defineStore(() => {
   let drafting: AbortController | undefined;
   let beforeAmend: GitMessage | undefined;
 
-  const pushPlan = computed(() => git.repo?.commitPush);
-  const last = computed(() => git.repo?.last);
+  const pushPlan = computed(() => tab.repo?.commitPush);
+  const last = computed(() => tab.repo?.last);
   const isPushArmed = computed(() => arm.isOn("push"));
   const hasSubject = computed(() => !!subject.value.trim());
 
@@ -52,12 +56,12 @@ export const $gitCommit = defineStore(() => {
   const commit = async (isPush: boolean): Promise<void> => {
     const plan = isPush ? pushPlan.value : undefined;
     if (plan?.kind === "blocked") return showPushBlock();
-    const here = git.repo;
+    const here = tab.repo;
     const tree = here?.tree;
-    if (!tree || !hasSubject.value || !(git.stagedCount || isAmend.value) || git.isRunning) return;
+    if (!tree || !hasSubject.value || !(tab.stagedCount || isAmend.value) || tab.isRunning) return;
     if (plan?.armedLabel && !isPushArmed.value) return arm.set({ kind: "push" });
     arm.drop();
-    await git.act((key) =>
+    await tab.act((key) =>
       send(key, {
         body: body.value,
         head: here.sha,
@@ -75,7 +79,7 @@ export const $gitCommit = defineStore(() => {
       isAmend.value = false;
       return fill(beforeAmend);
     }
-    if (last.value.remotes.length) return git.act(amend);
+    if (last.value.remotes.length) return tab.act(amend);
     beforeAmend = { body: body.value, subject: subject.value };
     isAmend.value = true;
     fill(last.value);
@@ -83,11 +87,11 @@ export const $gitCommit = defineStore(() => {
 
   const draft = async (): Promise<GitMessage | undefined> => {
     const key = sidecar.sessionKey;
-    if (!key || !git.stagedCount || isDrafting.value) return undefined;
+    if (!key || !tab.stagedCount || isDrafting.value) return undefined;
     drafting = new AbortController();
     const { signal } = drafting;
-    const got = await git.tried(write(key, { signal, turn: stage.onlyTurn }));
-    if (signal.aborted) git.failure = undefined;
+    const got = await tab.tried(write(key, { signal, turn: stage.onlyTurn }));
+    if (signal.aborted) tab.failure = undefined;
     hasDraft.value = !!got;
     return got;
   };
@@ -95,22 +99,22 @@ export const $gitCommit = defineStore(() => {
   const stopDraft = (): void => drafting?.abort();
 
   const undo = async (): Promise<void> => {
-    const here = git.repo;
+    const here = tab.repo;
     const key = sidecar.sessionKey;
     if (!here || !key) return;
-    const message = await git.tried(sendUndo(key, here.sha));
+    const message = await tab.tried(sendUndo(key, here.sha));
     if (message) fill(message);
-    await git.refresh();
+    await tab.refresh();
   };
 
   const label = computed(() => {
     if (isAmend.value) return "Amend";
-    return git.stagedCount && pushPlan.value?.kind === "blocked" ? "Commit alone" : "Commit";
+    return tab.stagedCount && pushPlan.value?.kind === "blocked" ? "Commit alone" : "Commit";
   });
 
   const button = computed<GitButton>(() => {
-    if (git.isRunning) return { isOff: true, label: isAmend.value ? "Amending" : "Committing", tip: "" };
-    if (!git.stagedCount && !isAmend.value) return { isOff: true, label: label.value, tip: NEEDS_STAGE };
+    if (tab.isRunning) return { isOff: true, label: isAmend.value ? "Amending" : "Committing", tip: "" };
+    if (!tab.stagedCount && !isAmend.value) return { isOff: true, label: label.value, tip: NEEDS_STAGE };
     if (!hasSubject.value) return { isOff: true, label: label.value, tip: NEEDS_SUBJECT };
     const does = isAmend.value ? `Amend ${last.value?.short ?? ""}` : label.value;
     return { isOff: false, label: label.value, tip: `${does} · ⌘↵` };
@@ -129,12 +133,12 @@ export const $gitCommit = defineStore(() => {
         tip: "Press again to run · esc cancels",
       };
     }
-    if (!git.stagedCount) {
-      return landing.button && { ...landing.button, isPrimary: true, run: () => void landing.press() };
+    if (!tab.stagedCount) {
+      return land.button && { ...land.button, isPrimary: true, run: () => void land.press() };
     }
     if (plan?.kind === "blocked") {
       return {
-        isOff: git.isRunning,
+        isOff: tab.isRunning,
         isPrimary: false,
         label: plan.label,
         run: showPushBlock,
@@ -143,7 +147,7 @@ export const $gitCommit = defineStore(() => {
     }
     return (
       plan && {
-        isOff: !hasSubject.value || git.isRunning,
+        isOff: !hasSubject.value || tab.isRunning,
         isPrimary: false,
         label: "Commit and push",
         run,
@@ -153,12 +157,12 @@ export const $gitCommit = defineStore(() => {
   });
 
   const target = computed<{ k: string; v: string }>(() => {
-    const branch = git.repo?.label ?? "";
-    const count = git.stagedCount;
+    const branch = tab.repo?.label ?? "";
+    const count = tab.stagedCount;
     if (isAmend.value) {
       return { k: "amends", v: `${last.value?.short ?? ""} on ${branch} · ${plural(count, "more file")}` };
     }
-    if (git.repo?.isDetached) return { k: "commits to", v: "a detached HEAD, so no branch holds it" };
+    if (tab.repo?.isDetached) return { k: "commits to", v: "a detached HEAD, so no branch holds it" };
     const { onlyTurn } = stage;
     if (onlyTurn) return { k: "commits to", v: `${branch} · turn ${onlyTurn} · ${plural(count, "file")}` };
     return { k: "commits to", v: `${branch} · ${count ? plural(count, "file") : "nothing staged"}` };
@@ -180,7 +184,7 @@ export const $gitCommit = defineStore(() => {
   );
   let clearedFor: string | undefined;
   watch(
-    () => git.repo?.landing,
+    () => tab.repo?.landing,
     (now) => {
       const first = now?.steps[0];
       if (first?.label !== "Commit" || first.mark !== "done" || clearedFor === now?.id) return;

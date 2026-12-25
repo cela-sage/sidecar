@@ -5,12 +5,7 @@ import type { GitGroup } from "~/stores/git/list";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
 
-const git = $git();
-const list = $gitList();
-const stage = $gitStage();
-const log = $gitLog();
-const branches = $gitBranches();
-const trees = $gitTrees();
+const { branches, list, log, stage, tab, trees } = $git();
 const closed = ref(new Set<string>());
 
 const countOf = (group: GitGroup): number => (group.kind === "commits" ? group.total : group.files.length);
@@ -25,14 +20,14 @@ const toggle = (id: string): void => {
 const allBox = computed(() => GitBoxes.ofAll(repo.work));
 
 const empty = computed(() => {
-  if (git.chip === "work") return "The working tree matches HEAD";
-  if (git.chip === "log") return "Pick a commit to see its files";
+  if (tab.chip === "work") return "The working tree matches HEAD";
+  if (tab.chip === "log") return "Pick a commit to see its files";
   return `Nothing ahead of ${repo.against?.label.replace("Against ", "") ?? "it"}`;
 });
 
 const listScope = computed(() => {
-  if (git.chip === "compare") return branches.compare?.scope;
-  return git.chip === "against" && repo.against?.total ? repo.against.scope : undefined;
+  if (tab.chip === "compare") return branches.compare?.scope;
+  return tab.chip === "against" && repo.against?.total ? repo.against.scope : undefined;
 });
 
 const treeGroups = computed(() => {
@@ -48,14 +43,14 @@ const treeGroups = computed(() => {
 
 <template>
   <div class="scroll" data-region="review-git-list">
-    <template v-if="git.chip === 'work' && repo.work.length">
+    <template v-if="tab.chip === 'work' && repo.work.length">
       <section class="group">
         <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
           <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
           <GitBox :state="allBox" tip="Include every change · A" @toggle="stage.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
           <span class="count mono-meta">{{ repo.work.length }}</span>
-          <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
+          <span v-if="tab.stagedCount" class="sub mono-meta">· {{ tab.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
             <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)"> By turn </Chip>
@@ -67,7 +62,7 @@ const treeGroups = computed(() => {
         </template>
       </section>
     </template>
-    <template v-else-if="git.chip === 'worktrees'">
+    <template v-else-if="tab.chip === 'worktrees'">
       <Disclosure
         v-for="group in treeGroups"
         :key="group.id"
@@ -84,7 +79,7 @@ const treeGroups = computed(() => {
       </Disclosure>
     </template>
     <template v-else>
-      <GitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
+      <GitCard v-if="tab.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
       <p v-if="!list.groups.length" class="state-list">{{ empty }}</p>
       <Disclosure

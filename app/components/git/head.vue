@@ -4,7 +4,7 @@ import type { GitRepo } from "~~/shared/types/git/repo";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
 
-const branches = $gitBranches();
+const { branches } = $git();
 </script>
 
 <template>

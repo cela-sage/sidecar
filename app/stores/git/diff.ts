@@ -1,13 +1,17 @@
 import { clamp, isEqual } from "es-toolkit";
 import type { GitDiff } from "~~/shared/types/git/change";
+import { $branches } from "./branches.ts";
+import { $list } from "./list.ts";
+import { $log } from "./log.ts";
+import { $tab } from "./tab.ts";
 
 /** The picked file's two sides. The poll reads the same diff again and again, so an equal one keeps the old and draws nothing. */
-export const $gitDiff = defineStore(() => {
+export const $diff = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const log = $gitLog();
-  const branches = $gitBranches();
-  const list = $gitList();
+  const tab = $tab();
+  const log = $log();
+  const branches = $branches();
+  const list = $list();
   const hunkAt = ref(0);
   const linesOf = ref<number>();
   const {
@@ -22,7 +26,7 @@ export const $gitDiff = defineStore(() => {
     },
     {
       immediate: false,
-      watch: [() => git.chip, () => log.card?.sha, () => branches.compare?.rightSha, () => list.picked],
+      watch: [() => tab.chip, () => log.card?.sha, () => branches.compare?.rightSha, () => list.picked],
     },
   );
 
@@ -44,7 +48,7 @@ export const $gitDiff = defineStore(() => {
     linesOf.value = linesOf.value === change ? undefined : change;
   };
 
-  git.onRead(load);
+  tab.onRead(load);
 
   watch(
     () => list.picked,
@@ -54,13 +58,13 @@ export const $gitDiff = defineStore(() => {
     },
   );
   watch(
-    () => [log.isBlame, list.current?.path, list.revs.to, git.chip, git.repo?.sha] as const,
+    () => [log.isBlame, list.current?.path, list.revs.to, tab.chip, tab.repo?.sha] as const,
     ([isOn, path]) => {
       if (!isOn || !path) {
         log.blameLines = [];
         return;
       }
-      const rev = git.chip === "work" ? undefined : (list.revs.to ?? git.repo?.sha);
+      const rev = tab.chip === "work" ? undefined : (list.revs.to ?? tab.repo?.sha);
       void log.loadBlame({ path, rev });
     },
   );

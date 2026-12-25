@@ -1,13 +1,16 @@
 import type { GitStage } from "~~/shared/api/git";
 import type { GitBox, GitChange, GitTurnFile, GitTurnGroup, GitWorkChange } from "~~/shared/types/git/change";
 import type { GitDiffRow } from "~/utils/git";
+import { $diff } from "./diff.ts";
+import { $list } from "./list.ts";
+import { $tab } from "./tab.ts";
 
 /** What goes into the next commit: a file, a hunk, a line, or all that one turn changed. */
-export const $gitStage = defineStore(() => {
+export const $stage = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const list = $gitList();
-  const diff = $gitDiff();
+  const tab = $tab();
+  const list = $list();
+  const diff = $diff();
   const isByTurn = ref(false);
   const { data: turns, refresh: readTurns } = useApi(
     () => (sidecar.sessionKey ? api.git.turns(sidecar.sessionKey) : undefined),
@@ -29,7 +32,7 @@ export const $gitStage = defineStore(() => {
     void loadTurns();
   };
 
-  const set = (body: GitStage): Promise<void> => git.act((key) => send(key, body));
+  const set = (body: GitStage): Promise<void> => tab.act((key) => send(key, body));
 
   const setRows = async (rows: GitDiffRow[], isOn: boolean): Promise<void> => {
     const here = list.current;
@@ -43,7 +46,7 @@ export const $gitStage = defineStore(() => {
   const toggleFile = (row: GitWorkChange): Promise<void> => toggleFiles([row], row.box);
 
   const toggleAll = async (): Promise<void> => {
-    const rows = git.repo?.work ?? [];
+    const rows = tab.repo?.work ?? [];
     if (rows.length) await toggleFiles(rows, GitBoxes.ofAll(rows));
   };
 
@@ -63,7 +66,7 @@ export const $gitStage = defineStore(() => {
     if (row && diff.pick) await setRows([row], !GitPicks.isRowOn(row, diff.pick.staged));
   };
 
-  git.onRead(loadTurns);
+  tab.onRead(loadTurns);
 
   return {
     isByTurn,

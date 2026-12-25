@@ -4,11 +4,7 @@ import type { GitBox } from "~~/shared/types/git/change";
 
 const { change } = defineProps<{ change: number }>();
 
-const arm = $gitArm();
-const list = $gitList();
-const diff = $gitDiff();
-const stage = $gitStage();
-const rollback = $gitRollback();
+const { arm, diff, list, rollback, stage } = $git();
 
 const state = computed<GitBox>(() => {
   const hunk = diff.file?.changes[change];

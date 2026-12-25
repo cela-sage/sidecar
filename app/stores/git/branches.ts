@@ -2,6 +2,8 @@ import { clamp } from "es-toolkit";
 import type { GitBranchRow, GitCompare } from "~~/shared/types/git/branch";
 import type { GitPanel } from "~~/shared/types/git/plan";
 import type { GitHeld } from "./arm";
+import { $arm } from "./arm.ts";
+import { $tab } from "./tab.ts";
 
 export type GitBranchField =
   { kind: "new"; from?: string; name: string } | { kind: "rename"; of: string; name: string };
@@ -19,10 +21,10 @@ export interface GitMenuRow {
   run: () => void;
 }
 
-export const $gitBranches = defineStore(() => {
+export const $branches = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const arm = $gitArm();
+  const tab = $tab();
+  const arm = $arm();
   const isOpen = ref(false);
   const { data: list, refresh: load } = useApi(
     () => (sidecar.sessionKey ? api.git.branches(sidecar.sessionKey) : undefined),
@@ -59,13 +61,13 @@ export const $gitBranches = defineStore(() => {
   const toggle = (): void => (isOpen.value ? close() : open());
 
   const newHereSub = (): string => {
-    const repo = git.repo;
+    const repo = tab.repo;
     if (!repo) return "";
     return repo.isDetached ? `at ${repo.shortHead}, so a branch holds it` : `at ${repo.shortHead}`;
   };
 
   const rows = computed<GitPopRow[]>(() => {
-    const repo = git.repo;
+    const repo = tab.repo;
     if (!repo) return [];
     const needle = search.value.trim().toLowerCase();
     const shown = (one: GitBranchRow): boolean => !needle || one.name.toLowerCase().includes(needle);
@@ -101,7 +103,7 @@ export const $gitBranches = defineStore(() => {
   });
 
   const updateWhy = (): string => {
-    const repo = git.repo;
+    const repo = tab.repo;
     if (repo?.isDetached) return "a detached HEAD has nothing to update from";
     return repo?.isDiverged ? "diverged, so it is left alone" : "no upstream to update from";
   };
@@ -116,11 +118,11 @@ export const $gitBranches = defineStore(() => {
 
   const act = (ask: (key: string) => Promise<unknown>): Promise<void> => {
     close();
-    return git.act(ask);
+    return tab.act(ask);
   };
 
   const switchPanel = (name: string): GitPanel => {
-    const repo = git.repo;
+    const repo = tab.repo;
     const standing = repo?.standing;
     const reads =
       standing?.count === 1 ? `it reads ${name} from its` : `all ${standing?.count} read ${name} from their`;
@@ -139,16 +141,16 @@ export const $gitBranches = defineStore(() => {
   };
 
   const switchTo = (row: GitBranchRow): void => {
-    const repo = git.repo;
+    const repo = tab.repo;
     if (!repo || row.isCurrent) return close();
     close();
-    if (!repo.isBase || repo.work.length || row.holder) return void git.act((key) => switchBranch(key, row.name));
+    if (!repo.isBase || repo.work.length || row.holder) return void tab.act((key) => switchBranch(key, row.name));
     const held: GitHeld = {
       id: `switch:${row.name}`,
       label: `Switch to ${row.name}? Press again`,
       panel: switchPanel(row.name),
       run: async () => {
-        await git.act((key) => switchBranch(key, row.name));
+        await tab.act((key) => switchBranch(key, row.name));
         arm.drop();
       },
       tip: "Press again to switch · esc cancels",
@@ -179,15 +181,15 @@ export const $gitBranches = defineStore(() => {
     const key = sidecar.sessionKey;
     close();
     if (!key) return;
-    const got = await git.tried(readCompare(key, { left, right }));
+    const got = await tab.tried(readCompare(key, { left, right }));
     if (!got) return;
     compare.value = got;
-    git.chip = "compare";
+    tab.chip = "compare";
   };
 
   const closeCompare = (): void => {
     compare.value = undefined;
-    if (git.chip === "compare") git.chip = "work";
+    if (tab.chip === "compare") tab.chip = "work";
   };
 
   const pickRow = (row: GitBranchRow): void => {
@@ -197,7 +199,7 @@ export const $gitBranches = defineStore(() => {
 
   const menu = computed<GitMenuRow[]>(() => {
     const row = menuFor.value;
-    const repo = git.repo;
+    const repo = tab.repo;
     if (!row || !repo) return [];
     const others = repo.isDetached || row.isCurrent ? [] : [{ left: repo.label, label: `Compare with ${repo.label}` }];
     return [

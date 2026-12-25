@@ -3,15 +3,14 @@ import { Button, Chip, CutText, IconButton, Tooltip } from "@cela/design";
 import { clamp } from "es-toolkit";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
-const git = $git();
-const commit = $gitCommit();
+const { commit, tab } = $git();
 const shown = useFaceShown();
 const subjectField = useTemplateRef<HTMLInputElement>("subjectField");
 const bodyField = useTemplateRef<HTMLTextAreaElement>("bodyField");
 const recentAt = ref(0);
 
-const recent = computed(() => git.repo?.recent ?? []);
-const isLive = (): boolean => shown.value && git.chip === "work";
+const recent = computed(() => tab.repo?.recent ?? []);
+const isLive = (): boolean => shown.value && tab.chip === "work";
 
 const whenOf = (at: number): string => When.age(at);
 

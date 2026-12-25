@@ -10,9 +10,7 @@ const {
   scope,
 } = defineProps<{ files: GitChange[]; isInert?: boolean; root: string; scope: GitScope }>();
 
-const list = $gitList();
-const rollback = $gitRollback();
-const stage = $gitStage();
+const { list, rollback, stage } = $git();
 
 const absolute = (path: string): string => `${root}/${path}`;
 const byPath = computed(() => new Map(files.map((one) => [absolute(one.path), one])));

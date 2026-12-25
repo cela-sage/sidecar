@@ -1,13 +1,11 @@
 <script lang="ts" setup>
 import { Chip, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git/repo";
-import type { GitChip } from "~/stores/git/repo";
+import type { GitChip } from "~/stores/git/tab";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
 
-const git = $git();
-const branches = $gitBranches();
-const trees = $gitTrees();
+const { branches, tab, trees } = $git();
 
 const chips = computed<{ count?: number; label: string; tip: string; value: GitChip }[]>(() => {
   const { against } = repo;
@@ -48,7 +46,7 @@ const chips = computed<{ count?: number; label: string; tip: string; value: GitC
 <template>
   <div class="chips">
     <Tooltip v-for="one in chips" :key="one.value" :label="one.tip">
-      <Chip :count="one.count" :pressed="git.chip === one.value" @click="git.chip = one.value">
+      <Chip :count="one.count" :pressed="tab.chip === one.value" @click="tab.chip = one.value">
         {{ one.label }}
       </Chip>
     </Tooltip>

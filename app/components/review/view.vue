@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-const view = $gitView();
+const { view } = $git();
 </script>
 
 <template>

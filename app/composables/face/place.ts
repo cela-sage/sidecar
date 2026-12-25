@@ -26,7 +26,7 @@ export const FACE_PLACES: Record<FacePlace, FacePlaceLook> = {
 const ORDER: FacePlace[] = ["changes", "files", "history", "git"];
 
 export const useFacePlaces = (): FacePlaces => {
-  const view = $gitView();
+  const { view } = $git();
   const stage = $face();
   const picks = $picks();
 

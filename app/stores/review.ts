@@ -15,7 +15,7 @@ export const $review = defineStore(() => {
   const sidecar = $sidecar();
   const stage = $face();
   const busy = $busy();
-  const view = $gitView();
+  const { view } = $git();
 
   const key = computed(() => sidecar.sessionKey);
   const snapshots = ref<Partial<Record<string, ReviewSnapshot>>>({});

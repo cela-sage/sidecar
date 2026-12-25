@@ -4,9 +4,7 @@ import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
 
 const { panel } = defineProps<{ panel: GitPanel }>();
 
-const git = $git();
-const arm = $gitArm();
-const view = $gitView();
+const { arm, tab, view } = $git();
 const prompt = $prompt();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
@@ -14,7 +12,7 @@ const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoT
 
 const closeTip = computed(() => {
   if (arm.now) return "Cancel · esc";
-  return git.isRunning ? "" : "Close · esc";
+  return tab.isRunning ? "" : "Close · esc";
 });
 
 const send = (step: GitStep): void =>

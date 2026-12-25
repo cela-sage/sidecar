@@ -42,12 +42,19 @@ const sources = (): string[] =>
 
 const firstWord = (path: string): string => basename(path).split(/[-.]/)[0] ?? "";
 
+const isDomainOfStores = (node: ts.Node): boolean =>
+  ts.isCallExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === "defineStores" &&
+  node.arguments.every(isListing);
+
 const isListing = (node: ts.Node): boolean =>
   ts.isIdentifier(node) ||
   ts.isPropertyAccessExpression(node) ||
   (ts.isAsExpression(node) && isListing(node.expression)) ||
   (ts.isSatisfiesExpression(node) && isListing(node.expression)) ||
   (ts.isArrayLiteralExpression(node) && node.elements.every(isListing)) ||
+  isDomainOfStores(node) ||
   (ts.isObjectLiteralExpression(node) &&
     node.properties.every(
       (property) =>

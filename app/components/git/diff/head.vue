@@ -7,9 +7,7 @@ import type { GitPick } from "~/stores/git/list";
 const { current, file } = defineProps<{ current: GitChange & GitPick; file: ReviewFile }>();
 
 const comment = $comment();
-const log = $gitLog();
-const diff = $gitDiff();
-const rollback = $gitRollback();
+const { diff, log, rollback } = $git();
 
 const churn = computed(() => Lines.counts(file.changes));
 const canRoll = computed(() => current.scope === "work" && !!diff.view?.restoreCommand);

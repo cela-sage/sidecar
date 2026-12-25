@@ -1,10 +1,12 @@
 import { clamp } from "es-toolkit";
 import type { GitTreeRow } from "~~/shared/types/git/tree";
+import { $arm } from "./arm.ts";
+import { $tab } from "./tab.ts";
 
-export const $gitTrees = defineStore(() => {
+export const $trees = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const arm = $gitArm();
+  const tab = $tab();
+  const arm = $arm();
   const selected = ref<string>();
   const {
     clear,
@@ -26,7 +28,7 @@ export const $gitTrees = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    if (git.chip !== "worktrees") return;
+    if (tab.chip !== "worktrees") return;
     const got = await readRows();
     if (!got) return;
     const held = got.find((one) => one.path === selected.value) ?? got.find((one) => one.isHere) ?? got[0];
@@ -41,7 +43,7 @@ export const $gitTrees = defineStore(() => {
 
   const remove = async (path: string): Promise<void> => {
     arm.drop();
-    await git.act((key) => removeWorktree(key, path));
+    await tab.act((key) => removeWorktree(key, path));
   };
 
   const press = (row: GitTreeRow): void => {
@@ -52,9 +54,9 @@ export const $gitTrees = defineStore(() => {
     arm.set({ held: { id: path, panel: removal.panel, run: () => remove(path) }, kind: "held" });
   };
 
-  git.onRead(load);
+  tab.onRead(load);
 
-  watch(() => git.chip, load);
+  watch(() => tab.chip, load);
   watch(
     () => sidecar.sessionKey,
     () => {

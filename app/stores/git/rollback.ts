@@ -1,16 +1,20 @@
 import type { GitChange } from "~~/shared/types/git/change";
 import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
+import { $arm } from "./arm.ts";
+import { $diff } from "./diff.ts";
+import { $list } from "./list.ts";
+import { $tab } from "./tab.ts";
 
 const KEPT = "Sidecar keeps the text, so Undo brings it back.";
 
 const todo = (step: Omit<GitStep, "mark">): GitStep => ({ ...step, mark: "todo" });
 
 /** Taking a file or one of its hunks back to what HEAD has, on a second press. */
-export const $gitRollback = defineStore(() => {
-  const git = $git();
-  const arm = $gitArm();
-  const list = $gitList();
-  const diff = $gitDiff();
+export const $rollback = defineStore(() => {
+  const tab = $tab();
+  const arm = $arm();
+  const list = $list();
+  const diff = $diff();
   const { run: send } = useAction(api.git.rollback);
   const { run: sendUndo } = useAction(api.git.undo);
 
@@ -41,7 +45,7 @@ export const $gitRollback = defineStore(() => {
     const counts = diff.file && Lines.counts(diff.file.changes);
     return {
       intro: `${counts ? `${counts.added} added and ${counts.removed} removed lines go` : "Its changes go"} from the working tree, and what is staged in this file goes with them. ${KEPT}`,
-      meta: `back to HEAD at ${git.repo?.shortHead ?? ""}`,
+      meta: `back to HEAD at ${tab.repo?.shortHead ?? ""}`,
       steps: [todo({ command, label: "Go back to HEAD", sub: "the whole file" })],
       title: `Roll back ${path}`,
     };
@@ -57,7 +61,7 @@ export const $gitRollback = defineStore(() => {
     if (!isFileArmed.value) return arm.set({ kind: "file" });
     arm.drop();
     const here = list.current;
-    if (here) await git.act((key) => send(key, { from: here.from, path: here.path }));
+    if (here) await tab.act((key) => send(key, { from: here.from, path: here.path }));
   };
 
   const pressHunk = async (change: number): Promise<void> => {
@@ -66,7 +70,7 @@ export const $gitRollback = defineStore(() => {
     const here = list.current;
     const stamp = diff.pick?.stamp;
     if (here && stamp) {
-      await git.act((key) => send(key, { from: here.from, hunk: { change, stamp }, path: here.path }));
+      await tab.act((key) => send(key, { from: here.from, hunk: { change, stamp }, path: here.path }));
     }
   };
 
@@ -76,7 +80,7 @@ export const $gitRollback = defineStore(() => {
     arm.set({ kind: "file" });
   };
 
-  const undo = (): Promise<void> => git.act(sendUndo);
+  const undo = (): Promise<void> => tab.act(sendUndo);
 
   return { isFileArmed, panel, pressFile, pressHunk, pressRow, undo };
 });

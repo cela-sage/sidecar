@@ -12,3 +12,17 @@ export function defineStore(first: string | (() => object), second?: () => objec
     "defineStore(setup) takes its id from the build: export it as `export const $name = defineStore(...)` in app/stores, or pass the id.",
   );
 }
+
+type Stores = Record<string, () => object>;
+
+/** A domain's stores behind one call, `$git().log` or `const { log } = $git()`, each opened when it is first read. */
+export function defineStores<Domain extends Stores>(
+  stores: Domain,
+): () => { readonly [Name in keyof Domain]: ReturnType<Domain[Name]> };
+export function defineStores(stores: Stores): () => object {
+  const domain = {};
+  for (const [name, open] of Object.entries(stores)) {
+    Object.defineProperty(domain, name, { enumerable: true, get: () => open() });
+  }
+  return () => domain;
+}

@@ -1,6 +1,10 @@
 import { clamp } from "es-toolkit";
 import type { GitChange, GitScope } from "~~/shared/types/git/change";
 import type { GitCommit } from "~~/shared/types/git/log";
+import { $arm } from "./arm.ts";
+import { $branches } from "./branches.ts";
+import { $log } from "./log.ts";
+import { $tab } from "./tab.ts";
 
 export type GitZone = "commits" | "list" | "diff";
 
@@ -33,22 +37,22 @@ export interface GitRevs {
 }
 
 /** The files on view, and the one that is picked. */
-export const $gitList = defineStore(() => {
+export const $list = defineStore(() => {
   const sidecar = $sidecar();
-  const git = $git();
-  const log = $gitLog();
-  const branches = $gitBranches();
-  const arm = $gitArm();
+  const tab = $tab();
+  const log = $log();
+  const branches = $branches();
+  const arm = $arm();
   const picked = shallowRef<GitPick>();
   const zone = ref<GitZone>("list");
 
   const groups = computed<GitGroup[]>(() => {
-    if (git.chip === "log") {
+    if (tab.chip === "log") {
       const files = log.card?.files;
       return files ? [{ files, id: "against", kind: "files", label: "Files", scope: "against" }] : [];
     }
-    const against = git.chip === "compare" ? branches.compare : git.repo?.against;
-    if ((git.chip !== "against" && git.chip !== "compare") || !against?.total) return [];
+    const against = tab.chip === "compare" ? branches.compare : tab.repo?.against;
+    if ((tab.chip !== "against" && tab.chip !== "compare") || !against?.total) return [];
     return [
       { commits: against.commits, id: "commits", kind: "commits", label: "Commits", total: against.total },
       { files: against.files, id: "against", kind: "files", label: "Files", scope: "against" },
@@ -56,11 +60,11 @@ export const $gitList = defineStore(() => {
   });
 
   const files = computed<GitChange[]>(() => {
-    if (git.chip === "work") return git.repo?.work ?? [];
+    if (tab.chip === "work") return tab.repo?.work ?? [];
     return groups.value.find((one): one is GitFilesGroup => one.kind === "files")?.files ?? [];
   });
 
-  const scope = computed<GitScope>(() => (git.chip === "work" ? "work" : "against"));
+  const scope = computed<GitScope>(() => (tab.chip === "work" ? "work" : "against"));
 
   const current = computed<(GitChange & GitPick) | undefined>(() => {
     const path = picked.value?.scope === scope.value ? picked.value.path : undefined;
@@ -69,13 +73,13 @@ export const $gitList = defineStore(() => {
   });
 
   const revs = computed<GitRevs>(() => {
-    if (git.chip === "log") return { rev: log.card?.parent, to: log.card?.sha };
-    if (git.chip === "compare") return { rev: branches.compare?.mergeBase, to: branches.compare?.rightSha };
-    return git.chip === "against" ? { rev: git.repo?.against?.mergeBase } : {};
+    if (tab.chip === "log") return { rev: log.card?.parent, to: log.card?.sha };
+    if (tab.chip === "compare") return { rev: branches.compare?.mergeBase, to: branches.compare?.rightSha };
+    return tab.chip === "against" ? { rev: tab.repo?.against?.mergeBase } : {};
   });
 
   const ordered = computed<GitChange[]>(() => {
-    const root = git.repo?.root ?? "";
+    const root = tab.repo?.root ?? "";
     const byPath = new Map(files.value.map((one) => [`${root}/${one.path}`, one]));
     const tree = Tree.fromPaths([...byPath.keys()]);
     const under = (dir: string): GitChange[] =>
@@ -98,7 +102,7 @@ export const $gitList = defineStore(() => {
   };
 
   watch(
-    () => git.chip,
+    () => tab.chip,
     (next) => {
       arm.drop();
       zone.value = next === "log" ? "commits" : "list";

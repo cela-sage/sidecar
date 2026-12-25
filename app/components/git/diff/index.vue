@@ -7,22 +7,18 @@ import type { GitPick } from "~/stores/git/list";
 const { current, file } = defineProps<{ current: GitChange & GitPick; file: ReviewFile }>();
 
 const review = $review();
-const git = $git();
-const log = $gitLog();
-const branches = $gitBranches();
-const diff = $gitDiff();
-const stage = $gitStage();
+const { branches, diff, log, stage, tab } = $git();
 const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
 const heads = computed<[string, string]>(() => {
-  if (git.chip === "log") {
+  if (tab.chip === "log") {
     if (file.isNew) return ["Did not exist", log.card?.short ?? ""];
     return [shortSha(log.card?.parent ?? ""), log.card?.short ?? ""];
   }
-  if (git.chip === "compare") return branches.compare?.heads ?? ["", ""];
-  if (current.scope === "against") return git.repo?.against?.heads ?? ["", ""];
+  if (tab.chip === "compare") return branches.compare?.heads ?? ["", ""];
+  if (current.scope === "against") return tab.repo?.against?.heads ?? ["", ""];
   if (current.kind === "U") return ["Did not exist", "Now on disk"];
-  return [`HEAD · ${git.repo?.shortHead ?? ""}`, "Now on disk"];
+  return [`HEAD · ${tab.repo?.shortHead ?? ""}`, "Now on disk"];
 });
 
 const marks = computed(() => {
@@ -55,7 +51,7 @@ const onBox = (side: "old" | "new", line: number): void => {
 const openBlamed = (line: number): void => {
   const mark = log.blameShown[line - 1];
   if (!mark || mark.isUncommitted) return;
-  git.chip = "log";
+  tab.chip = "log";
   void log.open(mark.sha);
 };
 

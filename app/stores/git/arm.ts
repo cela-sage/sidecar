@@ -12,7 +12,7 @@ export type GitArmed =
   { kind: "blocked" | "file" | "land" | "push" } | { kind: "held"; held: GitHeld } | { kind: "hunk"; change: number };
 
 /** The one press that waits for a second, with the panel that says what it will do. */
-export const $gitArm = defineStore(() => {
+export const $arm = defineStore(() => {
   const sidecar = $sidecar();
   const now = shallowRef<GitArmed>();
   const held = computed(() => (now.value?.kind === "held" ? now.value.held : undefined));

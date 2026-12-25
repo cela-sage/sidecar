@@ -4,26 +4,18 @@ import { useIntervalFn } from "@vueuse/core";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const shown = useFaceShown();
-const git = $git();
-const view = $gitView();
-const log = $gitLog();
-const branches = $gitBranches();
-const list = $gitList();
-const diff = $gitDiff();
-const stage = $gitStage();
-const rollback = $gitRollback();
-const landing = $gitLand();
+const { branches, diff, land, list, log, rollback, stage, tab, view } = $git();
 const logTable = useTemplateRef<{ focus: () => void }>("logTable");
 const split = useTemplateRef<{ showList: () => void }>("split");
 
-const repo = computed(() => git.repo);
+const repo = computed(() => tab.repo);
 const workCount = computed(() => repo.value?.work.length ?? 0);
 
 const emptyList = computed(() => {
-  if (git.view?.kind === "gone") {
-    return `${homePath(git.view.path)} no longer exists, so git can't read it, and To review still has what changed`;
+  if (tab.view?.kind === "gone") {
+    return `${homePath(tab.view.path)} no longer exists, so git can't read it, and To review still has what changed`;
   }
-  return git.view?.kind === "none" ? "This folder isn't in a git repository" : "Reading the repository…";
+  return tab.view?.kind === "none" ? "This folder isn't in a git repository" : "Reading the repository…";
 });
 
 const paneEmpty = computed(() => {
@@ -31,7 +23,7 @@ const paneEmpty = computed(() => {
     return diff.view.reason === "binary" ? "A binary file, so there is nothing to compare" : "Too large to compare";
   }
   const against = repo.value?.against;
-  if (git.chip === "against" && against && !against.total) {
+  if (tab.chip === "against" && against && !against.total) {
     const [left = "", right = ""] = against.heads.map((one) => one.split(" · ")[0] ?? "");
     return `${right} and ${left} are the same commit`;
   }
@@ -43,14 +35,14 @@ const fetchedTip = computed(() => {
   return at ? `Fetch from origin · last fetched ${When.age(at)}` : "Fetch from origin";
 });
 
-const poll = useIntervalFn(() => void git.refresh(), 3000, { immediate: false });
+const poll = useIntervalFn(() => void tab.refresh(), 3000, { immediate: false });
 
 watch(
   shown,
   (isShown) => {
     if (!isShown) return poll.pause();
     poll.resume();
-    void git.refresh();
+    void tab.refresh();
   },
   { immediate: true },
 );
@@ -70,21 +62,21 @@ useShortcuts(
       split.value?.showList();
       branches.toggle();
     },
-    Digit1: () => (git.chip = "work"),
-    Digit2: { run: () => (git.chip = "against"), when: () => !!repo.value?.against },
-    Digit3: () => (git.chip = "log"),
-    Digit4: () => (git.chip = "worktrees"),
+    Digit1: () => (tab.chip = "work"),
+    Digit2: { run: () => (tab.chip = "against"), when: () => !!repo.value?.against },
+    Digit3: () => (tab.chip = "log"),
+    Digit4: () => (tab.chip = "worktrees"),
     Escape: {
       run: () => (view.panel ? void view.closePanel() : branches.closeCompare()),
-      when: () => !!view.panel || git.chip === "compare",
+      when: () => !!view.panel || tab.chip === "compare",
     },
     L: () => view.toggleLines(),
     N: () => branches.startNew(),
-    Slash: { run: () => logTable.value?.focus(), when: () => git.chip === "log" },
+    Slash: { run: () => logTable.value?.focus(), when: () => tab.chip === "log" },
     U: { run: () => void branches.update(), when: () => !!repo.value?.canUpdate },
     "Mod+Z": {
       run: () => void view.undoLast(),
-      when: () => !!git.repo?.rolled || git.repo?.landing?.undoKind === "commit",
+      when: () => !!tab.repo?.rolled || tab.repo?.landing?.undoKind === "commit",
     },
     Space: () => view.toggle(),
   },
@@ -115,49 +107,49 @@ useShortcuts(
         <Tooltip v-if="repo?.hasRemote" :label="fetchedTip">
           <IconButton
             label="Fetch from origin"
-            :disabled="git.isFetching"
+            :disabled="tab.isFetching"
             icon="refresh"
             size="sm"
-            @click="git.fetchOrigin()"
+            @click="tab.fetchOrigin()"
           />
         </Tooltip>
       </FaceActions>
-      <ErrorLine v-if="git.failure" class="failure" :text="git.failure" />
+      <ErrorLine v-if="tab.failure" class="failure" :text="tab.failure" />
 
       <template v-if="repo">
         <GitHead :repo="repo" />
         <GitChips :repo="repo" />
         <GitList :repo="repo" />
-        <GitCommit v-if="git.chip === 'work' && workCount" />
-        <footer v-else-if="repo.foot || landing.button" class="foot">
+        <GitCommit v-if="tab.chip === 'work' && workCount" />
+        <footer v-else-if="repo.foot || land.button" class="foot">
           <p v-if="repo.foot" class="foot-note">{{ repo.foot }}</p>
           <Tooltip
-            v-if="landing.button"
-            :label="(landing.button.tip || undefined) ?? ''"
-            :open="landing.button.tip || undefined ? undefined : false"
+            v-if="land.button"
+            :label="(land.button.tip || undefined) ?? ''"
+            :open="land.button.tip || undefined ? undefined : false"
           >
             <Button
               data-region="review-git-push"
-              :disabled="landing.button.isOff"
+              :disabled="land.button.isOff"
               size="sm"
               variant="primary"
-              @click="landing.press()"
+              @click="land.press()"
             >
-              {{ landing.button.label }}
+              {{ land.button.label }}
             </Button>
           </Tooltip>
         </footer>
       </template>
-      <p v-else :class="{ 'ink-breathe': !git.view }" class="state-list">
+      <p v-else :class="{ 'ink-breathe': !tab.view }" class="state-list">
         {{ emptyList }}
       </p>
     </template>
 
     <div class="pane" data-region="review-git-changes">
-      <GitLog v-if="git.chip === 'log'" ref="logTable" :is-short="!!diff.file" />
-      <GitTrees v-if="git.chip === 'worktrees'" />
+      <GitLog v-if="tab.chip === 'log'" ref="logTable" :is-short="!!diff.file" />
+      <GitTrees v-if="tab.chip === 'worktrees'" />
       <GitDiff v-if="diff.file && list.current" :current="list.current" :file="diff.file" />
-      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="state-pane">
+      <p v-else-if="tab.chip !== 'log' && tab.chip !== 'worktrees'" class="state-pane">
         {{ paneEmpty }}
       </p>
 

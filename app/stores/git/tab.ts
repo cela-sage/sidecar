@@ -3,7 +3,7 @@ import { createEventHook } from "@vueuse/core";
 export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";
 
 /** The repository the conversation works in, and the one way anything here is done to it. */
-export const $git = defineStore(() => {
+export const $tab = defineStore(() => {
   const sidecar = $sidecar();
   const {
     clear,

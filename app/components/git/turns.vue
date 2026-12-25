@@ -2,8 +2,7 @@
 import { CutText, Icon, ListRow, Tooltip } from "@cela/design";
 import type { GitTurnFile } from "~~/shared/types/git/change";
 
-const list = $gitList();
-const stage = $gitStage();
+const { list, stage } = $git();
 
 const isCurrent = (file: GitTurnFile): boolean => list.current?.path === file.path;
 </script>
