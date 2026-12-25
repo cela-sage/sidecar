@@ -11,6 +11,7 @@ That holds wherever they appear, in the code that draws them, a picture or a fil
 
 ## What you can do
 
+- Use Sidecar to build your own product, for work and for money too. Sidecar claims nothing in what you make with it.
 - Build and run Sidecar with all of it in place, and fork it to send a change back.
 - Show it when you talk about Sidecar, in a post, a review or a video.
 - Say that your project works with Sidecar, or started from its code.
