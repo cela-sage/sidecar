@@ -15,7 +15,7 @@ const emit = defineEmits<{ open: [] }>();
 
 <style scoped>
 .row {
-  @apply box-border flex w-full min-w-0 items-center gap-3 rounded-xl border-0 bg-surface-raised px-3.5 py-3 text-left text-ink transition-colors duration-quick ease-out;
+  @apply box-border flex w-full min-w-0 items-center gap-3 rounded-lg border-0 bg-(--ink-fill,var(--surface-raised)) px-3 py-2.5 text-left text-ink transition-colors duration-quick ease-out;
 }
 
 .row:hover {

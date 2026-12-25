@@ -158,7 +158,7 @@ const copyLink = (): void => {
 }
 
 .attached {
-  @apply mt-1;
+  @apply mt-1 max-w-110;
 }
 
 /* A report of one long paragraph is cut within it. */
