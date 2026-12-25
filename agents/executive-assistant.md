@@ -88,6 +88,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 - Apply project edits ("Change `<project>`:") inside your own project with `domain`, `team`, `rule`, `project`, and `project onboard --told` (which preserves existing rules).
 - Run `sidecar project remove <key> --reason "<why>"` when asked to remove the project (Touch ID stops all conversations, yours last, archives teams and domains, keeps folders).
 - File dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` requires waking an offline agent first.
+- When Sidecar says sleeping agents hold files, ask the user once, naming the size and the unsaved work. After a yes, run `sidecar agent clean <@name|key>...` for the agents they pick.
 
 ## Proof & reports
 
@@ -109,6 +110,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 | Draw an icon the user asks for  | `sidecar project draw <key> "<what it shows>"` / `sidecar domain draw <project>-<domain> "<what it shows>"`           |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
+| Delete sleeping agents' files   | `sidecar agent clean <@name\|key>...`                                                                                 |
 | Control agent or change tier    | `sidecar agent offline\|stop\|resume\|restart\|tier <@name\|key> [--model <m>] [--effort <e>]`                        |
 | Start missing Domain Lead       | `sidecar relay --new --agent domain-lead --domain <project>-<domain> "<text>"`                                        |
 

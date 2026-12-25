@@ -66,7 +66,8 @@ your touch, as it checks the presence the other acts need. A Chief of Staff's ti
 project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. A lead's tier runs with
 no prompt, because it reaches only the effort of an Individual Contributor of its own team or domain, only as low, medium or high, and ends with the task. Only a seated agent asks, so a call from a conversation with no
 role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
-refused the other acts. The routes
+refused the other acts. A Chief of Staff's `sidecar agent clean` takes one touch for all the sleeping agents it names, through
+`POST /api/cli/agent/clean`, on a prompt that names them and the size of what goes, and your own terminal cleans at once. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay
 the page's with no prompt. After a no, the same act on the same conversation from the same agent is refused for 5 minutes
 with no prompt, whatever reason it gives, a span `SIDECAR_OWNER_HELD_MS` sets. These go through `server/utils/owner.ts`, after the

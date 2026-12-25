@@ -643,7 +643,7 @@ because that starts a new conversation under a new key. `claude respawn` restart
 refuses one that is gone, so that job resumes in the repo a removed worktree was cut from, or else where its seat opens, and the new
 key claude prints is recorded as a move with its board, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
-holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Only a key no job holds,
+holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Claude Code deletes a transcript `cleanupPeriodDays` after its last message, and `claude respawn` on a job without one runs the job's first prompt again, so an agent that answered before and has none left starts fresh instead (`server/utils/conversation/reach/fresh.ts`), in a new conversation that keeps its name, seat, channels and memory. Only a key no job holds,
 whose transcript has no turn in it, is never woken, and neither is a key its job moved away from, which would fork. The chat says Waking in place of the refusal, the notes'
 button reads Waking…, and a conversation that was never on disk, has no job and no turn, or does not come up in time still
 answers `no-live-session`. A workstream's message box, an escalation's answer and a handoff wake the
@@ -919,6 +919,8 @@ On a team, the Accountable Lead's board drives the rest. A tick compacts the tas
 
 Every send wakes a sleeping conversation before delivering: a relay to a key, an @, a reply, a decision on its escalation. `claude respawn` measured keeping the agent file it started with, so at each prompt the mod posts `POST /api/sessions/:key/seat-file`, and when the role file's hash differs from the last one this key got, the new text travels beside that prompt, with no turn of its own. A subagent in a seated conversation runs on `model: "haiku"`, `effort: "medium"` or the mod refuses it and says why. A conversation with no seat is left alone, and so is everything when the server does not answer. An approved `hire` lands in the history of the team's domain.
 
+A tick, a task given after it and QA's verdict also stop the scripts the agent left running, such as a dev server, since `claude stop` keeps them on purpose. A restart keeps them too. Claude Code calls an agent busy while such a script runs, so `isResting` in `server/utils/conversation/turn/idle.ts` counts one with nothing else running as idle, or a server left up would keep it from ever compacting or going offline.
+
 ## Run configurations
 
 The run widget in the window's bar runs the project's commands without leaving the workspace. Its menu
@@ -1094,11 +1096,22 @@ keep them or throw them away. The branch goes later: when it was made in that wo
 branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
+An agent that did nothing for two weeks is asleep, and what it holds is asked about once (`server/utils/sleeper/`). Sidecar
+measures its scratch folder under `~/.claude/jobs` and its worktrees, and when they take over 1 GB the project's Chief of
+Staff asks the user whether they can go, with every such agent in one message and at most one message a week. The message
+names each folder with work saved nowhere else, which is a git checkout with changed files or with commits on no remote.
+After a yes, `sidecar agent clean <@name|key>...` asks for one Touch ID, deletes the rest and leaves those folders. The
+agent, its conversation and its memory stay, and it wakes as before. A size reads "up to", because `du` counts a file that
+macOS shares between two copies twice.
+
+Claude Code deletes a conversation `cleanupPeriodDays` after its last message, 30 days unless the setting says otherwise.
+The first time an agent is asleep under a setting of less than a year, Chief of Staff offers once to raise it to a year.
+
 At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Sonnet at xhigh with a 500k line unless its team's seats say otherwise, in the QA team of the ticket's domain. A domain with no QA team gets one the first
 time, made by a headless run that reads the project and writes the team's rule with its gates, how to start the app and
 the Definition of done. The agent tests the ticket against its description and handoff, then runs `sidecar task <slug>
-pass` or `back`, and goes offline after its verdict. It wakes when the ticket comes back to QA, hears your own verdict
+pass` or `back`, and goes offline after its verdict, with every script it left running stopped. It wakes when the ticket comes back to QA, hears your own verdict
 on its step if it is still testing, and is removed with its line when you sign the ticket off or delete it. At your step
 their last words hold Sign it off and Send it back, where Send it back takes your next words as the note and returns the ticket to Todo
 with its testers. Sidecar hands it to its

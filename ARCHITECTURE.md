@@ -150,6 +150,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `server`: Sidecar's server as a process: its address, launchd, the lock
 - `shell`: a `!` command run from the chat
 - `side-question`: a blank Claude asked beside a comment
+- `sleeper`: the files an agent asleep for weeks still holds, and asking once whether they can go
 - `team`: a permanent workstream in a domain: its seats, hires, raises and board sweep
 - `terminal`: a pty and its screen
 - `text`: words and numbers formatted for the reader

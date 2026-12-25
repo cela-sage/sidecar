@@ -2,11 +2,13 @@ import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { createError } from "h3";
 import z from "zod";
+import { SidecarConfig } from "../../lib/config.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 
 export type OwnerReadiness = { state: "checking" | "ready" } | { state: "refused"; why: string };
 
-export interface OwnerRefusal {
+interface OwnerRefusal {
   kind: "no" | "held" | "unanswered" | "busy" | "unable";
   why: string;
 }
@@ -25,6 +27,14 @@ const REFUSALS: Partial<Record<number, OwnerRefusal>> = {
   2: { kind: "no", why: "because you cancelled Touch ID" },
   3: { kind: "unable", why: "because Sidecar can't reach your login session to ask for your fingerprint" },
   5: { kind: "unable", why: "because macOS closed Touch ID" },
+};
+
+const TOLD: { [K in OwnerRefusal["kind"]]: (user: string) => string } = {
+  no: (user) => `${user} said no on Touch ID, so nothing changed`,
+  held: (user) => `${user} said no to this same ask a few minutes ago, so no prompt was raised and nothing changed`,
+  unanswered: (user) => `${user} did not answer Touch ID in time, so nothing changed`,
+  busy: () => "Touch ID is already asking about another change, so nothing changed",
+  unable: (user) => `Sidecar could not ask ${user} for a fingerprint, so nothing changed`,
 };
 
 let isAsking = false;
@@ -70,6 +80,12 @@ const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal 
   return refusal;
 };
 
+/** Asks for an agent, whose refusal says in words what became of the ask. */
+const demand = async (ask: OwnerAsk): Promise<void> => {
+  const refusal = await refusalOf(ask);
+  if (refusal) throw new Refusal(TOLD[refusal.kind](SidecarConfig.user()), 2);
+};
+
 const confirm = async (reason: string): Promise<void> => {
   const refusal = await refusalOf({ reason });
   if (refusal) throw createError({ statusCode: 403, statusMessage: refusal.why });
@@ -82,4 +98,4 @@ const checkAtBoot = async (): Promise<void> => {
   else console.info("[owner] the fingerprint prompt can ask");
 };
 
-export const Owner = { checkAtBoot, confirm, readiness: (): OwnerReadiness => readiness, refusalOf };
+export const Owner = { checkAtBoot, confirm, demand, readiness: (): OwnerReadiness => readiness };
