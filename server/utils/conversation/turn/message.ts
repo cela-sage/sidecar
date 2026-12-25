@@ -24,6 +24,7 @@ import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { TaskNotes } from "../../workstream/notes.ts";
 import { liveSessions } from "../list/index.ts";
+import { Owed } from "../reach/owed.ts";
 import { Reactions } from "./reactions.ts";
 
 const Sent = z.object({
@@ -107,6 +108,7 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
   for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
   if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });
+  if (text || attach.length) Owed.settle(key);
 };
 
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */

@@ -5,7 +5,6 @@ import type { MessageTaken } from "../shared/types/conversation/turn/message";
 
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { MessageTold } from "../shared/utils/conversation/message/told";
-import { settleOwed } from "./conversation/owed";
 
 type On = Parameters<Register>[0];
 
@@ -19,10 +18,6 @@ export const TYPED =
 
 const isTaken = (value: unknown): value is MessageTaken =>
   !!value && typeof value === "object" && (!("refused" in value) || typeof value.refused === "string");
-
-// An emoji lands on their newest message in this chat, so whether it answers them is Sidecar's to tell.
-const hasWords = ({ text, ask, attach }: { text: unknown; ask: unknown; attach: unknown }): boolean =>
-  !!ask || (typeof text === "string" && !!text.trim()) || (Array.isArray(attach) && !!attach.length);
 
 let isJustSent = false;
 
@@ -77,7 +72,6 @@ export const registerMessage = (on: On, api: string): void => {
     const refused = await refusalOf($, { api, input: { text, ask, attach, react } }).catch(() => undefined);
     if (refused) return { deny: refused };
     isJustSent = true;
-    if (hasWords({ text, ask, attach })) await settleOwed($).catch(() => undefined);
     return { result: "Sent" };
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };

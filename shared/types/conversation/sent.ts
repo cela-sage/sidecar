@@ -6,8 +6,3 @@ export interface OwedWords {
   text: string;
   isNote: boolean;
 }
-
-/** What to ask of an agent that would end its turn with the user unanswered. */
-export interface OwedAnswer {
-  ask?: string;
-}
