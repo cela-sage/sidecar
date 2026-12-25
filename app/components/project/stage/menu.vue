@@ -5,6 +5,7 @@ type Page = "icon" | "into" | "root";
 
 const ask = $projectAsk();
 const chart = $projectChart();
+const hand = $projectTeam();
 const { isOpen, openAt, point } = useMenuAt();
 const id = ref("");
 const page = ref<Page>("root");
@@ -25,8 +26,13 @@ const act = (close: () => void, run: () => void): void => {
   run();
 };
 
+const rename = (): void => {
+  if (found.value?.team) hand.type(id.value);
+  else ask.begin(`Rename ${name.value} to `);
+};
+
 const send = (to: string): void => {
-  if (found.value?.team) ask.made(chart.move(id.value, to));
+  if (found.value?.team) ask.made(chart.give(id.value, to));
   else ask.made(chart.merge(id.value, to));
 };
 
@@ -49,7 +55,7 @@ defineExpose({ openFor });
         <MenuItem v-for="one in others" :key="one.id" @click="act(close, () => send(one.id))">{{ one.name }}</MenuItem>
       </MenuList>
       <MenuList v-else :label="name">
-        <MenuItem @click="act(close, () => ask.begin(`Rename ${name} to `))">Rename</MenuItem>
+        <MenuItem @click="act(close, rename)">Rename</MenuItem>
         <MenuItem v-if="!found?.team" @click="act(close, () => ask.begin(`Add  to ${name}`, 4))">Add a team</MenuItem>
         <MenuItem v-if="!found?.team" opens @click="page = 'icon'">Change icon</MenuItem>
         <MenuItem v-if="others.length" opens @click="page = 'into'">{{ into }}</MenuItem>

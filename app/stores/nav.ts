@@ -17,6 +17,7 @@ export const $nav = defineStore(() => {
   const last = useLocalStorage<Place | undefined>("sc:place", undefined, { serializer: StorageSerializers.object });
   const hasLanded = ref(false);
   let bound: Place | undefined;
+  const isAtHome = computed(() => router.currentRoute.value.path === "/c");
 
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
@@ -114,9 +115,9 @@ export const $nav = defineStore(() => {
 
   /** Goes there, or first thing in a window that is still opening. */
   const arrive = (place: Place): void => {
-    if (router.currentRoute.value.path === "/" && !hasLanded.value) bound = place;
+    if (isAtHome.value && !hasLanded.value) bound = place;
     else go(place);
   };
 
-  return { arrive, back, go, hasLanded, here, isAt, labelOf, land, move, recent };
+  return { arrive, back, go, hasLanded, here, isAt, isAtHome, labelOf, land, move, recent };
 });

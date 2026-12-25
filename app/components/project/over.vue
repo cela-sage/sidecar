@@ -118,7 +118,7 @@ onMounted(async () => {
 }
 
 .bar {
-  @apply absolute inset-x-0 top-0 h-14;
+  @apply absolute inset-x-0 top-0 h-13;
 }
 
 .shell[data-drags="true"] .bar {

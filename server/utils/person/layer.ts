@@ -34,14 +34,8 @@ const careerOf = (career: CareerStep[]): string[] =>
 const voiceOf = ({ personality, vibe }: Pick<Person, "personality" | "vibe">): string[] =>
   personality ? ["Your personality:", VOICE, personality, ...(vibe ? [`Your vibe: ${vibe}`] : [])] : [];
 
-const textOf = (person: Person | undefined): string =>
-  [
-    HEAD,
-    VERBS,
-    memoryOf(person?.memory ?? []),
-    careerOf(person?.career ?? []).join("\n"),
-    person ? voiceOf(person).join("\n\n") : "",
-  ]
+const textOf = ({ memory = [], career = [], ...voice }: Partial<Person> = {}): string =>
+  [HEAD, VERBS, memoryOf(memory), careerOf(career).join("\n"), voiceOf(voice).join("\n\n")]
     .filter(Boolean)
     .join("\n\n");
 
@@ -62,4 +56,4 @@ const of = ({ key, seat }: PersonLayerAsk): Layer | undefined => {
   };
 };
 
-export const PersonLayer = { of };
+export const PersonLayer = { of, textOf };

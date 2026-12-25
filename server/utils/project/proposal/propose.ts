@@ -1,7 +1,7 @@
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import type { FolderRead, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
-import { PROJECT_ICONS } from "../../../../shared/utils/project/index.ts";
+import { Chief, PROJECT_ICONS, type ChartSuggestion } from "../../../../shared/utils/project/index.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
 import { ProposalPrompt } from "./prompt.ts";
@@ -20,7 +20,9 @@ The first line is {"project":true,"name":"<name>","tag":"<tag>","icon":"<icon>",
 
 Then one line per domain, {"domain":"<the formal name a company gives that function>","icon":"<one of the same icons>","note":"<what it covers, at most six words>","folders":["<folder name>"]}. ${DOMAINS}
 
-Then one line per team, {"team":"<the team's name, one or two words>","home":"<the name of its domain>","note":"<what it covers, at most six words>"}. ${TEAMS} All work happens in a team, so every domain has at least one and seldom more than three, and a domain whose work is one thing has one team for it.`;
+Then one line per team, {"team":"<the team's name, one or two words>","home":"<the name of its domain>","note":"<what it covers, at most six words>"}. ${TEAMS} All work happens in a team, so every domain has at least one and seldom more than three, and a domain whose work is one thing has one team for it.
+
+The chart is whole without what comes last, which is at most three lines of what they might ask you to change on it, the likeliest first, {"suggest":"<the ask as they would text it, a verb and a name, at most four words>","does":[<the changes it makes, in order>]}. A change is one of {"kind":"add","name":"<the domain>","note":"<what it covers, at most six words>"}, {"kind":"add","name":"<the team>","home":"<its domain>","note":"<what it covers, at most six words>"}, {"kind":"move","name":"<the team>","into":"<the domain>"} and {"kind":"merge","name":"<the domain that goes>","into":"<the domain that stays>"}, and a new domain comes with its first team. Each rests on something you read here: work the folders show or plan that nothing on the chart covers yet, or a part of the chart that could as well stand another way. A department that any company could have is no reason by itself, so it is one only where the folders show that work, and when nothing here gives a reason you write none.`;
 
 const DOCUMENTS_SYSTEM = `You set up a software project's organisation and write the standing documents its AI agents load. You get what was read in each folder, the project's CLAUDE.md and README files with the CLAUDE.md lines numbered, and what was read in its workstreams and channels. Answer in JSON Lines and nothing else, no code fence, with newlines escaped as \\n inside strings.
 
@@ -76,6 +78,7 @@ export interface ProposeAsk {
   onProject: (line: ProjectLine) => void;
   onDomain: (line: DomainLine) => void;
   onTeam: (line: TeamLine) => void;
+  onSuggestion: (line: ChartSuggestion) => void;
 }
 
 const promptOf = ({ reads, files, domains, teams }: ProposeAsk): string =>
@@ -110,7 +113,9 @@ const run = async (ask: ProposeAsk): Promise<void> => {
         return ask.onDomain(domain.data);
       }
       const team = Team.safeParse(json);
-      if (team.success) ask.onTeam(team.data);
+      if (team.success) return ask.onTeam(team.data);
+      const suggestion = Chief.Suggestion.safeParse(json);
+      if (suggestion.success) ask.onSuggestion(suggestion.data);
     },
   });
   if (!domainLines) throw new Error("Opus proposed no domains");

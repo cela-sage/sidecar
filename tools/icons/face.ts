@@ -43,24 +43,25 @@ export const iconSvg = ({ theme, ground, inset = 0 }: FaceOptions): string => {
   const look = globalThis.InkAvatar.look("Chief of Staff", "chief");
   const { yaw = 0, pitch = 0 } = spec.states.idle?.still ?? {};
   if (yaw || pitch) throw new Error("Icon: the idle still pose turns the head, and the icon draws it facing front");
-  const { eyeLift } = z.object({ eyeLift: z.number() }).parse(spec.rig);
+  const { edge: inside, eyeLift } = z.object({ edge: z.number(), eyeLift: z.number() }).parse(spec.rig);
   const silhouette = spec.silhouettes[look.shape];
   const eye = spec.eyes[look.eyes];
   if (!silhouette || !eye) throw new Error(`Icon: the avatar spec has no ${look.shape} or no ${look.eyes} eyes`);
-  const ink = colorOf("ink", theme);
-  const body = look.color === "ink" ? ink : (spec.colors[look.color]?.[theme] ?? ink);
+  const [skin, iris, edge] = [colorOf("chief", theme), colorOf("chief-eye", theme), colorOf("chief-edge", theme)];
   const y = 16 - eyeLift;
   const sides = [-eye.offset, eye.offset];
   const whites = (eye.joined ? [0] : sides).map((ox) => whiteAt({ white: eye.white, x: 16 + ox, y })).join("");
   const pupils = sides.map((ox) => `<circle cx="${16 + ox}" cy="${y + (eye.pupilY ?? 0)}" r="${eye.pupil}"/>`).join("");
   const shape = ground === "tile" ? `<path d="${silhouette.path}"/>` : `<rect width="32" height="32"/>`;
+  const inner = `translate(16 16) scale(${inside}) translate(-16 -16)`;
   const scale = (1024 - 2 * inset) / 32;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">`,
     `  <g transform="translate(${inset} ${inset}) scale(${scale})">`,
-    `    <g fill="${body}">${shape}</g>`,
-    `    <g fill="${colorOf("canvas", theme)}">${whites}</g>`,
-    `    <g fill="${ink}">${pupils}</g>`,
+    `    <g fill="${edge}">${shape}</g>`,
+    ...(edge === skin ? [] : [`    <g fill="${skin}" transform="${inner}">${shape}</g>`]),
+    `    <g fill="${iris}">${whites}</g>`,
+    `    <g fill="${skin}">${pupils}</g>`,
     `  </g>`,
     `</svg>`,
     ``,

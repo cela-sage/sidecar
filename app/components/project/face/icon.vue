@@ -11,10 +11,11 @@ const { emoji, icon, id, name, size } = defineProps<{
 }>();
 
 const icons = $projectIcon();
-const shown = computed(() => NameIcon.pick({ emoji, icon, name }));
+const sketch = computed(() => icons.sketchOf(id));
+const shown = computed(() => NameIcon.pick({ emoji, icon: sketch.value ?? icon, name }));
 </script>
 
-<!-- It breathes while Chief of Staff draws it another, and the new one draws itself in. -->
+<!-- It breathes while Chief of Staff thinks of another, whose lines then come one by one. -->
 <template>
-  <Icon :class="{ breathe: icons.isDrawing(id) }" :draws="icons.isFresh(shown)" :name="shown" :size="size" />
+  <Icon :class="{ breathe: icons.isDrawing(id) && !sketch }" :draws="!!sketch" :name="shown" :size="size" />
 </template>
