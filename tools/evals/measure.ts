@@ -54,22 +54,24 @@ const texts = ({ room, files = 0 }: Moment, texted: Texted[]): Check[] => {
 const isText = ({ kind }: Act): boolean => kind === "texted";
 const isWork = ({ kind }: Act): boolean => kind === "worked";
 
-const work = (acts: Act[], last: number): Check[] => {
+// One message at most is a hello, which has nothing to add when the work turns up nothing.
+const work = ({ room }: Moment, acts: Act[]): Check[] => {
   const starts = acts.findIndex(isWork);
   if (starts < 0) return [check("it does the work", "it did none of it")];
-  return [
-    check("it texts before it starts", acts.findIndex(isText) > starts && "the work came first"),
-    check("the answer comes after the work", acts.findLastIndex(isWork) > last && "it ended on work"),
-  ];
+  const first = acts.findIndex(isText);
+  const before = check("it texts before it starts", (first < 0 || first > starts) && "the work came first");
+  if (room?.messages === 1) return [before];
+  const isOnWork = acts.findLastIndex(isWork) > acts.findLastIndex(isText);
+  return [before, check("the answer comes after the work", isOnWork && "it ended on work")];
 };
 
-const turn = ({ jobs, by }: Moment, acts: Act[]): Check[] => {
-  if (by) return [];
+const turn = (moment: Moment, acts: Act[]): Check[] => {
+  if (moment.by) return [];
   const last = acts.findLastIndex(isText);
   const after = acts.slice(last + 1);
   const closing = after.flatMap((act) => (act.kind === "wrote" ? [act.text] : [])).join(" ");
   const ends = check("its last message ends the turn", wordsOf(closing) > CLOSING_WORDS && `it went on: ${closing}`);
-  return jobs ? [ends, ...work(acts, last)] : [ends];
+  return moment.jobs ? [ends, ...work(moment, acts)] : [ends];
 };
 
 export const Measure = { HEARD, heard, texts, turn };

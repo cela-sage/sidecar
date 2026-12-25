@@ -17,7 +17,7 @@ const Reviewed = z.object({ consumed: z.boolean(), tells: z.array(z.string()), t
 const Started = z.object({ session_id: z.string(), transcript_path: z.string(), cwd: z.string(), source: z.string() });
 const Layered = z.object({ text: z.string().optional() });
 const Prompted = z.object({ session_id: z.string().min(8) });
-const Noted = z.object({ text: z.string().optional(), seen: z.array(z.looseObject({})).optional() });
+const Noted = z.object({ texts: z.array(z.string()).default([]), seen: z.array(z.looseObject({})).optional() });
 const Level = z.enum(LayerLevel);
 
 const FORWARD = ["heard", "review"];
@@ -81,12 +81,9 @@ const note = async (): Promise<number> => {
   if (!prompted.success) return 0;
   const path = `/api/sessions/${prompted.data.session_id.slice(0, 8)}/seat-file`;
   const ask = { address: ServerCall.loopback, path, reply: Noted };
-  const { text, seen } = await ServerCall.post({ ...ask, body: {} }).catch(() => ({
-    text: undefined,
-    seen: undefined,
-  }));
-  if (!text) return 0;
-  await new Promise<void>((done) => process.stdout.write(`${text}\n`, () => done()));
+  const { texts, seen } = await ServerCall.post({ ...ask, body: {} }).catch(() => ({ texts: [], seen: undefined }));
+  if (!texts.length) return 0;
+  await new Promise<void>((done) => process.stdout.write(`${texts.join("\n\n")}\n`, () => done()));
   await ServerCall.post({ ...ask, body: { seen } }).catch(() => undefined);
   return 0;
 };

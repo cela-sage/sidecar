@@ -2,6 +2,7 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
 import type { AgentTurn } from "../types";
+import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { settleBlocked } from "./permission/blocked";
 import { settleOwed } from "./conversation/owed";
 import { settleWords } from "./conversation/words";
@@ -98,7 +99,8 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     } else void quietly((async () => turned(await sessionId, { id: agentId, state }))());
     await quietly(review($, { api, step: { event: "recheck" } }));
     const isSaid = !agentId && endsOnMessage();
-    if (!agentId && !isSaid && e.reason === "answer" && e.answer.trim())
+    const words = e.reason === "answer" ? e.answer.trim() : "";
+    if (!agentId && !isSaid && words && words !== MessageTool.DONE)
       void quietly((async () => answered(await sessionId, e.answer))());
     const done = await next(e);
     if (!agentId) void quietly(endLive($, api));

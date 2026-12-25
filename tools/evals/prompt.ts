@@ -31,7 +31,7 @@ const recapOf = ({ said = [], known, jobs = {} }: Moment): string => {
     "This conversation was compacted. This is what you keep from it.",
     ...(said.length ? [`The last words in the chat with the user:\n${listed(said)}`] : []),
     `What you know, checked a moment ago:\n${listed(known)}`,
-    `Your tools right now are ${tools.join(", ")}. What a \`sidecar\` command would tell you is above.`,
+    `Your tools right now are ${tools.join(", ")}. What a \`sidecar\` command with no tool here would tell you is above.`,
   ].join("\n\n");
 };
 

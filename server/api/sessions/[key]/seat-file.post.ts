@@ -6,8 +6,8 @@ import { SeatFiles } from "~~/server/utils/team/seat-file";
 
 const Body = z.object({ seen: z.array(z.object({ kind: z.enum(CopyKind), hash: z.string() })).optional() });
 
-// A copy counts as held only once the hook says it printed the line, so a prompt the line never reached asks again.
-export default defineEventHandler(async (event): Promise<{ text?: string; seen?: CopySeen[] }> => {
+// A copy counts as held only once the hook says it handed the text over, so a prompt the text never reached asks again.
+export default defineEventHandler(async (event): Promise<{ texts?: string[]; seen?: CopySeen[] }> => {
   const key = getRouterParam(event, "key") || "";
   if (!isKey(key)) return {};
   const { seen } = Body.catch({}).parse(await readBody(event).catch(() => undefined));
@@ -17,5 +17,5 @@ export default defineEventHandler(async (event): Promise<{ text?: string; seen?:
   }
   const notes = [SeatFiles.noteOf(key), HouseRule.noteOf(key)].flatMap((one) => (one ? [one] : []));
   if (!notes.length) return {};
-  return { text: notes.map((one) => one.line).join("\n"), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
+  return { texts: notes.map((one) => one.text), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
 });
