@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ErrorLine, IconButton, Tooltip } from "@cela/design";
+import { ErrorLine, IconButton, Tooltip, useSeenOnce } from "@cela/design";
 
 const { conversation: own, path, slug } = defineProps<{ conversation?: string; path?: string; slug?: string }>();
 
