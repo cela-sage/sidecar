@@ -15,7 +15,7 @@ const state = (shot: Omit<ShotState, "screen" | "seed" | "storage">): ShotState 
 });
 
 export const readme: ShotState[] = [
-  state({ id: "org-tree", state: "Fernway's domains and teams in the tree, beside its Product lead", path: LEAD }),
+  state({ id: "org-tree", state: "The chat with Fernway's Product lead, beside the sidebar", path: LEAD }),
   state({
     id: "channel",
     state: "The Maps channel with a post's thread open",
@@ -39,16 +39,17 @@ export const readme: ShotState[] = [
   }),
   state({
     id: "artifacts",
-    state: "A ticket's page open with its comment threads",
+    state: "A ticket's page filling the window, with a comment",
     path: `${LEAD}?artifact=snap-a-drawn-route-to-the-trail`,
     steps: [
       { do: "click", at: '[data-region="face-head"] button[aria-label="Fullscreen"]' },
+      { do: "hover", at: '[data-region="gutter-markers"] .perch-note' },
       { do: "wait", ms: 2_000 },
     ],
   }),
   state({
     id: "knock",
-    state: "Chief of Staff's chat with Nora's @boss raise",
+    state: "Chief of Staff's chat with Nora's question",
     path: LEAD,
     steps: [
       { do: "click", at: '[data-region="chief-place"]' },
