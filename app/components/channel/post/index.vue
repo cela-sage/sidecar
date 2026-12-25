@@ -2,15 +2,9 @@
 import { ErrorLine } from "@cela/design";
 import type { PostItem } from "~/utils/channel/post";
 
-const {
-  isRoot = false,
-  isWhole = false,
-  item,
-} = defineProps<{
+const { isRoot = false, item } = defineProps<{
   /** A post in the channel is a card of its own that opens its thread. */
   isRoot?: boolean;
-  /** Its thread is open, so all of it is read there. */
-  isWhole?: boolean;
   item: PostItem;
 }>();
 
@@ -25,14 +19,7 @@ const canReact = computed(() => !!channel.room && !channel.room.archived && !ite
 const isOpen = ref(channel.mark === item.id);
 // What Chief of Staff told a little one is the little one's to read, so only its title stands open.
 const isBrief = computed(() => !isYou.value && !!helpers.of(item.id));
-const shown = computed(() => {
-  if (isBrief.value) return 1;
-  return isWhole ? undefined : item.shown;
-});
-const reveal = computed(() => {
-  if (isBrief.value) return "The brief";
-  return isOpen.value ? "Less" : "More";
-});
+const isCut = computed(() => isBrief.value && !isOpen.value);
 const isAsked = computed(() => item.answers.length > 0 && canReact.value);
 const isActive = computed(() => isRoot && channel.thread === item.id);
 const place = computed(() =>
@@ -88,15 +75,15 @@ const copyLink = (): void => {
       <MarkdownMessage
         v-if="item.text"
         class="text"
-        :data-cut="!!shown && !isOpen"
+        :data-cut="isCut"
         :cast="channel.cast"
         :files-of="files"
         is-framed
         :post="place"
-        :shown="isOpen ? undefined : shown"
+        :shown="isCut ? 1 : undefined"
         :value="item.text"
       />
-      <ConversationReveal v-if="shown" v-model:open="isOpen" class="more" :label="reveal" />
+      <ConversationReveal v-if="isBrief" v-model:open="isOpen" label="The brief" />
       <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
       <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
       <ConversationAttached
@@ -167,7 +154,7 @@ const copyLink = (): void => {
   @apply mt-1 max-w-110;
 }
 
-/* A report of one long paragraph is cut within it. */
+/* A brief that opens on a long paragraph is cut within it. */
 .text[data-cut="true"] {
   @apply line-clamp-3;
 }
