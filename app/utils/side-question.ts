@@ -1,6 +1,7 @@
 import type { Node } from "comark";
 import { ProseWords } from "./markdown/ref/words.ts";
 import type { AskClaudeExchange } from "~~/shared/types/ask-claude";
+import { ConversationBlocks, type ConversationBlock } from "./conversation/blocks.ts";
 import type { LineSpan } from "./editor/code/notes";
 
 export interface AskClaudeTurn {
@@ -68,6 +69,16 @@ const stateOf = ({ status, turns }: SideThread): SideQuestionState => {
   if (last.failure) return "failed";
   if (!last.answer) return turns.length > 1 ? "followup" : "asking";
   return turns.length > 1 ? "thread" : "answered";
+};
+
+/** A question and what came back, as the chat draws them. */
+const blocksOf = ({ answer, failure, id, question }: AskClaudeTurn): ConversationBlock[] => {
+  const missed = { at: 0, role: "system", text: failure ?? "" } as const;
+  return [
+    ConversationBlocks.bareOf({ id: `${id}:question`, isMine: true, text: question }),
+    ...(answer ? [ConversationBlocks.bareOf({ id: `${id}:answer`, text: answer })] : []),
+    ...(failure ? [{ key: `${id}:failure`, kind: "note", turn: missed } as const] : []),
+  ];
 };
 
 // Numbered, so a "line 14" in the answer means the file's line 14 and lights the right row.
@@ -141,4 +152,4 @@ const handoverOf = ({ anchor, draft, turns }: SideThread): string => {
   return draft.trim() ? `${thread}\n\n${draft.trim()}` : thread;
 };
 
-export const SideQuestion = { handoverOf, linesNamed, promptOf, stateOf, withLineRefs };
+export const SideQuestion = { blocksOf, handoverOf, linesNamed, promptOf, stateOf, withLineRefs };

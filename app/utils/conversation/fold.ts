@@ -1,7 +1,7 @@
 import type { WorkedTurn } from "~~/shared/types/board";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { Asides } from "./aside.ts";
-import type { ConversationBlock } from "./blocks.ts";
+import type { ConversationBlock, SaidBlock } from "./blocks.ts";
 
 export interface FoldOptions {
   blocks: ConversationBlock[];
@@ -13,8 +13,6 @@ export interface FoldedBlocks {
   /** What the running turn has done so far, under the name its line keeps once the turn is over. */
   doing: { key?: string; turns: ConversationTurn[] };
 }
-
-type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
 
 const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
 

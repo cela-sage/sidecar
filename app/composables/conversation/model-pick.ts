@@ -1,6 +1,6 @@
 import { useNow } from "@vueuse/core";
 import type { ComputedRef } from "vue";
-import type { Talk } from "./talk.ts";
+import type { AgentTalk } from "./talk.ts";
 
 const NOT_SWITCHED_MS = 6000;
 
@@ -14,7 +14,7 @@ export interface ModelPick {
 }
 
 /** The model and level a conversation runs with, where a pick stands in until a turn names what really runs. */
-export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
+export const useModelPick = ({ isBusy, key, live }: AgentTalk): ModelPick => {
   const { choice } = $conversation();
   const now = useNow({ interval: 1000 });
   // A turn that lands after a pick names the model and the level the session really runs, switched, refused or lowered.
@@ -44,7 +44,7 @@ export const useModelPick = ({ isBusy, key, live }: Talk): ModelPick => {
 };
 
 /** The mode a conversation runs in, where a move stands in until a turn names it. */
-export const useModePick = ({ key, live }: Talk): ComputedRef<string | undefined> => {
+export const useModePick = ({ key, live }: AgentTalk): ComputedRef<string | undefined> => {
   const { choice } = $conversation();
   return computed(() => {
     const move = choice.modes[key.value];

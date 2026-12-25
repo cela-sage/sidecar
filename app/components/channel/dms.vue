@@ -1,11 +1,16 @@
 <script lang="ts" setup>
 import { ListRow } from "@cela/design";
+import { talkOf } from "~/composables/conversation";
 
 const { channelName, pair } = defineProps<{ channelName: string; pair?: string }>();
 
 const channel = $channel();
 const dms = computed(() => (channel.room ? ChannelView.dmsOf(channel.room, channel.cast) : []));
 const open = computed(() => dms.value.find((one) => one.id === pair));
+const talk = talkOf({
+  blocks: computed(() => ChannelView.blocksOf(open.value?.messages ?? [], channel.mark)),
+  key: computed(() => open.value?.id ?? ""),
+});
 </script>
 
 <template>
@@ -18,19 +23,7 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
   />
   <div class="scroll" data-region="channel-dms">
     <div v-if="open" class="log" role="log" :aria-label="open.names">
-      <article
-        v-for="(one, at) in open.messages"
-        :key="at"
-        class="said"
-        :data-marked="one.at === channel.mark"
-        :data-post="one.at"
-      >
-        <ChannelFace is-openable :size="36" :speaker="one.from" />
-        <div class="words">
-          <ChannelBy :at="one.at" :speaker="one.from" />
-          <MarkdownMessage class="text" is-framed :value="one.text" />
-        </div>
-      </article>
+      <ConversationStream has-times :talk="talk" />
     </div>
     <template v-else>
       <ListRow v-for="dm in dms" :key="dm.id" class="row" @click="channel.show({ kind: 'dms', pair: dm.id })">
@@ -53,23 +46,7 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
 }
 
 .log {
-  @apply flex flex-col gap-4 px-2 pt-4;
-}
-
-.said {
-  @apply flex gap-3 rounded-lg;
-}
-
-.said[data-marked="true"] {
-  @apply bg-surface-raised;
-}
-
-.words {
-  @apply min-w-0 flex-1;
-}
-
-.text {
-  @apply ink-text-body-lg text-pretty;
+  @apply @container/conversation flex flex-col gap-3.5 px-2 pt-4;
 }
 
 .row {

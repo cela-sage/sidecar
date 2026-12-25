@@ -4,6 +4,8 @@ export {
   type BlocksOf,
   type ConversationBlock,
   type ConversationBlocksShellOptions,
+  type SaidAnswers,
+  type SaidBlock,
 } from "./blocks.ts";
 export { Bubbles, type Bubble } from "./bubbles.ts";
 export { SessionModes, type SessionMode } from "./config/mode.ts";

@@ -10,10 +10,13 @@ import { errorText } from "../../../lib/text.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { ChatWho, type TicketChat as Chat } from "../../../shared/types/ticket.ts";
 import { Parts } from "../../../shared/utils/parts.ts";
+import { QuoteReactions } from "../../../shared/utils/quote/index.ts";
+import { TicketKey } from "../../../shared/utils/ticket/key.ts";
 import { SessionModels } from "../../../shared/utils/session-models.ts";
 import { TicketSource } from "../../../shared/utils/ticket/source.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Reactions } from "../conversation/turn/reactions.ts";
 import { MarkdownSource } from "../edit/source.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
@@ -205,7 +208,10 @@ const say = (given: string, text: string): Chat => {
     where: { kind: "ticket", slug: file.slug },
     id: turn.at,
   });
-  void run(file, said);
+  const key = TicketKey.keyOf(file.slug);
+  const owed = Reactions.take(key);
+  Reactions.heard(key, owed.to);
+  void run(file, QuoteReactions.ahead(said, owed.notes));
   return read(file.slug);
 };
 

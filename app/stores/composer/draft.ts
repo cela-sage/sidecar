@@ -4,6 +4,8 @@ import type { Draft, PromptBlock, PromptNote, PromptRemark } from "~/utils/compo
 
 export interface DraftAttach {
   id?: string;
+  /** The chat it goes to, which is the one in front where nothing names another. */
+  key?: string;
   label: string;
   note?: PromptNote;
   pick?: ElementPick;
@@ -30,15 +32,16 @@ export const $draft = defineStore(() => {
   const stage = $face();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const failures = ref<Record<string, string>>({});
-  const focusAsked = ref(0);
+  const focusAsked = shallowRef<{ key?: string }>({});
   const endAsked = ref(0);
   const landing = new Map<string, Promise<void>>();
   let uploads: Promise<void> = Promise.resolve();
 
   const key = computed(() => (chief.isHearing ? chief.talk : sidecar.sessionKey));
   const of = (at: string): Draft => (drafts.value[at] ??= { text: "", files: [], blocks: [] });
+  const heldOf = (at?: string): Draft | undefined => (at ? drafts.value[at] : undefined);
   const front = (): Draft | undefined => (key.value ? of(key.value) : undefined);
-  const held = computed(() => (key.value ? drafts.value[key.value] : undefined));
+  const held = computed(() => heldOf(key.value));
 
   const text = computed({
     get: () => held.value?.text ?? "",
@@ -53,7 +56,8 @@ export const $draft = defineStore(() => {
   const isEmpty = computed(() => !held.value || PromptDrafts.isEmpty(held.value));
   const isBang = computed(() => !!held.value && !!PromptDrafts.bangOf(held.value));
 
-  const failure = computed(() => (key.value ? failures.value[key.value] : undefined));
+  const failureOf = (at?: string): string | undefined => (at ? failures.value[at] : undefined);
+  const failure = computed(() => failureOf(key.value));
   const fail = (at: string, sentence: string): void => {
     failures.value = { ...failures.value, [at]: sentence };
   };
@@ -61,9 +65,9 @@ export const $draft = defineStore(() => {
     failures.value = omit(failures.value, [at]);
   };
 
-  const focus = (): void => {
-    stage.reveal();
-    focusAsked.value += 1;
+  const focus = (at = key.value): void => {
+    if (at === key.value) stage.reveal();
+    focusAsked.value = filled({ key: at });
   };
 
   const mention = ({ key: agent, title }: DraftMention): void => {
@@ -82,13 +86,13 @@ export const $draft = defineStore(() => {
       : [...draft.blocks, block];
   };
 
-  const put = (block: PromptBlock): void => {
-    if (!key.value) return;
-    place(key.value, block);
-    focusAsked.value += 1;
+  const put = (block: PromptBlock, at = key.value): void => {
+    if (!at) return;
+    place(at, block);
+    focusAsked.value = { key: at };
   };
 
-  const attach = ({ id = crypto.randomUUID(), ...piece }: DraftAttach): void => put({ id, ...piece });
+  const attach = ({ id = crypto.randomUUID(), key: at, ...piece }: DraftAttach): void => put({ id, ...piece }, at);
 
   const reply = ({ key: at, message, quote, source }: DraftReply): void => {
     if (key.value !== at) chief.dismiss();
@@ -96,11 +100,11 @@ export const $draft = defineStore(() => {
     const remark: PromptRemark = { message, note: "", quote, source };
     const block: PromptBlock = { id: crypto.randomUUID(), isReply: true, label: quote, remark, text: quote };
     draft.blocks = [block, ...draft.blocks.filter((one) => !one.isReply)];
-    focus();
+    focus(at);
   };
 
-  const remove = (id: string): void => {
-    const draft = front();
+  const remove = (id: string, at = key.value): void => {
+    const draft = heldOf(at);
     if (!draft) return;
     Attachments.release(draft.files.filter((one) => one.path === id));
     draft.blocks = draft.blocks.filter((one) => one.id !== id);
@@ -157,8 +161,7 @@ export const $draft = defineStore(() => {
   };
 
   // Uploads run side by side, and each lands after the one dropped before it, so the pieces keep the drop's order.
-  const upload = (file: File): Promise<void> => {
-    const at = key.value;
+  const upload = (file: File, at = key.value): Promise<void> => {
     if (!at) return Promise.resolve();
     retry(at);
     const asked = Attachments.upload(file).catch((error: unknown) => {
@@ -184,9 +187,11 @@ export const $draft = defineStore(() => {
     endAsked,
     fail,
     failure,
+    failureOf,
     files,
     focus,
     focusAsked,
+    heldOf,
     isBang,
     isEmpty,
     key,

@@ -67,7 +67,14 @@ const describe = (el: Element): CommentTarget | undefined => {
   const tell = box.dataset.cmtTell || `On ${kind} “${label}”`;
   if (!("cmtBlocks" in box.dataset)) return { excerpt: box.dataset.cmtExcerpt, kind, label, tell };
   const words = wordsOf(el);
-  return { excerpt: words, file: label, kind: kindOf(el, box), label: el === box ? label : shorten(words, 60), tell };
+  return {
+    chat: box.dataset.cmtChat,
+    excerpt: words,
+    file: label,
+    kind: kindOf(el, box),
+    label: el === box ? label : shorten(words, 60),
+    tell,
+  };
 };
 
 const target = (node: unknown): Element | undefined => {

@@ -13,7 +13,8 @@ const {
   isArriving?: boolean;
 }>();
 
-const spots = useChatSpots();
+const inChat = useChatSpots();
+const spots = computed(() => (block.isBare ? undefined : inChat));
 const said = computed(() => `my message at ${When.stamp(block.turn.at)}`);
 const bubble = computed(() => ({
   message: said.value,
@@ -28,8 +29,9 @@ const bubble = computed(() => ({
     <ConversationYouPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
     <ConversationYouSent
       class="sent"
-      data-cmt="message"
       data-cmt-blocks
+      :data-cmt="spots && 'message'"
+      :data-cmt-chat="spots?.key"
       :data-cmt-label="said"
       :data-cmt-tell="bubble.source"
       :has-above="hasAbove"
@@ -42,7 +44,7 @@ const bubble = computed(() => ({
       :spot="bubble.spot"
       :text="block.text"
     >
-      <template #aside>
+      <template v-if="!block.isBare" #aside>
         <time class="time">{{ When.clock(block.turn.at) }}</time>
         <ConversationTools v-if="spots && !block.turn.queued" can-reply @reply="spots.reply(bubble)" />
         <ConversationYouRewind :ids="ids" :images="block.images" :text="block.text" :turn="block.turn" />

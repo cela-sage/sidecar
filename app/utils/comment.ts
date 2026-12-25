@@ -1,6 +1,7 @@
 import { sortBy } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
+import { ConversationBlocks, type ConversationBlock } from "./conversation/blocks";
 
 export type AnchorState = "quote" | "label";
 
@@ -112,3 +113,9 @@ export const stackNotes = (notes: StackedNote[]): Map<string, number> => {
   }
   return tops;
 };
+
+/** A comment on a page and what came back, as the chat draws them. */
+export const noteBlocksOf = ({ body, by, id, replies }: ReviewThread): ConversationBlock[] =>
+  [{ body, by, id }, ...replies].map((one) =>
+    ConversationBlocks.bareOf({ id: one.id, isMine: one.by === "user", text: one.body }),
+  );

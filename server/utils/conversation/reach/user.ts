@@ -1,4 +1,3 @@
-import { Env } from "../../../../lib/env.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
@@ -22,8 +21,6 @@ export interface UserSaid {
 interface Going extends UserSaid {
   owed: ReactionsOwed;
 }
-
-const going = new Map<string, NodeJS.Timeout>();
 
 const hand = async ({ key, owed: { notes, to }, text, slug }: Going): Promise<Delivery> => {
   const said = { text: QuoteReactions.ahead(text, notes), ...filled({ slug }) };
@@ -59,13 +56,6 @@ const sendReactions = async (key: string): Promise<void> => {
 };
 
 /** The user's reaction reaches its agent by itself, unless a message takes it along or they take it back first. */
-const reacted = (key: string): void => {
-  clearTimeout(going.get(key));
-  const later = setTimeout(() => {
-    going.delete(key);
-    sendReactions(key).catch((error: unknown) => console.error(`[reaction] ${key} did not hear of it`, error));
-  }, Env.message.reactionMs);
-  going.set(key, later.unref());
-};
+const reacted = (key: string): void => Reactions.settled(key, () => sendReactions(key));
 
 export const UserWords = { reacted, send };

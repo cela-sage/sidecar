@@ -4,6 +4,8 @@ import type { SideAnchor } from "~/utils/side-question";
 /** Every field is read off the element's own `data-cmt-*`: chrome cannot describe what another domain drew. */
 export interface CommentTarget {
   block?: string;
+  /** The chat whose message it points at. */
+  chat?: string;
   excerpt?: string;
   file?: string;
   kind: string;

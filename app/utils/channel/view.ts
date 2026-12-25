@@ -2,6 +2,7 @@ import { uniq } from "es-toolkit";
 import type { Channel, ChannelLine, ChannelPost } from "~~/shared/types/channel";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { When } from "../../../shared/utils/when.ts";
+import type { ConversationBlock } from "../conversation/blocks.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
 import { ChannelEvent, type NoteItem, type ToldLine } from "./event.ts";
 import { ChannelPosted, type ChannelContext, type PostItem } from "./post.ts";
@@ -148,6 +149,20 @@ const dmsOf = (channel: Channel, cast: Cast): DmItem[] =>
     };
   });
 
+/** What two agents wrote each other, as the chat it is, with the message a search found marked. */
+const blocksOf = (messages: DmItem["messages"], mark?: string): ConversationBlock[] =>
+  messages.map(({ at, from, text }, place) => {
+    const id = `${at}:${place}`;
+    return {
+      by: from,
+      isNamed: true,
+      key: id,
+      kind: "said",
+      turn: { at: Date.parse(at), kind: "message", role: "assistant", row: id, text },
+      ...(at === mark ? { isMarked: true } : {}),
+    };
+  });
+
 const closedOf = (channel: Channel, cast: Cast): string => {
   const archive = channel.lines.findLast((one) => one.kind === "archive");
   const by = archive?.by && archive.by !== you.key ? speaker(cast, archive.by).name : undefined;
@@ -155,4 +170,15 @@ const closedOf = (channel: Channel, cast: Cast): string => {
   return `${lead} its channel is read only. Restore brings it back with its history.`;
 };
 
-export const ChannelView = { closedOf, crewOf, dmsOf, firstNewOf, holding, latestOf, paneOf, rootOf, streamOf };
+export const ChannelView = {
+  blocksOf,
+  closedOf,
+  crewOf,
+  dmsOf,
+  firstNewOf,
+  holding,
+  latestOf,
+  paneOf,
+  rootOf,
+  streamOf,
+};

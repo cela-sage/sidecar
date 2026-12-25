@@ -135,7 +135,7 @@ onMounted(() => {
     </div>
 
     <template v-else>
-      <SideQuestionTurns v-if="thread.turns.length" :file="file" :turns="thread.turns" />
+      <SideQuestionTurns v-if="thread.turns.length" :file="file" :thread="thread.id" :turns="thread.turns" />
 
       <div ref="field" class="field" :data-busy="isBusy">
         <textarea

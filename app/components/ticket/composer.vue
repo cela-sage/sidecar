@@ -11,23 +11,40 @@ const sidecar = $sidecar();
 const tree = useOrgTree();
 const ticket = $ticket();
 const { acts, talk } = $board();
-const { attach, failure: attachFailure, files, isPending, pieces, remove, take } = useAttached();
+const { draft, remark } = $composer();
 const input = useTemplateRef<ComposerInput>("input");
+
+const key = computed(() => TicketKey.keyOf(meta.slug));
+const held = computed(() => draft.heldOf(key.value));
+const text = computed({
+  get: () => held.value?.text ?? "",
+  set: (now) => {
+    draft.of(key.value).text = now;
+  },
+});
+const pieces = usePromptPieces(() => key.value);
 
 const candidates = computed(() => Org.everyone(tree.value));
 const tickets = computed(() => ticket.tickets.filter((one) => one.slug !== meta.slug && TicketBoard.isTicket(one)));
 const placeholder = computed(() => (acts.isReturning ? "What should change?" : `Message ${owner.name}`));
-const line = computed(() => attachFailure.value ?? (acts.isReturning ? acts.failure : undefined) ?? talk.failure);
+const line = computed(() => (acts.isReturning ? acts.failure : undefined) ?? draft.failureOf(key.value));
 const canSend = computed(
-  () => (!!talk.draft.trim() || !!files.value.length) && !isPending.value && !(talk.isDrafting && talk.isWriting),
+  () => !!held.value && !PromptDrafts.isEmpty(held.value) && !(talk.isDrafting && talk.isWriting),
 );
+
+const attach = (files: File[]): void => {
+  for (const file of files) void draft.upload(file, key.value);
+};
 
 const send = async (): Promise<void> => {
   if (!canSend.value) return;
-  const text = take(talk.draft);
-  talk.draft = "";
-  const isSent = await (acts.isReturning ? acts.sendBack(text) : talk.say(text));
-  if (!isSent && !talk.draft) talk.draft = text;
+  const at = key.value;
+  const went = { ...draft.of(at) };
+  const words = PromptDrafts.wordsOf(went);
+  draft.clear(at, went);
+  const isSent = await (acts.isReturning ? acts.sendBack(words) : talk.say(words));
+  if (isSent) Attachments.release(went.files);
+  else draft.putBack(at, [went]);
 };
 
 const stay = (): void => {
@@ -36,6 +53,10 @@ const stay = (): void => {
 
 useShortcuts({}, { dismiss: stay, layer: Layer.Surface, when: () => acts.isReturning });
 
+watch(
+  () => draft.focusAsked,
+  (asked) => asked.key === key.value && void nextTick(() => input.value?.focus()),
+);
 watch(
   () => acts.isReturning,
   () => void nextTick(() => input.value?.focusEnd()),
@@ -61,7 +82,7 @@ onMounted(() => input.value?.focusEnd());
     <template #input="{ shelf }">
       <ComposerInput
         ref="input"
-        v-model="talk.draft"
+        v-model="text"
         :candidates="candidates"
         is-tall
         :label="placeholder"
@@ -70,7 +91,8 @@ onMounted(() => input.value?.focusEnd());
         :shelf="shelf"
         :tickets="tickets"
         @files="attach"
-        @remove="remove"
+        @open="(id, at) => remark.reopen({ at, id, key })"
+        @remove="draft.remove($event, key)"
         @send="send"
       />
     </template>

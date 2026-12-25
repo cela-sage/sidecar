@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, IconButton, Quote, Tooltip } from "@cela/design";
-import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
+import { Button, IconButton, Quote, Tooltip } from "@cela/design";
+import { talkOf } from "~/composables/conversation";
+import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Pin } from "~/utils/comment";
 
 const { adrift = false, pin, slug } = defineProps<{ adrift?: boolean; pin: Pin; slug: string }>();
@@ -13,10 +14,9 @@ const words = ref("");
 
 const thread = computed<ReviewThread | undefined>(() => pin.threads[Math.min(at.value, pin.threads.length - 1)]);
 
-const messages = computed<ThreadReply[]>(() => {
-  const one = thread.value;
-  if (!one) return [];
-  return [{ at: one.at, body: one.body, by: one.by, id: one.id }, ...one.replies];
+const talk = talkOf({
+  blocks: computed(() => (thread.value ? noteBlocksOf(thread.value) : [])),
+  key: computed(() => thread.value?.id ?? ""),
 });
 
 // Two intents on one thread need two ids, or hitting Resolve would swallow a reply already waiting.
@@ -30,10 +30,6 @@ const where = computed(() => {
   if (adrift) return `${plural(pin.threads.length, "note")} · the text they quote is gone from this version`;
   return pin.label || "Somewhere on the page";
 });
-
-const initialOf = (by: string): string => {
-  return authorOf(by).charAt(0).toUpperCase();
-};
 
 const step = (by: number): void => {
   at.value = (at.value + by + pin.threads.length) % pin.threads.length;
@@ -85,22 +81,7 @@ const onKey = (event: KeyboardEvent): void => {
     <Quote v-if="thread.anchor?.quote">{{ thread.anchor.quote }}</Quote>
     <p v-if="pin.weak" class="warn ink-text-caption">This quote appears more than once — the pill sits on the first</p>
 
-    <div v-for="message in messages" :key="message.id" class="message">
-      <span v-if="authorOf(message.by) === 'you'" aria-hidden="true" class="ink-person who">
-        {{ initialOf(message.by) }}
-      </span>
-      <AgentAvatar
-        v-else
-        :animated="false"
-        class="who"
-        :size="20"
-        v-bind="faceOf({ name: authorOf(message.by), role: undefined })"
-      />
-      <div class="said">
-        <MarkdownMessage class="body" :value="message.body" />
-        <span class="meta ink-text-caption">{{ authorOf(message.by) }} · {{ relativeAge(message.at) }}</span>
-      </div>
-    </div>
+    <div class="log"><ConversationStream :talk="talk" /></div>
 
     <p v-if="replyQueued || resolveQueued" class="queued ink-text-caption">In the prompt · waits for Send</p>
 
@@ -162,20 +143,8 @@ header {
   @apply m-0 text-ink;
 }
 
-.message {
-  @apply flex gap-2.5;
-}
-
-.who {
-  @apply mt-0.5 flex-none [--s:20px];
-}
-
-.said {
-  @apply min-w-0;
-}
-
-.body {
-  @apply m-0;
+.log {
+  @apply @container/conversation flex flex-col gap-3 [--surface-raised:var(--surface)];
 }
 
 .queued {

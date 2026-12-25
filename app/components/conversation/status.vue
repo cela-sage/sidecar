@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Icon, ListRow, Tooltip } from "@cela/design";
-import type { Talk } from "~/composables/conversation/talk";
+import type { AgentTalk } from "~/composables/conversation/talk";
 
-const { name, talk } = defineProps<{ name: string; talk: Talk }>();
+const { name, talk } = defineProps<{ name: string; talk: AgentTalk }>();
 const emit = defineEmits<{ close: []; model: [] }>();
 
 const sidecar = $sidecar();

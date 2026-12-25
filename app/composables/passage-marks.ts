@@ -3,6 +3,12 @@ import type { PromptRemark } from "~/utils/composer";
 
 const HIGHLIGHT = "sidecar-passage";
 
+export interface PassageMarksOptions {
+  column: MaybeComputedElementRef;
+  /** The chat whose draft holds the notes. */
+  keyOf: () => string | undefined;
+}
+
 interface Point {
   node: Text;
   offset: number;
@@ -48,18 +54,28 @@ const rangeOf = (column: Element, { message, quote }: PromptRemark): Range | und
   return undefined;
 };
 
-/** Keeps every passage a note waits on highlighted in the conversation until the message goes. */
-export const usePassageMarks = (column: MaybeComputedElementRef): void => {
+// A ticket opens over the chat behind it, and the browser holds one highlight by this name for both.
+const painted = new Map<symbol, Range[]>();
+const light = (): void => void CSS.highlights.set(HIGHLIGHT, new Highlight(...[...painted.values()].flat()));
+
+/** Keeps every passage a note waits on highlighted in its chat until the message goes. */
+export const usePassageMarks = ({ column, keyOf }: PassageMarksOptions): void => {
   const { draft } = $composer();
-  const remarks = computed(() => draft.blocks.flatMap(({ isReply, remark }) => (remark && !isReply ? [remark] : [])));
+  const mine = Symbol("passage-marks");
+  const remarks = computed(() =>
+    (draft.heldOf(keyOf())?.blocks ?? []).flatMap(({ isReply, remark }) => (remark && !isReply ? [remark] : [])),
+  );
   let frame = 0;
 
   const paint = (): void => {
     frame = 0;
     const root = unrefElement(column);
     if (!root) return;
-    const ranges = remarks.value.flatMap((one) => rangeOf(root, one) ?? []);
-    CSS.highlights.set(HIGHLIGHT, new Highlight(...ranges));
+    painted.set(
+      mine,
+      remarks.value.flatMap((one) => rangeOf(root, one) ?? []),
+    );
+    light();
   };
 
   const schedule = (): void => {
@@ -70,6 +86,7 @@ export const usePassageMarks = (column: MaybeComputedElementRef): void => {
   useMutationObserver(column, schedule, { characterData: true, childList: true, subtree: true });
   onScopeDispose(() => {
     cancelAnimationFrame(frame);
-    CSS.highlights.delete(HIGHLIGHT);
+    painted.delete(mine);
+    light();
   });
 };

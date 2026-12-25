@@ -20,6 +20,8 @@ export interface ChatSpots {
   failureOf: (spot: string) => string | undefined;
   isMarked: (spot: string) => boolean;
   jump: (spot: string) => void;
+  /** The chat they stand in, whose draft a reply goes to. */
+  key: string;
   react: (bubble: ChatBubble, emoji: string) => void;
   reactionsOf: (spot: string) => ReactionItem[];
   reply: (bubble: ChatBubble) => void;
@@ -88,6 +90,9 @@ export const provideChatSpots = (talk: Talk): void => {
     failureOf: (spot) => reaction.failures[spot] ?? missedOf(spot),
     isMarked: (spot) => marked.value === spot,
     jump,
+    get key() {
+      return talk.key.value;
+    },
     react,
     reactionsOf,
     reply: ({ message, source, text }) => draft.reply({ key: talk.key.value, message, quote: quoteOf(text), source }),

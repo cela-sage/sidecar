@@ -25,10 +25,14 @@ const WAIT_FRAMES = 360;
 const one = (root: ParentNode, selector: string): HTMLElement | undefined =>
   root.querySelector<HTMLElement>(selector) ?? undefined;
 const every = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)];
+const isSaid =
+  (id: string) =>
+  ({ dataset }: HTMLElement): boolean =>
+    !!dataset.spot?.startsWith(id);
 const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
 
 const CHAT = '[data-region="conversation-main"]';
-const TALK = '[data-region="chief-welcome"]';
+const TEXTED = '[data-region="chief-welcome"] [data-spot]';
 const LIVE = '[data-live="true"]';
 const BAR = '[data-region="side-top"]';
 const TREE = '[data-region="org-tree"]';
@@ -107,7 +111,7 @@ export const useProjectOpening = (): ProjectOpening => {
 
   /** The last bubble of the stage is the one the chat goes on from, and it goes aside before it goes down, clear of the face under it. */
   const bringLive = (stage: HTMLElement): void => {
-    const [from, to] = [one(stage, LIVE), one(document, `${TALK} ${LIVE}`)];
+    const [from, to] = [one(stage, LIVE), every(document, TEXTED).find(isSaid(ChiefWelcome.LIVE))];
     if (!from || !to) return;
     const [was, is] = [Opening.boxOf(from), Opening.boxOf(to)];
     const [[x, y], [left, top]] = [Opening.middleOf(was), Opening.middleOf(is)];
@@ -137,8 +141,9 @@ export const useProjectOpening = (): ProjectOpening => {
     }
     for (const el of every(document, `${CHAT} header > *`)) runs.push(Opening.come(el, TEXTS.first - 400));
     let count = 0;
-    for (const el of every(document, `${TALK} > :not(${LIVE})`)) {
-      const isNew = el.dataset.past !== "true";
+    for (const el of every(document, TEXTED)) {
+      if (isSaid(ChiefWelcome.LIVE)(el)) continue;
+      const isNew = !isSaid(ChiefWelcome.PAST)(el);
       runs.push(Opening.come(el, isNew ? TEXTS.first + count * TEXTS.apart : TEXTS.first - 500));
       if (isNew) count += 1;
     }
