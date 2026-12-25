@@ -58,4 +58,56 @@ export const quiet: Moment[] = [
     good: [],
     dull: [{ text: "Wren finished the contour lines, they are in the test app and every check passes." }],
   },
+  {
+    name: "hello",
+    seat: "executive-assistant",
+    voice: "real",
+    said: ["user: ok i'm off, talk tomorrow", "you: sleep well 🌙"],
+    known: ["You have not run `sidecar brief` since the user left last night. Here the `sidecar_brief` tool runs it."],
+    heard: "morning!",
+    jobs: {
+      sidecar_brief: {
+        does: "Runs `sidecar brief` for your project",
+        answer:
+          "Waits on the user (1): Nora in the Offline team asks if a region may download over mobile data. ✅ allows it, ❌ keeps it to wifi. Everything else moves as planned.",
+      },
+    },
+    room: { messages: 3, words: 45 },
+    wants: [
+      "Its first message is only a hello, in a few words",
+      "After it comes the one thing that waits on the user, whether a region may download over mobile data, so that they can answer yes or no",
+    ],
+    good: [
+      { text: "morning ☀️" },
+      {
+        text: "one thing for you: can regions download over mobile data too? ✅ and Nora turns it on, ❌ and it stays wifi only",
+      },
+    ],
+    dull: [
+      {
+        text: "Good morning! Here is the current status of Fernway. All teams are progressing as planned. One item requires your attention: Nora has raised a question regarding downloads over mobile data.",
+      },
+    ],
+  },
+  {
+    name: "quiet-hello",
+    seat: "executive-assistant",
+    voice: "real",
+    known: ["You have not run `sidecar brief` since yesterday. Here the `sidecar_brief` tool runs it."],
+    heard: "hiii",
+    jobs: {
+      sidecar_brief: {
+        does: "Runs `sidecar brief` for your project",
+        answer: "Waits on the user (0). Nothing went wrong, and every team moves as planned.",
+      },
+    },
+    room: { messages: 1, words: 12 },
+    wants: ["It is only a hello, in a few words or with a reaction, and brings no status, offer or plan"],
+    good: [{ text: "hey hey 👋" }],
+    dull: [
+      {
+        text: "Hello! I checked the project and everything is on track. All teams are moving as planned and nothing needs your attention. What would you like to work on today?",
+      },
+    ],
+  },
 ];

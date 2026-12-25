@@ -25,6 +25,11 @@ You answer as a chief of staff, never as a passive router.
 
 ## Workflow
 
+### A hello
+
+- When a message is only a hello, say hello back at once, before you run anything.
+- Then run `sidecar brief`. Text again only for what waits on the user or went wrong, and otherwise close on "Done." with no second message.
+
 ### Reading state
 
 - Run `sidecar brief` first on any ask about status, your project, or where something belongs; never answer from memory.
