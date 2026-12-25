@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Editor } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { EditorNodes, EditorSource, SourceBlock } from "../../app/utils/editor/index.ts";
+import { EditorNodes } from "../../app/utils/editor/nodes.ts";
+import { EditorSource, SourceBlock } from "../../app/utils/editor/source/index.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 import { InkRegistry } from "../../shared/utils/markdown/registry.ts";
 import { TicketSource } from "../../shared/utils/ticket/source.ts";
@@ -215,7 +216,6 @@ const fixtures = copied(join(import.meta.dirname, "../fixtures"), "fixtures");
 const pinned = [...fixtures, { file: EXAMPLES, path: join(copy, `${EXAMPLES}.md`) }];
 writeFileSync(join(copy, `${EXAMPLES}.md`), `${examples.join("\n\n")}\n`);
 files.push(...pinned);
-const isPinned = (file: string): boolean => pinned.some((one) => one.file === file);
 
 const whole: Miss[] = [];
 const unsaved: Miss[] = [];
@@ -239,7 +239,7 @@ for (const { file, path } of files) {
   for (const [index, { node }] of opened.blocks.entries()) {
     const kind = String(node.attrs.kind);
     if (node.type.name !== SourceBlock.name) continue;
-    if (!isPinned(file)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    if (!pinned.some((one) => one.file === file)) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
     else unread.push({ file, why: `block ${index} opens as source:${kind}, ${node.textContent.split("\n")[0]}` });
   }
   const fired = shown(opened);
