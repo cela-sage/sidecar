@@ -41,19 +41,20 @@ const sentNameOf = ({ at }: PromptSent): string => `sent:${at}`;
 const isYours = ({ role }: ConversationTurn): boolean => role === "user";
 const wordsOf = ({ text }: { text: string }): string => QuoteReactions.without(text).trim();
 
-/** The bubbles of a chat and what stands between them, from top to bottom. */
-const partsOf = (chat: Element): Element[] =>
-  [...chat.children].flatMap((child) => {
+/** The bubbles of a chat, what stands between them and what it stands under, from top to bottom. */
+const partsOf = (chat: Element): Element[] => [
+  ...[...(chat.parentElement?.children ?? [])].filter((one) => one !== chat),
+  ...[...chat.children].flatMap((child) => {
     const bubbles = [...child.querySelectorAll(".ink-bubble")];
     return bubbles.length ? bubbles : [child];
-  });
+  }),
+];
 
 // History lands in one snapshot and stays still, its reactions too, and words that grow or settle are the ones that already arrived.
 // The words the user sent already stand in the chat, so the stored ones take their place, half grown where those were.
 // A slide is measured right before the frame, because a bubble keeps the height of its raw words until they are parsed.
 export const useArrivals = ({ isAtEnd, talk }: ArrivalsOptions): Arrivals => {
-  const { blocks, isTyping, key, live, pending } = talk;
-  const chief = $chief();
+  const { blocks, isRead, isTyping, key, pending } = talk;
   const reaction = $reaction();
   const chat = useParentElement();
   const seen = new Set<string>();
@@ -70,7 +71,6 @@ export const useArrivals = ({ isAtEnd, talk }: ArrivalsOptions): Arrivals => {
     immediate: false,
   });
   const hasLine = computed(() => isTyping.value || isTypingStill.value);
-  const isLoaded = computed(() => live.isReplayed.value || chief.isUnsaid(key.value));
 
   const glide = (): void => {
     if (isGliding || !isLive.value || !chat.value) return;
@@ -100,8 +100,8 @@ export const useArrivals = ({ isAtEnd, talk }: ArrivalsOptions): Arrivals => {
   );
 
   watch(
-    [turns, pending, hasLine, isLoaded],
-    ([said, sent, isLined, loaded], [saidBefore = [], sentBefore = [], wasLined]) => {
+    [turns, pending, hasLine, isRead],
+    ([said, sent, isLined, hasRead], [saidBefore = [], sentBefore = [], wasLined]) => {
       const freshSaid = said.filter((turn) => !seen.has(nameOf(turn)));
       const freshSent = sent.filter((one) => !seen.has(sentNameOf(one)));
       const names = new Set([...said.map(nameOf), ...sent.map(sentNameOf)]);
@@ -133,7 +133,7 @@ export const useArrivals = ({ isAtEnd, talk }: ArrivalsOptions): Arrivals => {
         settled.start();
       }
       if (freshSaid.length || freshSent.length || isLined !== wasLined) glide();
-      isLive.value = loaded;
+      isLive.value = hasRead;
     },
     { immediate: true },
   );

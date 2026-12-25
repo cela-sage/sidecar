@@ -16,7 +16,7 @@ const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
 const top = useTemplateRef<HTMLElement>("top");
 useOlderPages({ live: talk.live, scroller, top });
-usePassageMarks(column);
+const { isAtEnd } = useChatColumn({ column, keyOf: () => key.value, scroller });
 
 const isChiefs = computed(() => key.value === chief.talk);
 // It stands over the first turn, so it waits until that turn is read.
@@ -34,8 +34,6 @@ const isEmpty = computed(
 );
 watch(key, waiting.close);
 
-const isAtEnd = (): boolean => Math.abs(scroller.value?.scrollTop ?? 0) < 1;
-
 watch(
   key,
   (now) => {
@@ -48,15 +46,6 @@ watch(
 watch(
   () => shell.jumps,
   () => scroller.value?.scrollTo({ top: 0 }),
-);
-
-// Whoever writes from further up is brought to where their words land, once they are laid out: a glide keeps its first end.
-watch(
-  () => talk.pending.value.length,
-  (now, before) => {
-    if (now > before) scroller.value?.scrollTo({ top: 0, behavior: Motion.isReduced() ? "auto" : "smooth" });
-  },
-  { flush: "post" },
 );
 
 useResizeObserver(column, ([entry]) => {

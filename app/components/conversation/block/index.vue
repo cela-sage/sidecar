@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, Message } from "@cela/design";
+import { Icon } from "@cela/design";
 import type { Cast } from "~/utils/channel/cast";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
@@ -27,6 +27,8 @@ const {
   results: Map<string, ConversationTurn>;
 }>();
 
+const emit = defineEmits<{ pick: [answer: string] }>();
+
 const usage = $usage();
 </script>
 
@@ -42,10 +44,12 @@ const usage = $usage();
   <ConversationBlockSaid
     v-else-if="block.kind === 'said'"
     :block="block"
+    :cast="cast"
     :conversation="conversation"
     :has-above="hasAbove"
     :has-below="hasBelow"
     :is-arriving="isArriving"
+    @pick="emit('pick', $event)"
   />
   <ConversationBlockAside
     v-else-if="block.kind === 'aside'"
@@ -70,7 +74,7 @@ const usage = $usage();
     :label="block.turn.text"
     :report="block.turn.out"
   />
-  <Message v-else-if="block.kind === 'note'" from="event">{{ block.turn.text }}</Message>
+  <ConversationBlockNote v-else-if="block.kind === 'note'" :text="block.turn.text" :tip="block.tip" />
   <ConversationBlockLead v-else-if="block.kind === 'lead'" :conversation="conversation" />
   <ConversationBlockSummary
     v-else-if="block.kind === 'summary'"

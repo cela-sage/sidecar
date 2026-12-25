@@ -24,12 +24,13 @@ export const usePassageNote = (): void => {
 
   const open = (): void => {
     const selection = selectionIn(document);
-    const box = selection?.block?.closest<HTMLElement>("[data-cmt-blocks]");
-    const { cmtLabel: message, cmtTell: source } = box?.dataset ?? {};
+    const box = selection?.block?.closest<HTMLElement>("[data-cmt-chat]");
+    const { cmtChat: key, cmtLabel: message, cmtTell: source } = box?.dataset ?? {};
     if (!selection || !box || !message || !source) return;
     const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
     remark.start({
       at: selection.end,
+      key,
       remark: { message, note: "", quote, source },
       words: { pane: paneOf(box), range: selection.range },
     });

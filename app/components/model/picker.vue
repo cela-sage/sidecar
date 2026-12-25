@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { Talk } from "~/composables/conversation/talk";
+import type { AgentTalk } from "~/composables/conversation/talk";
 
-const { name, shelf, talk } = defineProps<{ name: string; shelf?: HTMLElement; talk: Talk }>();
+const { name, shelf, talk } = defineProps<{ name: string; shelf?: HTMLElement; talk: AgentTalk }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
 

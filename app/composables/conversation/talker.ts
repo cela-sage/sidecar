@@ -11,17 +11,33 @@ export interface Talker {
   role?: Role;
 }
 
+const chiefOfStaff = (): Talker => ({
+  face: faceOf({ name: ROLE_NAME.EA, role: "EA" }),
+  name: ROLE_NAME.EA,
+  role: "EA",
+});
+
+// A chat on a ticket is with whoever has it, which is Chief of Staff until a lead does.
 /** Who a chat is with, as its face, its bubbles and its prompt name them. */
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
   const sidecar = $sidecar();
   const chief = $chief();
   const helpers = $helper();
   const tree = useOrgTree();
+
+  const ownerOf = (slug: string): string => {
+    const task = sidecar.metaOf(slug)?.task;
+    return (task && TicketOwner.of(task, sidecar.sessions)?.key) ?? "";
+  };
+
   return computed(() => {
-    const key = keyOf() ?? "";
+    const at = keyOf() ?? "";
+    const slug = TicketKey.slugOf(at);
+    const key = slug ? ownerOf(slug) : at;
+    if ((slug && !key) || chief.isIts(key)) return chiefOfStaff();
     const session = sidecar.sessionOf(key);
-    const role = chief.isIts(key) ? "EA" : session?.seat?.role;
-    if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
+    const role = session?.seat?.role;
+    if (role === "EA") return chiefOfStaff();
     if (role === "OA") {
       const name = ROLE_NAME.OA;
       const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);

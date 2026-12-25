@@ -1,14 +1,13 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
-import type { NoteItem } from "~/utils/channel/event";
 
-const { item } = defineProps<{ item: NoteItem }>();
+const { text, tip = "" } = defineProps<{ text: string; tip?: string }>();
 </script>
 
 <template>
   <p class="note">
-    <Tooltip :label="item.tip ?? ''" :open="item.tip ? undefined : false">
-      <span>{{ item.text }}</span>
+    <Tooltip :label="tip" :open="tip ? undefined : false">
+      <span>{{ text }}</span>
     </Tooltip>
   </p>
 </template>

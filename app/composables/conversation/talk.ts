@@ -15,29 +15,76 @@ export interface TalkOptions {
   since?: () => number;
 }
 
+/** What is said in one place, as the chat there draws it: with an agent, on a ticket or beside a file. */
 export interface Talk {
   agent: ComputedRef<Agent | undefined>;
   blocks: ComputedRef<ConversationBlock[]>;
+  /** Its live line opens on what was done so far. */
+  canOpen: ComputedRef<boolean>;
+  /** The conversation whose files its words name, where it has one. */
+  conversation: ComputedRef<string>;
   /** What the running turn has done so far, which its live line opens. */
   doing: ComputedRef<FoldedBlocks["doing"]>;
+  /** Somebody hears a reaction to what was said here, and a reply. */
+  hears: boolean;
   isBusy: ComputedRef<boolean>;
   /** The turn is over and what it took is not known yet. */
   isCounting: ComputedRef<boolean>;
+  /** What was said before is all here, so what comes from now on is new. */
+  isRead: ComputedRef<boolean>;
+  /** The live line says how far the work is, with nobody at it right now. */
+  isResting: ComputedRef<boolean>;
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
   /** What the agent is doing, in words. */
   line: Readonly<Ref<string>>;
-  live: Conversation;
   pending: ComputedRef<PromptSent[]>;
+  results: Readonly<Ref<Map<string, ConversationTurn>>>;
   tip: ComputedRef<string>;
 }
+
+/** A chat with an agent, read off its conversation. */
+export interface AgentTalk extends Talk {
+  live: Conversation;
+}
+
+/** A chat from what was said in it and whatever else it has. */
+export const talkOf = (given: Partial<Talk> & Pick<Talk, "blocks" | "key">): Talk => ({
+  agent: computed(() => undefined),
+  canOpen: computed(() => !!given.doing?.value.turns.length),
+  conversation: computed(() => ""),
+  doing: computed(() => ({ turns: [] })),
+  hears: false,
+  isBusy: computed(() => false),
+  isCounting: computed(() => false),
+  isRead: computed(() => true),
+  isResting: computed(() => false),
+  isTyping: computed(() => false),
+  line: ref(""),
+  pending: computed(() => []),
+  results: computed(() => new Map()),
+  tip: computed(() => ""),
+  ...given,
+});
 
 // The transcript can stamp a message a moment before the page did.
 const EARLY_MS = 5000;
 // A run of quick calls changes the line faster than anyone reads it.
 const LINE_MS = 900;
 
-export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
+// A message queued behind a running turn is there only once delivered, so the sent copy stands in until then.
+/** Whether what was sent already stands among these turns, on its own or with the reactions the server puts ahead of it. */
+export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): boolean => {
+  const words = QuoteReactions.without(text).trim();
+  return turns.some(
+    (said) =>
+      (said.role === "user" || said.kind === "command") &&
+      said.at >= at - EARLY_MS &&
+      QuoteReactions.without(said.text).trim() === words,
+  );
+};
+
+export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const sidecar = $sidecar();
   const { busy, presence, turn } = $conversation();
   const chief = $chief();
@@ -138,22 +185,30 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     () => isWaking.value || ((isBusy.value ? live.isReplayed.value : isReading.value) && !isAsking.value),
   );
 
-  // A message queued behind a running turn reaches the stream only once delivered, so the sent copy stands in until then.
-  // It can land with the reactions its agent had not read, which the server puts ahead of it.
-  const landedOf = (one: PromptSent): boolean => {
-    const words = QuoteReactions.without(one.text).trim();
-    return live.stream.value.some(
-      (said) =>
-        (said.role === "user" || said.kind === "command") &&
-        said.at >= one.at - EARLY_MS &&
-        QuoteReactions.without(said.text).trim() === words,
-    );
-  };
-  const pending = computed(() => delivery.sent.filter((one) => one.key === key.value && !landedOf(one)));
+  const pending = computed(() =>
+    delivery.sent.filter((one) => one.key === key.value && !hasLanded(one, live.stream.value)),
+  );
+  const isRead = computed(() => live.isReplayed.value || chief.isUnsaid(key.value));
 
   watch([() => live.stream.value.length, () => delivery.sent.length], () => {
-    for (const one of delivery.sent) if (one.key === key.value && landedOf(one)) delivery.drop(one);
+    for (const one of delivery.sent) if (one.key === key.value && hasLanded(one, live.stream.value)) delivery.drop(one);
   });
 
-  return { agent, blocks, doing, isBusy, isCounting, isTyping, key, line, live, pending, tip };
+  const talk = talkOf({
+    agent,
+    blocks,
+    conversation: key,
+    doing,
+    hears: true,
+    isBusy,
+    isCounting,
+    isRead,
+    isTyping,
+    key,
+    line,
+    pending,
+    results: live.results,
+    tip,
+  });
+  return { ...talk, live };
 };

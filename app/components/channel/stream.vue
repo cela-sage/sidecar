@@ -36,7 +36,7 @@ useMarkedPost(root);
       <p v-if="channel.room && !items.length" key="empty" class="empty">Nothing here yet</p>
       <template v-for="item in items" :key="item.id">
         <ChannelPost v-if="item.kind === 'post'" is-root :item="item" />
-        <ChannelNote v-else :item="item" />
+        <ConversationBlockNote v-else :text="item.text" :tip="item.tip" />
       </template>
     </TransitionGroup>
   </div>

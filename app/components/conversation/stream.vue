@@ -6,9 +6,10 @@ const {
   isAtEnd = () => true,
   talk,
 } = defineProps<{ hasTimes?: boolean; isAtEnd?: () => boolean; talk: Talk }>();
+const emit = defineEmits<{ pick: [block: string, answer: string] }>();
 
 const sidecar = $sidecar();
-provideChatSpots(talk);
+if (talk.hears) provideChatSpots(talk);
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 const blocks = computed(() => talk.blocks.value);
 const times = computed(() => (hasTimes ? ConversationBlocks.timesOf(blocks.value) : new Map<string, number>()));
@@ -20,8 +21,14 @@ const timeOf = (block: ConversationBlock): string => {
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
 
-// A little one's card is Chief of Staff's to send, as its messages are.
-const handOf = (block?: ConversationBlock): string | undefined => (block?.kind === "helper" ? "said" : block?.kind);
+// A little one's card is Chief of Staff's to send, as its messages are, and whoever else speaks here is a hand of their own.
+const handOf = (block?: ConversationBlock): string | undefined => {
+  if (block?.kind === "helper") return "said";
+  return block?.kind === "said" && block.by ? `said by ${block.by.key || block.by.name}` : block?.kind;
+};
+
+const conversationOf = (block: ConversationBlock): string =>
+  (block.kind === "said" && block.by?.key) || talk.conversation.value;
 
 // Messages one after another by the same hand read as one stack.
 const follows = (place: number): boolean => {
@@ -64,10 +71,10 @@ provide(
     <time v-if="timeOf(block)" class="stamp" :class="{ 'settle-late': isNew(block) }">{{ timeOf(block) }}</time>
     <ConversationTurnWorked
       v-if="block.kind === 'worked'"
-      :conversation="talk.key.value"
+      :conversation="talk.conversation.value"
       :is-counting="talk.isCounting.value && place === lastWorked"
       :open="opened.has(block.key)"
-      :results="talk.live.results.value"
+      :results="talk.results.value"
       :work="block.work"
       :worked="block.worked"
       @update:open="setOpen($event, block.key)"
@@ -76,7 +83,7 @@ provide(
       v-else
       :block="block"
       :cast="cast"
-      :conversation="talk.key.value"
+      :conversation="conversationOf(block)"
       :data-follows="follows(place)"
       :has-above="follows(place)"
       :has-below="follows(place + 1)"
@@ -84,8 +91,9 @@ provide(
       :is-arriving="isNew(block)"
       :is-busy="talk.isBusy.value"
       :is-last="place === blocks.length - 1"
-      :results="talk.live.results.value"
+      :results="talk.results.value"
       :style="block.kind === 'you' && { '--grown': grownOf(block.turn) }"
+      @pick="emit('pick', block.key, $event)"
     />
   </template>
   <ConversationYouPending :is-arriving="isSending" :sent="talk.pending.value" />
@@ -93,19 +101,22 @@ provide(
     <ConversationNow
       v-if="hasLine"
       :agent="talk.agent.value"
-      :can-open="talk.doing.value.turns.length > 0"
+      :can-open="talk.canOpen.value"
       :is-arriving="isLineArriving"
+      :is-live="!talk.isResting.value"
       :line="talk.line.value"
       :open="opened.has(talk.doing.value.key ?? '')"
       :tip="talk.tip.value"
       @update:open="setOpen($event, talk.doing.value.key)"
     >
-      <ConversationBlockWork
-        :conversation="talk.key.value"
-        is-live
-        :results="talk.live.results.value"
-        :turns="talk.doing.value.turns"
-      />
+      <slot name="doing">
+        <ConversationBlockWork
+          :conversation="talk.conversation.value"
+          is-live
+          :results="talk.results.value"
+          :turns="talk.doing.value.turns"
+        />
+      </slot>
     </ConversationNow>
   </Transition>
 </template>

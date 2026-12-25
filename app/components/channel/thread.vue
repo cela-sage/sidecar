@@ -17,7 +17,7 @@ useMarkedPost(scroller);
       <div class="log" aria-label="Replies" role="log">
         <template v-for="item in items" :key="item.id">
           <ChannelPost v-if="item.kind === 'post'" :item="item" />
-          <ChannelNote v-else :item="item" />
+          <ConversationBlockNote v-else :text="item.text" :tip="item.tip" />
         </template>
         <HelperNow v-if="helper" :key="helper.id" :helper="helper" />
       </div>

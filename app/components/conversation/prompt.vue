@@ -5,7 +5,7 @@ import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import type { StackCard } from "~/utils/notice/card/kind";
-import type { Talk } from "~/composables/conversation/talk";
+import type { AgentTalk } from "~/composables/conversation/talk";
 import type { PromptPanel } from "~/stores/command/forms";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
@@ -21,7 +21,7 @@ const {
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
   /** The chat over this prompt, which has none where only Chief of Staff hears it. */
-  talk?: Talk;
+  talk?: AgentTalk;
 }>();
 
 const { delivery, draft, prompt, remark } = $composer();
@@ -157,7 +157,12 @@ watch(
   () => chief.focusAsked,
   () => (waiting.writingTo = undefined),
 );
-watch([() => draft.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
+const focus = (): void => void nextTick(() => input.value?.focus());
+watch(
+  () => draft.focusAsked,
+  (asked) => asked.key === draft.key && focus(),
+);
+watch(() => chief.focusAsked, focus);
 watch(
   () => draft.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
@@ -214,7 +219,7 @@ onMounted(settle);
           @escape="onEscape"
           @files="attach"
           @list="closePanel"
-          @open="remark.reopen"
+          @open="(id, at) => remark.reopen({ at, id })"
           @remove="remove"
           @send="send"
         />

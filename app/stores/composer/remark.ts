@@ -12,6 +12,8 @@ export interface RemarkStart {
   at: ViewBox;
   /** The piece in the composer it was opened again from, which it stands over. */
   id?: string;
+  /** The chat its passage stands in, which is the one in front where nothing names another. */
+  key?: string;
   remark: PromptRemark;
   /** The selected words it stands at, which it follows. */
   words?: RemarkWords;
@@ -20,6 +22,10 @@ export interface RemarkStart {
 export interface OpenRemark extends RemarkStart {
   id: string;
   key: string;
+}
+
+export interface RemarkReopen extends Pick<RemarkStart, "at" | "key"> {
+  id: string;
 }
 
 /** The note being written on a passage, which becomes a piece of the draft. */
@@ -52,21 +58,21 @@ export const $remark = defineStore(() => {
     if (isBlank.value || !open.value?.words) setAside();
   };
 
-  const start = ({ id = crypto.randomUUID(), ...next }: RemarkStart): void => {
+  const start = ({ id = crypto.randomUUID(), key = draft.key, ...next }: RemarkStart): void => {
     setAside();
-    const { key } = draft;
     if (!key) return;
     open.value = { ...next, id, key };
     note.value = next.remark.note;
   };
 
-  const reopen = (id: string, at: ViewBox): void => {
-    const remark = draft.blocks.find((one) => one.id === id)?.remark;
-    if (remark) start({ at, id, remark });
+  const reopen = ({ at, id, key = draft.key }: RemarkReopen): void => {
+    const remark = draft.heldOf(key)?.blocks.find((one) => one.id === id)?.remark;
+    if (remark) start({ at, id, key, remark });
   };
 
   const keep = (): void => {
-    if (open.value) draft.put(take(open.value));
+    const now = open.value;
+    if (now) draft.put(take(now), now.key);
   };
 
   watch(() => draft.key, setAside);

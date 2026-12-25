@@ -1,20 +1,44 @@
 import type { ChatDetail } from "~/types/chat";
 import type { AskedQuestion } from "~/stores/question";
+import type { Speaker } from "~/utils/channel/cast";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { ShellShown } from "~/utils/shell/look";
 import type { ShellRun } from "~~/shared/types/shell";
 import type { WorkedTurn } from "~~/shared/types/board";
 import type { Helper } from "~~/shared/types/helper";
+import type { QuestionOption } from "~~/shared/types/question";
 import { QuoteReactions } from "~~/shared/utils/quote";
 import { Asides, type Aside } from "./aside.ts";
 import { atOf } from "./at.ts";
+import { bareOf } from "./bare.ts";
 import { fold, join } from "./fold.ts";
 import { withHelpers } from "./helper.ts";
 
+/** What can be pressed under words to answer them, with what the last press ran into. */
+export interface SaidAnswers {
+  failure?: string;
+  options: QuestionOption[];
+}
+
+export interface SaidBlock {
+  kind: "said";
+  key: string;
+  turn: ConversationTurn;
+  answers?: SaidAnswers;
+  /** Who said it, where more than one agent can. */
+  by?: Speaker;
+  /** They are not who the chat is with, so their name goes first. */
+  isNamed?: true;
+  /** Its words are all there is to it, with no message behind them to answer, copy or date. */
+  isBare?: true;
+  worked?: WorkedTurn;
+}
+
 export type ConversationBlock =
-  | { kind: "said"; key: string; turn: ConversationTurn; worked?: WorkedTurn }
-  | { kind: "note" | "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
-  | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[] }
+  | SaidBlock
+  | { kind: "note"; key: string; turn: ConversationTurn; tip?: string }
+  | { kind: "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
+  | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[]; isBare?: true }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
   | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
   | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
@@ -231,4 +255,4 @@ const endsOf = (blocks: ConversationBlock[]): Map<string, ShellShown> => {
   return ends;
 };
 
-export const ConversationBlocks = { endsOf, fold, join, of, timesOf, withHelpers };
+export const ConversationBlocks = { bareOf, endsOf, fold, join, of, timesOf, withHelpers };

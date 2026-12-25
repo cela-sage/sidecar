@@ -67,9 +67,10 @@ export const $comment = defineStore(() => {
 
   /** A Sidecar view's note becomes a piece in the prompt at once. */
   const take = (at: CommentSpot): void => {
-    const { block, canEdit, file, label, mark, page, path, slug, tell, top } = at;
+    const { block, canEdit, chat, file, label, mark, page, path, slug, tell, top } = at;
     const quote = at.quote ?? at.excerpt;
     $composer().draft.attach({
+      key: chat,
       label,
       note: {
         anchor: slug && mark ? { block, label, page, quote, selector: path, slug } : undefined,

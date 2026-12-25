@@ -34,7 +34,7 @@ watch(
         :pieces="pieces"
         placeholder="Message this conversation"
         @files="uploadAll"
-        @open="remark.reopen"
+        @open="(id, at) => remark.reopen({ at, id })"
         @remove="draft.remove"
         @send="send"
       />
