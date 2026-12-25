@@ -1,24 +1,19 @@
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { createInterface } from "node:readline";
 import * as Events from "../../db/events.ts";
 import type { ClaudePending, ClaudeState } from "../../../shared/types/claude.ts";
 import type { Download } from "../../../shared/types/download.ts";
 import { ClaudeVersion } from "../../../shared/utils/claude.ts";
-import { Host } from "../../../lib/claude.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { SessionCommands } from "../command.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
 import { ClaudeBook } from "./book.ts";
-import { ClaudeDownloads, type DownloadReader } from "./download.ts";
-import { updateFailure } from "./failure.ts";
+import type { DownloadReader } from "./download.ts";
+import { updateFailure } from "./origin/failure.ts";
 import { ClaudeInstalls } from "./install.ts";
 import { ClaudePolicy } from "./policy.ts";
 import { ClaudeProven } from "./proven.ts";
 import { ClaudeStates } from "./state.ts";
-
-const UPDATE_MS = 10 * 60_000;
+import { claudeUpdater } from "./origin/updater.ts";
 
 const { change, checked, read } = ClaudeStates;
 const foundAt = new Map<string, number>();
@@ -49,50 +44,32 @@ const look = async (): Promise<ClaudeState> => {
   return change({ agreed: ClaudeBook.agreed(), failure, installed, latest, isNew, isAutomatic, checkedAt: Date.now() });
 };
 
-const update = async (isAsked: boolean): Promise<void> => {
+const update = async (version: string, isAsked: boolean): Promise<void> => {
   const was = read().installed?.version;
-  const said: string[] = [];
-  const hear = (line: string): void => {
-    if (line.trim()) said.push(line.trim());
-  };
-  reading = ClaudeDownloads.ofUpdate();
-  const child = spawn(Host.binary(), ["update"], {
-    env: Host.env(),
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: UPDATE_MS,
-  });
-  const drained = [child.stdout, child.stderr].map((input) => {
-    const lines = createInterface({ input }).on("line", hear);
-    return once(lines, "close");
-  });
-  const code = new Promise<number | string>((resolve) => {
-    child.once("error", (error) => resolve(error.message));
-    child.once("close", (exit) => resolve(exit ?? "a signal"));
-  });
-  const ended = await code;
-  await Promise.all(drained);
-  const installed = await ClaudeInstalls.installed();
-  const isOk = ended === 0;
-  const upTo =
-    installed && installed.version !== was
-      ? `Claude Code is on ${installed.version}`
-      : (said.at(-1) ?? "Claude Code is up to date");
-  const words = isOk ? upTo : updateFailure(said, ended);
-  const { latest } = read();
-  stuckOn = isOk && installed && !ClaudeVersion.pending({ installed, latest }) ? undefined : latest;
+  const updater = claudeUpdater(version);
+  reading = updater.download;
+  const { ended, said } = await updater.run();
+  const installed = (await ClaudeInstalls.installed()) ?? read().installed;
+  const isOk = ended === 0 && !!installed && !ClaudeVersion.pending({ installed, latest: version });
+  const isIn = `Claude Code is ${installed?.version === was ? "up to date" : `on ${installed?.version}`}`;
+  const words = isOk ? isIn : updateFailure(said, ended);
+  stuckOn = isOk ? undefined : version;
   change({
     isUpdating: false,
-    ...(stuckOn ? { failure: words, isAutomatic: false } : {}),
-    ...(isOk && installed ? { installed, isNew: !ClaudeProven.has(installed.version) } : {}),
+    ...(isOk ? {} : { failure: words, isAutomatic: false }),
+    ...(installed ? { installed, isNew: !ClaudeProven.has(installed.version) } : {}),
   });
   if (!isOk) console.error("[claude] the update did not go in", new Error(said.join("\n") || words));
   Events.publish({ topic: "claude.updated", key: "", data: { isAsked, isOk, words } });
+  if (isOk) await updater.tidy();
 };
 
 const run = (isAsked = true): ClaudeState => {
-  if (read().isUpdating) throw new Refusal("Claude Code is already updating");
+  const { isUpdating, latest } = read();
+  if (isUpdating) throw new Refusal("Claude Code is already updating");
+  if (!latest) throw new Refusal("Sidecar has not found a newer version yet");
   const state = change({ failure: undefined, isUpdating: true });
-  update(isAsked).catch((error: unknown) => {
+  update(latest, isAsked).catch((error: unknown) => {
     console.error("[claude] the update stopped unexpectedly", error);
     change({ isUpdating: false });
   });

@@ -1,11 +1,8 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
 import z from "zod";
-import { Host } from "../../../lib/claude.ts";
 import { CLAUDE_HOLDS, Env } from "../../../lib/env.ts";
-import { isInside } from "../../../lib/file.ts";
 import { isLiveRoot } from "../../../lib/sidecar/paths.ts";
 import { SettingsFile } from "../conversation/config/settings-file.ts";
+import { claudeOrigin } from "./origin/find.ts";
 
 const Choices = z.object({
   autoUpdatesChannel: z.enum(["latest", "stable"]).optional().catch(undefined),
@@ -23,13 +20,8 @@ const channel = (): string =>
 const isHeld = (): boolean =>
   Env.claude.isHeld || choices().some(({ env }) => CLAUDE_HOLDS.some((name) => !!env[name]));
 
-// npm and Homebrew write over the program that agents run on, while Anthropic's installer puts each version beside the last.
-const isNative = (): boolean => {
-  const binary = Host.installed();
-  return !!binary && isInside(join(homedir(), ".local", "share", "claude"), binary);
-};
-
+// npm writes over the program that agents run on, while the others put each version beside the last.
 /** Whether Sidecar may update it unasked, which it never does from a test copy, since that shares this Mac's Claude Code. */
-const isAutomatic = (): boolean => isLiveRoot() && isNative() && !isHeld();
+const isAutomatic = (): boolean => isLiveRoot() && claudeOrigin().kind !== "other" && !isHeld();
 
 export const ClaudePolicy = { channel, isAutomatic };

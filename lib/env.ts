@@ -46,6 +46,7 @@ export const Env = {
   channel: { reactionMs: wait("SIDECAR_REACTION_DEBOUNCE_MS", 3000) },
   claude: {
     binary: read("CLAUDE_BIN"),
+    casks: read("SIDECAR_CLAUDE_CASKS") ?? "https://formulae.brew.sh/api/cask",
     checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
     configDir: read("CLAUDE_CONFIG_DIR"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),

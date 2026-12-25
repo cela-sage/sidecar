@@ -27,6 +27,7 @@ interface Part extends PartName {
 const FILE = /^claude-(.+)-((?:darwin|linux)-(?:arm64|x64)(?:-musl)?)(\.zst)?$/;
 const BASE = /^DOWNLOAD_BASE_URL="(https?:\/\/[^"]+)"$/m;
 const STAGED = /^(.+)\.\d+\.\d+\.[\da-f]+$/;
+const CACHED = /--claude(?:\.incomplete)?$/;
 const STEADY_MS = 1500;
 
 const Manifest = z.object({ platforms: z.record(z.string(), z.unknown()) });
@@ -50,14 +51,20 @@ const downloaded = (): Promise<Part[]> => {
   });
 };
 
+const platform = `${process.platform}-${process.arch}`;
+
 const staged = (): Promise<Part[]> => {
   const folder = join(homedir(), ".cache", "claude", "staging");
-  const platform = `${process.platform}-${process.arch}`;
   return partsIn(folder, (name) => {
     const version = STAGED.exec(name)?.[1];
     return version ? partAt(join(folder, name, "claude"), { isPacked: false, platform, version }) : undefined;
   });
 };
+
+const cached = (folder: string, version: string): Promise<Part[]> =>
+  partsIn(folder, (name) =>
+    CACHED.test(name) ? partAt(join(folder, name), { isPacked: false, platform, version }) : undefined,
+  );
 
 // The speed so far, once there is enough of it to go by.
 const leftMs = ({ bytes, startedAt }: Part, total: number): number | undefined => {
@@ -65,7 +72,7 @@ const leftMs = ({ bytes, startedAt }: Part, total: number): number | undefined =
   return bytes && passed > STEADY_MS ? Math.round((passed * Math.max(total - bytes, 0)) / bytes) : undefined;
 };
 
-// Claude Code prints nothing until the end, so the files it writes say how far it is.
+// None of them says how far it is before the end, so the files they write do.
 const follow = (base: string, partsNow: () => Promise<Part[]>): DownloadReader => {
   const since = Date.now();
   const totals = new Map<string, number>();
@@ -112,4 +119,8 @@ const ofInstaller = (script: string): DownloadReader | undefined => {
 /** What `claude update` downloads. */
 const ofUpdate = (): DownloadReader => follow(Env.claude.releases, staged);
 
-export const ClaudeDownloads = { ofInstaller, ofUpdate };
+/** What Homebrew downloads into a folder of its cache, which names no version. */
+const ofHomebrew = (folder: Promise<string>, version: string): DownloadReader =>
+  follow(Env.claude.releases, async () => cached(await folder, version));
+
+export const ClaudeDownloads = { ofHomebrew, ofInstaller, ofUpdate };
