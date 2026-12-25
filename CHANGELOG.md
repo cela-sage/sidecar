@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.310.1
+
+### Changed
+
+- Chat bubbles, reactions and the pulse of waiting text come from Ink and look the same ([#61](../../pull/61))
+
 ## 0.310.0
 
 ### Added
