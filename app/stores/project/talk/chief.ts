@@ -1,6 +1,8 @@
+import { refThrottled } from "@vueuse/core";
 import { Chief, type ChiefLine } from "~~/shared/utils/project";
 import type { Reply } from "~/stores/project/talk/replies";
 import { $acts } from "./acts.ts";
+import { $chart } from "../chart.ts";
 import { $editor } from "../editor.ts";
 
 export interface ChiefExchange {
@@ -9,6 +11,8 @@ export interface ChiefExchange {
 }
 
 export interface ChiefAsked {
+  /** The domain whose lead is open, whom words that name nobody are about. */
+  on?: string;
   signal: AbortSignal;
   /** The last of what the two of them said before it. */
   talk: ChiefExchange[];
@@ -30,24 +34,40 @@ const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say"
 };
 
 const DONE = "there you go";
+const DOING_MS = 900;
 
-/** Chief of Staff on a project that is being set up, who does what it is asked and says so. */
+/** Chief of Staff on a project that is being set up, who does what it is asked and says so. What it is doing stays up long enough to be read. */
 export const $chief = defineStore(() => {
   const editor = $editor();
   const acts = $acts();
+  const chart = $chart();
   const { run: askServer } = useAction(api.project.ask);
+  const paced = refThrottled(
+    computed(() => acts.doing),
+    DOING_MS,
+  );
+  const saying = computed(() => (acts.doing ? paced.value : undefined));
+
+  /** Takes back what it said it was doing. */
+  const quiet = (): void => {
+    acts.doing = undefined;
+  };
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
-  const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
+  const ask = async ({ on, signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
     const { domains, folders, icon, image, name, proposalId, summary, token } = editor.draft;
     const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders,
       gone: editor.gone,
-      leads: domains.map(({ lead, name: domain, texts }) => ({
-        domain,
-        name: lead,
-        ...(texts ? { text: DraftVoices.lineOf(texts) } : {}),
+      leads: domains.map((one) => ({
+        color: one.color,
+        domain: one.name,
+        name: one.lead,
+        ...filled({
+          text: one.texts && DraftVoices.lineOf(one.texts),
+          wears: DraftLeads.wardrobeOf(one, domains).worn?.object,
+        }),
       })),
       name,
       step: editor.draft.step,
@@ -55,7 +75,7 @@ export const $chief = defineStore(() => {
       tag: token,
       talk,
       told,
-      ...filled({ icon, image, proposal: proposalId }),
+      ...filled({ icon, image, open: on && chart.find(on)?.domain.lead, proposal: proposalId }),
     };
     const stream = await askServer({ asked, signal });
     const work = { ask: Symbol(told), signal };
@@ -63,8 +83,10 @@ export const $chief = defineStore(() => {
     let answer: ChiefAnswer | undefined;
     const onLine = async (line: ChiefLine): Promise<void> => {
       if (line.kind === "failed") return failWith(line.failure);
-      if (line.kind === "say") answer = spoken(line);
-      else if (line.kind !== "done" && !signal.aborted) own.push((await acts.run(line, work)) ?? {});
+      if (line.kind === "done" || signal.aborted) return;
+      if (line.kind === "doing") acts.doing = line.says;
+      else if (line.kind === "say") answer = spoken(line);
+      else own.push((await acts.run(line, work)) ?? {});
     };
     await jsonLines(stream, { onLine, shape: Chief.Line, signal });
     await acts.filmed();
@@ -72,5 +94,9 @@ export const $chief = defineStore(() => {
     return spoke.length === 1 ? { text: DONE, ...answer, ...spoke[0] } : answer;
   };
 
-  return { ask };
+  /** Puts up the logo that the folders hold under such a name, and looks further where they hold none. */
+  const findLogo = async (asked: ChiefAsked): Promise<ChiefAnswer | undefined> =>
+    (await acts.findLogo(asked.signal)) ? { text: "found it 👌" } : ask(asked);
+
+  return { ask, findLogo, quiet, saying };
 });

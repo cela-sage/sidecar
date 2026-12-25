@@ -33,10 +33,15 @@ export const $proposal = defineStore(() => {
     editor.adoptFace(face);
   };
 
+  /** The project's own picture can be found after the chart is up. */
+  const takePicture = ({ face }: ProjectProposal): void => {
+    if (face?.image && face.image !== editor.draft.proposed.image) editor.adoptFace(face);
+  };
+
   const adopt = (next: ProjectProposal): void => {
     made.value = next;
     editor.draft.proposalId = next.id;
-    if (!editor.draft.isAwaiting) return;
+    if (!editor.draft.isAwaiting) return takePicture(next);
     if (next.phase === "ready") return land(next);
     if (next.phase === "failed") failure.value = next.failure ?? "The last part did not finish.";
   };
@@ -68,10 +73,11 @@ export const $proposal = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    const id = editor.draft.proposalId;
-    if (!id || !editor.draft.isAwaiting) return;
+    const { isAwaiting, proposalId: id } = editor.draft;
+    if (!id) return;
     const next = await readProposal(id).catch(() => undefined);
     if (next) return adopt(next);
+    if (!isAwaiting) return;
     editor.draft.proposalId = undefined;
     if (editor.draft.domains.length) editor.draft.isAwaiting = false;
     else await read();

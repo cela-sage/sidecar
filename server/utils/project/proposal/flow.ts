@@ -13,6 +13,7 @@ import { RuleBeside } from "../../rule/beside.ts";
 import { Domains } from "../domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { ProjectLogo } from "../logo/index.ts";
+import { PictureLook } from "../bench/look.ts";
 import { ProposalLines } from "./land.ts";
 import { DomainProposal } from "./propose.ts";
 import { FolderReader } from "./read.ts";
@@ -107,11 +108,14 @@ const readAll = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
 const foldersOf = ({ reads }: ProjectProposal): string[] =>
   reads.filter((one) => !isWorkstream(one)).map(({ path }) => path);
 
-const logoOf = (job: ProjectProposal): Promise<string | undefined> =>
-  ProjectLogo.own(foldersOf(job)).catch((error: unknown) => {
-    console.error("[proposal] looking for the project's icon", error);
-    return undefined;
-  });
+// It is not waited for, because a look through the folders outlasts the chart, and the name is asked for steps later.
+const lookForPicture = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
+  const folders = foldersOf(job);
+  const image = (await ProjectLogo.own(folders)) ?? (await PictureLook.find({ folders, reads: job.reads, signal }));
+  if (!image || signal.aborted) return;
+  ProposalLines.picture(job, image);
+  told(job);
+};
 
 const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   job.phase = "proposing";
@@ -121,7 +125,10 @@ const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
   job.teams = job.teams.filter((one) => !one.isNew).map(ProposalLines.keptTeam);
   job.rule = { state: "drafting" };
   told(job);
-  const logo = job.project ? undefined : logoOf(job);
+  if (!job.project)
+    void lookForPicture(job, signal).catch((error: unknown) => {
+      if (!signal.aborted) console.error("[proposal] looking for the project's picture", error);
+    });
   const heard =
     <Line>(land: (job: ProjectProposal, line: Line) => void) =>
     (line: Line): void => {
@@ -141,9 +148,7 @@ const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
     onSuggestion: heard(ProposalLines.suggestion),
   });
   if (job.rule.state === "drafting") job.rule = { state: "none" };
-  const image = await logo;
   if (signal.aborted) return;
-  if (image) ProposalLines.logo(job, image);
   job.phase = "ready";
 };
 

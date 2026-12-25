@@ -6,6 +6,7 @@ import { Agent } from "../../model/agent.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Git } from "../../../../lib/git.ts";
+import { FolderCode } from "./code.ts";
 
 const FILE_CHARS = 12_000;
 const LOG_COMMITS = 30;
@@ -16,7 +17,7 @@ const MANIFESTS = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Pa
 const DOCS = /^(readme(\..+)?|claude\.md)$/i;
 const NOTES = /\.(md|txt)$/i;
 const SYSTEM =
-  "You read one folder or one workstream of a software project for someone deciding how the work on that project divides. Answer in plain text and nothing else. The first line says what the folder is in at most eight words, the way a colleague would: what it does and what it is built with. Then at most six lines, each one sentence of at most fifteen words, on what it holds, who uses it and what kind of work happens in it. No preamble, no heading, no bullet marks. Use only what the files say.";
+  "You read one folder or one workstream of a software project for someone deciding how the work on that project divides. Answer in plain text and nothing else. The first line says what the folder is in at most eight words, the way a colleague would: what it does and what it is built with. Then at most six lines, each one sentence of at most fifteen words, on what it holds, who uses it and what kind of work happens in it. No preamble, no heading, no bullet marks. Use only what the files say, and where a README and the code disagree, the code is right.";
 
 export interface FolderSource {
   name: string;
@@ -75,6 +76,7 @@ const sourcesOf = async (folder: string): Promise<FolderSource[]> => {
     ...(await logOf(folder)),
     ...manifestsIn(folder).flatMap((file) => fileSource(folder, file)),
     ...(docs.length ? docs.flatMap((file) => fileSource(folder, file)) : insideOf(folder)),
+    ...(await FolderCode.sourcesIn(folder)),
   ];
 };
 

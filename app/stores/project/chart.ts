@@ -1,4 +1,5 @@
 import type { Agent } from "@cela/design";
+import type { LookColor } from "~~/shared/types/look";
 import type { ChartChange } from "~~/shared/utils/project";
 import type { TeamPlace } from "~/stores/project/hand";
 import type { DraftDomain, DraftTeam } from "~/utils/project";
@@ -142,6 +143,17 @@ export const $chart = defineStore(() => {
   const setIcon = (id: string, icon: string): void =>
     editor.edit(domains.value.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
 
+  /** Gives a lead a colour, and whoever has it takes the one that leaves, since no two leads share one. */
+  const paint = (id: string, color: LookColor): void => {
+    const was = find(id)?.domain.color;
+    if (!was || was === color) return;
+    const colorOf = (one: DraftDomain): LookColor => {
+      if (one.id === id) return color;
+      return one.color === color ? was : one.color;
+    };
+    editor.edit(domains.value.map((one) => ({ ...one, color: colorOf(one) })));
+  };
+
   const add = ({ home, name, note: covers }: Extract<ChartChange, { kind: "add" }>): string | undefined => {
     if (!home) return addDomain({ covers, name });
     const host = domainNamed(home);
@@ -182,6 +194,7 @@ export const $chart = defineStore(() => {
     merge,
     move,
     note,
+    paint,
     read,
     remove,
     rename,

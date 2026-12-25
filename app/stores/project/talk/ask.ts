@@ -5,7 +5,6 @@ import { $chief, type ChiefAnswer } from "./chief.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
-import { $icons, type IconDraft } from "../icons.ts";
 import { $kept } from "./kept.ts";
 import { $replies, type Reply } from "./replies.ts";
 import { $rules } from "../rules.ts";
@@ -35,7 +34,6 @@ export const $ask = defineStore(() => {
   const replies = $replies();
   const chief = $chief();
   const kept = $kept();
-  const icons = $icons();
   const { scene, status } = $setup();
   const text = ref("");
   const mine = ref<ProjectMine>();
@@ -50,7 +48,7 @@ export const $ask = defineStore(() => {
     if (mine.value) mine.value = { ...mine.value, isGone: true };
     isTyping.value = false;
     isBusy.value = false;
-    icons.saying = undefined;
+    chief.quiet();
     said.value = answer?.text;
     replies.asked = answer?.replies;
     kept.answered();
@@ -80,7 +78,7 @@ export const $ask = defineStore(() => {
   const hear = (told: string, isTyped: boolean): AbortSignal => {
     stop();
     isTyping.value = false;
-    icons.saying = undefined;
+    chief.quiet();
     const { signal } = stopper;
     const later = (ms: number, run: () => void): void => {
       setTimeout(() => !signal.aborted && isBusy.value && run(), ms);
@@ -140,7 +138,7 @@ export const $ask = defineStore(() => {
   };
 
   const naming = (told: string): Work | undefined => {
-    if (FaceAsks.isLogo(told)) return async (signal) => ({ text: "found it 👌", ...(await acts.findLogo(signal)) });
+    if (FaceAsks.isLogo(told)) return (signal) => chief.findLogo({ signal, talk: kept.recent, told });
     const name = FaceAsks.nameOf(told);
     if (!name) return undefined;
     return async () => {
@@ -215,12 +213,12 @@ export const $ask = defineStore(() => {
     if (!signal.aborted) settle(words ? { text: words } : undefined);
   };
 
-  const drawn = (draft: IconDraft, say: string): Promise<void> =>
-    have(say, async (signal) => ({ text: "there you go", ...(await acts.draw({ ...draft, signal })) }));
+  const redo = (say: string, work: NonNullable<Reply["again"]>): Promise<void> =>
+    have(say, async (signal) => ({ text: "there you go", ...(await work(signal)) }));
 
   const act = (reply: Reply): Promise<void> => {
-    const { does, draws, say } = reply;
-    if (draws) return drawn(draws, say);
+    const { again, does, say } = reply;
+    if (again) return redo(say, again);
     if (!does) return press(reply);
     return have(say, async (signal) => {
       await delay(BEAT.answer);
@@ -235,12 +233,13 @@ export const $ask = defineStore(() => {
     const heard = replies.heard(told);
     if (heard) return act({ ...heard, say: told });
     if (flow.step === "setup") return tellSetup(told);
-    if (rules.open) return tellLead(rules.open, told);
+    const on = FaceAsks.isFace(told) ? (rules.open ?? voices.open) : undefined;
+    if (rules.open && !on) return tellLead(rules.open, told);
     const run = plain(told);
-    if (flow.step === "voices" && voices.open && !run && !DraftVoices.isForAll(told))
+    if (flow.step === "voices" && voices.open && !run && !on && !DraftVoices.isForAll(told))
       return tellVoice(voices.open, told);
     voices.close();
-    await have(told, run ?? ((signal) => chief.ask({ signal, talk: kept.recent, told })));
+    await have(told, run ?? ((signal) => chief.ask({ on, signal, talk: kept.recent, told })));
   };
 
   /** Sends one of the replies on offer, in the user's own voice. */
@@ -252,7 +251,7 @@ export const $ask = defineStore(() => {
 
   /** Draws the icon the user looked for and did not find. */
   const draw = (id: string, told: string): Promise<void> =>
-    drawn({ id, says: `${told}, coming up`, told }, `draw ${told}`);
+    redo(`draw ${told}`, (signal) => acts.draw({ id, says: `${told}, coming up`, signal, told }));
 
   /** Puts most of an ask in the prompt, for the user to finish where the caret stands. */
   const begin = (words: string, at = words.length): void => {

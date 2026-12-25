@@ -1,11 +1,10 @@
-import tokens from "@cela/design/tokens.json" with { type: "json" };
 import { range } from "es-toolkit";
 import sharp from "sharp";
 import type { LookColor } from "../../../shared/types/look.ts";
 import { type LeadBody, LeadBlocks } from "./block.ts";
 import { Ink } from "./ink.ts";
+import { InkTokens, type Theme } from "./token.ts";
 
-type Theme = "dark" | "light";
 type Shade = Record<"canvas" | "detail" | "eye" | "head" | "ink" | "object", string>;
 
 export interface SheetOptions {
@@ -28,13 +27,6 @@ const SIDE = HEAD + 2 * ROOM;
 const EYES = { apart: 6, height: 11, white: 4.4, width: 23 };
 const REACH = { bottom: 34.5, left: -5, right: 37, top: -7.5 };
 
-const tokenOf = (name: string, theme: Theme): string => {
-  const value = tokens.color.tokens.find((one) => one.name === name)?.value;
-  const color = typeof value === "string" ? value : value?.[theme];
-  if (!color) throw new Error(`Ink has no colour ${name}`);
-  return color;
-};
-
 interface Mixing {
   color: string;
   into: string;
@@ -48,10 +40,10 @@ const mixed = ({ color, into, share }: Mixing): string => {
 };
 
 const shadeOf = (color: LookColor, theme: Theme): Shade => {
-  const [head, ink, canvas] = [`agent-${color}`, "ink", "canvas"].map((name) => tokenOf(name, theme));
+  const [head, ink, canvas] = [`agent-${color}`, "ink", "canvas"].map((name) => InkTokens.color(name, theme));
   if (!head || !ink || !canvas) throw new Error("Ink has no colours");
   return {
-    canvas: tokenOf("surface", theme),
+    canvas: InkTokens.color("surface", theme),
     detail: mixed({ color: head, into: canvas, share: 0.76 }),
     eye: canvas,
     head,

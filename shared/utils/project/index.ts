@@ -1,4 +1,11 @@
-export { Chief, type ChartChange, type ChartSuggestion, type ChiefAct, type ChiefLine } from "./chief.ts";
+export {
+  Chief,
+  type ChartChange,
+  type ChartSuggestion,
+  type ChiefAct,
+  type ChiefLine,
+  type PictureSquare,
+} from "./chief.ts";
 export { FaceIcon, type DrawnIcon, type IconLine } from "./face-icon.ts";
 export { ProjectFolders } from "./folders.ts";
 export { PROJECT_ICONS } from "./icons.ts";

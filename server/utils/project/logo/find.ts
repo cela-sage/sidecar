@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
-import { basename, dirname, join, relative } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import z from "zod";
 import { ProjectEdit } from "../edit.ts";
+import { ProjectFiles } from "../files.ts";
 import { StockIcons } from "./stock.ts";
-import { Git } from "../../../../lib/git.ts";
 
 interface Found {
   /** The folder of the part it speaks for, without the ones that only keep pictures. */
@@ -32,15 +32,11 @@ const NAMES = [
 ];
 // The last name can be anyone's logo, so it is only for someone who asks.
 const SURE = NAMES.length - 1;
-const MADE = new Set(["build", "coverage", "dist", "node_modules", "out", "target", "vendor"]);
-const SAMPLES = /^(?:demos?|e2e|examples?|fixtures|playgrounds?|samples?|stories|templates?|tests?|__\w+__)$/i;
+const NAMED = ["favicon", "icon", "logo"].map((name) => `*${name}*`);
 const SHELVES = /^(?:app|assets?|brand|icons?|images?|img|media|public|src|static|[\w-]+\.(?:appiconset|xcassets))$/i;
 const SHARED = /^(?:apps|packages)$/i;
-const DEEPEST = 6;
-const MOST_FOLDERS = 400;
-const GIT_MS = 5_000;
 
-const partsOf = (path: string): string[] => path.split("/").filter((one) => one && one !== ".");
+const { depthOf, partsOf } = ProjectFiles;
 
 const partOf = (path: string): string => {
   const parts = partsOf(dirname(path));
@@ -48,42 +44,15 @@ const partOf = (path: string): string => {
   return parts.join("/");
 };
 
-const isSource = (name: string): boolean => !name.startsWith(".") && !MADE.has(name);
-
-const walked = async (folder: string): Promise<string[]> => {
-  const paths: string[] = [];
-  let level = [folder];
-  for (let depth = 0; level.length && depth < DEEPEST; depth += 1) {
-    const read = level.slice(0, MOST_FOLDERS).map(async (dir) => {
-      const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-      paths.push(...entries.filter((one) => one.isFile()).map(({ name }) => relative(folder, join(dir, name))));
-      return entries.filter((one) => one.isDirectory() && isSource(one.name)).map(({ name }) => join(dir, name));
-    });
-    level = (await Promise.all(read)).flat();
-  }
-  return paths;
-};
-
-// Git leaves out what a build made, such as a Storybook with a favicon of its own.
-const filesIn = async (folder: string): Promise<string[]> => {
-  const names = ["favicon", "icon", "logo"].map((name) => `:(icase)*${name}*`);
-  const args = ["-C", folder, "ls-files", "-coz", "--exclude-standard", "--", ...names];
-  const { isOk, stdout } = await Git.answer({ args, timeoutMs: GIT_MS });
-  return isOk ? stdout.split("\0").filter(Boolean) : walked(folder);
-};
-
 const foundIn = async (folder: string): Promise<Found[]> => {
-  const files = await filesIn(folder);
+  const files = await ProjectFiles.sources(folder, NAMED);
   return files.flatMap((file) => {
     const rank = NAMES.findIndex((name) => name.test(basename(file)));
     const path = join(folder, file);
-    const isFound =
-      rank >= 0 && partsOf(dirname(file)).every(isSource) && ProjectEdit.isPicture(path) && existsSync(path);
+    const isFound = rank >= 0 && ProjectEdit.isPicture(path) && existsSync(path);
     return isFound ? [{ part: partOf(file), path, rank }] : [];
   });
 };
-
-const depthOf = (path: string): number => partsOf(path).length;
 
 /** The favicon or logo that the folders hold, the one nearest to their top where several are as good. */
 const near = async (folders: string[]): Promise<string | undefined> => {
@@ -99,9 +68,7 @@ const weighed = async (found: Found): Promise<Weighed[]> => {
 
 /** The icon of every part that stands nearest to the folder's top. */
 const topIn = async (folder: string): Promise<Weighed[]> => {
-  const found = (await foundIn(folder)).filter(
-    ({ part, rank }) => rank < SURE && !partsOf(part).some((one) => SAMPLES.test(one)),
-  );
+  const found = (await foundIn(folder)).filter(({ part, rank }) => rank < SURE && !ProjectFiles.isSample(part));
   const top = Math.min(...found.map(({ part }) => depthOf(part)));
   const icons = (await Promise.all(found.filter(({ part }) => depthOf(part) === top).map(weighed)))
     .flat()
