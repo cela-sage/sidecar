@@ -1,13 +1,5 @@
-export {
-  asSentence,
-  failLine,
-  failReason,
-  failSentence,
-  failureOf,
-  failWith,
-  isNotFound,
-  withNextStep,
-} from "./error.ts";
+export { asSentence, failLine, failSentence, failureOf, failWith, isNotFound, withNextStep } from "./error.ts";
+export { failReason } from "~~/shared/api/refusal";
 export {
   authorOf,
   basename,

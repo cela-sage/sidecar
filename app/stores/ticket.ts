@@ -4,7 +4,7 @@ import { TicketHeld } from "~/utils/ticket/held";
 import type { ReviewVerdict } from "~~/shared/types/workstream/history";
 import type { ArtifactTask, Tester } from "~~/shared/types/workstream/state";
 import { Workstreams } from "~~/shared/utils/workstream/name";
-import type { TicketMoved, TicketSet } from "~/composables/api/ticket";
+import type { TicketMoved, TicketSet } from "~~/shared/api/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
 import type { TaskMeta } from "~/utils/workstream/look";
 

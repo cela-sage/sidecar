@@ -185,9 +185,9 @@ const restricted = [
   { selector: "CallExpression[callee.name='useState']", message: "Shared state is a Pinia store." },
 ];
 
-const SERVER = "Ask the server through useApi, useApiBook or useAction with a function of api.";
+const SERVER = "Ask the server through a function of api, which app/ hands to useApi, useApiBook or useAction.";
 
-const serverCalls = [
+const looseFetches = [
   { selector: "CallExpression[callee.name=/^(fetch|useFetch|useLazyFetch)$/]", message: SERVER },
   {
     selector: "CallExpression[callee.object.name=/^(globalThis|window)$/][callee.property.name='fetch']",
@@ -195,12 +195,13 @@ const serverCalls = [
   },
   { selector: "NewExpression[callee.name='XMLHttpRequest']", message: SERVER },
   { selector: "Identifier[name='$fetch']", message: SERVER },
-  {
-    selector:
-      "CallExpression[callee.object.object.name='api']:not(CallExpression[callee.name=/^use(Api|ApiBook|Action)$/] *)",
-    message: SERVER,
-  },
 ];
+
+const bareCall = {
+  selector:
+    "CallExpression[callee.object.object.name='api']:not(CallExpression[callee.name=/^use(Api|ApiBook|Action)$/] *)",
+  message: SERVER,
+};
 
 export default withNuxt(
   {
@@ -259,8 +260,11 @@ export default withNuxt(
   },
   {
     files: ["app/**"],
-    ignores: ["app/composables/api/**"],
-    rules: { "no-restricted-syntax": ["error", ...restricted, ...serverCalls] },
+    rules: { "no-restricted-syntax": ["error", ...restricted, ...looseFetches, bareCall] },
+  },
+  {
+    files: ["desktop/src/**", "shared/**"],
+    rules: { "no-restricted-syntax": ["error", ...restricted, ...looseFetches] },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.

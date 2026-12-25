@@ -13,7 +13,7 @@ import type {
   GitTurnGroup,
   GitWorkChange,
 } from "~~/shared/types/git";
-import type { GitMessage, GitStage } from "~/composables/api/git";
+import type { GitMessage, GitStage } from "~~/shared/api/git";
 
 export type ReviewTab = "ledger" | "git";
 export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";

@@ -1,6 +1,6 @@
 import { omit } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
-import type { Decision } from "~/composables/api/workstream";
+import type { Decision } from "~~/shared/api/workstream";
 
 export interface TaskDecide {
   decide: (thread: ReviewThread, answer: Decision) => Promise<void>;

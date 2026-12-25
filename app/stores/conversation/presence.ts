@@ -6,8 +6,8 @@ export const $presence = defineStore(() => {
   const resuming = ref<string[]>([]);
   const { run: sleep } = useAction(api.conversation.sleep);
   const { run: wake } = useAction(api.conversation.wake);
-  const { run: readReach } = useAction(api.conversation.stopAllReach);
-  const { run: sendStopAll } = useAction(api.conversation.stopAll);
+  const { run: readReach } = useAction(api.agent.online);
+  const { run: sendStopAll } = useAction(api.agent.stopAll);
 
   const front = computed(() => isOffline(sc.sessions.value, sc.sessionKey.value ?? ""));
   const isResuming = computed(() => resuming.value.includes(sc.sessionKey.value ?? ""));

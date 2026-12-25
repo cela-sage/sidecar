@@ -1,6 +1,6 @@
 import { clamp } from "es-toolkit";
 import type { GitBlameLine, GitLogRow, GitMaker } from "~~/shared/types/git";
-import type { GitLogAsk } from "~/composables/api/git";
+import type { GitLogAsk } from "~~/shared/api/git";
 
 export interface GitBlameShown {
   sha: string;

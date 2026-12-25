@@ -1,14 +1,6 @@
 import { isRecord } from "~~/lib/text";
+import { failReason } from "~~/shared/api/refusal";
 import { capital } from "./label.ts";
-// The body's message first, because h3 strips anything outside ASCII from statusMessage.
-export const failReason = (error: unknown): string | undefined => {
-  if (!isRecord(error)) return undefined;
-  const { data, statusMessage } = error;
-  const body = isRecord(data) ? data : {};
-  return [body.message, body.statusMessage, statusMessage].find(
-    (said): said is string => typeof said === "string" && Boolean(said),
-  );
-};
 
 /** Fails with words that `failReason` finds, so the user reads them as they are. */
 export const failWith = (message: string): never => {

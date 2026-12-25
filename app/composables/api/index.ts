@@ -1,49 +1,52 @@
-import { account } from "./account.ts";
+import { account } from "~~/shared/api/account";
+import { agent } from "~~/shared/api/agent";
+import { artifact } from "~~/shared/api/artifact";
+import { attachment } from "~~/shared/api/attachment";
+import { background } from "~~/shared/api/background";
+import { board } from "~~/shared/api/board";
+import { build } from "~~/shared/api/build";
+import { channel } from "~~/shared/api/channel";
+import { claude } from "~~/shared/api/claude";
+import { command } from "~~/shared/api/command";
+import { config } from "~~/shared/api/config";
+import { conversation } from "~~/shared/api/conversation";
+import { desk } from "~~/shared/api/desk";
+import { diagram } from "~~/shared/api/diagram";
+import { dock } from "~~/shared/api/dock";
+import { domain } from "~~/shared/api/domain";
+import { file } from "~~/shared/api/file";
+import { follow } from "~~/shared/api/follow";
+import { git } from "~~/shared/api/git";
+import { helper } from "~~/shared/api/helper";
+import { icon } from "~~/shared/api/icon";
+import { model } from "~~/shared/api/model";
+import { notebook } from "~~/shared/api/notebook";
+import { notice } from "~~/shared/api/notice";
+import { permission } from "~~/shared/api/permission";
+import { person } from "~~/shared/api/person";
+import { press } from "~~/shared/api/press";
+import { project } from "~~/shared/api/project";
+import { proposal } from "~~/shared/api/proposal";
+import { question } from "~~/shared/api/question";
+import { reaction } from "~~/shared/api/reaction";
+import { review } from "~~/shared/api/review";
+import { rule } from "~~/shared/api/rule";
+import { run } from "~~/shared/api/run";
+import { search } from "~~/shared/api/search";
+import { shell } from "~~/shared/api/shell";
+import { ticket } from "~~/shared/api/ticket";
+import { usage } from "~~/shared/api/usage";
+import { version } from "~~/shared/api/version";
+import { web } from "~~/shared/api/web";
+import { workstream } from "~~/shared/api/workstream";
 import { useAction } from "./action.ts";
-import { artifact } from "./artifact.ts";
-import { attachment } from "./attachment.ts";
-import { background } from "./background.ts";
-import { board } from "./board.ts";
 import { useApiBook } from "./book.ts";
-import { build } from "./build.ts";
-import { channel } from "./channel.ts";
-import { claude } from "./claude.ts";
-import { command } from "./command.ts";
-import { config } from "./config.ts";
-import { conversation } from "./conversation.ts";
-import { desk } from "./desk.ts";
-import { diagram } from "./diagram.ts";
-import { dock } from "./dock.ts";
-import { domain } from "./domain.ts";
-import { file } from "./file.ts";
-import { git } from "./git.ts";
-import { helper } from "./helper.ts";
-import { icon } from "./icon.ts";
-import { model } from "./model.ts";
-import { notebook } from "./notebook.ts";
-import { notice } from "./notice.ts";
-import { permission } from "./permission.ts";
-import { person } from "./person.ts";
-import { press } from "./press.ts";
-import { project } from "./project.ts";
-import { proposal } from "./proposal.ts";
-import { question } from "./question.ts";
-import { reaction } from "./reaction.ts";
 import { useApi } from "./read.ts";
-import { review } from "./review.ts";
-import { rule } from "./rule.ts";
-import { run } from "./run.ts";
-import { search } from "./search.ts";
-import { shell } from "./shell.ts";
-import { ticket } from "./ticket.ts";
-import { usage } from "./usage.ts";
-import { version } from "./version.ts";
-import { web } from "./web.ts";
-import { workstream } from "./workstream.ts";
 
 /** Everything the app asks of Sidecar's server. A call is handed to one of the three below, never made on its own. */
 export const api = {
   account,
+  agent,
   artifact,
   attachment,
   background,
@@ -59,6 +62,7 @@ export const api = {
   dock,
   domain,
   file,
+  follow,
   git,
   helper,
   icon,

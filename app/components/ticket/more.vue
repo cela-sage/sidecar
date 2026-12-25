@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { MenuBack, MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
-import type { TicketSet } from "~/composables/api/ticket";
+import type { TicketSet } from "~~/shared/api/ticket";
 import type { TaskMeta } from "~/utils/workstream/look";
 import { Priority, Tester } from "~~/shared/types/workstream/state";
 
