@@ -63,7 +63,7 @@ onMounted(() => input.value?.focusEnd());
     @leave="stay"
     @send="send"
   >
-    <template #start><ChannelFace look="faded" :size="28" :speaker="owner" /></template>
+    <template #start><ChannelFace :size="28" :speaker="owner" /></template>
     <template #input="{ shelf }">
       <ComposerInput
         ref="input"

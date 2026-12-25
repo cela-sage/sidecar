@@ -49,7 +49,7 @@ events.on("channel.changed", ({ data }) => {
     <span class="text">{{ Plain.of(item.text) }}</span>
     <span v-if="item.thread.count" class="replies">
       <span class="pile">
-        <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="20" :speaker="one" />
+        <ChannelFace v-for="one in item.thread.who" :key="one.key" look="plain" :size="20" :speaker="one" />
       </span>
       <b class="count">{{ count }}</b>
       <span class="peek">{{ item.thread.peek }}</span>
@@ -97,7 +97,7 @@ events.on("channel.changed", ({ data }) => {
 }
 
 .pile {
-  @apply flex flex-none -space-x-1.5;
+  @apply flex flex-none gap-1;
 }
 
 .count {

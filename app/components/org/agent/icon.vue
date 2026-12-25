@@ -5,8 +5,6 @@ import type { Role } from "~~/shared/types/workstream/state";
 
 const {
   born,
-  isFaded = false,
-  isStacked = false,
   name = "Agent",
   presence,
   role,
@@ -14,8 +12,6 @@ const {
   state = "idle",
 } = defineProps<{
   born?: string;
-  isFaded?: boolean;
-  isStacked?: boolean;
   name?: string;
   presence?: AgentPresence;
   role: Role | undefined;
@@ -24,18 +20,15 @@ const {
 }>();
 
 const label = computed(() => [name, presence].filter(Boolean).join(", "));
-// Offline is asleep: Ink draws it grey with its eyes shut. Faded and removed only step back.
-const isAsleep = computed(() => presence === "offline");
-const isAway = computed(() => !isAsleep.value && (isFaded || presence === "removed"));
+const isAsleep = computed(() => presence === "offline" || presence === "removed");
 </script>
 
 <template>
-  <span class="agent-icon" role="img" :aria-label="label" :data-away="isAway" :data-stacked="isStacked">
+  <span class="agent-icon" role="img" :aria-label="label">
     <AgentAvatar
       aria-hidden="true"
       :animated="state !== 'idle' && state !== 'error'"
       :asleep="isAsleep"
-      :mono="isAway"
       v-bind="faceOf({ name, born, role, state })"
       :size="size"
     />
@@ -45,13 +38,5 @@ const isAway = computed(() => !isAsleep.value && (isFaded || presence === "remov
 <style scoped>
 .agent-icon {
   @apply relative inline-grid flex-none place-items-center align-middle;
-}
-
-.agent-icon[data-away="true"] {
-  @apply opacity-50;
-}
-
-.agent-icon[data-stacked="true"] {
-  @apply rounded-full ring-2 ring-surface;
 }
 </style>

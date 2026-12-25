@@ -53,15 +53,7 @@ const act = (close: () => void, run: () => void): void => {
       <template #trigger>
         <Tooltip label="Who is here">
           <button class="pile plain-button focusable" aria-label="Who is here" type="button">
-            <ChannelFace
-              v-for="one in faces"
-              :key="one.key"
-              class="face"
-              is-stacked
-              look="faded"
-              :size="24"
-              :speaker="one"
-            />
+            <ChannelFace v-for="one in faces" :key="one.key" :size="24" :speaker="one" />
           </button>
         </Tooltip>
       </template>
@@ -72,7 +64,7 @@ const act = (close: () => void, run: () => void): void => {
             :key="one.key"
             @click="act(close, () => nav.go({ kind: 'conversation', key: one.key }))"
           >
-            <template #lead><ChannelFace look="faded" :size="24" :speaker="one" /></template>
+            <template #lead><ChannelFace :size="24" :speaker="one" /></template>
             {{ one.name }}
             <template #end><OrgAgentRoleTag :role="one.role" /></template>
           </MenuItem>
@@ -121,11 +113,7 @@ const act = (close: () => void, run: () => void): void => {
 }
 
 .pile {
-  @apply flex flex-none items-center rounded-full border-0 bg-transparent p-1;
-}
-
-.face:not(:first-child) {
-  @apply -ml-1.5;
+  @apply flex flex-none items-center gap-1 rounded-full border-0 bg-transparent p-1;
 }
 
 .people {

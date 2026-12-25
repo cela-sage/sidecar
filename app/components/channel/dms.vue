@@ -25,7 +25,7 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
         :data-marked="one.at === channel.mark"
         :data-post="one.at"
       >
-        <ChannelFace is-openable look="faded" :size="36" :speaker="one.from" />
+        <ChannelFace is-openable look="plain" :size="36" :speaker="one.from" />
         <div class="words">
           <ChannelBy :at="one.at" :speaker="one.from" />
           <MarkdownMessage class="text" is-framed :value="one.text" />
@@ -35,7 +35,7 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
     <template v-else>
       <ListRow v-for="dm in dms" :key="dm.id" class="row" @click="channel.show({ kind: 'dms', pair: dm.id })">
         <span class="duo">
-          <ChannelFace v-for="one in dm.pair" :key="one.key" is-stacked look="faded" :size="24" :speaker="one" />
+          <ChannelFace v-for="one in dm.pair" :key="one.key" look="plain" :size="24" :speaker="one" />
         </span>
         <span class="names">
           <span class="who">{{ dm.names }}</span>
@@ -77,7 +77,7 @@ const open = computed(() => dms.value.find((one) => one.id === pair));
 }
 
 .duo {
-  @apply flex flex-none -space-x-1.5;
+  @apply flex flex-none gap-1;
 }
 
 .names {

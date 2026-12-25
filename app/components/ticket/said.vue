@@ -44,7 +44,7 @@ const hasOwnAnswers = computed(() => answers.length > 0 && !bubbles.value.length
 <template>
   <div class="said" :data-side="side" :style="{ '--ink-who': color }">
     <span v-if="item.isNamed" class="by">
-      <ChannelFace is-openable look="faded" :size="20" :speaker="item.speaker" />{{ item.speaker.name }}
+      <ChannelFace is-openable look="plain" :size="20" :speaker="item.speaker" />{{ item.speaker.name }}
     </span>
     <ConversationYouSent
       v-if="side === 'mine' && shown.text"

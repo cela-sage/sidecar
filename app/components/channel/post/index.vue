@@ -82,7 +82,7 @@ const copyLink = (): void => {
       <ChannelFace
         v-if="!item.isFollowing"
         is-openable
-        look="faded"
+        look="plain"
         :size="isLittle ? 24 : 36"
         :speaker="item.speaker"
       />

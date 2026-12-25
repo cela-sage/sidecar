@@ -146,7 +146,7 @@ onMounted(() => input.value?.focusEnd());
     @send="send"
   >
     <template #start>
-      <ChannelFace v-if="hearer" :key="hearer.key" class="face" look="faded" :size="28" :speaker="hearer" />
+      <ChannelFace v-if="hearer" :key="hearer.key" class="face" :size="28" :speaker="hearer" />
       <span v-else class="hash" aria-hidden="true">#</span>
     </template>
     <template #input="{ shelf }">

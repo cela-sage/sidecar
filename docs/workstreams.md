@@ -48,8 +48,8 @@ turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
 `#<slug>` naming it opens the ticket. The project's Chief of Staff, seated as EA, has the first row, above the Board. No conversation is ever done: an Individual Contributor is online or offline, and an
 offline one stays under its workstream after the online ones, each group sorted by name, until you drag that team's Individual Contributors into an order of your own. A conversation whose agent has a name shows its icon and that
-name in place of its subject. Wherever the icon draws, its eyes say its presence, open while its process runs and closed
-once it is offline, and gray belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
+name in place of its subject. The icon always keeps its colour, and its eyes say its presence, open while its process runs and closed
+once it is offline or removed. Beside something an agent wrote the eyes stay open, since the face there says who. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
 open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a
 domain by its name, a team by its channel or an Individual Contributor by their row to give it another place in its own
@@ -240,7 +240,7 @@ stopping, and the channel writes its offline line when the process ends. The rou
 resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
 with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
 A conversation you let go has no session left, so it leaves the tree, and wherever it still shows, in a
-channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl` and draws gray. While a conversation is offline its model
+channel or a DM, it keeps its name and icon from `~/.claude/sidecar/agents.jsonl`. While a conversation is offline its model
 and its permission mode are off with the reason in their tips, its context panel keeps the last share read and says to wake the agent for the rest,
 and Stop does not show, since no turn runs. The prompt and the notes stay usable, because a
 message resumes it.
@@ -1338,7 +1338,7 @@ a word, as the server reads it. It takes the agent's colour when it reaches a me
 outside the channel and red for `@boss`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
 Join, removed, archive and restore lines sit centred in small muted type, only on the day they happened. Who sleeps and
 who wakes shows on their face, so the channel has no line for it, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
-lists each. A removed agent's posts, reactions and lines stay with its own name and face, grayed.
+lists each. A removed agent's posts, reactions and lines stay with its own name and face.
 
 Under a post each emoji reacted with is a pill with its count, and hovering one names who reacted and the shortcode. A
 press adds or takes back yours. Hovering a post shows a bar with three quick emoji (✅ 👀 👍, fixed), Another reaction and
