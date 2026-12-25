@@ -16,7 +16,7 @@ const REMOVABLE_ROW = "[data-region='artifact-row']:is([data-kind='web'], [data-
 
 export const $web = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const page = ref<WebPage>();
   const trail = ref<WebTrail>({ at: 0, urls: [] });
   const history = computed(() => ({
@@ -109,12 +109,12 @@ export const $web = defineStore(() => {
     const held = undo;
     undo = undefined;
     if (!held) return;
-    chrome.toasts.value = chrome.toasts.value.filter((one) => one.id !== held.toast);
+    toasts.retract(held.toast);
     try {
       await held.put();
       await reread();
     } catch {
-      chrome.toast("The entry could not be put back. Open its link or path again to add it back.", "destructive");
+      toasts.show("The entry could not be put back. Open its link or path again to add it back.", "destructive");
     }
   };
 
@@ -135,7 +135,7 @@ export const $web = defineStore(() => {
     try {
       const put = await forget(meta);
       sidecar.catalogue = sidecar.catalogue.filter((one) => one.slug !== meta.slug);
-      const toast = chrome.notify({
+      const toast = toasts.notify({
         action: "Undo",
         open: () => void putBack(),
         text: `Removed ${name} from Artifacts`,
@@ -150,7 +150,7 @@ export const $web = defineStore(() => {
 
   const drop = async (meta: ArtifactMeta): Promise<void> => {
     const failure = await remove(meta);
-    if (failure) chrome.toast(failure, "destructive");
+    if (failure) toasts.show(failure, "destructive");
   };
 
   // The pointer wins over focus, since a row clicked earlier keeps focus long after the pointer moved on.
@@ -167,7 +167,7 @@ export const $web = defineStore(() => {
   // Only while its toast is up, so a later ⌘Z can't bring back something long gone.
   const undoRemove = (): boolean => {
     const held = undo;
-    if (!held || !chrome.toasts.value.some((one) => one.id === held.toast)) return false;
+    if (!held || !toasts.list.some((one) => one.id === held.toast)) return false;
     void putBack();
     return true;
   };

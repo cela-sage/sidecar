@@ -16,7 +16,7 @@ export interface GitBlameAsk {
 
 export const $gitLog = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const stage = $face();
   const historyPick = useConversationPick("hi:picks");
   const rows = shallowRef<GitLogRow[]>([]);
   const hasMore = ref(false);
@@ -101,7 +101,7 @@ export const $gitLog = defineStore(() => {
   const openMaker = ({ key, turn }: GitMaker): void => {
     $nav().go({ key, kind: "conversation" });
     historyPick.value = String(turn);
-    chrome.view.set("history");
+    stage.set("history");
   };
 
   const loadBlame = async ({ path: file, rev }: GitBlameAsk): Promise<void> => {

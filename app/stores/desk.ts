@@ -20,7 +20,7 @@ export interface DeskRenameOptions {
 export const $desk = defineStore(() => {
   const UNDO_MS = 8000;
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const task = $task();
   const { data: triage, refresh: load } = useApi(api.desk.triage, { immediate: false });
   const asks = computed(() => triage.value?.asks ?? []);
@@ -47,7 +47,7 @@ export const $desk = defineStore(() => {
 
   const offer = (text: string, undoing: () => Promise<unknown>): void => {
     last = { undo: undoing, until: Date.now() + UNDO_MS };
-    chrome.notify({ text, action: "Undo", tip: "Undo · ⌘Z", open: () => void undo() });
+    toasts.notify({ text, action: "Undo", tip: "Undo · ⌘Z", open: () => void undo() });
   };
 
   const named = (key: string, title: string): void => {
@@ -62,7 +62,7 @@ export const $desk = defineStore(() => {
 
   const renameConversation = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
     if (!(await rename(key, title)))
-      chrome.toast(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
+      toasts.show(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
   };
 
   const renameAgent = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
@@ -71,7 +71,7 @@ export const $desk = defineStore(() => {
       sidecar.sessions = sidecar.sessions.map((one) => (one.key === key ? { ...one, agent } : one));
     } catch (error) {
       const said = failSentence(`${name} keeps their name`, failReason(error) ?? "Sidecar refused the new one.");
-      chrome.toast(said, "destructive");
+      toasts.show(said, "destructive");
     }
   };
 
@@ -79,10 +79,10 @@ export const $desk = defineStore(() => {
     try {
       await removeAgent(key);
       sidecar.sessions = sidecar.sessions.filter((session) => session.key !== key);
-      chrome.toast(`${name} is gone. Their chat stays on disk.`, "success");
+      toasts.show(`${name} is gone. Their chat stays on disk.`, "success");
     } catch (error) {
       const said = failSentence(`Could not let ${name} go`, failReason(error) ?? "Sidecar refused it.");
-      chrome.toast(withNextStep(said, "Let them go again from their menu."), "destructive");
+      toasts.show(withNextStep(said, "Let them go again from their menu."), "destructive");
     }
   };
 
@@ -95,7 +95,7 @@ export const $desk = defineStore(() => {
     offer(`${row.name} joined ${titleOf(meta)} as an Individual Contributor, and reads it next.`, async () => {
       await leave(meta.slug, row.key).catch(() => undefined);
       if (was && !(await rename(row.key, was)))
-        chrome.toast(withNextStep(`Could not rename ${row.name} back`, "Rename it from its menu."), "destructive");
+        toasts.show(withNextStep(`Could not rename ${row.name} back`, "Rename it from its menu."), "destructive");
     });
   };
 
@@ -125,7 +125,7 @@ export const $desk = defineStore(() => {
     if (failure) return failure;
     offer(`${titleOf(meta)} is back, with its channel. Its agents stay asleep.`, async () => {
       const again = await shelve({ meta, state: "archived", what: `Could not archive ${titleOf(meta)} again` });
-      if (again) chrome.toast(again, "destructive");
+      if (again) toasts.show(again, "destructive");
     });
     return undefined;
   };
@@ -141,7 +141,7 @@ export const $desk = defineStore(() => {
   const takeOffline = async (meta: TaskMeta): Promise<void> => {
     const again = "Put them to sleep again from the team's menu.";
     const done = await killWorkstream(meta.slug).catch((error: unknown) => {
-      chrome.toast(
+      toasts.show(
         withNextStep(failLine(error, `Could not put ${titleOf(meta)}'s agents to sleep`), again),
         "destructive",
       );
@@ -149,9 +149,9 @@ export const $desk = defineStore(() => {
     });
     if (!done) return;
     if (done.refused.length)
-      chrome.toast(withNextStep(`Could not stop ${refusedLine(done.refused)}`, again), "destructive");
+      toasts.show(withNextStep(`Could not stop ${refusedLine(done.refused)}`, again), "destructive");
     if (done.stopping.length)
-      chrome.toast(
+      toasts.show(
         `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes to sleep when it ends.`,
         "warning",
       );
@@ -161,14 +161,14 @@ export const $desk = defineStore(() => {
       async () => {
         const each = "Wake each one from its row.";
         const back = await unkillWorkstream(meta.slug, done.killed).catch((error: unknown) => {
-          chrome.toast(
+          toasts.show(
             withNextStep(failLine(error, `Could not bring ${titleOf(meta)}'s agents back`), each),
             "destructive",
           );
           return undefined;
         });
         if (back?.refused.length)
-          chrome.toast(withNextStep(`Could not wake ${refusedLine(back.refused)}`, each), "destructive");
+          toasts.show(withNextStep(`Could not wake ${refusedLine(back.refused)}`, each), "destructive");
       },
     );
   };

@@ -15,7 +15,7 @@ export interface ProjectMenuTarget {
 const cover = $cover();
 const flow = $projectFlow();
 const prompt = $prompt();
-const chrome = useChrome();
+const toasts = $toasts();
 const icons = $projectIcon();
 const sidecar = $sidecar();
 const task = $task();
@@ -44,7 +44,7 @@ const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<v
   close();
   if (!domain) return;
   await run(domain).catch((error: unknown) =>
-    chrome.toast(
+    toasts.show(
       withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
       "destructive",
     ),

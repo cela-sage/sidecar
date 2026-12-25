@@ -11,7 +11,7 @@ const { conversation, slug } = defineProps<{ conversation: string; slug: string 
 const RELOADED = "The page reloaded with the change";
 
 const sidecar = $sidecar();
-const chrome = useChrome();
+const comment = $comment();
 const route = useRoute();
 const web = $web();
 const sides = $sideQuestion();
@@ -155,7 +155,7 @@ watch(
     fresh.value = [];
     answered.clear();
     shown = "";
-    chrome.comment.disarm();
+    comment.disarm();
     if (left) sides.leave({ key: conversation, surface: "artifact", place: left });
     void refresh(false);
   },
@@ -164,7 +164,7 @@ watch(
 
 onScopeDispose(() => {
   web.reset();
-  chrome.comment.disarm();
+  comment.disarm();
   sides.leave({ key: conversation, surface: "artifact", place: slug });
 });
 </script>

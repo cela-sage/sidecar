@@ -13,7 +13,7 @@ const task = $task();
 const sidecar = $sidecar();
 const tree = useOrgTree();
 const prompt = $prompt();
-const chrome = useChrome();
+const toasts = $toasts();
 const sidecarCommand = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
 const commandFailure = ref<string>();
@@ -85,16 +85,16 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
   }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
-    chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
+    toasts.show(`Name the agent: /${typed.name} @name`, "warning");
     return false;
   }
   if (aim.presence === "removed") {
-    chrome.toast(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
+    toasts.show(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
     return false;
   }
   const ran = await prompt.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
-  if (ran === "docked") chrome.toast(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
-  if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");
+  if (ran === "docked") toasts.show(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
+  if (ran === "sent") toasts.show(`Ran /${typed.name} in ${aim.name}`, "success");
   return ran !== "failed";
 };
 

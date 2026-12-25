@@ -8,7 +8,6 @@ definePageMeta({ key: "conversation", path: "/c/:key?" });
 
 const route = useRoute();
 const sidecar = $sidecar();
-const chrome = useChrome();
 const follow = $follow();
 const sidebar = $face();
 const task = $task();
@@ -36,7 +35,7 @@ const built: Record<Face, Component | undefined> = {
   review: part("review/view"),
 };
 
-chrome.view.faces.value = FACES.filter((face) => built[face]);
+sidebar.faces = FACES.filter((face) => built[face]);
 
 // A link such as `?face=review`, `?artifact=<slug>` or `?task=<slug>` picks once, then the switcher owns it.
 const asked = FACES.find((face) => face === route.query.face);
@@ -90,7 +89,7 @@ watchDebounced(
 // A face stays mounted behind the others once opened, so coming back neither reloads a live page nor reads its data again.
 const opened = ref<Face[]>([]);
 watch(
-  () => chrome.view.current.value,
+  () => sidebar.current,
   (now) => {
     if (now && built[now] && !opened.value.includes(now)) opened.value = [...opened.value, now];
   },
@@ -126,7 +125,7 @@ loadSidecar();
       <div
         class="stage"
         data-region="conversation-stage"
-        :data-face="chrome.view.current.value"
+        :data-face="sidebar.current"
         :data-handle="!sidebar.isCramped"
         :data-split="sidebar.isOpen"
       >
@@ -142,7 +141,7 @@ loadSidecar();
           </div>
         </div>
         <PaneResizer
-          v-if="chrome.view.current.value && !sidebar.isCramped"
+          v-if="sidebar.current && !sidebar.isCramped"
           v-model="sidebar.size"
           v-model:past="sidebar.isPulled"
           class="handle"

@@ -15,7 +15,7 @@ const {
   isArriving?: boolean;
 }>();
 
-const chrome = useChrome();
+const comment = $comment();
 const spots = useChatSpots();
 const isOpen = ref(false);
 
@@ -40,7 +40,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
     class="said"
     data-cmt="answer"
     data-cmt-blocks
-    :data-armed="chrome.comment.armed.value"
+    :data-armed="comment.isArmed"
     :data-arrives="isArriving"
     :data-cmt-label="said"
     :data-cmt-tell="tell"

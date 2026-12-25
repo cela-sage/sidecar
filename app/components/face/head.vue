@@ -2,7 +2,6 @@
 import { Icon, IconButton, Tooltip } from "@cela/design";
 
 const sidecar = $sidecar();
-const chrome = useChrome();
 const stage = $face();
 const artifact = $artifact();
 const web = $web();
@@ -25,7 +24,7 @@ onScopeDispose(() => (stage.actions = undefined));
 </script>
 
 <template>
-  <PaneBar v-model:actions="stage.actions" :can-grow="canGrow" data-region="face-head" @close="chrome.view.close()">
+  <PaneBar v-model:actions="stage.actions" :can-grow="canGrow" data-region="face-head" @close="stage.close()">
     <Tooltip v-if="file && !stage.isDocked" label="All files">
       <IconButton icon="chevronLeft" label="All files" @click="go('files')" />
     </Tooltip>

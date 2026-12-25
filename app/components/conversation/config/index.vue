@@ -14,7 +14,7 @@ interface Refusal {
 const SAVED_STANDS_MS = 1600;
 
 const sidecar = $sidecar();
-const chrome = useChrome();
+const toasts = $toasts();
 const dock = $dock();
 const forms = $commandForms();
 const presence = $presence();
@@ -123,7 +123,7 @@ const openTerminal = (): void => {
   dock
     .attach(key.value, "/config")
     .catch(() =>
-      chrome.toast("/config did not open in the terminal. Open the terminal and type /config there.", "destructive"),
+      toasts.show("/config did not open in the terminal. Open the terminal and type /config there.", "destructive"),
     );
 };
 

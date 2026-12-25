@@ -142,7 +142,8 @@ export interface PromptRunOptions {
 export const $prompt = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
-  const chrome = useChrome();
+  const comment = $comment();
+  const toasts = $toasts();
   const stage = $face();
   const reaction = $reaction();
   const shell = $shell();
@@ -523,7 +524,7 @@ export const $prompt = defineStore(() => {
     const command = SlashCommand.parse(said);
     if (!command) {
       enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, reactedTo: to, went });
-      chrome.comment.disarm();
+      comment.disarm();
       clear();
       return;
     }
@@ -577,7 +578,7 @@ export const $prompt = defineStore(() => {
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
     const reply = await replyOf(sendModel(key, model));
     if (!reply.delivered) {
-      chrome.toast(
+      toasts.show(
         withNextStep(FAILED[reply.reason], "Pick the model again once the conversation is running."),
         "destructive",
       );

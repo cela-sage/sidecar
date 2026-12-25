@@ -2,7 +2,7 @@ import type { PresenceChange } from "~~/shared/types/conversation/status";
 
 export const $presence = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const resuming = ref<string[]>([]);
   const { run: sleep } = useAction(api.conversation.sleep);
   const { run: wake } = useAction(api.conversation.wake);
@@ -42,8 +42,8 @@ export const $presence = defineStore(() => {
         const changed = await send(key);
         heard(changed);
         const name = called(key);
-        if (changed.stopping) chrome.toast(`${name} is still stopping, and goes to sleep when it ends.`, "warning");
-        else chrome.toast(done(name), "success");
+        if (changed.stopping) toasts.show(`${name} is still stopping, and goes to sleep when it ends.`, "warning");
+        else toasts.show(done(name), "success");
       },
       (error) => failSentence(`Could not ${failed} ${called(key)}`, failReason(error) ?? "Sidecar refused it."),
     );
@@ -69,9 +69,9 @@ export const $presence = defineStore(() => {
   };
 
   const stopAll = async (): Promise<void> => {
-    chrome.toast("Stopping every agent…");
+    toasts.show("Stopping every agent…");
     const done = await sendStopAll().catch((error: unknown) => {
-      chrome.toast(
+      toasts.show(
         withNextStep(
           failSentence("Could not stop the agents", failReason(error) ?? "Sidecar refused it."),
           "Stop them again from the same menu.",
@@ -84,14 +84,14 @@ export const $presence = defineStore(() => {
     for (const key of done.stopped) heard({ key, presence: "offline" });
     const stopped = `Stopped ${plural(done.stopped.length, "agent")}`;
     if (done.still.length)
-      return chrome.toast(
+      return toasts.show(
         withNextStep(
           `${stopped}, and ${plural(done.still.length, "agent")} did not stop.`,
           "Put each one to sleep from its own menu.",
         ),
         "destructive",
       );
-    chrome.toast(`${stopped}. An @ or Wake up brings one back.`, "success");
+    toasts.show(`${stopped}. An @ or Wake up brings one back.`, "success");
   };
 
   return { agentsOnline, heard, isOffline: front, isResuming, resume, resumeFailure, stopAll, takeOffline };

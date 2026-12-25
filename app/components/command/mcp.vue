@@ -16,7 +16,7 @@ interface Change {
   change: McpAct;
 }
 
-const chrome = useChrome();
+const toasts = $toasts();
 const dock = $dock();
 const presence = $presence();
 
@@ -115,7 +115,7 @@ const openTerminal = (): void => {
   dock
     .attach(conversation, "/mcp")
     .catch(() =>
-      chrome.toast("/mcp did not open in the terminal. Open the terminal and type /mcp there.", "destructive"),
+      toasts.show("/mcp did not open in the terminal. Open the terminal and type /mcp there.", "destructive"),
     );
 };
 

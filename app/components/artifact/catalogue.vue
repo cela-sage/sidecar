@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const sidecar = $sidecar();
-const chrome = useChrome();
+const comment = $comment();
 const follow = $follow();
 const artifact = $artifact();
 const web = $web();
@@ -12,7 +12,7 @@ const shown = useFaceShown();
 
 // Comment mode was armed against the page this face holds, which stays mounted out of sight.
 watch(shown, (on) => {
-  if (!on) chrome.comment.disarm();
+  if (!on) comment.disarm();
 });
 
 watch(

@@ -28,7 +28,7 @@ export interface TicketJudged {
 export const $ticket = defineStore(() => {
   const sidecar = $sidecar();
   const task = $task();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const router = useRouter();
   const project = ref<string>();
   const slug = ref<string>();
@@ -155,7 +155,7 @@ export const $ticket = defineStore(() => {
     const at = leaving.value;
     if (!at) return;
     const failure = await attempt("The ticket was not deleted", () => removeTicket(at));
-    if (failure) chrome.toast(failure, "destructive");
+    if (failure) toasts.show(failure, "destructive");
     else sidecar.catalogue = sidecar.catalogue.filter((one) => one.slug !== at);
     if (leaving.value === at) leaving.value = undefined;
   };

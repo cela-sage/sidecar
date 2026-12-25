@@ -3,7 +3,6 @@ import { useLocalStorage, useResizeObserver } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 const sidecar = $sidecar();
-const chrome = useChrome();
 const route = useRoute();
 const artifact = $artifact();
 const task = $task();
@@ -22,7 +21,6 @@ const tree = useLocalStorage("sc:tree", TREE_W);
 const side = computed(() => clamp(tree.value, TREE_MIN, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
-const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
@@ -59,17 +57,11 @@ watch(isDown, async (down) => {
 });
 
 let queued = 0;
-let sent = { dock: -1, board: -1 };
 
-// rAF: dock and board are flex siblings, so a sync write re-notifies the other observer.
-const publish = (dock: number, board: number): void => {
-  if (dock === sent.dock && board === sent.board) return;
-  sent = { dock, board };
-  cancelAnimationFrame(queued);
-  queued = requestAnimationFrame(() => {
-    dockHeight.value = dock;
-    chrome.frame.set({ dock, board });
-  });
+const stageTop = (): number => {
+  const style = getComputedStyle(document.documentElement);
+  const px = (token: string): number => Number.parseFloat(style.getPropertyValue(token)) || 0;
+  return px("--gutter") * 2 + px("--island-row-h");
 };
 
 onScopeDispose(() => cancelAnimationFrame(queued));
@@ -78,14 +70,13 @@ useResizeObserver(shellEl, ([entry]) => {
   if (!entry?.contentRect.width) return;
   layout.width = Math.round(entry.contentRect.width);
   layout.height = Math.round(entry.contentRect.height);
+  layout.stageTop = stageTop();
 });
 
+// A frame later, since the board beside it is a flex sibling that a write at once would measure again.
 useResizeObserver(dockEl, ([entry]) => {
-  publish(Math.round(entry?.contentRect.height ?? 0), Math.round(boardEl.value?.getBoundingClientRect().width ?? 0));
-});
-
-useResizeObserver(boardEl, ([entry]) => {
-  publish(Math.round(dockEl.value?.getBoundingClientRect().height ?? 0), Math.round(entry?.contentRect.width ?? 0));
+  cancelAnimationFrame(queued);
+  queued = requestAnimationFrame(() => (dockHeight.value = Math.round(entry?.contentRect.height ?? 0)));
 });
 </script>
 
@@ -135,7 +126,7 @@ useResizeObserver(boardEl, ([entry]) => {
           <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->
           <div class="foot" data-region="dock-row">
-            <div ref="boardEl" class="foot-board" data-region="board-corner">
+            <div class="foot-board" data-region="board-corner">
               <slot name="board" />
             </div>
 

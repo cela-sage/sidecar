@@ -3,14 +3,14 @@ import type { ActionShape } from "~/components/chrome/action.vue";
 
 const { shape } = defineProps<{ shape: ActionShape }>();
 
-const chrome = useChrome();
+const comment = $comment();
 const task = $task();
 const artifact = $artifact();
 
 const toggle = (): void => {
   if (artifact.isWriting) artifact.note?.();
-  else if (chrome.comment.armed.value) chrome.comment.disarm();
-  else chrome.comment.arm();
+  else if (comment.isArmed) comment.disarm();
+  else comment.arm();
 };
 
 const tip = computed(() => {
@@ -25,7 +25,7 @@ const tip = computed(() => {
   <ChromeAction
     data-region="comment-arm"
     icon="messagePlus"
-    :is-on="chrome.comment.armed.value && !artifact.isWriting"
+    :is-on="comment.isArmed && !artifact.isWriting"
     :label="shape === 'inset' ? undefined : 'Comment'"
     :shape="shape"
     :tip="tip"

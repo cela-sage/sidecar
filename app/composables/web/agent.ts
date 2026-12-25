@@ -1,4 +1,4 @@
-import type { CommentHover, CommentOffer } from "~/composables/chrome/state";
+import type { CommentHover, CommentOffer } from "~/composables/comment/spot";
 import type { FrameAnchor, FrameHit, FrameMark, ViewBox } from "~/types/frame";
 import type { PageElement, PickBox } from "~~/shared/types/pick";
 import {
@@ -34,7 +34,7 @@ export interface WebAgent {
 }
 
 export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: WebAgentOptions): WebAgent => {
-  const chrome = useChrome();
+  const layout = $layout();
   const web = $web();
   const find = $find();
   const artifact = $artifact();
@@ -60,7 +60,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
       bottom: Math.min(box.bottom, window.innerHeight),
       left: box.left,
       right: box.right,
-      top: artifact.isFull ? box.top : Math.max(box.top, chrome.frame.insets.value.top),
+      top: artifact.isFull ? box.top : Math.max(box.top, layout.stageTop),
     };
   };
 
@@ -95,11 +95,11 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
         right: box.left + selection.end.right * by,
         top: box.top + selection.end.top * by,
       };
-    chrome.comment.withdraw(offered);
+    comment.withdraw(offered);
     offered = undefined;
     if (!selection || !hit || !end || !clip || end.bottom < clip.top || end.top > clip.bottom) return;
     offered = { end, spot: spotOf({ hit, owner: owner(), quote: selection.quote }) };
-    chrome.comment.offer(offered);
+    comment.offer(offered);
   };
 
   const outlined = computed(() =>
@@ -110,9 +110,9 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
   const greet = (): void => {
     if (web.state === "starting") web.state = "live";
     post({ type: "hello" });
-    post({ type: "arm", armed: chrome.comment.armed.value });
+    post({ type: "arm", armed: comment.isArmed });
     post({ type: "theme", theme: look.theme.value });
-    post({ type: "wide", wide: chrome.comment.wide.value });
+    post({ type: "wide", wide: comment.isWide });
     post({ type: "outline", picks: outlined.value });
   };
 
@@ -137,7 +137,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
     const anchor = slug
       ? { block: element.text, label: hit.label, page, quote: element.text, selector: element.selector, slug }
       : undefined;
-    chrome.comment.compose({ ...element, anchor, id, page });
+    comment.compose({ ...element, anchor, id, page });
     prompt.picture(
       id,
       pictureOf(element).catch((error: unknown) => {
@@ -150,13 +150,13 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
   const onKey = (key: WebKey): void => {
     if (key === "find" || key === "find-next" || key === "find-previous") SEEK[key]();
     else if (key === "comment") {
-      if (chrome.comment.openOffer()) return;
-      if (chrome.comment.armed.value) chrome.comment.disarm();
-      else chrome.comment.arm();
-    } else if (key === "escape" && !chrome.dismiss()) artifact.isFull = false;
-    else if (key === "hold") chrome.comment.arm(true);
-    else if (key === "wide" || key === "narrow") chrome.comment.widen(key === "wide");
-    else if (key === "release") chrome.comment.release();
+      if (comment.openOffer()) return;
+      if (comment.isArmed) comment.disarm();
+      else comment.arm();
+    } else if (key === "escape" && !comment.dismiss()) artifact.isFull = false;
+    else if (key === "hold") comment.arm(true);
+    else if (key === "wide" || key === "narrow") comment.isWide = key === "wide";
+    else if (key === "release") comment.release();
     else if (key === "search") $search().open();
     else if (key === "prompt") $chief().call();
     else if (key === "reload") web.reload();
@@ -175,8 +175,8 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
     events.anchors(message.anchors);
     comment.outline(source, shown.value ? message.outlines.flatMap((one) => ringOfOutline(one) ?? []) : []);
     const hot = shown.value && message.hot && hitOf(message.hot);
-    if (hot) chrome.comment.light({ ...ringOf(hot), label: message.hot?.name ?? hot.label });
-    else if (isLit) chrome.comment.light(undefined);
+    if (hot) comment.light({ ...ringOf(hot), label: message.hot?.name ?? hot.label });
+    else if (isLit) comment.light(undefined);
     isLit = !!hot;
   };
 
@@ -208,9 +208,15 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
 
   const receive = (message: Envelope<AgentMessage>): void => dispatch(message.type, message);
 
-  watch(chrome.comment.armed, (armed) => post({ type: "arm", armed }));
+  watch(
+    () => comment.isArmed,
+    (armed) => post({ type: "arm", armed }),
+  );
   watch(look.theme, (theme) => post({ type: "theme", theme }));
-  watch(chrome.comment.wide, (wide) => post({ type: "wide", wide }));
+  watch(
+    () => comment.isWide,
+    (wide) => post({ type: "wide", wide }),
+  );
   watch(outlined, (picks) => post({ type: "outline", picks }));
   watch(shown, (on) => {
     if (on) post({ type: "outline", picks: outlined.value });

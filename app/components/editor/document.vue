@@ -5,7 +5,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { EditorContent } from "@tiptap/vue-3";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import { useEditorFile } from "~/composables/editor/file";
-import { spotOf, type CommentOffer, type CommentOwner } from "~/composables/chrome/state";
+import { spotOf, type CommentOffer, type CommentOwner } from "~/composables/comment/spot";
 import type { FrameHit, FrameMark } from "~/types/frame";
 import { Proposal } from "~/utils/editor";
 import { kOf } from "~~/lib/web/page/keys";
@@ -29,7 +29,7 @@ interface Piece {
 const LABEL_MAX = 44;
 const LISTS = new Set(["bulletList", "orderedList"]);
 
-const chrome = useChrome();
+const comment = $comment();
 const artifact = $artifact();
 const root = useTemplateRef<HTMLElement>("root");
 
@@ -144,13 +144,13 @@ useEventListener(window, "pointermove", () => {
 const noteHere = (): void => {
   const view = editor.value;
   const at = view && offerOf(view);
-  if (at) chrome.comment.offer(at);
-  if (chrome.comment.openOffer() || !view) return;
+  if (at) comment.offer(at);
+  if (comment.openOffer() || !view) return;
   const piece = pieceAt(view, view.state.selection.from);
   if (!piece) return;
   const hit = hitOf(piece);
-  chrome.comment.select(hit);
-  chrome.comment.take(spotOf({ hit, owner: owner() }));
+  comment.select(hit);
+  comment.take(spotOf({ hit, owner: owner() }));
 };
 
 onMounted(() => {

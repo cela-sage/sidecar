@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { CommentBubble, CommentOffer, CommentTarget } from "~/composables/chrome/state";
+import type { CommentBubble, CommentOffer, CommentTarget } from "~/composables/comment/spot";
 import { blockAt, type PageBox, selectionIn } from "~~/lib/web/page/blocks";
 
 const BLOCKS = "blockquote, figure, h1, h2, h3, h4, h5, h6, img, li, ol, p, pre, table, tr, ul";
@@ -28,7 +28,7 @@ interface Pointer {
 }
 
 const route = useRoute();
-const chrome = useChrome();
+const comment = $comment();
 const prompt = $prompt();
 
 let lit: Element | undefined;
@@ -52,7 +52,7 @@ const kindOf = (el: Element, box: HTMLElement): string => {
 
 // A cell reads with its row and a figure whole, so a code block or a visual is one pick, and ⌥ steps out to what holds it.
 const blockIn = (box: HTMLElement, node: Element): Element => {
-  const wide = chrome.comment.wide.value;
+  const wide = comment.isWide;
   const whole = node.closest("figure, tr");
   const narrow = whole ?? blockAt(node, { hot: lit, wide })?.closest(BLOCKS);
   const found = whole && wide ? whole.parentElement?.closest(BLOCKS) : narrow;
@@ -88,11 +88,11 @@ const relight = ({ clientX, clientY, target: node }: Pointer): void => {
     seen = el && describe(el);
   }
   if (!lit || !seen) {
-    if (!chrome.comment.pick.value) chrome.comment.light(undefined);
+    if (!comment.pick) comment.light(undefined);
     return;
   }
   const box = lit.getBoundingClientRect();
-  chrome.comment.light({
+  comment.light({
     height: box.height,
     label: `${seen.kind} · ${seen.label}`,
     left: box.left,
@@ -105,14 +105,14 @@ const relight = ({ clientX, clientY, target: node }: Pointer): void => {
 
 const onMove = (event: MouseEvent): void => {
   pointer = { clientX: event.clientX, clientY: event.clientY, target: event.target };
-  if (!chrome.comment.armed.value) return;
+  if (!comment.isArmed) return;
   if (fromFrame(event)) return;
-  chrome.comment.widen(event.altKey);
+  comment.isWide = event.altKey;
   relight(pointer);
 };
 
 const withdraw = (): void => {
-  chrome.comment.withdraw(offered);
+  comment.withdraw(offered);
   offered = undefined;
 };
 
@@ -153,7 +153,7 @@ const offerSelection = (): void => {
   const quote = passageOf(document.getSelection()?.toString() ?? "") || selection.quote;
   const spot = { ...found, excerpt: selection.quote, kind: "selection", message: box.dataset.cmtLabel, quote };
   offered = { bubble: bubbleOf(box, selection.end), end: selection.end, spot };
-  chrome.comment.offer(offered);
+  comment.offer(offered);
 };
 
 // The selection settles after the release, so it is read on the next frame.
@@ -172,46 +172,52 @@ const onSelection = (): void => {
 // pointer events fire before mouse events, so this is the only place a card's own drag can be stopped.
 const onPointerDown = (event: PointerEvent): void => {
   if (!(event.target instanceof Element && event.target.closest("[data-region='select-ask']")))
-    chrome.comment.offer(undefined);
+    comment.offer(undefined);
   if (fromFrame(event)) return;
-  if (!chrome.comment.armed.value || !target(event.target)) return;
+  if (!comment.isArmed || !target(event.target)) return;
   event.stopPropagation();
 };
 
 const onDown = (event: MouseEvent): void => {
-  if (!chrome.comment.armed.value) return;
+  if (!comment.isArmed) return;
   if (fromFrame(event)) return;
   const el = target(event.target);
   const found = el && describe(el);
   if (!found) return;
   event.preventDefault();
   event.stopPropagation();
-  chrome.comment.light(undefined);
+  comment.light(undefined);
   lit = undefined;
-  chrome.comment.take(found);
+  comment.take(found);
 };
 
 // The element's own click would still fire after the popover opened over it.
 const onClick = (event: MouseEvent): void => {
   if (fromFrame(event)) return;
-  if (!chrome.comment.armed.value || !target(event.target)) return;
+  if (!comment.isArmed || !target(event.target)) return;
   event.preventDefault();
   event.stopPropagation();
 };
 
 // A target belongs to the conversation it was picked in, and the tray is keyed on that.
-watch(() => route.fullPath, chrome.comment.disarm);
+watch(() => route.fullPath, comment.disarm);
 
-watch(chrome.comment.armed, (on) => {
-  if (on) return;
-  lit = undefined;
-  seen = undefined;
-});
+watch(
+  () => comment.isArmed,
+  (on) => {
+    if (on) return;
+    lit = undefined;
+    seen = undefined;
+  },
+);
 
 // ⌥ changes what the resting pointer means, and nothing else would light the new block until it moved.
-watch(chrome.comment.wide, () => {
-  if (pointer && chrome.comment.armed.value) relight(pointer);
-});
+watch(
+  () => comment.isWide,
+  () => {
+    if (pointer && comment.isArmed) relight(pointer);
+  },
+);
 
 onMounted(() => {
   document.addEventListener("mousemove", onMove, true);
@@ -238,7 +244,7 @@ onMounted(() => {
 
 <template>
   <ChromeRings />
-  <CommentChip v-if="chrome.comment.offered.value" :offer="chrome.comment.offered.value" />
+  <CommentChip v-if="comment.offered" :offer="comment.offered" />
   <ChromeNoteBox
     v-if="prompt.remarking?.at"
     :key="prompt.remarking.id ?? prompt.remarking.remark.quote"

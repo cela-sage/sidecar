@@ -1,6 +1,6 @@
 import type { ResumableRow } from "~~/shared/types/conversation/resumable";
 import type { CommandCall } from "~~/shared/utils/command";
-import type { Face } from "~/composables/chrome/state";
+import type { Face } from "~/stores/face";
 import type { PromptRun } from "../composer/prompt";
 
 type Form = (key: string | undefined) => Promise<PromptRun>;
@@ -28,7 +28,7 @@ const exportName = (now: Date): string => `conversation-${now.toISOString().slic
 // Claude Code draws these only in a terminal, and Sidecar has its own form of each.
 export const $commandForms = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const stage = $face();
   const copyText = useCopy();
   const account = $account();
@@ -43,7 +43,7 @@ export const $commandForms = defineStore(() => {
 
   const show = async (key: string, face?: Face): Promise<void> => {
     if (sidecar.sessionKey !== key) await navigateTo(`/c/${key}`);
-    if (face) chrome.view.set(face);
+    if (face) stage.set(face);
     else stage.reveal();
   };
 
@@ -145,7 +145,7 @@ export const $commandForms = defineStore(() => {
     async (key) => {
       if (args && !THEMES.has(args)) {
         if (key) $prompt().fail(key, "Pick one with /theme dark or /theme light.");
-        else chrome.toast("Pick one with /theme dark or /theme light.", "warning");
+        else toasts.show("Pick one with /theme dark or /theme light.", "warning");
         return "failed";
       }
       if (args === "dark" || args === "light") look.theme.value = args;

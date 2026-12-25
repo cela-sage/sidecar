@@ -3,7 +3,6 @@ import { Button } from "@cela/design";
 
 const route = useRoute();
 const sidecar = $sidecar();
-const chrome = useChrome();
 const artifact = $artifact();
 
 const key = computed(() => String(route.params.key ?? ""));
@@ -14,11 +13,6 @@ const title = computed(() => entry.value?.title || deslug(slug.value));
 const isWeb = computed(() => entry.value?.kind === "web");
 
 loadSidecar();
-
-// `shelved` follows the conversation's face, and this route has no face to follow.
-watchEffect(() => {
-  chrome.islands.shelved.value = false;
-});
 
 // Replaced on close so Back never walks through it.
 const close = (): void => {

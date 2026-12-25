@@ -4,7 +4,7 @@ import { MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
 const emit = defineEmits<{ close: [] }>();
 
 const sidecar = $sidecar();
-const chrome = useChrome();
+const stage = $face();
 const web = $web();
 const review = $review();
 const made = useMade();
@@ -15,7 +15,7 @@ const changed = computed(() => review.files.length);
 
 const openPage = (slug: string): void => {
   made.selected.value = slug;
-  chrome.view.set("artifacts");
+  stage.set("artifacts");
   emit("close");
 };
 

@@ -14,7 +14,7 @@ const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", qa:
 
 const sidecar = $sidecar();
 const ticket = $ticket();
-const chrome = useChrome();
+const toasts = $toasts();
 const nav = $nav();
 const task = $task();
 const query = ref("");
@@ -44,13 +44,13 @@ const pick = (to?: TicketPick): void => {
 const set = async (fields: TicketSet): Promise<void> => {
   emit("close");
   const failure = await ticket.set(meta.slug, fields);
-  if (failure) chrome.toast(withNextStep(failure, "Set it again from the ticket's menu."), "destructive");
+  if (failure) toasts.show(withNextStep(failure, "Set it again from the ticket's menu."), "destructive");
 };
 
 const start = async (): Promise<void> => {
   emit("close");
   const failure = await ticket.start(meta);
-  if (failure) chrome.toast(failure, "destructive");
+  if (failure) toasts.show(failure, "destructive");
 };
 
 const setFirst = (): void => {

@@ -4,7 +4,7 @@ const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
 
 export const $claude = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const presence = $presence();
   const { data: state, refresh: load } = useApi(api.claude.state, { default: () => EMPTY, immediate: false });
   const { run: lookForNewer } = useAction(api.claude.check);
@@ -43,8 +43,8 @@ export const $claude = defineStore(() => {
 
   const updated = ({ isOk, words }: ClaudeUpdated): void =>
     isOk
-      ? chrome.toast(words, "success")
-      : chrome.toast(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
+      ? toasts.show(words, "success")
+      : toasts.show(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
 
   // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {

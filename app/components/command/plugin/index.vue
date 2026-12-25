@@ -26,7 +26,7 @@ const LOADS = "It loads in new sessions, and Reload brings it into this one.";
 const STOPS = "Its skills and hooks stop in new sessions, and a reload stops them in this one.";
 const REFUSED: Partial<Record<PluginAct, string>> = { install: "It isn't installed", enable: "It stays off" };
 
-const chrome = useChrome();
+const toasts = $toasts();
 
 const { run: readPlugins } = useAction(api.command.plugins);
 const { run: actOn } = useAction(api.command.actOnPlugin);
@@ -125,7 +125,7 @@ const install = async ({ id }: PluginOffer, scope: PluginScope): Promise<void> =
 const reload = async (id: string): Promise<void> => {
   refused.value = { ...refused.value, [id]: undefined };
   const sent = await runCommand(conversation, { args: "", name: "reload-plugins" }).catch(() => undefined);
-  if (sent) chrome.toast("Reloaded the plugins in this conversation", "success");
+  if (sent) toasts.show("Reloaded the plugins in this conversation", "success");
   else
     refused.value = {
       ...refused.value,

@@ -33,7 +33,7 @@ const pathOf = (href: string): string => {
 // Every link in Sidecar lands in Artifacts, since following one in place would leave the conversation behind.
 export const useLinks = (): Links => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const web = $web();
   const follow = $follow();
   const task = $task();
@@ -95,7 +95,7 @@ export const useLinks = (): Links => {
         "Copy the path and open it from Finder.",
       );
       if (quiet) return failure;
-      chrome.toast(failure, "destructive");
+      toasts.show(failure, "destructive");
     }
     return undefined;
   };

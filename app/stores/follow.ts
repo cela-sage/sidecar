@@ -13,7 +13,7 @@ export interface FollowPlace {
 const NEWS_MS = 30_000;
 
 export const $follow = defineStore(() => {
-  const chrome = useChrome();
+  const stage = $face();
   const router = useRouter();
   const opening = ref<string>();
   let heardAt = 0;
@@ -22,7 +22,7 @@ export const $follow = defineStore(() => {
 
   const show = (place: FollowPlace): void => {
     const face = FACES.find((one) => one === (place.slug ? "artifacts" : place.face));
-    if (face) chrome.view.set(face);
+    if (face) stage.set(face);
     opening.value = place.slug;
     if (place.key) $nav().go({ kind: "conversation", key: place.key });
   };

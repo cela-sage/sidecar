@@ -24,7 +24,7 @@ const BEFORE: Partial<Record<FlowStep, FlowStep>> = {
 export const $projectFlow = defineStore(() => {
   const task = $task();
   const np = $newProject();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const { width } = useWindowSize();
   const place = ref<FlowPlace>({ view: "closed" });
   const isRead = ref(false);
@@ -100,7 +100,7 @@ export const $projectFlow = defineStore(() => {
     const picked = await ShellPicks.folders();
     if (!picked.length) return;
     await saveProject({ ...project, folders: [...project.folders, ...picked] }).catch((error: unknown) =>
-      chrome.toast(
+      toasts.show(
         withNextStep(
           failLine(error, `The folder was not added to ${project.name}.`),
           "Try again from the project's menu.",

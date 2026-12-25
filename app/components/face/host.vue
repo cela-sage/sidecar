@@ -3,13 +3,12 @@ const { face } = defineProps<{ face?: Face }>();
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
-const chrome = useChrome();
 const task = $task();
 const ticket = $ticket();
 const stage = $face();
 const isCovered = computed(() => !!task.slug || !!ticket.project);
-const shown = computed(() => !isCovered.value && (face ? chrome.view.current.value === face : !stage.isFolded));
-const isUp = computed(() => (face ? chrome.view.last.value === face : shown.value));
+const shown = computed(() => !isCovered.value && (face ? stage.current === face : !stage.isFolded));
+const isUp = computed(() => (face ? stage.last === face : shown.value));
 const root = useTemplateRef<HTMLElement>("root");
 provide(FACE_SHOWN, shown);
 provide(FACE_ROOT, root);

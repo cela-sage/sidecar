@@ -13,7 +13,7 @@ export type ReviewNote =
 // Snapshots are held by conversation, so a chat you come back to shows its lines at once, and the file that takes the place of one just kept is the next to read.
 export const $review = defineStore(() => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const stage = $face();
   const busy = $busy();
   const git = $git();
 
@@ -61,7 +61,7 @@ export const $review = defineStore(() => {
   const { isPending: isActing, run: send } = useAction(api.review.act);
   const note = ref<ReviewNote>();
 
-  const isShown = computed(() => chrome.view.current.value === "review" && git.tab === "ledger");
+  const isShown = computed(() => stage.current === "review" && git.tab === "ledger");
   watch([() => isShown.value, key, () => row.value?.path, () => row.value?.version], ([shown]) => {
     if (shown) void read();
   });
@@ -82,7 +82,7 @@ export const $review = defineStore(() => {
   const open = (path?: string): void => {
     if (path) selected.value = path;
     git.tab = "ledger";
-    chrome.view.set("review");
+    stage.set("review");
   };
 
   const act = async (ask: ReviewAsk, where: ReviewSpot): Promise<void> => {

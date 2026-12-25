@@ -3,7 +3,7 @@ import { Button, IconButton, MenuItem, MenuList, MenuSeparator, Popover, Tooltip
 import { useEventListener } from "@vueuse/core";
 
 const sidecar = $sidecar();
-const chrome = useChrome();
+const comment = $comment();
 const shown = useFaceShown();
 const review = $review();
 const preview = $preview();
@@ -51,10 +51,10 @@ const heads = computed(() => ({
   now: row.value?.isDeleted ? "Deleted" : "Now",
 }));
 
-const comment = (): void => {
+const noteFile = (): void => {
   if (!row.value) return;
   const { path } = row.value;
-  chrome.comment.take({ kind: "file", label: basename(path), tell: `About ${homePath(path)}:` });
+  comment.take({ kind: "file", label: basename(path), tell: `About ${homePath(path)}:` });
 };
 
 const looks = computed(() => [
@@ -179,7 +179,7 @@ useEventListener(
             </Tooltip>
           </span>
           <Tooltip label="Comment on this file">
-            <IconButton icon="message" label="Comment on this file" size="sm" @click="comment" />
+            <IconButton icon="message" label="Comment on this file" size="sm" @click="noteFile" />
           </Tooltip>
           <span v-if="review.isWorking" class="waits">{{ talker.name }} is still working</span>
           <template v-else>

@@ -25,7 +25,7 @@ export interface AgentShellOf {
 // Claude Code drops an ended shell from the job once the agent is told, so a kept tab keeps its last row until it is closed.
 export const $agentShells = defineStore(() => {
   const tree = useOrgTree();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const rows = shallowRef<Record<string, TaskRow[]>>({});
   const kept = ref<string[]>([]);
   const stopping = ref<string[]>([]);
@@ -140,7 +140,7 @@ export const $agentShells = defineStore(() => {
       deny: failReason(error) ?? "It did not stop",
     }));
     stopping.value = stopping.value.filter((one) => one !== id);
-    if (deny) chrome.toast(deny, "destructive");
+    if (deny) toasts.show(deny, "destructive");
     await pull();
   };
 

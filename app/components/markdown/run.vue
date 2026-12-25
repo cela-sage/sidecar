@@ -6,7 +6,7 @@ const { command } = defineProps<{ command: string }>();
 const conversation = inject(ProseKeys.conversation, undefined);
 const presence = $presence();
 const shell = $shell();
-const chrome = useChrome();
+const toasts = $toasts();
 const root = useTemplateRef<HTMLElement>("root");
 const gate = useShellGate(() => command, root);
 
@@ -20,7 +20,7 @@ const tip = computed(() => {
 const run = async (): Promise<void> => {
   if (!conversation || presence.isOffline) return;
   const failure = await shell.run({ key: conversation, command });
-  if (failure) chrome.toast(withNextStep(failure, "Press Run again once the conversation is awake."), "destructive");
+  if (failure) toasts.show(withNextStep(failure, "Press Run again once the conversation is awake."), "destructive");
 };
 </script>
 

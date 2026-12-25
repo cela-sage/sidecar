@@ -34,7 +34,6 @@ const GAP: Record<DiffGap, string> = {
 };
 
 const sidecar = $sidecar();
-const chrome = useChrome();
 const web = $web();
 const sides = $sideQuestion();
 const shown = useFaceShown();
@@ -155,7 +154,7 @@ const onReady = (): void => {
 
 // The change lands on the page and not in a message, so the pick's piece leaves the prompt.
 const openInline = (): void => {
-  const hit = chrome.comment.pick.value;
+  const hit = comment.pick;
   if (!hit || !isPage.value) return;
   const waiting = prompt.blocks.find((one) => one.note?.mark === hit.key);
   if (waiting) prompt.unattach(waiting.id);
@@ -205,7 +204,7 @@ watch(
   },
 );
 
-watch([() => chrome.comment.pick.value, live, isPage], ([hit, on, page]) => {
+watch([() => comment.pick, live, isPage], ([hit, on, page]) => {
   if (shown.value) comment.isInlineArmed = Boolean(hit) && on && page;
 });
 
@@ -239,7 +238,7 @@ watch([() => sidecar.slug, () => versions.at.value], () => {
   isUnmapped.value = false;
   zoom.value = 1;
   anchor.drop();
-  chrome.comment.disarm();
+  comment.disarm();
 });
 
 watchEffect(() => {
@@ -268,7 +267,7 @@ onScopeDispose(() => {
   window.removeEventListener("keydown", onWin);
   artifact.isWriting = false;
   comment.isInlineArmed = false;
-  chrome.comment.disarm();
+  comment.disarm();
   sides.leave({ key: conversation, surface: "artifact", place: slug });
 });
 </script>

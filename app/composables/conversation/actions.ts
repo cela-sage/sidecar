@@ -28,7 +28,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const reset = $contextReset();
   const prompt = $prompt();
   const presence = $presence();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const conversationMenu = $conversationMenu();
 
   const nameOf = (one: ConversationTarget): string => one.title || one.key;
@@ -42,7 +42,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   // The menu has closed by the time an action fails, so its failure is a toast that says where to try again.
   const toasted = async (run: Promise<string | undefined>, next?: string): Promise<void> => {
     const failure = await run;
-    if (failure) chrome.toast(next ? withNextStep(failure, next) : failure, "destructive");
+    if (failure) toasts.show(next ? withNextStep(failure, next) : failure, "destructive");
   };
 
   const groups = computed((): ConversationAction[][] => {

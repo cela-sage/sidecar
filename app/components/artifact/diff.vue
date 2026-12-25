@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { useEventListener } from "@vueuse/core";
-import type { CommentOffer } from "~/composables/chrome/state";
+import type { CommentOffer } from "~/composables/comment/spot";
 import { selectionIn } from "~~/lib/web/page/blocks";
 
 const { path, state } = defineProps<{ path: string; state: DiffState }>();
 
-const chrome = useChrome();
+const comment = $comment();
 const list = useTemplateRef<HTMLElement>("list");
 const rows = computed(() => (state.kind === "changed" ? state.rows : []));
 const note = computed(() => Diff.stateNote(state));
@@ -15,7 +15,7 @@ const highlighted = useHighlightedRows(rows, lang);
 let offered: CommentOffer | undefined;
 
 const withdraw = (): void => {
-  chrome.comment.withdraw(offered);
+  comment.withdraw(offered);
   offered = undefined;
 };
 
@@ -35,7 +35,7 @@ const offer = (): void => {
       tell: `About this version's diff of ${path}:`,
     },
   };
-  chrome.comment.offer(offered);
+  comment.offer(offered);
 };
 
 const onRelease = (): void => {

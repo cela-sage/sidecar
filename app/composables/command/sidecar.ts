@@ -30,7 +30,7 @@ const spawnedText = ({ role, note, landed }: Spawned): string => {
 
 export const useSidecarCommand = (): SidecarCommand => {
   const sidecar = $sidecar();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const channel = $channel();
   const reset = $contextReset();
   const { run: spawnAgent } = useAction(api.conversation.spawn);
@@ -57,7 +57,7 @@ export const useSidecarCommand = (): SidecarCommand => {
 
   const spawn: Runner = async ({ args }, where) => {
     const made = await spawnAgent({ text: args, ...where }).catch(fail("The agent did not start"));
-    if (made) chrome.toast(spawnedText(made), made.note ? "warning" : "success");
+    if (made) toasts.show(spawnedText(made), made.note ? "warning" : "success");
     return !!made;
   };
 
@@ -74,8 +74,8 @@ export const useSidecarCommand = (): SidecarCommand => {
         return false;
       }
       const changed = await moves[way](aim.key).catch(fail(`${aim.name} did not ${MOVES[way].act}`));
-      if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
-      else if (changed) chrome.toast(`${aim.name} is ${MOVES[way].done}`, "success");
+      if (changed?.stopping) toasts.show(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
+      else if (changed) toasts.show(`${aim.name} is ${MOVES[way].done}`, "success");
       return !!changed;
     };
 
@@ -93,7 +93,7 @@ export const useSidecarCommand = (): SidecarCommand => {
       }
       const done = await guests[verb](slug, aim.key).catch(fail(`/${name} did not reach ${aim.name}`));
       if (done)
-        chrome.toast(
+        toasts.show(
           verb === "invite" ? `${done.name} is a guest of #${slug}` : `${done.name} left #${slug}`,
           "success",
         );

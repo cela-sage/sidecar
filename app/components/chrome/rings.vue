@@ -1,16 +1,11 @@
 <script lang="ts" setup>
 import { Tooltip } from "@cela/design";
 
-const chrome = useChrome();
 const comment = $comment();
 </script>
 
 <template>
-  <div
-    v-if="chrome.comment.armed.value || chrome.comment.hover.value || comment.rings.length"
-    class="armed"
-    data-region="comment-mode"
-  >
+  <div v-if="comment.isArmed || comment.hover || comment.rings.length" class="armed" data-region="comment-mode">
     <template v-for="(ring, at) in comment.rings" :key="at">
       <template v-if="ring.width && ring.height">
         <span
@@ -29,29 +24,21 @@ const comment = $comment();
       </template>
     </template>
 
-    <template v-if="chrome.comment.hover.value">
+    <template v-if="comment.hover">
       <span
         class="ring"
-        :data-selected="Boolean(chrome.comment.pick.value)"
+        :data-selected="Boolean(comment.pick)"
         :style="{
-          height: `${chrome.comment.hover.value.height}px`,
-          left: `${chrome.comment.hover.value.left}px`,
-          top: `${chrome.comment.hover.value.top}px`,
-          width: `${chrome.comment.hover.value.width}px`,
+          height: `${comment.hover.height}px`,
+          left: `${comment.hover.left}px`,
+          top: `${comment.hover.top}px`,
+          width: `${comment.hover.width}px`,
         }"
       />
-      <span
-        class="chip"
-        :style="{ left: `${chrome.comment.hover.value.x}px`, top: `${chrome.comment.hover.value.y}px` }"
-      >
-        <span class="tag">{{ chrome.comment.hover.value.label }}</span>
-        <Tooltip v-if="chrome.comment.canEdit.value" kbd="⌘⇧K" label="Change this block in place, not in a message">
-          <button
-            class="edit plain-button focusable"
-            data-region="pick-edit"
-            type="button"
-            @click="chrome.comment.edit()"
-          >
+      <span class="chip" :style="{ left: `${comment.hover.x}px`, top: `${comment.hover.y}px` }">
+        <span class="tag">{{ comment.hover.label }}</span>
+        <Tooltip v-if="comment.canEdit" kbd="⌘⇧K" label="Change this block in place, not in a message">
+          <button class="edit plain-button focusable" data-region="pick-edit" type="button" @click="comment.edit()">
             Edit
           </button>
         </Tooltip>
