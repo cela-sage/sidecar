@@ -31,6 +31,8 @@ export interface SaidBlock {
   isNamed?: true;
   /** Its words are all there is to it, with no message behind them to answer, copy or date. */
   isBare?: true;
+  /** What a search or a link brought you to. */
+  isMarked?: true;
   worked?: WorkedTurn;
 }
 

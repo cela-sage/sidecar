@@ -72,7 +72,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
         :arriving="isArriving"
         :below="at < last || hasBelow"
         :data-spot="bubble.spot"
-        :marked="spots?.isMarked(bubble.spot)"
+        :marked="block.isMarked || spots?.isMarked(bubble.spot)"
         :reactions="bubble.reactions"
         side="theirs"
         :style="{ '--nth': at }"
