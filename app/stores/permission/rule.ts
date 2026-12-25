@@ -1,5 +1,5 @@
 import type { PermissionRule, RuleCheck } from "~~/shared/types/permission";
-import type { RuleEdit } from "~~/shared/api/permission";
+import type { RuleEdit, RulesSaid } from "~~/shared/api/permission";
 
 const refusalOf = (error: unknown): { refusal: string } => ({
   refusal: failReason(error) ?? "The rules did not change",
@@ -13,11 +13,11 @@ export const $rules = defineStore(() => {
 
   const of = (key: string): PermissionRule[] => listed.value[key] ?? [];
 
-  const add = async (key: string, body: RuleEdit): Promise<string | undefined> => {
+  const add = async (key: string, body: RuleEdit): Promise<RulesSaid | { refusal: string }> => {
     const got = await sendAdd(key, body).catch(refusalOf);
-    if ("refusal" in got) return got.refusal;
+    if ("refusal" in got) return got;
     keep(key, got.rules);
-    return undefined;
+    return got;
   };
 
   const remove = async (key: string, body: RuleEdit): Promise<{ at: number } | { refusal: string }> => {

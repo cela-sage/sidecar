@@ -11,6 +11,7 @@ export interface RuleEdit {
 
 export interface RulesSaid {
   rules: PermissionRule[];
+  isAtNextWake?: boolean;
 }
 
 export interface RuleRemoved extends RulesSaid {
