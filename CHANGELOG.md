@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.305.0
+
+### Added
+
+- The little Chief of Staff has a leaf on its head, so you don't mix up the two ([#47](../../pull/47))
+
 ## 0.304.0
 
 ### Changed
