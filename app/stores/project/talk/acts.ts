@@ -58,12 +58,11 @@ export const $acts = defineStore(() => {
 
   const chooseImage: Reply = { pace: "now", run: () => void editor.pickImage(), say: "Choose an image" };
 
-  /** Puts up the favicon or logo that the folders hold, and asks for an image where they hold none. */
-  const findLogo = async (signal: AbortSignal): Promise<Partial<ChiefAnswer> | undefined> => {
-    const path = await findImage(editor.draft.folders, signal);
-    if (path) return void editor.setFace({ image: path });
-    if (!ShellPicks.canPick()) return { text: "couldn't find one in your folders" };
-    return { replies: [chooseImage], text: "couldn't find one in your folders. got an image?" };
+  /** Puts up the favicon or logo that the folders hold under such a name, and says whether they do. */
+  const findLogo = async (signal: AbortSignal): Promise<boolean> => {
+    const image = await findImage(editor.draft.folders, signal);
+    if (image) editor.setFace({ image });
+    return !!image;
   };
 
   const iconOf = (name: string): string => rules.named(name) ?? ProjectDrafts.PROJECT;
@@ -95,12 +94,10 @@ export const $acts = defineStore(() => {
     return said.find(Boolean);
   };
 
-  const settle = async (
-    line: Exclude<ChiefAct, Of<"draw" | "image" | "logo" | "say">>,
-    work: ChiefWork,
-  ): Promise<void> => {
+  const settle = async (line: Exclude<ChiefAct, Of<"draw" | "image" | "say">>, work: ChiefWork): Promise<void> => {
     if (line.kind === "folder") return void (await folders.find(line.name));
     if (line.kind === "project") return face(line);
+    if (line.kind === "picture") return editor.editFor(work.ask, () => editor.setFace({ image: line.path }));
     if (line.kind === "rule") return changeRule(line);
     if (line.kind === "pick") return voices.give(line.voice, line.name && rules.named(line.name));
     if (line.kind === "voice") return voices.change(line.told, line.name && rules.named(line.name));
@@ -122,7 +119,6 @@ export const $acts = defineStore(() => {
       const { name, says, told } = line;
       return draw({ id: iconOf(name), says, signal, told });
     }
-    if (line.kind === "logo") return findLogo(signal);
     if (line.kind === "image") return ShellPicks.canPick() ? { replies: [chooseImage] } : undefined;
     if (line.kind !== "say") await settle(line, work);
     return undefined;

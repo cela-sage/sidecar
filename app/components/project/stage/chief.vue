@@ -7,7 +7,7 @@ const { seat } = defineProps<{ seat: Seat }>();
 
 const FACE = 96;
 
-const { ask, flow, icons, rules } = $project();
+const { ask, chief, flow, rules } = $project();
 const { status } = $setup();
 const root = useTemplateRef<HTMLElement>("root");
 
@@ -31,7 +31,7 @@ watch(
     :style="{ '--s': seat.size / FACE, '--size': `${seat.size}px`, '--x': `${seat.at[0]}px`, '--y': `${seat.at[1]}px` }"
   >
     <TransitionGroup appear aria-live="polite" class="says" data-leaves name="say" tag="div">
-      <p v-if="ask.isTyping && !icons.saying" key="typing" class="say"><ProjectDots /></p>
+      <p v-if="ask.isTyping && !chief.saying" key="typing" class="say"><ProjectDots /></p>
       <template v-else>
         <p
           v-for="one in said"

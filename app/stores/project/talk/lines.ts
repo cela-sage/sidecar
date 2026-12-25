@@ -1,10 +1,10 @@
 import type { FlowStep } from "~/utils/project";
 import { $ask } from "./ask.ts";
+import { $chief } from "./chief.ts";
 import { $chart } from "../chart.ts";
 import { $creation } from "../creation.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
-import { $icons } from "../icons.ts";
 import { $outfits } from "../outfits.ts";
 import { $proposal } from "../proposal.ts";
 import { $rules } from "../rules.ts";
@@ -37,7 +37,7 @@ export const $lines = defineStore(() => {
   const voices = $voices();
   const creation = $creation();
   const ask = $ask();
-  const icons = $icons();
+  const chief = $chief();
   const { scene, status } = $setup();
 
   const ofRules = (id: string): StageLine[] => {
@@ -143,7 +143,7 @@ export const $lines = defineStore(() => {
 
   const list = computed((): StageLine[] => {
     if (!flow.step) return [];
-    if (icons.saying) return [line(icons.saying)];
+    if (chief.saying) return [line(chief.saying)];
     if (ask.said) return [line(ask.said)];
     return rules.open ? ofRules(rules.open) : LINES[flow.step]();
   });

@@ -6,6 +6,7 @@ import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Env } from "../../../lib/env.ts";
+import { Sealed, type SealedRun } from "./sealed.ts";
 
 const TIMEOUT_MS = 60_000;
 
@@ -16,6 +17,8 @@ export interface AgentRun {
   cwd?: string;
   effort?: string;
   maxTurns?: number;
+  /** Gives it tools of its own in place of `tools`, sealed into these folders. */
+  sealed?: SealedRun;
   signal?: AbortSignal;
   timeoutMs?: number;
   tools?: string[];
@@ -77,18 +80,17 @@ const flagsOf = ({
   addDirs = [],
   effort,
   maxTurns,
+  sealed,
   tools = [],
   keeps = false,
   resume,
   schema,
 }: Asked): string[] => [
   "-p",
-  "--safe-mode",
   "--model",
   model,
   ...(effort ? ["--effort", effort] : []),
-  "--tools",
-  tools.join(","),
+  ...(sealed ? Sealed.flags(sealed) : ["--safe-mode", "--tools", tools.join(",")]),
   ...(maxTurns ? ["--max-turns", String(maxTurns)] : []),
   ...addDirs.flatMap((dir) => ["--add-dir", dir]),
   "--setting-sources",
@@ -99,7 +101,7 @@ const flagsOf = ({
   ...(schema ? ["--json-schema", schema] : []),
   "--strict-mcp-config",
   "--settings",
-  JSON.stringify({ disableAllHooks: true }),
+  JSON.stringify({ disableAllHooks: true, ...(sealed ? Sealed.settings(sealed) : {}) }),
   "--system-prompt",
   system,
 ];
@@ -110,7 +112,7 @@ const failureOf = (reply: Result, stderr: string): string =>
 
 // A failed run still prints its result event, which carries the reason, such as not being logged in.
 const print = async (input: Asked): Promise<Result & { result: string }> => {
-  const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
+  const { prompt, sealed, cwd = sealed?.room ?? tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
   const options = { cwd, env: Env.inherit(), input: prompt, signal, timeoutMs };
   const { stderr, stdout } = await Host.run([...flagsOf(input), "--output-format", "json"], options).catch(
     (error: Failure) => {
@@ -156,19 +158,43 @@ const talk = async (input: Asked): Promise<AgentReply> => {
   };
 };
 
+const ToolUse = z.object({
+  type: z.literal("tool_use"),
+  name: z.string(),
+  input: z.record(z.string(), z.unknown()),
+});
 const StreamEvent = z.object({
   type: z.string().optional(),
   is_error: z.boolean().optional(),
   result: z.unknown().optional(),
-  event: z.object({ delta: z.object({ text: z.string().optional() }).optional() }).optional(),
+  event: z
+    .object({ type: z.string().optional(), delta: z.object({ text: z.string().optional() }).optional() })
+    .optional(),
+  message: z
+    .object({ content: z.array(z.unknown()) })
+    .optional()
+    .catch(undefined),
 });
+
+export interface AgentTool {
+  name: string;
+  input: Record<string, unknown>;
+}
 
 export interface AgentStream extends AgentRun {
   onLine: (line: string) => void;
+  /** Hears each tool as it is used. */
+  onTool?: (tool: AgentTool) => void;
 }
 
-const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Promise<void> => {
-  const { prompt, cwd = tmpdir(), signal, timeoutMs = TIMEOUT_MS } = input;
+const toolsIn = (content: unknown[]): AgentTool[] =>
+  content.flatMap((one) => {
+    const { data } = ToolUse.safeParse(one);
+    return data ? [{ name: Sealed.toolOf(data.name), input: data.input }] : [];
+  });
+
+const stream = async ({ onLine, onTool, ...input }: AgentStream & { model: string }): Promise<void> => {
+  const { prompt, sealed, cwd = sealed?.room ?? tmpdir(), signal, timeoutMs = TIMEOUT_MS } = input;
   const flags = [...flagsOf(input), "--output-format", "stream-json", "--verbose", "--include-partial-messages"];
   const child = spawn(Host.binary(), flags, { cwd, signal, timeout: timeoutMs, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.end(prompt);
@@ -181,6 +207,10 @@ const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Pr
     held = lines.pop() ?? "";
     for (const line of lines) if (line.trim()) onLine(line.trim());
   };
+  const finish = (): void => {
+    if (held.trim()) onLine(held.trim());
+    held = "";
+  };
   const closed = new Promise<number | undefined>((settle) => {
     child.on("error", (error) => {
       failure ??= error.message;
@@ -192,12 +222,14 @@ const stream = async ({ onLine, ...input }: AgentStream & { model: string }): Pr
   for await (const raw of createInterface({ input: child.stdout })) {
     const parsed = StreamEvent.safeParse(JSON.parse(raw));
     if (!parsed.success) continue;
-    const { type, is_error: isError, result, event } = parsed.data;
+    const { type, is_error: isError, result, event, message } = parsed.data;
     if (event?.delta?.text) land(event.delta.text);
+    if (event?.type === "content_block_stop") finish();
+    if (onTool && type === "assistant" && message) for (const tool of toolsIn(message.content)) onTool(tool);
     if (type === "result" && isError) failure = typeof result === "string" ? result : "Claude Code gave no answer";
   }
   const code = await closed;
-  if (held.trim()) onLine(held.trim());
+  finish();
   if (signal?.aborted) throw new Error("Cancelled before Claude answered");
   if (failure) throw new Error(failure);
   if (code) throw new Error(errors.trim().split("\n").at(-1) || `Claude Code stopped with ${code}`);

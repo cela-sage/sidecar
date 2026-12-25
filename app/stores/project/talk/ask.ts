@@ -5,7 +5,7 @@ import { $chief, type ChiefAnswer } from "./chief.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
-import { $icons, type IconDraft } from "../icons.ts";
+import type { IconDraft } from "../icons.ts";
 import { $kept } from "./kept.ts";
 import { $replies, type Reply } from "./replies.ts";
 import { $rules } from "../rules.ts";
@@ -35,7 +35,6 @@ export const $ask = defineStore(() => {
   const replies = $replies();
   const chief = $chief();
   const kept = $kept();
-  const icons = $icons();
   const { scene, status } = $setup();
   const text = ref("");
   const mine = ref<ProjectMine>();
@@ -50,7 +49,7 @@ export const $ask = defineStore(() => {
     if (mine.value) mine.value = { ...mine.value, isGone: true };
     isTyping.value = false;
     isBusy.value = false;
-    icons.saying = undefined;
+    chief.quiet();
     said.value = answer?.text;
     replies.asked = answer?.replies;
     kept.answered();
@@ -80,7 +79,7 @@ export const $ask = defineStore(() => {
   const hear = (told: string, isTyped: boolean): AbortSignal => {
     stop();
     isTyping.value = false;
-    icons.saying = undefined;
+    chief.quiet();
     const { signal } = stopper;
     const later = (ms: number, run: () => void): void => {
       setTimeout(() => !signal.aborted && isBusy.value && run(), ms);
@@ -140,7 +139,7 @@ export const $ask = defineStore(() => {
   };
 
   const naming = (told: string): Work | undefined => {
-    if (FaceAsks.isLogo(told)) return async (signal) => ({ text: "found it 👌", ...(await acts.findLogo(signal)) });
+    if (FaceAsks.isLogo(told)) return (signal) => chief.findLogo({ signal, talk: kept.recent, told });
     const name = FaceAsks.nameOf(told);
     if (!name) return undefined;
     return async () => {
