@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AskCard, Trace, type AskRow } from "@cela/design";
+import { AgentAvatar, Button, Fold, Icon, type AskRow } from "@cela/design";
 import { PressCards, type PressStamp } from "~~/shared/utils/press/index.ts";
 
 defineOptions({ inheritAttrs: false });
@@ -7,8 +7,7 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "route-ask" ? press.card : undefined));
-const { earlier, face, kickerOf, outcome, pressed, pressing, record, seat, send, shownOf, whenOf, world } =
-  usePressCard(() => press);
+const { face, kickerOf, lookOf, outcome, pressing, record, seat, send, whenOf, world } = usePressCard(() => press);
 const channel = $channel();
 const isChief = computed(() => seat.value?.role === "EA");
 const picked = ref<string>();
@@ -16,11 +15,9 @@ const picks = ref<Record<string, string>>({});
 const isOpen = ref(false);
 
 const to = computed(() => picked.value ?? card.value?.to);
-const target = computed(() => PressWorlds.targetOf(world.value, to.value));
+const hand = computed(() => PressWorlds.handOf(world.value, to.value));
 const project = computed(() => seat.value?.project);
-const groups = computed(() =>
-  isChief.value ? PressWorlds.groupsOf(world.value, { hasAgents: true, project: project.value }) : undefined,
-);
+const groups = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: true, project: project.value }));
 const lines = computed(() => PressCards.linesOf(card.value?.handover ?? []));
 
 const rows = computed<AskRow[]>(() =>
@@ -32,7 +29,7 @@ const rows = computed<AskRow[]>(() =>
     const place = PressWorlds.targetOf(world.value, picks.value[id] ?? row.to);
     return {
       id,
-      action: "Route",
+      action: "Hand over",
       title: ticket?.title ?? row.ticket,
       ...filled({ badge: ticket?.task.id, target: place }),
       ...(pressing.value?.row === at ? { pressing: true } : {}),
@@ -43,11 +40,11 @@ const rows = computed<AskRow[]>(() =>
 );
 const places = computed(() => PressWorlds.groupsOf(world.value, { hasAgents: false, project: project.value }));
 
-const route = (): void => {
+const handOver = (): void => {
   void send({ act: "go", ...filled({ to: picked.value }) });
 };
 
-const routeRow = (id: string): void => {
+const handRow = (id: string): void => {
   const place = picks.value[id];
   void send({ act: "go", row: Number(id), ...filled({ to: place }) });
 };
@@ -62,74 +59,87 @@ const openThread = (): void => {
 </script>
 
 <template>
-  <AskCard
-    v-if="card && card.rows.length"
-    action="Route all"
-    :agent="face"
-    class="press"
-    :earlier="earlier"
-    :kicker="kickerOf('routes')"
-    :pressed="pressed"
-    :reason="card.why"
+  <PressCard
+    v-if="card?.rows.length"
+    v-bind="lookOf(outcome)"
+    :face="face"
+    go="Hand over"
+    :label="kickerOf('hands over')"
+    :line="card.why ?? 'Each one goes to who leads the place beside it.'"
     :rows="rows"
-    runs="a handover to each Domain Lead"
-    :sent="outcome?.line"
-    :state="shownOf(outcome)"
-    :targets="places"
-    :title="`Route ${card.rows.length} new tickets`"
-    :when="whenOf(outcome)"
-    @action="send({ act: 'go', isAll: true, places: picks })"
-    @dismiss="send({ act: 'no' })"
-    @row="routeRow"
-    @row-target="pickRow"
-  />
-  <AskCard
-    v-else-if="card"
-    :action="isChief ? 'Route it' : 'Hand it over'"
-    :agent="face"
-    class="press"
-    :earlier="earlier"
-    :error="PressWorlds.failedOf(outcome, 'Not sent.')"
-    :kicker="kickerOf('routes')"
-    :open="outcome?.channel ? 'Open thread' : undefined"
-    :pressed="pressed"
-    :reason="card.why"
-    :runs="PressWorlds.runsOf(world, to)"
-    :sent="outcome?.line"
-    :state="shownOf(outcome)"
-    :target="target"
-    :targets="groups"
-    :title="target ? `Route this to ${target.label}?` : 'Route this?'"
-    :when="whenOf(outcome)"
-    @action="route"
-    @dismiss="send({ act: 'no' })"
-    @open="openThread"
-    @target="picked = $event"
+    :title="`Hand over ${card.rows.length} new tickets?`"
+    @go="send({ act: 'go', isAll: true, places: picks })"
+    @no="send({ act: 'no' })"
+    @row="handRow"
   >
-    <Trace
-      v-if="lines.length"
-      v-model:open="isOpen"
-      class="handover"
-      lead="Handover"
-      :replies="lines.length > 1 ? `${lines.length} parts` : undefined"
-      :summary="lines[0] ?? ''"
-    >
-      <p v-for="(line, at) in lines.slice(1)" :key="at" class="line">{{ line }}</p>
-    </Trace>
-  </AskCard>
+    <template #place="{ row, isLocked }">
+      <PressPlace
+        find="Find a team or domain"
+        :groups="places"
+        :picked="row.target?.id"
+        @pick="pickRow(row.id, $event)"
+      >
+        <button class="ink-ask__to" :data-empty="!row.target" :disabled="isLocked" type="button">
+          <AgentAvatar v-if="row.target?.agent" v-bind="row.target.agent" :animated="false" :size="16" />
+          <Icon v-else-if="row.target" name="hash" :size="12" />
+          <span>{{ row.target?.label ?? "Pick a place" }}</span>
+          <Icon name="chevronDown" :size="12" />
+        </button>
+      </PressPlace>
+    </template>
+  </PressCard>
+  <PressCard
+    v-else-if="card"
+    v-bind="lookOf(outcome)"
+    :error="PressWorlds.failedOf(outcome, 'Not sent.')"
+    :face="hand?.face"
+    go="Hand it over"
+    :is-ready="!!hand"
+    :label="kickerOf('hands over')"
+    :line="hand?.says ?? 'Pick a domain, a team or an agent.'"
+    :open="outcome?.channel ? 'Open thread' : undefined"
+    :title="hand ? `Hand this to ${hand.name}?` : 'Who should get this?'"
+    @go="handOver"
+    @no="send({ act: 'no' })"
+    @open="openThread"
+  >
+    <template v-if="lines.length" #aside>
+      <button class="gets plain-button focusable" :aria-expanded="isOpen" type="button" @click="isOpen = !isOpen">
+        <span>What {{ hand?.name ?? "they" }} {{ hand ? "gets" : "get" }}</span>
+        <Icon class="chevron" name="chevronDown" :size="12" />
+      </button>
+    </template>
+    <p v-if="card.why" class="words">{{ card.why }}</p>
+    <Fold v-if="lines.length" class="handover" :open="isOpen">
+      <p v-for="(line, at) in lines" :key="at" class="words">{{ line }}</p>
+    </Fold>
+    <template v-if="isChief" #more="{ isLocked }">
+      <PressPlace find="Find an agent, team or domain" :groups="groups" :picked="to" @pick="picked = $event">
+        <Button :disabled="isLocked">{{ hand ? "Someone else" : "Pick who" }}</Button>
+      </PressPlace>
+    </template>
+  </PressCard>
   <slot v-else />
 </template>
 
 <style scoped>
-.press {
-  @apply mx-0 mt-0 mb-[1lh];
+.gets {
+  @apply flex flex-none items-center gap-1.5 rounded-sm ink-text-small text-ink-secondary;
 }
 
-.handover {
-  --ink-fill: var(--surface);
+.gets[aria-expanded="true"] .chevron {
+  @apply rotate-180;
 }
 
-.line {
-  @apply m-0 ink-text-caption text-ink-secondary;
+.handover[data-open="false"] {
+  @apply -mt-4;
+}
+
+.words {
+  @apply m-0 ink-text-small text-pretty text-ink-secondary;
+}
+
+.words + .words {
+  @apply mt-2;
 }
 </style>

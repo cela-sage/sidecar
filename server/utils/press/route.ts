@@ -37,7 +37,7 @@ const handover = (context: Context): Promise<PressRecord> => {
         text: `@${recipient.key}\n\n${words}\n\n${SidecarConfig.user()} routed this with a press on my card.`,
       });
       return {
-        line: `Routed to ${recipient.name} in #${recipient.channel}`,
+        line: `Handed to ${recipient.name} in #${recipient.channel}`,
         channel: recipient.channel,
         post: posted.id,
       };
@@ -49,7 +49,10 @@ const sendTicket = ({ ticket, to, caller }: TicketSend): PressMade => {
   const home = PressPlaces.homeOf(to);
   const file = TaskFiles.open(ticket);
   if (file.task.state !== "unassigned")
-    throw new Refusal(`${file.task.id ?? file.slug} is in ${file.task.state} already, so it was not routed again`, 2);
+    throw new Refusal(
+      `${file.task.id ?? file.slug} is in ${file.task.state} already, so it was not handed over again`,
+      2,
+    );
   const next = PressPlaces.fileIn({ given: file.slug, caller, home });
   const project = Projects.find(next.task.project);
   const handed = project ? Desk.handOff({ file: next, project }) : {};
