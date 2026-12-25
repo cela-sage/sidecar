@@ -1,5 +1,6 @@
-import type { Node } from "comark";
+import type { ElementNode, Node } from "comark";
 import { Spans, type Span } from "../../../../shared/utils/spans.ts";
+import { ProseWords } from "./words.ts";
 
 export interface FileRef extends Span {
   path: string;
@@ -12,7 +13,7 @@ const CODE = new RegExp(String.raw`^(?:~\/|\.{1,2}\/|\/)?(?:${SEGMENT}\/)*${SEGM
 const KNOWN =
   /\.(?:md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|txt|css|lock|ipynb|png|jpe?g|gif|svg|webp|pdf|csv|log)$/i;
 const HOME = /^\/Users\/[^/]+/;
-const VERBATIM = new Set(["a", "pre", "line-ref", "media-ref", "media-set", "tag"]);
+const VERBATIM = new Set(["a", "code", "pre", "line-ref", "media-ref", "media-set", "tag"]);
 
 // A name with no folder reads as a file only when its extension is one, since `config.ts` is a file and `user.name` is not.
 const pathOf = (code: string): string | undefined =>
@@ -38,16 +39,11 @@ const split = (text: string): Node[] =>
     wordsOf: (words) => words,
   });
 
-const withRefs = (nodes: Node[]): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (typeof node === "string") return split(node);
-    const [tag, attrs, ...children] = node;
-    if (tag === "code" && children.length === 1 && typeof children[0] === "string") {
-      const path = pathOf(children[0]);
-      return path ? [["tag", { file: path }, node]] : [node];
-    }
-    if (!tag || tag === "code" || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children)]];
-  });
+const inCode = (node: ElementNode): Node | undefined => {
+  const path = node[0] === "code" && pathOf(ProseWords.onlyText(node) ?? "");
+  return path ? ["tag", { file: path }, node] : undefined;
+};
+
+const withRefs = (nodes: Node[]): Node[] => ProseWords.mark(nodes, { split, verbatim: VERBATIM, whole: inCode });
 
 export const FileRefs = { absolute, of, withRefs };

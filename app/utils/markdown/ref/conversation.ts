@@ -1,5 +1,6 @@
-import type { Node } from "comark";
+import type { ElementNode, Node } from "comark";
 import { Spans, type Span } from "../../../../shared/utils/spans.ts";
+import { ProseWords } from "./words.ts";
 
 export interface ConversationRef extends Span {
   key: string;
@@ -11,11 +12,10 @@ const KEY = /^[0-9a-f]{8}$/;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "mention-ref", "tag"]);
 
 // The chip keeps the code as its fallback, so a key or title nobody knows stays code.
-const keyOf = (node: Node, titles?: ReadonlyMap<string, string>): string | undefined => {
-  if (typeof node === "string") return undefined;
-  const [tag, , only, ...rest] = node;
-  if (tag !== "code" || rest.length || typeof only !== "string") return undefined;
-  return KEY.test(only) ? only : titles?.get(only);
+const inCode = (node: ElementNode, titles?: ReadonlyMap<string, string>): Node | undefined => {
+  const only = node[0] === "code" ? ProseWords.onlyText(node) : undefined;
+  const key = only && (KEY.test(only) ? only : titles?.get(only));
+  return key ? ["tag", { agent: key }, node] : undefined;
 };
 
 const of = (text: string): ConversationRef[] =>
@@ -30,13 +30,6 @@ const split = (text: string): Node[] =>
   });
 
 const withRefs = (nodes: Node[], titles?: ReadonlyMap<string, string>): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (typeof node === "string") return split(node);
-    const key = keyOf(node, titles);
-    if (key) return [["tag", { agent: key }, node]];
-    const [tag, attrs, ...children] = node;
-    if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children, titles)]];
-  });
+  ProseWords.mark(nodes, { split, verbatim: VERBATIM, whole: (node) => inCode(node, titles) });
 
 export const ConversationRefs = { withRefs };

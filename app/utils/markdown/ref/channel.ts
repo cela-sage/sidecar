@@ -1,5 +1,6 @@
 import type { Node } from "comark";
 import { Spans } from "../../../../shared/utils/spans.ts";
+import { ProseWords } from "./words.ts";
 
 // A # inside a word or a path, such as a URL fragment or an entity, never starts a channel.
 const SLUG = /(?<![\p{L}\p{N}_&/#-])#([a-z0-9][a-z0-9-]*)(?![\p{L}\p{N}_-])/giu;
@@ -24,12 +25,6 @@ const split = (text: string): Node[] =>
     wordsOf: (words) => words,
   });
 
-const withRefs = (nodes: Node[]): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (typeof node === "string") return split(node);
-    const [tag, attrs, ...children] = node;
-    if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children)]];
-  });
+const withRefs = (nodes: Node[]): Node[] => ProseWords.mark(nodes, { split, verbatim: VERBATIM });
 
 export const ChannelRefs = { withRefs };

@@ -1,6 +1,7 @@
 import type { Node } from "comark";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import { Spans } from "../../../shared/utils/spans.ts";
+import { ProseWords } from "../markdown/ref/words.ts";
 import { TicketBoard } from "./board.ts";
 
 const ID = /(?<![\w/#-])[A-Z][A-Z0-9]*-\d+(?![\w-])/g;
@@ -33,12 +34,6 @@ const split = (text: string, ids: Set<string>): Node[] =>
   });
 
 const withRefs = (nodes: Node[], ids: Set<string>): Node[] =>
-  nodes.flatMap((node): Node[] => {
-    if (!ids.size) return [node];
-    if (typeof node === "string") return split(node, ids);
-    const [tag, attrs, ...children] = node;
-    if (!tag || VERBATIM.has(tag)) return [node];
-    return [[tag, attrs, ...withRefs(children, ids)]];
-  });
+  ids.size ? ProseWords.mark(nodes, { split: (text) => split(text, ids), verbatim: VERBATIM }) : nodes;
 
 export const TicketRefs = { idsOf, withRefs };
