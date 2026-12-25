@@ -1,5 +1,6 @@
 import z from "zod";
 import { isKey } from "~~/server/utils/conversation/list/paths";
+import { Worked } from "~~/server/utils/conversation/turn/work";
 import { Seats } from "~~/server/utils/team/seats";
 import { UsageStore } from "~~/server/utils/usage/store";
 import type { SessionUsage } from "~~/shared/types/usage";
@@ -13,5 +14,6 @@ export default defineEventHandler(async (event): Promise<{ usage?: SessionUsage 
   if (breakdown) UsageStore.askBreakdown(key);
   const usage = UsageStore.held(key);
   const line = Seats.lineOf(key);
-  return { usage: usage && { ...usage, ...(line ? { line } : {}) } };
+  const usd = Worked.totalOf(key);
+  return { usage: usage && { ...usage, ...(line ? { line } : {}), ...(usd ? { usd } : {}) } };
 });
