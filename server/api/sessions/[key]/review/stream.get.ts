@@ -1,54 +1,39 @@
-import { mkdirSync, watch, type FSWatcher } from "node:fs";
-import { basename } from "node:path";
 import { reviewEdited } from "~~/server/utils/review/edited";
-import { ledgerDirOf, legacyReviewHome, reviewHome, snapshotOf } from "~~/server/utils/review/ledger";
-import { keyOf } from "~~/server/utils/conversation/list/paths";
-import { liveEntries } from "~~/server/utils/conversation/list/registry";
+import { ReviewShown } from "~~/server/utils/review/snapshot";
 
-// The mod writes a blob and then review.json for one change, so a burst settles into one push.
+// An edit writes the book more than once, so a burst settles into one push.
 const SETTLE_MS = 120;
+// A branch switch and another program's save reach the disk with no word to Sidecar.
+const LOOK_MS = 3000;
 
-// Watching the parent folder catches the session's own folder being created by its first edit.
 export default defineEventHandler((event): Promise<void> => {
   const key = getRouterParam(event, "key") || "";
-  const withJobs = getQuery(event).jobs === "1";
   const stream = createEventStream(event);
-  const watchers: FSWatcher[] = [];
+  let sent = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const push = (): void => {
-    const live = liveEntries().some((entry) => keyOf(entry.id) === key);
-    void stream.push({ event: "review", data: JSON.stringify(snapshotOf({ key, live, withJobs })) });
+  const push = async (): Promise<void> => {
+    const data = JSON.stringify(await ReviewShown.of(key));
+    if (data === sent) return;
+    sent = data;
+    await stream.push({ event: "review", data });
   };
-
-  mkdirSync(reviewHome(), { recursive: true });
-  for (const home of [reviewHome(), legacyReviewHome()]) {
-    try {
-      const watcher = watch(home, { recursive: true }, (_kind, name) => {
-        const dir = ledgerDirOf(key);
-        if (!name || !dir || !String(name).startsWith(basename(dir))) return;
-        clearTimeout(timer);
-        timer = setTimeout(push, SETTLE_MS);
-      });
-      watcher.on("error", () => watcher.close());
-      watchers.push(watcher);
-    } catch {
-      continue;
-    }
-  }
-
+  const look = (): void => {
+    void push().catch((error: unknown) => console.error(`[review] ${key} could not be read`, error));
+  };
   const settle = (): void => {
     clearTimeout(timer);
-    timer = setTimeout(push, SETTLE_MS);
+    timer = setTimeout(look, SETTLE_MS);
   };
-  reviewEdited.on(key, settle);
 
+  const looking = setInterval(look, LOOK_MS);
+  reviewEdited.on(key, settle);
   stream.onClosed(() => {
     reviewEdited.off(key, settle);
     clearTimeout(timer);
-    for (const watcher of watchers) watcher.close();
+    clearInterval(looking);
   });
 
-  push();
+  look();
   return stream.send();
 });

@@ -60,7 +60,6 @@ const of = async (options: GitDiffOptions): Promise<GitDiff> => {
         current,
         original,
         path: join(root, path),
-        turns: [],
         ...(was ? {} : { isNew: true as const }),
         ...(now ? {} : { isDeleted: true as const }),
       },

@@ -6,7 +6,6 @@ const chrome = useChrome();
 const stage = $face();
 const artifact = $artifact();
 const web = $web();
-const review = useReview();
 const made = useMade();
 const talker = useTalker(() => sc.sessionKey.value);
 const { go, here } = useFacePlaces();
@@ -23,7 +22,6 @@ const icon = computed(() => (here.value ? FACE_PLACES[here.value].icon : "layers
 const canGrow = computed(() => artifact.canGrow && !!(page.value ?? file.value));
 
 onScopeDispose(() => (stage.actions = undefined));
-review.listen(() => stage.isOpen);
 </script>
 
 <template>

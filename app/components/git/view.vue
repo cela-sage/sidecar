@@ -7,7 +7,7 @@ import type { GitChip } from "~/stores/git/tab";
 
 const chrome = useChrome();
 const shown = useFaceShown();
-const review = useReview();
+const review = $review();
 const git = $git();
 const log = $gitLog();
 const branches = $gitBranches();
@@ -18,7 +18,7 @@ const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
 const repo = computed(() => git.repo);
 const file = computed(() => git.file);
-const churn = computed(() => (file.value ? Review.counts(file.value) : undefined));
+const churn = computed(() => (file.value ? Lines.counts(file.value.changes) : undefined));
 const kindWord = computed(() => (git.currentChange ? GitKinds.WORD[git.currentChange.kind] : ""));
 const hasBox = computed(() => git.chip === "work" && !!repo.value?.work.length);
 const canRoll = computed(() => git.current?.scope === "work" && !!git.diff?.restoreCommand);
@@ -299,7 +299,7 @@ useShortcuts(
           </div>
           <div class="line" data-split>
             <span class="group">
-              <ReviewLines />
+              <ReviewDisplay />
               <ChromeAction
                 icon="users"
                 :is-on="log.isBlame"
@@ -336,8 +336,8 @@ useShortcuts(
             :file="file"
             is-fill
             is-readonly
-            :is-compact="review.isCompact.value"
-            :is-wrapped="review.isWrapped.value"
+            :is-compact="review.isCompact"
+            :is-wrapped="review.isWrapped"
             :marks="marks"
             :blame="blameMarks"
             @blame="openBlamed"

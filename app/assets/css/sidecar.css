@@ -131,6 +131,16 @@ body {
   }
 }
 
+/* What stands under the prompt and opens a list or a page. */
+@utility prompt-pick {
+  @apply flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
+
+  &:hover:not(:disabled),
+  &[aria-expanded="true"] {
+    @apply bg-surface-raised text-ink;
+  }
+}
+
 /* One line of text where 0.1 drew a StateMessage, which Ink has no part for. */
 @utility state-line {
   @apply m-0 ink-text-body text-ink-secondary;

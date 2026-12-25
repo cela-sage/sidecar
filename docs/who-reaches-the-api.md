@@ -34,8 +34,8 @@ your decision on a card also carry
 the mod asks for that note at `session.receive` through `POST /api/sessions/:key/sent`, which answers once per send, so
 a socket write that names either value, or opens on the marker with no send of Sidecar's behind it, keeps the frame
 with its warning and runs no control. A send the server marked as yours the mod submits as your own prompt, `asUser`, so auto
-mode weighs it as it weighs what you type at your terminal, and during a turn it waits for the turn to end, because auto mode
-trusts such a prompt only when it starts its own turn. A channel note of yours goes in whole, with the hints that help the agent
+mode weighs it as it weighs what you type at your terminal. One that joins a running turn between two steps approves nothing
+there, because auto mode trusts such a prompt only when it starts its own turn. A channel note of yours goes in whole, with the hints that help the agent
 answer, and the mod keeps its row as two blocks, the note's words then its hints, a shape it gives no other row, so the chat
 draws that row as a note. Whatever else you send from Sidecar draws as yours whatever its words say, because a widget's
 prompt sends an agent's text as yours. A relay, an agent's channel note or a message with no page proof stays

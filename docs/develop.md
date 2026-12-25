@@ -2,7 +2,7 @@
 
 The app is `pnpm dev`, `pnpm typecheck` and `pnpm build`. Its look is `@cela/design`, Ink, imported by name, with the few pieces Sidecar adds on top listed in the
 Design section of `CLAUDE.md`. The mod is one hooks module,
-`hooks/register.tsx`, with the review logic in `hooks/review/` and one file per other domain beside it
+`hooks/register.tsx`, with one file or folder per domain beside it
 (`pick.ts`, `delivery.ts`, `asks.ts`, `effort.ts`, `report-usage.ts`).
 
 `pnpm check:dead` runs knip in about two seconds and fails on a file, an export or a dependency nothing reaches. A file that

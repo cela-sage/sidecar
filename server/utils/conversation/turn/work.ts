@@ -336,15 +336,10 @@ const totalOf = (key: string): number => {
   return usd;
 };
 
-const placeOf = (key: string): { branch?: string; request?: TurnRequest } => {
+const pullRequestOf = (key: string): TurnRequest | undefined => {
   const ref = transcriptOf(key);
-  if (!ref) return {};
-  const { branch, request } = foldOf(ref);
-  const isItsBranch = !!request && request.branch === branch;
-  return {
-    ...(branch ? { branch } : {}),
-    ...(isItsBranch ? { request: { label: request.label, url: request.url } } : {}),
-  };
+  const { branch, request } = ref ? foldOf(ref) : {};
+  return request && request.branch === branch ? { label: request.label, url: request.url } : undefined;
 };
 
 const spentBy = (key: string): Map<string, number> => {
@@ -364,4 +359,4 @@ const metaOf = (key: string, id: string): { agentType?: string; description?: st
 
 const sessionIdOf = (key: string): string | undefined => transcriptOf(key)?.id;
 
-export const Worked = { metaOf, of, placeOf, sessionIdOf, spentBy, totalOf };
+export const Worked = { metaOf, of, pullRequestOf, sessionIdOf, spentBy, totalOf };

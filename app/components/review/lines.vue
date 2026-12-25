@@ -1,20 +1,35 @@
 <script lang="ts" setup>
-const { isCompact, isWrapped } = useReview();
+import { Tooltip } from "@cela/design";
+
+const review = $review();
+const isOpen = defineModel<boolean>("open", { default: false });
+
+const label = computed(() => `${plural(review.files.length, "file")} to review`);
+const isAny = computed(() => !!review.files.length || !!review.undone.length);
+
+watch(isAny, (any) => {
+  if (!any) isOpen.value = false;
+});
 </script>
 
 <template>
-  <ChromeAction
-    icon="foldVertical"
-    :is-on="isCompact"
-    shape="inset"
-    tip="Hide unchanged lines"
-    @click="isCompact = !isCompact"
-  />
-  <ChromeAction
-    icon="textWrap"
-    :is-on="isWrapped"
-    shape="inset"
-    tip="Wrap long lines"
-    @click="isWrapped = !isWrapped"
-  />
+  <Tooltip v-if="isAny" :label="label" :open="isOpen || !review.files.length ? false : undefined">
+    <button
+      :aria-expanded="isOpen"
+      :aria-label="label"
+      class="lines prompt-pick plain-button focusable"
+      data-region="review-lines"
+      type="button"
+      @click="isOpen = !isOpen"
+    >
+      <ReviewChurn v-if="review.files.length" v-bind="review.lines" />
+      <span v-else>{{ review.undone.length }} undone</span>
+    </button>
+  </Tooltip>
 </template>
+
+<style scoped>
+.lines {
+  @apply flex-none;
+}
+</style>

@@ -47,11 +47,12 @@ const withAgentFigures = ({ key, rows, spent }: TurnFiguresOptions): RunningRow[
 const of = (key: string): TurnState => {
   const sessionId = Worked.sessionIdOf(key);
   const { spent = {}, live, endedAt } = heardBy.get(key) ?? {};
+  const request = Worked.pullRequestOf(key);
   return {
     board: sessionId ? Board.of(sessionId) : [],
     running: withAgentFigures({ key, rows: Background.runningOf(key), spent }),
     usd: Worked.totalOf(key),
-    ...Worked.placeOf(key),
+    ...(request ? { request } : {}),
     ...(live ? { live } : {}),
     ...(endedAt ? { endedAt } : {}),
   };

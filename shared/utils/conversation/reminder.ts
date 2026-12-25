@@ -15,4 +15,7 @@ const strip = (text: string): string => text.replace(PATTERN, "").trim();
 const read = (text: string): string =>
   text.replace(PATTERN, (_whole, _attributes, body: string) => typedWords(body) ?? "").trim();
 
-export const Reminder = { read, strip };
+// Only the words the user sent mid-turn, since a notice about a task comes in a reminder of the same kind of row.
+const typed = (text: string): string | undefined => (strip(text) ? undefined : read(text) || undefined);
+
+export const Reminder = { read, strip, typed };

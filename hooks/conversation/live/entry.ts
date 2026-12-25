@@ -1,6 +1,7 @@
 import type { Args } from "claude-code";
 
 import type { LiveEntry } from "../../../shared/types/conversation/turn/live";
+import { Reminder } from "../../../shared/utils/conversation/reminder";
 
 type Row = Args<"session.append">;
 type Block = Row["message"]["content"][number];
@@ -69,9 +70,12 @@ const originOf = ({ origin }: Row): unknown =>
 const textOf = ({ message }: Row): string =>
   message.content.flatMap(({ text }) => (typeof text === "string" ? [text] : [])).join("\n");
 
+// Claude Code queues what the mod submits without telling the mod, so those words are read from their reminder.
 const attachmentOf = ({ row, waited }: HeardRow): Record<string, unknown> | undefined => {
-  if (row.message.name !== "queued_command" || !waited) return undefined;
-  return { type: "queued_command", commandMode: "prompt", prompt: waited.text, origin: originOf(row) };
+  if (row.message.name !== "queued_command") return undefined;
+  const prompt = waited?.text ?? Reminder.typed(textOf(row));
+  if (!prompt) return undefined;
+  return { type: "queued_command", commandMode: "prompt", prompt, origin: originOf(row) };
 };
 
 // Claude Code keeps a row the mod adds as a note inside the next request, and tells the mod about it only here.

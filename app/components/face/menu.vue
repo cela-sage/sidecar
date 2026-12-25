@@ -6,12 +6,12 @@ const emit = defineEmits<{ close: [] }>();
 const sc = useSidecar();
 const chrome = useChrome();
 const web = $web();
-const review = useReview();
+const review = $review();
 const made = useMade();
 const talker = useTalker(() => sc.sessionKey.value);
 const { go, here, places } = useFacePlaces();
 
-const changed = computed(() => review.snapshot.value?.files.length ?? 0);
+const changed = computed(() => review.files.length);
 
 const openPage = (slug: string): void => {
   made.selected.value = slug;

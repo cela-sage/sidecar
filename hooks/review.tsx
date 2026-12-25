@@ -19,12 +19,6 @@ export interface ReviewHooks {
   turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>;
 }
 
-interface Reviewed {
-  consumed: boolean;
-  tells: string[];
-  toasts: string[];
-}
-
 // The server keeps the review, so an edit waits on a server that is down only this long before it runs unreviewed.
 const REVIEW_WAIT_MS = 2000;
 
@@ -44,28 +38,22 @@ const quietly = (work: Promise<unknown>): Promise<unknown> => work.catch(() => u
 const isTexts = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
-const reviewedOf = (text?: string): Reviewed | undefined => {
+const tellsOf = (text?: string): string[] => {
   try {
     const said: unknown = JSON.parse(text ?? "");
-    if (typeof said !== "object" || !said || !("consumed" in said) || !("tells" in said) || !("toasts" in said))
-      return undefined;
-    const { consumed, tells, toasts } = said;
-    return typeof consumed === "boolean" && isTexts(tells) && isTexts(toasts) ? { consumed, tells, toasts } : undefined;
+    return typeof said === "object" && !!said && "tells" in said && isTexts(said.tells) ? said.tells : [];
   } catch {
-    return undefined;
+    return [];
   }
 };
 
 async function review(
   $: EngineInterface,
   { api, step }: { api: string; step: Record<string, unknown> },
-): Promise<Reviewed | undefined> {
+): Promise<void> {
   const body = { session: await $.session.id(), cwd, step };
-  const reply = reviewedOf(await forward($, { api, path: "review", body, waitMs: REVIEW_WAIT_MS }));
-  for (const text of reply?.tells ?? [])
+  for (const text of tellsOf(await forward($, { api, path: "review", body, waitMs: REVIEW_WAIT_MS })))
     await $.session.append({ message: { type: "user", content: [{ type: "text", text }] } });
-  for (const text of reply?.toasts ?? []) $.ui.toast(text);
-  return reply;
 }
 
 async function around<T>(
@@ -91,8 +79,10 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
       await update($, runningTurn, () => ({ turnId: e.turnId }));
       void quietly(tellRunning($, { api, turn: true }));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
-    if (!agentId) await quietly(openTurn($, { api, turnId: e.turnId }));
-    await quietly(review($, { api, step: { event: "turn" } }));
+    if (!agentId) {
+      await quietly(openTurn($, { api, turnId: e.turnId }));
+      await quietly(review($, { api, step: { event: "turn" } }));
+    }
     await quietly(markSeen($));
     return next(e);
   });
@@ -140,20 +130,3 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     return ran;
   }).catch(($, e, next) => next(e));
 };
-
-// Sidecar's Review buttons arrive as relayed messages; running them here keeps them out of the conversation.
-export async function receiveReview(
-  $: EngineInterface,
-  { api, text }: { api: string; text: string },
-): Promise<boolean> {
-  const body = text.trim();
-  if (!body.startsWith("{")) return false;
-  let action: unknown;
-  try {
-    action = JSON.parse(body);
-  } catch {
-    return false;
-  }
-  const reply = await review($, { api, step: { event: "act", action } }).catch(() => undefined);
-  return !!reply?.consumed;
-}
