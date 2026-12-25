@@ -10,13 +10,7 @@ const USAGE = "usage: sidecar check <slug|path>";
 const Resolved = z.object({ slug: z.string() });
 
 const slugOf = async (given: string): Promise<string> => {
-  const body = { given: ServerCall.givenOf(given), session: ServerCall.sessionOf() };
-  const { slug } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/resolve",
-    body,
-    reply: Resolved,
-  });
+  const { slug } = await ServerCall.onTask({ slug: given, path: "resolve", reply: Resolved });
   return slug;
 };
 
@@ -42,19 +36,13 @@ const eventsOf = async (slug: string): Promise<PageEvent[]> => {
 
 const run = async ([given]: string[]): Promise<number> => {
   if (!given) return (console.log(USAGE), 2);
-  try {
-    const slug = await slugOf(given);
-    const events = await eventsOf(slug);
-    for (const { kind, detail } of events) console.log(`${kind}: ${detail}`);
-    console.log(
-      events.length ? `${slug}: ${events.length} failure(s), fix them before you send the path` : `${slug}: runs clean`,
-    );
-    return events.length ? 1 : 0;
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(`sidecar check: ${error.message}`);
-    return error.code;
-  }
+  const slug = await slugOf(given);
+  const events = await eventsOf(slug);
+  for (const { kind, detail } of events) console.log(`${kind}: ${detail}`);
+  console.log(
+    events.length ? `${slug}: ${events.length} failure(s), fix them before you send the path` : `${slug}: runs clean`,
+  );
+  return events.length ? 1 : 0;
 };
 
 export const CheckCommand = { run };

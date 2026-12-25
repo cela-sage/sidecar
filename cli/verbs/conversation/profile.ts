@@ -55,10 +55,9 @@ const run = async (args: string[]): Promise<number> => {
   const asked = askedOf(args);
   if (asked === "help") return (console.log(USAGE), 0);
   if (!asked) throw new Refusal(USAGE, 2);
-  const reply = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/profile",
-    body: { session: ServerCall.sessionOf(), ...asked },
+  const reply = await ServerCall.ask({
+    path: "profile",
+    body: asked,
     reply: Reply,
     isOnce: !!(asked.propose ?? asked.drop),
   });
@@ -68,11 +67,4 @@ const run = async (args: string[]): Promise<number> => {
   return 0;
 };
 
-export const ProfileCommand = {
-  run: (args: string[]): Promise<number> =>
-    run(args).catch((error: unknown) => {
-      if (!(error instanceof Refusal)) throw error;
-      console.error(error.message);
-      return error.code;
-    }),
-};
+export const ProfileCommand = { run };

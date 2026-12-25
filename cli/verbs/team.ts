@@ -81,7 +81,7 @@ const ASKS: Record<string, (words: string[], values: Values) => object> = {
   }),
 };
 
-const team = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -99,11 +99,9 @@ const team = async (argv: string[]): Promise<number> => {
   const [verb = "", ...words] = positionals;
   const asked = ASKS[verb];
   if (!asked) throw new Refusal(USAGE, 2);
-  const { said } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/team",
+  const { said } = await ServerCall.ask({
+    path: "team",
     body: {
-      session: ServerCall.sessionOf(),
       ...asked(words, values),
       ...filled({ project: values.project }),
     },
@@ -113,12 +111,5 @@ const team = async (argv: string[]): Promise<number> => {
   console.log(said);
   return 0;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  team(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const TeamCommand = { run };

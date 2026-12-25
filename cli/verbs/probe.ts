@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import z from "zod";
-import { Refusal } from "../../lib/refusal.ts";
 import { errorText } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
 
@@ -9,8 +8,6 @@ const USAGE =
 
 const Made = z.object({ dir: z.string() });
 const Ended = z.object({ removed: z.array(z.string()), refused: z.array(z.string()) });
-
-const body = (more: object = {}): object => ({ session: ServerCall.sessionOf(), ...more });
 
 const ran = ([command = "", ...args]: string[], dir: string): Promise<number> =>
   new Promise((resolve) => {
@@ -28,10 +25,9 @@ const ran = ([command = "", ...args]: string[], dir: string): Promise<number> =>
   });
 
 const ended = async (dir: string): Promise<void> => {
-  const reply = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/probe/end",
-    body: body({ dir }),
+  const reply = await ServerCall.ask({
+    path: "probe/end",
+    body: { dir },
     reply: Ended,
     isOnce: true,
   }).catch((error: unknown) => {
@@ -43,17 +39,15 @@ const ended = async (dir: string): Promise<void> => {
   for (const line of reply.refused) console.error(`probe  kept ${line}`);
 };
 
-const probe = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const at = argv.indexOf("--");
   const command = at < 0 ? argv : argv.slice(at + 1);
   if (!command.length || command[0] === "--help") {
     console.log(USAGE);
     return command.length ? 0 : 2;
   }
-  const { dir } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/probe/start",
-    body: body(),
+  const { dir } = await ServerCall.ask({
+    path: "probe/start",
     reply: Made,
     isOnce: true,
   });
@@ -61,12 +55,5 @@ const probe = async (argv: string[]): Promise<number> => {
   await ended(dir);
   return code;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  probe(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const ProbeCommand = { run };

@@ -49,10 +49,9 @@ const Asked = z.object({ file: File, n: z.string(), decisions: Entries });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
 const Raised = z.custom<LaneRaised>();
-const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
-const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
-  ServerCall.onTask({ slug, address, path: pathOf(verb), fields, reply, isOnce });
+const ask = <T>({ run: { slug }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
+  ServerCall.onTask({ slug, path: `lane/${verb}`, fields, reply, isOnce });
 
 export interface LaneFiledOptions {
   run: Run;

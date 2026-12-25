@@ -30,15 +30,14 @@ export interface RelayAskOptions<T> {
 }
 
 const ask = <T>({ verb, body, reply }: RelayAskOptions<T>): Promise<T> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: `/api/cli/relay/${verb}`,
-    body: { session: ServerCall.sessionOf(), ...body },
+  ServerCall.ask({
+    path: `relay/${verb}`,
+    body,
     reply,
     isOnce: verb !== "list",
   });
 
-const relay = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
@@ -102,12 +101,5 @@ const relay = async (argv: string[]): Promise<number> => {
   console.log(`${sent.said}  ${row(sent.row)}`);
   return sent.said === "delivered" ? 0 : 2;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  relay(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const RelayCommand = { run };

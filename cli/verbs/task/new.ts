@@ -7,7 +7,6 @@ import { filled } from "../../../shared/utils/filled.ts";
 export interface NewAsked {
   title: string;
   values: Values;
-  address: string;
 }
 
 const Created = z.object({
@@ -22,7 +21,6 @@ const Created = z.object({
 const created = async ({
   title,
   values: { bug, description, permanent, parent, domain },
-  address,
 }: NewAsked): Promise<number> => {
   if (!title.trim()) throw new Refusal('new needs the task\'s title in quotes: sidecar task new "<title>"', 2);
   if ((bug || parent) && permanent)
@@ -31,15 +29,13 @@ const created = async ({
       2,
     );
   const body = {
-    session: ServerCall.sessionOf(),
     title: title.trim(),
     kind: permanent ? "permanent" : "temporary",
     ...filled({ description, bug, parent, domain }),
     cwd: process.cwd(),
   };
-  const { slug, team, thread, backlog, routed, assign } = await ServerCall.post({
-    address,
-    path: "/api/cli/lane/new",
+  const { slug, team, thread, backlog, routed, assign } = await ServerCall.ask({
+    path: "lane/new",
     body,
     reply: Created,
     isOnce: true,

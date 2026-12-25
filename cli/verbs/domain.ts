@@ -37,10 +37,9 @@ const printed = ({ project, domains }: DomainsListed): string[] => {
 };
 
 const ask = (path: string, body: object): Promise<{ slug: string }> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: `/api/cli/domain/${path}`,
-    body: { session: ServerCall.sessionOf(), ...body },
+  ServerCall.ask({
+    path: `domain/${path}`,
+    body,
     reply: Slug,
     isOnce: true,
   });
@@ -88,11 +87,9 @@ interface DomainDismissedOptions {
 }
 
 const dismissed = async ({ targets, project, reason }: DomainDismissedOptions): Promise<number> => {
-  const { said } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/domain/dismiss",
+  const { said } = await ServerCall.ask({
+    path: "domain/dismiss",
     body: {
-      session: ServerCall.sessionOf(),
       targets,
       ...filled({ project, reason }),
     },
@@ -104,9 +101,8 @@ const dismissed = async ({ targets, project, reason }: DomainDismissedOptions): 
 };
 
 const listed = async (project: string): Promise<number> => {
-  const reply = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/domain/list",
+  const reply = await ServerCall.ask({
+    path: "domain/list",
     body: { project },
     reply: Listed,
   });
@@ -114,7 +110,7 @@ const listed = async (project: string): Promise<number> => {
   return 0;
 };
 
-const domain = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -137,12 +133,5 @@ const domain = async (argv: string[]): Promise<number> => {
     ? opened({ name: words.join(" "), project: values.project, note: values.note, scope: values.scope })
     : listed(values.project);
 };
-
-const run = (argv: string[]): Promise<number> =>
-  domain(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const DomainCommand = { run };

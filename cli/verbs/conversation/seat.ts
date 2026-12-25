@@ -1,6 +1,5 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../../lib/refusal.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ServerCall } from "../../client.ts";
@@ -17,7 +16,7 @@ const lineOf = (key: string, seat?: Seat): string => {
   return [key, role ?? "no role", agent, ...where].filter(Boolean).join("  ");
 };
 
-const seat = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
@@ -32,22 +31,14 @@ const seat = async (argv: string[]): Promise<number> => {
   const { help, ...place } = values;
   if (help) return (console.log(USAGE), 0);
   const [key] = positionals;
-  const reply = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/seat",
-    body: { session: ServerCall.sessionOf(), ...filled({ key }), ...place },
+  const reply = await ServerCall.ask({
+    path: "seat",
+    body: { ...filled({ key }), ...place },
     reply: Seated,
     isOnce: true,
   });
   console.log(lineOf(reply.key, reply.seat));
   return 0;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  seat(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const SeatCommand = { run };

@@ -10,22 +10,22 @@ import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
 
 export interface ServerAsk<T> {
-  address: string;
   path: string;
-  body: object;
+  body?: object;
   reply: z.ZodType<T>;
   isOnce?: boolean;
 }
 
 export interface TaskAsk<T> extends Omit<ServerAsk<T>, "body"> {
   slug: string;
-  fields: object;
+  fields?: object;
 }
 
 type Waiting = "down" | "old";
 
 type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 
+const address = SidecarServer.loopback;
 const WAIT_MS = 30_000;
 const POLL_MS = 500;
 const KICK_MS = 5000;
@@ -66,7 +66,7 @@ const answered = async <T>({ path, reply: schema }: ServerAsk<T>, reply: Respons
 
 // An older build answers a path it does not know with its page and a 200, so only JSON counts as an answer.
 const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> => {
-  const { address, path, body, isOnce } = ask;
+  const { path, body = {}, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
     headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
@@ -104,27 +104,22 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   for (;;) {
     const outcome = await attempt(ask, end);
     if (outcome.kind === "answer") return outcome.value;
-    if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](ask.address, seconds));
-    if (!told) console.error(WAITS[outcome.kind](ask.address, seconds));
+    if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](address, seconds));
+    if (!told) console.error(WAITS[outcome.kind](address, seconds));
     if (outcome.kind === "down") kick();
     told = true;
     await sleep(POLL_MS);
   }
 };
 
-const sessionOf = (): string => Host.session();
-
 // The server's working directory is not this one, so a relative path has to arrive whole.
 const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
 
-const onTask = <T>({ slug, fields, ...ask }: TaskAsk<T>): Promise<T> =>
-  post({ ...ask, body: { given: givenOf(slug), session: sessionOf(), ...fields } });
+/** Asks one of the CLI's own routes, named from `/api/cli` on, as this conversation. */
+const ask = <T>({ path, body, ...rest }: ServerAsk<T>): Promise<T> =>
+  post({ ...rest, path: `/api/cli/${path}`, body: { session: Host.session(), ...body } });
 
-export const ServerCall = {
-  address: SidecarServer.url,
-  givenOf,
-  loopback: SidecarServer.loopback,
-  onTask,
-  post,
-  sessionOf,
-};
+const onTask = <T>({ slug, fields, ...rest }: TaskAsk<T>): Promise<T> =>
+  ask({ ...rest, body: { given: givenOf(slug), ...fields } });
+
+export const ServerCall = { address: SidecarServer.url, ask, loopback: address, onTask, post };

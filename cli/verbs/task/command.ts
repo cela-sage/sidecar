@@ -99,7 +99,6 @@ export interface Run {
   slug: string;
   words: string[];
   values: Values;
-  address: string;
 }
 
 export type Values = Partial<
@@ -161,28 +160,21 @@ const OPTIONS = {
 const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!verb && Object.hasOwn(ChannelVerbs, verb);
 const isBoardVerb = (verb?: string): verb is keyof typeof BoardVerbs => !!verb && Object.hasOwn(BoardVerbs, verb);
 
-const run = async (argv: string[], address: string): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
   const [slug, verb, ...words] = positionals;
   if (!slug) {
     console.error(TASK_USAGE);
     return 2;
   }
-  const one = { slug, words, values, address };
+  const one = { slug, words, values };
   if (slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
   if (slug !== "new" && isBoardVerb(verb)) return BoardVerbs[verb](one);
-  if (slug === "new") return NewVerb.created({ title: positionals.slice(1).join(" "), values, address });
+  if (slug === "new") return NewVerb.created({ title: positionals.slice(1).join(" "), values });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb] ?? TicketVerbs.verbs[verb];
   if (!act) throw new Refusal(`no task verb '${verb}'\n\n${TASK_USAGE}`, 2);
   return act(one);
 };
 
-export const TaskCommand = {
-  run: (argv: string[], address: string): Promise<number> =>
-    run(argv, address).catch((error: unknown) => {
-      if (!(error instanceof Refusal)) throw error;
-      console.error(error.message);
-      return error.code;
-    }),
-};
+export const TaskCommand = { run };

@@ -29,10 +29,9 @@ interface HelperAsk<T> {
 }
 
 const ask = <T>({ verb, body = {}, reply }: HelperAsk<T>): Promise<T> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: `/api/cli/helper/${verb}`,
-    body: { session: ServerCall.sessionOf(), ...body },
+  ServerCall.ask({
+    path: `helper/${verb}`,
+    body,
     reply,
     isOnce: verb !== "list",
   });
@@ -67,15 +66,9 @@ const VERBS: Record<string, (words: string[]) => Promise<void>> = { done, home, 
 
 const run = async ([verb, ...words]: string[]): Promise<number> => {
   const act = verb ? VERBS[verb] : list;
-  try {
-    if (!act) throw new Refusal(USAGE, 2);
-    await act(words);
-    return 0;
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  }
+  if (!act) throw new Refusal(USAGE, 2);
+  await act(words);
+  return 0;
 };
 
 export const HelperCommand = { run };

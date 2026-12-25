@@ -70,10 +70,9 @@ const printed = ({
   ].join("\n");
 
 const remove = async (project: string, reason?: string): Promise<number> => {
-  const { said } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/project/remove",
-    body: { session: ServerCall.sessionOf(), targets: [project], ...filled({ reason }) },
+  const { said } = await ServerCall.ask({
+    path: "project/remove",
+    body: { targets: [project], ...filled({ reason }) },
     reply: Said,
     isOnce: true,
   });
@@ -87,10 +86,9 @@ interface FolderChange {
 }
 
 const change = async (project: string, fields: object): Promise<number> => {
-  const { name, token, folders } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/project/change",
-    body: { session: ServerCall.sessionOf(), project, ...fields },
+  const { name, token, folders } = await ServerCall.ask({
+    path: "project/change",
+    body: { project, ...fields },
     reply: Changed,
     isOnce: true,
   });
@@ -112,10 +110,9 @@ const fieldOf = (verb: string, value?: string): object | undefined => {
 
 const onboard = async (project: string, told?: string): Promise<number> => {
   const call = (more: object, isOnce = false): Promise<{ proposal?: ProjectProposal; report?: OnboardReport }> =>
-    ServerCall.post({
-      address: ServerCall.loopback,
-      path: "/api/cli/project/onboard",
-      body: { session: ServerCall.sessionOf(), project, ...filled({ told }), ...more },
+    ServerCall.ask({
+      path: "project/onboard",
+      body: { project, ...filled({ told }), ...more },
       reply: Reply,
       isOnce,
     });
@@ -137,7 +134,7 @@ const onboard = async (project: string, told?: string): Promise<number> => {
   return 0;
 };
 
-const verbOf = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -157,12 +154,5 @@ const verbOf = async (argv: string[]): Promise<number> => {
   if (verb !== "onboard") throw new Refusal(USAGE, 2);
   return onboard(key, values.told);
 };
-
-const run = (argv: string[]): Promise<number> =>
-  verbOf(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const ProjectCommand = { run };

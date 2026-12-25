@@ -55,12 +55,10 @@ const linesOf = ({ board: team, domain, names }: z.infer<typeof Read>): string[]
   return team ? teamLines(team, names) : [];
 };
 
-const board = async ({ slug, values, address }: Run): Promise<number> => {
+const board = async ({ slug, values }: Run): Promise<number> => {
   const read = await ServerCall.onTask({
     slug,
-    address,
-    path: "/api/cli/board/read",
-    fields: {},
+    path: "board/read",
     reply: Read,
   });
   if (values.json) {
@@ -71,11 +69,10 @@ const board = async ({ slug, values, address }: Run): Promise<number> => {
   return 0;
 };
 
-const claim = async ({ slug, words: [id], address }: Run): Promise<number> => {
+const claim = async ({ slug, words: [id] }: Run): Promise<number> => {
   const { item } = await ServerCall.onTask({
     slug,
-    address,
-    path: "/api/cli/board/claim",
+    path: "board/claim",
     fields: id ? { id: id.replace(/^#/, "") } : {},
     reply: Claimed,
     isOnce: true,

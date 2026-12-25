@@ -1,3 +1,4 @@
+import { Refusal } from "../lib/refusal.ts";
 import { ServerCall } from "./client.ts";
 
 const USAGE = `usage: sidecar <command>
@@ -82,7 +83,7 @@ const args = process.argv.slice(3);
 const COMMANDS = {
   comments: async () => (await import("./verbs/comments.ts")).CommentsCommand.run(args),
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
-  task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
+  task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args),
   domain: async () => (await import("./verbs/domain.ts")).DomainCommand.run(args),
   team: async () => (await import("./verbs/team.ts")).TeamCommand.run(args),
   agent: async () => (await import("./verbs/agent.ts")).AgentCommand.run(args),
@@ -91,7 +92,7 @@ const COMMANDS = {
   helper: async () => (await import("./verbs/conversation/helper.ts")).HelperCommand.run(args),
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
-  title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args, ServerCall.loopback),
+  title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
@@ -115,6 +116,7 @@ const isBadFlag = (error: unknown): error is Error =>
 
 process.exit(
   await COMMANDS[asked]().catch((error: unknown) => {
+    if (error instanceof Refusal) return (console.error(error.message), error.code);
     if (!isBadFlag(error)) throw error;
     console.error(`sidecar ${asked}: ${error.message.split(". ")[0]}\n\n${USAGE}`);
     return 2;

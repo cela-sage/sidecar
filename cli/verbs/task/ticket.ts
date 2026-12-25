@@ -65,8 +65,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const isRead = !text && !attach.length;
     const { comments } = await ServerCall.onTask({
       slug: run.slug,
-      address: run.address,
-      path: "/api/cli/lane/comment",
+      path: "lane/comment",
       fields: {
         ...filled({ text, kind }),
         ...(attach.length ? { attach } : {}),

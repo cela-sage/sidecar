@@ -18,7 +18,6 @@ export interface ChannelRun {
     options?: string[];
     remove?: boolean;
   };
-  address: string;
 }
 
 interface Ask<T> {
@@ -33,8 +32,8 @@ const Told = z.object({ text: z.string() });
 const Guested = z.object({ slug: z.string(), name: z.string() });
 const Confirmation = z.object({ slug: z.string(), confirmed: z.custom<Confirmed>() });
 
-const ask = <T>({ run: { slug, address }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
-  ServerCall.onTask({ slug, address, path: `/api/cli/channel/${verb}`, fields, reply, ...filled({ isOnce }) });
+const ask = <T>({ run: { slug }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
+  ServerCall.onTask({ slug, path: `channel/${verb}`, fields, reply, ...filled({ isOnce }) });
 
 const post = async (run: ChannelRun): Promise<number> => {
   const { words, values } = run;
