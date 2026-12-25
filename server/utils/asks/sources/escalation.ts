@@ -6,7 +6,7 @@ import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Threads } from "../../comment/thread.ts";
 import { Desk } from "../../desk/index.ts";
-import { TaskLane } from "../../workstream/lane.ts";
+import { Ask } from "../../workstream/ask.ts";
 import type { AskSource } from "./source.ts";
 
 const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({
@@ -22,7 +22,7 @@ const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({
 });
 
 const decidedOf = (file: TaskFile): AskSettled[] =>
-  TaskLane.asksOf(Threads.read(file.path).threads).flatMap((one): AskSettled[] => {
+  Ask.of(Threads.read(file.path).threads).flatMap((one): AskSettled[] => {
     const { decision } = one.ask;
     if (!decision) return [];
     const question = String(one.body ?? "");

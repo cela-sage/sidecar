@@ -11,7 +11,7 @@ import { Domains } from "../project/domain.ts";
 import { Tickets } from "../ticket/fields.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { TaskPlace } from "../workstream/place.ts";
 import { Teams } from "../tasks/teams.ts";
 
 export interface Recipient {
@@ -111,7 +111,7 @@ const homeOf = (to: string): TicketHome => {
 
 // A ticket takes a team only once it sits on a project, so it lands in the domain first.
 const fileIn = ({ given, caller, home }: TicketFiling): TaskFile => {
-  const assigned = TaskLane.assign({ given, caller, project: home.domain.slug });
+  const assigned = TaskPlace.assign({ given, caller, project: home.domain.slug });
   return home.team ? Tickets.set({ given, caller, set: { team: home.team.slug } }) : assigned;
 };
 

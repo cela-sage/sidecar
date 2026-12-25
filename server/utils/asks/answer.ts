@@ -14,7 +14,7 @@ import { Blocked } from "../permission/blocked.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { Stopped } from "../conversation/turn/stopped.ts";
 import { Dismissal } from "../tasks/dismissal/run.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { TaskAsks } from "../workstream/asks.ts";
 
 export const AnswerBody = z.object({
   pick: z.string().min(1).optional(),
@@ -42,11 +42,11 @@ const onlyDone: Handler<AskType> = () => Promise.resolve(needs("Done only"));
 const decide: Handler<"escalation" | "hire"> = async ({ detail }, { body: { pick, text } }) => {
   const option = pick ? detail.options.indexOf(pick) + 1 : 0;
   const answer = option ? String(option) : (text ?? needs("an option or your own words"));
-  const decided = TaskLane.decide({ given: detail.slug, caller: { who: "YOU" }, answer, thread: detail.thread });
+  const decided = TaskAsks.decide({ given: detail.slug, caller: { who: "YOU" }, answer, thread: detail.thread });
   return {
     text: decided.text,
     state: decided.file.task.state,
-    told: await TaskLane.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
+    told: await TaskAsks.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
   };
 };
 

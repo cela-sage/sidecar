@@ -1,5 +1,5 @@
 import z from "zod";
-import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskAsks } from "~~/server/utils/workstream/asks";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskDecided } from "~~/shared/types/workstream/history";
 import { OwnPage } from "~~/server/utils/artifact/own-page";
@@ -13,10 +13,10 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
   const { option, text = "", thread } = body;
   const file = await TaskRoute.task(slug);
   const answer = option ? String(option) : text;
-  const decided = TaskLane.decide({ given: file.slug, caller: { who: "YOU" }, answer, thread });
+  const decided = TaskAsks.decide({ given: file.slug, caller: { who: "YOU" }, answer, thread });
   return {
     text: decided.text,
     state: decided.file.task.state,
-    told: await TaskLane.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
+    told: await TaskAsks.tell(decided, { fromPlugin: OwnPage.ORIGIN }),
   };
 });

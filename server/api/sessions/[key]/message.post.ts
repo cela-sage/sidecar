@@ -8,7 +8,7 @@ import { Param, route } from "~~/server/utils/route";
 import { Seating } from "~~/server/utils/team/seating";
 import type { Delivery } from "~~/shared/types/conversation/status";
 import { TaskCaller } from "~~/server/utils/workstream/caller";
-import { TaskLane } from "~~/server/utils/workstream/lane";
+import { TaskNotes } from "~~/server/utils/workstream/notes";
 import { TicketMentions } from "~~/server/utils/ticket/mentions";
 
 const Body = z.object({
@@ -29,7 +29,7 @@ export default route(
     HelperWork.heardDirect(key, said.text);
     const from = TaskCaller.titleByKey(key);
     const seat = Seating.of(key);
-    if (from) TaskLane.heard({ caller: { who: "YOU", from, ...filled({ seat }) }, kind: "message", ...said });
+    if (from) TaskNotes.heard({ caller: { who: "YOU", from, ...filled({ seat }) }, kind: "message", ...said });
     TicketMentions.record({ text: said.text, caller: { who: "YOU" }, where: { kind: "conversation", key } });
     return sent;
   },

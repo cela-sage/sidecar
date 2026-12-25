@@ -14,7 +14,7 @@ import { Threads } from "../comment/thread.ts";
 import { Blocked } from "../permission/blocked.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { TaskHistory } from "../workstream/history.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { Ask } from "../workstream/ask.ts";
 
 const TEXT_CHARS = 280;
 const COMMENTS = /<!--[\s\S]*?-->/g;
@@ -42,7 +42,7 @@ const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
 };
 
 const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
-  TaskLane.asksOf(Threads.read(path).threads)
+  Ask.of(Threads.read(path).threads)
     .filter((one) => one.status !== "resolved" && !one.ask.decision)
     .map(({ ask, n, body }) => ({
       kind: ask.kind,

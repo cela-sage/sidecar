@@ -1,7 +1,7 @@
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Roles } from "../conversation/process/role.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { TaskNotes } from "../workstream/notes.ts";
 
 export interface HandoffInput {
   file: TaskFile;
@@ -63,7 +63,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
     return { lead: lead.name };
   }
   if (!domain) {
-    TaskLane.noLead({ slug: file.slug, why: `no Domain Lead runs on ${project.name}, so put it in a domain first` });
+    TaskNotes.noLead({ slug: file.slug, why: `no Domain Lead runs on ${project.name}, so put it in a domain first` });
     return {};
   }
   later(file.slug, async () => {
@@ -75,9 +75,9 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
     });
     if ("failed" in ran) {
       console.error(`sidecar: no Domain Lead started for ${file.slug}: ${ran.failed}`);
-      return TaskLane.noLead({ slug: file.slug, why: ran.failed });
+      return TaskNotes.noLead({ slug: file.slug, why: ran.failed });
     }
-    TaskLane.heard({
+    TaskNotes.heard({
       caller: { who: "YOU", from: `the Domain Lead of ${domain}` },
       kind: "message",
       text,
@@ -100,7 +100,7 @@ const lead = ({ file, project, key, title }: LeadInput): void => {
     `The task is ${file.path}, and sidecar task ${file.slug} has its history and the verbs that move it.`,
   ].join(" ");
   later(leadId(file.slug, key), async () => {
-    TaskLane.heard({ caller: { who: "YOU", from: title }, kind: "message", text, slug: file.slug });
+    TaskNotes.heard({ caller: { who: "YOU", from: title }, kind: "message", text, slug: file.slug });
     await send({ key, name: title, text, slug: file.slug });
   });
 };

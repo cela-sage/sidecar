@@ -2,7 +2,7 @@ import { createError } from "h3";
 import type { TaskAssigned, TaskChanged } from "../../../shared/types/desk.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { artifactMeta, readArtifact, type ArtifactSource } from "../artifact/page.ts";
-import { TaskLane } from "./lane.ts";
+import { TaskNotes } from "./notes.ts";
 
 const task = async (slug: string): Promise<TaskFile> => {
   const source = await readArtifact(slug);
@@ -17,7 +17,7 @@ const changed = async ({ slug, task }: TaskFile, started: Partial<TaskAssigned> 
 };
 
 const edited = ({ path, slug, title, task, text }: ArtifactSource, after: string): void => {
-  if (task) TaskLane.edited({ file: { path, slug, title, task }, before: text, after });
+  if (task) TaskNotes.edited({ file: { path, slug, title, task }, before: text, after });
 };
 
 export const TaskRoute = { changed, edited, task };

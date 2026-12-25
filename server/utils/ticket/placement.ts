@@ -3,7 +3,7 @@ import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { TaskPlace } from "../workstream/place.ts";
 import { Tickets } from "./fields.ts";
 
 const ASSISTANT: Caller = { who: "YOU", by: "assistant" };
@@ -39,7 +39,7 @@ const place = (file: TaskFile, given: string): void => {
     return;
   }
   if (domain.task.domain === file.task.domain) return;
-  TaskLane.assign({ given: file.slug, caller: ASSISTANT, project: domain.slug });
+  TaskPlace.assign({ given: file.slug, caller: ASSISTANT, project: domain.slug });
 };
 
 export const TicketPlacement = { optionsOf, place };
