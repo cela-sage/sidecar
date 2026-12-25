@@ -1,12 +1,9 @@
 <script lang="ts" setup>
 import { Button, ErrorLine } from "@cela/design";
-import { useIntervalFn } from "@vueuse/core";
-import type { StopDone, TaskRow } from "~~/shared/types/conversation/background";
+import type { TaskRow } from "~~/shared/types/conversation/background";
 
 const { conversation } = defineProps<{ conversation: string }>();
 const emit = defineEmits<{ close: [] }>();
-
-const POLL_MS = 2000;
 
 const dock = $dock();
 const { presence } = $conversation();
@@ -16,16 +13,7 @@ const {
   isLoaded,
   refresh: load,
 } = useApi(() => api.background.tasks(conversation), { default: () => [] });
-const { run: sendStop } = useAction(api.background.stop);
-const stopping = ref<string>();
-const failed = ref<Partial<Record<string, string>>>({});
-
-// A row's own failure stays under it, and goes once that row is tried again.
-const tried = (id: string, failure?: string): void => {
-  failed.value = { ...failed.value, [id]: failure };
-};
-
-useIntervalFn(load, POLL_MS);
+const { failed, stop, stopping, tried } = useBackgroundStop(() => conversation, load);
 
 const isLive = ({ isRunning, isStopped }: TaskRow): boolean => isRunning && !isStopped && !presence.isOffline;
 
@@ -40,17 +28,6 @@ const open = async ({ id }: TaskRow): Promise<void> => {
     .openAgentShell(conversation, id)
     .catch(() => "Its output did not open in Run. Open it from the dock's Run panel.");
   if (failed) tried(id, failed);
-};
-
-const stop = async ({ id }: TaskRow): Promise<void> => {
-  tried(id);
-  stopping.value = id;
-  const { deny } = await sendStop({ id, key: conversation }).catch((error: unknown): StopDone => ({
-    deny: failReason(error) ?? "It did not stop",
-  }));
-  stopping.value = undefined;
-  if (deny) tried(id, withNextStep(deny, "Press Stop again in a moment."));
-  await load();
 };
 </script>
 
@@ -82,7 +59,9 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
         @keydown.space.self.prevent="open(task)"
       >
         <template #end>
-          <Button v-if="isLive(task)" :disabled="stopping === task.id" size="sm" @click.stop="stop(task)">Stop</Button>
+          <Button v-if="isLive(task)" :disabled="stopping === task.id" size="sm" @click.stop="stop(task.id)">
+            Stop
+          </Button>
         </template>
         <ErrorLine v-if="failed[task.id]" class="failed" :text="failed[task.id] ?? ''" />
         <span v-else-if="isLive(task) && !task.description" class="said" role="status">
