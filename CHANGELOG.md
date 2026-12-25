@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.337.0
+
+### Added
+
+- Tickets, messages between agents and page comments text like every other chat, with the same motion ([#100](../../pull/100))
+
 ## 0.336.0
 
 ### Added
