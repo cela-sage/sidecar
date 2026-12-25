@@ -2,17 +2,18 @@
 import { IconButton, Tooltip } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
 import { clamp } from "es-toolkit";
-import type { PromptRemarking } from "~/stores/composer/prompt";
+import type { OpenRemark } from "~/stores/composer/remark";
 
-const { remarking } = defineProps<{ remarking: PromptRemarking }>();
+const { remarking } = defineProps<{ remarking: OpenRemark }>();
 
 const BOX_W = 340;
 const ROOM_BELOW = 180;
 const GAP = 8;
 const EDGE = 12;
 
-const prompt = $prompt();
-const talker = useTalker(() => prompt.key);
+const draft = $draft();
+const remark = $remark();
+const talker = useTalker(() => draft.key);
 const root = useTemplateRef<HTMLElement>("root");
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 const note = ref(remarking.remark.note);
@@ -27,14 +28,14 @@ const place = computed(() => {
 });
 
 const keep = (): void => {
-  prompt.keepRemark(note.value);
+  remark.keep(note.value);
 };
 
 const onKey = (event: KeyboardEvent): void => {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopPropagation();
-    prompt.dropRemark();
+    remark.drop();
     return;
   }
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
@@ -43,7 +44,7 @@ const onKey = (event: KeyboardEvent): void => {
   keep();
 };
 
-onClickOutside(root, prompt.dropRemark);
+onClickOutside(root, remark.drop);
 onMounted(() => {
   field.value?.focus({ preventScroll: true });
   if (!remarking.at) root.value?.scrollIntoView({ block: "nearest" });

@@ -53,7 +53,7 @@ const closedIds = new Set<string>();
 const frameReady = ref(false);
 const zoom = ref(1);
 const comment = $comment();
-const prompt = $prompt();
+const draft = $draft();
 const { run: sendEdit } = useAction(api.artifact.edit);
 const { run: readArtifact } = useAction(api.artifact.read);
 
@@ -156,8 +156,8 @@ const onReady = (): void => {
 const openInline = (): void => {
   const hit = comment.pick;
   if (!hit || !isPage.value) return;
-  const waiting = prompt.blocks.find((one) => one.note?.mark === hit.key);
-  if (waiting) prompt.unattach(waiting.id);
+  const waiting = draft.blocks.find((one) => one.note?.mark === hit.key);
+  if (waiting) draft.remove(waiting.id);
   panel.value = toSelection(hit);
 };
 

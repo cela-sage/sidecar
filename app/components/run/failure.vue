@@ -4,9 +4,9 @@ import type { DockTab } from "~~/shared/types/dock";
 
 const { lines, tab } = defineProps<{ lines: string[]; tab: DockTab }>();
 
-const prompt = $prompt();
+const draft = $draft();
 
-const send = (): void => prompt.attach({ label: `${tab.title} failed`, text: lines.join("\n") });
+const send = (): void => draft.attach({ label: `${tab.title} failed`, text: lines.join("\n") });
 </script>
 
 <template>

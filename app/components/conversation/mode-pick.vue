@@ -15,7 +15,7 @@ const { name, shelf, talk } = defineProps<{
 const isOpen = defineModel<boolean>("open", { default: false });
 
 const sidecar = $sidecar();
-const prompt = $prompt();
+const draft = $draft();
 const mode = useModePick(talk);
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
@@ -26,7 +26,7 @@ const tip = computed(() => (isAsleep.value ? `${name} is asleep, so this can't c
 
 const close = (): void => {
   isOpen.value = false;
-  prompt.focus();
+  draft.focus();
 };
 
 const openRules = (tab: RulesTab): void => {

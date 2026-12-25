@@ -7,7 +7,7 @@ const comment = $comment();
 const shown = useFaceShown();
 const review = $review();
 const { preview } = $saved();
-const prompt = $prompt();
+const draft = $draft();
 const talker = useTalker(() => sidecar.sessionKey);
 const zoom = ref(1);
 
@@ -93,7 +93,7 @@ const keepRead = (): void => {
 const isTyping = ({ target }: KeyboardEvent): boolean => {
   if (!(target instanceof Element)) return false;
   if (target.closest("[data-region='side-question']")) return true;
-  if (target.closest("[data-region='conversation-prompt']")) return !prompt.isEmpty;
+  if (target.closest("[data-region='conversation-prompt']")) return !draft.isEmpty;
   return !!target.closest("input, textarea, [contenteditable]") && !target.closest(".monaco-editor");
 };
 

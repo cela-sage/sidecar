@@ -14,7 +14,9 @@ const { name, shelf, talk } = defineProps<{
 const isOpen = defineModel<boolean>("open", { default: false });
 
 const sidecar = $sidecar();
-const prompt = $prompt();
+const choice = $choice();
+const draft = $draft();
+const commands = $commands();
 const models = $models();
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(talk);
@@ -23,30 +25,30 @@ const key = computed(() => talk.key.value);
 const isAsleep = computed(() => isOffline(sidecar.sessions, key.value));
 const running = computed(() => (effort.value ? SessionModels.levelOn(effort.value, model.value) : undefined));
 const note = computed(() => {
-  if (prompt.holding[key.value]) return "after this turn";
+  if (choice.waiting[key.value]) return "after this turn";
   return isWaiting.value ? "waiting" : running.value?.name;
 });
 const tip = computed(() => (isAsleep.value ? `${name} is asleep, so this can't change` : `What ${name} runs on`));
 
 const close = (): void => {
   isOpen.value = false;
-  prompt.focus();
+  draft.focus();
 };
 
 const pickModel = (id: string): void => {
   close();
-  void prompt.pick({ key: key.value, model: id });
+  void choice.setModel({ key: key.value, model: id });
 };
 
 const pickLevel = (level: string): void => {
   close();
   if (isPicked.value || level !== running.value?.id)
-    void prompt.run({ key: key.value, command: { name: "effort", args: level } });
+    void commands.run({ key: key.value, command: { name: "effort", args: level } });
 };
 
 // A Stop drops what Claude Code had queued, a pick included, so a pick still missing once the conversation is idle goes once more.
 watch(isDropped, (dropped) => {
-  if (dropped) void prompt.resend(key.value);
+  if (dropped) void choice.resendModel(key.value);
 });
 onClickOutside(
   () => shelf,

@@ -18,7 +18,7 @@ const { turn, text, images, ids } = defineProps<{
 const sidecar = $sidecar();
 const reset = $contextReset();
 const failure = ref<string>();
-const prompt = $prompt();
+const draft = $draft();
 const busy = $busy();
 
 const key = computed(() => sidecar.sessionKey ?? "");
@@ -28,7 +28,7 @@ const isRewinding = computed(() => reset.clearing.includes(key.value));
 const starts = computed(() => text.split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
 const goes = computed(() => ids.length - ids.indexOf(turn.id ?? ""));
 
-const piecesOf = (): Parameters<typeof prompt.edit>[0] => {
+const piecesOf = (): Parameters<typeof draft.edit>[0] => {
   const media = AttachedFiles.mediaOf(turn.text);
   return {
     key: key.value,
@@ -49,7 +49,7 @@ const rewind = async (way: "rewind" | "edit", close: () => void): Promise<void> 
   failure.value = undefined;
   failure.value = await reset.rewindConversation({ key: key.value, id: turn.id });
   if (failure.value) return;
-  if (way === "edit") prompt.edit(pieces);
+  if (way === "edit") draft.edit(pieces);
 };
 </script>
 

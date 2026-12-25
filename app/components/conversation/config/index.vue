@@ -18,7 +18,7 @@ const toasts = $toasts();
 const dock = $dock();
 const forms = $commandForms();
 const presence = $presence();
-const prompt = $prompt();
+const draft = $draft();
 const claude = $claude();
 
 const isOpen = ref(false);
@@ -70,7 +70,7 @@ const close = (): void => {
   isOpen.value = false;
   clearTimeout(savedTimer);
   saved.value = undefined;
-  prompt.focus();
+  draft.focus();
 };
 
 watchEffect(() => {

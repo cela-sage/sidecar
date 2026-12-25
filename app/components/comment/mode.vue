@@ -30,7 +30,7 @@ interface Pointer {
 
 const route = useRoute();
 const comment = $comment();
-const prompt = $prompt();
+const remark = $remark();
 
 let lit: Element | undefined;
 let seen: CommentTarget | undefined;
@@ -246,9 +246,5 @@ onMounted(() => {
 <template>
   <ChromeRings />
   <CommentChip v-if="comment.offered" :offer="comment.offered" />
-  <ChromeNoteBox
-    v-if="prompt.remarking?.at"
-    :key="prompt.remarking.id ?? prompt.remarking.remark.quote"
-    :remarking="prompt.remarking"
-  />
+  <ChromeNoteBox v-if="remark.open?.at" :key="remark.open.id ?? remark.open.remark.quote" :remarking="remark.open" />
 </template>

@@ -21,7 +21,7 @@ const shell = $shell();
 const { tab } = $git();
 const blocked = $blocked();
 const stopped = $stopped();
-const prompt = $prompt();
+const commands = $commands();
 const usage = $usage();
 const account = $account();
 const claude = $claude();
@@ -176,7 +176,7 @@ events.on("blocked.changed", () => void blocked.load());
 events.on("conversation.changed", () => void stopped.hear());
 events.on("agent.changed", () => void stopped.hear());
 events.on("question.changed", ({ data }) => questions.hear(data));
-events.on("commands.changed", ({ data }) => prompt.heard(data));
+events.on("commands.changed", ({ data }) => commands.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
 // Where Chief of Staff asked for the sign-in, it says itself how that went.
 events.on("account.changed", ({ data }) => {

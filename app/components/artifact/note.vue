@@ -14,11 +14,11 @@ const {
   thread?: ReviewThread;
 }>();
 
-const prompt = $prompt();
+const draft = $draft();
 const sidecar = $sidecar();
 const { run: askModel } = useAction(api.model.fast);
 const { run: review } = useAction(api.artifact.review);
-const draft = ref("");
+const words = ref("");
 const busy = ref<"ask" | "reply" | "resolve">();
 
 const quote = computed(() => thread?.anchor?.quote || thread?.anchor?.text);
@@ -64,13 +64,13 @@ const onReply = async (text: string): Promise<void> => {
   if (busy.value) return;
   busy.value = "reply";
   try {
-    prompt.attach({ label: `Reply to note ${thread?.n ?? ""} of ${slug}`, text });
+    draft.attach({ label: `Reply to note ${thread?.n ?? ""} of ${slug}`, text });
     const id = thread?.id;
     if (id) {
       const got = await review(slug, { action: "reply", body: text, by: "user", id });
       await refresh(got.threads);
     }
-    draft.value = "";
+    words.value = "";
   } catch (error) {
     showFailure(error);
   } finally {
@@ -89,7 +89,7 @@ const ask = async (): Promise<void> => {
     const reply = await askModel({
       context: modelContext(),
       history: [{ role: "user", text: body.value }, ...history],
-      instruction: draft.value.trim() || body.value,
+      instruction: words.value.trim() || body.value,
       selection: elementText(),
       task: "chat",
     });
@@ -100,7 +100,7 @@ const ask = async (): Promise<void> => {
       const got = await review(slug, { action: "reply", body: said, by, id });
       await refresh(got.threads);
     }
-    draft.value = "";
+    words.value = "";
   } catch (error) {
     showFailure(error);
   } finally {
@@ -141,7 +141,7 @@ const resolve = async (): Promise<void> => {
       {{ notice }}
     </p>
 
-    <ArtifactCompose v-model="draft" :disabled="!!busy" placeholder="Reply…" @save="onReply" />
+    <ArtifactCompose v-model="words" :disabled="!!busy" placeholder="Reply…" @save="onReply" />
 
     <ErrorLine v-if="failure && !busy" class="failed" :text="failure" />
     <footer>

@@ -5,7 +5,7 @@ import type { GitPanel, GitStep } from "~~/shared/types/git/plan";
 const { panel } = defineProps<{ panel: GitPanel }>();
 
 const { arm, tab, view } = $git();
-const prompt = $prompt();
+const draft = $draft();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
 const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoTip === "string" ? panel.undoTip : ""));
@@ -16,7 +16,7 @@ const closeTip = computed(() => {
 });
 
 const send = (step: GitStep): void =>
-  prompt.attach({ label: `${step.label} refused`, text: `${step.command}\n${step.refusal ?? ""}` });
+  draft.attach({ label: `${step.label} refused`, text: `${step.command}\n${step.refusal ?? ""}` });
 </script>
 
 <template>

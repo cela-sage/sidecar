@@ -13,7 +13,7 @@ watch(
 
 const close = (): void => {
   forms.sheetAsked = undefined;
-  $prompt().focus();
+  $draft().focus();
 };
 </script>
 

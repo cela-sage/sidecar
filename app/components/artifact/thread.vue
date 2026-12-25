@@ -7,9 +7,9 @@ const { adrift = false, pin, slug } = defineProps<{ adrift?: boolean; pin: Pin; 
 
 const emit = defineEmits<{ close: [] }>();
 
-const prompt = $prompt();
+const draft = $draft();
 const at = ref(0);
-const draft = ref("");
+const words = ref("");
 
 const thread = computed<ReviewThread | undefined>(() => pin.threads[Math.min(at.value, pin.threads.length - 1)]);
 
@@ -23,8 +23,8 @@ const messages = computed<ThreadReply[]>(() => {
 const replyId = computed(() => `reply:${thread.value?.id ?? ""}`);
 const resolveId = computed(() => `resolve:${thread.value?.id ?? ""}`);
 
-const replyQueued = computed(() => prompt.blocks.some((one) => one.id === replyId.value));
-const resolveQueued = computed(() => prompt.blocks.some((one) => one.id === resolveId.value));
+const replyQueued = computed(() => draft.blocks.some((one) => one.id === replyId.value));
+const resolveQueued = computed(() => draft.blocks.some((one) => one.id === resolveId.value));
 
 const where = computed(() => {
   if (adrift) return `${plural(pin.threads.length, "note")} · the text they quote is gone from this version`;
@@ -37,22 +37,22 @@ const initialOf = (by: string): string => {
 
 const step = (by: number): void => {
   at.value = (at.value + by + pin.threads.length) % pin.threads.length;
-  draft.value = "";
+  words.value = "";
 };
 
 const reply = (): void => {
-  const text = draft.value.trim();
+  const text = words.value.trim();
   const one = thread.value;
   if (!text || !one) return;
-  prompt.attach({ id: replyId.value, label: `Reply to note ${one.n} of ${slug}`, text });
-  draft.value = "";
+  draft.attach({ id: replyId.value, label: `Reply to note ${one.n} of ${slug}`, text });
+  words.value = "";
 };
 
 // Nothing here writes the artifact, so resolving asks Claude in a sentence rather than flipping state.
 const resolve = (): void => {
   const one = thread.value;
   if (!one) return;
-  prompt.attach({ id: resolveId.value, label: `Resolve note ${one.n} of ${slug}`, text: `Resolve note ${one.n}.` });
+  draft.attach({ id: resolveId.value, label: `Resolve note ${one.n} of ${slug}`, text: `Resolve note ${one.n}.` });
 };
 
 const onKey = (event: KeyboardEvent): void => {
@@ -103,7 +103,7 @@ const onKey = (event: KeyboardEvent): void => {
     <p v-if="replyQueued || resolveQueued" class="queued mono-meta">in the prompt · waits for Send</p>
 
     <textarea
-      v-model="draft"
+      v-model="words"
       aria-label="Reply to Claude"
       class="field"
       placeholder="Reply to Claude…"
@@ -116,7 +116,7 @@ const onKey = (event: KeyboardEvent): void => {
         <Button size="sm" variant="ghost" @click="emit('close')">Close</Button>
       </Tooltip>
       <Tooltip kbd="↵" label="Add to the prompt">
-        <Button :disabled="!draft.trim()" size="sm" @click="reply">Reply</Button>
+        <Button :disabled="!words.trim()" size="sm" @click="reply">Reply</Button>
       </Tooltip>
     </footer>
   </div>

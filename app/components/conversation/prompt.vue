@@ -24,7 +24,11 @@ const {
   talk?: Talk;
 }>();
 
+const remark = $remark();
+const draft = $draft();
 const prompt = $prompt();
+const delivery = $delivery();
+const commands = $commands();
 const chief = $chief();
 const forms = $commandForms();
 const helpers = $helper();
@@ -37,8 +41,8 @@ const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
 
-const key = computed(() => prompt.key ?? "");
-const talker = useTalker(() => prompt.key);
+const key = computed(() => draft.key ?? "");
+const talker = useTalker(() => draft.key);
 const isChief = computed(() => talker.value.role === "EA");
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
@@ -88,13 +92,13 @@ const placeholder = computed(() =>
   isToAsker.value ? asker.placeholder.value : `${isChief.value ? "Ask" : "Message"} ${talker.value.name}`,
 );
 const text = computed({
-  get: () => (asked ? asker.text.value : prompt.text),
+  get: () => (asked ? asker.text.value : draft.text),
   set: (now) => {
     if (asked) asker.text.value = now;
-    else prompt.text = now;
+    else draft.text = now;
   },
 });
-const canSend = computed(() => (asked ? asker.canSend.value : !prompt.isEmpty) && !prompt.isSending);
+const canSend = computed(() => (asked ? asker.canSend.value : !draft.isEmpty) && !prompt.isSending);
 
 watch([key, () => chief.isHearing], closePanel);
 const openAsked = (): void => {
@@ -102,13 +106,13 @@ const openAsked = (): void => {
   if (!isOnScreen.value || ask?.key !== key.value) return;
   forms.panelAsked = undefined;
   if (ask.panel === "model" && isOffline(sidecar.sessions, key.value))
-    return prompt.fail(key.value, `${talker.value.name} is asleep, so wake them up to switch the model.`);
+    return draft.fail(key.value, `${talker.value.name} is asleep, so wake them up to switch the model.`);
   isShown(ask.panel).value = true;
 };
 watch([() => forms.panelAsked, isOnScreen, key], openAsked);
 
 const hint = computed(() => {
-  if (prompt.isBang) return "Opens a terminal";
+  if (draft.isBang) return "Opens a terminal";
   return isCompacting.value ? "Compacting" : undefined;
 });
 
@@ -117,10 +121,10 @@ const pieces = computed(() => (asked ? asker.pieces.value : own.value));
 
 const attach = (files: File[]): void => {
   if (asked) return asker.attach(files);
-  for (const file of files) void prompt.upload(file);
+  for (const file of files) void draft.upload(file);
 };
 
-const remove = (id: string): void => (asked ? asker.remove(id) : prompt.unattach(id));
+const remove = (id: string): void => (asked ? asker.remove(id) : draft.remove(id));
 
 const signs = computed(() => input.value?.signs ?? []);
 const start = (sign: MentionSign): void => input.value?.start(sign);
@@ -130,7 +134,7 @@ const send = (): void => {
   if (canSend.value && !isReviewOpen.value) closePanel();
   if (isToAsker.value) return asker.send();
   if (asked) {
-    prompt.text = text.value;
+    draft.text = text.value;
     text.value = "";
   }
   void prompt.send(SpawnPlace.of(tree.value, key.value));
@@ -138,7 +142,7 @@ const send = (): void => {
 
 const leave = (): void => {
   chief.dismiss();
-  prompt.focus();
+  draft.focus();
 };
 
 // One press closes one thing, so what the panel took goes no further.
@@ -148,7 +152,7 @@ const onEscape = (event: KeyboardEvent): void => {
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
   else if (chief.isCalled) leave();
-  else if (canStop.value) void prompt.stop();
+  else if (canStop.value) void delivery.stop();
 };
 
 useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled });
@@ -157,9 +161,9 @@ watch(
   () => chief.focusAsked,
   () => (waiting.writingTo = undefined),
 );
-watch([() => prompt.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
+watch([() => draft.focusAsked, () => chief.focusAsked], () => void nextTick(() => input.value?.focus()));
 watch(
-  () => prompt.endAsked,
+  () => draft.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
 );
 const settle = (): void => {
@@ -172,16 +176,16 @@ onMounted(settle);
 <template>
   <div ref="root" data-region="conversation-prompt" :data-called="chief.isCalled">
     <ComposerDock
-      :busy="!asked && canStop && prompt.isEmpty"
+      :busy="!asked && canStop && draft.isEmpty"
       :calls="!!asked || !isChief"
       :can-send="canSend"
-      :error="isToAsker ? asker.failure.value : prompt.failure"
+      :error="isToAsker ? asker.failure.value : draft.failure"
       :hint="hint"
       :leaves="chief.isCalled ? 'Close Chief of Staff' : undefined"
       :send-tip="isBusy && !isToAsker ? 'Send, after the turn in flight' : 'Send'"
       @leave="leave"
       @send="send"
-      @stop="prompt.stop()"
+      @stop="delivery.stop()"
     >
       <template #tray><ConversationSaid v-if="chiefKey" :talk="chiefTalk" /></template>
       <template #start>
@@ -202,7 +206,7 @@ onMounted(settle);
           ref="input"
           v-model="text"
           :candidates="candidates"
-          :commands="prompt.commands"
+          :commands="commands.of(draft.key)"
           :has-shell="!asked"
           is-tall
           :label="placeholder"
@@ -214,7 +218,7 @@ onMounted(settle);
           @escape="onEscape"
           @files="attach"
           @list="closePanel"
-          @open="prompt.reopen"
+          @open="remark.reopen"
           @remove="remove"
           @send="send"
         />

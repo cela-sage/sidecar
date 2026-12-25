@@ -10,12 +10,12 @@ const { title, toggle } = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-const prompt = $prompt();
+const draft = $draft();
 const panel = useTemplateRef<HTMLElement>("panel");
 
 const close = (): void => {
   emit("close");
-  prompt.focus();
+  draft.focus();
 };
 
 onClickOutside(panel, () => emit("close"), { ignore: toggle ? [toggle] : [] });

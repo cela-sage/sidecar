@@ -26,7 +26,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const claude = $claude();
   const desk = $desk();
   const reset = $contextReset();
-  const prompt = $prompt();
+  const draft = $draft();
   const presence = $presence();
   const toasts = $toasts();
   const conversationMenu = $conversationMenu();
@@ -79,7 +79,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
         {
           id: "mention",
           label: "Mention",
-          run: () => prompt.mention({ key: one.key, title: nameOf(one) }),
+          run: () => draft.mention({ key: one.key, title: nameOf(one) }),
         },
         ...(one.isInTree
           ? []

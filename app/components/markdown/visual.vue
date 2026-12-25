@@ -21,7 +21,7 @@ const { kind, text } = defineProps<{ kind: VisualKind; text: string }>();
 const ASK_GAP_MS = 1000;
 
 const conversation = inject(ProseKeys.conversation, undefined);
-const prompt = $prompt();
+const delivery = $delivery();
 const toasts = $toasts();
 const links = useLinks();
 const look = useTheme();
@@ -54,7 +54,7 @@ const send = (said: string): void => {
   if (document.activeElement !== frame.value || Date.now() - askedAt < ASK_GAP_MS) return;
   if (!conversation) return toasts.show("Only a conversation can take what this sends");
   askedAt = Date.now();
-  void prompt.say(conversation, said);
+  void delivery.say(conversation, said);
 };
 
 useEventListener(window, "message", (event: MessageEvent) => {

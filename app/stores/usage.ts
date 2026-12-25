@@ -9,7 +9,8 @@ const RETRY_MS = 2000;
 export const $usage = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
-  const prompt = $prompt();
+  const draft = $draft();
+  const commands = $commands();
   const reading = ref<string>();
 
   // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
@@ -36,7 +37,7 @@ export const $usage = defineStore(() => {
   const limits = computed(() => data.value ?? []);
 
   const shown = computed(() => [
-    ...new Set([sidecar.sessionKey, prompt.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
+    ...new Set([sidecar.sessionKey, draft.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
   ]);
   const of = (key: string): SessionUsage | undefined => held.value[key];
 
@@ -59,7 +60,7 @@ export const $usage = defineStore(() => {
   };
 
   const compact = (key: string, focus: string): Promise<unknown> =>
-    prompt.run({ key, command: { name: "compact", args: focus.trim() } });
+    commands.run({ key, command: { name: "compact", args: focus.trim() } });
 
   watch(
     shown,
