@@ -2,6 +2,7 @@ import { refThrottled } from "@vueuse/core";
 import { Chief, type ChiefLine } from "~~/shared/utils/project";
 import type { Reply } from "~/stores/project/talk/replies";
 import { $acts } from "./acts.ts";
+import { $chart } from "../chart.ts";
 import { $editor } from "../editor.ts";
 
 export interface ChiefExchange {
@@ -10,6 +11,8 @@ export interface ChiefExchange {
 }
 
 export interface ChiefAsked {
+  /** The domain whose lead is open, whom words that name nobody are about. */
+  on?: string;
   signal: AbortSignal;
   /** The last of what the two of them said before it. */
   talk: ChiefExchange[];
@@ -37,6 +40,7 @@ const DOING_MS = 900;
 export const $chief = defineStore(() => {
   const editor = $editor();
   const acts = $acts();
+  const chart = $chart();
   const { run: askServer } = useAction(api.project.ask);
   const paced = refThrottled(
     computed(() => acts.doing),
@@ -50,16 +54,20 @@ export const $chief = defineStore(() => {
   };
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
-  const ask = async ({ signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
+  const ask = async ({ on, signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
     const { domains, folders, icon, image, name, proposalId, summary, token } = editor.draft;
     const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders,
       gone: editor.gone,
-      leads: domains.map(({ lead, name: domain, texts }) => ({
-        domain,
-        name: lead,
-        ...(texts ? { text: DraftVoices.lineOf(texts) } : {}),
+      leads: domains.map((one) => ({
+        color: one.color,
+        domain: one.name,
+        name: one.lead,
+        ...filled({
+          text: one.texts && DraftVoices.lineOf(one.texts),
+          wears: DraftLeads.wardrobeOf(one, domains).worn?.object,
+        }),
       })),
       name,
       step: editor.draft.step,
@@ -67,7 +75,7 @@ export const $chief = defineStore(() => {
       tag: token,
       talk,
       told,
-      ...filled({ icon, image, proposal: proposalId }),
+      ...filled({ icon, image, open: on && chart.find(on)?.domain.lead, proposal: proposalId }),
     };
     const stream = await askServer({ asked, signal });
     const work = { ask: Symbol(told), signal };

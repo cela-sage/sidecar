@@ -9,6 +9,7 @@ import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
 import { $icons } from "../icons.ts";
+import { $outfits } from "../outfits.ts";
 import { $rules } from "../rules.ts";
 import { $voices } from "../voices.ts";
 
@@ -24,8 +25,16 @@ export interface IconWork extends IconDraft {
   says?: string;
 }
 
+interface FaceWork extends Partial<Pick<ChiefWork, "ask">>, Pick<ChiefWork, "signal"> {
+  /** The domain whose lead it is. */
+  id: string;
+  says?: string;
+  told?: string;
+}
+
 // A change is drawn before the next one lands, so an ask that makes several is seen as each of them.
 const APART_MS = 420;
+const ANOTHER = "something else than it is now, which also says at a glance what the lead runs";
 
 /** What Chief of Staff does with an ask, one act at a time, with `doing` for what it says while it is busy. */
 export const $acts = defineStore(() => {
@@ -36,6 +45,7 @@ export const $acts = defineStore(() => {
   const icons = $icons();
   const rules = $rules();
   const voices = $voices();
+  const outfits = $outfits();
   const { run: findImage } = useAction(api.project.logo);
   const doing = ref<string>();
 
@@ -59,6 +69,17 @@ export const $acts = defineStore(() => {
     await icons.drawDraft(draft);
     const again: Reply["again"] = (signal) => draw({ id, isAgain: true, says: "ok, another way", signal, told });
     return { replies: [KEEP, { again, pace: "typed", say: "Try again" }] };
+  };
+
+  /** Puts another face on a lead, which is drawn first unless one that is there already will do. */
+  const dress = async ({ ask, id, says, signal, told }: FaceWork): Promise<Partial<ChiefAnswer>> => {
+    await filmed();
+    if (told || !outfits.another(id, ask)) {
+      doing.value = says ?? "drawing another one";
+      await outfits.change({ id, signal, told: told ?? ANOTHER, ...filled({ ask }) });
+    }
+    const again: Reply["again"] = (next) => dress({ id, signal: next });
+    return { replies: [KEEP, { again, pace: "typed", say: "Another one" }] };
   };
 
   const chooseImage: Reply = { pace: "now", run: () => void editor.pickImage(), say: "Choose an image" };
@@ -99,10 +120,19 @@ export const $acts = defineStore(() => {
     return said.find(Boolean);
   };
 
-  const settle = async (line: Exclude<ChiefAct, Of<"draw" | "image" | "say">>, work: ChiefWork): Promise<void> => {
+  const paint = ({ color, name }: Of<"color">): void => {
+    const id = rules.named(name);
+    if (id) chart.paint(id, color);
+  };
+
+  const settle = async (
+    line: Exclude<ChiefAct, Of<"draw" | "image" | "say" | "wear">>,
+    work: ChiefWork,
+  ): Promise<void> => {
     if (line.kind === "folder") return void (await folders.find(line.name));
     if (line.kind === "project") return face(line);
     if (line.kind === "picture") return editor.editFor(work.ask, () => editor.setFace({ image: line.path }));
+    if (line.kind === "color") return editor.editFor(work.ask, () => paint(line));
     if (line.kind === "rule") return changeRule(line);
     if (line.kind === "pick") return voices.give(line.voice, line.name && rules.named(line.name));
     if (line.kind === "voice") return voices.change(line.told, line.name && rules.named(line.name));
@@ -123,6 +153,10 @@ export const $acts = defineStore(() => {
     if (line.kind === "draw") {
       const { name, says, told } = line;
       return draw({ id: iconOf(name), says, signal, told });
+    }
+    if (line.kind === "wear") {
+      const id = rules.named(line.name);
+      return id ? dress({ ...line, ...work, id }) : undefined;
     }
     if (line.kind === "image") return ShellPicks.canPick() ? { replies: [chooseImage] } : undefined;
     if (line.kind !== "say") await settle(line, work);

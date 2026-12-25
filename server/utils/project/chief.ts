@@ -9,6 +9,7 @@ import {
   type ChiefAct,
   type ChiefLine,
 } from "../../../shared/utils/project/index.ts";
+import { Palette } from "../../../shared/utils/look/palette.ts";
 import { Agent } from "../model/agent.ts";
 import { type Bench, type FoundMedia, ProjectBench, ProjectMedia, ProjectPicture, ToolSaid } from "./bench/index.ts";
 import { ProjectEdit } from "./edit.ts";
@@ -31,13 +32,23 @@ const Asked = z.object({
   image: z.string().optional(),
   summary: z.string().default(""),
   proposal: z.string().optional(),
+  open: z.string().optional(),
   leads: z
-    .array(z.object({ domain: z.string(), name: z.string(), text: z.string().default("") }))
+    .array(
+      z.object({
+        color: z.string().optional(),
+        domain: z.string(),
+        name: z.string(),
+        text: z.string().default(""),
+        wears: z.string().optional(),
+      }),
+    )
     .max(16)
     .default([]),
 });
 
 type Asked = z.infer<typeof Asked>;
+type AskedLead = Asked["leads"][number];
 type Step = z.infer<typeof Step>;
 
 const TIMEOUT_MS = 4 * 60_000;
@@ -61,6 +72,8 @@ They text you from a prompt under what is on screen, and they may know none of t
 {"kind":"project","name":"<another name>","tag":"<another tag, two to five capital letters>"}
 {"kind":"icon","name":"<the project or a domain>","icon":"<another icon, one of Ink's>"}
 {"kind":"draw","name":"<the project or a domain>","says":"<what you are drawing, such as drawing a folded map>","told":"<what its new icon shows, in full>"}
+{"kind":"wear","name":"<the domain of the lead>","says":"<what is being drawn, such as drawing headphones>","told":"<what the lead is or wears from now on, in full>"}
+{"kind":"color","name":"<the domain of the lead>","color":"<${Palette.COLORS.join(", ")}>"}
 {"kind":"picture","path":"<the full path of an image file>","square":{"x":0.5,"y":0.5,"side":1}}
 {"kind":"image"}
 {"kind":"rule","name":"<the project, domain or team>","told":"<what to change in its rules, in full>"}
@@ -74,6 +87,8 @@ Your commands are sealed in. They read the picked folders by their full paths an
 Name a domain or a team exactly as the chart does. A domain is named with the formal word a company uses for that function, such as Engineering or Customer Success, a project has at most eight, and no two teams share a name. A project line holds only what they ask to change.
 
 Ink is Sidecar's design system, and its icons are: ${PROJECT_ICONS.join(", ")}. When they ask for an icon and one of these shows it, use an icon line. When they ask you to draw, or for an icon that none of these shows, use a draw line, which draws a new icon in Ink's style, a few thin lines in one colour, and puts it in place before they read your answer. Anything can be drawn that can be shown that small: a person, an animal, a thing, a place, a symbol. It is shown 14 pixels wide, so choose one simple thing that is known at a glance, and never a letter or a second thing inside it, because a clapperboard with a sound wave in it reads as a radio. They read says while you draw, at most six lowercase words. When it is drawn they can press to keep it or to have you try again, so your answer asks nothing. An icon you drew is changed with another draw line that says what stays and what changes. Without a domain's name in their words, it is the project's icon.
+
+Each lead has a face, one flat shape in a colour of its own with two big eyes, which is the thing of its job, such as a house, or wears it, such as a headset. When they want a lead to look like something, to wear something or to lose something, use a wear line, which has the face drawn and puts it up before they read your answer. Told says the whole of it, with what stays of the face it has now, and says is what they read while it is drawn, at most six lowercase words. When they only want another face and name nothing, leave told and says out, and another one goes up. Its eyes come with its name, so whoever wants other eyes gets something around them, such as glasses. A color line gives a lead another colour, the nearest of these to what they ask for, and the lead who has that one takes the one it leaves. When a face is up they can press to keep it or get another, so your answer asks nothing. A lead's face is never its domain's icon: words about a lead by its name, about a face or about what someone wears are about the face. Your own face stays as it is.
 
 The project can have a picture in place of an icon, and it starts with its own when the folders hold one that is surely its own. When they want its favicon, its logo, a picture or a moment of a video, find it in the folders and put it up with a picture line, which stands before they read your answer. Look at a picture before you put it up, with Read, or with look, which shows it as the app does. One that is no image file yet you make into one first: frames saves the frames it takes, sips turns a PDF, HEIC, PSD or ICNS into a PNG, unzip gets the preview out of a Keynote, Pages or Sketch file, and a logo drawn in the code goes into an .svg file of its own. When frames cannot play a video, ffmpeg can where it is installed. The picture is shown in a small square, so one that is not square itself takes square: x and y are the centre of the part to show, as shares of its width and height, and side is that part's edge as a share of the shorter one. Choose the part that is known at a glance when tiny, such as a face, a mark or one bold shape, and leave square out for a picture that is square already.
 
@@ -102,8 +117,13 @@ const iconOf = ({ icon = "none", image }: Pick<Asked, "icon" | "image">): string
   return FaceIcon.isDrawn(icon) ? "one you drew for it" : icon;
 };
 
+const leadOf = ({ color, domain, name, text, wears }: AskedLead): string => {
+  const face = [color, wears].filter(Boolean).join(", drawn as or with: ");
+  return `- ${name}, who leads ${domain}${face ? ` (${face})` : ""}${text ? `: ${text}` : ""}`;
+};
+
 const promptOf = (asked: Asked, { drawn, films, pictures }: FoundMedia): string => {
-  const { current, folders, gone, leads, name, proposal, step, summary, tag, talk, told } = asked;
+  const { current, folders, gone, leads, name, open, proposal, step, summary, tag, talk, told } = asked;
   const { section } = ProposalPrompt;
   const beside = ProjectFind.beside(folders).slice(0, BESIDE);
   return [
@@ -116,11 +136,11 @@ const promptOf = (asked: Asked, { drawn, films, pictures }: FoundMedia): string 
     ...section("The project", [`${name || "No name yet"}, tag ${tag || "none"}, icon ${iconOf(asked)}. ${summary}`]),
     ...section("The domains, each with its teams", ProposalPrompt.chart(current)),
     ...ProposalPrompt.gone(gone),
-    ...section(
-      "The leads, each with what it texted",
-      leads.map(({ domain, name: lead, text }) => `- ${lead}, who leads ${domain}${text ? `: ${text}` : ""}`),
-    ),
-    ...section("What is on screen", [PLACES[step]]),
+    ...section("The leads, each with its face and what it texted", leads.map(leadOf)),
+    ...section("What is on screen", [
+      PLACES[step],
+      ...(open ? [`${open} is open, so words that name nobody are about ${open}.`] : []),
+    ]),
     ...section(
       "What was said before",
       talk.map((one) => `They: ${one.told}\nYou: ${one.said ?? "(nothing yet, so answer this too)"}`),

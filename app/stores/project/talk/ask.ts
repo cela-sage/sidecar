@@ -233,12 +233,13 @@ export const $ask = defineStore(() => {
     const heard = replies.heard(told);
     if (heard) return act({ ...heard, say: told });
     if (flow.step === "setup") return tellSetup(told);
-    if (rules.open) return tellLead(rules.open, told);
+    const on = FaceAsks.isFace(told) ? (rules.open ?? voices.open) : undefined;
+    if (rules.open && !on) return tellLead(rules.open, told);
     const run = plain(told);
-    if (flow.step === "voices" && voices.open && !run && !DraftVoices.isForAll(told))
+    if (flow.step === "voices" && voices.open && !run && !on && !DraftVoices.isForAll(told))
       return tellVoice(voices.open, told);
     voices.close();
-    await have(told, run ?? ((signal) => chief.ask({ signal, talk: kept.recent, told })));
+    await have(told, run ?? ((signal) => chief.ask({ on, signal, talk: kept.recent, told })));
   };
 
   /** Sends one of the replies on offer, in the user's own voice. */

@@ -1,9 +1,11 @@
 import z from "zod";
+import { Palette } from "../look/palette.ts";
 import { Voices } from "./voice.ts";
 
 const REPLY_MOST = 32;
 const SAYS_MOST = 80;
 const Name = z.string().trim().min(1).max(60);
+const Says = z.string().trim().min(1).max(SAYS_MOST).optional().catch(undefined);
 
 /** Part of a picture: its centre as shares of the width and the height, and its side as a share of the shorter of the two. */
 const Square = z.object({
@@ -36,8 +38,16 @@ const Act = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("draw"),
     name: Name,
-    says: z.string().trim().min(1).max(SAYS_MOST).optional().catch(undefined),
+    says: Says,
     told: z.string().trim().min(1).max(1000),
+  }),
+  z.object({ kind: z.literal("color"), name: Name, color: z.enum(Palette.COLORS) }),
+  /** With nothing told, one of the faces that are drawn already goes up. */
+  z.object({
+    kind: z.literal("wear"),
+    name: Name,
+    says: Says,
+    told: z.string().trim().min(1).max(1000).optional(),
   }),
   z.object({ kind: z.literal("picture"), path: z.string().min(1), square: Square.optional() }),
   z.object({ kind: z.literal("image") }),
