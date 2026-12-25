@@ -8,6 +8,8 @@ const LIVE_MS = 1500;
 
 const np = $newProject();
 const flow = $projectFlow();
+const setup = $setup();
+const proposal = $projectProposal();
 const rules = $projectRule();
 const voices = $projectVoices();
 const creation = $projectCreation();
@@ -19,7 +21,8 @@ const size = computed(() => ({ height: height.value, width: width.value }));
 const room = computed(() => StagePlaces.roomOf(size.value));
 const fit = computed(() => StagePlaces.fitOf(size.value));
 
-const hasChart = computed(() => !np.draft.isAwaiting && flow.step !== "folders" && flow.step !== "reading");
+const BEFORE_CHART = new Set(["folders", "reading", "setup"]);
+const hasChart = computed(() => !np.draft.isAwaiting && !!flow.step && !BEFORE_CHART.has(flow.step));
 watch(
   () => hasChart.value && rules.isDue,
   (isDue) => isDue && rules.writeMissing(),
@@ -29,6 +32,16 @@ watch(
   () => hasChart.value && voices.isDue,
   (isDue) => isDue && void voices.writeMissing(),
   { immediate: true },
+);
+
+// A reading stops where Claude Code went away or was signed out, which is asked for before the folders.
+watch(
+  () => proposal.phase,
+  async (phase) => {
+    if (phase !== "failed" || flow.step !== "reading") return;
+    await setup.load();
+    if (setup.isNeeded) await flow.goTo("folders");
+  },
 );
 
 // Everyone is up, and what is said about it is read before the window takes its place.

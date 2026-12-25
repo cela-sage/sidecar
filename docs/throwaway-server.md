@@ -4,7 +4,8 @@
 a pull request, `pnpm try <branch>` a branch, both from `origin`, and `pnpm try` alone this checkout as it stands. A fetched one
 is built in a git worktree of its own at `~/.claude/sidecar/try`, which is kept, so your checkout stays on its branch and the next one
 installs only what differs, and it opens with its own `tools/try`. A commit already built opens again without a build. It starts empty, on the first run, and `--chats` starts it
-with the made-up project of `tools/shoot/readme/seed.sh` instead. Every run starts from nothing again, its data and its
+with the made-up project of `tools/shoot/readme/seed.sh` instead. `--no-claude` starts it as a Mac that never had Claude Code: Install it runs
+Anthropic's real installer into the copy's own home folder, and the sign-in is the copy's own too, so your Claude Code stays as it is. Every run starts from nothing again, its data and its
 `server.log` are in `sidecar-try` in the system's temp folder, and quitting the window stops it.
 
 What Claude writes there is real, such as the reading of your folders and the rules, and uses your login. `--chats` asks Claude nothing.

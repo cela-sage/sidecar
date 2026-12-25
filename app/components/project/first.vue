@@ -6,6 +6,7 @@ const { dropping } = defineProps<{ dropping: number }>();
 const emit = defineEmits<{ choose: [] }>();
 
 const flow = $projectFlow();
+const setup = $setup();
 const canPick = ShellPicks.canPick();
 // It plays once, so coming back finds its last picture.
 const clock = flow.isFirstSeen ? { clock: "frame" as const, now: 60 } : {};
@@ -43,9 +44,16 @@ const play = (root: HTMLElement): ReturnType<typeof firstRun> => firstRun(root, 
     </p>
     <div class="go" data-film="go">
       <ProjectPickGate is-labelled>
-        <Button :disabled="!canPick" data-space="folders" kbd="⌘O" variant="primary" @click="emit('choose')">
+        <Button
+          :disabled="!canPick"
+          data-space="folders"
+          :kbd="setup.isNeeded ? '↵' : '⌘O'"
+          variant="primary"
+          @click="emit('choose')"
+        >
           <template v-if="dropping">Drop to add {{ plural(dropping, "folder") }}</template>
-          <template v-else>{{ canPick ? "Choose folders" : ShellPicks.staleFor("folders") }}</template>
+          <template v-else-if="!canPick">{{ ShellPicks.staleFor("folders") }}</template>
+          <template v-else>{{ setup.isNeeded ? "Get started" : "Choose folders" }}</template>
         </Button>
       </ProjectPickGate>
     </div>

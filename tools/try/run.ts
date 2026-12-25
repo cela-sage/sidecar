@@ -35,20 +35,22 @@ const handOver = async (code: string, flags: string[]): Promise<void> => {
 const run = async (): Promise<void> => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { chats: { default: false, type: "boolean" } },
+    options: { chats: { default: false, type: "boolean" }, "no-claude": { default: false, type: "boolean" } },
   });
   const [asked] = positionals;
+  const { chats: hasChats, "no-claude": isBare } = values;
+  if (hasChats && isBare) throw new Error("--no-claude shows the first run, so it goes without --chats");
   if (SidecarServer.listeners().length)
     throw new Error(`port ${SidecarServer.port} is taken, most likely by a test copy that is still open`);
   const code = asked ? Branch.fetch(ROOT, asked) : ROOT;
   Branch.build(code);
-  if (asked) return handOver(code, values.chats ? ["--chats"] : []);
+  if (asked) return handOver(code, [...(hasChats ? ["--chats"] : []), ...(isBare ? ["--no-claude"] : [])]);
   console.info(`trying ${Branch.subjectOf(code)}`);
 
   rmSync(COPY, { force: true, recursive: true });
   mkdirSync(COPY, { recursive: true });
   const config = join(COPY, "data", "claude");
-  const stop = await TestServer.start({ code, config, hasChats: values.chats, log: join(COPY, "server.log") });
+  const stop = await TestServer.start({ code, config, hasChats, hasClaude: !isBare, log: join(COPY, "server.log") });
   console.info("It is open in a window of its own, beside your real Sidecar. Quit that window to stop it.");
   await openWindow(code).finally(stop);
 };

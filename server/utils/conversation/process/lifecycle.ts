@@ -1,8 +1,10 @@
 import { Pace } from "../../../../lib/pace.ts";
 import type { ControlAction } from "../../../../hooks/conversation/control.ts";
+import { Host } from "../../../../lib/claude.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Delivery, Presence, PresenceChange, Moved } from "../../../../shared/types/conversation/status.ts";
+import { CLAUDE_GONE } from "../../../../shared/utils/claude.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows, type FollowInput } from "../list/follow.ts";
@@ -65,7 +67,7 @@ const kill = async (given: string): Promise<PresenceChange> => {
 const resume = async (key: string): Promise<PresenceChange> => {
   checked(key, "offline");
   if (!canWake(Moves.latest(key))) throw new Refusal("no job holds it and it has no conversation to wake");
-  if (!(await wake(key))) throw new Refusal("the conversation did not wake up");
+  if (!(await wake(key))) throw new Refusal(Host.installed() ? "the conversation did not wake up" : CLAUDE_GONE);
   return { key, presence: "online" };
 };
 

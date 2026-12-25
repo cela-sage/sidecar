@@ -89,7 +89,7 @@ export default withNuxt(
   {
     files: [
       "lib/{claude,disk,git,mode,processes}.ts",
-      "server/utils/{desktop,git/step,notebook/python,notice/mac,version/repo}.ts",
+      "server/utils/{claude/installer,desktop,git/step,notebook/python,notice/mac,version/repo}.ts",
       "tools/**",
     ],
     rules: { "no-restricted-imports": ["error", Standards.imports] },

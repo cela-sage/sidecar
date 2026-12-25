@@ -25,6 +25,8 @@ const prompt = $prompt();
 const usage = $usage();
 const account = $account();
 const claude = $claude();
+const setup = $setup();
+const flow = $projectFlow();
 const proposal = $projectProposal();
 const sidecar = $sidecar();
 const comment = $comment();
@@ -175,12 +177,15 @@ events.on("agent.changed", () => void stopped.hear());
 events.on("question.changed", ({ data }) => questions.hear(data));
 events.on("commands.changed", ({ data }) => prompt.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
+// Where Chief of Staff asked for the sign-in, it says itself how that went.
 events.on("account.changed", ({ data }) => {
-  account.heard(data);
+  if (flow.step !== "setup") account.heard(data);
   logins.account(data);
+  void setup.load();
 });
 events.on("login.changed", ({ data }) => logins.hear(data));
 events.on("claude.changed", ({ data }) => claude.heard(data));
+events.on("setup.changed", ({ data }) => setup.heard(data));
 events.on("claude.updated", ({ data }) => claude.updated(data));
 // A restarted server's bus starts empty, so every open of the stream takes its snapshot again.
 events.onReady(() => {
@@ -198,6 +203,7 @@ events.onReady(() => {
   void questions.load();
   void logins.load();
   void claude.load();
+  void setup.load();
 });
 
 onMounted(() => {

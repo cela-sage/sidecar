@@ -9,14 +9,16 @@ const REGISTRY_MS = 10_000;
 
 const Latest = z.object({ version: z.string() });
 
-const installed = async (): Promise<ClaudeInstall | undefined> => {
-  const { stdout } = await Host.run(["--version"], { timeoutMs: VERSION_MS }).catch(() => ({ stdout: "" }));
-  const [version = ""] = stdout.trim().split(" ");
-  const parts = version.split(".");
-  if (parts.length !== 3 || parts.some((part) => !part || Number.isNaN(Number(part)))) return undefined;
-  const installedAt = lstatSync(Host.binary(), { throwIfNoEntry: false })?.mtimeMs;
+/** The Claude Code at a path, or nothing where another program or none is there. */
+const at = async (binary: string): Promise<ClaudeInstall | undefined> => {
+  const { stdout } = await Host.run(["--version"], { at: binary, timeoutMs: VERSION_MS }).catch(() => ({ stdout: "" }));
+  const version = /^(\d+\.\d+\.\d+) \(Claude Code\)/.exec(stdout.trim())?.[1];
+  if (!version) return undefined;
+  const installedAt = lstatSync(binary, { throwIfNoEntry: false })?.mtimeMs;
   return { version, ...(installedAt ? { installedAt: Math.round(installedAt) } : {}) };
 };
+
+const installed = (): Promise<ClaudeInstall | undefined> => at(Host.binary());
 
 const latest = async (): Promise<string> => {
   const reply = await fetch(Env.claude.registry, { signal: AbortSignal.timeout(REGISTRY_MS) });
@@ -24,4 +26,4 @@ const latest = async (): Promise<string> => {
   return Latest.parse(await reply.json()).version;
 };
 
-export const ClaudeInstalls = { installed, latest };
+export const ClaudeInstalls = { at, installed, latest };

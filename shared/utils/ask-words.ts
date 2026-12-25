@@ -1,3 +1,4 @@
+import { CLAUDE_GONE } from "./claude.ts";
 import { RaisedAsks } from "./raised-ask.ts";
 
 /** How an ask is said, on its card and in its Mac notification alike. */
@@ -8,6 +9,7 @@ export const AskWords = {
   permission: (tool: string): string => (tool === "Bash" ? "Can I run this?" : `Can I use ${tool} on this?`),
   plan: { headline: "My plan is ready", why: "Have a look and answer it in our chat." },
   raised: RaisedAsks.of,
+  setup: { headline: CLAUDE_GONE, why: "Nobody can start or wake up until it's back" },
   signOff: "It's done. Good to go?",
   stopped: (count: number): string => (count > 1 ? `${count} chats stopped halfway` : "I stopped halfway"),
 };

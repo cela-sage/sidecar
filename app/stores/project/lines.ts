@@ -6,10 +6,15 @@ export interface StageLine {
   text: string;
   /** It is part of the talk, and not only about what is on screen. */
   isTalk?: boolean;
+  /** A command to type somewhere else, or a wait. */
+  look?: "code" | "dots";
 }
 
 const line = (text: string, at = 0): StageLine => ({ at, text });
 const talk = (text: string, at = 0): StageLine => ({ at, isTalk: true, text });
+
+// The second thing said waits until the first has been read.
+const SECOND = 1.3;
 
 /** What is said to the user on each step, over the face of the one who says it. */
 export const $projectLines = defineStore(() => {
@@ -22,6 +27,7 @@ export const $projectLines = defineStore(() => {
   const creation = $projectCreation();
   const ask = $projectAsk();
   const icons = $projectIcon();
+  const setup = $setupScene();
 
   const ofRules = (id: string): StageLine[] => {
     const domain = chart.find(id)?.domain;
@@ -39,14 +45,18 @@ export const $projectLines = defineStore(() => {
 
   const isPoured = ref(false);
   const isMet = ref(false);
+  const isSetUp = ref(false);
   watch(
     () => flow.step,
     (_, was) => {
       isPoured.value = was === "reading";
+      isSetUp.value = was === "setup";
       isMet.value = !!was;
     },
     { flush: "sync" },
   );
+  const { scene } = storeToRefs($setup());
+  watch(scene, () => (isMet.value = true), { flush: "sync" });
   watch(
     () => rules.open,
     (open) => open && (isPoured.value = false),
@@ -62,14 +72,20 @@ export const $projectLines = defineStore(() => {
     ];
   };
 
+  const hello = computed(() => talk(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5));
+
   const ofFolders = (): StageLine[] => {
-    const hello = talk(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5);
     const isOne = np.toFix === 1;
     const fix = isOne ? "one of these needs a fix first" : "a few of these need a fix first";
     const asks = np.scanned.length ? "is this everything?" : "what are we working on?";
-    const at = isMet.value ? 0.5 : 1.3;
-    const question = np.toFix ? line(fix, at) : talk(asks, at);
-    return isMet.value ? [question] : [hello, question];
+    const opens = isMet.value ? [] : [hello.value];
+    const before = isSetUp.value ? [talk("all set", 0.5)] : opens;
+    const at = before.length ? SECOND : 0.5;
+    return [...before, np.toFix ? line(fix, at) : talk(asks, at)];
+  };
+  const ofSetup = (): StageLine[] => {
+    const { says } = setup.scene;
+    return isMet.value ? says : [hello.value, ...says.map((one) => ({ ...one, at: SECOND + one.at }))];
   };
 
   const proposed = computed(() => np.draft.proposed.name ?? ProjectDrafts.nameFrom(np.draft.folders[0]));
@@ -103,6 +119,7 @@ export const $projectLines = defineStore(() => {
         ? [line("the reading stopped, sorry"), line(proposal.failure ?? "want me to try again?", 0.4)]
         : [],
     running: ofRunning,
+    setup: ofSetup,
     voices: () => [
       voices.opened
         ? line(`how should ${voices.opened.lead} text?`)

@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events";
 import { and, desc, gt, inArray } from "drizzle-orm";
 import z, { type ZodType } from "zod";
-import type { ClaudeState } from "../../shared/types/claude.ts";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
 import type { ChannelSummary, SidecarEvent, Topic, Topics } from "../../shared/types/events.ts";
@@ -10,20 +9,12 @@ import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts"
 import { Questions } from "../../shared/utils/question.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { Host } from "../../lib/claude.ts";
+import { ClaudeShapes } from "./claude.ts";
 import { db } from "./index.ts";
 import { events } from "./schema.ts";
 import { isObject } from "../../lib/text.ts";
 
 type Fields = Record<string, unknown>;
-
-const ClaudeStateShape: ZodType<ClaudeState> = z.object({
-  installed: z.object({ version: z.string(), installedAt: z.number().optional() }).optional(),
-  latest: z.string().optional(),
-  checkedAt: z.number().optional(),
-  isUpdating: z.boolean(),
-  output: z.array(z.string()),
-  isNew: z.boolean(),
-});
 
 const SummaryShape: ZodType<ChannelSummary> = z.object({
   raised: z.number().int(),
@@ -216,11 +207,12 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
     return data.kind === "failed" && text(data.reason) ? { kind: "failed", reason: text(data.reason) } : undefined;
   },
-  "claude.changed": (data) => ClaudeStateShape.safeParse(data).data,
+  "claude.changed": (data) => ClaudeShapes.state.safeParse(data).data,
   "claude.updated": (data) => {
     const words = text(data.words);
     return typeof data.isOk === "boolean" && words ? { isOk: data.isOk, words } : undefined;
   },
+  "setup.changed": (data) => ClaudeShapes.setup.safeParse(data).data,
   "session.spawned": (data) => {
     const [key, by] = [text(data.key), text(data.by)];
     return /^[0-9a-f]{8}$/.test(key) && by ? { key, by } : undefined;

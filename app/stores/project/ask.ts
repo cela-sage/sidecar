@@ -28,6 +28,8 @@ export const $projectAsk = defineStore(() => {
   const replies = $projectReplies();
   const chief = $projectChief();
   const icons = $projectIcon();
+  const claude = $setup();
+  const setup = $setupScene();
   const text = ref("");
   const mine = ref<ProjectMine>();
   const said = ref<string>();
@@ -206,6 +208,17 @@ export const $projectAsk = defineStore(() => {
     });
   };
 
+  // Nothing said about Claude Code is about the project, so it stays out of the talk.
+  const tellSetup = async (told: string): Promise<void> => {
+    const signal = hear(told, true);
+    const answer = setup.tell(told).catch((error: unknown) => {
+      if (!signal.aborted) text.value ||= told;
+      return setup.refusalOf(error);
+    });
+    const [words] = await Promise.all([answer, delay(BEAT.answer)]);
+    if (!signal.aborted) settle(words ? { text: words } : undefined);
+  };
+
   const drawn = (draft: IconDraft, say: string): Promise<void> =>
     have(say, async (signal) => ({ text: "there you go", ...(await acts.draw({ ...draft, signal })) }));
 
@@ -225,6 +238,7 @@ export const $projectAsk = defineStore(() => {
     if (!told) return;
     const heard = replies.heard(told);
     if (heard) return act({ ...heard, say: told });
+    if (flow.step === "setup") return tellSetup(told);
     if (rules.open) return tellLead(rules.open, told);
     const run = plain(told);
     if (flow.step === "voices" && voices.open && !run && !DraftVoices.isForAll(told))
@@ -280,7 +294,7 @@ export const $projectAsk = defineStore(() => {
   const onOpen = (): void => {
     if (!isBusy.value) hush();
   };
-  watch([() => rules.open, () => voices.open], onOpen);
+  watch([() => rules.open, () => voices.open, () => claude.scene], onOpen);
 
   return { answer, begin, caret, draw, hush, isBusy, isTyping, made, mine, nods, said, send, text, undo };
 });

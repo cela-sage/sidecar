@@ -35,6 +35,7 @@ export const $projectReplies = defineStore(() => {
   const rules = $projectRule();
   const voices = $projectVoices();
   const creation = $projectCreation();
+  const setup = $setupScene();
   const asked = ref<Reply[]>();
 
   const read = (): void => {
@@ -114,6 +115,7 @@ export const $projectReplies = defineStore(() => {
           ]
         : [],
     running: ofRunning,
+    setup: () => setup.scene.replies,
     voices: ofVoices,
   };
   const ofStep = computed(() => (flow.step ? LISTS[flow.step]() : []));

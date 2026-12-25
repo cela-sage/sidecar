@@ -57,6 +57,7 @@ export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast
     name: () => StagePlaces.nameOf(room(), count.value),
     reading: () => ({ chief: StagePlaces.readingOf(room()), leads: [] }),
     running: () => running.value,
+    setup: () => ({ chief: StagePlaces.readingOf(room()), leads: [] }),
     voices: () => opened.value,
   };
 

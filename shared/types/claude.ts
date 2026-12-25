@@ -1,3 +1,5 @@
+import type { LoginMethod } from "./account.ts";
+
 export interface ClaudeInstall {
   version: string;
   installedAt?: number;
@@ -17,6 +19,15 @@ export interface ClaudeState {
   output: string[];
   isNew: boolean;
 }
+
+/** Whether Claude Code can work on this Mac, and what stands in its way. */
+export type ClaudeSetup =
+  | { kind: "ready" }
+  | { kind: "missing" }
+  | { kind: "installing" }
+  | { kind: "failed"; reason: string }
+  | { kind: "signed-out"; reason?: string }
+  | { kind: "signing-in"; method: LoginMethod };
 
 export interface ClaudeUpdated {
   isOk: boolean;

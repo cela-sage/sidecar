@@ -3,6 +3,7 @@ import { Host } from "../../../lib/claude.ts";
 import { Projects } from "../../../lib/project/store.ts";
 import { realOf } from "../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../lib/text.ts";
+import { CLAUDE_GONE } from "../../../shared/utils/claude.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 
 export interface JobAsk {
@@ -49,6 +50,7 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
 };
 
 /** Starts a background conversation in `cwd` that also reaches the other folders of its project. */
-const start = (ask: JobAsk): Promise<JobStart> => attempt(ask, reachOf(ask));
+const start = async (ask: JobAsk): Promise<JobStart> =>
+  Host.installed() ? attempt(ask, reachOf(ask)) : { failed: CLAUDE_GONE };
 
 export const Job = { reachOf, start };

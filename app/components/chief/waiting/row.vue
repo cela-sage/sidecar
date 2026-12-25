@@ -8,6 +8,7 @@ const { card } = defineProps<{ card: StackCard }>();
 const needs = $needs();
 const waiting = $waiting();
 const logins = $logins();
+const setup = $setup();
 const sidecar = $sidecar();
 
 const isOpen = computed(() => waiting.opened === card.id);
@@ -23,26 +24,33 @@ const place = computed(() => {
   const job = card.speaker?.role === "OA" ? card.speaker.work : undefined;
   return [asker, job, view.value.step].filter(Boolean).join(" · ");
 });
-const canVisit = computed(() => !["dismiss", "login", "stopped"].includes(card.kind));
+const canVisit = computed(() => !["dismiss", "login", "setup", "stopped"].includes(card.kind));
 
 const isSending = computed(
   () => !!needs.sending[card.id] || ("ask" in card && typeof card.ask === "object" && card.ask.isAnswering),
 );
+const isInstalling = computed(() => card.kind === "setup" && setup.state?.kind === "installing");
 const status = computed(() => {
   if (card.kind === "login" && logins.isSigning) return "Finish in your browser";
+  if (isInstalling.value) return "Installing it";
   if (card.kind === "stopped") return card.status;
   if (card.kind === "dismiss") return card.detail.line;
   return undefined;
 });
+const installFailure = computed(() =>
+  setup.state?.kind === "failed" ? failSentence("It didn't install", setup.state.reason) : undefined,
+);
 const failure = computed(() => {
   if (card.kind === "login") return logins.failure;
+  if (card.kind === "setup") return needs.failures[card.id] ?? installFailure.value;
   if (card.kind !== "question" && card.kind !== "permission") return needs.failures[card.id];
   return (
     card.ask.refusal ?? (card.ask.isMissed ? "It didn't reach the question. Answer it in the terminal." : undefined)
   );
 });
 
-const presses = computed(() => (card.kind === "login" && logins.isSigning ? [] : waiting.pressesOf(card)));
+const isUnderWay = computed(() => isInstalling.value || (card.kind === "login" && logins.isSigning));
+const presses = computed(() => (isUnderWay.value ? [] : waiting.pressesOf(card)));
 const options = computed(() => {
   const given = waiting.optionsOf(card);
   return given.length ? given : presses.value;
@@ -221,5 +229,9 @@ button.place:hover {
 
 .failed {
   @apply w-full;
+}
+
+.row[data-open="true"] .failed {
+  @apply mt-2;
 }
 </style>

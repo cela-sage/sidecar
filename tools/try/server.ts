@@ -13,21 +13,32 @@ export interface TestCopy {
   /** Its own stand-in for the Claude config folder. */
   config: string;
   hasChats: boolean;
+  /** Without it the copy starts as a Mac that never had Claude Code, and what it installs stays in the copy. */
+  hasClaude: boolean;
   log: string;
 }
 
 const CLAUDE = join(import.meta.dirname, "claude.sh");
+const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 const DAY_MS = 86_400_000;
 const PASSED = ["HOME", "PATH", "USER"];
 const SEEDED = "seed is built";
 
-const serveEmpty = ({ code, config }: TestCopy): ChildProcess => {
+const claudeOf = ({ config, hasClaude }: TestCopy): Record<string, string> => {
+  if (hasClaude) return { CLAUDE_BIN: CLAUDE };
+  const home = join(dirname(config), "home");
+  mkdirSync(home, { recursive: true });
+  return { HOME: home, PATH: SYSTEM_PATH };
+};
+
+const serveEmpty = (copy: TestCopy): ChildProcess => {
+  const { code, config } = copy;
   mkdirSync(join(config, "projects"), { recursive: true });
   mkdirSync(join(config, "sidecar", "artifacts"), { recursive: true });
   return spawn(process.execPath, [join(code, ".output-check", "server", "index.mjs")], {
     env: Env.inherit(
       {
-        CLAUDE_BIN: CLAUDE,
+        ...claudeOf(copy),
         CLAUDE_CONFIG_DIR: config,
         NITRO_HOST: "localhost",
         NITRO_PORT: SidecarServer.port,

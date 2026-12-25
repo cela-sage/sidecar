@@ -195,6 +195,7 @@ onMounted(settle);
           :size="28"
           v-bind="hears.face"
         />
+        <ChiefWaitingFace v-else-if="asked && isToAsker" :card="asked" :size="28" />
       </template>
       <template #input="{ shelf }">
         <ComposerInput
