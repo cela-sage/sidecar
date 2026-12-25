@@ -41,6 +41,7 @@ export const Env = {
     binary: read("CLAUDE_BIN"),
     checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
     configDir: read("CLAUDE_CONFIG_DIR"),
+    entrypoint: read("CLAUDE_CODE_ENTRYPOINT"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),
     lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
     registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
@@ -77,7 +78,8 @@ export const Env = {
     holdWritesMs: wait("SIDECAR_HOLD_WRITES_MS", 0),
     host: read("NITRO_HOST", "HOST"),
     port: Port.parse(read("NITRO_PORT", "PORT")),
-    url: (read("SIDECAR_URL") ?? "http://sidecar.localhost:4747").replace(/\/$/, ""),
+    /** The second name is how Claude Code hands a plugin's hook the plugin's own setting. */
+    url: (read("SIDECAR_URL", "CLAUDE_PLUGIN_OPTION_URL") ?? "http://sidecar.localhost:4747").replace(/\/$/, ""),
     waitMs: wait("SIDECAR_WAIT_MS", 30_000),
   },
   sidecar: {

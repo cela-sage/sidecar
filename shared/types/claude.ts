@@ -45,3 +45,9 @@ export interface ClaudeUpdated {
   isOk: boolean;
   words: string;
 }
+
+/** What Sidecar answers a hook of Claude Code's: the words or the object the hook prints, or that nobody has decided yet. */
+export interface HookReply {
+  output?: string | object;
+  isWaiting?: true;
+}
