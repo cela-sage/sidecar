@@ -168,6 +168,7 @@ const reload = async (id: string): Promise<void> => {
         <CommandPluginOffers
           :offers="offers"
           :refused="refused"
+          :scopes="list?.scopes ?? []"
           :working="working"
           :working-word="workingWord"
           @install="install"

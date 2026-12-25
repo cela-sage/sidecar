@@ -2,9 +2,10 @@
 import { Button, ErrorLine, MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { PluginOffer, PluginScope } from "~~/shared/types/conversation/plugin";
 
-const { offers, refused, working, workingWord } = defineProps<{
+const { offers, refused, scopes, working, workingWord } = defineProps<{
   offers: PluginOffer[];
   refused: Partial<Record<string, string>>;
+  scopes: PluginScope[];
   working?: string;
   workingWord: string;
 }>();
@@ -19,6 +20,7 @@ const WHERE: { scope: PluginScope; name: string }[] = [
 
 const installs = new Intl.NumberFormat("en", { maximumFractionDigits: 1, notation: "compact" });
 const shown = computed(() => offers.slice(0, SHOWN_MAX));
+const places = computed(() => WHERE.filter(({ scope }) => scopes.includes(scope)));
 
 const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
   count ? `${installs.format(count).toLowerCase().replace("m", "M")} installs` : undefined;
@@ -42,7 +44,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
           <MenuList label="Where it installs">
             <MenuLabel>Install it for</MenuLabel>
             <MenuItem
-              v-for="place in WHERE"
+              v-for="place in places"
               :key="place.scope"
               :detail="`--scope ${place.scope}`"
               @click="

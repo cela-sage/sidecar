@@ -13,6 +13,7 @@ import {
 } from "../../../../shared/types/conversation/plugin.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { cwdOf } from "../../file/tree.ts";
+import { GlobalConfig } from "../../claude/global-config.ts";
 import { Host } from "../../../../lib/claude.ts";
 
 export interface PluginChange {
@@ -22,18 +23,19 @@ export interface PluginChange {
   scope?: PluginScope;
 }
 
-const FOLDER = "skills-dir";
+const FOLDERS = ["skills-dir", "inline"];
 const LOCKED = "sidecar";
 const READS_MS = 30_000;
 const ACTS_MS = 180_000;
 const DESCRIPTION_CHARS = 300;
 
+// A plugin loaded for a single session has a scope of its own, which no install takes.
 const Listed = z.object({
   installed: z.array(
     z.object({
       id: z.string(),
       version: z.string().optional(),
-      scope: z.enum(PLUGIN_SCOPES).optional(),
+      scope: z.enum(PLUGIN_SCOPES).optional().catch(undefined),
       enabled: z.boolean().optional(),
       installPath: z.string().optional(),
     }),
@@ -61,8 +63,10 @@ export interface PluginCliOptions {
   timeoutMs: number;
 }
 
-const cli = async ({ key, args, timeoutMs }: PluginCliOptions): Promise<string> =>
-  (await Host.run(["plugin", ...args], { cwd: cwdOf(key) ?? homedir(), timeoutMs })).stdout;
+const cli = async ({ key, args, timeoutMs }: PluginCliOptions): Promise<string> => {
+  const ran = [...GlobalConfig.flagsOf(key), "plugin", ...args];
+  return (await Host.run(ran, { cwd: cwdOf(key) ?? homedir(), timeoutMs })).stdout;
+};
 
 const installedOf = ({
   id,
@@ -77,9 +81,9 @@ const installedOf = ({
     name,
     from,
     isEnabled: !!enabled,
-    isLocked: name === LOCKED && from === FOLDER,
+    isLocked: name === LOCKED && FOLDERS.includes(from),
     ...filled({ version, scope }),
-    ...(from === FOLDER && installPath ? { folder: installPath } : {}),
+    ...(FOLDERS.includes(from) && installPath ? { folder: installPath } : {}),
   };
 };
 
@@ -111,6 +115,7 @@ const list = async (key: string): Promise<PluginList> => {
       .filter(({ pluginId }) => !held.has(pluginId))
       .map(offerOf)
       .toSorted((a, b) => (b.installs ?? 0) - (a.installs ?? 0)),
+    scopes: PLUGIN_SCOPES.filter((scope) => scope !== "user" || !GlobalConfig.isWithout(key)),
   };
 };
 
