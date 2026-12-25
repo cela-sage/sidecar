@@ -83,16 +83,16 @@ void task.loadProjects();
 
 <style scoped>
 .top {
-  @apply flex h-13 flex-none items-center justify-between gap-2 px-2;
+  @apply flex h-13 flex-none items-center justify-between gap-1 px-2;
 }
 
-/* The traffic lights stand in the panel's first 72 pt, so the project's name starts after them. */
+/* The traffic lights stand in the panel's first 72 pt, and the project's button keeps clear of them when it is lit. */
 .shell[data-lights="true"] .top {
-  @apply pl-18;
+  @apply pl-20;
 }
 
 .project {
-  @apply flex h-9 min-w-0 items-center gap-1 rounded-full border-0 bg-transparent pr-2 pl-3 ink-text-subheading text-ink transition-colors duration-quick ease-out hover:bg-surface-raised;
+  @apply flex h-9 min-w-0 items-center gap-1 rounded-full border-0 bg-transparent px-2 ink-text-subheading text-ink transition-colors duration-quick ease-out hover:bg-surface-raised;
 }
 
 .project[aria-expanded="true"] {
