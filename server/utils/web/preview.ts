@@ -1,5 +1,6 @@
 import type { LinkPreview } from "../../../shared/types/web.ts";
 import { Reach } from "../../../lib/web/reach.ts";
+import { Html } from "../html.ts";
 import { PageHead } from "./head.ts";
 import { reachOf } from "./reach.ts";
 
@@ -18,7 +19,6 @@ const HEAD_MAX = 512 * 1024;
 const HIT_FOR = 30 * 60 * 1000;
 const MISS_FOR = 60 * 1000;
 const KEPT_MAX = 256;
-const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
 
 const kept = new Map<string, Kept>();
 
@@ -38,15 +38,15 @@ const lookUp = async ({ url, userAgent }: PreviewInput): Promise<LinkPreview | u
     await got?.response.body?.cancel();
     return undefined;
   }
-  const html = new TextDecoder().decode(await PageHead.readUpTo(got.response, { max: HEAD_MAX, until: "</head>" }));
+  const head = await PageHead.readUpTo(got.response, { max: HEAD_MAX, until: "</head>" });
+  const page = Html.read(new TextDecoder().decode(head));
   const meta = new Map<string, string>();
-  for (const attrs of PageHead.tagsOf(html, "meta")) {
-    const key = (attrs.property || attrs.name || "").toLowerCase();
-    const content = attrs.content?.trim();
+  for (const tag of Html.elementsIn(page, "meta")) {
+    const key = (Html.attributeOf(tag, "property") || Html.attributeOf(tag, "name") || "").toLowerCase();
+    const content = Html.attributeOf(tag, "content")?.trim();
     if (key && content && !meta.has(key)) meta.set(key, content);
   }
-  const title =
-    meta.get("og:title") || meta.get("twitter:title") || PageHead.decode(TITLE.exec(html)?.[1] ?? "").trim();
+  const title = meta.get("og:title") || meta.get("twitter:title") || Html.titleOf(page);
   const description = meta.get("og:description") || meta.get("twitter:description") || meta.get("description");
   if (!title && !description) return undefined;
   return {
