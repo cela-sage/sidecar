@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { uniq } from "es-toolkit";
 import { Button } from "@cela/design";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
@@ -8,9 +9,7 @@ const emit = defineEmits<{ close: [] }>();
 const review = $review();
 
 const byPath = computed(() => new Map(review.files.map((row) => [row.path, row])));
-const paths = computed(() =>
-  [...new Set([...byPath.value.keys(), ...review.undone])].toSorted((a, b) => a.localeCompare(b)),
-);
+const paths = computed(() => uniq([...byPath.value.keys(), ...review.undone]).toSorted((a, b) => a.localeCompare(b)));
 const note = computed(() => (review.note?.where === "list" ? review.note : undefined));
 const asked = computed(() => (note.value && note.value.kind !== "failure" ? note.value.paths : []));
 const title = computed(() => {

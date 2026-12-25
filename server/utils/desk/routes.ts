@@ -42,12 +42,10 @@ const keyOf = (file: TaskFile, project = ""): string => {
   return `${project}|${file.slug}@${size}:${mtimeMs}`;
 };
 
-const isLive = ({ task }: TaskFile): boolean => !Workstreams.isArchived(task.state);
-
 const homesIn = (project?: string): Home[] =>
   Projects.list()
     .filter((one) => !project || one.key === project)
-    .map((one) => ({ project: one, domains: Domains.all(one.key).filter(isLive) }));
+    .map((one) => ({ project: one, domains: Domains.all(one.key).filter(Workstreams.isLive) }));
 
 const teamLine = ({ slug, title, task }: TaskFile): string => {
   const owns = RuleStore.ownsOf({ project: task.project ?? "", team: slug });
@@ -57,7 +55,7 @@ const teamLine = ({ slug, title, task }: TaskFile): string => {
 const domainLine = (domain: TaskFile): string => {
   const owns =
     RuleStore.ownsOf({ project: domain.task.project ?? "", domain: domain.task.domain }) ?? domain.description;
-  const teams = Domains.teamsOf(domain).filter(isLive).map(teamLine);
+  const teams = Domains.teamsOf(domain).filter(Workstreams.isLive).map(teamLine);
   return [`- ${domain.slug}: ${domain.title}${owns ? `, owns ${owns}` : ""}`, ...teams].join("\n");
 };
 

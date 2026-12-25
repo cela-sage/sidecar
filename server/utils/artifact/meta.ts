@@ -1,6 +1,7 @@
 import { open, readFile } from "node:fs/promises";
-import { basename, dirname, extname } from "node:path";
+import { basename, dirname } from "node:path";
 import type { ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../../shared/types/artifact";
+import { stemOf } from "../../../lib/file.ts";
 import { Stamp } from "../../../lib/artifact/stamp.ts";
 import { Sidecar, plansHome } from "../../../lib/sidecar/paths.ts";
 import { MD_SEED_START, parseThreads, RV_LAYER_START, RV_SEED, threadsOf } from "../comment/seed.ts";
@@ -83,7 +84,7 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
   md: ({ file, path, text }) => parseMeta({ format: file.format, head: text, fallbackSlug: file.slug, path }),
   ipynb: ({ file, path, text }) => {
     const notebook = NotebookFormat.parse(text);
-    const title = (notebook && NotebookFormat.titleOf(notebook)) || basename(path, extname(path));
+    const title = (notebook && NotebookFormat.titleOf(notebook)) || stemOf(path);
     return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, target: "s", title };
   },
   media: ({ file, path }) => ({

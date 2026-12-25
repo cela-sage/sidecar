@@ -2,7 +2,7 @@ import type { Presence } from "../../../../shared/types/conversation/status.ts";
 import { jobs, type JobEntry } from "./jobs.ts";
 import { Moves } from "./move.ts";
 import { keyOf } from "./paths.ts";
-import { isAlive, liveEntries, type RegistryEntry } from "./registry.ts";
+import { isAlive, liveEntries, newestFirst, type RegistryEntry } from "./registry.ts";
 
 interface Holding {
   entry?: RegistryEntry;
@@ -13,7 +13,7 @@ interface Holding {
 const of = ({ entry, job }: Holding): Presence => (entry || (job?.pid && isAlive(job.pid)) ? "online" : "offline");
 
 const snapshot = (): ((key: string) => Presence) => {
-  const oldestFirst = liveEntries().toSorted((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+  const oldestFirst = newestFirst(liveEntries()).toReversed();
   const entries = new Map(oldestFirst.map((entry) => [keyOf(entry.id), entry]));
   const byKey = new Map(
     jobs()

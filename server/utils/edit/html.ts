@@ -1,3 +1,4 @@
+import { Proposals } from "../../../shared/utils/edit/index.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
 import { RV_LAYER_START } from "../comment/seed.ts";
 import { Html, type HtmlDocument, type HtmlElement, type HtmlSpan } from "../html.ts";
@@ -87,7 +88,7 @@ export const applyArtifactEdit = ({ html, path, replacement, selection }: ApplyE
   if (!inner) return { ok: false, reason: "not-found" };
   if (oneLine(Html.textOf(el)) !== guard) return { ok: false, reason: "stale" };
   const { from, to } = wordsIn(page, inner);
-  const id = crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+  const id = Proposals.mint();
   const { close, next, open } = marksOf(id);
   const proposal = `${open}${page.slice(from, to)}${next}${escapeText(replacement)}${close}`;
   return { html: `${page.slice(0, from)}${proposal}${page.slice(to)}${tail}`, id, ok: true };

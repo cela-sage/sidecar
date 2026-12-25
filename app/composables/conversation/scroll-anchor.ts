@@ -1,3 +1,4 @@
+import { minBy } from "es-toolkit";
 import type { FrameMark } from "~/types/frame";
 
 export interface ScrollAnchorOptions {
@@ -50,10 +51,10 @@ export const useScrollAnchor = ({ frame, marks }: ScrollAnchorOptions): ScrollAn
     const was = held;
     held = undefined;
     if (!was || !el || !root) return;
-    const same = marks()
+    const sameWords = marks()
       .map((mark, index) => ({ index, mark }))
-      .filter(({ mark }) => !!was.text && mark.text === was.text)
-      .sort((a, b) => Math.abs(a.index - was.index) - Math.abs(b.index - was.index))[0];
+      .filter(({ mark }) => !!was.text && mark.text === was.text);
+    const same = minBy(sameWords, ({ index }) => Math.abs(index - was.index));
     root.scrollTop = same ? offsetIn(root, el) + same.mark.top - was.delta : was.top;
   };
 

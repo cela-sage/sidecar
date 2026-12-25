@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import { sortBy } from "es-toolkit";
 import z from "zod";
 import * as Events from "../../../db/events.ts";
 import {
@@ -83,16 +84,15 @@ const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
   const files = listDir(dir);
   const own = heard.get(ref.key);
-  return files
+  const found = files
     .filter((file) => file.startsWith("agent-") && file.endsWith(".meta.json"))
     .flatMap((file) => {
       const read = whoIn(join(dir, file));
       return read ? [{ id: file.slice("agent-".length, -".meta.json".length), at: read.mtimeMs, who: read.value }] : [];
-    })
-    .sort((a, b) => a.at - b.at)
-    .flatMap(({ id, who }) =>
-      who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [],
-    );
+    });
+  return sortBy(found, ["at"]).flatMap(({ id, who }) =>
+    who ? [{ id, ...who, state: own?.get(id) ?? ranOf(join(dir, `agent-${id}.jsonl`)) }] : [],
+  );
 };
 
 // Only a session with a team still on disk has this, so it stands in when subagents/ was pruned.

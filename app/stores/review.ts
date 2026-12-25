@@ -1,3 +1,4 @@
+import { sumBy } from "es-toolkit";
 import { Json } from "~~/lib/json";
 import { ReviewSnapshot, type ReviewAsk, type ReviewRow } from "~~/shared/types/review";
 
@@ -22,14 +23,10 @@ export const $review = defineStore(() => {
   const isOwnShown = ref(false);
   const files = computed(() => (snapshot.value?.files ?? []).filter((row) => isOwnShown.value || !row.isOwn));
   const undone = computed(() => snapshot.value?.undone ?? []);
-  const lines = computed(() => {
-    const sum = { added: 0, removed: 0 };
-    for (const { added, removed } of files.value) {
-      sum.added += added;
-      sum.removed += removed;
-    }
-    return sum;
-  });
+  const lines = computed(() => ({
+    added: sumBy(files.value, ({ added }) => added),
+    removed: sumBy(files.value, ({ removed }) => removed),
+  }));
   const isWorking = computed(
     () => !!key.value && !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing,
   );

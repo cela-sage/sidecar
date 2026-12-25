@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { maxBy } from "es-toolkit";
+import { maxBy, upperFirst } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../db/documents.ts";
 import * as Events from "../db/events.ts";
@@ -160,7 +160,7 @@ const ownerOf = ({ name, plugin, source }: ClaudeCommand): string => {
   if (source === "user") return "Yours";
   const [, server, prefix = "Plugin"] = OWNER.exec(name) ?? [];
   const owner = (plugin ?? server ?? prefix).replace(/^claude_ai_/, "").replace(/[-_]+/g, " ");
-  return owner.charAt(0).toUpperCase() + owner.slice(1);
+  return upperFirst(owner);
 };
 
 const told = (one: ClaudeCommand): SessionCommand => {

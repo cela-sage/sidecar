@@ -60,7 +60,7 @@ const paneEmpty = computed(() => {
 const heads = computed<[string, string]>(() => {
   if (git.chip === "log") {
     if (file.value?.isNew) return ["Did not exist", log.card?.short ?? ""];
-    return [log.card?.parent.slice(0, 7) ?? "", log.card?.short ?? ""];
+    return [shortSha(log.card?.parent ?? ""), log.card?.short ?? ""];
   }
   if (git.chip === "compare") return branches.compare?.heads ?? ["", ""];
   if (git.current?.scope === "against") return repo.value?.against?.heads ?? ["", ""];

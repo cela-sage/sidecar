@@ -1,4 +1,5 @@
 import type { GitBlameLine, GitCommitCard, GitLogFilter, GitLogPage, GitLogRow } from "../../../shared/types/git.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 import { Exec } from "./exec.ts";
 import { Parse } from "./parse.ts";
 
@@ -50,7 +51,7 @@ const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
         parents: parents.split(" ").filter(Boolean),
         refs: Parse.refsOf(refs),
         sha,
-        short: sha.slice(0, 7),
+        short: shortSha(sha),
         subject,
       };
     });
@@ -105,7 +106,7 @@ const card = async ({ hasRemote, root, sha }: GitCardOptions): Promise<GitCommit
     isLocal: !!onlyHere.trim(),
     parent,
     sha: full,
-    short: full.slice(0, 7),
+    short: shortSha(full),
     subject,
   };
 };

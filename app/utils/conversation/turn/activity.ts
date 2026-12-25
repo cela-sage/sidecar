@@ -1,7 +1,7 @@
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
-import { basename, cutAtWord } from "../../text/label.ts";
+import { basename, capital, cutAtWord } from "../../text/label.ts";
 import { ToolRows } from "../tool/rows.ts";
 
 interface ActivityOf {
@@ -51,8 +51,7 @@ const underWay = (verb: string, after: string): string =>
   );
 
 const asLine = (words: string): string => {
-  const line = words.replace(/[\s.:;,…]+$/u, "").trim();
-  return cutAtWord(`${line.charAt(0).toUpperCase()}${line.slice(1)}`, LINE_MAX);
+  return cutAtWord(capital(words.replace(/[\s.:;,…]+$/u, "").trim()), LINE_MAX);
 };
 
 const doingIn = (sentence: string): string | undefined => {

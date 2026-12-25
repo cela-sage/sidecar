@@ -12,7 +12,7 @@ import { Personality } from "../../personality/index.ts";
 import { Projects } from "../../../../lib/project/store.ts";
 import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
-import { liveEntries } from "../list/registry.ts";
+import { liveEntries, newestFirst } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
@@ -85,12 +85,11 @@ const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(
 // The Domain Lead running on a project's domain, or on any of its domains when none is named.
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
   const seats = Seating.all();
-  const [entry] = liveEntries()
-    .filter((one) => {
-      const seat = seats.get(keyOf(one.id));
-      return seat?.role === "DL" && seat.project === project.key && (!domain || seat.domain === domain);
-    })
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const leads = liveEntries().filter((one) => {
+    const seat = seats.get(keyOf(one.id));
+    return seat?.role === "DL" && seat.project === project.key && (!domain || seat.domain === domain);
+  });
+  const [entry] = newestFirst(leads);
   return entry ? { key: keyOf(entry.id), name: entry.name ?? keyOf(entry.id) } : undefined;
 };
 

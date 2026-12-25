@@ -16,7 +16,7 @@ interface NewPiece {
 
 const MOST = 8;
 
-const tidy = (text: string): string => capital(text.replace(/\s+/g, " ").trim());
+const tidy = (text: string): string => capital(oneLine(text));
 
 const isNamed =
   (name: string) =>

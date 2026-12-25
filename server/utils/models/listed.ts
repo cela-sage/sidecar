@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+import { orderBy } from "es-toolkit";
 import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import type { ModelList, SessionModel } from "../../../shared/types/models.ts";
@@ -33,14 +34,10 @@ const modelsOf = (rows: Row[]): SessionModel[] => {
 };
 
 const listOf = (models: SessionModel[]): ModelList => {
-  const families = new Map<string, { model: SessionModel; major: number; minor: number }[]>();
-  for (const model of models) {
-    const { family = "other", major = 0, minor = 0 } = ModelIds.parse(model.id) ?? {};
-    families.set(family, [...(families.get(family) ?? []), { model, major, minor }]);
-  }
-  const groups = [...families].map(([family, found]) => ({
+  const read = models.map((model) => ({ family: "other", major: 0, minor: 0, ...ModelIds.parse(model.id), model }));
+  const groups = [...Map.groupBy(read, ({ family }) => family)].map(([family, found]) => ({
     family: ModelIds.labelOf(family),
-    models: found.sort((a, b) => b.major - a.major || b.minor - a.minor).map(({ model }) => model),
+    models: orderBy(found, ["major", "minor"], ["desc", "desc"]).map(({ model }) => model),
   }));
   return {
     current: groups.flatMap(({ models: [newest] }) => (newest ? [newest] : [])),

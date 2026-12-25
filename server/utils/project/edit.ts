@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { isDir, isFile } from "../../../lib/file.ts";
 import { Sidecar, expandHome } from "../../../lib/sidecar/paths.ts";
@@ -30,7 +31,7 @@ const Fields = z.object({
   folders: z
     .array(Path)
     .min(1)
-    .transform((list) => [...new Set(list)]),
+    .transform((list) => uniq(list)),
   icon: z.union([z.string().regex(/^\p{RGI_Emoji}$/v), FaceIcon.Shape]).optional(),
   image: Path.optional(),
 });

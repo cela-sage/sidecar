@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { stat } from "node:fs/promises";
-import { dirname, resolve, sep } from "node:path";
+import { dirname, parse, resolve, sep } from "node:path";
 import { isObject } from "./text.ts";
 import { Json } from "./json.ts";
 
@@ -26,6 +26,8 @@ export const writeAtomic = ({ path, text, mode }: AtomicWrite): void => {
   writeFileSync(temp, text, { mode });
   renameSync(temp, path);
 };
+
+export const stemOf = (path: string): string => parse(path).name;
 
 export const isInside = (root: string, path: string): boolean => {
   const from = resolve(root);

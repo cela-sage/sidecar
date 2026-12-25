@@ -1,4 +1,5 @@
 import { useDebounceFn } from "@vueuse/core";
+import { keyBy } from "es-toolkit";
 import z from "zod";
 import { NotSent, type StoppedResult, type StoppedRow } from "~~/shared/types/conversation/stopped";
 import type { StoppedBatch } from "~/utils/notice/cards";
@@ -48,7 +49,7 @@ export const $stopped = defineStore(() => {
     clearTimeout(timer);
     batch.value = { total: pressed.length, rows: pressed, results: {}, isSending: true };
     const got = await Promise.all(pressed.map(sent));
-    const results = Object.fromEntries(got.map((one) => [one.key, one]));
+    const results = keyBy(got, ({ key }) => key);
     batch.value = { total: pressed.length, rows: pressed, results, isSending: false };
     answered.value = {
       ...answered.value,

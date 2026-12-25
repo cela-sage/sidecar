@@ -1,7 +1,8 @@
 import { realpathSync } from "node:fs";
-import { basename, dirname, extname } from "node:path";
+import { dirname } from "node:path";
 import z from "zod";
 import { FileKind } from "../../shared/utils/file.ts";
+import { stemOf } from "../../lib/file.ts";
 import { ArtifactLists } from "../../lib/artifact/list.ts";
 import { Sidecar, plansHome } from "../../lib/sidecar/paths.ts";
 import { documentSlug } from "../../lib/comment.ts";
@@ -26,7 +27,7 @@ export const Tracked = {
   // A page or plan already has its entry, so only a file from anywhere else is tracked under a slug of its own.
   enter(path: string, key?: string): string {
     if (isPage(path)) {
-      const slug = basename(path, extname(path));
+      const slug = stemOf(path);
       if (key) ArtifactLists.record(slug, key);
       return slug;
     }

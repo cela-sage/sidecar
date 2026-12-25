@@ -1,3 +1,4 @@
+import { delay, lowerFirst } from "es-toolkit";
 import type { ChiefAnswer, ChiefExchange } from "~/stores/project/chief";
 import type { IconDraft } from "~/stores/project/icon";
 import type { Reply } from "~/stores/project/replies";
@@ -14,9 +15,6 @@ type Work = (signal: AbortSignal) => Promise<ChiefAnswer | undefined>;
 const BEAT = { answer: 2000, read: 380, start: 1100, typing: 1000 };
 const TALK_MOST = 6;
 const LOST = "that didn't go through. send it again?";
-
-const loose = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
-const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** What the prompt under every step of onboarding does with what the user says. */
 export const $projectAsk = defineStore(() => {
@@ -109,7 +107,7 @@ export const $projectAsk = defineStore(() => {
       if (!signal.aborted) text.value ||= told;
       return { isLost: true, text: failReason(failure) ?? LOST };
     });
-    const [heard] = await Promise.all([answer, wait(BEAT.answer)]);
+    const [heard] = await Promise.all([answer, delay(BEAT.answer)]);
     if (signal.aborted) return;
     remember({ told, ...(heard ? { said: heard.text } : {}) });
     if (heard && !heard.isLost) return reply(heard);
@@ -125,7 +123,7 @@ export const $projectAsk = defineStore(() => {
     const isTyped = pace === "typed";
     const signal = hear(say, isTyped);
     keep(say, !replies.asked);
-    await wait(isTyped ? BEAT.answer : BEAT.start);
+    await delay(isTyped ? BEAT.answer : BEAT.start);
     await acts.filmed();
     if (signal.aborted) return;
     settle();
@@ -152,7 +150,7 @@ export const $projectAsk = defineStore(() => {
     const change = step === "chart" ? chart.read(told) : undefined;
     if (change)
       return async () => {
-        await wait(BEAT.answer);
+        await delay(BEAT.answer);
         await acts.filmed();
         const words = chart.run(change);
         if (!words) return undefined;
@@ -162,7 +160,7 @@ export const $projectAsk = defineStore(() => {
     if (picked)
       return async () => {
         const { lead, voice } = picked;
-        await wait(BEAT.read);
+        await delay(BEAT.read);
         voices.give(voice, lead?.id);
         return { text: ChartSaid.voiced(voice, lead?.lead) };
       };
@@ -176,7 +174,7 @@ export const $projectAsk = defineStore(() => {
     const name = FaceAsks.nameOf(told);
     if (!name) return undefined;
     return async () => {
-      await wait(BEAT.answer);
+      await delay(BEAT.answer);
       np.setName(name);
       return { text: `${name}, love it` };
     };
@@ -216,7 +214,7 @@ export const $projectAsk = defineStore(() => {
     if (draws) return drawn(draws, say);
     if (!does) return press(reply);
     return have(say, async (signal) => {
-      await wait(BEAT.answer);
+      await delay(BEAT.answer);
       const words = await acts.make(does, signal);
       return words ? changed(words) : undefined;
     });
@@ -238,7 +236,7 @@ export const $projectAsk = defineStore(() => {
   /** Sends one of the replies on offer, in the user's own voice. */
   const answer = async (offer: Reply): Promise<void> => {
     const { name } = np.draft;
-    const say = offer.say.startsWith(name.trim() || " ") ? offer.say : loose(offer.say);
+    const say = offer.say.startsWith(name.trim() || " ") ? offer.say : lowerFirst(offer.say);
     return replies.isKnown(offer) ? act({ ...offer, say }) : send(say);
   };
 

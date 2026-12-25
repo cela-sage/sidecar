@@ -1,4 +1,5 @@
 import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
+import { omit } from "es-toolkit";
 import type { BoardItem, BoardStatus, TeamBoard, TurnState } from "~~/shared/types/board";
 
 const POLL_MS = 1000;
@@ -144,9 +145,7 @@ export const $turn = defineStore(() => {
       return failReason(error) ?? "The mark did not save";
     } finally {
       await Promise.all([read(), boards.read()]);
-      if (marking.value[held] === status) {
-        marking.value = Object.fromEntries(Object.entries(marking.value).filter(([one]) => one !== held));
-      }
+      if (marking.value[held] === status) marking.value = omit(marking.value, [held]);
     }
   };
 

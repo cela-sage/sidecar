@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, extname, join, resolve as resolvePath } from "node:path";
-import { isDir, isFile, listDir, readHead, readTextSafe } from "../../../lib/file.ts";
+import { isDir, isFile, listDir, readHead, readTextSafe, stemOf } from "../../../lib/file.ts";
 import { lines, strip } from "../../../lib/text.ts";
 import { isWebRecord, listRecords, recordPath } from "../web/records.ts";
 import { documentSlug } from "../../../lib/comment.ts";
@@ -11,8 +11,6 @@ import { Stamp } from "../../../lib/artifact/stamp.ts";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { Tracked } from "../tracked.ts";
 
-const stem = (file: string): string => basename(file, extname(file));
-
 // The server's own precedence on a slug clash: a page, then a notebook, then a .md.
 const ORDER = [".html", ".ipynb", ".md"];
 
@@ -21,8 +19,8 @@ const ranked = (dir: string, names: readonly string[]): string[] => {
   for (const name of names) {
     const rank = ORDER.indexOf(extname(name));
     if (rank < 0 || name.endsWith(".src.html")) continue;
-    const held = best.get(stem(name));
-    if (!held || rank < ORDER.indexOf(extname(held))) best.set(stem(name), name);
+    const held = best.get(stemOf(name));
+    if (!held || rank < ORDER.indexOf(extname(held))) best.set(stemOf(name), name);
   }
   return [...best.values()].sort().map((name) => join(dir, name));
 };
@@ -70,27 +68,27 @@ const path = (given: string, sid?: string): string => {
   if (document) return document;
   const files = [...pages(), ...listRecords().map((site) => recordPath(site.slug))];
   if (!files.length) throw new Refusal(`no artifacts in ${Sidecar.artifacts()}`);
-  const former = files.some((file) => stem(file) === token) ? undefined : formerOf(token);
+  const former = files.some((file) => stemOf(file) === token) ? undefined : formerOf(token);
   if (former) return former;
   const recorded = new Set(ArtifactLists.entries(sid));
-  const pools = recorded.size ? [files.filter((file) => recorded.has(stem(file))), files] : [files];
+  const pools = recorded.size ? [files.filter((file) => recorded.has(stemOf(file))), files] : [files];
   for (const [stage, pick] of [
-    ["exact", (file: string) => stem(file) === token],
-    ["prefix", (file: string) => stem(file).startsWith(token)],
-    ["substring", (file: string) => stem(file).includes(token)],
+    ["exact", (file: string) => stemOf(file) === token],
+    ["prefix", (file: string) => stemOf(file).startsWith(token)],
+    ["substring", (file: string) => stemOf(file).includes(token)],
   ] as const) {
     for (const pool of pools) {
       const hits = pool.filter(pick);
       if (hits.length === 1) return hits[0] ?? "";
       if (hits.length > 1 && stage !== "exact")
-        throw new Refusal(`'${token}' matches ${hits.length} artifacts:\n  ${hits.map(stem).join("\n  ")}`, 2);
+        throw new Refusal(`'${token}' matches ${hits.length} artifacts:\n  ${hits.map(stemOf).join("\n  ")}`, 2);
     }
   }
   throw new Refusal(`no artifact matching '${token}'`);
 };
 
 const slug = (file: string, listed: readonly string[] = pages()): string =>
-  isWebRecord(file) || listed.includes(file) ? stem(file) : documentSlug(file);
+  isWebRecord(file) || listed.includes(file) ? stemOf(file) : documentSlug(file);
 
 const page = (given: string, sid?: string): string => {
   if (!given.includes("/")) return slug(path(given, sid));

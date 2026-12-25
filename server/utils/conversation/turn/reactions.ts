@@ -1,3 +1,4 @@
+import { omit } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import {
@@ -56,7 +57,7 @@ const write = ({ about, by, emoji: asked, key, remove = false, spot }: ReactionW
   const others = before.filter((one) => one.by !== by || one.emoji !== emoji);
   if (remove === (others.length === before.length)) return false;
   const now = remove ? others : [...before, { ...(about ? { about } : {}), at: Date.now(), by, emoji }];
-  const rest = Object.fromEntries(Object.entries(kept).filter(([other]) => other !== spot));
+  const rest = omit(kept, [spot]);
   save(key, now.length ? { ...rest, [spot]: now } : rest);
   return true;
 };

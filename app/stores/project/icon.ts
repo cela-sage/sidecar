@@ -1,3 +1,4 @@
+import { delay } from "es-toolkit";
 import type { IconAsked } from "~/composables/api/icon";
 import { FaceIcon, type IconLine } from "~~/shared/utils/project";
 
@@ -15,8 +16,6 @@ export interface IconDraft extends Omit<IconAsk, "name" | "now" | "put"> {
 }
 
 const STROKE_MS = 1200;
-
-const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** The icons Chief of Staff is drawing, each seen line by line until it is done. */
 export const $projectIcon = defineStore(() => {
@@ -45,7 +44,7 @@ export const $projectIcon = defineStore(() => {
       lay(id, icon);
     };
     await jsonLines(stream, { onLine, shape: FaceIcon.Line, signal });
-    await wait(last + STROKE_MS - performance.now());
+    await delay(last + STROKE_MS - performance.now());
     signal.throwIfAborted();
     await put(icon);
   };

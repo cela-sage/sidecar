@@ -1,3 +1,4 @@
+import { mapValues } from "es-toolkit";
 import type { RulePart, RuleProposal, RuleTaker as Taker } from "@cela/design";
 import type { ComputedRef, WritableComputedRef } from "vue";
 import { RuleTaker, RuleText, type RuleLines } from "~~/shared/utils/rule";
@@ -61,9 +62,7 @@ export const useLeadRules = (domain: () => DraftDomain): LeadRules => {
   const shown = (): RuleLines => {
     const after = wanted.value;
     if (!after) return edited.value;
-    return Object.fromEntries(
-      Object.entries(edited.value).map(([part, held]) => [part, held.filter((one) => has(after[part] ?? [], one))]),
-    );
+    return mapValues(edited.value, (held, part) => held.filter((one) => has(after[part] ?? [], one)));
   };
   const lines = computed({
     get: shown,

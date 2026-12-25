@@ -1,6 +1,7 @@
 import z from "zod";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import { shortSha } from "../../shared/utils/text.ts";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 import { SidecarConfig } from "../config.ts";
@@ -64,7 +65,7 @@ const pick = (root: string): DesignSource => {
   const commit = /@cela\/design@[^#\s]+#([0-9a-f]{40})/.exec(readTextSafe(join(root, "pnpm-lock.yaml")) ?? "")?.[1];
   if (!commit) return fallback(`and pnpm-lock.yaml pins no commit of ${NAME} to check it against`);
   if (!holds({ folder, commit }))
-    return fallback(`which does not hold ${commit.slice(0, 7)}, the commit pnpm-lock.yaml pins`);
+    return fallback(`which does not hold ${shortSha(commit)}, the commit pnpm-lock.yaml pins`);
   return {
     folder,
     checkout: {

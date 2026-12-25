@@ -1,3 +1,4 @@
+import { mintId } from "../text.ts";
 import { Blocks } from "./blocks.ts";
 
 export interface Proposal {
@@ -24,7 +25,7 @@ const find = (text: string): Proposal[] => {
 const format = ({ id, next, old }: Pick<Proposal, "id" | "next" | "old">): string =>
   `<del data-sc-edit="${id}">\n\n${old}\n\n</del>\n<ins data-sc-edit="${id}">\n\n${next}\n\n</ins>`;
 
-const mint = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+const mint = (): string => mintId(12);
 
 const token = (id: string): string => `sidecar-proposal-${id}`;
 

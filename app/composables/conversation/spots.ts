@@ -1,4 +1,5 @@
 import { useTimeoutFn } from "@vueuse/core";
+import { uniq } from "es-toolkit";
 import type { InjectionKey } from "vue";
 import type { ReactionItem } from "~/types/reaction";
 import { ChatSpot } from "~~/shared/utils/conversation";
@@ -81,7 +82,7 @@ export const provideChatSpots = (talk: Talk): void => {
 
   const reactionsOf = (spot: string): ReactionItem[] => {
     const all = reaction.of(talk.key.value, spot);
-    return [...new Set(all.map(({ emoji }) => emoji))].map((emoji) => {
+    return uniq(all.map(({ emoji }) => emoji)).map((emoji) => {
       const by = all.filter((one) => one.emoji === emoji).map((one) => one.by);
       const own = by.includes("you");
       const names = andList([...(by.includes("agent") ? [talker.value.name] : []), ...(own ? ["you"] : [])]);

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { orderBy } from "es-toolkit";
 import type { SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { Json } from "../../../../lib/json.ts";
@@ -80,11 +81,12 @@ export const liveEntries = (): RegistryEntry[] => {
   return [...byId.values()];
 };
 
+export const newestFirst = (entries: RegistryEntry[]): RegistryEntry[] =>
+  orderBy(entries, [({ updatedAt }) => updatedAt || 0], ["desc"]);
+
 // The newest live process under the key wins: a resumed session leaves its old pid's entry behind.
 const newestOf = (key: string): RegistryEntry | undefined =>
-  liveEntries()
-    .filter((one) => keyOf(one.id) === key)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  newestFirst(liveEntries().filter((one) => keyOf(one.id) === key))[0];
 
 // A key a clear moved away answers from where it went, so a saved key or a handover never loses the agent.
 export const entryOf = (key: string): RegistryEntry | undefined => {

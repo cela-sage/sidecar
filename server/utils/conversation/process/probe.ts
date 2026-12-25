@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
@@ -71,7 +72,7 @@ const ownerOf = ({ probe, me }: { probe?: string; me: string }): string | undefi
 // What a probe owns is what it started, by its seat, and what runs in its folder without one, such as a bare claude.
 const ownedBy = (dir: string): string[] => {
   const listed = liveSessions().filter((one) => one.seat?.probe === dir || holds(dir, one.cwd));
-  return [...new Set([...listed.map((one) => one.key), ...Seating.ofProbe(dir)])];
+  return uniq([...listed.map((one) => one.key), ...Seating.ofProbe(dir)]);
 };
 
 // Only a probe this server made is swept, so a mistyped path can never take real conversations with it.

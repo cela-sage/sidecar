@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, extname, join } from "node:path";
-import { isFile } from "../../../lib/file.ts";
+import { join } from "node:path";
+import { isFile, stemOf } from "../../../lib/file.ts";
 import { pyJson, pyStr } from "../../../lib/text.ts";
 import { openRecord } from "../web/records.ts";
 import { parseTarget } from "../../../lib/web/target.ts";
@@ -19,8 +19,6 @@ export interface CommentsAsk {
   ingest?: string;
   noIngest?: boolean;
 }
-
-const stem = (file: string): string => basename(file, extname(file));
 
 const urlGiven = (given: string): URL | undefined => {
   if (/\.(html|ipynb|md)$/.test(given) || /^[/~.]/.test(given)) return undefined;
@@ -41,7 +39,7 @@ const comments = ({ given, text = "", reply, resolve, json, ingest, noIngest }: 
     const thread = Threads.reply({ path, n, body: text, resolve: !reply });
     return [`#${pyStr(thread.n)} is now ${pyStr(thread.status)}`];
   }
-  const source = ingest ?? dropped(stem(path));
+  const source = ingest ?? dropped(stemOf(path));
   const took: string[] = [];
   if (source && !noIngest) {
     if (!isFile(source)) throw new Refusal(`no such file: ${source}`);
@@ -49,7 +47,7 @@ const comments = ({ given, text = "", reply, resolve, json, ingest, noIngest }: 
     took.push(`took ${added} new comment(s) from ${source}, ${total} total`);
   }
   const doc = Threads.read(path);
-  return [...took, json ? pyJson({ value: doc, ascii: false, indent: 2 }) : Threads.render(doc, stem(path))];
+  return [...took, json ? pyJson({ value: doc, ascii: false, indent: 2 }) : Threads.render(doc, stemOf(path))];
 };
 
 const artifact = (given: string, key?: string): string => {

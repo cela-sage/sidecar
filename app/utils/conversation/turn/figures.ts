@@ -1,5 +1,6 @@
 import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/board";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { plural } from "../../../../shared/utils/text.ts";
 
 export interface WorkedFor {
   results: Map<string, ConversationTurn>;
@@ -36,8 +37,6 @@ const rounded = (count: number): string => {
   if (count < THOUSAND) return "<1k";
   return count < MILLION - THOUSAND / 2 ? `${Math.round(count / THOUSAND)}k` : `${tenth(count / MILLION)}M`;
 };
-
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 const withAgents = (count: number): string => (count ? ` with ${plural(count, "agent")}` : "");
 

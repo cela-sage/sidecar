@@ -125,7 +125,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
 const handAll = async (): Promise<void> => {
   const files = TaskFiles.all();
   const sessions = liveSessions({ scope: "seated" });
-  const teams = files.filter(({ task }) => Workstreams.isTeam(task) && !Workstreams.isArchived(task.state));
+  const teams = files.filter((one) => Workstreams.isTeam(one.task) && Workstreams.isLive(one));
   for (const team of teams)
     await hand({ team, files, sessions }).catch((error: unknown) =>
       console.error(`[dispatch] ${team.slug} could not take its next ticket`, error),

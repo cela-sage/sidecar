@@ -1,4 +1,5 @@
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import { capital } from "../../text/label.ts";
 
 type Kind = "read" | "run" | "edit" | "task" | "other";
 
@@ -21,15 +22,13 @@ const kindOf = ({ call, tool }: ConversationTurn): Kind => {
   return tool && TASK_TOOLS.includes(tool) ? "task" : "other";
 };
 
-const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 const summaryOf = (turns: ConversationTurn[]): string => {
   const calls = turns.filter((turn) => turn.kind === "acting").map(kindOf);
   const parts = Object.entries(WORDS).flatMap(([kind, { one, many, did }]) => {
     const count = calls.filter((call) => call === kind).length;
     return count ? [`${did} ${count} ${count === 1 ? one : many}`] : [];
   });
-  return capitalised(parts.join(", "));
+  return capital(parts.join(", "));
 };
 
 const itemsOf = (turns: ConversationTurn[]): GroupItem[] => {

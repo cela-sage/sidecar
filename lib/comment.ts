@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { basename, dirname, extname } from "node:path";
+import { dirname } from "node:path";
+import { stemOf } from "./file.ts";
 
 // A .md has no <script> to hold its threads, so an artifact keeps them in one trailing comment.
 export const MD_SEED = /(<!-- rv:seed\n)([\s\S]*?)(\n-->\n?)/;
@@ -16,7 +17,7 @@ export const realPath = (path: string): string => {
 // Hashed on the real path, native so case settles too, so a symlink or a Mode/mode alias is one document; the hash keeps two README.md apart.
 export const documentSlug = (path: string): string => {
   const real = realPath(path);
-  const stem = basename(real, extname(real)).replace(/[^a-zA-Z0-9._-]+/g, "-");
+  const stem = stemOf(real).replace(/[^a-zA-Z0-9._-]+/g, "-");
   return `${stem}--${createHash("sha1").update(real).digest("hex").slice(0, 6)}`;
 };
 

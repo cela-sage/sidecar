@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ICONS, MenuItem, MenuLabel, MenuList, type IconName } from "@cela/design";
+import { MenuItem, MenuLabel, MenuList } from "@cela/design";
 import type { ComponentPublicInstance } from "vue";
 import { EditorMenu, type EditorKind, type EditorRow, type EditorRowSpot } from "~/utils/editor";
 
@@ -23,8 +23,6 @@ const emit = defineEmits<{ pick: [row: EditorRow]; place: [spot: EditorRowSpot];
 
 const menu = useTemplateRef<ComponentPublicInstance>("menu");
 const list = computed((): HTMLElement | undefined => menu.value?.$el);
-
-const isIcon = (name: string): name is IconName => Object.hasOwn(ICONS, name);
 
 const sections = computed(() => {
   if (title) return [{ heading: title, rows }];
@@ -86,7 +84,7 @@ watch(
         class="row"
         :current="row.id === raised"
         :data-row="row.id"
-        :icon="isIcon(row.icon) ? row.icon : undefined"
+        :icon="NameIcon.isIcon(row.icon) ? row.icon : undefined"
         :kbd="hasKeys ? row.keys : undefined"
         :radio="!!current"
         @click="emit('pick', row)"

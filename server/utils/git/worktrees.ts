@@ -11,7 +11,7 @@ import type {
   GitTreeRemoval,
   GitTreeRow,
 } from "../../../shared/types/git.ts";
-import { plural } from "../../../shared/utils/text.ts";
+import { plural, shortSha } from "../../../shared/utils/text.ts";
 import { Exec } from "./exec.ts";
 import { Parse, type GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./change/plan.ts";
@@ -152,7 +152,7 @@ const refusalOf = (facts: TreeFacts): Refusal | undefined => {
     };
   }
   if (isHeld) return undefined;
-  const short = ref.head.slice(0, 7);
+  const short = shortSha(ref.head);
   return {
     command: printed({ args: ["-C", facts.root, "for-each-ref", "--contains", short, "refs/heads"] }),
     intro: `${commitsWord(ahead)} of it ${ahead === 1 ? "is" : "are"} on no branch, and removing it would lose ${ahead === 1 ? "it" : "them"}, so nothing ran.`,
@@ -168,7 +168,7 @@ const removeCall = ({ base, ref }: TreeFacts): { args: string[] } => ({
 });
 
 const whatStays = ({ ahead, isLanded, mainName, ref }: TreeFacts): Pick<GitPanel, "intro" | "meta"> => {
-  const short = ref.head.slice(0, 7);
+  const short = shortSha(ref.head);
   const main = mainName ?? "main";
   const commits = commitsWord(ahead);
   if (isLanded) {
@@ -221,7 +221,7 @@ const rowOf = (facts: TreeFacts, isOnly: boolean): GitTreeRow => {
     return isHere ? "this conversation" : `cut from ${mainName ?? "main"}`;
   };
   return {
-    branch: ref.branch ?? `detached at ${ref.head.slice(0, 7)}`,
+    branch: ref.branch ?? `detached at ${shortSha(ref.head)}`,
     changes: changes ? plural(changes, "change") : "clean",
     isHere,
     isLanded,

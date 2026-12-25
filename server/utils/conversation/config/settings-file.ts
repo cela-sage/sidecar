@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { pickBy } from "es-toolkit";
 import z from "zod";
 import { writeAtomic } from "../../../../lib/file.ts";
 
@@ -23,8 +24,6 @@ const update = (path: string, change: (settings: SettingsObject) => SettingsObje
 };
 
 const merged = (settings: SettingsObject, changes: SettingsObject): SettingsObject =>
-  Object.fromEntries(
-    Object.entries({ ...settings, ...changes }).filter(([key, value]) => !Object.hasOwn(changes, key) || !!value),
-  );
+  pickBy({ ...settings, ...changes }, (value, key) => !Object.hasOwn(changes, key) || !!value);
 
 export const SettingsFile = { merged, read, update };

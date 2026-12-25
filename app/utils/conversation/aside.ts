@@ -1,3 +1,4 @@
+import { uniq } from "es-toolkit";
 import { ChannelNote } from "../../../shared/utils/channel.ts";
 import { SignedRelay } from "../../../shared/utils/conversation/relay.ts";
 
@@ -52,7 +53,7 @@ const joined = (one: Aside, next: Aside): Aside | undefined => {
   if (one.kind === "talk" && next.kind === "talk" && one.slug === next.slug) {
     const { slug } = one;
     const thread = next.thread ?? one.thread;
-    return { kind: "talk", slug, who: [...new Set([...one.who, ...next.who])], ...(thread ? { thread } : {}) };
+    return { kind: "talk", slug, who: uniq([...one.who, ...next.who]), ...(thread ? { thread } : {}) };
   }
   if (one.kind === "notes" && next.kind === "notes" && one.key === next.key && one.by === next.by)
     return { ...one, notes: [...one.notes, ...next.notes] };

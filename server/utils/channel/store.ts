@@ -4,6 +4,7 @@ import { Streams } from "../../db/streams.ts";
 import { AgentAct } from "../../../shared/types/conversation/status.ts";
 import { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import { Role, type Renamed } from "../../../shared/types/workstream/state.ts";
+import { mintId } from "../../../shared/utils/text.ts";
 
 const Said = { id: z.string(), at: z.string() };
 const By = { by: z.string().optional() };
@@ -87,10 +88,8 @@ export type NewEntry = Unsaid<ChannelEntry>;
 const PREFIX = "channel:";
 const OFFSET = "channel-offset";
 
-const uid8 = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-
 const append = (slug: string, entry: NewEntry): ChannelEntry => {
-  const saved: ChannelEntry = { id: uid8(), at: new Date().toISOString(), ...entry };
+  const saved: ChannelEntry = { id: mintId(8), at: new Date().toISOString(), ...entry };
   Streams.append({ stream: `${PREFIX}${slug}`, body: saved, at: saved.at });
   return saved;
 };
