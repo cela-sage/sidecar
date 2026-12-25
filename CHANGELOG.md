@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.317.0
+
+### Added
+
+- Chief of Staff asks once about the files of agents asleep for two weeks, an agent's scripts stop when its task is ticked, and one whose conversation is gone starts fresh ([#74](../../pull/74))
+
 ## 0.316.0
 
 ### Added
