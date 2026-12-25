@@ -30,7 +30,7 @@ export interface TicketFields {
   parent?: string;
 }
 
-export const Role = ["EA", "DL", "SL", "AL", "IC"] as const;
+export const Role = ["EA", "OA", "DL", "SL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
 // "YOU" is only a call with no session, and a live conversation with no role is "UNSEATED", which never acts as the user.
 export const Who = [...Role, "YOU", "UNSEATED"] as const;
@@ -81,7 +81,8 @@ export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;
-  kind?: "permanent" | "domain";
+  /** `room` is Chief of Staff's own, where each thread is a job a little one does. */
+  kind?: "permanent" | "domain" | "room";
   domain?: string;
   emoji?: string;
   icon?: string;

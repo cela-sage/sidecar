@@ -13,6 +13,7 @@ const questions = $questions();
 const logins = $logins();
 const seen = $seen();
 const raised = $raised();
+const helpers = $helper();
 const channel = $channel();
 const notices = $notices();
 const dock = $dock();
@@ -127,7 +128,7 @@ const onBlur = (): void => {
 };
 
 useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
-  if (data.isLink) return;
+  if (data.isLink || helpers.isAny(key)) return;
   const elsewhere = key === sc.sessionKey.value ? undefined : sc.sessions.value.find((one) => one.key === key);
   chrome.notify({
     open: () => follow.show({ key, slug: data.slug }),
@@ -163,6 +164,7 @@ events.on("channel.changed", ({ data }) => notices.heard(data));
 events.on("task.changed", () => void notices.load());
 events.on("task.escalated", () => void notices.load());
 events.on("task.decided", () => void notices.load());
+events.on("helper.changed", () => void helpers.load());
 events.on("notices.changed", () => void notices.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
@@ -188,6 +190,7 @@ events.onReady(() => {
   void busy.load();
   void seen.load();
   void raised.load();
+  void helpers.load();
   void notices.load();
   void channel.load();
   void dock.load();

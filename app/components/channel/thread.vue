@@ -2,6 +2,7 @@
 const { channelName, root } = defineProps<{ channelName: string; root: string }>();
 
 const channel = $channel();
+const helper = computed(() => $helper().of(root));
 const items = computed(() =>
   channel.room ? ChannelView.paneOf({ channel: channel.room, cast: channel.cast, root }) : [],
 );
@@ -18,6 +19,7 @@ useMarkedPost(scroller);
           <ChannelPost v-if="item.kind === 'post'" :is-whole="item.id === root" :item="item" />
           <ChannelNote v-else :item="item" />
         </template>
+        <HelperNow v-if="helper" :key="helper.id" :helper="helper" />
       </div>
     </div>
   </section>

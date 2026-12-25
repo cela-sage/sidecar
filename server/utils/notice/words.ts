@@ -14,6 +14,7 @@ type Said = Omit<MacNotice, "id">;
 type SaidOf<K extends AskType> = (ask: AskOf<K>, sessions: LiveSession[]) => Said;
 
 const CHIEF = "Chief of Staff";
+const LITTLE = "Little Chief of Staff";
 const CLAUDE = "Claude Code";
 
 const lines = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join("\n");
@@ -25,6 +26,7 @@ const asker = (sessions: LiveSession[], from?: string): LiveSession | undefined 
 const nameOf = (sessions: LiveSession[], from = ""): string => {
   const session = asker(sessions, from);
   if (session?.seat?.role === "EA") return CHIEF;
+  if (session?.seat?.role === "OA") return LITTLE;
   return session?.agent?.name ?? Faces.all().get(from)?.name ?? session?.name ?? (from || "An agent");
 };
 

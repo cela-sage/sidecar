@@ -44,8 +44,9 @@ export interface PersonLayerAsk {
   seat?: Seat;
 }
 
+// A little Chief of Staff lives for one job, so it has no memory, career or voice of its own.
 const of = ({ key, seat }: PersonLayerAsk): Layer | undefined => {
-  if (!seat) return undefined;
+  if (!seat || seat.role === "OA") return undefined;
   const person = People.of(key);
   return {
     level: "agent",

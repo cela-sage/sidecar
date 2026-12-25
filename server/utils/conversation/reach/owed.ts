@@ -2,6 +2,7 @@ import { SidecarConfig } from "../../../../lib/config.ts";
 import type { OwedAnswer, OwedWords } from "../../../../shared/types/conversation/sent.ts";
 import { ChannelNote } from "../../../../shared/utils/channel.ts";
 import { ChannelStore } from "../../channel/store.ts";
+import { HelperStore } from "../../helper/store.ts";
 import { TicketComments } from "../../ticket/comments.ts";
 import { Reactions } from "../turn/reactions.ts";
 
@@ -35,8 +36,12 @@ const placeOf = (note: string): Place | undefined => {
   return slug && verb ? { command, slug, verb } : undefined;
 };
 
-const hasReacted = (key: string, since: number): boolean =>
-  Object.values(Reactions.all(key)).some((list) => list.some(({ at, by }) => by === "agent" && at >= since));
+// A little Chief of Staff's emoji goes to its thread, where its words go too.
+const hasReacted = (key: string, since: number): boolean => {
+  const helper = HelperStore.byKey(key);
+  if (helper) return !!SPOKE_IN.post?.({ at: since, key, slug: helper.room });
+  return Object.values(Reactions.all(key)).some((list) => list.some(({ at, by }) => by === "agent" && at >= since));
+};
 
 const askThere = ({ command, slug, verb }: Place): string => {
   const isPost = verb === "post";

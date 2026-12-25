@@ -73,7 +73,8 @@ const stateBeforeArchive = (entries: HistoryEntry[]): TaskState => {
 };
 
 const isWorkstream = (meta: ArtifactMeta): meta is TaskMeta => !!meta.task;
-const isTask = (meta: ArtifactMeta): meta is TaskMeta => isWorkstream(meta) && !Workstreams.isDomain(meta.task);
+const isTask = (meta: ArtifactMeta): meta is TaskMeta =>
+  isWorkstream(meta) && !Workstreams.isDomain(meta.task) && !Workstreams.isRoom(meta.task);
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const of = (catalogue: ArtifactMeta[]): TaskMeta[] => catalogue.filter(isTask);
