@@ -58,6 +58,9 @@ Inside the server every row an agent adds reaches `LiveTurns.heard.on("turned", 
 the chat's turns once, so the chat stream, the turn bus, link adoption and the newest line of the list hear the same turns,
 and a `turn_duration` entry arrives as an `end` turn that settles the reply. `written` carries the reply as far as it is
 written, and `missed` says only the transcript has some of the rows, so whoever keeps something reads it again.
+The chat stream lets the messages of a burst in 0.9 seconds apart (`SIDECAR_MESSAGE_APART_MS`), and closer when many wait, so
+none shows more than 2.5 seconds after it was sent (`SIDECAR_MESSAGE_TRAIL_MS`). What came after a waiting message waits
+behind it, the reply being written included, and the stream says so with `behind`. The agent waits for none of it.
 
 Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
 `turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
