@@ -22,25 +22,26 @@ The backend holds every business rule and every touch on the user's machine: Sid
 
 ## One way for each thing · fires: before code reads, asks, runs, keeps, waits for or says something
 
-Each of these has one way, so new code takes it, and a way that lacks something is extended in its own file, never written beside. Lint refuses the others where the last column says so.
+Each of these has one way, so new code takes it, and a way that lacks something is extended in its own file, never written beside. Lint refuses the others where the last column says so, from `tools/lint/standards.ts`.
 
-| Domain                                   | The way                                                                                                           | Lives in                          | Lint |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---- |
-| Asking the server, in the app            | `useApi(() => api.git.view(key))`, `useAction`, `useApiBook`                                                      | `shared/api`                      | yes  |
-| Asking the server, in the CLI            | `ServerCall.ask({ path, reply })`                                                                                 | `cli/client.ts`                   |      |
-| Answering either                         | `route({ slug: Param, body: Body }, …)`, `ownRoute`, `gitRoute`                                                   | `server/utils/route.ts`           |      |
-| Refusing                                 | `throw new Refusal("why, as the user reads it")`                                                                  | `lib/refusal.ts`                  |      |
-| A variable of the environment            | `Env.server.url`, and `Env.inherit({ … })` for a program started from here                                        | `lib/env.ts`                      | yes  |
-| A program run to its end                 | `Command.run(["git", "status"], { cwd })`, `Command.ask` where a failure is no answer, `Host.run` for Claude Code | `lib/command.ts`, `lib/claude.ts` | yes  |
-| Doing it again                           | `Pace.until` it is so, `Pace.kept(ms)`, `Pace.tries(ms)`, one `Pace.shared()` run                                 | `lib/pace.ts`                     |      |
-| A conversation, on the server            | `sessionOf(key)`, `onlineKeys()`                                                                                  | `server/utils/conversation/list`  |      |
-| A conversation or a page, in the app     | `$sidecar().sessionOf(key)`, `$sidecar().metaOf(slug)`                                                            | `app/stores/sidecar.ts`           |      |
-| State that components share              | a store, `$toasts`, `$face`, `$comment`, never `useState`                                                         | `app/stores`                      | yes  |
-| What the window remembers after a reload | a field of `$saved`, `$saved().dock.height`                                                                       | `app/stores/saved.ts`             | yes  |
-| What is picked beside each conversation  | `$picks().file`                                                                                                   | `app/stores/picks.ts`             |      |
-| A date, a time or how long               | `When.stamp(at)`, `When.elapsed(ms)`, `When.full()` for an agent                                                  | `shared/utils/when.ts`            | yes  |
-| Tokens and money                         | `Count.whole(tokens)`, `Count.money(usd)`                                                                         | `shared/utils/count.ts`           |      |
-| Lists, objects and words                 | es-toolkit and the helpers of the Shared helpers section                                                          | `shared/utils`                    |      |
+| Domain                                   | The way                                                                                                                                  | Lives in                            | Lint |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---- |
+| Asking the server, in the app            | `useApi(() => api.git.view(key))`, `useAction`, `useApiBook`                                                                             | `shared/api`                        | yes  |
+| Asking the server, in the CLI            | `ServerCall.ask({ path, reply })`                                                                                                        | `cli/client.ts`                     |      |
+| Answering either                         | `route({ slug: Param, body: Body }, …)`, `ownRoute`, `gitRoute`                                                                          | `server/utils/route.ts`             |      |
+| Refusing                                 | `throw new Refusal("why, as the user reads it")`                                                                                         | `lib/refusal.ts`                    |      |
+| A variable of the environment            | `Env.server.url`, and `Env.inherit({ … })` for a program started from here                                                               | `lib/env.ts`                        | yes  |
+| Git                                      | `Git.read(dir, "log", …)`, `Git.ask` where a refusal is an answer, `Git.shaOf(dir, ref)`, `Git.isClean(dir)`, `Git.readSync` in a script | `lib/git.ts`                        | yes  |
+| Any other program                        | its own module: `Host.run` for Claude Code, `Processes`, `Mac`, `NotebookPython`, `Mode`, which run it with `Command`                    | `lib/claude.ts`, `lib/processes.ts` | yes  |
+| Doing it again                           | `Pace.until` it is so, `Pace.kept(ms)`, `Pace.tries(ms)`, one `Pace.shared()` run                                                        | `lib/pace.ts`                       |      |
+| A conversation, on the server            | `sessionOf(key)`, `onlineKeys()`                                                                                                         | `server/utils/conversation/list`    |      |
+| A conversation or a page, in the app     | `$sidecar().sessionOf(key)`, `$sidecar().metaOf(slug)`                                                                                   | `app/stores/sidecar.ts`             |      |
+| State that components share              | a store, `$toasts`, `$face`, `$comment`, never `useState`                                                                                | `app/stores`                        | yes  |
+| What the window remembers after a reload | a field of `$saved`, `$saved().dock.height`                                                                                              | `app/stores/saved.ts`               | yes  |
+| What is picked beside each conversation  | `$picks().file`                                                                                                                          | `app/stores/picks.ts`               |      |
+| A date, a time or how long               | `When.stamp(at)`, `When.elapsed(ms)`, `When.full()` for an agent                                                                         | `shared/utils/when.ts`              | yes  |
+| Tokens and money                         | `Count.whole(tokens)`, `Count.money(usd)`                                                                                                | `shared/utils/count.ts`             |      |
+| Lists, objects and words                 | es-toolkit and the helpers of the Shared helpers section                                                                                 | `shared/utils`                      |      |
 
 ## Asking the server · fires: on every call from `app/` or `desktop/` to Sidecar's server
 
