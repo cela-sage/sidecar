@@ -1,6 +1,7 @@
 import { minBy } from "es-toolkit";
 import type { MeasuredCompaction, RateLimit } from "~~/shared/types/usage";
 import { When } from "../../shared/utils/when.ts";
+import { Count } from "../../shared/utils/count.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -76,11 +77,6 @@ const about = (row: PlanRow, now: number): string => {
   return row.hasFable && row.fable ? `${back}, Fable ${row.fable}% of 50%` : back;
 };
 
-const kilo = (tokens: number): string => {
-  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
-  return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens);
-};
-
 // The mod's record and the transcript's summary row are written within moments of each other.
 const MEASURED_WITHIN_MS = MINUTE;
 
@@ -93,7 +89,7 @@ const compacted = ({ compaction: { at, sizes, text }, measured = [] }: UsageComp
   const awayFrom = (one: MeasuredCompaction): number => Math.abs(one.at - at);
   const nearest = minBy(measured, awayFrom);
   const shown = nearest && awayFrom(nearest) <= MEASURED_WITHIN_MS ? nearest : sizes;
-  return shown ? `${text} · ${kilo(shown.before)} → ${kilo(shown.after)} · ${When.stamp(at)}` : text;
+  return shown ? `${text} · ${Count.whole(shown.before)} → ${Count.whole(shown.after)} · ${When.stamp(at)}` : text;
 };
 
-export const Usage = { about, compacted, kilo, reset, rows, tip };
+export const Usage = { about, compacted, reset, rows, tip };

@@ -9,6 +9,7 @@ import { type Allocation, Seats } from "./seats.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
+import { Count } from "../../../shared/utils/count.ts";
 
 export interface AllocateInput {
   given: string;
@@ -16,8 +17,6 @@ export interface AllocateInput {
   key: string;
   tokens: number;
 }
-
-const kilo = (tokens: number): string => `${Math.round(tokens / 1000)}k`;
 
 const demand = ({ who }: Caller): void => {
   if (who === "AL" || who === "DL" || who === "YOU") return;
@@ -40,7 +39,7 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
   const ceiling = Math.max(Seats.ceiling(), floor);
   if (tokens < floor || tokens > ceiling)
     throw new Refusal(
-      `an allocation is between ${kilo(floor)} and ${kilo(ceiling)}, and this asks for ${kilo(tokens)}`,
+      `an allocation is between ${Count.whole(floor)} and ${Count.whole(ceiling)}, and this asks for ${Count.whole(tokens)}`,
       2,
     );
   give({ key, tokens, slug: file.slug });

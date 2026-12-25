@@ -6,6 +6,7 @@ import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Seating } from "./seating.ts";
+import { Count } from "../../../shared/utils/count.ts";
 
 export interface SeatTerms {
   line?: number;
@@ -100,7 +101,7 @@ const startsRaised = (team?: string): boolean => {
 };
 
 const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
-  `Your seat is raised to ${model} at ${effort} effort with a ${Math.round((line ?? ceiling()) / 1000)}k line, so the research and investigation your task needs are yours.`;
+  `Your seat is raised to ${model} at ${effort} effort with a ${Count.whole(line ?? ceiling())} line, so the research and investigation your task needs are yours.`;
 
 // A contributor's role file holds research back until a line says its seat is raised, and a team's own terms can raise it from the start.
 const toldAtStart = (team?: string): string | undefined =>
@@ -124,10 +125,8 @@ const lineOf = (given: string): number | undefined => {
   return (seat === "IC" ? heldFor(key)?.tokens : undefined) ?? termsOf(seat, teamOf(key)).line;
 };
 
-const sizeOf = (line: number): string => (line % 1_000_000 ? `${Math.round(line / 1000)}k` : `${line / 1_000_000}m`);
-
 const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>
-  [model && `on ${model}`, effort && `at ${effort} effort`, line && `with a ${sizeOf(line)} line`]
+  [model && `on ${model}`, effort && `at ${effort} effort`, line && `with a ${Count.whole(line)} line`]
     .filter(Boolean)
     .join(" ");
 

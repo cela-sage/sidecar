@@ -40,10 +40,7 @@ const MISSED = "It ended, but the conversation did not take it, so nothing went 
 const STOPPED_FOOT = "It stopped, so no turn starts.";
 const NO_TURN_FOOT = "The model reads this at its next turn, because respondToBashCommands is off.";
 
-const spentOf = (ms = 0): string =>
-  ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`;
-
-const withSpent = (text: string, ms?: number): string => (ms ? `${text} · ${spentOf(ms)}` : text);
+const withSpent = (text: string, ms?: number): string => (ms ? `${text} · ${When.elapsed(ms)}` : text);
 
 const isFromTerminal = ({ exit }: ShellOutput): boolean => typeof exit !== "number";
 
@@ -112,7 +109,7 @@ const blockStatus = ({ output, ms }: ShellShown): ShellStatus => {
 };
 
 const runBlockStatus = (run: ShellRun, startedAgo: number): ShellStatus => {
-  if (run.state === "running") return { text: `Running · ${spentOf(startedAgo)}`, tone: "live" };
+  if (run.state === "running") return { text: `Running · ${When.elapsed(startedAgo)}`, tone: "live" };
   return runLooks[run.state](run).status;
 };
 

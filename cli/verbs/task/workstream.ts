@@ -27,6 +27,7 @@ import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
 import type { Run } from "./index.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
+import { Count } from "../../../shared/utils/count.ts";
 
 interface Ask<T> {
   run: Run;
@@ -79,9 +80,9 @@ const askLines = (thread: AskThread): string[] => {
 
 const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
   raised: ({ key, model, effort, line, file }) =>
-    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, and told it`,
+    `raised ${key} to ${model} at ${effort} effort with a ${Count.whole(line)} line on ${file.slug}, and told it`,
   untold: ({ key, model, effort, line, file }) =>
-    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, but it took no line telling it, so tell it yourself`,
+    `raised ${key} to ${model} at ${effort} effort with a ${Count.whole(line)} line on ${file.slug}, but it took no line telling it, so tell it yourself`,
   already: ({ key, file }) => `${key} is already raised on ${file.slug}, so nothing changed`,
 };
 
@@ -211,7 +212,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     if (!key || !count) throw new Refusal("allocate needs the key and the tokens: allocate <key> <tokens|400k>", 2);
     const tokens = Number(count) * (thousands ? 1000 : 1);
     await filed({ run, verb: "allocate", fields: { key, tokens } });
-    console.log(`${key} has a line of ${Math.round(tokens / 1000)}k until it is changed`);
+    console.log(`${key} has a line of ${Count.whole(tokens)} until it is changed`);
     return 0;
   },
   raise: async (run) => {

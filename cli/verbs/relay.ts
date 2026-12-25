@@ -6,6 +6,7 @@ import type { RelayRow, RelayOutcome } from "../../shared/types/conversation/rel
 import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 import { Env } from "../../lib/env.ts";
+import { Count } from "../../shared/utils/count.ts";
 
 const USAGE =
   'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d] [--model m] [--effort e] [--raised] starts one seated there, which names itself, in its project\'s folder, or under sidecar probe in the probe\'s folder and owned by it, unless --cwd says another, which an Individual Contributor needs where the project has more than one folder: an Accountable Lead or Individual Contributor, the default, takes --team, a Domain Lead or Solution Lead --domain, a QA agent its domain\'s QA team, and --raised starts an Individual Contributor on the raised model, effort and line';
@@ -75,7 +76,7 @@ const run = async (argv: string[]): Promise<number> => {
     });
     const { key, note, raised } = started;
     console.log(`started  ${key}  ${started.cwd}`);
-    if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Math.round(raised.line / 1000)}k`);
+    if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Count.whole(raised.line)}`);
     if (note) console.log(`note  ${note}`);
     return 0;
   }

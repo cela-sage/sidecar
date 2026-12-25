@@ -3,6 +3,7 @@ import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../../type
 import type { Role, Tester, TicketLabel, Who } from "../../types/workstream/state.ts";
 import { Workstreams } from "./name.ts";
 import { andList } from "../text.ts";
+import { Count } from "../count.ts";
 
 export interface HistoryLine {
   lead: string;
@@ -119,11 +120,11 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
   }),
   allocate: ({ key, tokens }) => ({
     lead: "",
-    text: `Gave \`${key}\` a line of ${Math.round(tokens / 1000)}k.`,
+    text: `Gave \`${key}\` a line of ${Count.whole(tokens)}.`,
   }),
   raise: ({ key, model, effort, tokens }) => ({
     lead: "",
-    text: `Raised \`${key}\` to ${model} at ${effort} effort, with a line of ${Math.round(tokens / 1000)}k.`,
+    text: `Raised \`${key}\` to ${model} at ${effort} effort, with a line of ${Count.whole(tokens)}.`,
   }),
   hired: ({ team, text }) => ({ lead: `Hired for ${team}: `, text }),
   remove: ({ stopped }) => ({

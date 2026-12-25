@@ -70,7 +70,7 @@ const isoDay = (at: Moment = Date.now()): string => ISO_DAY.format(new Date(at))
 
 // How long work has run, with no seconds past the first minute, so a running line does not tick.
 const elapsed = (ms: number): string => {
-  if (ms < MINUTE) return `${Math.floor(Math.max(ms, 0) / 1000)} s`;
+  if (ms < MINUTE) return `${Math.max(1, Math.floor(ms / 1000))} s`;
   if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min`;
   const minutes = Math.floor((ms % HOUR) / MINUTE);
   return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;

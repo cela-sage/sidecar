@@ -47,7 +47,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
     </p>
     <p v-if="turn.state.usd" class="fact">
       <span class="label">Cost so far</span>
-      <span class="value">{{ TurnFigures.money(turn.state.usd) }}</span>
+      <span class="value">{{ Count.money(turn.state.usd) }}</span>
     </p>
   </div>
   <template v-if="turn.running.length">

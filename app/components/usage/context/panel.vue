@@ -26,7 +26,7 @@ const parts = computed(() =>
 const compacts = computed(() => {
   const { line, window = 0 } = fill.value ?? {};
   const own = breakdown.value?.autoCompactPercent;
-  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Usage.kilo(line.tokens)}` };
+  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Count.whole(line.tokens)}` };
   return own ? { at: (own / 100) * window, says: `Compacts by itself at ${own}%` } : undefined;
 });
 const note = computed(() => {
@@ -106,7 +106,7 @@ watch(isCompacting, (now) => {
     </Fold>
     <p v-if="fill" class="figures">
       <span>{{ fill.percent }}% full</span>
-      <span v-if="fill.tokens">{{ ContextLook.size(fill.tokens) }} / {{ Usage.kilo(fill.window) }} tokens</span>
+      <span v-if="fill.tokens">{{ ContextLook.size(fill.tokens) }} / {{ Count.whole(fill.window) }} tokens</span>
     </p>
     <div v-if="fill" class="bar" :data-pointed="!!pointed">
       <span

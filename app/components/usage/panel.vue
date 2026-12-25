@@ -34,7 +34,7 @@ onMounted(() => void usage.load(conversation));
       </Tooltip>
       <p v-if="usd" class="cost">
         <span>This chat so far</span>
-        <span class="money">{{ TurnFigures.money(usd) }}</span>
+        <span class="money">{{ Count.money(usd) }}</span>
       </p>
     </div>
   </ComposerPanel>
