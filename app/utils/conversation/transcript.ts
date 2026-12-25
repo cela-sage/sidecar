@@ -1,3 +1,5 @@
+import type { ConversationTurn } from "./turn/parse.ts";
+
 export interface Sequenced {
   text: string;
   kind?: string;
@@ -16,6 +18,12 @@ const STEPS = new Set(["acting", "note", "thinking"]);
 export const isStep = ({ kind = "" }: Sequenced): boolean => STEPS.has(kind);
 
 export const isRun = (turn: Sequenced): boolean => turn.kind === "narration" || isStep(turn);
+
+const NAMING = /\bsidecar title\b/;
+
+// What a Stop hook asks once the turn has its answer is between the hook and the agent, so only work the user may want to see is left of it.
+export const isHookTalk = ({ isAfter, kind, call }: ConversationTurn): boolean =>
+  !!isAfter && (kind !== "acting" || (call?.kind === "run" && NAMING.test(call.command)));
 
 // A compaction emits the same note from two entries seconds apart, so `at` cannot join them.
 export const echoesNote = (turn: Sequenced, previous?: Sequenced): boolean =>

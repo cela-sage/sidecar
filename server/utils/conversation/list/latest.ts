@@ -51,6 +51,7 @@ const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
 };
 
 const next = (was: Heard, turn: ConversationTurn): Heard => {
+  if (turn.isAfter) return was;
   if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
   if (turn.kind === "acting") return { latest: was.latest };
   if (turn.kind === "narration" && !was.isTold && turn.text.trim() !== MessageTool.DONE)

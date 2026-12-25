@@ -12,8 +12,17 @@ export type { FoldedBlocks, FoldOptions } from "./fold.ts";
 export { SpawnPlace } from "./spawn-place.ts";
 export { ToolGroup, type GroupItem } from "./tool/group.ts";
 export { ToolRows, type ReadFile, type ToolRow, type ToolRowsInput, type ToolStatus } from "./tool/rows.ts";
-export { commandReceipts, echoesNote, isRun, isStep, type CommandReceipts, type Sequenced } from "./transcript.ts";
+export {
+  commandReceipts,
+  echoesNote,
+  isHookTalk,
+  isRun,
+  isStep,
+  type CommandReceipts,
+  type Sequenced,
+} from "./transcript.ts";
 export { TurnFigures } from "./turn/figures.ts";
+export { TurnMatch } from "./turn/match.ts";
 export {
   Turns,
   type RestorePlan,

@@ -19,6 +19,7 @@ export type TurnKind =
   | "message"
   | "acting"
   | "note"
+  | "lead"
   | "summary"
   | "command"
   | "printed"
@@ -66,6 +67,8 @@ export interface ConversationTurn {
   queued?: true;
   /** Delivered into a turn already running, so the one in flight is not over. */
   joined?: true;
+  /** Done once the turn had its answer. */
+  isAfter?: true;
   out?: string;
   diff?: ToolDiff;
   failed?: true;
@@ -143,17 +146,13 @@ export const conversationOf = ({
 const isOver = ({ role, kind, queued, joined }: ConversationTurn): boolean =>
   kind === "end" || (role === "user" && !queued && !joined);
 
-// Nothing marks an answer at the time it is written; it is the last thing said before the turn ends or the user speaks.
+// Nothing marks an answer at the time it is written; it is the last thing said before the turn stops or the user speaks.
 export const settle = (
   turns: ConversationTurn[],
   closing: Closing<ConversationTurn> = createClosing<ConversationTurn>(),
 ): void => {
   for (const turn of turns) {
-    if (!isOver(turn)) {
-      closing.hear(turn);
-      continue;
-    }
-    const answer = closing.take(turn);
+    const answer = isOver(turn) ? closing.take(turn) : closing.hear(turn);
     if (answer) answer.kind = "answer";
   }
 };

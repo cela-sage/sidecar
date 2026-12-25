@@ -138,7 +138,7 @@ const of = ({ key, stream, detail, open, runs, inBlocks, worked = [], hasOlder }
     sameAt.set(turn.at, nth + 1);
     if (moved.has(turn) || (detail === "answers" && isRun(turn))) continue;
     if (detail !== "verbose" && turn.kind === "note" && ENGINE.test(turn.text)) continue;
-    if (detail === "verbose" && turn.kind === "thinking") continue;
+    if (detail === "verbose" ? turn.kind === "thinking" : isHookTalk(turn)) continue;
     const id = keyOf(turn, nth);
     while (placed[0] && placed[0].startedAt < turn.at) {
       const one = placed.shift();
