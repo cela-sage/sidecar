@@ -29,7 +29,7 @@ const whereOf = ({ seat, cwd }: LiveSession): string => {
   return seat?.project ? `[${seat.project}]` : (cwd.split("/").filter(Boolean).at(-1) ?? cwd);
 };
 
-// The boss mention and the handles beside it say who the post is for, so a raise reads from the first word after them.
+// The @user mention and the handles beside it say who the post is for, so a raise reads from the first word after them.
 const raisedWords = (text: string): string => {
   let cursor = 0;
   for (const { start, end } of Handles.of(text)) {

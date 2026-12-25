@@ -26,7 +26,7 @@ const Entry = z.discriminatedUnion("kind", [
       keys: Keys,
       outside: Keys,
       all: z.literal(true).optional(),
-      boss: z.literal(true).optional(),
+      user: z.literal(true).optional(),
     }),
   }),
   z.object({

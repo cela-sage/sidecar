@@ -1,5 +1,6 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import { Channels } from "../channel/index.ts";
 import { Profile, type Dropping, type ProfileRead, type Proposal } from "../person/profile.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -15,7 +16,7 @@ const propose = async ({ session, in: given, ...proposal }: ProfileProposal): Pr
   Profile.check(proposal);
   if (!session) return Profile.add(proposal);
   const slug = TaskCaller.channelOf(TaskCaller.of(session), given);
-  const text = `@boss Yes or no: add this line to your profile, which loads into every agent? Your ✅ lands it, and your ❌ drops it.\n\n> ${proposal.text}\n\nFrom ${proposal.source}.`;
+  const text = `@${Handles.USER} Yes or no: add this line to your profile, which loads into every agent? Your ✅ lands it, and your ❌ drops it.\n\n> ${proposal.text}\n\nFrom ${proposal.source}.`;
   const post = await Channels.post({ given: slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: slug, post: post.id }, { kind: "profile", ...proposal });
   return `raised in #${slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅`;

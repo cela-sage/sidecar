@@ -147,7 +147,7 @@ chat read only this table, and every answer from them goes through `POST /api/as
 `text` or a question's `answers`, which asks for your fingerprint first when the option needs one and then runs that kind's
 own code.
 
-The Chief of Staff's count in the sidebar is what waits on you: an unanswered `@boss` raise, an open escalation or hire, a
+The Chief of Staff's count in the sidebar is what waits on you: an unanswered `@user` raise, an open escalation or hire, a
 conversation on a question or a permission prompt, a dismissal, a temporary workstream that is finished, and the conversations a
 connection error stopped. `GET /api/notices` answers the open asks and the ones closed in the last 7 days, and the
 count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, where Waits for you stands over
@@ -435,7 +435,7 @@ agent's icon with its presence dot, or the status mark when the conversation has
 name, capped in width and no taller than the line, so it stays one token of its
 paragraph. Hovering it shows a card with the title, what it is doing, and its project and workstream. An `@name`
 that reaches an agent draws its icon with the presence dot before the name, and when it reaches a conversation in the
-tree it shows the same card on hover, while `@all`, `@boss` and a removed agent keep their one-line tip. A `#slug`
+tree it shows the same card on hover, while `@all`, `@user` and a removed agent keep their one-line tip. A `#slug`
 that names a workstream draws as its channel's tag, the same pill with the emoji its domain's stamp carries, a # and
 the slug, and a click opens that channel. Hovering it reads the channel through `GET /api/tasks/:slug/channel` and
 shows the workstream's title, its description, the members as faces with a count, the newest post, and its project,
@@ -1247,7 +1247,7 @@ Chief of Staff changes a look when you ask. For a color it attaches `colors` to 
 ```sh
 sidecar task <slug> post "Row menu order: Open, Mention, Reveal. @Pip this one's yours"
 sidecar task <slug> post "Folding them with the tree's own row" --thread 9f8e7d6c   # an answer in that post's thread
-sidecar task <slug> post "@boss ship it on Friday?" --options "Friday" --options "After the holidays"   # a raise with the answers to press
+sidecar task <slug> post "@user ship it on Friday?" --options "Friday" --options "After the holidays"   # a raise with the answers to press
 sidecar task <slug> post "Merged, 0.46 is out" --thread 9f8e7d6c --broadcast       # the same, shown in the channel too
 sidecar task <slug> channel --new                  # what is new since your last read; --json for the whole of it
 sidecar task <slug> channel --upto 9f8e7d6c        # outside the channel: the one read a mention gave you
@@ -1272,10 +1272,10 @@ A session nothing on disk knows is refused, so it can never land as you.
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
 member is offline or its process is down, first wakes it, so it takes the post up in its next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
-all agents one `@all` would restart the whole channel. `@boss` raises it to you: the post counts as waiting
+all agents one `@all` would restart the whole channel. `@user` raises it to you: the post counts as waiting
 on you, the workstream with it, until you answer in its thread, and your answer is delivered to the agent that asked,
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
-an escalation does, through `channel.raised`. A Domain Lead's `@boss` that names a page in the artifacts folder and no
+an escalation does, through `channel.raised`. A Domain Lead's `@user` that names a page in the artifacts folder and no
 ticket is refused before it raises, because a proposal is a ticket, and the refusal gives the `sidecar task new` line. An agent can @ only the channel's members and is refused otherwise,
 with `sidecar relay --domain <project>-<domain>` named for a Domain Lead or Solution Lead of another domain, while you and a Chief of Staff can @ any conversation, and one outside the channel gets the message with the `channel` call for
 its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
@@ -1284,13 +1284,13 @@ member as missed in the post's reach, and the CLI says `woke Tess from offline a
 Tess from offline, so it never got the note`. An @ to a removed conversation, by its key, or by its name while no live agent holds that name again, is refused
 with the reason, since nothing can reach it anymore. A removed agent gives its name back, so an @ by that name reaches a live agent that drew it later. What a member receives says who said it in which channel and gives
 the input of the `post` call that answers in its thread, with the asking agent's `@<name>` already in it, since a reply with no @
-reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@Boss` included: a member's
+reaches no one. A mention resolves through one function, case-insensitively, `@ALL` and `@User` included: a member's
 name first, then the name of a member that was removed, which is refused, then a name only one conversation outside the
 channel holds, and the eight-hex key always works. Names are unique in a project only, so the channel's own outrank a
 namesake in another project, and a name more than one outside conversation holds is refused with each of them, its key
 and its project, so you can @ the key of the one you mean. An @ that matches no one is refused with the channel's
-members. A mention inside backticks or a code fence is only the word, so a post can write
-`` `@boss` `` about the feature without raising anything, and a name with a slash after it, such as the scoped package
+members and `@user`. A mention inside backticks or a code fence is only the word, so a post can write
+`` `@user` `` about the feature without raising anything, and a name with a slash after it, such as the scoped package
 `@cela/design`, is no mention either.
 A channel's DMs are the relays between two of its members, which `sendToInbox` records as `relay.sent` whenever its
 caller passes the sending conversation as `from`, and a channel's own deliveries are its posts, not DMs. The channel
@@ -1304,8 +1304,8 @@ its `:shortcode:` from `gemoji`, which `shared/utils/emoji.ts` parses and names,
 reacts, with no shortcode. A repeat writes no line, and `--remove` writes the `unreact`, so a retry never removes one. A
 post can be reacted to by a member, you and a Chief of Staff, and never in an archived channel. 🙋 is how an agent takes a post:
 a second agent that adds it is told who took it first. A reaction notifies only when it is on a post that mentions you, which
-is a waiting `@boss` post. Any emoji of yours on one clears it and takes it out of the Chief of Staff's count at once, and one note follows 3
-seconds after the first reaction, `SIDECAR_REACTION_DEBOUNCE_MS` in the server, as `The user answered your @boss in #<slug>: 👍 yes,
+is a waiting `@user` post. Any emoji of yours on one clears it and takes it out of the Chief of Staff's count at once, and one note follows 3
+seconds after the first reaction, `SIDECAR_REACTION_DEBOUNCE_MS` in the server, as `The user answered your @user in #<slug>: 👍 yes,
 on your post <id>: "<text>"`. It carries what stands at that moment, so a ✅ swapped to a ❌ inside the 3 seconds sends one no,
 and ✅ and 👍 say yes, ❌ and 👎 say no, and any other emoji says only itself. It wakes an offline author, since the agent waits
 on the answer. A later reaction or take-back sends nothing, and a take-back after the note never opens the raise, but taking
@@ -1336,7 +1336,7 @@ archived channel is read only, with Restore where the prompt was.
 
 Every post is its own thread. The channel shows each one as a card: the face, the name and the time of who posted, the
 post, and under it the faces of up to three who replied, how many did and the time of the last reply. A raise to you
-stands with no `@boss` in front and its answers in the post as buttons, next to Reply, and a press posts the answer in its
+stands with no `@user` in front and its answers in the post as buttons, next to Reply, and a press posts the answer in its
 thread. A thread something waits on you in says Needs you. The newest sits at the foot, the days stand between them, and a New line marks what came
 in since you last looked, kept per channel in `sc:channel-seen`, where your own posts never count. The one prompt at the
 foot starts a thread, and what you write with no @ reaches the lead of the team or the domain.
@@ -1350,7 +1350,7 @@ A post's text draws as markdown through the same `Prose` the conversation and a 
 lists, tables, headings and fenced code with its copy button show as written, a closed mermaid fence draws, and a page's
 path alone on its line frames. A mention keeps its colour inside a list or a quote, and one in backticks or a fence stays
 a word, as the server reads it. It takes the agent's colour when it reaches a member, gray when it reaches an agent
-outside the channel and red for `@boss`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
+outside the channel and red for `@user`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
 Join, removed, archive and restore lines sit centred in small muted type, only on the day they happened. Who sleeps and
 who wakes shows on their face, so the channel has no line for it, and `sidecar task <slug> channel` keeps them all. Two or more in a row fold into one that says what happened, and a press
 lists each. A removed agent's posts, reactions and lines stay with its own name and face.
@@ -1423,7 +1423,7 @@ about the pointer. A diagram has no file, so it has no Open. Esc and a click on 
 behind it, and Open closes it and lands on the pane, leaving the channel if that is where
 it was opened. Reduced motion keeps the fade and drops the scale.
 
-An `@boss` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you.
+An `@user` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you.
 
 With another app in front, the Mac notifies you of what is done or needs you: a card that joins Chief of Staff's chat, a
 ticket that comes up for your sign-off, and the end of a turn you asked for in Sidecar. Its title is who speaks and its body
@@ -1448,7 +1448,7 @@ escalations, verdicts and your decisions; and what you type at an Individual Con
 Sidecar, while a relayed message stays out, since one from another lead reads the same. A message Sidecar
 sends with a workstream's slug, joins its history whoever it went to. `sidecar task <slug>` run from a Domain Lead also marks
 the history read. A Chief of Staff's answer keeps what was said before a Stop hook, so a hook's forced extra turn only adds to it.
-Your answer to an `@boss` raise that names a ticket by its slug, bare, as `#slug` or in a ticket link, which is how a Domain
+Your answer to an `@user` raise that names a ticket by its slug, bare, as `#slug` or in a ticket link, which is how a Domain
 Lead's page proposal is checked for a ticket too, a ✅, 👍, ❌ or 👎 still standing when the
 3-second reaction note goes or a reply in the raise's thread, joins that ticket's history as your decision,
 `You answered in #<channel>: ✅ yes · on "<the raise>"`, with an open link to the post. A reply is filed once, and a verdict

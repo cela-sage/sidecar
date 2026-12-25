@@ -3,6 +3,7 @@ import { RuleStore } from "../../../lib/rule/store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 import type { TeamSeat } from "../../../lib/config.ts";
 import { Channels } from "../channel/index.ts";
 import { Seats } from "./seats.ts";
@@ -99,7 +100,7 @@ const planned = <V extends Verb>({ verb, ask, project }: TeamRaisePlannedOptions
 const quoted = (text: string): string => `\n\n${text.replace(/^/gm, "> ")}`;
 
 const raise = async ({ change, domain, question, under }: Plan, session: string): Promise<TeamDone> => {
-  const text = `@boss Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.${under ? quoted(under) : ""}`;
+  const text = `@${Handles.USER} Yes or no: ${question} Your ✅ lands it, and your ❌ drops it.${under ? quoted(under) : ""}`;
   const post = await Channels.post({ given: domain.slug, author: TaskCaller.author(session), text });
   HeldChanges.hold({ channel: domain.slug, post: post.id }, change);
   return { said: `raised in #${domain.slug} as ${post.id}, and it lands on ${SidecarConfig.user()}'s ✅` };

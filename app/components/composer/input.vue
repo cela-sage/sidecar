@@ -283,7 +283,7 @@ defineExpose({ dismiss, focus, focusEnd, signs, start: (sign: MentionSign): void
   @apply rounded-xs bg-[var(--ink-fill,var(--surface-raised))] box-decoration-clone text-ink;
 }
 
-.mention[data-tone="boss"] {
+.mention[data-tone="user"] {
   @apply text-danger;
 }
 </style>

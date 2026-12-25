@@ -115,7 +115,7 @@ export const react = async ({
   const timer = `${file.slug}/${id}`;
   const answers = !before.answered && posted.answered;
   const decides =
-    !!Emoji.verdictOf(emoji) && (before.reach.boss || HeldChanges.isHeld({ channel: file.slug, post: id }));
+    !!Emoji.verdictOf(emoji) && (before.reach.user || HeldChanges.isHeld({ channel: file.slug, post: id }));
   if (author.who === "YOU" && !remove && (answers || decides)) {
     const slug = file.slug;
     const later = setTimeout(

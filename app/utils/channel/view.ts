@@ -98,7 +98,7 @@ const paneOf = ({ channel, cast, root }: PaneOptions): ChannelItem[] => {
   const head = headOf(channel, root);
   if (!head) return [];
   const replies = channel.threads[root] ?? [];
-  const asked = [head, ...replies].filter((one) => one.reach.boss && !!one.answered);
+  const asked = [head, ...replies].filter((one) => one.reach.user && !!one.answered);
   const items: ChannelItem[] = [ChannelPosted.of(head, context)];
   for (const reply of replies) {
     const answered = reply.by === you.key ? asked.filter((one) => one.answered === reply.at) : [];

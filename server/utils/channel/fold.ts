@@ -95,7 +95,7 @@ interface FoldAnswerOptions {
 const answer = ({ folded, thread, at }: FoldAnswerOptions): void => {
   for (const one of folded.posts.values()) {
     const isIn = one.id === thread || one.thread === thread;
-    if (!isIn || !one.reach.boss) continue;
+    if (!isIn || !one.reach.user) continue;
     folded.answeredBy.delete(one.id);
     if (!one.answered) one.answered = at;
   }
@@ -149,7 +149,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       ...filled({ finished, options }),
       reach: {
         ...(mentions.all ? { all: true } : {}),
-        ...(mentions.boss ? { boss: true } : {}),
+        ...(mentions.user ? { user: true } : {}),
         notified: [],
         missed: [],
         repeated: [],
@@ -238,11 +238,11 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       (hit.reactions ??= []).push({ emoji, ...filled({ code }), by: [who] });
     }
     if (who !== "YOU") return;
-    if (hit.reach.boss && !hit.answered) {
+    if (hit.reach.user && !hit.answered) {
       hit.answered = at;
       folded.answeredBy.add(post);
     }
-    const isSettled = hit.reach.boss && (!folded.answeredBy.has(post) || folded.told.has(post));
+    const isSettled = hit.reach.user && (!folded.answeredBy.has(post) || folded.told.has(post));
     if (hit.by !== "YOU" && !isSettled) folded.owed.push({ post, emoji });
   },
   heard: (folded, { post, emoji }) => {

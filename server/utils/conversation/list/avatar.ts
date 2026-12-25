@@ -7,6 +7,7 @@ import type { LookHead, LookShape } from "../../../../shared/types/look.ts";
 import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { GivenNames } from "../../../../shared/utils/conversation/given-name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { Handles } from "../../../../shared/utils/handles.ts";
 import { AgentLooks, type LookReader, type Sight } from "../../look/agent.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookParts } from "../../../../shared/utils/look/parts.ts";
@@ -29,7 +30,7 @@ export interface Restyle extends Sight {
 }
 
 const WORD = /^[\p{L}\p{N}_-]{1,24}$/u;
-const HELD = new Set(["all", "boss", "you"]);
+const HELD = new Set([Handles.ALL, Handles.USER, "you"]);
 
 const Line = z.object({
   key: z.string(),

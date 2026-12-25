@@ -57,7 +57,7 @@ const marksOf = (post: ChannelPost): string => {
   const marks = [
     ...(post.thread ? [`in thread ${post.thread}`] : []),
     ...(post.finished ? ["finished report"] : []),
-    ...(post.reach.boss ? ["raised to the user"] : []),
+    ...(post.reach.user ? ["raised to the user"] : []),
   ];
   return marks.length ? ` (${marks.join(", ")})` : "";
 };

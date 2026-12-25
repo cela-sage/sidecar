@@ -30,7 +30,7 @@ const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>
   archived
     ? []
     : [...posts.values()]
-        .filter((one) => one.reach.boss && !one.answered && !dismissed.has(one.id))
+        .filter((one) => one.reach.user && !one.answered && !dismissed.has(one.id))
         .map((one) => one.id);
 
 const dmsOf = ({ dms }: Folded): ChannelDm[] => {
