@@ -36,6 +36,7 @@ export default defineNuxtConfig({
     "./modules/store/module",
     "./tools/icons/module",
     "./tools/framed-agent/module",
+    "./tools/mod/module",
   ],
   imports: {
     dirs: ["composables/*/index.ts", "utils/*/index.ts", "~~/shared/utils/*/index.ts", "~~/shared/types/*/index.ts"],
