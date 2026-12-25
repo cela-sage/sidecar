@@ -11,13 +11,12 @@ const canPick = ShellPicks.canPick();
 // It plays once, so coming back finds its last picture.
 const clock = flow.isFirstSeen ? { clock: "frame" as const, now: 60 } : {};
 
-const people = (names: string): { name: string }[] => names.split(" ").map((name) => ({ name }));
 const SAMPLE: FirstRun = {
   domains: [
-    { members: people("Yan Vic Lia"), name: "Product", who: { name: "Jude", rank: "lead" } },
-    { members: people("Mara Rhea Hugo"), name: "Engineering", who: { name: "Kaz", rank: "lead" } },
-    { members: people("Elio Milo"), name: "Design", who: { name: "Quin", rank: "lead" } },
-    { members: people("Dani Ona Yara"), name: "Growth", who: { name: "Oona", rank: "lead" } },
+    DraftLeads.sample("Product", ["Alice", "Ben", "Clara"]),
+    DraftLeads.sample("Engineering", ["Emma", "Jack", "Nina"]),
+    DraftLeads.sample("Design", ["Grace", "Leo"]),
+    DraftLeads.sample("Marketing", ["Kate", "Oscar", "Tom"]),
   ],
   folders: ["notes", "app", "api", "design", "site", "docs", "brand"],
 };

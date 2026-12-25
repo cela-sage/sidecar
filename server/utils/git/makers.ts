@@ -39,8 +39,8 @@ const makerOf = (row: GitLogRow, commits: Committed[]): GitMaker | undefined => 
   const hits = commits.filter((one) => one.text.includes(row.subject) && one.at <= row.at + CLOCK_SKEW_MS);
   const latest = maxBy(hits, ({ at }) => at);
   if (!latest) return undefined;
-  const { born, isAgent, key, name, role } = latest.person;
-  return { born, isAgent, key, name, role, turn: latest.turn };
+  const { face, isAgent, key, name, role } = latest.person;
+  return { face, isAgent, key, name, role, turn: latest.turn };
 };
 
 const attach = ({ paths, people, rows, turnsOf }: GitMakersOptions): GitLogRow[] => {

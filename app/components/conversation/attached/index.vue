@@ -30,6 +30,8 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
       <ConversationAttachedThread v-else-if="one.kind === 'thread'" :at="at" :channel="one.channel" :post="one.post" />
       <ConversationAttachedTicket v-else-if="one.kind === 'ticket'" :id="one.id" />
       <ConversationAttachedAgent v-else-if="one.kind === 'agent'" :agent="one.key" />
+      <ConversationAttachedColors v-else-if="one.kind === 'colors'" :domain="one.domain" />
+      <ConversationAttachedFaces v-else-if="one.kind === 'faces'" :agent="one.agent" />
       <ConversationAttachedLink v-else :title="one.title" :url="one.url" />
     </template>
   </div>

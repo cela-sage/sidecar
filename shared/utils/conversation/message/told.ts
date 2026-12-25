@@ -52,6 +52,14 @@ const INPUT = {
           attachment({ kind: "ticket", fields: { id: "Its id or slug" } }),
           attachment({ kind: "agent", fields: { key: "Its key" } }),
           attachment({
+            kind: "colors",
+            fields: { domain: "Chief of Staff only: the slug of the domain whose color they pick right there" },
+          }),
+          attachment({
+            kind: "faces",
+            fields: { agent: "Chief of Staff only: the key of the agent whose face they pick right there" },
+          }),
+          attachment({
             kind: "link",
             fields: { url: "The web address", title: "What the page is" },
             optional: ["title"],

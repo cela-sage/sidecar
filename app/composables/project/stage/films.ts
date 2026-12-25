@@ -55,7 +55,6 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
   };
 
   const stage = (root: HTMLElement): HTMLElement => scene() ?? root;
-  const who = (name: string): { name: string; rank: "lead" } => ({ name, rank: "lead" });
 
   interface Hanging {
     domains: DraftDomain[];
@@ -121,9 +120,10 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
       kind: "domains",
       make: (root) => {
         const { bar, chief, drops, leads } = cast.chart.value;
-        const people = drawn.value.flatMap(({ lead }, at) => {
+        const people = drawn.value.flatMap((one, at) => {
           const [card, seat] = [drops[at], leads[at]];
-          return card && seat ? [{ card, face: seat.at, start: POUR.at + POUR.gap * at, who: who(lead) }] : [];
+          const who = DraftLeads.whoOf(one, drawn.value);
+          return card && seat ? [{ card, face: seat.at, start: POUR.at + POUR.gap * at, who }] : [];
         });
         return ProjectFilms.domains(root, {
           bar,
@@ -138,7 +138,9 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
     });
   };
 
-  const playLead = ({ id, lead }: DraftDomain, isLeaving = false): void => {
+  const playLead = (domain: DraftDomain, isLeaving = false): void => {
+    const { id, lead } = domain;
+    const who = DraftLeads.whoOf(domain, drawn.value);
     const { bar, chief, drops, leads } = cast.chart.value;
     const at = drawn.value.findIndex((one) => one.id === id);
     const [card, seat] = [drops[at], leads[at]];
@@ -155,7 +157,7 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
           isLeaving,
           scene: stage(root),
           size: seat.size,
-          who: who(lead),
+          who,
         }),
       onEnd: () => {
         coming.value = undefined;

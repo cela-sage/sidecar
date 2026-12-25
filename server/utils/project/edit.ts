@@ -7,6 +7,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { Project, ProjectRow, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
+import { Palette } from "../../../shared/utils/look/palette.ts";
 import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -44,6 +45,7 @@ const NewDomain = z.object({
   name: z.string().trim().min(1),
   note: z.string().trim().optional(),
   icon: FaceIcon.Shape.optional(),
+  color: z.enum(Palette.COLORS).optional(),
   rule: z.string(),
   teams: z.array(NewTeam).max(24).default([]),
 });
@@ -106,8 +108,8 @@ const scoped = (domains: NewDomain[]): NewDomain[] =>
     return { ...one, rule: RuleStore.filledScope({ name, text: rule, owns: note || `the work of ${name}`, leaves }) };
   });
 
-const opened = (project: string, { name, note, icon, rule }: NewDomain): TaskFile => {
-  const domain = Domains.open({ name, project, scope: { text: rule }, ...filled({ note }) });
+const opened = (project: string, { name, note, icon, color, rule }: NewDomain): TaskFile => {
+  const domain = Domains.open({ name, project, scope: { text: rule }, ...filled({ color, note }) });
   if (icon) Domains.setIcon({ slug: domain.slug, icon });
   return domain;
 };

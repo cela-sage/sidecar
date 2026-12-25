@@ -33,11 +33,7 @@ export const useLeadRules = (domain: () => DraftDomain): LeadRules => {
   const others = computed(() => chart.domains.filter((one) => one.id !== id.value));
   const names = others.value.map(({ name }) => name);
   const takers = computed(() =>
-    others.value.map(({ lead, name }): Taker => ({
-      agent: faceOf({ name: lead, role: "DL" }),
-      detail: name,
-      id: name,
-    })),
+    others.value.map((one): Taker => ({ agent: chart.leadFace(one), detail: one.name, id: one.name })),
   );
   const doc = computed(() => RuleText.read(base.value, names));
 

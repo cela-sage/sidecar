@@ -198,6 +198,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const key = text(data.key);
     return key ? { key } : undefined;
   },
+  "look.changed": (data) => {
+    const project = text(data.project);
+    return project ? { project } : undefined;
+  },
   "reaction.changed": (data) => {
     const key = text(data.key);
     return key ? { key } : undefined;

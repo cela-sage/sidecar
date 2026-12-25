@@ -5,7 +5,7 @@ export { ProjectDrafts } from "./draft";
 export type { DraftDomain, DraftStep, DraftTeam, DraftTexts, FlowStep, ProjectDraft } from "./draft";
 export { FaceAsks } from "./face";
 export { DraftFolders } from "./folder";
-export { LeadNames } from "./lead";
+export { DraftLeads } from "./lead";
 export { ProjectFilms, readingPace } from "./film";
 export type { Mark, Move } from "./film";
 export { Opening } from "./opening";

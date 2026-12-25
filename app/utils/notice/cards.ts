@@ -166,7 +166,8 @@ const mentionOf = (
   { id, what, detail: raise }: AskOf<"mention">,
   { sessions, projectOf, nameOf }: Context,
 ): MentionCard => {
-  const removed = raise.speaker ? [{ key: raise.from, ...raise.speaker }] : [];
+  const isGone = !sessions.some(({ key }) => key === raise.from);
+  const removed = isGone && raise.speaker ? [{ key: raise.from, ...raise.speaker }] : [];
   const speaker = ChannelCast.speakerIn({ key: raise.from, removed, sessions });
   const place = placed(projectOf({ slug: raise.slug }), `# ${nameOf(raise.slug)}`);
   return { id, kind: "mention", at: raise.at, name: speaker.name, ...place, text: what, speaker, raise };

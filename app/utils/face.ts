@@ -1,7 +1,8 @@
 import { Agent } from "@cela/design";
+import type { AgentLook } from "~~/shared/types/look";
 import type { Role } from "~~/shared/types/workstream/state";
 
-export interface FaceOf {
+export interface FaceOf extends AgentLook {
   name: string;
   /** The name its face was drawn from, where it was renamed since. */
   born?: string;
@@ -20,10 +21,10 @@ export const ROLE_NAME: Record<Role, string> = {
 
 const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", OA: "aide", SL: "lead" };
 
-// The rank no longer picks the silhouette, since a lead and a member draw from the same five, but only the chief draws the tile, so every face still names its role.
-export const faceOf = ({ name, born, role, state = "idle" }: FaceOf): Agent => {
+// What Sidecar settled of a face stands over what Ink draws from the name.
+export const faceOf = ({ name, born, role, state = "idle", ...look }: FaceOf): Agent => {
   const rank = role ? RANKS[role] : "member";
-  return { name, rank, state, ...(born ? window.InkAvatar.look(born, rank) : {}) };
+  return { name, rank, state, ...(born ? window.InkAvatar.look(born, rank) : {}), ...look };
 };
 
 export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(face));

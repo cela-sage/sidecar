@@ -73,12 +73,18 @@ const byChief = async ({ session, title, brief }: HelperBrief): Promise<Helper> 
   });
 };
 
-const nameOf = (one: MessageAttachment): string => {
-  if (one.kind === "file") return one.path;
-  if (one.kind === "thread") return `the thread ${one.post} in #${one.channel}`;
-  if (one.kind === "ticket") return `the ticket ${one.id}`;
-  return one.kind === "agent" ? `the agent ${one.key}` : one.url;
+const NAMED: { [K in MessageAttachment["kind"]]: (one: Extract<MessageAttachment, { kind: K }>) => string } = {
+  agent: ({ key }) => `the agent ${key}`,
+  colors: ({ domain }) => `the colors of #${domain}`,
+  faces: ({ agent }) => `faces for ${agent}`,
+  file: ({ path }) => path,
+  link: ({ url }) => url,
+  thread: ({ channel, post }) => `the thread ${post} in #${channel}`,
+  ticket: ({ id }) => `the ticket ${id}`,
 };
+
+const nameOf = <K extends MessageAttachment["kind"]>(one: Extract<MessageAttachment, { kind: K }>): string =>
+  NAMED[one.kind](one);
 
 // Its messages and files are all that was kept, so they are all the next one knows of the job.
 const handover = ({ helper, by: asker, text }: HelperAgain): string => {

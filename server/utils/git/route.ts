@@ -15,7 +15,7 @@ export const gitCrewOf = (me: string): GitCrew => ({
     .filter((one) => !one.archived)
     .map(({ agent, cwd, key, name, presence, seat }) => ({
       cwd,
-      born: agent?.born,
+      face: agent,
       isAgent: !!agent,
       isOnline: presence === "online",
       key,

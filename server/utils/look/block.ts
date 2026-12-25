@@ -1,0 +1,58 @@
+import type { Drawing } from "./store.ts";
+import { Ink } from "./ink.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+
+export interface LeadBlock extends Omit<Drawing, "id"> {
+  n?: number;
+}
+
+const OPEN = /^<lead\b([^>]*)>/;
+const CLOSE = "</lead>";
+const BEST = /<best\s+n="(\d+)"/;
+const MAX_CHARS = 4000;
+
+const traitOf = (tag: string, name: string): string | undefined => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+
+const wearOf = (inner: string): string =>
+  Ink.parts(inner)
+    .map(({ at, tag }) => {
+      const traits = Object.entries(at).map(([name, value]) => `${name}="${value}"`);
+      return `<${tag} ${traits.join(" ")}/>`;
+    })
+    .join("");
+
+const read = (block: string): LeadBlock | undefined => {
+  const head = OPEN.exec(block)?.[1] ?? "";
+  const wear = wearOf(block.replace(OPEN, "").replace(CLOSE, ""));
+  const object = traitOf(head, "object")
+    ?.trim()
+    .replace(/^(an?|the)\s+/i, "");
+  const n = Number(traitOf(head, "n")) || undefined;
+  if (!object || !wear || wear.length > MAX_CHARS) return undefined;
+  return { object, wear, ...filled({ n }) };
+};
+
+const reader = (onBlock: (block: LeadBlock) => void): ((line: string) => void) => {
+  let held = "";
+  return (line) => {
+    held = OPEN.test(line) ? line : held && `${held}\n${line}`;
+    if (!held.includes(CLOSE)) return;
+    const block = read(held);
+    held = "";
+    if (block) onBlock(block);
+  };
+};
+
+const allIn = (answer: string): LeadBlock[] => {
+  const blocks: LeadBlock[] = [];
+  const hear = reader((block) => blocks.push(block));
+  for (const line of answer.split("\n")) hear(line.trim());
+  return blocks;
+};
+
+const bestIn = (answer: string): number | undefined => Number(BEST.exec(answer)?.[1]) || undefined;
+
+const textOf = ({ object, wear }: Omit<LeadBlock, "n">): string =>
+  `<lead object="${object}">\n${wear.replaceAll("/><", "/>\n<")}\n${CLOSE}`;
+
+export const LeadBlocks = { allIn, bestIn, reader, textOf };

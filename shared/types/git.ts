@@ -1,3 +1,4 @@
+import type { AgentFace } from "./conversation/status.ts";
 import type { ReviewFile } from "./review.ts";
 import type { Role } from "./workstream/state.ts";
 
@@ -94,7 +95,7 @@ export interface GitPerson {
   cwd: string;
   isOnline: boolean;
   name?: string;
-  born?: string;
+  face?: AgentFace;
   isAgent: boolean;
   role?: Role;
 }
@@ -216,7 +217,7 @@ export interface GitMaker {
   key: string;
   turn: number;
   name?: string;
-  born?: string;
+  face?: AgentFace;
   isAgent: boolean;
   role?: Role;
 }

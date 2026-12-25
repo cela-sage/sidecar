@@ -86,7 +86,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
         :title="head.title"
         @back="ticket.toBoard()"
       >
-        <template #lead><ChannelFace is-openable look="faded" :size="36" :speaker="owner" /></template>
+        <template #lead><ChannelFace is-openable :size="36" :speaker="owner" /></template>
         <template #end>
           <Popover v-model:open="isMenuOpen" align="end" placement="bottom" width="w-72">
             <template #trigger>

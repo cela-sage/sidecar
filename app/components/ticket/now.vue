@@ -14,6 +14,7 @@ const { isLive, line, owner, steps } = defineProps<{
 const nav = $nav();
 const isOpen = ref(false);
 const face = computed(() => ({ ...agentOf(owner), ...(isLive ? { state: "working" as const } : {}) }));
+const isAsleep = computed(() => !isLive && owner.presence !== "online");
 
 const open = ({ slug }: TicketStep): void => {
   if (slug) nav.go({ kind: "ticket", slug });
@@ -29,7 +30,7 @@ const open = ({ slug }: TicketStep): void => {
       type="button"
       @click="isOpen = !isOpen"
     >
-      <AgentAvatar :size="24" v-bind="face" />
+      <AgentAvatar :asleep="isAsleep" :size="24" v-bind="face" />
       <span class="words" :class="{ 'ink-breathe': isLive }" role="status">{{ line }}</span>
       <Icon v-if="steps.length" class="chevron" name="chevronDown" />
     </button>

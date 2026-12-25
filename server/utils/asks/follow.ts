@@ -53,6 +53,7 @@ const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "projects.changed": ["setup"],
   "conversation.changed": ["prompt", "stopped"],
   "agent.changed": ["prompt", "stopped"],
+  "look.changed": ["mention"],
 };
 
 interface Run {

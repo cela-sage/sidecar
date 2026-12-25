@@ -1,3 +1,4 @@
+import type { Agent } from "@cela/design";
 import type { ChartChange } from "~~/shared/utils/project";
 import type { TeamPlace } from "~/stores/project/team";
 import type { DraftDomain, DraftTeam } from "~/utils/project";
@@ -28,6 +29,8 @@ export const $projectChart = defineStore(() => {
   const note = ref<string>();
 
   const domains = computed(() => np.draft.domains);
+  const leadFace = (domain: DraftDomain, state?: Agent.State): Agent =>
+    faceOf({ ...DraftLeads.lookOf(domain, domains.value), name: domain.lead, role: "DL", state });
   const canAdd = computed(() => domains.value.length < MOST);
   const canRemove = computed(() => domains.value.length > 1);
 
@@ -167,5 +170,21 @@ export const $projectChart = defineStore(() => {
     return isInto && (domainNamed(asked.name) || teamNamed(asked.name)) ? asked : undefined;
   };
 
-  return { canAdd, canRemove, domains, emptied, find, give, merge, move, note, read, remove, rename, run, setIcon };
+  return {
+    canAdd,
+    canRemove,
+    domains,
+    emptied,
+    find,
+    give,
+    leadFace,
+    merge,
+    move,
+    note,
+    read,
+    remove,
+    rename,
+    run,
+    setIcon,
+  };
 });

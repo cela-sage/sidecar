@@ -29,7 +29,7 @@ const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(ite
   >
     <HelperFace v-if="atWork" :size="22" state="working" />
     <span v-else-if="item.thread.who.length" class="pile">
-      <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="22" :speaker="one" />
+      <ChannelFace v-for="one in item.thread.who" :key="one.key" look="plain" :size="22" :speaker="one" />
     </span>
     <b v-if="hasReplies || !atWork" class="count">{{ count }}</b>
     <HelperLine v-if="atWork" class="peek" :helper="atWork" />
@@ -50,7 +50,7 @@ const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(ite
 }
 
 .pile {
-  @apply flex flex-none -space-x-1.5;
+  @apply flex flex-none gap-1;
 }
 
 .count {

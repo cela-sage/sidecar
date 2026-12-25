@@ -4,10 +4,11 @@ import type { DraftDomain, Size } from "~/utils/project";
 
 const { domain, room } = defineProps<{ domain: DraftDomain; room: Size }>();
 
+const chart = $projectChart();
 const rules = $projectRule();
 const { guess, isWritten, lines, parts, proposed, shape, takers } = useLeadRules(() => domain);
 
-const agent = computed(() => faceOf({ name: domain.lead, role: "DL" }));
+const agent = computed(() => chart.leadFace(domain));
 const isAsked = computed(() => ["changing", "proposed"].includes(rules.jobOf(domain.id)?.kind ?? ""));
 const card = useTemplateRef<HTMLElement>("card");
 
@@ -61,7 +62,7 @@ watch(proposed, async (now) => {
 
 <style scoped>
 .card {
-  @apply absolute inset-x-6 top-58.5 z-1 mx-auto flex max-w-180 flex-col;
+  @apply absolute inset-x-6 top-61 z-1 mx-auto flex max-w-180 flex-col;
   max-height: calc(var(--room) - --spacing(95));
   transform-origin: 50% -30px;
   animation: card var(--duration-arrive) var(--ease-out) 120ms backwards;

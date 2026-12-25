@@ -20,6 +20,7 @@ import { git } from "~~/shared/api/git";
 import { helper } from "~~/shared/api/helper";
 import { icon } from "~~/shared/api/icon";
 import { log } from "~~/shared/api/log";
+import { look } from "~~/shared/api/look";
 import { model } from "~~/shared/api/model";
 import { notebook } from "~~/shared/api/notebook";
 import { notice } from "~~/shared/api/notice";
@@ -68,6 +69,7 @@ export const api = {
   helper,
   icon,
   log,
+  look,
   model,
   notebook,
   notice,

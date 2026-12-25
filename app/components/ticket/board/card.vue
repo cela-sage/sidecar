@@ -12,8 +12,8 @@ const column = computed(() => TicketBoard.columnOf(meta.task));
 const owner = computed(() => TicketFace.of(meta.task, sidecar.sessions));
 const face = computed(() =>
   faceOf({
+    ...owner.value.face,
     name: owner.value.name,
-    born: owner.value.face?.born,
     role: owner.value.role,
     state: column.value === "doing" && owner.value.presence === "online" ? "working" : "idle",
   }),

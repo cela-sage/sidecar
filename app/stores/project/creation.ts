@@ -1,11 +1,13 @@
 import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { VoicePick } from "~~/shared/utils/project";
+import type { AgentLook } from "~~/shared/types/look";
 import type { DraftDomain } from "~/utils/project";
 
 export interface LeadStart {
   /** Its domain's id in the draft. */
   id: string;
   lead: string;
+  look: AgentLook;
   note: string;
   slug: string;
   state: "failed" | "started" | "starting" | "waiting";
@@ -61,7 +63,8 @@ export const $projectCreation = defineStore(() => {
     if (rules.miss) return failWith(rules.miss);
     const { domains, folders, icon, image, name, rule, token } = np.draft;
     return createProject({
-      domains: domains.map(({ icon: drawn, name: title, note, rule: text, teams }) => ({
+      domains: domains.map(({ color, icon: drawn, name: title, note, rule: text, teams }) => ({
+        color,
         name: title,
         note,
         ...filled({ icon: drawn }),
@@ -82,7 +85,8 @@ export const $projectCreation = defineStore(() => {
       if (!from) return [];
       const { id, lead, note } = from;
       const voice = DraftVoices.pickOf(from);
-      return [{ id, lead, note, slug, state: "waiting" as const, title, ...filled({ voice }) }];
+      const look = DraftLeads.lookOf(from, drafted);
+      return [{ id, lead, look, note, slug, state: "waiting" as const, title, ...filled({ voice }) }];
     });
 
   const create = async (): Promise<void> => {

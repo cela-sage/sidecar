@@ -159,6 +159,7 @@ events.on("conversation.unseen", ({ data }) => seen.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));
 events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
+events.on("look.changed", () => void channel.load());
 events.on("channel.raised", () => void notices.load());
 events.on("channel.changed", ({ data }) => notices.heard(data));
 events.on("task.changed", () => void notices.load());

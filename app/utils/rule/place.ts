@@ -29,9 +29,9 @@ const leadOf = ({ leads, role }: Pick<Held, "leads" | "role">): OrgConversation 
   leads.find((one) => one.role === role);
 
 const takerOf = (held: Held): RuleTaker => {
-  const { born, name } = leadOf(held)?.agent ?? {};
+  const lead = leadOf(held)?.agent;
   const { role, title } = held;
-  return { agent: faceOf({ name: name ?? title, born, role }), id: title, ...(name ? { detail: title } : {}) };
+  return { agent: faceOf({ name: title, ...lead, role }), id: title, ...(lead ? { detail: title } : {}) };
 };
 
 const isIn = ({ teams, word }: OrgDomain, { domain, team }: RuleAddress): boolean =>

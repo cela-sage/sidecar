@@ -154,7 +154,7 @@ export const useProjectOpening = (): ProjectOpening => {
       height: LEAD.height,
       seat,
       start: (LEAD.first + at * LEAD.gap) / 1000,
-      who: { name: lead.lead, rank: "lead" as const },
+      who: { ...lead.look, name: lead.lead, rank: "lead" as const },
     }));
     const first = chief && {
       ...chief,

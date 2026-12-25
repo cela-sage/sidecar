@@ -25,14 +25,12 @@ const shown = ref<Reply[]>([]);
 watch(offered, (now) => (shown.value = now.length ? now : shown.value), { immediate: true });
 
 const canGoBack = computed(() => flow.step !== "running");
-const lead = computed(() => chart.find(rules.open ?? voices.open ?? "")?.domain.lead);
-const face = computed(() =>
-  lead.value ? faceOf({ name: lead.value, role: "DL" }) : faceOf({ name: "Chief of Staff", role: "EA" }),
-);
+const lead = computed(() => chart.find(rules.open ?? voices.open ?? "")?.domain);
+const face = computed(() => (lead.value ? chart.leadFace(lead.value) : faceOf({ name: "Chief of Staff", role: "EA" })));
 const hint = computed(() => {
   if (flow.step === "setup") return setup.hint;
   if (!lead.value) return "Ask Chief of Staff";
-  return `Tell ${lead.value} ${rules.open ? "what to change" : "how to text"}`;
+  return `Tell ${lead.value.lead} ${rules.open ? "what to change" : "how to text"}`;
 });
 
 const canSend = computed(() => !!ask.text.trim());

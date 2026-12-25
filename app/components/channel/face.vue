@@ -1,30 +1,24 @@
 <script lang="ts">
-import { AgentAvatar, type Agent } from "@cela/design";
+import type { Agent } from "@cela/design";
+import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 import type { Speaker } from "~/utils/channel/cast";
 
 const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
-export const agentOf = (one: Speaker): Agent =>
-  faceOf({
-    name: one.name,
-    born: one.face?.born,
-    role: roleOf(one),
-    state: one.presence === "online" ? "idle" : "blocked",
-  });
+export const agentOf = (one: Speaker): Agent => faceOf({ ...one.face, name: one.name, role: roleOf(one) });
 </script>
 
 <script lang="ts" setup>
 const {
   isOpenable = false,
-  isStacked = false,
-  look = "dot",
+  look = "presence",
   size,
   speaker,
 } = defineProps<{
   isOpenable?: boolean;
-  isStacked?: boolean;
-  look?: "dot" | "plain" | "faded";
+  /** Plain beside what an agent wrote, where the face says who and its eyes stay open. */
+  look?: "presence" | "plain";
   size: number;
   speaker: Speaker;
 }>();
@@ -32,11 +26,11 @@ const {
 const helpers = $helper();
 const nav = $nav();
 
-const presence = computed(() => (look === "dot" || speaker.presence === "removed" ? speaker.presence : undefined));
-const isFaded = computed(() => look === "faded" && speaker.presence === "offline");
-const isAsleep = computed(
-  () => speaker.role === "OA" && (speaker.presence !== "online" || helpers.isGone(speaker.key)),
-);
+const isHome = computed(() => speaker.role === "OA" && (speaker.presence !== "online" || helpers.isGone(speaker.key)));
+const presence = computed((): AgentPresence | undefined => {
+  if (isHome.value) return "offline";
+  return look === "presence" ? speaker.presence : undefined;
+});
 const canOpen = computed(() => isOpenable && speaker.presence !== "removed");
 
 const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
@@ -50,36 +44,24 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :aria-label="`Open ${speaker.name}'s conversation`"
     @click="open"
   >
-    <OrgAgentIcon
-      :born="speaker.face.born"
-      :is-faded="isFaded"
-      :is-stacked="isStacked"
-      :name="speaker.name"
-      :presence="presence"
-      :role="roleOf(speaker)"
-      :size="size"
-    />
+    <OrgAgentIcon :face="speaker.face" :name="speaker.name" :presence="presence" :role="roleOf(speaker)" :size="size" />
   </button>
-  <OrgAgentIcon
-    v-else-if="speaker.face"
-    :born="speaker.face.born"
-    :is-faded="isFaded"
-    :is-stacked="isStacked"
-    :name="speaker.name"
-    :presence="presence"
-    :role="roleOf(speaker)"
-    :size="size"
-  />
   <span
     v-else-if="speaker.kind === 'you'"
     class="ink-person"
     role="img"
     :aria-label="speaker.name"
-    :data-stacked="isStacked"
     :style="{ '--s': `${size}px` }"
     >{{ speaker.name.charAt(0).toUpperCase() }}</span
   >
-  <AgentAvatar v-else v-bind="agentOf(speaker)" :animated="false" :asleep="isAsleep" :size="size" />
+  <OrgAgentIcon
+    v-else
+    :face="speaker.face"
+    :name="speaker.name"
+    :presence="presence"
+    :role="roleOf(speaker)"
+    :size="size"
+  />
 </template>
 
 <style scoped>
@@ -89,9 +71,5 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
 
 .ink-person {
   @apply ink-text-caption;
-}
-
-.ink-person[data-stacked="true"] {
-  @apply ring-2 ring-surface;
 }
 </style>

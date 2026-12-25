@@ -1,15 +1,49 @@
+import type { Lead, Who } from "@cela/design/film";
+import type { AgentLook, LookColor } from "~~/shared/types/look";
 import { GivenNames } from "~~/shared/utils/conversation/given-name";
-import { faceColorOf } from "~/utils/face";
+import { Palette, ReadyLeads } from "~~/shared/utils/look";
+import type { DraftDomain } from "./draft";
 
-const colorOf = (name: string): string => faceColorOf({ name, role: "DL" });
+export interface DraftLead {
+  color: LookColor;
+  name: string;
+}
 
-// Leads sit side by side on the chart, so a new one takes a colour no other has while one is left.
-const pick = (taken: string[]): string => {
-  const free = GivenNames.free(new Set(taken.map((one) => one.toLowerCase())));
-  const colors = new Set(taken.map(colorOf));
-  const fresh = free.filter((one) => !colors.has(colorOf(one)));
-  const pool = fresh.length ? fresh : free;
-  return pool[Math.floor(Math.random() * pool.length)] ?? "";
+export interface LeadPick {
+  domain: string;
+  taken: DraftLead[];
+}
+
+const pick = ({ domain, taken }: LeadPick): DraftLead => {
+  const free = GivenNames.forLead(domain, new Set(taken.map(({ name }) => name.toLowerCase())));
+  const wanted = ReadyLeads.of(domain)?.color;
+  return {
+    color: Palette.free({ taken: taken.map(({ color }) => color), ...filled({ wanted }) }),
+    name: free[Math.floor(Math.random() * free.length)] ?? "",
+  };
 };
 
-export const LeadNames = { pick };
+const lookOf = ({ color, id, lead, name }: DraftDomain, all: DraftDomain[]): AgentLook => {
+  const [ready, eyes] = [ReadyLeads.of(name), ReadyLeads.eyesOf(lead)];
+  const first = all.find((one) => ReadyLeads.of(one.name) === ready);
+  const wear = !first || first.id === id ? ready?.wear : undefined;
+  return { color, ...filled({ eyes, wear }) };
+};
+
+const whoOf = (domain: DraftDomain, all: DraftDomain[]): Who => ({
+  name: domain.lead,
+  rank: "lead",
+  ...lookOf(domain, all),
+});
+
+const sample = (name: string, members: string[]): Lead => {
+  const lead = ReadyLeads.demand(name);
+  const { color, eyes, wear } = lead;
+  return {
+    members: members.map((one) => ({ color, name: one })),
+    name,
+    who: { color, eyes, name: lead.name, rank: "lead", wear },
+  };
+};
+
+export const DraftLeads = { lookOf, pick, sample, whoOf };

@@ -12,6 +12,8 @@ export const MessageAttachment = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("ticket"), id: z.string().min(1) }),
   z.object({ kind: z.literal("agent"), key: z.string().min(1) }),
+  z.object({ kind: z.literal("colors"), domain: z.string().min(1) }),
+  z.object({ kind: z.literal("faces"), agent: z.string().min(1) }),
   z.object({ kind: z.literal("link"), url: z.url({ protocol: /^https?$/ }), title: z.string().optional() }),
 ]);
 export type MessageAttachment = z.infer<typeof MessageAttachment>;

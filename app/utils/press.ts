@@ -23,7 +23,7 @@ const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
 };
 
 const faceOfSession = (session: LiveSession): AskTarget["agent"] =>
-  faceOf({ name: Seated.nameOf(session), born: session.agent?.born, role: session.seat?.role });
+  faceOf({ ...session.agent, name: Seated.nameOf(session), role: session.seat?.role });
 
 const teamsOf = (world: PressWorld): ReadonlyMap<string, string> =>
   new Map(

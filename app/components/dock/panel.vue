@@ -220,8 +220,7 @@ useShortcuts({
               <OrgAgentIcon
                 v-for="face in one.faces"
                 :key="face.key"
-                is-stacked
-                :born="face.face.born"
+                :face="face.face"
                 :name="face.face.name"
                 :role="face.role"
                 :size="14"
@@ -327,11 +326,7 @@ useShortcuts({
 }
 
 .faces {
-  @apply inline-flex items-center pl-1;
-}
-
-.faces > * + * {
-  @apply -ml-1;
+  @apply inline-flex items-center gap-0.5 pl-1;
 }
 
 .body {

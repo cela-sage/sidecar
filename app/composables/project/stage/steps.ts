@@ -1,4 +1,4 @@
-import type { Point } from "@cela/design/film";
+import type { Point, Who } from "@cela/design/film";
 import type { Ref, ShallowRef } from "vue";
 import type { DraftDomain, Seat } from "~/utils/project";
 import type { StageCast } from "./cast";
@@ -30,10 +30,10 @@ export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): 
   const isReadingOver = ref(false);
 
   const everyone = (): string[] => [CHIEF, ...drawn.value.map(({ lead }) => lead)];
-  const seated = (seats: Seat[]): (Seat & { who: { name: string; rank: "lead" } })[] =>
-    drawn.value.flatMap(({ lead: name }, at) => {
+  const seated = (seats: Seat[]): (Seat & { who: Who })[] =>
+    drawn.value.flatMap((one, at) => {
       const seat = seats[at];
-      return seat ? [{ ...seat, who: { name, rank: "lead" } }] : [];
+      return seat ? [{ ...seat, who: DraftLeads.whoOf(one, drawn.value) }] : [];
     });
 
   const spotOf = (root: HTMLElement, path: string): Point | undefined => {
