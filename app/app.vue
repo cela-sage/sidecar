@@ -227,5 +227,5 @@ onMounted(() => {
   <CommentMode />
   <ChromeToaster />
   <PreviewOverlay />
-  <SearchPanel v-if="search.isOpen" />
+  <SearchPanel />
 </template>
