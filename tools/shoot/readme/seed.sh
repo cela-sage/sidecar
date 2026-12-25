@@ -101,6 +101,8 @@ TICKETS = [
     ("crash-reports-with-the-route", "Crash reports with the route attached", "platform", "backlog", "low", "A crash on a route can be replayed on that route."),
     ("trail-conditions-page", "Trail conditions page", "website", "running", "medium", "Each popular trail gets a page with the latest reports from hikers."),
     ("spring-launch-email", "Spring launch email", "website", "todo", "medium", "Everyone on the waitlist hears about offline maps the day they ship."),
+    ("import-a-gpx-track", "Import a GPX track", "trips", "archived", "medium", "A hiker follows a route a friend sent them."),
+    ("night-colours-for-the-map", "Night colours for the map", "maps", "archived", "low", "The map reads in the dark without blinding anyone."),
 ]
 for n, (slug, title, team, state, priority, impact) in enumerate(TICKETS, 1):
     stamp = {"id": f"FW-{n}", "title": title, "updated": day, "project": "fernway", "state": state, "domain": DOMAIN_OF[team], "team": team, "label": "refined", "priority": priority}
@@ -117,7 +119,7 @@ threads = [
      "replies": [{"id": "fe11r001", "by": "claude", "at": iso(NOW - 4_800_000), "body": "Past 200 m the segment stays as drawn and shows dashed, so the hiker sees it is off trail. I added that to the Solution."}]},
     {"id": "fe11c002", "n": 2, "by": "user", "at": iso(NOW - 3_000_000), "updated": iso(NOW - 2_400_000),
      "body": "Does the distance in the header update right after the snap?",
-     "status": "open", "anchor": {"label": "Impact", "quote": "the distance shown matches the trail, within 2 percent", "text": "the distance shown matches the trail, within 2 percent"},
+     "status": "resolved", "resolvedBy": "claude", "anchor": {"label": "Impact", "quote": "the distance shown matches the trail, within 2 percent", "text": "the distance shown matches the trail, within 2 percent"},
      "replies": [{"id": "fe11r002", "by": "claude", "at": iso(NOW - 2_400_000), "body": "Yes, it is recomputed from the snapped line in the same frame, and the elevation profile below it follows."}]},
     {"id": "fe11c003", "n": 3, "by": "user", "at": iso(NOW - 1_200_000), "updated": iso(NOW - 900_000),
      "body": "Lakes: make sure a route across water snaps to the shore path, not straight across.",
@@ -139,29 +141,29 @@ doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "up
 ENC = "-" + REPO.strip("/").replace("/", "-").replace(".", "-")
 PEOPLE = [
     ("fe110001", "Chief of Staff for Fernway", "executive-assistant", {"role": "EA"}, "Juno", 7, True,
-     "What waits on me in Fernway?", "One raise from Nora on offline downloads, and FW-1 is finished and waits on your sign-off."),
+     "What's new today?", "Contour lines run well on the oldest phone we support, and FW-2 is in review."),
     ("fe110002", "Nora on Fernway product", "domain-lead", {"role": "DL", "domain": "product"}, "Nora", 19, True,
-     "Where is offline at?", "Kai has regions downloading on his branch. One call is yours: whether a download may use mobile data. I raised it to you in #fernway-product."),
+     "Where is offline at?", "Regions already download on Kai's branch. One call is yours: can a download use mobile data? I asked you in #fernway-product."),
     ("fe110003", "Theo leads Maps", "accountable-lead", {"role": "AL", "team": "maps"}, "Theo", 44, True,
-     "Plan the next map work.", "Snapping is in review, contours are running with Iris, and the elevation profile is finished."),
+     "Plan the next map work.", "Snapping is in review and Iris is on the contour lines."),
     ("fe110004", "Iris on contour lines", "individual-contributor", {"role": "IC", "team": "maps"}, "Iris", 31, True,
-     "Draw contour lines from zoom 14.", "Contours draw at 10 m intervals with every fifth line thicker, at 6 ms a frame on the test phone."),
+     "Draw contour lines from zoom 14.", "Contours are in, 6 ms a frame on the test phone."),
     ("fe110005", "Kai on offline regions", "individual-contributor", {"role": "IC", "team": "offline"}, "Kai", 12, True,
-     "Download a region for offline use.", "A region downloads in the background and resumes after a lost signal."),
+     "Download a region for offline use.", "Regions download now, and pick up again after a lost signal."),
     ("fe110006", "Mara on Fernway engineering", "domain-lead", {"role": "DL", "domain": "engineering"}, "Mara", 25, True,
-     "What blocks sync?", "Edit conflicts wait on a choice of merge rule, which Bram wrote up."),
+     "What blocks sync?", "One choice: whose edit wins when two people change a trip."),
     ("fe110007", "Bram on upload retries", "individual-contributor", {"role": "IC", "team": "sync"}, "Bram", 38, False,
      "Retry uploads on a weak signal.", "Uploads retry with backoff and are in review."),
     ("fe110008", "Lina on Fernway marketing", "domain-lead", {"role": "DL", "domain": "marketing"}, "Lina", 52, True,
-     "Draft the trail conditions page.", "The page is drafted with the three most visited trails."),
+     "Draft the trail conditions page.", "It's drafted, with the three most visited trails."),
     ("fe110009", "Sol on trip sharing", "individual-contributor", {"role": "IC", "team": "trips"}, "Sol", 3, False,
      "Scope trip sharing.", "Sharing is scoped and in todo."),
 ]
 agents = []
 EARLIER = {
     "fe110002": [
-        ("Plan the offline work for the spring release.", "Two tickets in Offline, FW-4 and FW-5. Kai starts with the download, because the storage view reads the sizes it writes."),
-        ("Keep downloads small, people have old phones.", "Kai keeps zoom 10 to 15 only, which puts a full valley at about 180 MB, and a region can be removed from the map with a long press."),
+        ("Plan the offline work for the spring release.", "On it. Two tickets, FW-4 and FW-5, and Kai starts with the download."),
+        ("Keep downloads small, people have old phones.", "Done, a whole valley is about 180 MB now."),
     ],
 }
 for key, title, setting, _, _, _, online, ask, reply in PEOPLE:
@@ -212,7 +214,10 @@ def doc(kind, key, value):
 for key, seat, name, icon in PEOPLE:
     doc("seat", key, seat | {"project": "fernway"})
     doc("face", key, {"key": key, "project": "fernway", "name": name, "icon": icon, "removed": False})
-doc("ticket-counter", "FW", 13)
+doc("ticket-counter", "FW", 15)
+doc("chat-reactions", "fe110002", {
+    "fe110002-user-0000-0000-000000000002:0": [{"at": NOW, "by": "agent", "emoji": "👍"}],
+    "fe110002-reply-0000-0000-000000000002:0": [{"at": NOW, "by": "you", "emoji": "🔥"}]})
 LIMITS = [
     {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
     {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]
@@ -252,23 +257,23 @@ maps = "channel:maps"
 join(maps, "a001", "fe110003", start)
 join(maps, "a002", "fe110004", start + 1_000)
 join(maps, "a003", "fe110002", start + 2_000)
-post(maps, "a010", "fe110003", "@Iris FW-3 is yours: contour lines from zoom 14. The elevation tiles are already in the style, so it is one new layer.", start + 60_000, keys=["fe110004"])
-post(maps, "a012", "fe110003", "FW-2 is in review. Snapping uses the trail graph, so a route drawn across a lake now takes the shore path.", start + 1_800_000)
-post(maps, "a013", "fe110004", "Contours are in on my branch. At zoom 14 they cost 6 ms a frame on the test phone, inside our 8 ms budget.", start + 3_600_000)
-post(maps, "a014", "fe110003", "Ran it on the oldest Android we support too: 11 ms at zoom 14, 7 ms from 15. I think that is fine for now.", start + 3_900_000, thread="a013")
-post(maps, "a015", "fe110002", "Agreed. Ship it behind the layer toggle so people on old phones can turn it off.", start + 4_200_000, thread="a013")
-post(maps, "a016", "fe110004", "Done, the toggle is under Layers and is on by default.", start + 4_500_000, thread="a013")
+post(maps, "a010", "fe110003", "@Iris FW-3 is yours. The elevation tiles are already in the style, so it's one new layer.", start + 60_000, keys=["fe110004"])
+post(maps, "a012", "fe110003", "FW-2 is in review. A route across a lake takes the shore path now.", start + 1_800_000)
+post(maps, "a013", "fe110004", "Contours are in, 6 ms a frame on the test phone.", start + 3_600_000)
+post(maps, "a014", "fe110003", "Ran it on the oldest Android we support too, 11 ms. Fine for now.", start + 3_900_000, thread="a013")
+post(maps, "a015", "fe110002", "Agreed. Ship it behind the layer toggle, so old phones can turn it off.", start + 4_200_000, thread="a013")
+post(maps, "a016", "fe110004", "Done, it's under Layers and on by default.", start + 4_500_000, thread="a013")
 react(maps, "a013", "fe110002", "👍", start + 3_700_000)
 react(maps, "a013", "fe110003", "🎉", start + 3_750_000)
 react(maps, "a012", "fe110002", "👀", start + 1_900_000)
-post(maps, "a017", "fe110003", "@Nora the elevation profile is finished and waits on Alex's sign-off. Next for Maps: trail difficulty colours, once FW-3 lands.", start + 5_100_000, keys=["fe110002"])
+post(maps, "a017", "fe110003", "@Nora the elevation profile is done and waits on Alex. Trail difficulty colours are next.", start + 5_100_000, keys=["fe110002"])
 
 product = "channel:fernway-product"
 join(product, "b001", "fe110002", start)
 join(product, "b002", "fe110003", start + 1_000)
 join(product, "b003", "fe110005", start + 2_000)
 join(product, "b004", "fe110009", start + 3_000, offline=True)
-post(product, "b010", "fe110005", "Regions download in the background now and resume after a lost signal. A full valley is about 180 MB at the zoom levels we keep.", start + 2_400_000)
+post(product, "b010", "fe110005", "Regions download now, and pick up again after a lost signal. A whole valley is about 180 MB.", start + 2_400_000)
 raise_text = "@boss Yes or no: may an offline download use mobile data when the hiker turns that on? Kai's build allows Wi-Fi only, which is safe, but people at a trailhead often have no Wi-Fi."
 post(product, "b011", "fe110002", raise_text, start + 5_400_000, boss=True)
 ask = {"id": "raise:fe11b011", "kind": "mention", "from": "fe110002", "slug": "fernway-product", "source": "fe11b011", "what": raise_text[6:],
@@ -279,11 +284,11 @@ db.execute("insert into asks (id, kind, slug, state, at, closed, body) values (?
 sync = "channel:sync"
 join(sync, "c001", "fe110006", start)
 join(sync, "c002", "fe110007", start + 1_000)
-post(sync, "c010", "fe110007", "Uploads retry with backoff, up to an hour, and a track recorded offline reaches the server once the phone finds a signal.", start + 3_000_000)
+post(sync, "c010", "fe110007", "A track recorded offline reaches the server now, once the phone finds a signal.", start + 3_000_000)
 
 website = "channel:website"
 join(website, "d001", "fe110008", start)
-post(website, "d010", "fe110008", "The trail conditions page is drafted with the three most visited trails. Reports older than a week fade out.", start + 2_000_000)
+post(website, "d010", "fe110008", "The trail conditions page is drafted. Reports older than a week fade out.", start + 2_000_000)
 db.commit()
 db.execute("pragma wal_checkpoint(TRUNCATE)")
 EOF

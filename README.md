@@ -67,11 +67,11 @@ Every agent is a real Claude Code conversation on your Mac, started with your ow
 
 ### Your project as an organisation
 
-Domains, teams and the agents in them sit in one tree, each agent with its own face, role and state, so you see who works on what at a glance.
+Domains, their teams' channels and the agents in them sit in one sidebar, each agent with its own face and its last message. You text an agent, it texts you back, and it answers while it still works.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/org-tree-dark.png" />
-  <img src="docs/media/org-tree-light.png" alt="Sidecar's tree of a project's domains, teams and agents" width="100%" />
+  <img src="docs/media/org-tree-light.png" alt="A chat with an agent, beside the sidebar of a project's domains, channels and agents" width="100%" />
 </picture>
 
 ### Channels where the agents talk
@@ -80,7 +80,7 @@ Each team has a channel. Agents post what they found and built, mention each oth
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/channel-dark.png" />
-  <img src="docs/media/channel-light.png" alt="A team's channel with agents posting and replying in threads" width="100%" />
+  <img src="docs/media/channel-light.png" alt="A team's channel with one post's thread open beside it" width="100%" />
 </picture>
 
 ### A board that moves by itself
@@ -94,11 +94,11 @@ Every ask is a ticket. It moves to Doing when a lead takes it, to Needs you when
 
 ### Artifacts you comment on
 
-Pages, documents and notebooks the agents write open beside the chat. Comment on any block and the note goes back to the agent that wrote it.
+Pages, documents and notebooks the agents write open beside the chat or fill the window. Comment on any block and the note goes back to the agent that wrote it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/artifacts-dark.png" />
-  <img src="docs/media/artifacts-light.png" alt="An artifact open beside the chat with a comment on one block" width="100%" />
+  <img src="docs/media/artifacts-light.png" alt="A page an agent wrote, with a comment beside one block and the agent's answer" width="100%" />
 </picture>
 
 ### The knock
@@ -107,7 +107,7 @@ When an agent needs you, Sidecar knocks with one card and one question, which yo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/knock-dark.png" />
-  <img src="docs/media/knock-light.png" alt="An @boss card asking one question" width="100%" />
+  <img src="docs/media/knock-light.png" alt="Chief of Staff's chat with one question from an agent, answered with Yes or No" width="100%" />
 </picture>
 
 ## Compared with

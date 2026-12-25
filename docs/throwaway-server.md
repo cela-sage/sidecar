@@ -96,6 +96,13 @@ never writes into the server's copy of the board.
 node tools/shoot/run.ts http://localhost:4848 --out /tmp/shots --area frame --only project-menu --width 1000,1512
 ```
 
+The README's pictures in `docs/media/` are the `readme` area, taken of the made-up project that `tools/shoot/readme/seed.sh` builds and serves.
+
+```sh
+tools/shoot/readme/seed.sh /tmp/fernway 4977
+node tools/shoot/run.ts http://localhost:4977 --out /tmp/readme --area readme --seed readme --width 1280 --height 800
+```
+
 The compare, `tools/shoot/compare.ts`, reads two folders the run wrote and lists in `compare.md` each shot whose pixels
 differ, by state, width and theme, with the count of changed pixels and the box they fall in, and names a shot that is in
 one folder only. A pixel counts as changed when a colour channel moves by more than the tolerance, 24 of 255 by default,
