@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.319.0
+
+### Added
+
+- The folded sidebar shows bigger faces, with even gaps around the window buttons ([#78](../../pull/78))
+
 ## 0.318.0
 
 ### Added
