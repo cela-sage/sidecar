@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.326.0
+
+### Added
+
+- Sprout draws every lead before a new project opens, and a sleeping agent's eyes are shut everywhere ([#89](../../pull/89))
+
 ## 0.325.0
 
 ### Added
