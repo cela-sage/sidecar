@@ -50,6 +50,7 @@ const tested = ref("");
 const answer = ref<RuleAnswer>();
 const removed = ref<Removed[]>([]);
 const added = ref<string>();
+const isLater = ref(false);
 const isAsking = ref(false);
 const refusal = ref<string>();
 let addedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -119,11 +120,12 @@ const add = async (): Promise<void> => {
   if (!canAdd.value) return;
   if (tab.value === "blocked") return;
   const edit = { list: tab.value, place: place.value, rule: newRule.value };
-  const refused = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(conversation, edit));
-  if (refused) {
-    refusal.value = OwnerAsks.saying("It isn't saved", refused) ?? refused;
+  const got = await asking(OwnerAsks.ruleAdded(edit), () => rules.add(conversation, edit));
+  if ("refusal" in got) {
+    refusal.value = OwnerAsks.saying("It isn't saved", got.refusal) ?? got.refusal;
     return;
   }
+  isLater.value = !!got.isAtNextWake;
   forget(idOf(edit));
   typed.value = "";
   added.value = idOf(edit);
@@ -150,9 +152,9 @@ const undo = async (id: string): Promise<void> => {
   const gone = removed.value.find((one) => one.id === id);
   if (!gone || isAsking.value) return;
   clearTimeout(gone.timer);
-  const refused = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(conversation, { ...gone.one, at: gone.at }));
-  if (refused) {
-    refusal.value = OwnerAsks.saying("It stays removed", refused) ?? refused;
+  const got = await asking(OwnerAsks.ruleBack(gone.one), () => rules.add(conversation, { ...gone.one, at: gone.at }));
+  if ("refusal" in got) {
+    refusal.value = OwnerAsks.saying("It stays removed", got.refusal) ?? got.refusal;
     gone.timer = setTimeout(() => forget(id), REMOVED_STANDS_MS);
     return;
   }
@@ -265,7 +267,9 @@ onBeforeUnmount(() => {
     <span v-else-if="isClash" class="note" data-tone="warning" role="status">
       Deny holds this one too, and Deny wins, so it never runs.
     </span>
-    <span v-else-if="added" class="note" role="status">It works at once, with no restart.</span>
+    <span v-else-if="added" class="note" role="status">
+      {{ isLater ? "It works here once this agent wakes up again." : "It works at once, with no restart." }}
+    </span>
   </div>
 </template>
 
