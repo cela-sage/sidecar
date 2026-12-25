@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.319.1
+
+### Changed
+
+- One standard way for git, server calls, settings, times and amounts, so they read and work the same everywhere ([#71](../../pull/71))
+
 ## 0.319.0
 
 ### Added
