@@ -11,10 +11,14 @@ export const $usage = defineStore(() => {
   const reading = ref<string>();
 
   // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
-  const { book: held, read: load } = useApiBook(async (key: string): Promise<SessionUsage | undefined> => {
+  const keepingParts = (key: string, usage: SessionUsage): SessionUsage => {
+    const breakdown = reading.value === key ? held.value[key]?.breakdown : undefined;
+    return { ...(breakdown ? { breakdown } : {}), ...usage };
+  };
+
+  const { book: held, read: load } = useApiBook(async (key: string) => {
     const usage = await api.usage.of(key, { hasBreakdown: reading.value === key });
-    const parts = reading.value === key ? held.value[key]?.breakdown : undefined;
-    return usage && { ...(parts ? { breakdown: parts } : {}), ...usage };
+    return usage && keepingParts(key, usage);
   });
 
   const visibility = useDocumentVisibility();
