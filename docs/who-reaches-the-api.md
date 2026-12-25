@@ -51,7 +51,7 @@ from an agent that dropped its session.
 A change that loosens what can run without asking takes your hand as well: adding an Allow, removing a Deny or an Ask,
 `/config` setting the default mode to anything but default, plan or dontAsk, turning on auto mode during plan or Dynamic
 workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
-so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the mod marks
+so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the server marks
 with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
 refuses rather than asking blind. A dismissal takes it too, because it removes conversations: Approve on a dismissal's card
 asks once for the whole list after every target is checked again, and only your own terminal, a call with no session, lands

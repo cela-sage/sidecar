@@ -129,7 +129,7 @@ Every question and every sign-off waits in one list in Chief of Staff's chat, wi
 
 **Does it replace Claude Code?** No. You keep your own Claude Code, and Sidecar is where many of its agents work together.
 
-**Which Claude plans work?** Pro, Max and Ultra. On a Team or Enterprise login Claude Code skips Sidecar's hooks, so a permission prompt shows no card and you answer it by attaching to the agent's session.
+**Which Claude plans work?** Pro, Max, Ultra, Team and Enterprise. A company can also allow only its own hooks and plugins, and there Sidecar's do not run, so agents get none of your messages.
 
 **Does it run on an Intel Mac, Windows or Linux?** Not today. Sidecar needs an Apple silicon Mac.
 
