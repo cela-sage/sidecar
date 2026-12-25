@@ -89,7 +89,6 @@ const {
   conversation,
   filesOf,
   isFramed = false,
-  lineRefsOf,
   post,
   shown,
   turn,
@@ -100,13 +99,13 @@ const {
   conversation?: string;
   filesOf?: string;
   isFramed?: boolean;
-  lineRefsOf?: string;
   post?: ProsePost;
   shown?: number;
   turn?: string;
   value: string;
 }>();
 
+const linesOf = inject(ProseKeys.linesOf, undefined);
 const tree = shallowRef<Tree>();
 const drawn = computed(() => tree.value && { ...tree.value, nodes: tree.value.nodes.slice(0, shown) });
 const sidecar = $sidecar();
@@ -140,7 +139,7 @@ provide(ProseKeys.framed, framed);
 provide(ProseKeys.reply, reply);
 
 watch(
-  [() => value, known, pageSlugs, ticketKnown, writer, () => sidecar.ready],
+  [() => value, known, pageSlugs, ticketKnown, writer, () => sidecar.ready, () => linesOf?.value],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
     const parsed = await ProseTree.parse(hidden.text);
@@ -154,7 +153,7 @@ watch(
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const referenced = conversation ? FileRefs.withRefs(media) : media;
     const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
-    const lined = lineRefsOf ? SideQuestion.withLineRefs(nodes, lineRefsOf) : nodes;
+    const lined = linesOf?.value ? SideQuestion.withLineRefs(nodes, linesOf.value) : nodes;
     tree.value = { ...parsed, nodes: TicketRefs.withRefs(ChannelRefs.withRefs(lined), ticketIds.value) };
   },
   { immediate: true },

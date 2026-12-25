@@ -1,87 +1,56 @@
 <script lang="ts" setup>
+import { talkOf } from "~/composables/conversation";
 import type { AskClaudeTurn } from "~/utils/side-question";
 
-const { file, turns } = defineProps<{
+const { file, thread, turns } = defineProps<{
   /** The file's name, where a line named in an answer lights in it. */
   file?: string;
+  thread: string;
   turns: AskClaudeTurn[];
 }>();
 
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
+provide(
+  ProseKeys.linesOf,
+  computed(() => file),
+);
+
+const isAsking = computed(() => {
+  const last = turns.at(-1);
+  return !!last && !last.answer && !last.failure;
+});
+
+const talk = talkOf({
+  blocks: computed(() => turns.flatMap(SideQuestion.blocksOf)),
+  isBusy: isAsking,
+  isTyping: isAsking,
+  key: computed(() => thread),
+  line: ref("Reading the file"),
+});
+
+const isAtEnd = (): boolean => Math.abs(scroller.value?.scrollTop ?? 0) < 1;
+
 watch(
-  () => [turns.length, turns.at(-1)?.answer, turns.at(-1)?.failure],
-  async () => {
-    await nextTick();
-    if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight;
-  },
-  { immediate: true },
+  () => turns.length,
+  () => scroller.value?.scrollTo({ top: 0 }),
+  { flush: "post" },
 );
 </script>
 
 <template>
   <div ref="scroller" class="turns" data-region="side-question-thread" @wheel.stop>
-    <template v-for="turn in turns" :key="turn.id">
-      <div class="asked">
-        <span class="asker">You asked</span>
-        <span class="asked-text">{{ turn.question }}</span>
-      </div>
-      <MarkdownMessage v-if="turn.answer" class="answer" :line-refs-of="file" :value="turn.answer" />
-      <p v-else-if="turn.failure" class="failure">{{ turn.failure }}</p>
-      <template v-else>
-        <p class="thinking">Reading the file…</p>
-        <span v-if="turns.length === 1" class="bones" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </template>
-    </template>
+    <div class="log" aria-live="polite"><ConversationStream :is-at-end="isAtEnd" :talk="talk" /></div>
   </div>
 </template>
 
 <style scoped>
+/* Reversed for the same reason as the chat: the newest words stay in view as they come. */
 .turns {
-  @apply flex h-43 scrollbar-thin flex-col gap-2 overflow-y-auto overscroll-contain;
+  @apply @container/conversation flex max-h-85 scrollbar-thin flex-col-reverse overflow-y-auto overscroll-contain [--surface-raised:var(--surface)];
 }
 
-.asked {
-  @apply flex flex-none flex-col gap-0.5;
-}
-
-.asker {
-  @apply ink-text-caption text-ink-secondary;
-}
-
-.asked-text {
-  @apply ink-text-small whitespace-pre-wrap text-ink-secondary;
-}
-
-.answer {
-  @apply flex-none ink-text-small text-pretty;
-}
-
-.failure {
-  @apply m-0 flex-none ink-text-small text-ink-secondary;
-}
-
-.thinking {
-  @apply m-0 flex-none ink-text-small;
-}
-
-.bones {
-  @apply flex flex-none flex-col gap-2.25 pt-0.5;
-}
-
-.bones span {
-  @apply h-2 rounded-full bg-ink/7;
-}
-
-.bones span:nth-child(2) {
-  @apply w-11/12;
-}
-
-.bones span:nth-child(3) {
-  @apply w-7/12;
+.log {
+  @apply flex flex-col gap-3.5;
 }
 </style>
