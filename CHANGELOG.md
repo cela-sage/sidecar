@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.311.1
+
+### Fixed
+
+- An agent's last message ends on its answer, with no offer of more help ([#65](../../pull/65))
+
 ## 0.311.0
 
 ### Added
