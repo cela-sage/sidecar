@@ -35,7 +35,7 @@ const TREE = '[data-region="org-tree"]';
 
 /** The stage becomes the window: the sidebar slides in, everyone flies to the seat they keep there, and the prompt stays where it is. */
 export const useProjectOpening = (): ProjectOpening => {
-  const { creation, editor, flow, rules, voices } = $project();
+  const { creation, editor, flow, outfits, rules, voices } = $project();
   const { draft } = $composer();
   const film = shallowRef<(root: HTMLElement) => Film>();
   let runs: Animation[] = [];
@@ -51,6 +51,7 @@ export const useProjectOpening = (): ProjectOpening => {
     flow.forget();
     editor.clear();
     rules.clear();
+    outfits.clear();
     voices.clear();
     creation.clear();
     flow.phase = "idle";

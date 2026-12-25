@@ -1,21 +1,15 @@
 import z from "zod";
+import { Outfits } from "../../../shared/utils/look/outfit.ts";
 import { Palette } from "../../../shared/utils/look/palette.ts";
 import { Documents } from "../../db/documents.ts";
 
 const KIND = "look";
 
-const Drawing = z.object({
-  id: z.string(),
-  object: z.string(),
-  wear: z.string(),
-});
-export type Drawing = z.infer<typeof Drawing>;
-
 const DomainLook = z.object({
   color: z.enum(Palette.COLORS),
-  worn: Drawing.optional(),
-  before: Drawing.optional(),
-  drawn: z.array(Drawing).default([]),
+  worn: Outfits.Drawing.optional(),
+  before: Outfits.Drawing.optional(),
+  drawn: z.array(Outfits.Drawing).default([]),
 });
 export type DomainLook = z.infer<typeof DomainLook>;
 

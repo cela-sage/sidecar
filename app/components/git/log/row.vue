@@ -6,6 +6,7 @@ import type { GitLogRow } from "~~/shared/types/git/log";
 const { graph, row } = defineProps<{ graph?: GitGraphRow; row: GitLogRow }>();
 
 const { log, tab } = $git();
+const sidecar = $sidecar();
 </script>
 
 <template>
@@ -38,6 +39,7 @@ const { log, tab } = $git();
           v-if="row.maker.isAgent"
           :face="row.maker.face"
           :name="row.maker.name"
+          :presence="sidecar.sessionOf(row.maker.key)?.presence"
           :role="row.maker.role"
           :size="16"
         />

@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-const { editor, flow, proposal, rules, voices } = $project();
+const { editor, flow, outfits, proposal, rules, voices } = $project();
 
 const isRunning = computed(() => editor.draft.isAwaiting && proposal.phase !== "failed");
 const domains = computed(() => editor.draft.domains);
 
 const discard = (): void => {
   rules.clear();
+  outfits.clear();
   voices.clear();
   proposal.discard();
   flow.forget();

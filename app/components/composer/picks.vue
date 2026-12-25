@@ -30,7 +30,7 @@ watch(
       <MenuLabel v-if="row.group && row.group !== picks[at - 1]?.group">{{ row.group }}</MenuLabel>
       <MenuItem :current="at === cursor" :icon="row.icon" @click="emit('pick', row)" @mousedown.prevent>
         <template v-if="row.agent" #lead>
-          <OrgAgentIcon :face="row.agent" :name="row.agent.name" :role="row.role" :size="20" />
+          <OrgAgentIcon :face="row.agent" :name="row.agent.name" :presence="row.presence" :role="row.role" :size="20" />
         </template>
         <span class="name">{{ row.name }}</span>
         <template v-if="row.about" #end>

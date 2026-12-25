@@ -1,4 +1,5 @@
 import { Agent } from "@cela/design";
+import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { AgentLook } from "~~/shared/types/look";
 import type { Role } from "~~/shared/types/workstream/state";
 
@@ -26,5 +27,9 @@ export const faceOf = ({ name, born, role, state = "idle", ...look }: FaceOf): A
   const rank = role ? RANKS[role] : "member";
   return { name, rank, state, ...(born ? window.InkAvatar.look(born, rank) : {}), ...look };
 };
+
+/** Chief of Staff never sleeps, since they answer whoever is up. */
+export const isShut = (role: Role | undefined, presence: AgentPresence = "online"): boolean =>
+  role !== "EA" && presence !== "online";
 
 export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(face));

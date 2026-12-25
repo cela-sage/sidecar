@@ -5,6 +5,7 @@ import { $creation } from "../creation.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $icons } from "../icons.ts";
+import { $outfits } from "../outfits.ts";
 import { $proposal } from "../proposal.ts";
 import { $rules } from "../rules.ts";
 import { $voices } from "../voices.ts";
@@ -32,6 +33,7 @@ export const $lines = defineStore(() => {
   const proposal = $proposal();
   const chart = $chart();
   const rules = $rules();
+  const outfits = $outfits();
   const voices = $voices();
   const creation = $creation();
   const ask = $ask();
@@ -117,9 +119,9 @@ export const $lines = defineStore(() => {
     const starting = made?.leads.find(({ state }) => state === "starting");
     if (starting) return [line(`waking up ${starting.lead}`, 1.2)];
     const [writing] = rules.coming;
-    return [
-      line(isMaking && writing ? `one sec, writing the rules of ${writing}` : "one sec, getting everyone in", 1.2),
-    ];
+    if (isMaking && writing) return [line(`one sec, writing the rules of ${writing}`, 1.2)];
+    const [bare] = outfits.coming;
+    return [line(isMaking && bare ? `one sec, ${bare} is getting dressed` : "one sec, getting everyone in", 1.2)];
   };
 
   const LINES: Record<FlowStep, () => StageLine[]> = {

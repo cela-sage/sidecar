@@ -3,13 +3,13 @@ import type { FaceChoice, FacePicks, LookShape } from "../../../shared/types/loo
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import type { Drawing } from "../../../shared/utils/look/outfit.ts";
 import { LookParts } from "../../../shared/utils/look/parts.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Seating } from "../team/seating.ts";
 import type { Sight } from "./agent.ts";
 import { DomainLooks } from "./domain.ts";
 import { Sprout } from "./sprout.ts";
-import type { Drawing } from "./store.ts";
 
 export interface FacesAsked {
   key: string;

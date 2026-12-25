@@ -1,5 +1,6 @@
 import type { ProjectChief } from "../../server/utils/project/chief.ts";
 import type { ProjectCreated, ProjectEdit } from "../../server/utils/project/edit.ts";
+import type { OutfitWriter } from "../../server/utils/project/outfits.ts";
 import type { ScopeWriter } from "../../server/utils/project/proposal/scope.ts";
 import type { VoiceWriter } from "../../server/utils/project/voices.ts";
 import type z from "zod";
@@ -19,6 +20,8 @@ export const project = {
   logo: async (folders: string[], signal: AbortSignal): Promise<string | undefined> =>
     (await request<{ path?: string }>("/api/projects/logo", { body: { folders }, method: "POST", signal })).path,
   list: (): Promise<Project[]> => request("/api/projects"),
+  outfits: (options: Streaming<z.input<typeof OutfitWriter.Asked>>): Promise<Lines> =>
+    lines("/api/projects/outfits", options),
   save: (key: string, body: Omit<Project, "folder" | "key">): Promise<Project> =>
     request(route`/api/projects/${key}`, { body, method: "PUT" }),
   scan: (paths: string[]): Promise<FolderScan[]> => request("/api/projects/scan", { body: { paths }, method: "POST" }),

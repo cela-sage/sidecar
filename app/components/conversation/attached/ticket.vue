@@ -17,6 +17,6 @@ const owner = computed(() => meta.value && TicketFace.of(meta.value.task, sideca
     :title="meta.title"
     @open="nav.go({ kind: 'ticket', slug: meta.slug })"
   >
-    <ChannelFace look="plain" :size="28" :speaker="owner" />
+    <ChannelFace :size="28" :speaker="owner" />
   </ConversationAttachedRow>
 </template>

@@ -6,31 +6,22 @@ import type { Speaker } from "~/utils/channel/cast";
 
 const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
-export const agentOf = (one: Speaker): Agent => faceOf({ ...one.face, name: one.name, role: roleOf(one) });
+/** Who an agent is and whether they are up, as every face of theirs shows it. */
+export const agentOf = (one: Speaker): Agent & { asleep: boolean } => ({
+  ...faceOf({ ...one.face, name: one.name, role: roleOf(one) }),
+  asleep: isShut(roleOf(one), one.presence),
+});
 </script>
 
 <script lang="ts" setup>
-const {
-  isOpenable = false,
-  look = "presence",
-  size,
-  speaker,
-} = defineProps<{
-  isOpenable?: boolean;
-  /** Plain beside what an agent wrote, where the face says who and its eyes stay open. */
-  look?: "presence" | "plain";
-  size: number;
-  speaker: Speaker;
-}>();
+const { isOpenable = false, size, speaker } = defineProps<{ isOpenable?: boolean; size: number; speaker: Speaker }>();
 
 const helpers = $helper();
 const nav = $nav();
 
-const isHome = computed(() => speaker.role === "OA" && (speaker.presence !== "online" || helpers.isGone(speaker.key)));
-const presence = computed((): AgentPresence | undefined => {
-  if (isHome.value) return "offline";
-  return look === "presence" ? speaker.presence : undefined;
-});
+const presence = computed((): AgentPresence =>
+  speaker.role === "OA" && helpers.isGone(speaker.key) ? "offline" : speaker.presence,
+);
 const canOpen = computed(() => isOpenable && speaker.presence !== "removed");
 
 const open = (): void => nav.go({ kind: "conversation", key: speaker.key });

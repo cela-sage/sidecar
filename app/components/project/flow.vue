@@ -6,7 +6,7 @@ const emit = defineEmits<{ open: [stage: HTMLElement] }>();
 
 const LIVE_MS = 1500;
 
-const { creation, editor, flow, proposal, rules, voices } = $project();
+const { creation, editor, flow, outfits, proposal, rules, voices } = $project();
 const { status } = $setup();
 const root = useTemplateRef<HTMLElement>("root");
 const dock = useTemplateRef<{ answerFirst: () => void }>("dock");
@@ -21,6 +21,11 @@ const hasChart = computed(() => !editor.draft.isAwaiting && !!flow.step && !BEFO
 watch(
   () => hasChart.value && rules.isDue,
   (isDue) => isDue && rules.writeMissing(),
+  { immediate: true },
+);
+watch(
+  () => hasChart.value && !creation.isMaking && !creation.made && outfits.isDue,
+  (isDue) => isDue && void outfits.drawMissing(),
   { immediate: true },
 );
 watch(

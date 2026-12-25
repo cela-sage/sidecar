@@ -25,7 +25,13 @@ const open = (): void => {
 
 <template>
   <Tooltip v-if="mark" :label="tip" :open="tip ? undefined : false">
-    <Tag :agent="agent" :gone="mark.tone === 'removed'" kind="agent" v-on="conversation ? { click: open } : {}">
+    <Tag
+      :agent="agent"
+      :asleep="agent?.asleep"
+      :gone="mark.tone === 'removed'"
+      kind="agent"
+      v-on="conversation ? { click: open } : {}"
+    >
       <template v-if="mark.label">{{ mark.label }}</template>
       <slot v-else />
     </Tag>

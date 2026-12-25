@@ -79,13 +79,7 @@ const copyLink = (): void => {
     :data-root="isRoot"
   >
     <span class="face" :data-little="isLittle && !item.isFollowing">
-      <ChannelFace
-        v-if="!item.isFollowing"
-        is-openable
-        look="plain"
-        :size="isLittle ? 24 : 36"
-        :speaker="item.speaker"
-      />
+      <ChannelFace v-if="!item.isFollowing" is-openable :size="isLittle ? 24 : 36" :speaker="item.speaker" />
     </span>
     <div class="says">
       <ChannelBy v-if="!item.isFollowing" :at="item.at" :speaker="item.speaker" />

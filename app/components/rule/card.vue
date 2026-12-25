@@ -54,7 +54,12 @@ const writeAgain = (): void => {
       >
         <template #head>
           <span class="owner">
-            <AgentAvatar v-if="face" :size="24" v-bind="face" />
+            <AgentAvatar
+              v-if="face"
+              :asleep="isShut(place.lead?.role, place.lead?.presence)"
+              :size="24"
+              v-bind="face"
+            />
             {{ lead?.name ?? `Everyone in ${place.name}` }}
             <span v-if="isDrafting" class="note ink-breathe" role="status">Reading the folders to write these</span>
             <span v-else-if="isSaved" class="note" role="status">Saved</span>

@@ -1,12 +1,12 @@
 import type { IconName } from "@cela/design";
 import { orderBy } from "es-toolkit";
 import type { SessionCommand } from "../../shared/types/command.ts";
-import type { AgentFace } from "../../shared/types/conversation/status.ts";
+import type { AgentFace, AgentPresence } from "../../shared/types/conversation/status.ts";
 import type { Role } from "../../shared/types/workstream/state.ts";
 import { SlashCommand } from "../../shared/utils/command.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
 import { CommandOffer } from "./command/offer.ts";
-import type { OrgConversation, OrgDomain } from "./org/seat.ts";
+import { Org, type OrgConversation, type OrgDomain } from "./org/seat.ts";
 import { ShellBlock } from "./shell/block.ts";
 import type { TaskMeta } from "./workstream/look.ts";
 
@@ -41,6 +41,7 @@ export interface PromptPick {
   icon?: IconName;
   /** It is one whole message by itself, so Enter can send it. */
   isWhole?: boolean;
+  presence?: AgentPresence;
   role?: Role;
 }
 
@@ -104,6 +105,7 @@ const agentsOf = (sources: PickSources): PromptPick[] => [
             text: handleOf(row, sources),
             about: sources.seatOf(row.key),
             agent: row.agent,
+            presence: Org.presenceOf(row),
             role: row.role,
           },
         ]
