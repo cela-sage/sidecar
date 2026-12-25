@@ -25,6 +25,16 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.306.0
+
+### Added
+
+- Context, changed files, `/usage` and `/status` open inside the prompt, and the `/` list starts with what you used last ([#49](../../pull/49))
+
+### Fixed
+
+- Comments never cover a page's text or each other ([#48](../../pull/48))
+
 ## 0.305.1
 
 ### Fixed
