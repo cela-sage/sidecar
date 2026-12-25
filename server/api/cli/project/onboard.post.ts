@@ -5,6 +5,7 @@ import { ProjectOnboard } from "~~/server/utils/project/proposal/onboard";
 import { Projects } from "~~/server/utils/project";
 import { route } from "~~/server/utils/route";
 import type { OnboardReport, ProjectProposal } from "~~/shared/types/project";
+import { filled } from "~~/shared/utils/filled";
 
 const Body = z.object({
   session: z.string(),

@@ -5,6 +5,7 @@ import { addressOf } from "~~/lib/web/target";
 import { route } from "~~/server/utils/route";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import type { WebOpenReply } from "~~/shared/types/web";
+import { filled } from "~~/shared/utils/filled";
 
 const Trimmed = z.string().trim().catch("");
 const Body = z

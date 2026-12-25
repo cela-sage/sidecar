@@ -8,7 +8,7 @@ import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
-import { DockTabs } from "../dock.ts";
+import { DockTabs } from "../dock/index.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Compaction } from "../conversation/turn/compaction.ts";
@@ -22,7 +22,7 @@ import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { TaskHistory } from "../workstream/history.ts";
-import { ChannelFold } from "./fold.ts";
+import { RoomView } from "./view.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
@@ -86,7 +86,7 @@ const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => 
         opens: "card" as const,
         ref: one.ref,
       })),
-    ...ChannelFold.raisedOf(folded).flatMap((post) => {
+    ...RoomView.raisedOf(folded).flatMap((post) => {
       const one = folded.posts.get(post);
       return one && one.by === key && !one.finished
         ? [{ what: `A raise waits for you in #${file.slug}`, opens: "post" as const, ref: post }]
@@ -124,7 +124,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
     },
   });
   if (done.length) {
-    const raised = ChannelFold.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
+    const raised = RoomView.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
       const one = ChannelSync.refold(file.slug).posts.get(post);
       return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
     });

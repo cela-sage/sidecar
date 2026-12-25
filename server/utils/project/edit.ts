@@ -16,6 +16,7 @@ import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
 import { Domains } from "./domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { TaskPlace } from "../workstream/place.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import type { Caller } from "../workstream/caller.ts";
 
@@ -122,8 +123,8 @@ export interface TeamOpening {
 
 const teamOpened = ({ project, domain, team: { name, rule } }: TeamOpening): string => {
   const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
-  TaskLane.assign({ given: slug, caller: OWNER, project });
-  TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
+  TaskPlace.assign({ given: slug, caller: OWNER, project });
+  TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
   if (rule?.trim()) RuleStore.write({ address: { project, team: slug }, text: rule });
   return slug;
 };

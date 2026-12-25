@@ -1,4 +1,5 @@
-import { framesIn, hasClosest } from "./blocks.ts";
+import { hasClosest } from "./blocks.ts";
+import { framesIn } from "./element.ts";
 import { PageFind } from "./find.ts";
 import { pressOf } from "./keys.ts";
 import { FRAMED_CHANNEL, type FramedTold } from "./protocol.ts";

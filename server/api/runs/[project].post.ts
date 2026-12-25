@@ -1,11 +1,11 @@
 import z from "zod";
-import { DockTabs, TerminalSize } from "~~/server/utils/dock";
+import { DockTabs } from "~~/server/utils/dock";
 import { Projects } from "~~/server/utils/project";
 import { Param, ownRoute } from "~~/server/utils/route";
 import { RunConfigs } from "~~/server/utils/run/configs";
-import type { DockTab } from "~~/shared/types/dock";
+import { DockSize, type DockTab } from "~~/shared/types/dock";
 
-const Body = TerminalSize.extend({
+const Body = DockSize.extend({
   config: z.string().min(1),
 });
 

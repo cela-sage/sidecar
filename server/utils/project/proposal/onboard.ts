@@ -15,7 +15,7 @@ import * as Events from "../../../db/events.ts";
 import { Domains } from "../domain.ts";
 import { TaskCaller, type Caller } from "../../workstream/caller.ts";
 import { TaskHistory } from "../../workstream/history.ts";
-import { TaskLane } from "../../workstream/lane.ts";
+import { TaskPlace } from "../../workstream/place.ts";
 import { ProjectProposals } from "./index.ts";
 
 export interface ApplyAsk {
@@ -100,7 +100,7 @@ const applyTeams = ({ report, job, key, edits }: OnboardApplyTeamsOptions): void
   for (const team of job.teams) {
     const home = edits.homes?.[team.slug] ?? team.home;
     if (team.isStray && home) {
-      TaskLane.setDomain({ given: team.slug, caller: OWNER, name: home });
+      TaskPlace.setDomain({ given: team.slug, caller: OWNER, name: home });
       report.teamsMoved.push({ slug: team.slug, domain: home });
     }
     if (team.isStray && !home) report.teamsWithoutHome.push(team.slug);

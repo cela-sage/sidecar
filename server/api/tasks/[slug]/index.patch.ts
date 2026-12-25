@@ -2,10 +2,12 @@ import z from "zod";
 import { Desk } from "~~/server/utils/desk";
 import { Projects } from "~~/server/utils/project";
 import { Param, ownRoute } from "~~/server/utils/route";
+import { TaskPlace } from "~~/server/utils/workstream/place";
 import { TaskLane } from "~~/server/utils/workstream/lane";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskChanged } from "~~/shared/types/desk";
 import { TaskState, Tester } from "~~/shared/types/workstream/state";
+import { filled } from "~~/shared/utils/filled";
 
 const Body = z.object({
   project: z.string().min(1).optional(),
@@ -36,7 +38,7 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
     Desk.cancelHandoff(file.slug);
     return TaskRoute.changed(await TaskLane.state({ given: file.slug, caller, state: "unassigned" }));
   }
-  const next = TaskLane.assign({ given: file.slug, caller, project });
+  const next = TaskPlace.assign({ given: file.slug, caller, project });
   const on = Projects.find(next.task.project);
   return TaskRoute.changed(next, on && Desk.handOff({ file: next, project: on }));
 });

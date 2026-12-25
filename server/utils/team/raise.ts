@@ -4,7 +4,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import type { TeamSeat } from "../../../lib/config.ts";
-import { Channels } from "../channel/post.ts";
+import { Channels } from "../channel/index.ts";
 import { Seats } from "./seats.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";

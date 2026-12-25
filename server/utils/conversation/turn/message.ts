@@ -17,7 +17,7 @@ import { MessageLog } from "../../log/index.ts";
 import { Seating } from "../../team/seating.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
-import { TaskLane } from "../../workstream/lane.ts";
+import { TaskNotes } from "../../workstream/notes.ts";
 import { liveSessions } from "../list/index.ts";
 import { Reactions } from "./reactions.ts";
 
@@ -100,7 +100,7 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   const attached = z.array(MessageAttachment).parse(attach);
   if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
   for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
-  if (text) TaskLane.heard({ caller: TaskCaller.of(key), kind: "turn", text });
+  if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });
 };
 
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */

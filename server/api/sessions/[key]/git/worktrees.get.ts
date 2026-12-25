@@ -1,4 +1,4 @@
-import type { GitTreeRow } from "~~/shared/types/git";
+import type { GitTreeRow } from "~~/shared/types/git/tree";
 import { GitTab } from "~~/server/utils/git";
 import { gitCrewOf, gitRoute } from "~~/server/utils/git/route";
 

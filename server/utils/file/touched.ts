@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import type { FileAction, FileContent, FileSave, SessionFile, SessionFiles } from "../../../shared/types/file.ts";
 import { readTextSafe } from "../../../lib/file.ts";
-import { turnsOf } from "../conversation/turn/receipts.ts";
+import { Receipts } from "../conversation/receipts/turns.ts";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -31,7 +31,7 @@ export const filesOf = ({ key }: { key: string }): SessionFiles => {
     rows.set(path, row);
     return row;
   };
-  for (const { receipt, touches } of turnsOf({ key }).turns) {
+  for (const { receipt, touches } of Receipts.turnsOf(key)) {
     for (const path of receipt.read) {
       const row = rowOf(path);
       row.reads++;

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { CommentBubble, CommentOffer, CommentTarget } from "~/composables/comment/spot";
-import { blockAt, type PageBox, selectionIn } from "~~/lib/web/page/blocks";
+import { blockAt } from "~~/lib/web/page/blocks";
+import { type PageBox, selectionIn } from "~~/lib/web/page/selection";
 
 const BLOCKS = "blockquote, figure, h1, h2, h3, h4, h5, h6, img, li, ol, p, pre, table, tr, ul";
 const KINDS: Record<string, string> = {

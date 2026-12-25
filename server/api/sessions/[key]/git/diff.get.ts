@@ -1,5 +1,5 @@
 import z from "zod";
-import { GitScope, type GitDiff } from "~~/shared/types/git";
+import { GitScope, type GitDiff } from "~~/shared/types/git/change";
 import { GitTab } from "~~/server/utils/git";
 import { GitSha, gitRoute } from "~~/server/utils/git/route";
 

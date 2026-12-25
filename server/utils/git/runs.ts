@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { createError } from "h3";
-import type { GitLanding, GitStep } from "../../../shared/types/git.ts";
-import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./change/plan.ts";
+import type { GitLanding, GitStep } from "../../../shared/types/git/plan.ts";
+import type { GitMoveKind } from "./change/moves.ts";
+import type { GitPlanned } from "./change/plan.ts";
 import { Steps, type StepCall } from "./step.ts";
 import type { CommandAnswer } from "../../../lib/command.ts";
 import { Git } from "../../../lib/git.ts";
+import { plural } from "../../../shared/utils/text.ts";
 
 export interface GitStopOptions {
   facts: GitPlanned["facts"];
@@ -59,7 +61,7 @@ const whyBaseRefused = (said: string): string => {
   return "git refused the fast-forward";
 };
 
-const movedBy = (count: number): string => (count ? `moved ${commitsWord(count)}` : "moved");
+const movedBy = (count: number): string => (count ? `moved ${plural(count, "commit")}` : "moved");
 
 const STOPS: Record<GitMoveKind, (options: GitStopOptions) => Promise<GitStop>> = {
   check: async () => ({ meta: "nothing changed" }),
@@ -185,7 +187,7 @@ const hold = ({ lock, work, landing, onChange }: RunsHoldOptions): void => {
 const run = ({ finish, lock, meta, onChange, refused, root, steps, title }: GitRunOptions): GitLanding => {
   const landing = begin(root, {
     meta,
-    steps: steps.map(({ call, label, sub }) => ({ command: printed(call), label, mark: "todo", sub })),
+    steps: steps.map(({ call, label, sub }) => ({ command: Steps.printed(call), label, mark: "todo", sub })),
     title,
   });
   const work = async (): Promise<void> => {

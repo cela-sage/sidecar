@@ -1,314 +1,61 @@
-import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import tokens from "@cela/design/tokens.json" with { type: "json" };
-import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
-import { failureText } from "../../lib/text.ts";
-import { Reach } from "../../lib/web/reach.ts";
-import { failReason } from "../../shared/api/refusal.ts";
-import { OwnHost } from "../../shared/utils/own-host.ts";
-import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
-import { api } from "./api.ts";
-import { importChromeCookies } from "./cookies.ts";
+import { Quit } from "../../shared/utils/quit.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
 import { AppLog } from "./log.ts";
 import { Notices } from "./notices.ts";
+import { Popups, type Rect } from "./popup.ts";
+import { Quitting } from "./quit.ts";
 import { OwnServer } from "./server.ts";
+import { WebPages } from "./web.ts";
+import { SidecarWindow } from "./window.ts";
 
-const NAME = "Sidecar";
-const PARTITION = "persist:sidecar";
-const WEBVIEW_PRELOAD = join(__dirname, "preload-webview.cjs");
-const UI_PRELOAD = join(__dirname, "preload-ui.cjs");
 const REPO = join(__dirname, "..", "..");
-const SERVER_ENTRY = app.isPackaged
-  ? join(process.resourcesPath, "output", "server", "index.mjs")
-  : join(REPO, ".output", "server", "index.mjs");
-const SIDECAR_ROOT = app.isPackaged ? join(process.resourcesPath, "plugin") : REPO;
-const BUNDLE = app.isPackaged ? join(process.resourcesPath, "..", "..") : Desktop.app();
-const COUNT_MS = 2000;
-const STOP_ALL_MS = 40_000;
-
-interface Rect {
-  height: number;
-  width: number;
-  x: number;
-  y: number;
-}
-
-let mainWindow: BrowserWindow | undefined;
-// Each OAuth popup is a real child window, not a DOM node, because only a true auxiliary window keeps window.opener alive.
-const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
-
-const chromeUserAgent = (): string => {
-  return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
+const IN_APP = {
+  bundle: join(process.resourcesPath, "..", ".."),
+  entry: join(process.resourcesPath, "output", "server", "index.mjs"),
+  root: join(process.resourcesPath, "plugin"),
 };
+const IN_REPO = { bundle: Desktop.app(), entry: join(REPO, ".output", "server", "index.mjs"), root: REPO };
 
-// Stripped for webviews alone, so an inline script runs in the real page's world, but a Sidecar page keeps its own, or a site could frame it.
-const stripPagePolicy = (ses: Electron.Session): void => {
-  ses.webRequest.onHeadersReceived((details, done) => {
-    const isOwn = OwnHost.isOrigin({ host: new URL(SidecarServer.url).host, origin: new URL(details.url).origin });
-    const kept = Object.entries(details.responseHeaders ?? {}).filter(
-      ([name]) => isOwn || !/^content-security-policy/i.test(name),
-    );
-    done({ responseHeaders: Object.fromEntries(kept) });
+const reopen = (argv: string[]): void => (argv.includes(Quit.FLAG) ? Quitting.unasked() : SidecarWindow.show());
+
+const pick = async (options: Electron.OpenDialogOptions): Promise<string[]> =>
+  (await dialog.showOpenDialog(options)).filePaths;
+
+const answerPage = (): void => {
+  const windowOf = (event: Electron.IpcMainEvent): BrowserWindow | undefined =>
+    BrowserWindow.fromWebContents(event.sender) ?? undefined;
+
+  ipcMain.on("shell:info", (event) => {
+    event.returnValue = { fullScreen: windowOf(event)?.isFullScreen() ?? false, partition: WebPages.partition };
   });
-};
-
-const verifyLoopback = async (hostname: string, done: (verdict: number) => void): Promise<void> => {
-  done((await Reach.resolve(hostname)) === "loopback" ? 0 : -3);
-};
-
-const webviewSession = (): void => {
-  const ses = session.fromPartition(PARTITION);
-  ses.setUserAgent(chromeUserAgent());
-  stripPagePolicy(ses);
-  ses.setCertificateVerifyProc(({ errorCode, hostname }, done) => {
-    if (!errorCode) return done(-3);
-    void verifyLoopback(hostname, done);
+  ipcMain.handle("shell:open-external", (_event, url: unknown) => WebPages.openInChrome(url));
+  ipcMain.handle("shell:import-cookies", () => WebPages.importCookies());
+  ipcMain.handle("shell:pick-folders", () =>
+    pick({ buttonLabel: "Add", properties: ["openDirectory", "createDirectory", "multiSelections"] }),
+  );
+  ipcMain.handle("shell:pick-image", async () => {
+    const extensions = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+    const [path] = await pick({ filters: [{ name: "Images", extensions }], properties: ["openFile"] });
+    return path;
   });
-};
-
-// Versioned, so an install still holding the domain-widening importer's twins re-imports once and has them cleared.
-const importedMark = (): string => {
-  return join(app.getPath("userData"), "cookies-imported-v3");
-};
-
-const importCookies = async (): Promise<{ failed: number; set: number; skipped: number }> => {
-  const got = await importChromeCookies(session.fromPartition(PARTITION), {});
-  writeFileSync(importedMark(), new Date().toISOString());
-  return got;
-};
-
-// Imported once per install, marked in userData, so a later launch arrives signed in without prompting the Keychain again.
-const importIfNeeded = async (): Promise<void> => {
-  if (existsSync(importedMark())) return;
-  await importCookies().catch((error) => console.error(String(error)));
-};
-
-const openExternal = (url: unknown): void => {
-  if (typeof url === "string" && /^https?:\/\//i.test(url)) void shell.openExternal(url);
-};
-
-const guardWebview = (contents: WebContents): void => {
-  contents.setWindowOpenHandler((details) => {
-    if (!/^https?:\/\//i.test(details.url)) return { action: "deny" };
-    if (details.disposition === "new-window") {
-      return {
-        action: "allow",
-        overrideBrowserWindowOptions: {
-          backgroundColor: "#ffffff",
-          frame: false,
-          fullscreenable: false,
-          parent: mainWindow,
-          resizable: false,
-          roundedCorners: true,
-          show: false,
-          webPreferences: { contextIsolation: true, nodeIntegration: false, partition: PARTITION },
-        },
-      };
-    }
-    void contents.loadURL(details.url);
-    return { action: "deny" };
-  });
-  contents.on("did-create-window", (child, { url }) => openPopup({ child, url, opener: contents.getTitle() }));
-};
-
-const screenBounds = (rect: Rect): Electron.Rectangle => {
-  const area = mainWindow?.getContentBounds();
-  return {
-    height: Math.round(rect.height),
-    width: Math.round(rect.width),
-    x: Math.round((area?.x ?? 0) + rect.x),
-    y: Math.round((area?.y ?? 0) + rect.y),
-  };
-};
-
-const placePopup = (id: number, rect: Rect): void => {
-  const popup = popups.get(id);
-  if (!popup) return;
-  popup.rect = rect;
-  popup.win.setBounds(screenBounds(rect));
-  if (!popup.win.isVisible()) popup.win.show();
-};
-
-const reglue = (): void => {
-  for (const [id, { rect }] of popups) if (rect) placePopup(id, rect);
-};
-
-// macOS draws the three buttons 52 by 12, so they centre on the room the page reports.
-const LIGHTS = { height: 12, width: 52 };
-let lights: Rect | undefined;
-
-const placeLights = (): void => {
-  if (!lights || !mainWindow) return;
-  mainWindow.setWindowButtonPosition({
-    x: Math.round(lights.x + lights.width / 2 - LIGHTS.width / 2),
-    y: Math.round(lights.y + lights.height / 2 - LIGHTS.height / 2),
-  });
-  mainWindow.setWindowButtonVisibility(true);
-};
-
-// Electron keeps pinch-to-zoom off and its limits live in the page's renderer, so each load turns it on again.
-const allowPinchZoom = (contents: WebContents): void => {
-  contents.on("did-finish-load", () => void contents.setVisualZoomLevelLimits(1, 5).catch(() => undefined));
-};
-
-// ⌘+ used to zoom the whole app and Chromium keeps that per host across launches, so a load drops a zoom an older build saved.
-const keepActualSize = (contents: WebContents): void => {
-  contents.on("did-finish-load", () => contents.setZoomFactor(1));
-};
-
-// Leave the parent before closing: a child of a fullscreen window drags its exit-fullscreen transition on close and crashes AppKit.
-const leaveParentOnClose = (child: BrowserWindow): void => {
-  child.once("close", (event) => {
-    if (!child.getParentWindow()) return;
-    event.preventDefault();
-    child.setParentWindow(null); // external contract: Electron takes null to detach a child window
-    child.close();
-  });
-};
-
-export interface PopupOpenOptions {
-  child: BrowserWindow;
-  url: string;
-  opener: string;
-}
-
-const openPopup = ({ child, url, opener }: PopupOpenOptions): void => {
-  const id = child.webContents.id;
-  popups.set(id, { win: child });
-  leaveParentOnClose(child);
-  child.once("closed", () => {
-    popups.delete(id);
-    mainWindow?.webContents.send("popup:closed", id);
-  });
-  mainWindow?.webContents.send("popup:open", { id, opener, origin: new URL(url).host });
-};
-
-// The traffic lights stay hidden until the page reports their place, so they never flash at Electron's default inset first.
-const createWindow = (): void => {
-  const win = new BrowserWindow({
-    backgroundColor: tokens.color.tokens.find((token) => token.name === "canvas")?.value.dark,
-    height: 900,
-    minHeight: 560,
-    minWidth: 760,
-    show: false,
-    title: NAME,
-    titleBarStyle: "hiddenInset",
-    webPreferences: { contextIsolation: true, preload: UI_PRELOAD, sandbox: true, webviewTag: true },
-    width: 1280,
-  });
-  win.setWindowButtonVisibility(false);
-  win.on("enter-full-screen", () => win.webContents.send("window:full-screen", true));
-  win.on("leave-full-screen", () => win.webContents.send("window:full-screen", false));
-  win.once("ready-to-show", () => win.show());
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    openExternal(url);
-    return { action: "deny" };
-  });
-  win.on("move", reglue);
-  win.on("resize", reglue);
-  allowPinchZoom(win.webContents);
-  keepActualSize(win.webContents);
-  mainWindow = win;
-  AppLog.watch(win);
-  Hello.prove(win);
-  void win.loadURL(`${SidecarServer.url}/`);
-};
-
-let quitPhase: QuitPhase = "open";
-let quitQuestion: AbortController | undefined;
-
-const quitStep = (event: QuitEvent): QuitPhase => {
-  const was = quitPhase;
-  quitPhase = Quit.next(was, event);
-  if (quitPhase === "leaving" && was !== "leaving") app.quit();
-  return quitPhase;
-};
-
-// A shutdown or a script has no one to answer, so it closes any question that is up and leaves.
-const quitUnasked = (): void => {
-  quitQuestion?.abort();
-  quitStep("unasked");
-};
-
-const agentsOnline = async (): Promise<number> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys.length;
-
-const stopAgents = async (): Promise<void> => {
-  await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
-};
-
-const refusalOf = (error: unknown): string => failReason(error) ?? failureText(error);
-
-const askAboutAgents = async (): Promise<void> => {
-  quitStep("quit");
-  const online = await agentsOnline().catch(() => 0);
-  if (quitStep(online ? "some-online" : "none-online") !== "asking") return;
-  quitQuestion = new AbortController();
-  const options = { ...Quit.question(online), noLink: true, signal: quitQuestion.signal, type: "warning" as const };
-  const [window] = BrowserWindow.getAllWindows();
-  const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
-  if (quitStep(Quit.answerOf(response)) !== "stopping") return;
-  const failure = await stopAgents().catch(refusalOf);
-  quitStep(failure ? "stop-failed" : "stopped");
-  if (failure)
-    dialog.showErrorBox(
-      "Could not stop the agents",
-      `${failure}\n\nSidecar stays open. Put everyone to sleep, in Settings, tries again.`,
-    );
-};
-
-const menu = (): Menu => {
-  const open = (): void => {
-    const url = BrowserWindow.getAllWindows()[0]?.webContents.getURL();
-    if (url) void shell.openExternal(url);
-  };
-  return Menu.buildFromTemplate([
-    { role: "appMenu" },
-    { role: "fileMenu" },
-    { role: "editMenu" },
-    {
-      label: "View",
-      submenu: [
-        {
-          accelerator: "CmdOrCtrl+R",
-          click: () => BrowserWindow.getAllWindows()[0]?.webContents.reload(),
-          label: "Reload",
-        },
-        { role: "toggleDevTools" },
-        { type: "separator" },
-        { click: open, label: "Open in Chrome" },
-        { click: () => void importCookies(), label: "Re-import Chrome cookies" },
-      ],
-    },
-    { role: "windowMenu" },
-  ]);
-};
-
-// A relaunch while the app sits in the dock with every window closed must open one, or it looks like nothing happened.
-const reopen = (argv: string[]): void => {
-  if (argv.includes(Quit.FLAG)) return quitUnasked();
-  const [win] = BrowserWindow.getAllWindows();
-  if (!win) return createWindow();
-  if (win.isMinimized()) win.restore();
-  win.focus();
-};
-
-// The preload and the safe prefs are forced here rather than trusted from the <webview> attributes.
-const forceWebviewPrefs = (contents: WebContents): void => {
-  contents.on("will-attach-webview", (_event, prefs) => {
-    prefs.preload = WEBVIEW_PRELOAD;
-    prefs.nodeIntegration = false;
-    prefs.contextIsolation = true;
+  ipcMain.handle("shell:start-server", (_event, isAsked: unknown) => OwnServer.revive(isAsked === true));
+  ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => Popups.place(id, rect));
+  ipcMain.on("popup:close", (_event, id: number) => Popups.close(id));
+  ipcMain.on("lights:place", (event, room: Rect) => {
+    const win = windowOf(event);
+    if (win) SidecarWindow.placeLights(win, room);
   });
 };
 
 const importOnly = async (): Promise<void> => {
   await app.whenReady();
   try {
-    const got = await importCookies();
+    const got = await WebPages.importCookies();
     console.info(`imported ${got.set} cookies (${got.skipped} skipped, ${got.failed} failed)`);
   } catch (error) {
     console.error(String(error));
@@ -319,67 +66,21 @@ const importOnly = async (): Promise<void> => {
 const launch = async (): Promise<void> => {
   await app.whenReady();
   AppLog.start();
-  powerMonitor.on("shutdown", quitUnasked);
-  webviewSession();
-  app.userAgentFallback = chromeUserAgent();
+  powerMonitor.on("shutdown", Quitting.unasked);
+  WebPages.start();
+  answerPage();
+  Menu.setApplicationMenu(SidecarWindow.menu());
 
-  app.on("web-contents-created", (_event, contents) => {
-    if (contents.getType() !== "webview") return;
-    guardWebview(contents);
-    allowPinchZoom(contents);
-  });
-  app.on("web-contents-created", (_event, contents) => forceWebviewPrefs(contents));
-
-  ipcMain.on("shell:info", (event) => {
-    event.returnValue = {
-      fullScreen: BrowserWindow.fromWebContents(event.sender)?.isFullScreen() ?? false,
-      partition: PARTITION,
-      preload: WEBVIEW_PRELOAD,
-      userAgent: chromeUserAgent(),
-    };
-  });
-  ipcMain.handle("shell:open-external", (_event, url: unknown) => openExternal(url));
-  ipcMain.handle("shell:import-cookies", () => importCookies());
-  ipcMain.handle("shell:pick-folders", async () => {
-    const { filePaths } = await dialog.showOpenDialog({
-      buttonLabel: "Add",
-      properties: ["openDirectory", "createDirectory", "multiSelections"],
-    });
-    return filePaths;
-  });
-  ipcMain.handle("shell:pick-image", async () => {
-    const { filePaths } = await dialog.showOpenDialog({
-      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
-      properties: ["openFile"],
-    });
-    return filePaths[0];
-  });
-  ipcMain.handle("shell:start-server", (_event, isAsked: unknown) => OwnServer.revive(isAsked === true));
-  ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => placePopup(id, rect));
-  ipcMain.on("popup:close", (_event, id: number) => popups.get(id)?.win.close());
-  ipcMain.on("lights:place", (_event, rect: Rect) => {
-    lights = rect;
-    placeLights();
-  });
-
-  Menu.setApplicationMenu(menu());
-
-  await FirstRun.install({
-    app: BUNDLE,
-    plugin: SIDECAR_ROOT,
-    server: SERVER_ENTRY,
-    port: SidecarServer.port,
-  });
-  await OwnServer.start({ bundle: BUNDLE, entry: SERVER_ENTRY, root: SIDECAR_ROOT }).catch((error) =>
-    console.error(String(error)),
-  );
+  const { bundle, entry, root } = app.isPackaged ? IN_APP : IN_REPO;
+  await FirstRun.install({ app: bundle, plugin: root, server: entry, port: SidecarServer.port });
+  await OwnServer.start({ bundle, entry, root }).catch((error) => console.error(String(error)));
   void Hello.held();
   void Notices.listen(() => reopen([]));
-  await importIfNeeded();
+  await WebPages.importOnce();
 
-  createWindow();
+  SidecarWindow.create();
   app.on("activate", () => {
-    if (!BrowserWindow.getAllWindows().length) createWindow();
+    if (!BrowserWindow.getAllWindows().length) SidecarWindow.create();
   });
 };
 
@@ -396,12 +97,7 @@ if (isDebuggable()) {
 } else {
   app.on("second-instance", (_event, argv) => reopen(argv));
   void launch();
-
-  app.on("before-quit", (event) => {
-    if (quitPhase === "leaving") return;
-    event.preventDefault();
-    if (quitPhase === "open") void askAboutAgents();
-  });
+  Quitting.guard();
   app.on("will-quit", OwnServer.stop);
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

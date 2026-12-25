@@ -1,5 +1,5 @@
 import { clamp } from "es-toolkit";
-import type { GitLogRow } from "~~/shared/types/git";
+import type { GitLogRow } from "~~/shared/types/git/log";
 
 export type GitGraphTone = "ink" | "main" | "side";
 

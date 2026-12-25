@@ -43,7 +43,7 @@ const ELEMENT_TEXT = /<text>([\s\S]*?)<\/text>/;
 const ELEMENT_PATH = /<(?:path|selector)>([\s\S]*?)<\/(?:path|selector)>/;
 const ELEMENT_PICTURE = /<picture>([\s\S]*?)<\/picture>/;
 
-export const noteOf = (text: string): SystemNote | undefined => {
+const noteOf = (text: string): SystemNote | undefined => {
   const body = text.trim();
   for (const [pattern, label] of TAGS) {
     const hit = body.match(pattern);

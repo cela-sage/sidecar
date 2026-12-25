@@ -4,6 +4,7 @@ import { TaskRoute } from "~~/server/utils/workstream/route";
 import { Tickets } from "~~/server/utils/ticket/fields";
 import type { TaskChanged } from "~~/shared/types/desk";
 import { Priority, TicketLabel } from "~~/shared/types/workstream/state";
+import { filled } from "~~/shared/utils/filled";
 
 const Body = z.object({
   label: z.enum(TicketLabel).optional(),

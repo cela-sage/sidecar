@@ -3,7 +3,8 @@ import { and, count, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db, sqlite } from "../../db/index.ts";
 import { searchDocs } from "../../db/schema.ts";
 import z from "zod";
-import { rowsOf, Vectors } from "./vectors.ts";
+import { readRows } from "./rows.ts";
+import { Vectors } from "./vectors.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 
 const DocKind = ["agent", "channel", "post", "dm"] as const;
@@ -153,18 +154,16 @@ const TEXT_OF: Record<DocKind, (doc: UnreadRow) => string> = {
 };
 
 const unread = (limit: number): Unread[] => {
-  const rows = sqlite()
-    .prepare(
-      `SELECT d.row, d.kind, f.title, f.names, f.body
+  const rows = readRows({
+    query: "unread",
+    sql: `SELECT d.row, d.kind, f.title, f.names, f.body
        FROM search_docs d JOIN search_fts f ON f.rowid = d.row
        WHERE d.row NOT IN (SELECT rowid FROM search_vectors)
        ORDER BY d.row DESC LIMIT ?`,
-    )
-    .all(limit);
-  return rowsOf({ query: "unread", rows, schema: UnreadRow }).map((one) => ({
-    row: one.row,
-    text: TEXT_OF[one.kind](one).slice(0, EMBED_CHARS),
-  }));
+    params: [limit],
+    schema: UnreadRow,
+  });
+  return rows.map((one) => ({ row: one.row, text: TEXT_OF[one.kind](one).slice(0, EMBED_CHARS) }));
 };
 
 export const SearchStore = { clear, reconcile, reconcileDms, size, unread };

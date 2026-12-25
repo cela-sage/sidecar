@@ -45,9 +45,14 @@ export default defineNuxtConfig({
   imports: {
     dirs: ["composables/*/index.ts", "utils/*/index.ts", "~~/shared/utils/*/index.ts", "~~/shared/types/*/index.ts"],
   },
-  pinia: { storesDirs: ["./stores/**"] },
+  pinia: { storesDirs: ["./stores/*.ts", "./stores/git/index.ts", "./stores/!(git)/*.ts"] },
   nitro: {
-    imports: { dirs: ["./shared/utils/*/index.ts", "./shared/types/*/index.ts"] },
+    // The server imports its own code by name, or a name two files export reaches whichever one Nitro scanned last.
+    modules: [
+      ({ options }) => {
+        if (options.imports) options.imports.dirs = [];
+      },
+    ],
     output: { dir: Env.build.outputDir },
     // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
     // the log hears what every other one says, and the transcript index is watched before any of them looks a transcript up.

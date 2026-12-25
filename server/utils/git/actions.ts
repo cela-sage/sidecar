@@ -1,24 +1,14 @@
 import { resolve, sep } from "node:path";
 import { createError } from "h3";
-import type {
-  GitBlameLine,
-  GitBranchList,
-  GitCommitCard,
-  GitCompare,
-  GitCrew,
-  GitDiff,
-  GitLanding,
-  GitLogFilter,
-  GitLogPage,
-  GitRepo,
-  GitRows,
-  GitTreeDetail,
-  GitTreeRow,
-  GitTurnGroup,
-  GitView,
-} from "../../../shared/types/git.ts";
+import type { GitBranchList, GitCompare } from "../../../shared/types/git/branch.ts";
+import type { GitDiff, GitRows, GitTurnGroup } from "../../../shared/types/git/change.ts";
+import type { GitBlameLine, GitCommitCard, GitLogFilter, GitLogPage } from "../../../shared/types/git/log.ts";
+import type { GitCrew } from "../../../shared/types/git/person.ts";
+import type { GitLanding } from "../../../shared/types/git/plan.ts";
+import type { GitRepo, GitView } from "../../../shared/types/git/repo.ts";
+import type { GitTreeDetail, GitTreeRow } from "../../../shared/types/git/tree.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { turnsOf } from "../conversation/turn/receipts.ts";
+import { Receipts } from "../conversation/receipts/turns.ts";
 import { Branches } from "./branches.ts";
 import { Commits, type GitCommitOptions } from "./change/commit.ts";
 import { Diffs, type GitDiffOptions } from "./change/diff.ts";
@@ -116,7 +106,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
     return;
   }
   if ("turn" in ask) {
-    const groups = await TurnGroups.of({ root, turns: turnsOf({ key: ask.key }).turns, work: read.repo.work });
+    const groups = await TurnGroups.of({ root, turns: Receipts.turnsOf(ask.key), work: read.repo.work });
     const files = groups
       .find((one) => one.turn === ask.turn)
       ?.files.filter((one) => !ask.path || one.path === ask.path);
@@ -134,7 +124,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
 const turns = async ({ cwd, key }: GitTurnsAsk): Promise<GitTurnGroup[]> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") return [];
-  return TurnGroups.of({ root: read.repo.root, turns: turnsOf({ key }).turns, work: read.repo.work });
+  return TurnGroups.of({ root: read.repo.root, turns: Receipts.turnsOf(key), work: read.repo.work });
 };
 
 const commit = (options: GitCommitOptions): Promise<GitLanding> => Commits.commit(options);
@@ -179,7 +169,7 @@ const log = async ({ cwd, filter, crew = NO_ONE }: GitLogPageOptions): Promise<G
     paths: (await Worktrees.list({ crew: NO_ONE, mainName, root })).map((one) => one.path),
     people: crew.people,
     rows: page.rows,
-    turnsOf: (key) => turnsOf({ key }).turns,
+    turnsOf: Receipts.turnsOf,
   });
   return { ...page, rows };
 };

@@ -8,6 +8,7 @@ import { Seats } from "../team/seats.ts";
 import type { Renamed } from "../../../shared/types/workstream/state.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
 import type { Caller } from "../workstream/caller.ts";
+import { TaskPlace } from "../workstream/place.ts";
 import { TaskLane } from "../workstream/lane.ts";
 
 const Change = z.discriminatedUnion("kind", [
@@ -45,8 +46,8 @@ const OWNER: Caller = { who: "YOU" };
 const LAND: { [K in Kind]: (change: Of<K>) => string } = {
   new: ({ name, project, domain, scope }) => {
     const { slug } = TaskLane.create({ title: name, kind: "permanent", caller: OWNER });
-    TaskLane.assign({ given: slug, caller: OWNER, project });
-    TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
+    TaskPlace.assign({ given: slug, caller: OWNER, project });
+    TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
     RuleStore.write({ address: { project, team: slug }, text: scope });
     return `#${slug} is a team of ${domain} now`;
   },
@@ -55,7 +56,7 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
     return `${slug} is named ${name} now`;
   },
   move: ({ slug, domain }) => {
-    TaskLane.setDomain({ given: slug, caller: OWNER, name: domain });
+    TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
     return `${slug} moved to ${domain}`;
   },
   seats: ({ slug, seat, terms }) => {

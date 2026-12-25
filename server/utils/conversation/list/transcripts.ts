@@ -44,11 +44,7 @@ export interface TranscriptRangeOptions {
   to: number;
 }
 
-export const readWindow = ({
-  path,
-  from,
-  bytes,
-}: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
+const readWindow = ({ path, from, bytes }: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
   try {
     const fd = openSync(path, "r");
     try {
@@ -131,7 +127,7 @@ export const readBack = ({ path, from, to, mark, visit }: ReadBackOptions): { en
 };
 
 // The line the window cut in half is not a record; a transcript mid-write also ends in one.
-export const usableLines = (window: { text: string; whole: boolean }, from: Window): string[] => {
+const usableLines = (window: { text: string; whole: boolean }, from: Window): string[] => {
   const lines = splitLines(window.text);
   if (window.whole) return lines;
   return from === "head" ? lines.slice(0, -1) : lines.slice(1);

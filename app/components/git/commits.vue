@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { CutText } from "@cela/design";
-import type { GitCommit } from "~~/shared/types/git";
+import type { GitCommit } from "~~/shared/types/git/log";
 
 const { commits } = defineProps<{ commits: GitCommit[] }>();
 </script>

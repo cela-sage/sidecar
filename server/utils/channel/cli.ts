@@ -4,7 +4,7 @@ import { TaskCaller } from "../workstream/caller.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { TicketProposal } from "../ticket/proposal.ts";
-import { Channels } from "./post.ts";
+import { Channels } from "./index.ts";
 import type { Author } from "./reach.ts";
 import { ChannelSync } from "./sync.ts";
 import { ChannelText } from "./text.ts";

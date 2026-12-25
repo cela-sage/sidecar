@@ -15,7 +15,7 @@ export const $review = defineStore(() => {
   const sidecar = $sidecar();
   const stage = $face();
   const busy = $busy();
-  const git = $git();
+  const { view } = $git();
 
   const key = computed(() => sidecar.sessionKey);
   const snapshots = ref<Partial<Record<string, ReviewSnapshot>>>({});
@@ -61,7 +61,7 @@ export const $review = defineStore(() => {
   const { isPending: isActing, run: send } = useAction(api.review.act);
   const note = ref<ReviewNote>();
 
-  const isShown = computed(() => stage.current === "review" && git.tab === "ledger");
+  const isShown = computed(() => stage.current === "review" && view.tab === "ledger");
   watch([() => isShown.value, key, () => row.value?.path, () => row.value?.version], ([shown]) => {
     if (shown) void read();
   });
@@ -81,7 +81,7 @@ export const $review = defineStore(() => {
 
   const open = (path?: string): void => {
     if (path) selected.value = path;
-    git.tab = "ledger";
+    view.tab = "ledger";
     stage.set("review");
   };
 

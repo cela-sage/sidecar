@@ -1,5 +1,5 @@
 import z from "zod";
-import type { GitLanding } from "~~/shared/types/git";
+import type { GitLanding } from "~~/shared/types/git/plan";
 import { GitTab } from "~~/server/utils/git";
 import { gitRoute } from "~~/server/utils/git/route";
 

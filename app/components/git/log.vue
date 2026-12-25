@@ -2,31 +2,29 @@
 import { Chip, CutText, Icon, MenuItem, MenuList, Tooltip } from "@cela/design";
 import { useInfiniteScroll } from "@vueuse/core";
 import { uniq } from "es-toolkit";
-import type { GitMaker } from "~~/shared/types/git";
+import type { GitMaker } from "~~/shared/types/git/person";
 
 const { isShort } = defineProps<{ isShort: boolean }>();
 
-const git = $git();
-const log = $gitLog();
-const branches = $gitBranches();
+const { branches, log, tab } = $git();
 const searchField = useTemplateRef<HTMLInputElement>("searchField");
 const table = useTemplateRef<HTMLElement>("table");
 const pathDraft = ref("");
 
 const graph = computed(() => GitGraph.of(log.rows, log.isFiltering));
-const hasRemote = computed(() => !!git.repo?.hasRemote);
+const hasRemote = computed(() => !!tab.repo?.hasRemote);
 const authors = computed(() => uniq(log.rows.map((one) => one.author)).toSorted());
 
 const scope = computed(() => {
-  if (!log.isFiltering) return git.repo?.logScope ?? "";
+  if (!log.isFiltering) return tab.repo?.logScope ?? "";
   const count = log.rows.length;
   return `${count}${log.hasMore ? "+" : ""} ${count === 1 ? "commit matches" : "commits match"}`;
 });
 
 const branchLabel = computed(() => {
   if (log.branch) return `Branch: ${log.branch}`;
-  const here = git.repo?.label ?? "HEAD";
-  const main = git.repo?.mainName;
+  const here = tab.repo?.label ?? "HEAD";
+  const main = tab.repo?.mainName;
   return main && main !== here ? `Branch: ${here}, ${main}` : `Branch: ${here}`;
 });
 
@@ -34,8 +32,8 @@ const emptyText = computed(() => {
   const typed = log.text.trim();
   if (typed) return `No commit matches ${typed}`;
   if (log.branch) return `No commit on ${log.branch}`;
-  const main = git.repo?.mainName;
-  return `No commit on ${git.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""}`;
+  const main = tab.repo?.mainName;
+  return `No commit on ${tab.repo?.label ?? "HEAD"}${main ? ` or ${main}` : ""}`;
 });
 
 const whenOf = (at: number): string => When.age(at);

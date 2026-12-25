@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { createError } from "h3";
-import type { GitFilePick, GitRows } from "../../../../shared/types/git.ts";
+import type { GitFilePick, GitRows } from "../../../../shared/types/git/change.ts";
 import type { ReviewChange } from "../../../../shared/types/review.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { Patch } from "./patch.ts";
-import { printed } from "./plan.ts";
 import { Texts, type GitContent } from "../texts.ts";
 import { Git } from "../../../../lib/git.ts";
+import { Steps } from "../step.ts";
 
 export interface GitFileAt {
   root: string;
@@ -121,7 +121,7 @@ const pickOf = async ({ changes, now, path, root, was }: GitPickOptions): Promis
   const sides = { disk: now.text, head: was.text, index: index.text };
   const staged = stagedRows(sides, changes);
   return {
-    hunkCommand: printed({ args: ["-C", root, "apply", "-R", "--unidiff-zero", "-"] }),
+    hunkCommand: Steps.printed({ args: ["-C", root, "apply", "-R", "--unidiff-zero", "-"] }),
     isWhole: textFor({ sides, changes, staged }) !== index.text,
     stamp: stampOf(sides),
     staged,

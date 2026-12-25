@@ -6,6 +6,7 @@ import { Desk } from "../desk/index.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { TaskAsks } from "../workstream/asks.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { Reviews } from "../ticket/review.ts";
 import { PressFixes } from "./fix.ts";
@@ -59,8 +60,8 @@ const moved =
 
 const decided = async ({ action, caller }: ActInput, answer: string): Promise<string> => {
   const thread = action.thread ? { thread: action.thread } : {};
-  const settled = TaskLane.decide({ given: ticketOf(action), caller, answer, ...thread });
-  await TaskLane.tell(settled, { fromPlugin: OwnPage.ORIGIN });
+  const settled = TaskAsks.decide({ given: ticketOf(action), caller, answer, ...thread });
+  await TaskAsks.tell(settled, { fromPlugin: OwnPage.ORIGIN });
   return settled.text;
 };
 

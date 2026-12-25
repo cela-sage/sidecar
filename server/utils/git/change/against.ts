@@ -1,4 +1,4 @@
-import type { GitAgainst } from "../../../../shared/types/git.ts";
+import type { GitAgainst } from "../../../../shared/types/git/branch.ts";
 import { shortSha } from "../../../../shared/utils/text.ts";
 import { Parse } from "../parse.ts";
 import { Git } from "../../../../lib/git.ts";

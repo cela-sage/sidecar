@@ -1,14 +1,5 @@
-import { orderBy, union } from "es-toolkit";
-import type {
-  Channel,
-  ChannelDm,
-  ChannelLine,
-  ChannelMember,
-  ChannelPost,
-  DirectMessage,
-  ReactionNote,
-  RemovedMember,
-} from "../../../shared/types/channel.ts";
+import { union } from "es-toolkit";
+import type { ChannelLine, ChannelPost, DirectMessage } from "../../../shared/types/channel.ts";
 import type { AgentAct, AgentPresence, Moved, Presence } from "../../../shared/types/conversation/status.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -36,34 +27,6 @@ export interface Folded {
   told: Set<string>;
   owed: Owed[];
 }
-
-export interface ViewInput {
-  slug: string;
-  title: string;
-  folded: Folded;
-  members: ChannelMember[];
-  removed: RemovedMember[];
-}
-
-const by = (said?: string): { by?: string } => (said ? { by: said } : {});
-
-export interface FoldTurnedOptions {
-  folded: Folded;
-  keys: string[];
-  from: Presence;
-  to: Presence;
-}
-
-const TURNS: Partial<Record<AgentAct, Pick<FoldTurnedOptions, "from" | "to">>> = {
-  offline: { from: "online", to: "offline" },
-  resume: { from: "offline", to: "online" },
-};
-
-const turned = ({ folded, keys, from, to }: FoldTurnedOptions): string[] => {
-  const moved = keys.filter((key) => folded.joined.has(key) && folded.presence.get(key) === from);
-  for (const key of moved) folded.presence.set(key, to);
-  return moved;
-};
 
 const rekeyed = (line: ChannelLine, swap: (key: string) => string): ChannelLine => {
   if (line.kind === "post") return line;
@@ -102,7 +65,28 @@ const rekey = (folded: Folded, { from, to }: Moved): void => {
   folded.lines = folded.lines.map((line) => rekeyed(line, swap));
 };
 
-export interface FoldAnswerOptions {
+interface Said {
+  id: string;
+  at: string;
+  by?: string;
+}
+
+interface FoldTurnedOptions {
+  folded: Folded;
+  keys: string[];
+  to: Presence;
+}
+
+const TURNS: Partial<Record<AgentAct, Presence>> = { offline: "offline", resume: "online" };
+
+const turned = ({ folded, keys, to }: FoldTurnedOptions): string[] => {
+  const from: Presence = to === "online" ? "offline" : "online";
+  const moved = keys.filter((key) => folded.joined.has(key) && folded.presence.get(key) === from);
+  for (const key of moved) folded.presence.set(key, to);
+  return moved;
+};
+
+interface FoldAnswerOptions {
   folded: Folded;
   thread: string;
   at: string;
@@ -117,11 +101,34 @@ const answer = ({ folded, thread, at }: FoldAnswerOptions): void => {
   }
 };
 
-export interface FoldReactedByOptions {
+interface FoldReactedByOptions {
   post: ChannelPost;
   emoji: string;
   key: string;
 }
+
+const said = ({ id, at, by }: Said): Said => ({ id, at, ...filled({ by }) });
+
+const follow = (folded: Folded, entry: EntryOf<"branch" | "clear" | "move" | "respawn">): void => {
+  const { kind, from, to } = entry;
+  if (!folded.joined.has(from)) return;
+  rekey(folded, { from, to });
+  folded.lines.push({ kind, ...said(entry), key: to });
+};
+
+const turn = (folded: Folded, entry: EntryOf<"offline" | "online">): void => {
+  const { kind } = entry;
+  const keys = turned({ folded, keys: entry.keys, to: kind });
+  const confirmed = kind === "offline" ? entry.confirmed : undefined;
+  if (keys.length) folded.lines.push({ kind, ...said(entry), keys, ...filled({ confirmed }) });
+};
+
+const file = (folded: Folded, entry: EntryOf<"archive" | "restore">): void => {
+  const isArchived = entry.kind === "archive";
+  if (folded.archived === isArchived) return;
+  folded.archived = isArchived;
+  folded.lines.push({ kind: entry.kind, ...said(entry) });
+};
 
 const reactedBy = ({ post, emoji, key }: FoldReactedByOptions): boolean =>
   !!post.reactions?.find((one) => one.emoji === emoji)?.by.includes(key);
@@ -166,48 +173,27 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     if (folded.joined.has(entry.key)) return;
     folded.joined.set(entry.key, entry);
     folded.presence.set(entry.key, entry.offline ? "offline" : "online");
-    folded.lines.push({
-      kind: "join",
-      id: entry.id,
-      at: entry.at,
-      key: entry.key,
-      ...by(entry.by),
-      ...filled({ note: entry.note }),
-    });
+    folded.lines.push({ kind: "join", ...said(entry), key: entry.key, ...filled({ note: entry.note }) });
   },
   invite: (folded, { kind, offline, ...entry }) => {
     if (folded.joined.has(entry.key)) return;
     folded.joined.set(entry.key, { ...entry, kind: "join" });
     folded.guests.add(entry.key);
     folded.presence.set(entry.key, offline ? "offline" : "online");
-    folded.lines.push({ kind, id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
+    folded.lines.push({ kind, ...said(entry), key: entry.key });
   },
   uninvite: (folded, entry) => {
     if (!folded.guests.delete(entry.key)) return;
     folded.joined.delete(entry.key);
     folded.presence.delete(entry.key);
-    folded.lines.push({ kind: "uninvite", id: entry.id, at: entry.at, key: entry.key, ...by(entry.by) });
+    folded.lines.push({ kind: "uninvite", ...said(entry), key: entry.key });
   },
-  offline: (folded, entry) => {
-    const keys = turned({ folded, keys: entry.keys, from: "online", to: "offline" });
-    if (keys.length)
-      folded.lines.push({
-        kind: "offline",
-        id: entry.id,
-        at: entry.at,
-        keys,
-        ...filled({ confirmed: entry.confirmed }),
-        ...by(entry.by),
-      });
-  },
-  online: (folded, entry) => {
-    const keys = turned({ folded, keys: entry.keys, from: "offline", to: "online" });
-    if (keys.length) folded.lines.push({ kind: "online", id: entry.id, at: entry.at, keys, ...by(entry.by) });
-  },
+  offline: turn,
+  online: turn,
   control: (folded, { id, at, by: asker, key, act }) => {
     if (!folded.joined.has(key)) return;
-    const turn = TURNS[act];
-    if (turn) turned({ folded, keys: [key], ...turn });
+    const to = TURNS[act];
+    if (to) turned({ folded, keys: [key], to });
     folded.lines.push({ kind: "control", id, at, by: asker, key, act });
   },
   removed: (folded, { id, at, keys: asked }) => {
@@ -220,42 +206,18 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     for (const key of keys) folded.presence.delete(key);
     if (keys.length) folded.lines.push({ kind: "leave", id, at, keys });
   },
-  clear: (folded, { from, to, ...entry }) => {
-    if (!folded.joined.has(from)) return;
-    rekey(folded, { from, to });
-    folded.lines.push({ kind: "clear", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
-  },
-  respawn: (folded, { from, to, ...entry }) => {
-    if (!folded.joined.has(from)) return;
-    rekey(folded, { from, to });
-    folded.lines.push({ kind: "respawn", id: entry.id, at: entry.at, key: to, ...by(entry.by) });
-  },
-  branch: (folded, { id, at, from, to }) => {
-    if (!folded.joined.has(from)) return;
-    rekey(folded, { from, to });
-    folded.lines.push({ kind: "branch", id, at, key: to });
-  },
-  move: (folded, { id, at, from, to }) => {
-    if (!folded.joined.has(from)) return;
-    rekey(folded, { from, to });
-    folded.lines.push({ kind: "move", id, at, key: to });
-  },
+  clear: follow,
+  respawn: follow,
+  branch: follow,
+  move: follow,
   unclear: (folded, { from, to }) => {
     if (!folded.joined.has(from)) return;
     const undone = folded.lines.findLastIndex((one) => one.kind === "clear" && one.key === from);
     if (undone >= 0) folded.lines.splice(undone, 1);
     rekey(folded, { from, to });
   },
-  archive: (folded, entry) => {
-    if (folded.archived) return;
-    folded.archived = true;
-    folded.lines.push({ kind: "archive", id: entry.id, at: entry.at, ...by(entry.by) });
-  },
-  restore: (folded, entry) => {
-    if (!folded.archived) return;
-    folded.archived = false;
-    folded.lines.push({ kind: "restore", id: entry.id, at: entry.at, ...by(entry.by) });
-  },
+  archive: file,
+  restore: file,
   read: (folded, { key, upto, post, at }) => {
     folded.reads.set(key, upto);
     const token = post ? folded.posts.get(post)?.reach.outside.find((one) => one.key === key) : undefined;
@@ -305,7 +267,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   },
 };
 
-export interface FoldApplyOptions<K extends Kind> {
+interface FoldApplyOptions<K extends Kind> {
   folded: Folded;
   kind: K;
   entry: EntryOf<K>;
@@ -332,47 +294,4 @@ const fold = (entries: ChannelEntry[], dismissed = new Set<string>()): Folded =>
   return folded;
 };
 
-const reactionsFor = ({ owed, posts }: Folded, key: string): ReactionNote[] =>
-  owed.flatMap(({ post, emoji }) => {
-    const hit = posts.get(post);
-    const code = Emoji.codeOf(emoji);
-    return hit?.by === key ? [{ post, emoji, ...filled({ code }), text: hit.text }] : [];
-  });
-
-const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>
-  archived
-    ? []
-    : [...posts.values()]
-        .filter((one) => one.reach.boss && !one.answered && !dismissed.has(one.id))
-        .map((one) => one.id);
-
-const dmsOf = ({ dms }: Folded): ChannelDm[] => {
-  const pairs = new Map<string, ChannelDm>();
-  for (const one of dms.values()) {
-    const pair: [string, string] = one.from < one.to ? [one.from, one.to] : [one.to, one.from];
-    const dm = pairs.get(pair.join(":")) ?? { pair, messages: [] };
-    dm.messages.push(one);
-    pairs.set(pair.join(":"), dm);
-  }
-  return orderBy([...pairs.values()], [({ messages }) => messages.at(-1)?.at ?? ""], ["desc"]);
-};
-
-const view = ({ slug, title, folded, members, removed }: ViewInput): Channel => {
-  const threads: Record<string, ChannelPost[]> = {};
-  for (const one of folded.lines) {
-    if (one.kind === "post" && one.thread) (threads[one.thread] ??= []).push(one);
-  }
-  return {
-    slug,
-    title,
-    archived: folded.archived,
-    raised: raisedOf(folded),
-    members,
-    removed,
-    lines: folded.lines.filter((one) => one.kind !== "post" || !one.thread || one.broadcast),
-    threads,
-    dms: dmsOf(folded),
-  };
-};
-
-export const ChannelFold = { fold, raisedOf, reactionsFor, view };
+export const ChannelFold = { fold };

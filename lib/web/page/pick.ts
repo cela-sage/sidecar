@@ -1,20 +1,9 @@
-import {
-  blockAt,
-  framesIn,
-  type Indexed,
-  indexBlocks,
-  indexedOf,
-  locate,
-  measure,
-  pathOf,
-  readAnchors,
-  readPending,
-  rectIn,
-  selectionOf,
-} from "./blocks.ts";
-import { nameOf } from "./element.ts";
-import type { WebHit } from "./protocol.ts";
+import { blockAt } from "./blocks.ts";
 import { framing, say } from "./channel.ts";
+import { framesIn, nameOf, pathOf, rectIn } from "./element.ts";
+import { type Indexed, indexBlocks, indexedOf, locate, measure, readAnchors, readPending } from "./marks.ts";
+import type { WebHit } from "./protocol.ts";
+import { selectionOf } from "./selection.ts";
 
 interface Pointer {
   clientX: number;

@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
-import type { GitRepo } from "~~/shared/types/git";
+import type { GitRepo } from "~~/shared/types/git/repo";
 import type { GitPopRow } from "~/stores/git/branches";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
 
-const branches = $gitBranches();
+const { branches } = $git();
 const box = useTemplateRef<HTMLElement>("box");
 const fieldInput = useTemplateRef<HTMLInputElement[]>("fieldInput");
 const head = shallowRef<HTMLElement>();

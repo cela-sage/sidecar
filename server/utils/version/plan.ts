@@ -1,5 +1,6 @@
 import type { BaselineOrigin } from "../../../shared/types/version.ts";
-import { applyEdit, type FileEdit, type FileTouch, type ParsedTurn } from "../conversation/turn/receipts.ts";
+import type { FileEdit, FileTouch } from "../conversation/receipts/call.ts";
+import type { ParsedTurn } from "../conversation/receipts/turns.ts";
 
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_STORE_BYTES = 64 * 1024 * 1024;
@@ -27,14 +28,7 @@ export interface StorePlan {
 }
 
 export const planOf = (turns: ParsedTurn[]): StorePlan => {
-  const chains = new Map<string, FileTouch[]>();
-  for (const turn of turns) {
-    for (const touch of turn.touches) {
-      const chain = chains.get(touch.path);
-      if (chain) chain.push(touch);
-      else chains.set(touch.path, [touch]);
-    }
-  }
+  const chains = byPath(turns.flatMap((turn) => turn.touches));
   const skipped = new Map<string, string>();
   const baselines = new Map<string, BaselineOrigin>();
   const known = new Map<string, string | undefined>();
@@ -52,7 +46,7 @@ export const planOf = (turns: ParsedTurn[]): StorePlan => {
       baselines: [],
       files: [],
     };
-    for (const [path, group] of groupByPath(turn.touches)) {
+    for (const [path, group] of byPath(turn.touches)) {
       if (skipped.has(path)) continue;
       if (!seen.has(path)) {
         seen.add(path);
@@ -81,8 +75,15 @@ export const planOf = (turns: ParsedTurn[]): StorePlan => {
   return { plans, skipped, baselines, capped: capped || undefined };
 };
 
+// A function gives the new text, since a `$&` in a plain one would be read as a capture reference.
+const applyEdit = (content: string, { old, new: next, all }: FileEdit): string | undefined => {
+  if (!old) return all ? undefined : next + content;
+  if (!content.includes(old)) return undefined;
+  return all ? content.replaceAll(old, () => next) : content.replace(old, () => next);
+};
+
 // `prior` is what the tool read off disk at that moment, so it outranks anything carried forward.
-const advance = (content: string | undefined, touch: FileTouch): string | undefined => {
+export const advance = (content: string | undefined, touch: FileTouch): string | undefined => {
   if (touch.kind === "delete") return undefined;
   const carried = touch.created ? "" : content;
   const pre = typeof touch.prior === "string" ? touch.prior : carried;
@@ -133,15 +134,7 @@ const invertEdit = (content: string, edit: FileEdit): string | undefined => {
   return content.slice(0, at) + edit.old + content.slice(at + edit.new.length);
 };
 
-const groupByPath = (touches: FileTouch[]): Map<string, FileTouch[]> => {
-  const out = new Map<string, FileTouch[]>();
-  for (const touch of touches) {
-    const group = out.get(touch.path);
-    if (group) group.push(touch);
-    else out.set(touch.path, [touch]);
-  }
-  return out;
-};
+const byPath = (touches: FileTouch[]): Map<string, FileTouch[]> => Map.groupBy(touches, ({ path }) => path);
 
 const byOf = (turn: ParsedTurn): string => {
   const [first] = turn.receipt.by || [];
@@ -149,6 +142,4 @@ const byOf = (turn: ParsedTurn): string => {
 };
 
 // Absolute paths cannot be committed as-is, and a leading slash would escape the worktree.
-export const storePath = (path: string): string => {
-  return path.replace(/^\/+/, "").replace(/^([a-zA-Z]):[\\/]/, "$1/");
-};
+export const storePath = (path: string): string => path.replace(/^\/+/, "").replace(/^([a-zA-Z]):[\\/]/, "$1/");

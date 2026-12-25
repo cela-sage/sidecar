@@ -8,13 +8,13 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { clip } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { ChannelFold } from "../channel/fold.ts";
+import { RoomView } from "../channel/view.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { Threads } from "../comment/thread.ts";
 import { Blocked } from "../permission/blocked.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { TaskHistory } from "../workstream/history.ts";
-import { TaskLane } from "../workstream/lane.ts";
+import { Ask } from "../workstream/ask.ts";
 
 const TEXT_CHARS = 280;
 const COMMENTS = /<!--[\s\S]*?-->/g;
@@ -23,7 +23,7 @@ const clipped = (text: string): string => clip(Plain.of(text), TEXT_CHARS);
 
 const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
   const folded = ChannelSync.refold(slug);
-  return ChannelFold.raisedOf(folded).flatMap((id) => {
+  return RoomView.raisedOf(folded).flatMap((id) => {
     const post = folded.posts.get(id);
     return post
       ? [
@@ -42,7 +42,7 @@ const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
 };
 
 const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
-  TaskLane.asksOf(Threads.read(path).threads)
+  Ask.of(Threads.read(path).threads)
     .filter((one) => one.status !== "resolved" && !one.ask.decision)
     .map(({ ask, n, body }) => ({
       kind: ask.kind,

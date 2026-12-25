@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
-import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git";
+import type { GitBox, GitChange, GitScope, GitWorkChange } from "~~/shared/types/git/change";
 import type { TreeEntry } from "~~/shared/types/file";
 
 const {
@@ -10,12 +10,12 @@ const {
   scope,
 } = defineProps<{ files: GitChange[]; isInert?: boolean; root: string; scope: GitScope }>();
 
-const git = $git();
+const { list, rollback, stage } = $git();
 
 const absolute = (path: string): string => `${root}/${path}`;
 const byPath = computed(() => new Map(files.map((one) => [absolute(one.path), one])));
 const tree = usePathsTree(() => [...byPath.value.keys()]);
-const selected = computed(() => (!isInert && git.current?.scope === scope ? absolute(git.current.path) : undefined));
+const selected = computed(() => (!isInert && list.current?.scope === scope ? absolute(list.current.path) : undefined));
 const isWork = computed(() => scope === "work");
 
 const isWorkRow = (one: GitChange | undefined): one is GitWorkChange => !!one && "box" in one;
@@ -36,19 +36,19 @@ const boxOf = (entry: TreeEntry): GitBox => {
 
 const toggle = (entry: TreeEntry): void => {
   const own = changeOf(entry);
-  if (isWorkRow(own)) void git.toggleFile(own);
-  else void git.toggleFiles(rowsUnder(entry), boxOf(entry));
+  if (isWorkRow(own)) void stage.toggleFile(own);
+  else void stage.toggleFiles(rowsUnder(entry), boxOf(entry));
 };
 
 const pick = (path: string): void => {
   if (isInert) return;
   const change = byPath.value.get(path);
-  if (change) git.pickRow(change, scope);
+  if (change) list.pick(change.path, scope);
 };
 
 const roll = (entry: TreeEntry): void => {
   const change = changeOf(entry);
-  if (change) git.rollRow(change);
+  if (change) rollback.pressRow(change);
 };
 </script>
 

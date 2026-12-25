@@ -1,12 +1,5 @@
-import type {
-  GitBlameLine,
-  GitBox,
-  GitChange,
-  GitCommit,
-  GitKind,
-  GitLogRef,
-  GitWorkChange,
-} from "../../../shared/types/git.ts";
+import type { GitBox, GitChange, GitKind, GitWorkChange } from "../../../shared/types/git/change.ts";
+import type { GitBlameLine, GitCommit, GitLogRef } from "../../../shared/types/git/log.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 
 export interface GitTreeRef {

@@ -1,5 +1,5 @@
 import z from "zod";
-import { Channels } from "~~/server/utils/channel/post";
+import { Channels } from "~~/server/utils/channel";
 import { ownRoute, Param, SessionKey } from "~~/server/utils/route";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Resumed } from "~~/shared/types/channel";

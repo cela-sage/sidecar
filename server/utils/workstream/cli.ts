@@ -27,7 +27,10 @@ import { IconDrawing } from "../icon/draw.ts";
 import { Domains, type OpenDomain } from "../project/domain.ts";
 import { TaskFiles } from "./file.ts";
 import { Allocations } from "../team/allocations.ts";
-import { TaskLane, type Decided } from "./lane.ts";
+import { TaskAsks, type Decided } from "./asks.ts";
+import { TaskNotes } from "./notes.ts";
+import { TaskPlace } from "./place.ts";
+import { TaskLane } from "./lane.ts";
 import { Raises } from "../tasks/raises.ts";
 import { Teams } from "../tasks/teams.ts";
 
@@ -88,7 +91,7 @@ const placeOf = (file: TaskFile): LanePlace | undefined => {
 };
 
 const show = async (asked: OnTask): Promise<LaneShown> => {
-  const read = TaskLane.read(targetOf(asked));
+  const read = TaskNotes.read(targetOf(asked));
   const place = placeOf(read.file);
   return { ...read, ...filled({ place }) };
 };
@@ -193,7 +196,7 @@ const state = async ({ state: asked, reason, on, testing, ...rest }: StateAsked)
 });
 
 const assign = async ({ project, ...asked }: OnTask & { project: string }): Promise<LaneFiled> => ({
-  file: TaskLane.assign({ ...targetOf(asked), project }),
+  file: TaskPlace.assign({ ...targetOf(asked), project }),
 });
 
 const rename = async ({ title, ...asked }: OnTask & { title: string }): Promise<LaneFiled> => ({
@@ -212,7 +215,7 @@ const raise = ({ target, ...rest }: OnTask & { target: string }): Promise<LaneRa
   Raises.raise({ ...targetOf(rest), target });
 
 const escalate = async ({ kind: asked, text, options, quote, ...rest }: EscalateAsked): Promise<LaneAsked> => {
-  const { file, thread, decisions } = TaskLane.escalate({
+  const { file, thread, decisions } = TaskAsks.escalate({
     ...targetOf(rest),
     kind: asked,
     text,
@@ -225,16 +228,16 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
 // Only the user decides, from a terminal or through an agent they told, so the answer reaches the asker as theirs with no author line.
 const HIS = { isHis: true } as const;
 
-const settledOf = async (decided: Decided, sender: Parameters<typeof TaskLane.tell>[1]): Promise<LaneDecided> => ({
+const settledOf = async (decided: Decided, sender: Parameters<typeof TaskAsks.tell>[1]): Promise<LaneDecided> => ({
   file: decided.file,
   text: decided.text,
-  told: await TaskLane.tell(decided, sender),
+  told: await TaskAsks.tell(decided, sender),
   ...filled({ asker: decided.ask.from }),
 });
 
 const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): Promise<LaneJudged> => {
   const target = targetOf(asked);
-  const { file, decided } = TaskLane.judge({
+  const { file, decided } = TaskAsks.judge({
     ...target,
     verdict,
     ...filled({ pick, thread, settle }),
@@ -255,13 +258,13 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   const more = thread ? { thread } : {};
   if (told) {
     const recordedBy = toldBy(caller, answer);
-    return settledOf(TaskLane.decide({ given, caller, answer: told, recordedBy, ...more }), HIS);
+    return settledOf(TaskAsks.decide({ given, caller, answer: told, recordedBy, ...more }), HIS);
   }
-  return settledOf(TaskLane.decide({ given, caller, answer, ...more }), HIS);
+  return settledOf(TaskAsks.decide({ given, caller, answer, ...more }), HIS);
 };
 
 const heard = async ({ kind: asked, text, session }: HeardAsked): Promise<LaneHeard> => ({
-  slugs: TaskLane.heard({ caller: TaskCaller.of(session), kind: asked, text }).map((one) => one.slug),
+  slugs: TaskNotes.heard({ caller: TaskCaller.of(session), kind: asked, text }).map((one) => one.slug),
 });
 
 export const LaneCli = {

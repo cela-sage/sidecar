@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useEventListener } from "@vueuse/core";
 import type { CommentOffer } from "~/composables/comment/spot";
-import { selectionIn } from "~~/lib/web/page/blocks";
+import { selectionIn } from "~~/lib/web/page/selection";
 
 const { path, state } = defineProps<{ path: string; state: DiffState }>();
 

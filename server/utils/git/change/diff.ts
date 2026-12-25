@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { GitDiff, GitFilePick, GitScope } from "../../../../shared/types/git.ts";
+import type { GitDiff, GitFilePick, GitScope } from "../../../../shared/types/git/change.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { Stage } from "./stage.ts";
 import { Texts, type GitContent } from "../texts.ts";

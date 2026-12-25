@@ -9,6 +9,7 @@ import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import type { Asked } from "../workstream/cli.ts";
 import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { TaskPlace } from "../workstream/place.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { Spinoff } from "../workstream/spinoff.ts";
 import { Teams } from "./teams.ts";
@@ -47,7 +48,7 @@ interface Landing {
 }
 
 const landed = ({ slug, caller, domain }: Required<Omit<Landing, "cwd">>): LaneCreated => {
-  TaskLane.assign({ given: slug, caller, project: domain });
+  TaskPlace.assign({ given: slug, caller, project: domain });
   return { slug, backlog: domain };
 };
 
@@ -76,7 +77,7 @@ const createBug = async ({ title, description, caller, team, cwd }: BugAsked): P
     ...filled({ description }),
   });
   if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller, ...filled({ cwd }) });
-  TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
+  TaskPlace.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
 };
 
@@ -99,7 +100,7 @@ const createSubtask = ({ title, description, bug, caller, parent: given }: Subta
     caller,
     ...filled({ bug, description }),
   });
-  TaskLane.assign({ given: filed.slug, caller, project: home });
+  TaskPlace.assign({ given: filed.slug, caller, project: home });
   return { slug: filed.slug, backlog: home };
 };
 

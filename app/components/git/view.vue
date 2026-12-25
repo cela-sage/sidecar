@@ -1,105 +1,33 @@
 <script lang="ts" setup>
-import { Button, Chip, ErrorLine, IconButton, Tooltip } from "@cela/design";
-import { useShortcuts } from "~/composables/chrome/shortcut";
+import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntervalFn } from "@vueuse/core";
-import type { PickMarks } from "~/utils/editor/code/picks";
-import type { GitChip } from "~/stores/git/tab";
+import { useShortcuts } from "~/composables/chrome/shortcut";
 
-const comment = $comment();
 const shown = useFaceShown();
-const review = $review();
-const git = $git();
-const log = $gitLog();
-const branches = $gitBranches();
-const trees = $gitTrees();
+const { branches, diff, land, list, log, rollback, stage, tab, view } = $git();
 const logTable = useTemplateRef<{ focus: () => void }>("logTable");
 const split = useTemplateRef<{ showList: () => void }>("split");
-const viewer = useTemplateRef<{ reveal: (change: number) => void }>("viewer");
 
-const repo = computed(() => git.repo);
-const file = computed(() => git.file);
-const churn = computed(() => (file.value ? Lines.counts(file.value.changes) : undefined));
-const kindWord = computed(() => (git.currentChange ? GitKinds.WORD[git.currentChange.kind] : ""));
-const hasBox = computed(() => git.chip === "work" && !!repo.value?.work.length);
-const canRoll = computed(() => git.current?.scope === "work" && !!git.diff?.restoreCommand);
-const canPickHunks = computed(() => !!git.pick && !git.pick.isWhole);
-
-const rollLabel = computed(() => {
-  if (git.rollArm?.kind !== "file") return "Roll back";
-  if (git.currentChange?.kind === "U") return "Delete it? Press again";
-  const counts = churn.value;
-  return counts ? `Roll back +${counts.added} −${counts.removed}? Press again` : "Roll back? Press again";
-});
-const rollTip = computed(() => {
-  if (git.rollArm?.kind !== "file") return "Roll back this file · ⌥⌘Z";
-  return git.currentChange?.kind === "U"
-    ? "Press again to delete · esc cancels"
-    : "Press again to roll back · esc cancels";
-});
+const repo = computed(() => tab.repo);
+const workCount = computed(() => repo.value?.work.length ?? 0);
 
 const emptyList = computed(() => {
-  const here = git.view;
-  if (here?.kind === "gone") {
-    return `${homePath(here.path)} no longer exists, so git can't read it, and To review still has what changed`;
+  if (tab.view?.kind === "gone") {
+    return `${homePath(tab.view.path)} no longer exists, so git can't read it, and To review still has what changed`;
   }
-  return here?.kind === "none" ? "This folder isn't in a git repository" : "Reading the repository…";
+  return tab.view?.kind === "none" ? "This folder isn't in a git repository" : "Reading the repository…";
 });
 
 const paneEmpty = computed(() => {
-  if (git.diff && "reason" in git.diff) {
-    return git.diff.reason === "binary" ? "A binary file, so there is nothing to compare" : "Too large to compare";
+  if (diff.view && "reason" in diff.view) {
+    return diff.view.reason === "binary" ? "A binary file, so there is nothing to compare" : "Too large to compare";
   }
   const against = repo.value?.against;
-  if (git.chip === "against" && against && !against.total) {
+  if (tab.chip === "against" && against && !against.total) {
     const [left = "", right = ""] = against.heads.map((one) => one.split(" · ")[0] ?? "");
     return `${right} and ${left} are the same commit`;
   }
   return "Nothing to compare";
-});
-
-const heads = computed<[string, string]>(() => {
-  if (git.chip === "log") {
-    if (file.value?.isNew) return ["Did not exist", log.card?.short ?? ""];
-    return [shortSha(log.card?.parent ?? ""), log.card?.short ?? ""];
-  }
-  if (git.chip === "compare") return branches.compare?.heads ?? ["", ""];
-  if (git.current?.scope === "against") return repo.value?.against?.heads ?? ["", ""];
-  if (git.currentChange?.kind === "U") return ["Did not exist", "Now on disk"];
-  return [`HEAD · ${repo.value?.shortHead ?? ""}`, "Now on disk"];
-});
-
-const chips = computed<{ count?: number; label: string; tip: string; value: GitChip }[]>(() => {
-  const against = repo.value?.against;
-  return [
-    { count: git.workCount, label: "Working tree", tip: "The working tree against HEAD", value: "work" },
-    ...(against
-      ? [
-          {
-            count: against.total,
-            label: against.label,
-            tip: "Each commit and file since the merge base",
-            value: "against" as const,
-          },
-        ]
-      : []),
-    { label: "Log", tip: "The commits and their graph · 3", value: "log" },
-    {
-      count: trees.rows.length || repo.value?.treeCount,
-      label: "Worktrees",
-      tip: "Every worktree of this repo · 4",
-      value: "worktrees",
-    },
-    ...(branches.compare
-      ? [
-          {
-            count: branches.compare.total,
-            label: branches.compare.label,
-            tip: "Two branches, commits and files · esc closes it",
-            value: "compare" as const,
-          },
-        ]
-      : []),
-  ];
 });
 
 const fetchedTip = computed(() => {
@@ -107,104 +35,52 @@ const fetchedTip = computed(() => {
   return at ? `Fetch from origin · last fetched ${When.age(at)}` : "Fetch from origin";
 });
 
-const marks = computed(() => {
-  const here = file.value;
-  const pick = git.pick;
-  if (!here || !pick || pick.isWhole) return undefined;
-  const out: { new: PickMarks; old: PickMarks } = { new: { boxes: [], faint: [] }, old: { boxes: [], faint: [] } };
-  for (const [change, hunk] of here.changes.entries()) {
-    for (const row of GitPicks.rowsOf(hunk)) {
-      const isOn = GitPicks.isRowOn(row, pick.staged);
-      if (!isOn && row.old >= 0) out.old.faint.push(row.old + 1);
-      if (!isOn && row.new >= 0) out.new.faint.push(row.new + 1);
-      if (git.linesOf !== change) continue;
-      if (row.new >= 0) out.new.boxes.push({ isOn, line: row.new + 1 });
-      else out.old.boxes.push({ isOn, line: row.old + 1 });
-    }
-  }
-  return out;
-});
-
-const onBox = (side: "old" | "new", line: number): void => {
-  const change = git.linesOf ?? -1;
-  const hunk = file.value?.changes[change];
-  if (!hunk) return;
-  const index = GitPicks.rowsOf(hunk).findIndex((row) => row[side] === line - 1);
-  if (index >= 0) void git.toggleRow(change, index);
-};
-
-const noteFile = (): void => {
-  const here = file.value;
-  if (!here) return;
-  comment.take({
-    kind: "file",
-    label: basename(here.path),
-    tell: `About ${homePath(here.path)}:`,
-  });
-};
-
-const blameMarks = computed(() => (log.isBlame ? log.blameShown.map(({ text, tip }) => ({ text, tip })) : []));
-
-const openBlamed = (line: number): void => {
-  const mark = log.blameShown[line - 1];
-  if (!mark || mark.isUncommitted) return;
-  git.chip = "log";
-  void log.open(mark.sha);
-};
-
-const isBranchKey = (): boolean => shown.value && git.tab === "git" && !branches.isOpen;
-
-const poll = useIntervalFn(() => void git.refresh(), 3000, { immediate: false });
+const poll = useIntervalFn(() => void tab.refresh(), 3000, { immediate: false });
 
 watch(
   shown,
   (isShown) => {
     if (!isShown) return poll.pause();
     poll.resume();
-    void git.refresh();
+    void tab.refresh();
   },
   { immediate: true },
-);
-
-watch(
-  () => git.hunkAt,
-  (at) => viewer.value?.reveal(at),
 );
 
 const faceRoot = useFaceRoot();
 
 useShortcuts(
   {
-    A: () => git.toggleAll(),
+    A: () => void stage.toggleAll(),
     "Alt+B": () => (log.isBlame = !log.isBlame),
-    "Alt+Mod+Z": () => git.rollKey(),
-    ArrowDown: { repeat: true, run: () => git.move(1) },
-    ArrowLeft: () => git.goLeft(),
-    ArrowRight: () => git.goRight(),
-    ArrowUp: { repeat: true, run: () => git.move(-1) },
+    "Alt+Mod+Z": () => view.roll(),
+    ArrowDown: { repeat: true, run: () => view.move(1) },
+    ArrowLeft: () => view.goLeft(),
+    ArrowRight: () => view.goRight(),
+    ArrowUp: { repeat: true, run: () => view.move(-1) },
     B: () => {
       split.value?.showList();
       branches.toggle();
     },
-    Digit1: () => (git.chip = "work"),
-    Digit2: { run: () => (git.chip = "against"), when: () => !!repo.value?.against },
-    Digit3: () => (git.chip = "log"),
-    Digit4: () => (git.chip = "worktrees"),
+    Digit1: () => (tab.chip = "work"),
+    Digit2: { run: () => (tab.chip = "against"), when: () => !!repo.value?.against },
+    Digit3: () => (tab.chip = "log"),
+    Digit4: () => (tab.chip = "worktrees"),
     Escape: {
-      run: () => (git.panel ? void git.closePanel() : branches.closeCompare()),
-      when: () => !!git.panel || git.chip === "compare",
+      run: () => (view.panel ? void view.closePanel() : branches.closeCompare()),
+      when: () => !!view.panel || tab.chip === "compare",
     },
-    L: () => git.toggleLines(),
+    L: () => view.toggleLines(),
     N: () => branches.startNew(),
-    Slash: { run: () => logTable.value?.focus(), when: () => git.chip === "log" },
+    Slash: { run: () => logTable.value?.focus(), when: () => tab.chip === "log" },
     U: { run: () => void branches.update(), when: () => !!repo.value?.canUpdate },
     "Mod+Z": {
-      run: () => void git.undoLast(),
-      when: () => !!git.repo?.rolled || git.repo?.landing?.undoKind === "commit",
+      run: () => void view.undoLast(),
+      when: () => !!tab.repo?.rolled || tab.repo?.landing?.undoKind === "commit",
     },
-    Space: () => git.toggleCurrent(),
+    Space: () => view.toggle(),
   },
-  { activeOn: "Focus", target: faceRoot, when: isBranchKey },
+  { activeOn: "Focus", target: faceRoot, when: () => shown.value && !branches.isOpen },
 );
 </script>
 
@@ -212,10 +88,10 @@ useShortcuts(
   <FaceSplit
     ref="split"
     data-region="review"
-    :count="git.workCount"
+    :count="workCount"
     icon="gitBranch"
     label="Git"
-    :picked="!!file"
+    :picked="!!diff.file"
     region="review-git"
   >
     <template #list>
@@ -225,135 +101,59 @@ useShortcuts(
             :label="`Undo the roll back of ${repo.rolled.label}`"
             icon="undo"
             size="sm"
-            @click="git.undoRollback()"
+            @click="rollback.undo()"
           />
         </Tooltip>
         <Tooltip v-if="repo?.hasRemote" :label="fetchedTip">
           <IconButton
             label="Fetch from origin"
-            :disabled="git.isFetching"
+            :disabled="tab.isFetching"
             icon="refresh"
             size="sm"
-            @click="git.fetchOrigin()"
+            @click="tab.fetchOrigin()"
           />
         </Tooltip>
       </FaceActions>
-      <ErrorLine v-if="git.failure" class="failure" :text="git.failure" />
+      <ErrorLine v-if="tab.failure" class="failure" :text="tab.failure" />
 
       <template v-if="repo">
         <GitHead :repo="repo" />
-        <div class="chips">
-          <Tooltip v-for="one in chips" :key="one.value" :label="one.tip">
-            <Chip :count="one.count" :pressed="git.chip === one.value" @click="git.chip = one.value">
-              {{ one.label }}
-            </Chip>
-          </Tooltip>
-        </div>
+        <GitChips :repo="repo" />
         <GitList :repo="repo" />
-        <GitCommit v-if="hasBox" />
-        <footer v-else-if="repo.foot || git.button" class="foot">
+        <GitCommit v-if="tab.chip === 'work' && workCount" />
+        <footer v-else-if="repo.foot || land.button" class="foot">
           <p v-if="repo.foot" class="foot-note">{{ repo.foot }}</p>
           <Tooltip
-            v-if="git.button"
-            :label="(git.button.tip || undefined) ?? ''"
-            :open="git.button.tip || undefined ? undefined : false"
+            v-if="land.button"
+            :label="(land.button.tip || undefined) ?? ''"
+            :open="land.button.tip || undefined ? undefined : false"
           >
             <Button
               data-region="review-git-push"
-              :disabled="git.button.isOff"
+              :disabled="land.button.isOff"
               size="sm"
               variant="primary"
-              @click="git.press()"
+              @click="land.press()"
             >
-              {{ git.button.label }}
+              {{ land.button.label }}
             </Button>
           </Tooltip>
         </footer>
       </template>
-      <p v-else :class="{ 'ink-breathe': !git.view }" class="state-list">
+      <p v-else :class="{ 'ink-breathe': !tab.view }" class="state-list">
         {{ emptyList }}
       </p>
     </template>
 
     <div class="pane" data-region="review-git-changes">
-      <GitLog v-if="git.chip === 'log'" ref="logTable" :is-short="!!file" />
-      <GitTrees v-if="git.chip === 'worktrees'" />
-      <template v-if="file && git.current">
-        <header
-          class="bar"
-          data-cmt="file"
-          :data-cmt-label="basename(file.path)"
-          :data-cmt-tell="`About ${homePath(file.path)}:`"
-          :data-cmt-excerpt="homePath(file.path)"
-        >
-          <div class="line">
-            <Tooltip :label="homePath(file.path)"
-              ><span class="title path">{{ git.current.path }}</span></Tooltip
-            >
-            <span v-if="churn" class="churn mono-meta">
-              <span data-mark="add">+{{ churn.added }}</span>
-              <span data-mark="remove">−{{ churn.removed }}</span>
-            </span>
-            <span v-if="kindWord" class="kind-word mono-meta">{{ kindWord }}</span>
-            <FaceListButton />
-          </div>
-          <div class="line" data-split>
-            <span class="group">
-              <ReviewDisplay />
-              <ChromeAction
-                icon="users"
-                :is-on="log.isBlame"
-                shape="inset"
-                tip="Blame, who last touched each line · ⌥B"
-                @click="log.isBlame = !log.isBlame"
-              />
-            </span>
-            <span class="group">
-              <Button size="sm" variant="secondary" @click="noteFile()">Comment</Button>
-              <Tooltip v-if="canRoll" :label="rollTip">
-                <Button
-                  :data-armed="git.rollArm?.kind === 'file'"
-                  size="sm"
-                  variant="danger"
-                  @click="git.pressRollFile()"
-                >
-                  {{ rollLabel }}
-                </Button>
-              </Tooltip>
-            </span>
-          </div>
-        </header>
-
-        <div class="heads mono-meta">
-          <span>{{ heads[0] }}</span>
-          <span>{{ heads[1] }}</span>
-        </div>
-
-        <div class="diff">
-          <DiffSideBySide
-            ref="viewer"
-            :key="`${git.current.scope}:${git.current.path}`"
-            :file="file"
-            is-fill
-            is-readonly
-            :is-compact="review.isCompact"
-            :is-wrapped="review.isWrapped"
-            :marks="marks"
-            :blame="blameMarks"
-            @blame="openBlamed"
-            @box="onBox"
-          >
-            <template v-if="canPickHunks" #hunk="{ change }">
-              <GitHunk :change="change" />
-            </template>
-          </DiffSideBySide>
-        </div>
-      </template>
-      <p v-else-if="git.chip !== 'log' && git.chip !== 'worktrees'" class="state-pane">
+      <GitLog v-if="tab.chip === 'log'" ref="logTable" :is-short="!!diff.file" />
+      <GitTrees v-if="tab.chip === 'worktrees'" />
+      <GitDiff v-if="diff.file && list.current" :current="list.current" :file="diff.file" />
+      <p v-else-if="tab.chip !== 'log' && tab.chip !== 'worktrees'" class="state-pane">
         {{ paneEmpty }}
       </p>
 
-      <GitPanel v-if="git.panel" :panel="git.panel" />
+      <GitPanel v-if="view.panel" :panel="view.panel" />
     </div>
   </FaceSplit>
 </template>
@@ -365,58 +165,6 @@ useShortcuts(
 
 .pane {
   @apply flex min-h-0 flex-col overflow-hidden;
-}
-
-.bar {
-  @apply flex flex-none flex-col items-stretch gap-1.5 border-b border-b-line px-3.5 py-2.5;
-}
-
-.line {
-  @apply flex min-w-0 items-center gap-2;
-}
-
-.line[data-split] {
-  @apply justify-between;
-}
-
-.title {
-  @apply ink-text-body-strong;
-}
-
-.path {
-  @apply min-w-0 truncate font-mono;
-}
-
-.group {
-  @apply inline-flex flex-none gap-1;
-}
-
-.churn {
-  @apply inline-flex flex-none gap-1.5 normal-case;
-}
-
-.churn [data-mark="add"] {
-  @apply text-success;
-}
-
-.churn [data-mark="remove"] {
-  @apply text-danger;
-}
-
-.kind-word {
-  @apply flex-none rounded-full bg-surface-raised px-1.5 py-px text-ink-secondary normal-case;
-}
-
-.chips {
-  @apply flex flex-none flex-wrap items-center gap-1.5 px-3.5 pt-2 pb-0.5;
-}
-
-.heads {
-  @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 text-ink-tertiary normal-case;
-}
-
-.diff {
-  @apply min-h-0 flex-1;
 }
 
 .foot {

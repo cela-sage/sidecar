@@ -1,4 +1,5 @@
 import { Command, type CommandAnswer } from "../../../lib/command.ts";
+import { homePath } from "../../../lib/file.ts";
 import { Git, type GitCall } from "../../../lib/git.ts";
 
 export interface StepCall extends GitCall {
@@ -13,4 +14,7 @@ const run = ({ bin, ...call }: StepCall): Promise<CommandAnswer> => {
   return Command.answer([bin, ...args], options);
 };
 
-export const Steps = { run };
+const printed = ({ args: [flag = "", dir = "", ...rest], bin }: StepCall): string =>
+  [bin ?? "git", flag, homePath(dir), ...rest].join(" ");
+
+export const Steps = { printed, run };

@@ -8,7 +8,7 @@ import type { VoicePick } from "../../shared/utils/project/index.ts";
 import { Seated } from "../../shared/utils/seated.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { Projects } from "./project/index.ts";
-import { TaskLane } from "./workstream/lane.ts";
+import { TaskNotes } from "./workstream/notes.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
 import { DELIVERY_WHY } from "./conversation/reach/why.ts";
 import { OwnPage } from "./artifact/own-page.ts";
@@ -47,7 +47,7 @@ const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Pr
       started: false,
       reason: `${session.name ?? session.key} did not take it, because ${DELIVERY_WHY[sent.reason]}.`,
     };
-  TaskLane.heard({
+  TaskNotes.heard({
     caller: { who: "YOU", from: session.name ?? session.key },
     kind: "message",
     text,
@@ -73,7 +73,7 @@ const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
     voice: CHIEF_VOICE,
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
-  if (slug) TaskLane.heard({ caller: { who: "YOU", from: "Chief of Staff" }, kind: "message", text, slug });
+  if (slug) TaskNotes.heard({ caller: { who: "YOU", from: "Chief of Staff" }, kind: "message", text, slug });
   return { started: true, ...filled({ key: ran.key }) };
 };
 

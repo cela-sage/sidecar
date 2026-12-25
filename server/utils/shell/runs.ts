@@ -8,7 +8,7 @@ import * as Events from "../../db/events.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ShellLanding, ShellRun } from "../../../shared/types/shell.ts";
 import { ShellRow, type ShellSaved } from "../../../shared/utils/shell.ts";
-import { DockTabs } from "../dock.ts";
+import { DockTabs } from "../dock/index.ts";
 import { Asked } from "../question/record.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";

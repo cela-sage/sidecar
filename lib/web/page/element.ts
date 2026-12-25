@@ -1,6 +1,6 @@
 import type { PageElement } from "../../../shared/types/pick.ts";
-import { hasClosest, rectIn } from "./blocks.ts";
-import { clip, oneLine } from "../../../shared/utils/text.ts";
+import { clip } from "../../../shared/utils/text.ts";
+import { hasClosest, norm } from "./blocks.ts";
 
 const OUTER = "html, body, head";
 const TEXT_MAX = 2000;
@@ -42,8 +42,6 @@ const LOOK: Record<string, string> = {
   transform: "none",
 };
 
-const norm = (text = ""): string => oneLine(text);
-
 // A shape inside an icon is drawn by the icon, so the icon is what the pointer means.
 export const elementAt = (target: unknown, wide = false): Element | undefined => {
   if (!hasClosest(target) || target.matches(OUTER)) return undefined;
@@ -59,6 +57,53 @@ const aroundOf = (el: Element): Element => {
     if (box.width > width + 1 || box.height > height + 1) return up;
   }
   return el;
+};
+
+export const originIn = (doc: Document, root: Document): { x: number; y: number } => {
+  let x = 0;
+  let y = 0;
+  for (let at = doc; at !== root;) {
+    const frame = at.defaultView?.frameElement;
+    if (!frame) break;
+    const box = frame.getBoundingClientRect();
+    x += box.x + frame.clientLeft;
+    y += box.y + frame.clientTop;
+    at = frame.ownerDocument;
+  }
+  return { x, y };
+};
+
+export const rectIn = (el: Element, root: Document): DOMRect => {
+  const box = el.getBoundingClientRect();
+  const { x, y } = originIn(el.ownerDocument, root);
+  return new DOMRect(box.x + x, box.y + y, box.width, box.height);
+};
+
+// Another origin's frame answers null, and is reached only through the agent it runs, or not at all.
+export const framesIn = (doc: Document): Document[] => {
+  const out = [doc];
+  for (const frame of doc.querySelectorAll("iframe")) {
+    const inner = frame.contentDocument;
+    if (inner?.documentElement) out.push(...framesIn(inner));
+  }
+  return out;
+};
+
+export const pathOf = (node: Element): string => {
+  const parts: string[] = [];
+  const doc = node.ownerDocument;
+  for (let n: Element | undefined = node; n && n !== doc?.body; n = n.parentElement ?? undefined) {
+    if (n.id) {
+      const id = "CSS" in globalThis && CSS.escape ? CSS.escape(n.id) : n.id;
+      parts.unshift(`#${id}`);
+      break;
+    }
+    const tag = n.tagName.toLowerCase();
+    const parent = n.parentElement;
+    const kin = parent ? [...parent.children].filter((c) => c.tagName === n.tagName) : [];
+    parts.unshift(kin.length > 1 ? `${tag}:nth-of-type(${kin.indexOf(n) + 1})` : tag);
+  }
+  return parts.join(" > ");
 };
 
 export const nameOf = (el: Element): string => {

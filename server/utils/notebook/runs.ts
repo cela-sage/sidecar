@@ -1,24 +1,20 @@
 import { EventEmitter } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import z from "zod";
-import { errorText, isObject } from "../../../lib/text.ts";
+import { errorText } from "../../../lib/text.ts";
 import type { KernelState, NotebookEvent } from "../../../shared/types/notebook.ts";
 import { Watched } from "../file/watch.ts";
-import { type Notebook, NotebookFormat, type NotebookOutput } from "./format.ts";
+import { type Notebook, NotebookFormat } from "./format.ts";
 import { Jupyter, type JupyterKernel, type JupyterMessage } from "./jupyter.ts";
+import { CellOutputs, type CellOutput } from "./output.ts";
 import { NotebookPage } from "./page.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
-interface Active {
+interface Active extends CellOutput {
   cell: string;
-  clearOnNext: boolean;
-  count?: number;
-  displays: Map<string, number[]>;
-  failed: boolean;
   idle: boolean;
   kernel: string;
   msgId: string;
-  outputs: NotebookOutput[];
   replied: boolean;
 }
 
@@ -35,22 +31,8 @@ interface Book {
 
 const FLUSH_MS = 80;
 
-const Bundle = z.record(z.string(), z.unknown());
-const Shown = z.object({
-  data: Bundle,
-  metadata: Bundle.default({}),
-  transient: z.object({ display_id: z.string().optional() }).optional(),
-});
-const Content = {
-  clear: z.object({ wait: z.boolean().default(false) }),
-  count: z.object({ execution_count: z.number().nullable() }), // external contract: Jupyter messaging
-  error: z.object({ ename: z.string(), evalue: z.string(), traceback: z.array(z.string()) }),
-  reply: z.object({ execution_count: z.number().nullable().optional(), status: z.string() }), // external contract
-  result: Shown.extend({ execution_count: z.number().nullable() }), // external contract: Jupyter messaging
-  shown: Shown,
-  status: z.object({ execution_state: z.string() }),
-  stream: z.object({ name: z.string(), text: z.string() }),
-};
+const Reply = z.object({ execution_count: z.number().nullable().optional(), status: z.string() }); // external contract: Jupyter messaging
+const Status = z.object({ execution_state: z.string() });
 
 const books = new Map<string, Book>();
 const events = new EventEmitter<{ event: [path: string, event: NotebookEvent] }>().setMaxListeners(0);
@@ -65,13 +47,13 @@ const bookOf = (path: string): Book => {
   return book;
 };
 
-export interface RunsSetStateOptions {
+interface SetStateOptions {
   book: Book;
   state: KernelState;
   note?: string;
 }
 
-const setState = ({ book, state, note }: RunsSetStateOptions): void => {
+const setState = ({ book, state, note }: SetStateOptions): void => {
   if (book.state === state && book.note === note) return;
   book.state = state;
   book.note = note;
@@ -87,71 +69,11 @@ const read = async (path: string): Promise<Notebook> => {
 const indexOf = (notebook: Notebook, key: string): number =>
   notebook.cells.findIndex((cell, index) => NotebookFormat.keyOf(cell, index) === key);
 
-// A progress bar redraws its line with a carriage return, and only what it drew last is on screen.
-const settle = (text: string): string =>
-  text
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((line) => line.split("\r").findLast(Boolean) ?? "")
-    .join("\n");
-
-const OUTPUT: Record<string, (active: Active, content: Record<string, unknown>) => void> = {
-  clear_output: (active, content) => {
-    if (Content.clear.parse(content).wait) active.clearOnNext = true;
-    else active.outputs = [];
-  },
-  display_data: (active, content) => {
-    const { data, metadata, transient } = Content.shown.parse(content);
-    const at = active.outputs.push({ data, metadata, output_type: "display_data" }) - 1;
-    const id = transient?.display_id;
-    if (id) active.displays.set(id, [...(active.displays.get(id) ?? []), at]);
-  },
-  error: (active, content) => {
-    active.failed = true;
-    active.outputs.push({ ...Content.error.parse(content), output_type: "error" });
-  },
-  execute_input: (active, content) => {
-    active.count = Content.count.parse(content).execution_count ?? undefined;
-  },
-  execute_result: (active, content) => {
-    const { data, execution_count, metadata } = Content.result.parse(content);
-    active.outputs.push({ data, execution_count, metadata, output_type: "execute_result" });
-  },
-  stream: (active, content) => {
-    const { name, text } = Content.stream.parse(content);
-    const last = active.outputs.at(-1);
-    if (last?.output_type === "stream" && "name" in last && last.name === name && typeof last.text === "string")
-      last.text = settle(last.text + text);
-    else active.outputs.push({ name, output_type: "stream", text: settle(text) });
-  },
-  update_display_data: (active, content) => {
-    const { data, metadata, transient } = Content.shown.parse(content);
-    for (const at of active.displays.get(transient?.display_id ?? "") ?? [])
-      active.outputs[at] = { data, metadata, output_type: "display_data" };
-  },
-};
-
-// nbformat keeps text as a list of lines, so a saved run diffs line by line like Jupyter's own.
-const stored = (output: NotebookOutput): NotebookOutput => {
-  if (output.output_type === "stream" && typeof output.text === "string")
-    return { ...output, text: NotebookFormat.linesOf(output.text) };
-  if (!("data" in output) || !isObject(output.data)) return output;
-  const data = Object.fromEntries(
-    Object.entries(output.data).map(([mime, value]) => [
-      mime,
-      typeof value === "string" && (mime.startsWith("text/") || mime.endsWith("+xml"))
-        ? NotebookFormat.linesOf(value)
-        : value,
-    ]),
-  );
-  return { ...output, data };
-};
-
 const save = async (path: string, { cell, count, outputs }: Active): Promise<void> => {
   const notebook = await read(path);
   const target = notebook.cells[indexOf(notebook, cell)];
   if (!target || !NotebookFormat.isCode(target)) return;
-  target.outputs = outputs.map(stored);
+  target.outputs = outputs.map(CellOutputs.stored);
   target.execution_count = count ?? null; // external contract: nbformat
   await writeFile(path, NotebookFormat.write(notebook));
   Watched.own(path, await Watched.signatureOf(path));
@@ -159,6 +81,13 @@ const save = async (path: string, { cell, count, outputs }: Active): Promise<voi
 
 const cancelQueue = (book: Book): void => {
   for (const cell of book.queue.splice(0)) tell(book, { cell, run: "cancelled", type: "cell" });
+};
+
+const halt = (book: Book, run: "cancelled" | "failed"): void => {
+  const { active } = book;
+  book.active = undefined;
+  if (active) tell(book, { cell: active.cell, run, type: "cell" });
+  cancelQueue(book);
 };
 
 const flush = (book: Book): void => {
@@ -191,13 +120,11 @@ const finish = async (book: Book): Promise<void> => {
 const receive = (book: Book, { content, msgType, parent }: JupyterMessage): void => {
   const active = book.active;
   if (msgType === "status") {
-    const { execution_state } = Content.status.parse(content);
+    const { execution_state } = Status.parse(content);
     if (execution_state === "busy" || execution_state === "idle" || execution_state === "starting")
       setState({ book, state: execution_state });
     if (active && (execution_state === "restarting" || execution_state === "dead")) {
-      book.active = undefined;
-      tell(book, { cell: active.cell, run: "failed", type: "cell" });
-      cancelQueue(book);
+      halt(book, "failed");
       setState({ book, state: "starting", note: "The kernel died and is restarting" });
       return;
     }
@@ -209,29 +136,19 @@ const receive = (book: Book, { content, msgType, parent }: JupyterMessage): void
   }
   if (!active || parent !== active.msgId) return;
   if (msgType === "execute_reply") {
-    const reply = Content.reply.parse(content);
+    const reply = Reply.parse(content);
     active.replied = true;
     active.failed ||= reply.status !== "ok";
     active.count = reply.execution_count ?? active.count;
     void finish(book);
     return;
   }
-  const handle = OUTPUT[msgType];
-  if (!handle) return;
-  if (active.clearOnNext && msgType !== "clear_output" && msgType !== "execute_input") {
-    active.outputs = [];
-    active.clearOnNext = false;
-  }
-  handle(active, content);
-  flush(book);
+  if (CellOutputs.hear(active, { msgType, content })) flush(book);
 };
 
 const lost = (book: Book): void => {
   book.connection = undefined;
-  const active = book.active;
-  book.active = undefined;
-  if (active) tell(book, { cell: active.cell, run: "failed", type: "cell" });
-  cancelQueue(book);
+  halt(book, "failed");
   setState({ book, state: "off", note: "The kernel stopped. Running a cell starts a new one." });
 };
 
@@ -263,17 +180,7 @@ const pump = async (book: Book, kernel: string): Promise<void> => {
         continue;
       }
       const msgId = connection.execute(NotebookFormat.textOf(target.source));
-      book.active = {
-        cell,
-        clearOnNext: false,
-        displays: new Map(),
-        failed: false,
-        idle: false,
-        kernel,
-        msgId,
-        outputs: [],
-        replied: false,
-      };
+      book.active = { ...CellOutputs.blank(), cell, idle: false, kernel, msgId, replied: false };
       tell(book, { cell, html: "", run: "running", type: "cell" });
     }
   } catch (error) {
@@ -313,10 +220,7 @@ const interrupt = async (path: string): Promise<void> => {
 
 const restart = async (path: string): Promise<void> => {
   const book = bookOf(path);
-  cancelQueue(book);
-  const active = book.active;
-  book.active = undefined;
-  if (active) tell(book, { cell: active.cell, run: "cancelled", type: "cell" });
+  halt(book, "cancelled");
   const connection = await book.connection;
   if (!connection) return;
   setState({ book, state: "starting" });

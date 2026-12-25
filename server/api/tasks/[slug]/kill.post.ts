@@ -1,4 +1,4 @@
-import { Channels } from "~~/server/utils/channel/post";
+import { Channels } from "~~/server/utils/channel";
 import { Param, ownRoute } from "~~/server/utils/route";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Killed } from "~~/shared/types/channel";

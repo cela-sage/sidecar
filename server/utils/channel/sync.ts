@@ -20,6 +20,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { Teams, type CappedSeat } from "../tasks/teams.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
+import { RoomView } from "./view.ts";
 import { Members } from "./members.ts";
 import { ChannelStore, type NewEntry } from "./store.ts";
 
@@ -58,7 +59,7 @@ const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug
 
 // Latest is someone else's post, so a system line never makes a row unread, though the channel's New marker counts both.
 const summaryOf = (folded: Folded): ChannelSummary => {
-  const raised = ChannelFold.raisedOf(folded);
+  const raised = RoomView.raisedOf(folded);
   const posts = folded.lines.filter((one): one is ChannelPost => one.kind === "post");
   const latest = posts.findLast((one) => one.by !== "YOU");
   const last = posts.at(-1);

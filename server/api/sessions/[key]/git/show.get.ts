@@ -1,5 +1,5 @@
 import z from "zod";
-import type { GitCommitCard } from "~~/shared/types/git";
+import type { GitCommitCard } from "~~/shared/types/git/log";
 import { GitTab } from "~~/server/utils/git";
 import { GitSha, gitRoute } from "~~/server/utils/git/route";
 

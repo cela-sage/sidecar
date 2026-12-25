@@ -1,7 +1,7 @@
 import z from "zod";
 import { Board } from "~~/server/utils/board/file";
 import { BoardMarks } from "~~/server/utils/board/marks";
-import { Worked } from "~~/server/utils/conversation/turn/work";
+import { Worked } from "~~/server/utils/conversation/worked/turns";
 import { ownRoute, Param, SessionKey } from "~~/server/utils/route";
 import type { BoardItem } from "~~/shared/types/board";
 

@@ -27,7 +27,7 @@ import { keyOf } from "../conversation/list/paths.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
 import { Seating } from "./seating.ts";
 import { LastTicket } from "../tasks/last-ticket.ts";
-import { Worked } from "../conversation/turn/work.ts";
+import { Worked } from "../conversation/worked/turns.ts";
 
 export interface Claim {
   given: string;

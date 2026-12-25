@@ -2,7 +2,8 @@ import type { CellRun } from "../../../shared/types/notebook.ts";
 import type { PageElement } from "../../../shared/types/pick.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
-import type { FrameAnchor, FrameMark, PageBox } from "./blocks.ts";
+import type { FrameAnchor, FrameMark } from "./marks.ts";
+import type { PageBox } from "./selection.ts";
 
 export const CHANNEL = "sidecar-web";
 

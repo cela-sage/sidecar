@@ -1,5 +1,5 @@
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
-import { Channels } from "../channel/post.ts";
+import { Channels } from "../channel/index.ts";
 import type { Author } from "../channel/reach.ts";
 import { TaskFiles } from "./file.ts";
 

@@ -2,11 +2,12 @@ import z from "zod";
 import { Desktop } from "~~/lib/desktop";
 import { Json } from "~~/lib/json";
 import { OwnPage } from "~~/server/utils/artifact/own-page";
-import { DockTabs, TerminalSize, type DockViewer } from "~~/server/utils/dock";
+import { DockTabs, type DockViewer } from "~~/server/utils/dock";
+import { DockSize } from "~~/shared/types/dock";
 
 const Sent = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("input"), data: z.string() }),
-  TerminalSize.extend({ kind: z.literal("resize") }),
+  DockSize.extend({ kind: z.literal("resize") }),
 ]);
 
 const watching = new Map<string, { id: string; viewer: DockViewer }>();

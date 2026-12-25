@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { CutText } from "@cela/design";
-import type { GitCommitCard } from "~~/shared/types/git";
+import type { GitCommitCard } from "~~/shared/types/git/log";
 
 const { card } = defineProps<{ card: GitCommitCard }>();
 

@@ -1,4 +1,4 @@
-import type { GitBox, GitKind, GitRows, GitWorkChange } from "~~/shared/types/git";
+import type { GitBox, GitKind, GitRows, GitWorkChange } from "~~/shared/types/git/change";
 import type { ReviewChange } from "~~/shared/types/review";
 
 export interface GitDiffRow {
