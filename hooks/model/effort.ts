@@ -43,14 +43,20 @@ export async function holdSeatLevel($: EngineInterface, level: EffortLevel | "au
   await (level === "auto" ? $.store.delete(key) : $.store.set(key, level));
 }
 
+/** The level the user picked for this conversation, in Sidecar's menu or with /effort. */
+export async function holdOwnLevel($: EngineInterface, level: EffortLevel | "auto"): Promise<void> {
+  if (level === "auto") await letGoOfLevels($);
+  else await $.store.set(ownKey(await $.session.id()), level);
+}
+
 // /effort asks first on a model without per-message effort and saves a default, so a level is held here and turn.step sends it.
 export async function answerEffort($: EngineInterface, args: string): Promise<string | undefined> {
   if (Control.isLevel(args)) {
-    await $.store.set(ownKey(await $.session.id()), args);
+    await holdOwnLevel($, args);
     return `Effort set to ${args} for this session only`;
   }
   if (args === "auto") {
-    await letGoOfLevels($);
+    await holdOwnLevel($, args);
     return "Effort back to your default for this session";
   }
   const held = args === "status" ? await heldLevel($) : undefined;

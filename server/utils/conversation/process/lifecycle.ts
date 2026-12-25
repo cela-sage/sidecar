@@ -1,5 +1,5 @@
 import { Pace } from "../../../../lib/pace.ts";
-import type { ControlAction } from "../../../../hooks/conversation/control.ts";
+import { Control, type ControlAction } from "../../../../hooks/conversation/control.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
@@ -91,7 +91,7 @@ const switching = async ({ command, args = "", ...follow }: Switching): Promise<
 const retier = async ({ key, model, effort }: Retiering): Promise<void> => {
   const asks: ControlAction[] = [
     ...(model ? [{ do: "model" as const, model }] : []),
-    ...(effort ? [{ do: "command" as const, name: "effort", args: effort }] : []),
+    ...(Control.isLevel(effort) ? [{ do: "effort" as const, level: effort, isOwn: true as const }] : []),
   ];
   for (const ask of asks) {
     const sent = await deliver({ key, text: JSON.stringify(ask), canWake: false });
