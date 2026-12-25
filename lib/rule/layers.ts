@@ -26,12 +26,6 @@ export interface LayerAsk {
   cwd?: string;
 }
 
-export interface HookAsk {
-  layer?: Layer;
-  transcript: string;
-  source: string;
-}
-
 interface Place {
   domain?: string;
   team?: string;
@@ -109,20 +103,4 @@ const TAGS: Record<LayerLevel, string> = {
 const blockOf = ({ level, of, edit, text, at }: Layer): string =>
   `<${TAGS[level]} of="${of}"${edit ? ` edit="${edit}"` : ""}${at ? ` at="${at}"` : ""}>\n${text}\n</${TAGS[level]}>`;
 
-// The record time of each copy the transcript holds, 0 for a rule, which carries none.
-const heldAts = ({ transcript, level }: Pick<HookAsk, "transcript"> & Pick<Layer, "level">): number[] => {
-  const at = new RegExp(`<${TAGS[level]} [^>]*?at=\\\\?"(\\d+)`);
-  return (readTextSafe(transcript) ?? "")
-    .split("\n")
-    .filter((line) => line.includes('"SessionStart') && line.includes(`<${TAGS[level]} `))
-    .map((line) => Number(at.exec(line)?.[1] ?? 0));
-};
-
-// A resume replays the copy its transcript holds, as Sidecar's own rule does, and gets the layer again only when it was written since.
-const hookText = ({ layer, transcript, source }: HookAsk): string | undefined => {
-  if (!layer) return undefined;
-  const held = source === "resume" ? heldAts({ transcript, level: layer.level }) : [];
-  return !held.length || (layer.at ?? 0) > Math.max(...held) ? blockOf(layer) : undefined;
-};
-
-export const Layers = { blockOf, hookText, onPath };
+export const Layers = { blockOf, onPath };

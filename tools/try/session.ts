@@ -29,7 +29,6 @@ export interface TestSession {
   cwd: string;
   id: string;
   key: string;
-  transcript: string;
   be: (status: SessionStatus) => void;
   listen: (inbox: Inbox) => void;
   say: (row: Row) => Promise<void>;
@@ -106,7 +105,6 @@ const start = ({ config, cwd, key, title }: SessionStart): TestSession => {
     say,
     stop: () => void sleeper.kill(),
     tell,
-    transcript,
   };
 };
 

@@ -6,9 +6,10 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import z from "zod";
-import { LayerLevel } from "../../lib/rule/layers.ts";
 import { readTextSafe } from "../../lib/file.ts";
 import { Json } from "../../lib/json.ts";
+import { SidecarServer } from "../../lib/server/address.ts";
+import { CliSecret } from "../../lib/sidecar/secret.ts";
 import { errorText } from "../../lib/text.ts";
 import { plain } from "../../server/utils/conversation/reach/marker.ts";
 import { Agent } from "../../server/utils/model/agent.ts";
@@ -39,6 +40,7 @@ const Frame = z.discriminatedUnion("type", [
 ]);
 const Control = z.object({ do: z.string() });
 const Settings = z.object({ projects: z.array(z.object({ folders: z.array(z.string()) })) });
+const Rules = z.object({ texts: z.array(z.string()) });
 
 const run = promisify(execFile);
 
@@ -58,28 +60,24 @@ const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => voi
   const queue: string[] = [];
   let answering: AbortController | undefined;
 
-  const sidecar = async (args: string[], input = ""): Promise<string> => {
+  const brief = async (): Promise<string> => {
     const env = { ...process.env, CLAUDE_CODE_SESSION_ID: session.id, CLAUDE_CONFIG_DIR: config };
-    const running = run(process.execPath, [join(code, "cli", "main.ts"), ...args], { env });
-    running.child.stdin?.end(input);
-    return (await running).stdout.trim();
+    const { stdout } = await run(process.execPath, [join(code, "cli", "main.ts"), "brief"], { env });
+    return stdout.trim();
   };
-  const layers = (): Promise<string[]> => {
-    const started = {
-      cwd: session.cwd,
-      session_id: session.id,
-      source: "startup",
-      transcript_path: session.transcript,
-    };
-    return Promise.all(
-      LayerLevel.map((level) => sidecar(["claude", "plugin", "layer", level], JSON.stringify(started))),
-    );
+  const rules = async (): Promise<string[]> => {
+    const { cwd, id } = session;
+    const reply = await fetch(`${SidecarServer.loopback}/api/cli/start`, {
+      body: JSON.stringify({ cwd, session: id, source: "startup" }),
+      headers: { "content-type": "application/json", [CliSecret.HEADER]: CliSecret.read(join(config, "sidecar")) },
+      method: "POST",
+    });
+    return Rules.parse(await reply.json()).texts;
   };
-  const told = layers();
+  const told = rules();
   const system = async (): Promise<string> => {
     const role = readFileSync(join(code, "agents", `${ROLE}.md`), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
-    const rules = readFileSync(join(code, "rules", "sidecar.md"), "utf8");
-    return [role, rules, ...(await told), TEST_COPY, await sidecar(["brief"])].filter(Boolean).join("\n\n");
+    return [role, ...(await told), TEST_COPY, await brief()].filter(Boolean).join("\n\n");
   };
 
   const answer = async (signal: AbortSignal): Promise<void> => {
