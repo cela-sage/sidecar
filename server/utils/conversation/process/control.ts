@@ -21,6 +21,7 @@ import { TurnBus } from "../turn/bus.ts";
 import { Lifecycle, type Tier } from "./lifecycle.ts";
 import { Moves } from "../list/move.ts";
 import { Presences } from "../list/presence.ts";
+import { Efforts } from "../../team/efforts.ts";
 import { Seats } from "../../team/seats.ts";
 
 const Body = z.object({
@@ -50,10 +51,13 @@ interface Performed {
   key: string;
   by: string;
   tier: Tier;
+  isFree?: boolean;
 }
 
 interface Act {
   reach: (aimed: Aimed) => string | undefined;
+  /** Whether this caller does it on its own say, with no Touch ID. */
+  isFree?: (aimed: Aimed) => boolean;
   blocked: (key: string, label: string) => string | undefined;
   run: (performed: Performed) => Promise<string>;
   record: (line: ControlLine) => void;
@@ -87,6 +91,15 @@ const seated = ({ caller }: Aimed): string | undefined =>
 const named = ({ model, effort }: Tier): string | undefined => {
   if (!model && !effort) return "say what it runs on with --model, --effort or both";
   return model && !Control.isModel(model) ? `${model} is not a model's id or alias` : undefined;
+};
+
+// A model change makes a conversation read everything again, while an effort change keeps its cache.
+const lent = ({ caller, tier: { model, effort } }: Aimed): string | undefined => {
+  if (!DismissReach.isLead(caller)) return undefined;
+  if (model) return "a lead turns only the effort, so leave out --model";
+  return effort && Efforts.isLendable(effort)
+    ? undefined
+    : `a lead turns it to low, medium or high, and ${effort} is ${SidecarConfig.user()}'s to pick`;
 };
 
 const needs =
@@ -152,10 +165,13 @@ const ACTS: { [A in AgentAct]: Act } = {
     record: unrecorded,
   },
   tier: {
-    reach: (aimed) => seated(aimed) ?? DismissReach.tierOf(aimed.caller) ?? named(aimed.tier),
+    reach: (aimed) =>
+      seated(aimed) ?? DismissReach.tierOf(aimed.caller, aimed.target) ?? named(aimed.tier) ?? lent(aimed),
+    isFree: ({ caller }) => DismissReach.isLead(caller),
     blocked: needs("online"),
-    run: async ({ key, tier }) => {
-      await Lifecycle.retier({ key, ...tier });
+    run: async ({ key, tier, isFree }) => {
+      if (isFree && tier.effort) await Efforts.lend(key, tier.effort);
+      else await Lifecycle.retier({ key, ...tier });
       return key;
     },
     record: recorded,
@@ -169,6 +185,33 @@ const seatOf = (seat?: Seat): string | undefined => {
   const domain = Domains.seatOf(seat);
   const place = Teams.inside(seat)?.title ?? Domains.all().find((one) => one.slug === domain)?.title;
   return place ? `${place} ${SEAT_NAMES[role]}` : SEAT_NAMES[role];
+};
+
+interface Approval {
+  aimed: Aimed;
+  act: AgentAct;
+  key: string;
+  by: string;
+  actor: string;
+}
+
+const approve = async ({ aimed, act, key, by, actor }: Approval): Promise<void> => {
+  const { caller, target, tier, reason } = aimed;
+  const { label } = target;
+  const user = SidecarConfig.user();
+  const seat = seatOf(caller.seat);
+  const asked = OwnerAsks.acted({
+    actor,
+    ...(seat ? { seat } : {}),
+    act,
+    name: label,
+    ...tier,
+    ...(reason ? { why: reason } : {}),
+  });
+  const refusal = await Owner.refusalOf({ reason: asked, held: `${by}\n${act}\n${key}` });
+  if (refusal) throw new Refusal(REFUSED[refusal.kind](user), 2);
+  const since = ACTS[act].blocked(key, label);
+  if (since) throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${since}, so nothing changed`, 2);
 };
 
 const run = async ({ session, act, target, project, reason, model, effort }: ControlAsk): Promise<Controlled> => {
@@ -187,7 +230,7 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
     tier,
     ...(reason ? { reason } : {}),
   };
-  const { reach, blocked, run: perform, record } = ACTS[act];
+  const { reach, isFree: isFreeFor, blocked, run: perform, record } = ACTS[act];
   const refused = reach(aimed);
   if (refused) throw new Refusal(refused, 2);
   const { label } = aimed.target;
@@ -201,31 +244,24 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   const by = asker.key;
   const user = SidecarConfig.user();
   const actor = DismissTargets.actorOf(asker);
-  const seat = seatOf(seated.seat);
-  const asked = OwnerAsks.acted({
-    actor,
-    ...(seat ? { seat } : {}),
-    act,
-    name: label,
-    ...tier,
-    ...(reason ? { why: reason } : {}),
-  });
-  const refusal = await Owner.refusalOf({ reason: asked, held: `${by}\n${act}\n${key}` });
-  if (refusal) throw new Refusal(REFUSED[refusal.kind](user), 2);
-  const since = blocked(key, label);
-  if (since) throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${since}, so nothing changed`, 2);
+  const isFree = !!isFreeFor?.(aimed);
+  if (!isFree) await approve({ aimed, act, key, by, actor });
   let after = key;
   const { refused: failures } = await ChannelSync.settled({
     keys: [key],
     act: async (one) => {
-      after = await perform({ key: one, by, tier });
+      after = await perform({ key: one, by, tier, isFree });
     },
     record: () => record({ key: after, act, by }),
   });
   const [failed] = failures;
-  if (failed) throw new Refusal(`${user} approved it on Touch ID, but ${failed.reason}`, 2);
+  if (failed) throw new Refusal(isFree ? failed.reason : `${user} approved it on Touch ID, but ${failed.reason}`, 2);
   const done = AgentActs[act].done(label);
-  console.info(`[control] ${actor} ${done} on ${user}'s Touch ID`);
+  console.info(`[control] ${actor} ${done}${isFree ? "" : ` on ${user}'s Touch ID`}`);
+  if (isFree)
+    return {
+      said: `${label} works at ${tier.effort} effort until its task is ticked, unless ${user} picked a level for it`,
+    };
   return { said: `${user} approved it on Touch ID, and Sidecar ${done}` };
 };
 

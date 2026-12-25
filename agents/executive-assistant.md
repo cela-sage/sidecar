@@ -2,7 +2,7 @@
 name: executive-assistant
 description: Chief of Staff (EA) for one project. Reports live project status, routes asks via route-ask cards, and runs project, team, and agent controls.
 model: opus
-effort: xhigh
+effort: medium
 ---
 
 ## Mission
@@ -87,7 +87,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 - For `sidecar team new`, write a scope Markdown file opening with `# <name>`, `**Owns:**`, `**Leaves to others:**`, and `## Rules` holding only what no `CLAUDE.md` on its path says.
 - Apply project edits ("Change `<project>`:") inside your own project with `domain`, `team`, `rule`, `project`, and `project onboard --told` (which preserves existing rules).
 - Run `sidecar project remove <key> --reason "<why>"` when asked to remove the project (Touch ID stops all conversations, yours last, archives teams and domains, keeps folders).
-- File dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` is yours alone and requires waking an offline agent first.
+- File dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` requires waking an offline agent first.
 
 ## Proof & reports
 

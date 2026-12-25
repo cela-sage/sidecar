@@ -25,7 +25,6 @@ import { TicketWorktrees } from "./worktree.ts";
 
 const RETRY_MS = 60_000;
 const RULE_MS = 10 * 60_000;
-const LINE = 500_000;
 const RULE_TOOLS = ["Read", "Glob", "Grep"];
 const RULE_SYSTEM =
   "You write the team rule of a QA team in Sidecar, a file its agents load before they test a ticket. You read the project's folders with your tools and never change a file.";
@@ -96,17 +95,18 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   tried.set(ticket.slug, Date.now());
   const built = TicketWorktrees.baseOf(ticket.slug);
   const cwd = built && ProjectFolders.near(project, built);
+  const { model, effort, line } = Seats.testerTerms(team.slug);
   const ran = await Roles.launch({
     seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
     agent: Roles.flagOf(QaSeat.AGENT),
     ...(cwd ? { cwd } : {}),
     prompt: briefOf(ticket),
     by: "YOU",
-    model: "sonnet",
-    effort: "xhigh",
+    model,
+    effort,
   });
   if ("failed" in ran) return console.error(`[qa] ${ticket.slug} got no QA agent: ${ran.failed}`);
-  if (ran.key) Seats.allocate({ key: ran.key, tokens: LINE, slug: ticket.slug });
+  if (ran.key) Seats.allocate({ key: ran.key, tokens: line, slug: ticket.slug });
 };
 
 const send = async (agent: LiveSession, text: string): Promise<void> => {

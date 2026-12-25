@@ -41,6 +41,7 @@ const DL_AGENTS =
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
 const TIERS = "only a Chief of Staff changes what a conversation runs on";
+const EFFORTS = "a lead turns the effort only of an Individual Contributor in its own team or domain";
 
 const seatWord = (role?: Role | "UNSEATED"): string =>
   role && role !== "UNSEATED" ? SEAT_WORDS[role] : "a conversation with no role";
@@ -100,8 +101,19 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
   return place?.toLowerCase() === home ? undefined : `${RESPAWNS}, and ${label} sits in ${place ?? "no team"}`;
 };
 
-const tierOf = ({ who }: DismissSeat): string | undefined =>
-  who === "YOU" || who === "EA" ? undefined : `${TIERS}, and you are ${seatWord(who)}`;
+const isLead = ({ who }: DismissSeat): boolean => who === "AL" || who === "DL";
+
+const tierOf = (caller: DismissSeat, { seat, label }: DismissableOf<"agent">): string | undefined => {
+  if (caller.who === "YOU" || caller.who === "EA") return undefined;
+  if (!isLead(caller)) return `${TIERS}, and you are ${seatWord(caller.who)}`;
+  const role = seat.seat?.role;
+  if (role !== "IC") return `${EFFORTS}, and ${label} is ${seatWord(role)}`;
+  if (Seated.testsOf(seat.seat)) return `${EFFORTS}, and ${label} tests for QA`;
+  const team = Teams.inside(seat.seat);
+  const home = caller.who === "AL" ? Teams.inside(caller.seat)?.slug : homeOf(caller);
+  const place = caller.who === "AL" ? team?.slug : team?.task.domain?.toLowerCase();
+  return !!home && place === home ? undefined : `${EFFORTS}, and ${label} sits in ${team?.title ?? "no team"}`;
+};
 
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed, project: allowed },
@@ -139,4 +151,4 @@ const of = (caller: DismissSeat, target: Dismissable): string | undefined => {
   return checked({ row: REACH[caller.who], caller, target });
 };
 
-export const DismissReach = { of, respawnOf, tierOf };
+export const DismissReach = { isLead, of, respawnOf, tierOf };

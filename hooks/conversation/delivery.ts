@@ -8,6 +8,7 @@ import { answerOf } from "../command/answer";
 import { retryBlocked } from "../permission/blocked";
 import { Commands } from "../command/list";
 import { Control } from "./control";
+import { holdSeatLevel } from "../model/effort";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
 import { appendLive, arriveLive } from "./live/register";
@@ -84,6 +85,10 @@ export const registerDelivery = (on: On, api: string): void => {
         $.ui.toast(`Sidecar could not switch to ${control.model}`),
       );
       return { consumed: "sidecar model" };
+    }
+    if (control?.do === "effort") {
+      await holdSeatLevel($, control.level);
+      return { consumed: "sidecar effort" };
     }
     if (control?.do === "command") {
       const { name, args } = control;

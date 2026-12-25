@@ -6,6 +6,7 @@ import { Compaction, type After } from "../conversation/turn/compaction.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
+import { Efforts } from "../team/efforts.ts";
 import { Seats } from "../team/seats.ts";
 import { TeamBoards } from "../team/board.ts";
 import { TaskHistory } from "../workstream/history.ts";
@@ -64,6 +65,7 @@ const moved = (slug: string): void => {
     const before = was.get(id);
     if (status === "completed" && before?.status !== "completed") {
       finished.add(owner);
+      Efforts.end(owner);
       Compaction.retire(owner, offlineFrom(slug, lead));
     } else if (status !== "completed" && before?.owner !== owner && finished.delete(owner)) Compaction.next(owner);
   }
@@ -78,6 +80,7 @@ const sweep = async (): Promise<void> => {
   offset = slice.offset;
   for (const slug of new Set(slice.events.flatMap((one) => (one.topic === "board.changed" ? [one.data.slug] : []))))
     moved(slug);
+  await Efforts.sweep();
   await Compaction.sweep();
 };
 

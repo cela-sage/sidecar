@@ -30,11 +30,12 @@ const TERMS: Record<Role, SeatTerms> = {
   AL: { line: 400_000, model: "opus", effort: "medium" },
   SL: { line: 500_000, model: "opus", effort: "medium" },
   DL: { line: 750_000, model: "opus", effort: "high" },
-  EA: { model: "opus", effort: "xhigh" },
+  EA: { model: "opus", effort: "medium" },
   OA: { model: "opus", effort: "high" },
 };
 
 const RAISED = { model: "opus", effort: "high" };
+const TESTER: Required<SeatTerms> = { line: 500_000, model: "sonnet", effort: "xhigh" };
 // Fable and Mythos share the rank above Opus, so a raise to Opus moves a seat on neither.
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -62,6 +63,9 @@ const teamOwn = (seat: Role, team?: string): Partial<SeatTerms> =>
 
 const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...own(seat), ...teamOwn(seat, team) });
 
+// A tester sits as its team's Individual Contributor, so only that team's own terms move it, never the builders' seat.
+const testerTerms = (team?: string): Required<SeatTerms> => ({ ...TESTER, ...teamOwn("IC", team) });
+
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
 // A model ranks by its family, which no other family's name contains, so a variant such as opus[1m] ranks as opus.
@@ -75,22 +79,23 @@ const higher = (rank: (value: string) => number, [theirs, raised]: [string, stri
   rank(raised) > rank(theirs) ? raised : theirs;
 
 // A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
+const bar = (): Required<SeatTerms> => ({ ...RAISED, ...own("raised"), line: ceiling() });
+
 const raised = (team?: string): Required<SeatTerms> => {
-  const global = { ...RAISED, ...own("raised"), line: ceiling() };
-  if (!Object.keys(teamOwn("IC", team)).length) return global;
   const { model, effort, line = 0 } = termsOf("IC", team);
+  const to = bar();
   return {
-    model: higher(modelRank, [model, global.model]),
-    effort: higher(effortRank, [effort, global.effort]),
-    line: Math.max(line, global.line),
+    model: higher(modelRank, [model, to.model]),
+    effort: higher(effortRank, [effort, to.effort]),
+    line: Math.max(line, to.line),
   };
 };
 
 const startsRaised = (team?: string): boolean => {
   if (!Object.keys(teamOwn("IC", team)).length) return false;
   const { model, effort } = termsOf("IC", team);
-  const global = raised();
-  return modelRank(model) >= modelRank(global.model) && effortRank(effort) >= effortRank(global.effort);
+  const to = bar();
+  return modelRank(model) >= modelRank(to.model) && effortRank(effort) >= effortRank(to.effort);
 };
 
 const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
@@ -168,6 +173,7 @@ export const Seats = {
   setTeam,
   teamOf,
   termsOf,
+  testerTerms,
   toldAtStart,
   toldRaised,
 };
