@@ -48,14 +48,14 @@ export const useLinks = (): Links => {
     return !!raw && !raw.startsWith("#") && (WEB.test(raw) || /^file:/i.test(raw) || !SCHEME.test(raw));
   };
 
-  const cwd = (): string | undefined => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.cwd;
+  const folder = (): string | undefined => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.folder;
 
   const describe = (href: string, { base }: LinkOpenOptions = {}): string | undefined => {
     const raw = href.trim();
     if (!raw || !owns(raw) || WEB.test(raw)) return raw || undefined;
     const path = pathOf(raw);
     if (/^[/~]/.test(path)) return homePath(path);
-    return homePath(decodeURIComponent(new URL(path, `file://${base ?? cwd() ?? ""}/`).pathname));
+    return homePath(decodeURIComponent(new URL(path, `file://${base ?? folder() ?? ""}/`).pathname));
   };
 
   const open = async (
@@ -73,7 +73,7 @@ export const useLinks = (): Links => {
         follow.show({ key, slug: opened.slug });
         return;
       }
-      const got = await openFile({ base: base ?? cwd(), path: pathOf(raw), session: key });
+      const got = await openFile({ base: base ?? folder(), path: pathOf(raw), session: key });
       if (got.at === "artifacts" && (ticket.showBeside(got.slug) || channel.showPage(got.slug))) return;
       task.close();
       ticket.close();

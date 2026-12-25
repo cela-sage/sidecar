@@ -22,7 +22,7 @@ const bodyEl = useTemplateRef<HTMLElement>("bodyEl");
 
 const turn = computed(() => history.picked.value);
 const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
-const cwd = computed(() => session.value?.cwd);
+const cwd = computed(() => session.value?.folder);
 const face = computed(() =>
   faceOf({
     name: "Claude",

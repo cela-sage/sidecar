@@ -108,7 +108,6 @@ const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promi
   await Channels.post({ given: file.slug, author: YOU, text: prompt });
   const ran = await Roles.launch({
     seat: { role: "DL", ...Seating.placeOf(file, "DL") },
-    cwd: home.folder,
     prompt: `The ask below landed on the domain #${file.slug} of ${home.name}, which you lead:\n\n${prompt}`,
     by: "YOU",
     isHis: true,
@@ -154,7 +153,6 @@ const start = async ({ text, slug, project, name, voice }: SpawnRequest): Promis
       : undefined;
   const ran = await Roles.launch({
     seat,
-    cwd: home.folder,
     prompt: told ? `${asked}\n\n${told}` : asked,
     by: "YOU",
     isHis: true,

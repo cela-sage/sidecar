@@ -14,6 +14,7 @@ import { Reactions } from "../turn/reactions.ts";
 import { isAlive, liveEntries } from "../list/registry.ts";
 import { jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Host } from "../../../../lib/claude.ts";
+import { WorktreeBook } from "../../worktree/book.ts";
 
 export interface Removal {
   key: string;
@@ -135,6 +136,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   const held = existsSync(dir) ? await holder(dir) : undefined;
   if (held) return { key, removed: [], killed, refused: `pid ${held} is running inside the job directory` };
 
+  WorktreeBook.leave(key);
   if (job?.background) {
     const failed = await claude("rm", own);
     if (failed) return { key, removed: [], killed, refused: `claude rm ${own} failed: ${failed}` };

@@ -1,13 +1,16 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readTextSafe } from "../file.ts";
-import { Sidecar } from "../sidecar/paths.ts";
+import { realOf, Sidecar } from "../sidecar/paths.ts";
 import { Projects } from "../project/store.ts";
 import { ProjectPurpose } from "../project/purpose.ts";
+import { FolderTrust } from "../project/trust.ts";
 import { RuleStore, type RuleAddress } from "./store.ts";
 import { Stamp } from "../artifact/stamp.ts";
 import type { Seat } from "../../shared/types/conversation/status.ts";
 import type { ArtifactTask, Project, Role } from "../../shared/types/workstream/state.ts";
 import { ProjectFolders } from "../../shared/utils/project/folders.ts";
+import { andList } from "../../shared/utils/text.ts";
 import { Workstreams } from "../../shared/utils/workstream/name.ts";
 
 export const LayerLevel = ["project", "domain", "team", "agent", "profile"] as const;
@@ -64,9 +67,17 @@ const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
   return text ? [{ level, of, edit: `sidecar rule ${address.project}${scope}`, text }] : [];
 };
 
+// Claude Code starts nobody in a folder the user has not accepted, and Chief of Staff is the one who can ask for it.
+const untrustedIn = ({ folders }: Project): string => {
+  const shut = folders.filter((one) => existsSync(one) && !FolderTrust.isGiven(realOf(one)));
+  return shut.length
+    ? `\nClaude Code does not trust ${andList(shut)} yet, so no agent reaches ${shut.length === 1 ? "it" : "them"}. Tell the user to run \`claude\` there once in a terminal and accept its question.`
+    : "";
+};
+
 const cardOf = (project: Project): Layer => {
   const purpose = ProjectPurpose.of(project)?.text;
-  const text = `${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}`;
+  const text = `${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}${untrustedIn(project)}`;
   return { level: "project", of: project.name, text };
 };
 

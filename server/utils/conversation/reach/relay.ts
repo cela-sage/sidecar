@@ -18,6 +18,7 @@ import { entryOf, keyFileOf, liveEntries, newestFirst, type RegistryEntry } from
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
+import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats, type SeatTerms } from "../../team/seats.ts";
 
@@ -140,13 +141,20 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };
 };
 
-const seated = (asked: RelayStart): Seated => {
+const isBuilder = (agent?: string): boolean => !!agent && Roles.seatOf(agent) === "IC";
+
+const seated = async (asked: RelayStart): Promise<Seated> => {
   const where = Places.workstreamOf(asked);
   const agent = asked.agent ?? Places.builderAt(where);
   const seat = Places.seatOf({ where, ...(agent ? { agent } : {}) });
   const home = seat.project ? Projects.find(seat.project) : undefined;
   const probe = Probes.ownerOf(asked);
-  const cwd = asked.cwd ?? probe ?? home?.folder;
+  if (home && home.folders.length > 1 && isBuilder(agent) && !asked.cwd && !probe)
+    throw new Refusal(
+      `${home.name} has ${home.folders.length} folders, so say which one the job changes: --cwd ${home.folders.join(" or --cwd ")}`,
+      2,
+    );
+  const cwd = asked.cwd ?? probe ?? (await ProjectHome.folderFor(seat));
   if (!cwd) throw new Refusal(`${where.slug} has no project folder to start in, so pass --cwd`, 2);
   const team = seat.team ? TaskFiles.open(seat.team) : undefined;
   const { role } = seat;
@@ -169,14 +177,12 @@ const seated = (asked: RelayStart): Seated => {
 };
 
 const demandBuilder = (me: string, agent?: string): void => {
-  if (!me || Seating.of(me)?.role !== "DL" || !agent || Roles.seatOf(agent) !== "IC") return;
+  if (!me || Seating.of(me)?.role !== "DL" || !isBuilder(agent)) return;
   throw new Refusal(
     "a Domain Lead starts no Individual Contributor: a ticket reaches its team through todo, and the team's Accountable Lead starts its own",
     2,
   );
 };
-
-const isBuilder = (agent?: string): boolean => !!agent && Roles.seatOf(agent) === "IC";
 
 const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): Raised => {
   if (!team || !isBuilder(agent))
@@ -193,7 +199,7 @@ const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): 
 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, isRaised } = asked;
-  const placed = seated(asked);
+  const placed = await seated(asked);
   const { seat, team, cwd, agent, note, probe } = placed;
   demandBuilder(me, agent);
   const raised = isRaised ? raisedFor(asked, placed) : undefined;

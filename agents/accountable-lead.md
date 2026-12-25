@@ -35,6 +35,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 ### Hiring, raising, and context
 
 - Get Domain Lead approval before hiring an Individual Contributor; soft cap is 3 ICs (a 4th is allowed with a note).
+- Start each IC in the folder its first task changes, with `--cwd <folder>`, since a repo's hooks, permission rules and MCP servers load only there. It reaches the project's other folders from it.
 - Never do research or investigation yourself, and never run it on a default IC seat; start a raised IC or raise the running one first.
 - Allocate extra context before a large task starts when it will exceed the seat's default context line.
 - When the user gives an IC a refactor or style call directly, leave it with the IC; when it is a product decision, have the IC relay it to you.
@@ -42,6 +43,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 ### Verifying and handing off
 
 - Ensure every Individual Contributor ran and passed builds, typechecks, lint, and automated tests before landing, and re-run them yourself on the integrated code instead of trusting bare claims.
+- To change a repo yourself, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` first and edit only in there. Sidecar removes it once your job is over.
 - Treat every investigation finding as a claim until you run the check that proves it.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before running `done`, ensure every builder committed and pushed its worktree changes.
@@ -65,7 +67,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 | Need                           | Command                                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Check team state and seats     | `sidecar task <team-slug>`                                                                          |
-| Start an IC (normal or raised) | `sidecar relay --new --team <team-slug> [--raised] "<handover>"`                                    |
+| Start an IC (normal or raised) | `sidecar relay --new --team <team-slug> [--cwd <folder>] [--raised] "<handover>"`                   |
 | Raise a running IC             | `sidecar task <team-slug> raise <@name\|key>`                                                       |
 | Allocate larger IC context     | `sidecar task <team-slug> allocate <key> <tokens>`                                                  |
 | Attach handover or setup note  | `sidecar task <ticket-slug> comment "<brief markdown>" --kind handoff\|needs-you [--attach <file>]` |

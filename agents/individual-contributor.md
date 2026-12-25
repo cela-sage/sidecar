@@ -25,6 +25,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 - Read the team board with `sidecar task <slug> board` and claim the next unowned `[AI]` task with `sidecar task <slug> claim [<id>]`; never claim `[USER]` or `[WAIT]` tasks.
 - Before editing, read the repo's `CLAUDE.md` (definition of done and code conventions), the workstream or ticket `.md` in `~/.claude/sidecar/artifacts`, and the Solution Lead's solution when named.
+- Before you change a repo you did not start in, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
 - Mark standalone workstreams `state running` when you start, and `state waiting` if blocked on a third party.
 
 ### Research gate

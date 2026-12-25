@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { readTextSafe } from "../../../lib/file.ts";
 import type { ReviewPlace } from "../../../shared/types/review.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
-import { cwdOf } from "../file/tree.ts";
+import { shownFolderOf } from "../file/tree.ts";
 import { GitPlace, type GitPlaceAt } from "../git/place.ts";
 import { ReviewKeep } from "./keep/index.ts";
 
@@ -36,9 +36,9 @@ const editedIn = async (session: string | undefined, folder: string): Promise<Gi
 
 /** The branch or the worktree a conversation works on. */
 export const placeOf = async (key: string): Promise<ReviewPlace | undefined> => {
-  const folder = cwdOf(key);
+  const folder = shownFolderOf(key);
   if (!folder) return undefined;
   const [at, edited] = await Promise.all([checkoutOf(folder), editedIn(ReviewKeep.sessionOf(key), folder)]);
-  const place = edited?.isWorktree && edited.base === at?.base ? edited : at;
+  const place = edited?.isWorktree ? edited : at;
   return place && placed(place);
 };

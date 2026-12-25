@@ -5,12 +5,12 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { reviewEdited } from "../review/edited.ts";
 import { ReviewKeep } from "../review/keep/index.ts";
 import { ReviewShown } from "../review/snapshot.ts";
-import { cwdOf } from "./tree.ts";
+import { shownFolderOf } from "./tree.ts";
 import { filesOf, hashOf, readDisk, refusalOf } from "./touched.ts";
 import { Mentioned } from "./mention.ts";
 
 const isInWorkspace = ({ key, path }: FileReach.At): boolean => {
-  const root = cwdOf(key);
+  const root = shownFolderOf(key);
   return (!!root && isInside(root, path)) || filesOf({ key }).files.some((file) => file.path === path);
 };
 

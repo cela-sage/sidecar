@@ -51,7 +51,7 @@ Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, an
   - `asks` holds what waits on the user (`server/utils/asks/store.ts`), and `search_docs` the search index (`server/utils/search/store.ts`).
 - `config.json` is what the user edits by hand (`lib/config.ts`).
 - `artifacts/` holds pages, notebooks and each workstream's `.md`, with its stamp (`lib/artifact/stamp.ts`).
-- `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`).
+- `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`), and a project's folder there is where its Chief of Staff and leads run (`server/utils/project/home.ts`).
 - `versions/<key>` is a git repo of each file a conversation wrote (`server/utils/version/repo.ts`), and `review/` what the user last kept of it (`server/utils/review/keep/book.ts`).
 
 Claude Code's own files are read where they are: the registry of live processes in `~/.claude/sessions`, with each one's inbox socket (`server/utils/conversation/list/registry.ts`), the transcripts in `~/.claude/projects` (`server/utils/conversation/list/transcripts.ts`), background jobs in `~/.claude/jobs`, task boards in `~/.claude/tasks` (`server/utils/board/file.ts`) and `settings.json` (`server/utils/permission/rule.ts`).
@@ -153,6 +153,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `version`: each version of a file a conversation wrote, and restoring one
 - `web`: a Web artifact, a real page in a `<webview>`
 - `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
+- `worktree`: the git worktrees agents work in, removed once their job is over
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 

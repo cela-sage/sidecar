@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { AskClaudeExchange, AskClaudeReply } from "../../shared/types/ask-claude.ts";
 import { Agent } from "./model/agent";
 import { identityOf, transcriptOf } from "./conversation/list/transcripts.ts";
+import { ProjectHome } from "./project/home.ts";
 import { errorText } from "../../lib/text.ts";
 
 export interface AskBlank {
@@ -46,7 +47,8 @@ const folderOf = (path = ""): string | undefined => {
 // Without the session's folder it reads nothing, because the home folder would be a guess at what it may see.
 export const askBlank = async ({ key, question, history, path, signal }: AskBlank): Promise<AskClaudeReply> => {
   const ref = transcriptOf(key);
-  const cwd = ref ? identityOf(ref).cwd : undefined;
+  const ran = ref ? identityOf(ref).cwd : undefined;
+  const cwd = ran && ProjectHome.shownFor(ran);
   const canRead = !!cwd && existsSync(cwd);
   const folder = canRead ? folderOf(path) : undefined;
   try {

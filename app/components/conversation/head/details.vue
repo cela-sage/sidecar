@@ -12,7 +12,7 @@ const turn = $turn();
 const stopping = ref<string>();
 const stopFailed = ref<Partial<Record<string, string>>>({});
 
-const repo = computed(() => session.cwd.split("/").findLast(Boolean));
+const repo = computed(() => session.folder.split("/").findLast(Boolean));
 
 const openRequest = (): void => {
   if (turn.state.request) window.open(turn.state.request.url, "_blank", "noopener");

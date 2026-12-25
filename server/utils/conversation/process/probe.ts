@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
+import { FolderTrust } from "../../../../lib/project/trust.ts";
 import { until } from "../../../../lib/polling.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { liveSessions } from "../list/index.ts";
@@ -29,28 +29,11 @@ const stopped = async (key: string): Promise<boolean> => {
   return await until(() => !isAlive(pid), { every: 100, within: 3000 });
 };
 
-const Trust = z.object({
-  projects: z.record(z.string(), z.object({ hasTrustDialogAccepted: z.boolean().optional() })).default({}),
-});
-
-// Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set, and trusts a folder when it or a parent was accepted.
-const isTrusted = (dir: string): boolean => {
-  const file = process.env.CLAUDE_CONFIG_DIR
-    ? join(process.env.CLAUDE_CONFIG_DIR, ".claude.json")
-    : join(homedir(), ".claude.json");
-  if (!existsSync(file)) return false;
-  const { projects } = Trust.parse(JSON.parse(readFileSync(file, "utf8")));
-  for (let at = dir; ; at = dirname(at)) {
-    if (projects[at]?.hasTrustDialogAccepted) return true;
-    if (dirname(at) === at) return false;
-  }
-};
-
-// Every probe folder sits under one root outside every project, which the user trusts once, since Sidecar never answers Claude Code's trust prompt.
+// Every probe folder sits under one root outside every project, which the user trusts once, since a check can put anything in it.
 const start = (): string => {
   const root = join(Sidecar.home(), "probes");
   mkdirSync(root, { recursive: true });
-  if (!isTrusted(realpathSync(root)))
+  if (!FolderTrust.isGiven(realpathSync(root)))
     throw new Refusal(
       `Claude Code does not trust ${root} yet, so run claude there once from your terminal and accept`,
       2,

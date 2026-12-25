@@ -70,7 +70,7 @@ export const $review = defineStore(() => {
   /** Named from the checkout the agent works in, so a row says only what tells files apart. */
   const folderOf = (path: string): string => {
     const at = path.slice(0, -basename(path).length - 1);
-    const root = snapshot.value?.place?.path ?? sc.sessions.value.find((one) => one.key === key.value)?.cwd;
+    const root = snapshot.value?.place?.path ?? sc.sessions.value.find((one) => one.key === key.value)?.folder;
     return root && `${at}/`.startsWith(`${root}/`) ? at.slice(root.length + 1) : homePath(at);
   };
 

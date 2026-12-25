@@ -208,3 +208,6 @@ export const jobOf = (key: string): string => jobs().find((one) => one.key === k
 export const jobSessionIdOf = (key: string): string | undefined => Json.text(jobStateOf(key)?.sessionId);
 
 export const jobStateOfKey = (key: string): Record<string, unknown> | undefined => jobStateOf(jobOf(key));
+
+/** Whether it runs as a background job, asleep or not, which a conversation in the user's terminal never does. */
+export const hasJob = (key: string): boolean => Moves.before(Moves.latest(key)).some((one) => !!jobStateOf(one));

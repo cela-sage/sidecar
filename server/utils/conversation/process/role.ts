@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../../shared/types/conversation/status.ts";
@@ -14,16 +12,18 @@ import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
 import { liveEntries, newestFirst } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
+import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { Spawns } from "./spawn.ts";
-import { Host } from "../../../../lib/claude.ts";
-import { failureText } from "../../../../lib/text.ts";
+import { Job, type JobStart } from "../../claude/job.ts";
 
 interface Start {
   agent?: string;
   name?: string;
   cwd: string;
+  /** The project whose other folders it reaches too. */
+  project?: string;
   prompt: string;
   by: string;
   isHis?: boolean;
@@ -33,8 +33,10 @@ interface Start {
   probe?: string;
 }
 
-export interface Launch extends Start {
+export interface Launch extends Omit<Start, "cwd"> {
   seat: Seat;
+  /** The folder it opens in, where that is not its seat's own. */
+  cwd?: string;
   face?: string;
   /** How it texts, where the user picked it, instead of a personality drafted for it. */
   voice?: VoicePick;
@@ -42,9 +44,8 @@ export interface Launch extends Start {
 
 export type Relaunch = Start;
 
-export type Launched = { key?: string } | { failed: string };
+export type Launched = JobStart;
 
-const START_MS = 30_000;
 const AGENTS: Record<Role, string> = {
   EA: "executive-assistant",
   OA: "one-off-assistant",
@@ -53,8 +54,6 @@ const AGENTS: Record<Role, string> = {
   AL: "accountable-lead",
   IC: "individual-contributor",
 };
-
-const run = promisify(execFile);
 
 const agentOf = (role: Role): string => SidecarConfig.read().agents?.[role] || AGENTS[role];
 
@@ -98,10 +97,10 @@ const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "fro
   return isHis ? prompt : bySidecar(prompt);
 };
 
-// The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const background = async ({
   agent,
   cwd,
+  project,
   prompt,
   by,
   isHis = false,
@@ -111,10 +110,13 @@ const background = async ({
   effort,
 }: Relaunch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
+  const words = wordsOf({ prompt, isHis, from });
   if (process.env.SIDECAR_LAUNCH === "echo") {
     const key = keyOf(randomUUID());
-    const asked = { title: name, agent, model, effort, key, cwd, prompt: wordsOf({ prompt, isHis, from }) };
-    console.info(`[launch] echo ${JSON.stringify(asked)}`);
+    const reach = Job.reachOf({ cwd, project });
+    console.info(
+      `[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key, cwd, reach, prompt: words })}`,
+    );
     return { key };
   }
   if (!isLiveRoot()) {
@@ -123,22 +125,14 @@ const background = async ({
     return { failed };
   }
   const args = [
-    "--bg",
     ...(agent ? ["--agent", agent] : []),
     ...(name ? ["--name", name] : []),
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
-    "--",
-    wordsOf({ prompt, isHis, from }),
   ];
-  const ran = await run(Host.binary(), args, { cwd, env: Host.env(), timeout: START_MS }).catch((error: unknown) => ({
-    failed: failureText(error),
-  }));
-  if ("failed" in ran) return ran;
-  const key = Host.printedKey(ran.stdout);
-  if (!key) return {};
-  Spawns.record({ key, by });
-  return { key };
+  const ran = await Job.start({ cwd, project, args, words });
+  if ("key" in ran && ran.key) Spawns.record({ key: ran.key, by });
+  return ran;
 };
 
 // claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints, and what a probe's conversation starts belongs to that probe too.
@@ -150,9 +144,13 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
   const model = start.model ?? terms?.model;
   const effort = start.effort ?? terms?.effort;
   const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...(owner ? { probe: owner } : {}) };
+  const cwd = start.cwd ?? (await ProjectHome.folderFor(seat));
+  if (!cwd) return { failed: "its seat names no project folder to start in" };
   const drafting = Personality.begin(placed, voice);
   const ran = await background({
     ...start,
+    cwd,
+    ...(seat.project && !owner ? { project: seat.project } : {}),
     ...(agent ? { agent } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),

@@ -15,6 +15,7 @@ import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
 import { Rewindable } from "../process/rewind.ts";
+import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { cwdFromSlug } from "./slug.ts";
 import { listDir } from "../../../../lib/file.ts";
@@ -65,6 +66,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
       .map((candidate) => realName({ candidate, key, id }))
       .find(Boolean),
     cwd,
+    folder: ProjectHome.shownFor(cwd),
     presence,
     color: sessionColor(key),
     artifacts: artifactsOf(key),

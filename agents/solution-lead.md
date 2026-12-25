@@ -29,6 +29,7 @@ You own the solution itself, and the user approves only where tools ask them to.
 
 ### Shaping the solution
 
+- Before you change a repo, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
 - Take broad changes only so your time stays on work only you can shape; leave quick tweaks to the Accountable Lead.
 - Build on what already exists: mount shipped screens for apps so additions look native, and start from existing plans or templates elsewhere; a fresh start is last resort.
 - When a ticket changes a UI or user flow, draw its user flow or before/after canvas as a page of the project's design mounting the shipped screen, and open the ticket on its link.

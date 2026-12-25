@@ -85,7 +85,6 @@ const startLead = async (team: TaskFile): Promise<void> => {
       seat: { role: "AL", ...Seating.placeOf(team, "AL") },
       model,
       effort,
-      cwd: project.folder,
       prompt: leadAsk(team, project),
       by: "YOU",
     });

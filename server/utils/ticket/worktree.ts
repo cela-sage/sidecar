@@ -3,20 +3,19 @@ import { uniq, uniqBy } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { GitLanding } from "../../../shared/types/git.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { plural } from "../../../shared/utils/text.ts";
 import { EventSweep } from "../event/index.ts";
 import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
-import { gitCrewOf } from "../git/route.ts";
-import { Worktrees } from "../git/worktrees.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { TeamBoards } from "../team/board.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskHistory } from "../workstream/history.ts";
+import { WorktreeBook } from "../worktree/book.ts";
+import { removeWorktree } from "../worktree/removal.ts";
 
 export interface WorktreeLanding {
   slug: string;
@@ -122,14 +121,19 @@ const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<vo
   const since = sinceOf(slug);
   const builders = keys.flatMap((key) => {
     const started = sessions.find((one) => one.key === key)?.cwd;
-    const folders = new Set([...(started ? [started] : []), ...foldersOf(key, since)]);
-    return [...folders].map((cwd) => ({ key, cwd }));
+    const folders = [...(started ? [started] : []), ...foldersOf(key, since), ...WorktreeBook.heldBy(key, since)];
+    return uniq(folders).map((cwd) => ({ key, cwd }));
   });
   await demandIn({ slug, builders });
 };
 
+const treesOf = (slug: string): Held[] => Documents.get({ kind: KIND, key: slug, schema: Kept })?.trees ?? [];
+
+/** The repository a ticket was built in, where its work is read and run. */
+const baseOf = (slug: string): string | undefined => treesOf(slug)[0]?.base;
+
 const reopenOf = (slug: string): string | undefined => {
-  const trees = Documents.get({ kind: KIND, key: slug, schema: Kept })?.trees.filter((one) => !!one.branch) ?? [];
+  const trees = treesOf(slug).filter((one) => !!one.branch);
   if (!trees.length) return undefined;
   return trees
     .map((held) =>
@@ -140,22 +144,9 @@ const reopenOf = (slug: string): string | undefined => {
     .join(" ");
 };
 
-// A removal runs on after Worktrees.remove returns, so each change it reports wakes the wait for its last phase.
-const removed = async (held: Held): Promise<GitLanding> => {
-  let wake = (): void => {};
-  const landing = await Worktrees.remove({
-    root: held.base,
-    crew: gitCrewOf(""),
-    path: held.path,
-    onChange: () => wake(),
-  });
-  while (landing.phase === "running") await new Promise<void>((resolve) => (wake = resolve));
-  return landing;
-};
-
 const tidy = async (slug: string, held: Held): Promise<boolean> => {
   if (!existsSync(held.path)) return true;
-  const landing = await removed(held);
+  const landing = await removeWorktree(held);
   if (landing.phase === "done") return true;
   console.error(`[worktree] ${slug} keeps ${held.path}: ${landing.intro ?? landing.title}`);
   return false;
@@ -189,4 +180,4 @@ const tidyAll = async (): Promise<void> => {
 
 const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: tidyAll });
 
-export const TicketWorktrees = { demandLanded, reopenOf, sweep };
+export const TicketWorktrees = { baseOf, demandLanded, reopenOf, sweep };

@@ -48,7 +48,6 @@ const TITLE_MAX = 60;
 const launch = async ({ project, title, prompt, by, isHis = false }: Launching): Promise<string> => {
   const ran = await Roles.launch({
     seat: { role: "OA", project: project.key },
-    cwd: project.folder,
     name: title,
     prompt,
     by,
