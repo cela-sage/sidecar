@@ -1,6 +1,7 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelPost } from "../../../shared/types/channel.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
 import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
 import { HelperJob } from "../../../shared/utils/helper.ts";
@@ -10,6 +11,7 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { Background } from "../conversation/process/background.ts";
 import { LiveTurns, type LiveTurned } from "../conversation/turn/live.ts";
 import type { TurnKind } from "../conversation/turn/chat.ts";
+import { isIdle } from "../conversation/turn/idle.ts";
 import { HelperFiles } from "./file.ts";
 import { HelperStore } from "./store.ts";
 
@@ -95,6 +97,8 @@ const react = ({ helper, key, emoji }: HelperReaction): void => {
   ChannelSync.changed(helper.room);
 };
 
+// One that was just started or written to is idle for a moment before its turn begins.
+const STILL_AFTER_MS = 60_000;
 const WORKS = new Set<TurnKind | undefined>(["acting", "message", "narration"]);
 
 /** One that ends its turn with no message is still heard, through its last words. */
@@ -105,25 +109,44 @@ const closed = async (helper: Helper, key: string): Promise<void> => {
   await text({ helper, key, text: answer.text });
 };
 
-const isWaitedFor = (key: string): boolean =>
-  Background.tasksOf(key).some(({ isRunning }) => isRunning) || !!Background.workflowsOf(key).live.length;
+const newest = new Map<string, LiveTurned>();
 
-/** Follows its turns: one that ends with the job not done waits for the user, unless something it started still runs. */
-const heard = async ({ key, turns }: LiveTurned): Promise<void> => {
+/** Its turn is over with the job not done, so it waits for the user, unless something it started still runs. */
+const rest = async (id: string, key: string): Promise<void> => {
+  const last = newest.get(key);
+  const runs = await Background.leftOf(key);
+  const helper = HelperStore.of(id);
+  if (!helper || newest.get(key) !== last || HelperJob.keyOf(helper) !== key) return;
+  HelperStore.move(helper, { event: runs ? "resumed" : "stopped", runs });
+};
+
+/** Follows its turns. */
+const heard = async (turned: LiveTurned): Promise<void> => {
+  const { key, turns } = turned;
   const helper = HelperStore.byKey(key);
   const last = helper && turns.findLast(({ kind }) => kind === "end" || WORKS.has(kind));
   if (!last) return;
-  const isOver = last.kind === "end";
+  newest.set(key, turned);
   if (turns.some(({ kind }) => kind === "end")) await closed(helper, key);
-  if (HelperJob.keyOf(helper) !== key || (isOver && isWaitedFor(key))) return;
-  HelperStore.move(HelperStore.of(helper.id) ?? helper, isOver ? "stopped" : "resumed");
+  if (HelperJob.keyOf(helper) !== key || newest.get(key) !== turned) return;
+  if (last.kind === "end") await rest(helper.id, key);
+  else HelperStore.move(HelperStore.of(helper.id) ?? helper, { event: "resumed" });
 };
 
-/** One whose process is gone ends no turn, so it waits from here on. */
-const settle = (): void => {
-  const online = new Set(liveSessions().flatMap(({ key, presence }) => (presence === "online" ? [key] : [])));
-  for (const helper of HelperStore.all())
-    if (helper.phase === "working" && !online.has(HelperJob.keyOf(helper))) HelperStore.move(helper, "stopped");
+const isStill = (session: LiveSession): boolean =>
+  isIdle(session) && Date.now() - (session.lastActive ?? 0) > STILL_AFTER_MS;
+
+/** Looks at what no turn tells: a process that is gone, and an end that came while Sidecar did not listen. */
+const settle = async (): Promise<void> => {
+  const online = new Map(
+    liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [[one.key, one]] : [])),
+  );
+  for (const helper of HelperStore.all().filter(HelperJob.isOpen)) {
+    const key = HelperJob.keyOf(helper);
+    const session = online.get(key);
+    if (!session) HelperStore.move(helper, { event: "stopped" });
+    else if (isStill(session)) await rest(helper.id, key);
+  }
 };
 
 export const HelperThread = { heard, newestOf, of, post, react, reached, settle, text };

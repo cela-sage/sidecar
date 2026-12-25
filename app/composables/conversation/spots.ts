@@ -57,8 +57,9 @@ export const provideChatSpots = (talk: Talk): void => {
 
   watch(talk.key, (key) => key && !$chief().isUnsaid(key) && reaction.load(key), { immediate: true });
 
+  // The line that says how long a turn took stands under its last words and says nothing itself.
   const isWaiting = (spot: string): boolean => {
-    const last = talk.blocks.value.at(-1);
+    const last = talk.blocks.value.findLast(({ kind }) => kind !== "worked");
     const newest = last?.kind === "said" ? bubblesOf(last).at(-1) : undefined;
     return !talk.isBusy.value && newest?.spot === spot && ASKS.test(newest.text);
   };

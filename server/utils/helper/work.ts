@@ -81,7 +81,7 @@ const askLittle = async (held: Helper, { by, text }: HelperSaid): Promise<Channe
   const key = HelperJob.keyOf(helper);
   const id = record({ helper, by, text });
   const isTold = isGone || (await tell({ key, by, text }));
-  if (!isTold) HelperStore.move(HelperStore.of(helper.id) ?? helper, "stopped");
+  if (!isTold) HelperStore.move(HelperStore.of(helper.id) ?? helper, { event: "stopped" });
   return HelperThread.reached({ room: helper.room, id, key, isTold });
 };
 
@@ -106,7 +106,7 @@ const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> =>
   if (!helper || !HelperJob.isOpen(helper) || HelperJob.keyOf(helper) !== post.by) return;
   const at = new Date(post.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const text = QuoteNotes.textOf([{ source: `About your answer at ${at}:`, quote: post.text, note: emoji }]);
-  if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, "texted");
+  if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, { event: "texted" });
 };
 
 // The user still waits for this answer, so the Mac rings for it as for one to their own words.

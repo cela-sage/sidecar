@@ -12,6 +12,8 @@ export interface Helper {
   /** Every conversation that worked on it, with the one on it now last. */
   keys: string[];
   phase: HelperPhase;
+  /** What it started that still runs while its own turn is over, as an order in its words. */
+  runs?: string;
   startedAt: string;
   doneAt?: string;
 }

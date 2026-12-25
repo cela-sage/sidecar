@@ -46,4 +46,5 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   pickImage: (): Promise<string | undefined> => ipcRenderer.invoke("shell:pick-image"),
   placeLights: (rect: Rect): void => ipcRenderer.send("lights:place", rect),
   placePopup: (id: number, rect: Rect): void => ipcRenderer.send("popup:place", { id, rect }),
+  startServer: (isAsked: boolean): Promise<boolean> => ipcRenderer.invoke("shell:start-server", isAsked),
 });

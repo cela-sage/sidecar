@@ -349,7 +349,8 @@ the chat is what was said: your messages, your commands with what they printed, 
 the agent's messages. An agent that sent none is heard through the last text of its turn, once the turn has ended on its
 `end` turn, since until then it can still be a remark before the next tool call. Narration, thinking and tool calls with
 their results stand behind the line at the foot, and once the turn is over behind Worked for 2 min, which stands where
-the turn ended and stays open when you opened it while the agent worked. The line takes the agent's newest remark as
+the turn ended, says Worked until the time is known and stays open when you opened it while the agent worked. The line looks
+only at what came after the agent's last message and at calls that still run. It takes the agent's newest remark as
 something under way, so Let me look at the labels reads Looking at the labels, then what it wrote beside its command,
 then the step of its plan, then the call itself, as in Editing labels.ts, and Thinking where there is none of these.
 That is Folded, one of three choices in Settings. Hidden keeps the line and leaves the work out, and All of it draws
@@ -667,8 +668,8 @@ for an online conversation with no tab here, and Wake up for an offline one, whi
 your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
 another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
 `Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
-their last screens, and they end when you `exit` or close them or the server stops. When the server restarts, the
-page shows Reconnecting over the conversation and comes back on it, with your draft and the keyboard where they were,
+their last screens, and they end when you `exit` or close them or the server stops. When the server stops, the page says
+Starting Sidecar again over the conversation while the app starts it, offers Start it again where that failed, and comes back on it, with your draft and the keyboard where they were,
 and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
 `claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
 takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal draws on the dark tokens in both themes, through
@@ -1324,7 +1325,8 @@ colours and eyes on a low tile with a leaf on top, and is called Little Chief of
 and the job's card lands in its chat at once, whatever else it is writing. The little one splits off Chief of Staff's face at
 the prompt and lands in that card, one split at a time, and the split follows the card when the chat moves under it. The card
 then says what it is doing, Waits for you with Send home beside it when it stopped without a result or a question or a
-permission prompt holds it, and how long it took once it is done.
+permission prompt holds it, and how long it took once it is done. While a script or an agent it started still runs after its
+own turn, the card says that instead, as in Watching the new reviews.
 
 Every job is a thread in Chief of Staff's room, a channel of its own under Chief of Staff in the sidebar, opened with the
 project's first job. The thread starts with the job's title and its brief folded under it, and holds each message it sends you
@@ -1334,14 +1336,15 @@ Chief of Staff and the little one of a thread write there.
 
 When it is done it says so with `sidecar helper done`, and Chief of Staff gets what it last texted and texts you the result with
 the same card, which the Mac notifies you of like any answer. Once you have seen that, for two and a half seconds in view or by leaving the thread, the little one goes back
-into Chief of Staff and its conversation is deleted, transcript and folders included. Send home, or Chief of Staff's `sidecar
-helper home <post>`, does the same at once whatever became of the job. Its messages stay in the thread under a
-sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
+into Chief of Staff, the scripts it left running stop and its conversation is deleted, transcript and folders included. Send
+home, or Chief of Staff's `sidecar helper home <post>`, does the same at once whatever became of the job, and its thread then
+ends on Sent home. Its messages stay in the thread under a sleeping face, and so do its files: one it sent from outside the project's folders is copied to `~/.claude/sidecar/uploads/`,
 and the pages it made join Chief of Staff's list. Write in that thread again and a new little one takes the job over, told
 every message that was kept.
 
-`GET /api/helpers` lists every job as `{ id, room, project, title, keys, phase, startedAt, doneAt }`, where `id` is the
-thread's post, `keys` the conversations that worked on it, newest last, and `phase` is working, waiting, done or home. `POST
+`GET /api/helpers` lists every job as `{ id, room, project, title, keys, phase, runs, startedAt, doneAt }`, where `id` is the
+thread's post, `keys` the conversations that worked on it, newest last, `phase` is working, waiting, done or home, and `runs`
+is what still runs once its own turn is over. `POST
 /api/helpers/:id/seen` sends a done one home, `POST /api/helpers/:id/home` sends any one home, and `helper.changed` tells
 every window.
 

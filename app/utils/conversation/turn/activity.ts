@@ -94,12 +94,15 @@ const PHRASES: Partial<Record<string, (arg: string) => string>> = {
   Write: (arg) => `Writing ${basename(arg)}`,
 };
 
-/** What a command does as its caller put it, or nothing where only the command itself is there. */
-const ofCommand = ({ arg, call }: ConversationTurn): string | undefined => {
-  if (call?.kind !== "run" || !arg || call.command.trim().startsWith(arg)) return undefined;
-  const [, verb = "", after = ""] = /^([a-z]+)\b(.*)$/isu.exec(arg) ?? [];
-  return asLine(isOrder(verb, after) ? underWay(verb, after) : arg);
+/** What a script was started to do, said as something under way. */
+const ofOrder = (words: string): string => {
+  const [, verb = "", after = ""] = /^([a-z]+)\b(.*)$/isu.exec(words) ?? [];
+  return asLine(isOrder(verb, after) ? underWay(verb, after) : words);
 };
+
+/** What a command does as its caller put it, or nothing where only the command itself is there. */
+const ofCommand = ({ arg, call }: ConversationTurn): string | undefined =>
+  call?.kind !== "run" || !arg || call.command.trim().startsWith(arg) ? undefined : ofOrder(arg);
 
 const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
   if (tool === AgentMessages.TOOL) return "Writing to you";
@@ -126,4 +129,4 @@ const lineOf = ({ planned, turns }: ActivityOf): string | undefined => {
   return planned ?? calls.map(ofCall).findLast(Boolean);
 };
 
-export const Activity = { lineOf };
+export const Activity = { lineOf, ofOrder };

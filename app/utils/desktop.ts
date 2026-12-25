@@ -19,6 +19,8 @@ export interface SidecarShell {
   pickImage?(): Promise<string | undefined>;
   placeLights(rect: ViewRect): void;
   placePopup(id: number, rect: ViewRect): void;
+  /** Starts a server that stopped, over a stop made in a terminal only where the user asked, and says whether it answers. */
+  startServer?(isAsked: boolean): Promise<boolean>;
 }
 
 export interface WindowState {
@@ -39,7 +41,7 @@ declare global {
 
 export const sidecarShell = (): SidecarShell => window.sidecarShell;
 
-// A plugin update reaches a running app that keeps its older shell, so the pickers can be missing until it is reinstalled.
+// A plugin update reaches a running app that keeps its older shell, so the pickers and the server's start can be missing until it is reinstalled.
 export const ShellPicks = {
   canPick: (): boolean => {
     const { pathOf, pickFolders, pickImage } = sidecarShell();

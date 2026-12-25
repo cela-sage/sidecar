@@ -20,6 +20,8 @@ export interface Talk {
   /** What the running turn has done so far, which its live line opens. */
   doing: ComputedRef<FoldedBlocks["doing"]>;
   isBusy: ComputedRef<boolean>;
+  /** The turn is over and what it took is not known yet. */
+  isCounting: ComputedRef<boolean>;
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
   /** What the agent is doing, in words. */
@@ -90,6 +92,12 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const doing = computed(() => folded.value.doing);
   const work = computed(() => folded.value.work);
 
+  // A message tells what came before it, so past one only a call without its result still runs.
+  const isUnderWay = ({ at, kind, ref }: ConversationTurn): boolean => {
+    const told = live.stream.value.findLast((one) => one.kind === "message")?.at ?? 0;
+    return at > told || (kind === "acting" && !!ref && !live.results.value.has(ref));
+  };
+
   const saying = computed(() => {
     if (isWaking.value) return "Waking up";
     if (isReading.value) return "Reading your message";
@@ -98,7 +106,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     if (live.isAwaiting.value) return isNote ? "Reading a note" : "Reading your message";
     const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
-    return Activity.lineOf({ turns: [...work.value, ...calling], ...(planned ? { planned } : {}) }) ?? "Thinking";
+    const turns = [...work.value, ...calling].filter(isUnderWay);
+    return Activity.lineOf({ turns, ...(planned ? { planned } : {}) }) ?? "Thinking";
   });
 
   const line = refThrottled(saying, LINE_MS, true);
@@ -114,6 +123,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     const time = isTimed ? When.elapsed(turn.now - (startedAt.value ?? 0)) : "";
     return [time, turn.live && TurnFigures.liveTip(turn.live)].filter(Boolean).join(" · ");
   });
+
+  const isCounting = computed(() => isFront.value && !isBusy.value && turn.isCounting);
 
   const isAsking = computed(() => blocks.value.some((block) => block.kind === "asking"));
   const isTyping = computed(
@@ -134,5 +145,5 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     for (const one of prompt.sent) if (one.key === key.value && landedOf(one)) prompt.landed(one);
   });
 
-  return { agent, blocks, doing, isBusy, isTyping, key, line, live, pending, tip };
+  return { agent, blocks, doing, isBusy, isCounting, isTyping, key, line, live, pending, tip };
 };

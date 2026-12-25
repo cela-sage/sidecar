@@ -182,6 +182,26 @@ const runningOf = (key: string): RunningRow[] => {
   ];
 };
 
+/** What still runs once a conversation's own turn is over, as an order in its words. */
+const leftOf = async (key: string): Promise<string | undefined> => {
+  const [left] = runningOf(key);
+  if (!left) return undefined;
+  if (left.kind === "agent") return "Wait for what it handed off";
+  const { description } = (await settledTasksOf(key)).find(({ id }) => id === left.id) ?? {};
+  return description ?? "Run a script";
+};
+
+/** Stops every script a conversation has running, which would go on without it. */
+const stopScripts = async (key: string): Promise<void> => {
+  const scripts = runningOf(key).filter(({ kind }) => kind === "shell");
+  await Promise.all(
+    scripts.map(async ({ id, name }) => {
+      const { deny } = await stop(key, id);
+      if (deny) console.error(`[tasks] ${key} left "${name}" running: ${deny}`);
+    }),
+  );
+};
+
 const workflowsOf = (key: string): WorkflowList => {
   const earlier = WorkflowRuns.earlierOf(key);
   return { live: liveOf({ key, earlier }), earlier };
@@ -202,4 +222,14 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
   return answer;
 };
 
-export const Background = { heard, isStopped, runningOf, settledTasksOf, stop, tasksOf, workflowsOf };
+export const Background = {
+  heard,
+  isStopped,
+  leftOf,
+  runningOf,
+  settledTasksOf,
+  stop,
+  stopScripts,
+  tasksOf,
+  workflowsOf,
+};

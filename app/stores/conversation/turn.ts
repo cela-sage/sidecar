@@ -66,7 +66,8 @@ export const $turn = defineStore(() => {
   );
   const isOpen = computed(() => isRunning.value || session.value?.status === "waiting");
   const isSettling = ref(false);
-  const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !(isOpen.value || isSettling.value)));
+  const isCounting = computed(() => isOpen.value || isSettling.value);
+  const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !isCounting.value));
 
   const read = async (): Promise<void> => {
     const before = state.value;
@@ -149,5 +150,5 @@ export const $turn = defineStore(() => {
     }
   };
 
-  return { board, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };
+  return { board, isCounting, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };
 });
