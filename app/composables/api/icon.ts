@@ -1,13 +1,9 @@
-import { request } from "./request.ts";
+import type { IconDrawing } from "~~/server/utils/icon/draw";
+import type z from "zod";
+import { lines, type Lines, type Streaming } from "./request.ts";
 
-export interface IconAsked {
-  name: string;
-  now?: string;
-  signal?: AbortSignal;
-  told: string;
-}
+export type IconAsked = z.input<typeof IconDrawing.Asked>;
 
 export const icon = {
-  draw: async ({ signal, ...body }: IconAsked): Promise<string> =>
-    (await request<{ icon: string }>("/api/icons/draw", { body, method: "POST", ...(signal ? { signal } : {}) })).icon,
+  draw: (options: Streaming<IconAsked>): Promise<Lines> => lines("/api/icons/draw", options),
 };

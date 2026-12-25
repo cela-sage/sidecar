@@ -1,4 +1,5 @@
 import type { ChartChange } from "~~/shared/utils/project";
+import type { TeamPlace } from "~/stores/project/team";
 import type { DraftDomain, DraftTeam } from "~/utils/project";
 
 interface Found {
@@ -117,15 +118,21 @@ export const $projectChart = defineStore(() => {
     return ChartSaid.merged(joined);
   };
 
-  // The rule says whose team it was, so Chief of Staff writes it again unless the user typed it.
-  const move = (teamId: string, intoId: string): string | undefined => {
-    const [from, into] = [find(teamId), find(intoId)];
-    if (!from?.team || !into || from.domain === into.domain) return undefined;
-    const { rule, ...team } = from.team;
-    const moved = { ...team, rule: team.isRuleTyped ? rule : "" };
+  // Its rule says whose team it is, so under another lead Chief of Staff writes it again unless the user typed it.
+  const move = (teamId: string, { at, into }: Required<TeamPlace>): string | undefined => {
+    const [from, to] = [find(teamId), find(into)];
+    if (!from?.team || !to) return undefined;
+    const { team } = from;
+    const isHome = from.domain === to.domain;
+    const moved = isHome || team.isRuleTyped ? team : { ...team, rule: "" };
     const without = withTeams(from.domain.id, (teams) => teams.filter((one) => one.id !== teamId));
-    np.edit(without.map((one) => (one.id === intoId ? { ...one, teams: [...one.teams, moved] } : one)));
-    return ChartSaid.given(into.domain, team.name);
+    np.edit(without.map((one) => (one.id === into ? { ...one, teams: one.teams.toSpliced(at, 0, moved) } : one)));
+    return isHome ? undefined : ChartSaid.given(to.domain, team.name);
+  };
+
+  const give = (teamId: string, into: string): string | undefined => {
+    const [from, to] = [find(teamId), find(into)];
+    return !to || from?.domain === to.domain ? undefined : move(teamId, { at: to.domain.teams.length, into });
   };
 
   const setIcon = (id: string, icon: string): void =>
@@ -148,7 +155,7 @@ export const $projectChart = defineStore(() => {
     if (change.kind === "rename") return rename(id, change.to) ?? note.value;
     const into = domainNamed(change.into)?.id;
     if (!into) return undefined;
-    return change.kind === "merge" ? merge(id, into) : move(id, into);
+    return change.kind === "merge" ? merge(id, into) : give(id, into);
   };
 
   /** The one plain change that words name, about something that is here. Any other ask is for Chief of Staff to think about. */
@@ -160,5 +167,5 @@ export const $projectChart = defineStore(() => {
     return isInto && (domainNamed(asked.name) || teamNamed(asked.name)) ? asked : undefined;
   };
 
-  return { canAdd, canRemove, domains, emptied, find, merge, move, note, read, remove, run, setIcon };
+  return { canAdd, canRemove, domains, emptied, find, give, merge, move, note, read, remove, rename, run, setIcon };
 });

@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@cela/design':
         specifier: github:cela-sage/design
-        version: https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
+        version: https://codeload.github.com/cela-sage/design/tar.gz/62b4bec4b1204d158b6a4de68fde1729380afcd7(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))
       '@comark/nuxt':
         specifier: ^0.6.2
         version: 0.6.2(beautiful-mermaid@1.1.3)(magic-string@1.5.1)(magicast@0.5.5)(nuxt@4.7.1(4124115a1d1c8847ec26bfdc164fbbf3))(rolldown@1.5.1)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.4(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.48(typescript@6.0.3))
@@ -141,6 +141,9 @@ importers:
       '@clack/prompts':
         specifier: ^1.9.0
         version: 1.9.0
+      '@modelcontextprotocol/server':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@nuxt/eslint':
         specifier: 1.17.0
         version: 1.17.0(@nuxt/schema@4.7.1)(@typescript-eslint/utils@8.76.0(eslint@10.14.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(@vue/compiler-sfc@3.5.48)(confbox@0.3.2)(crossws@0.3.5)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.14.0(jiti@2.7.0)(supports-color@10.2.2))(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.1)(magicast@0.5.5)(rolldown@1.5.1)(rollup@4.71.1)(srvx@1.0.11)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.4(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.4(@types/node@25.8.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
@@ -177,6 +180,9 @@ importers:
       eslint:
         specifier: 10.14.0
         version: 10.14.0(jiti@2.7.0)(supports-color@10.2.2)
+      p-limit:
+        specifier: ^7.3.3
+        version: 7.3.3
       p-retry:
         specifier: ^9.0.0
         version: 9.0.0
@@ -381,8 +387,8 @@ packages:
   '@canvas/image-data@1.1.0':
     resolution: {integrity: sha512-QdObRRjRbcXGmM1tmJ+MrHcaz1MftF2+W7YI+MsphnsCrmtyfS0d5qJbk0MeSbUeyM/jCb0hmnkXPsy026L7dA==}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0':
-    resolution: {gitHosted: true, integrity: sha512-OzObdc/jCQPzbYlTZrwVFwWff8BpIYIT/jIxoCTHoFEThiUNaoUhIlP4KlJBCs93kgGxaGhhqABzJwMhe965XQ==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0}
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/62b4bec4b1204d158b6a4de68fde1729380afcd7':
+    resolution: {gitHosted: true, integrity: sha512-H/CHm57AMjXo6q8L9AssolEUqvMcjTpHzWPN8qQeGRXaV/QLUxoydU1aGXKLlVsDz71XnhOPNNTCWs/MQF/Htw==, tarball: https://codeload.github.com/cela-sage/design/tar.gz/62b4bec4b1204d158b6a4de68fde1729380afcd7}
     version: 1.0.0
     peerDependencies:
       monaco-editor: ^0.57.0
@@ -4236,6 +4242,10 @@ packages:
     resolution: {integrity: sha512-5b0R4txpzjPWVw/cXXUResoD4hb6U/x9BH08L7nw+GN1sezDzPdxeRvpc9c433fZhBan/wusjbCsqwqm4EIBIQ==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
+  p-limit@7.3.3:
+    resolution: {integrity: sha512-SKgVvDU5TNIxQ4r30U75BNLC6a+6GOEjngrk/ysM5+Zu3oJuk1SC5ApzIzY/7PjCEjoVPMWJ0zho/4QUiEB7TQ==}
+    engines: {node: '>=20'}
+
   p-locate@5.0.0:
     resolution: {integrity: sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==}
     engines: {node: '>=10'}
@@ -5727,7 +5737,7 @@ snapshots:
 
   '@canvas/image-data@1.1.0': {}
 
-  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/1605f765fe8d6e4003fd0662716489a989ce62d0(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
+  '@cela/design@https://codeload.github.com/cela-sage/design/tar.gz/62b4bec4b1204d158b6a4de68fde1729380afcd7(monaco-editor@0.57.0)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
@@ -9868,6 +9878,10 @@ snapshots:
       yocto-queue: 0.1.0
 
   p-limit@4.0.0:
+    dependencies:
+      yocto-queue: 1.2.2
+
+  p-limit@7.3.3:
     dependencies:
       yocto-queue: 1.2.2
 

@@ -188,6 +188,9 @@ const pathOf = (stroke: IconStroke): string => {
 /** One path, in the middle of the 16px grid and inside its live area. */
 const path = (strokes: IconStroke[]): string => fitted(strokes).map(pathOf).join("");
 
+/** The lines drawn so far, each where it was put, since what comes next still moves their middle. */
+const sketch = (strokes: IconStroke[]): string => strokes.map(pathOf).join("");
+
 /** What Ink's rules say against a drawing, in words that say how to draw it better. */
 const faultsOf = (strokes: IconStroke[]): string[] => {
   const { height, width } = boundsOf(strokes);
@@ -202,4 +205,4 @@ const faultsOf = (strokes: IconStroke[]): string[] => {
   ];
 };
 
-export const IconStrokes = { Stroke, faultsOf, path };
+export const IconStrokes = { Stroke, faultsOf, path, sketch };

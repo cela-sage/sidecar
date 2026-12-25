@@ -114,7 +114,8 @@ const background = async ({
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   if (process.env.SIDECAR_LAUNCH === "echo") {
     const key = keyOf(randomUUID());
-    console.info(`[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key })}`);
+    const asked = { title: name, agent, model, effort, key, cwd, prompt: wordsOf({ prompt, isHis, from }) };
+    console.info(`[launch] echo ${JSON.stringify(asked)}`);
     return { key };
   }
   if (!isLiveRoot()) {

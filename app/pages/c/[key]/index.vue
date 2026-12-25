@@ -3,7 +3,8 @@ import { watchDebounced, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
-definePageMeta({ key: "conversation" });
+// Chief of Staff has no address until its first message, so their chat is the same page with no key and stays as it gets one.
+definePageMeta({ key: "conversation", path: "/c/:key?" });
 
 const route = useRoute();
 const sc = useSidecar();
@@ -13,6 +14,9 @@ const sidebar = $face();
 const task = $task();
 const ticket = $ticket();
 const layout = $layout();
+const nav = $nav();
+const chief = $chief();
+const flow = $projectFlow();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
@@ -48,10 +52,35 @@ whenever(
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
+const isChief = computed(() => !key.value || chief.isIts(key.value));
+
+whenever(
+  () => !key.value && sc.ready.value && !sc.failure.value && flow.isRead,
+  () => nav.land(chief.key),
+  { immediate: true, once: true },
+);
+watch(
+  () => nav.hasLanded && nav.isAtHome && chief.key,
+  (known) => {
+    if (known) void navigateTo(`/c/${known}`, { replace: true });
+  },
+  { immediate: true },
+);
+// A window that opens goes where the last one was, so this shows only once Chief of Staff is who it opens on.
+const isHome = ref(false);
+whenever(
+  () => nav.hasLanded && !chief.key,
+  () => (isHome.value = true),
+  { immediate: true, once: true },
+);
+const label = computed(() => {
+  if (isChief.value) return ROLE_NAME.EA;
+  return session.value ? nameOf(session.value) : key.value;
+});
 // A conversation that is renamed or still registering leaves the list for a moment, so only one that stays away sends you home.
 const GONE_MS = 2000;
 watchDebounced(
-  () => sc.ready.value && !sc.failure.value && !session.value,
+  () => sc.ready.value && !sc.failure.value && !session.value && !isChief.value,
   (isGone) => {
     if (isGone) void navigateTo("/", { replace: true });
   },
@@ -72,7 +101,7 @@ watch(
 watch(
   [key, () => sc.sessions.value],
   () => {
-    if (!ticket.slug) sc.sessionKey.value = key.value;
+    if (!ticket.slug) sc.sessionKey.value = key.value || undefined;
   },
   { immediate: true },
 );
@@ -93,7 +122,7 @@ loadSidecar();
 
 <template>
   <NuxtLayout>
-    <main class="main" :aria-label="session ? nameOf(session) : key" data-region="conversation-main">
+    <main v-if="key || isHome" class="main" :aria-label="label" data-region="conversation-main">
       <div
         class="stage"
         data-region="conversation-stage"
@@ -102,7 +131,10 @@ loadSidecar();
         :data-split="sidebar.isOpen"
       >
         <div v-show="!sidebar.isFolded" class="chat">
-          <ConversationHead v-if="session && !sidebar.isFolded" :session="session" />
+          <template v-if="!sidebar.isFolded">
+            <ConversationHead v-if="session" :session="session" />
+            <ChiefHead v-else-if="isChief" />
+          </template>
           <div class="talk">
             <FaceHost class="turns">
               <ConversationView />

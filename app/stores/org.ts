@@ -1,4 +1,5 @@
 import { useLocalStorage } from "@vueuse/core";
+import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { OrgOrder } from "~/utils/org/seat";
 
 export type OrgMoving = { kind: "project"; key: string } | { kind: "stream"; key: string; project: string };
@@ -18,7 +19,11 @@ export interface OrgTarget {
 const listOf = (one: OrgMoving): string => (one.kind === "project" ? "projects" : `streams:${one.project}`);
 
 export const $orgOrder = defineStore(() => {
-  const saved = useLocalStorage<OrgOrder>("sc:org-order", { projects: [], streams: {} });
+  const saved = useLocalStorage<OrgOrder>(
+    "sc:org-order",
+    { domains: {}, projects: [], streams: {} },
+    { mergeDefaults: true },
+  );
   const moving = ref<OrgMoving>();
   const aim = ref<OrgAim>();
 
@@ -60,6 +65,16 @@ export const $orgOrder = defineStore(() => {
         : { ...saved.value, streams: { ...saved.value.streams, [from.project]: ids } };
   };
 
+  /** A new project stands in the order its chart was drawn in. */
+  const begin = ({ domains, key }: ProjectCreated): void => {
+    const { domains: before, streams } = saved.value;
+    saved.value = {
+      ...saved.value,
+      domains: { ...before, [key]: domains.map(({ slug }) => slug) },
+      streams: { ...streams, ...Object.fromEntries(domains.map(({ slug, teams }) => [slug, teams])) },
+    };
+  };
+
   const land = (event: DragEvent): void => {
     const was = aim.value;
     letGo();
@@ -75,5 +90,5 @@ export const $orgOrder = defineStore(() => {
 
   const sideOf = (key: string): OrgAim["side"] | undefined => (aim.value?.key === key ? aim.value.side : undefined);
 
-  return { aimAt, land, leave, letGo, lift, moving, saved, sideOf };
+  return { aimAt, begin, land, leave, letGo, lift, moving, saved, sideOf };
 });

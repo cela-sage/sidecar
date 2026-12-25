@@ -19,6 +19,17 @@ export const request = <T>(path: string, options: RequestOptions = {}): Promise<
 export const statusOf = async (path: string): Promise<number> =>
   (await $fetch.raw(path, { ignoreResponseError: true, responseType: "stream" })).status;
 
+export type Lines = ReadableStream<Uint8Array>;
+
+export interface Streaming<Asked extends object> {
+  asked: Asked;
+  signal: AbortSignal;
+}
+
+/** What the server writes line by line while a model answers. */
+export const lines = (path: string, { asked, signal }: Streaming<object>): Promise<Lines> =>
+  request(path, { body: asked, method: "POST", responseType: "stream", signal });
+
 /** A path whose every part is encoded, so a key or a name never changes which route it reaches. */
 export const route = (parts: TemplateStringsArray, ...values: (number | string)[]): string =>
   String.raw({ raw: parts }, ...values.map(encodeURIComponent));

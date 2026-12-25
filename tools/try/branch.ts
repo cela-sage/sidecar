@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readTextSafe } from "../../lib/file.ts";
 import { Sidecar } from "../../lib/sidecar/paths.ts";
 
 const PULL = /^#?(\d+)$/;
@@ -24,19 +25,17 @@ const fetch = (root: string, asked: string): string => {
 const pnpm = (code: string, ...args: string[]): void =>
   void execFileSync("pnpm", args, { cwd: code, stdio: "inherit" });
 
+/** Builds a commit once, so opening it again takes seconds, and a checkout with changes of its own every time. */
 const build = (code: string): void => {
+  const mark = join(code, ".output-check", "commit");
+  const commit = git(code, "status", "--porcelain") ? undefined : git(code, "rev-parse", "HEAD");
+  if (commit && readTextSafe(mark) === commit) return;
+  console.info(`building ${subjectOf(code)}`);
+  rmSync(mark, { force: true });
+  pnpm(code, "install", "--frozen-lockfile");
   pnpm(code, "build");
   pnpm(code, "--dir", "desktop", "build");
+  if (commit) writeFileSync(mark, commit);
 };
 
-/** Builds a fetched commit once, so opening it again takes seconds. */
-const buildOnce = (code: string): void => {
-  const mark = join(code, ".output-check", "commit");
-  const commit = git(code, "rev-parse", "HEAD");
-  if (existsSync(mark) && readFileSync(mark, "utf8") === commit) return;
-  pnpm(code, "install", "--frozen-lockfile");
-  build(code);
-  writeFileSync(mark, commit);
-};
-
-export const Branch = { build, buildOnce, fetch, subjectOf };
+export const Branch = { build, fetch, subjectOf };

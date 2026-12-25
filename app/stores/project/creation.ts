@@ -97,16 +97,20 @@ export const $projectCreation = defineStore(() => {
     isMaking.value = false;
     if (!project) return;
     made.value = { leads: leadsOf(project, np.draft.domains), project };
+    $orgOrder().begin(project);
     await task.reloadProjects();
     await startAll(made.value.leads);
   };
 
-  /** Opens Chief of Staff's chat, where the first status waits. */
+  /** Opens Chief of Staff's chat, which goes on from what was said here. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;
-    chief.firstStatus = { at: Date.now(), leads, project: project.name, summary: np.draft.summary };
     front.pick(project.key);
+    chief.begin(project.key, {
+      leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
+      talk: np.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
+    });
     chief.open();
   };
 

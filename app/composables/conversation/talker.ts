@@ -19,7 +19,7 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
   return computed(() => {
     const key = keyOf() ?? "";
     const session = sc.sessions.value.find((one) => one.key === key);
-    const role = chief.isUnsaid(key) ? "EA" : session?.seat?.role;
+    const role = chief.isIts(key) ? "EA" : session?.seat?.role;
     if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;

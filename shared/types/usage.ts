@@ -1,8 +1,14 @@
+import z from "zod";
+
 export interface RateLimit {
   kind: string;
   percentUsed: number;
   resetsAt?: string;
 }
+
+export const RateLimits = z.array(
+  z.object({ kind: z.string().min(1), percentUsed: z.number().min(0), resetsAt: z.string().optional() }),
+) satisfies z.ZodType<RateLimit[]>;
 
 export interface ContextFigures {
   window: number;

@@ -114,7 +114,7 @@ const treeOf = ({
   unseen = [],
   raised = [],
   failed = [],
-  order = { projects: [], streams: {} },
+  order = { domains: {}, projects: [], streams: {} },
   boards = {},
   channels = {},
   seen = {},
@@ -146,9 +146,11 @@ const treeOf = ({
       seen,
     };
     const teams = theirs.filter((one) => Workstreams.isTeam(one.task));
-    const domains = theirs
-      .filter((one) => Workstreams.isDomain(one.task))
-      .map((meta) => domainOf({ meta, teams, seating }));
+    const domains = Order.arranged({
+      items: theirs.filter((one) => Workstreams.isDomain(one.task)),
+      saved: order.domains[project.key],
+      idOf: (one) => one.slug,
+    }).map((meta) => domainOf({ meta, teams, seating }));
     const conversations = yours
       .filter((session) => projectOf(session, projects) === project.key)
       .sort(Tasks.agentOrder)

@@ -17,8 +17,9 @@ const urlOf = ({ path, here, id }: StreamUrlOptions): string => {
   return `${protocol}//stream-${id}.${hostname}${port ? `:${port}` : ""}${path}`;
 };
 
-const open = (path: string): EventSource =>
-  new EventSource(urlOf({ path, here: window.location, id: crypto.randomUUID().slice(0, 8) }));
+const at = (path: string): string => urlOf({ path, here: window.location, id: crypto.randomUUID().slice(0, 8) });
+
+const open = (path: string): EventSource => new EventSource(at(path));
 
 export interface StreamKeepOptions {
   /** Asked at every try, so a path can say where the last stream stopped. */
@@ -48,4 +49,4 @@ const keep = ({ pathOf, onOpen, onLost }: StreamKeepOptions): (() => void) => {
   };
 };
 
-export const Stream = { keep, open };
+export const Stream = { at, keep, open };

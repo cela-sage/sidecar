@@ -21,12 +21,13 @@ export const $projectProposal = defineStore(() => {
   });
   const isCurrent = computed(() => isSameList(np.draft.folders, np.draft.counted));
 
-  const land = ({ domains, face = {}, reads, summary, teams }: ProjectProposal): void => {
+  const land = ({ domains, face = {}, reads, suggestions = [], summary, teams }: ProjectProposal): void => {
     const held = np.draft;
     held.isAwaiting = false;
     held.counted = reads.map((one) => one.path);
     if (summary) held.summary = summary;
     held.domains = ProjectDrafts.adopted({ before: held.domains, domains, teams });
+    held.suggestions = suggestions;
     if (!held.isRuleTyped) held.rule = "";
     np.adoptFace(face);
   };

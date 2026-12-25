@@ -1,4 +1,4 @@
-import { Voices, type VoiceLine, type VoicePick } from "~~/shared/utils/project";
+import { Voices, type VoiceLine, type VoiceName, type VoicePick } from "~~/shared/utils/project";
 import type { DraftDomain, DraftTexts } from "~/utils/project";
 
 const isUnwritten = (texts?: DraftTexts): boolean => !texts || !!texts.isDue;
@@ -32,14 +32,19 @@ export const $projectVoices = defineStore(() => {
     const now = lead && domains.value.find(({ id }) => id === lead.id);
     if (!now) return;
     if (line.kind === "texts") np.amend(now.id, { texts: DraftVoices.landed(line, now.texts) });
-    else if (now.texts) np.amend(now.id, { texts: DraftVoices.told(now.texts, { line: line.text, said }) });
+    else if (now.texts)
+      np.amend(now.id, { texts: DraftVoices.told(now.texts, { label: line.label, line: line.text, said }) });
     writing.value = writing.value.filter((id) => id !== now.id);
   };
 
   const streamed = async (leads: DraftDomain[], told?: string): Promise<void> => {
     const { draft } = np;
     const { signal } = stopper;
-    const now = Object.fromEntries(leads.map(({ name, texts }) => [name, texts ? DraftVoices.lineOf(texts) : ""]));
+    const now = Object.fromEntries(
+      leads.flatMap(({ name, texts }) =>
+        texts ? [[name, { label: DraftVoices.labelOf(texts), text: DraftVoices.lineOf(texts) }]] : [],
+      ),
+    );
     const asked = {
       current: ProjectDrafts.namesOf(draft.domains),
       gone: np.gone,
@@ -83,6 +88,21 @@ export const $projectVoices = defineStore(() => {
     if (texts) np.amend(id, { texts: DraftVoices.picked(texts, voice) });
   };
 
+  /** Gives one lead a voice, or all of them. */
+  const give = (voice: VoicePick["name"], id?: string): void => {
+    for (const one of domains.value) if (!id || one.id === id) pick(one.id, voice);
+  };
+
+  /** The one of the five that words name, for the lead they name, the open one, or everyone. */
+  const read = (said: string): { voice: VoiceName; lead?: DraftDomain } | undefined => {
+    const voice = DraftVoices.named(said);
+    if (!voice) return undefined;
+    if (DraftVoices.isForAll(said)) return { voice };
+    const words = said.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+    const lead = domains.value.find((one) => words.includes(one.lead.toLowerCase())) ?? opened.value;
+    return lead && { lead, voice };
+  };
+
   // A cut stops it too, because what is being written was told of the chart as it was.
   const stop = (): void => {
     stopper.abort();
@@ -96,5 +116,5 @@ export const $projectVoices = defineStore(() => {
     close();
   };
 
-  return { change, clear, close, isBusy, isDue, isWriting, open, opened, pick, show, writeMissing };
+  return { change, clear, close, give, isBusy, isDue, isWriting, open, opened, pick, read, show, writeMissing };
 });

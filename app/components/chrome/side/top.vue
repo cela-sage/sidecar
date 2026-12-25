@@ -11,8 +11,15 @@ const task = $task();
 const { config, isRunning, run, stop } = useFrontRun();
 const top = useTemplateRef<HTMLElement>("top");
 const name = computed(() => bar.project?.name ?? "No project");
+const tint = computed(() =>
+  Tasks.tintOf(
+    bar.project?.key,
+    task.projects.map(({ key }) => key),
+  ),
+);
 
-useTrafficLights(() => (flow.coversBar ? undefined : (top.value ?? undefined)));
+// The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
+useTrafficLights(() => (flow.coversBar || flow.phase === "opening" ? undefined : (top.value ?? undefined)));
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
@@ -52,6 +59,14 @@ void task.loadProjects();
           :aria-expanded="open"
           :aria-label="`Switch project, current project ${name}`"
         >
+          <ProjectFace
+            v-if="bar.project"
+            :icon="bar.project.icon"
+            :image="bar.project.image"
+            :name="name"
+            :project="bar.project.key"
+            :tint="tint"
+          />
           <span class="name">{{ name }}</span>
           <Icon name="chevronDown" :size="16" />
         </button>

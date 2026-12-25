@@ -9,6 +9,7 @@ const ASIDE = 96;
 
 const np = $newProject();
 const flow = $projectFlow();
+const words = useTemplateRef<HTMLInputElement>("words");
 const name = computed({ get: () => np.draft.name, set: np.setName });
 
 // A long name is set smaller, so all of it stays on the stage.
@@ -21,9 +22,16 @@ const size = computed(() => {
 <template>
   <div class="name" :data-filming="flow.filming === 'name'" :style="{ '--y': `${mark.at[1] - mark.size / 2}px` }">
     <span class="mark">
-      <ProjectFacePick :icon="np.draft.icon" :image="np.draft.image" :name="name" @face="np.setFace" />
+      <ProjectFacePick
+        :icon="np.draft.icon"
+        :image="np.draft.image"
+        :name="name"
+        :under="words ?? undefined"
+        @face="np.setFace"
+      />
     </span>
     <input
+      ref="words"
       v-model="name"
       class="words"
       aria-label="The project's name"
