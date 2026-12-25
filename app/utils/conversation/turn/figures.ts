@@ -3,6 +3,8 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { plural } from "../../../../shared/utils/text.ts";
 
 export interface WorkedFor {
+  /** Its own figures are on their way, so its steps say no time in their place. */
+  isCounting?: boolean;
   results: Map<string, ConversationTurn>;
   work: ConversationTurn[];
   worked?: WorkedTurn;
@@ -47,8 +49,9 @@ const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): st
 };
 
 /** How long a turn took, from its own figures or from the steps it left. */
-const workedFor = ({ results, work, worked }: WorkedFor): string => {
+const workedFor = ({ isCounting = false, results, work, worked }: WorkedFor): string => {
   if (worked) return `${worked.isStopped ? "Stopped after" : "Worked for"} ${roughly(worked.ms)}`;
+  if (isCounting) return "Worked";
   const from = work[0]?.at ?? 0;
   const until = Math.max(from, ...work.map(({ at, ref }) => (ref ? results.get(ref)?.at : undefined) ?? at));
   return `Worked for ${roughly(Math.max(until - from, 1000))}`;

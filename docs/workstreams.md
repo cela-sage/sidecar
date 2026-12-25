@@ -349,7 +349,8 @@ the chat is what was said: your messages, your commands with what they printed, 
 the agent's messages. An agent that sent none is heard through the last text of its turn, once the turn has ended on its
 `end` turn, since until then it can still be a remark before the next tool call. Narration, thinking and tool calls with
 their results stand behind the line at the foot, and once the turn is over behind Worked for 2 min, which stands where
-the turn ended and stays open when you opened it while the agent worked. The line takes the agent's newest remark as
+the turn ended, says Worked until the time is known and stays open when you opened it while the agent worked. The line looks
+only at what came after the agent's last message and at calls that still run. It takes the agent's newest remark as
 something under way, so Let me look at the labels reads Looking at the labels, then what it wrote beside its command,
 then the step of its plan, then the call itself, as in Editing labels.ts, and Thinking where there is none of these.
 That is Folded, one of three choices in Settings. Hidden keeps the line and leaves the work out, and All of it draws

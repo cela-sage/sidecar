@@ -26,6 +26,8 @@ const newsPlace = computed(() => {
   return place < 0 ? blocks.value.length : place;
 });
 
+const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
+
 // A little one's card is Chief of Staff's to send, as its messages are.
 const handOf = (block?: ConversationBlock): string | undefined => (block?.kind === "helper" ? "said" : block?.kind);
 
@@ -67,6 +69,7 @@ provide(
     <ConversationTurnWorked
       v-if="block.kind === 'worked'"
       :conversation="talk.key.value"
+      :is-counting="talk.isCounting.value && place === lastWorked"
       :open="opened.has(block.key)"
       :results="talk.live.results.value"
       :work="block.work"

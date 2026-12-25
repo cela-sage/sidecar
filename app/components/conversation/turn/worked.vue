@@ -5,11 +5,13 @@ import type { WorkedTurn } from "~~/shared/types/board";
 
 const {
   conversation,
+  isCounting = false,
   results,
   work = [],
   worked,
 } = defineProps<{
   conversation: string;
+  isCounting?: boolean;
   results: Map<string, ConversationTurn>;
   work?: ConversationTurn[];
   worked?: WorkedTurn;
@@ -17,7 +19,7 @@ const {
 
 const isOpen = defineModel<boolean>("open", { default: false });
 
-const line = computed(() => TurnFigures.workedFor({ results, work, worked }));
+const line = computed(() => TurnFigures.workedFor({ isCounting, results, work, worked }));
 const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
 </script>
 
