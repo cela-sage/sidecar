@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.304.0
+
+### Changed
+
+- Every call to Sidecar's server goes through one api ([#45](../../pull/45))
+
 ## 0.303.3
 
 ### Changed
