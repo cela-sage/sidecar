@@ -1,7 +1,7 @@
 import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Topics } from "~~/shared/types/events";
-import { RateLimits } from "~~/shared/types/usage";
+import { RateLimits, type SessionUsage } from "~~/shared/types/usage";
 
 const RETRY_MS = 2000;
 
@@ -9,7 +9,14 @@ export const $usage = defineStore(() => {
   const sc = useSidecar();
   const prompt = $prompt();
   const reading = ref<string>();
-  const { book: held, read: load } = useApiBook((key) => api.usage.of(key, { hasBreakdown: reading.value === key }));
+
+  // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
+  const { book: held, read: load } = useApiBook(async (key: string): Promise<SessionUsage | undefined> => {
+    const usage = await api.usage.of(key, { hasBreakdown: reading.value === key });
+    const parts = reading.value === key ? held.value[key]?.breakdown : undefined;
+    return usage && { ...(parts ? { breakdown: parts } : {}), ...usage };
+  });
+
   const visibility = useDocumentVisibility();
 
   // Held open only while the window is on screen, which is how the server knows to keep the limits fresh.

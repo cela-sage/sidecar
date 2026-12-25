@@ -50,6 +50,12 @@ const ALIASES: Partial<Record<string, string[]>> = {
   usage: ["cost", "stats"],
 };
 
+// Claude Code's own words name the state of the session that listed them, which goes stale or is a neighbour's.
+const STATELESS: Partial<Record<string, string>> = {
+  model: "Switch model",
+  sandbox: "Limit what commands can reach",
+};
+
 const screenOf = (name: string): SessionCommand["screen"] => (ALWAYS.has(name) ? "always" : undefined);
 
 // Stamped here rather than by the mod, so a session started on an older mod reads the same list as a new one.
@@ -57,9 +63,10 @@ const described = (list: SessionCommand[]): SessionCommand[] =>
   list.map(({ name, description, source, plugin }) => {
     const screen = source === "builtin" ? screenOf(name) : undefined;
     const aliases = source === "builtin" ? ALIASES[name] : undefined;
+    const says = source === "builtin" ? STATELESS[name] : undefined;
     return {
       name,
-      description,
+      description: says ?? description,
       source,
       ...(plugin ? { plugin } : {}),
       ...(screen ? { screen } : {}),
@@ -80,6 +87,9 @@ const typing = (text: string): { query: string } | undefined => {
   const hit = TYPING.exec(text);
   return hit ? { query: hit[1] ?? "" } : undefined;
 };
+
+/** A whole command or the start of one, where a path is neither. */
+const isCall = (text: string): boolean => !!typing(text) || !!parse(text);
 
 const MATCHES_MAX = 30;
 
@@ -137,6 +147,7 @@ const menu = (claude: SessionCommand[]): SessionCommand[] => [
 export const SlashCommand = {
   described,
   isAccountWide,
+  isCall,
   isEngines,
   isName,
   line,

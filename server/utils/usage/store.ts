@@ -2,10 +2,21 @@ import { isDeepStrictEqual } from "node:util";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { RateLimits, type SessionUsage } from "../../../shared/types/usage.ts";
+import { ContextPartKind, RateLimits, type SessionUsage } from "../../../shared/types/usage.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Plan } from "./plan.ts";
 
+const Item = z.object({ name: z.string(), tokens: z.number().min(0) });
+
+const Breakdown = z.object({
+  model: z.string(),
+  parts: z.array(
+    z.object({ kind: z.enum(ContextPartKind), tokens: z.number().min(0), items: z.array(Item).optional() }),
+  ),
+  autoCompactPercent: z.number().min(0).optional(),
+});
+
+// A breakdown is asked for again whenever it is missing, so one in the parts an older mod names is left out, not refused.
 const Reading = z.object({
   context: z.object({
     window: z.number().positive(),
@@ -14,16 +25,14 @@ const Reading = z.object({
   }),
   rateLimits: RateLimits,
   isCompacting: z.literal(true).optional(),
-  breakdown: z
-    .object({
-      model: z.string(),
-      parts: z.array(z.object({ label: z.string().min(1), tokens: z.number().min(0) })),
-      autoCompactPercent: z.number().min(0).optional(),
-    })
-    .optional(),
+  breakdown: Breakdown.optional().catch(undefined),
 }) satisfies z.ZodType<SessionUsage>;
 
-const Sizes = z.object({ before: z.number().min(0), after: z.number().min(0) });
+const Sizes = z.object({
+  before: z.number().min(0),
+  after: z.number().min(0),
+  summary: z.number().min(0).optional(),
+});
 const Post = Reading.extend({ compaction: Sizes.optional() });
 const Held = z.object({
   at: z.number(),
@@ -57,7 +66,8 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
 const askBreakdown = (key: string): void => {
   const own = held(key);
   if (!own || own.breakdown) return;
-  void deliver({ key, text: JSON.stringify({ do: "breakdown" }), canWake: false }).catch((error: unknown) =>
+  const summary = own.compactions?.at(-1)?.summary;
+  void deliver({ key, text: JSON.stringify({ do: "breakdown", summary }), canWake: false }).catch((error: unknown) =>
     console.error(`[usage] could not ask ${key}`, error),
   );
 };
