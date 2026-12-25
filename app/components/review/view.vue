@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-const git = $git();
+const view = $gitView();
 </script>
 
 <template>
-  <GitView v-if="git.tab === 'git'" />
+  <GitView v-if="view.tab === 'git'" />
   <ReviewChanges v-else />
 </template>

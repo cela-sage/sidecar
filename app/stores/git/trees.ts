@@ -3,6 +3,8 @@ import type { GitTreeRow } from "~~/shared/types/git";
 
 export const $gitTrees = defineStore(() => {
   const sidecar = $sidecar();
+  const git = $git();
+  const arm = $gitArm();
   const selected = ref<string>();
   const {
     clear,
@@ -24,6 +26,7 @@ export const $gitTrees = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
+    if (git.chip !== "worktrees") return;
     const got = await readRows();
     if (!got) return;
     const held = got.find((one) => one.path === selected.value) ?? got.find((one) => one.isHere) ?? got[0];
@@ -37,22 +40,21 @@ export const $gitTrees = defineStore(() => {
   };
 
   const remove = async (path: string): Promise<void> => {
-    const git = useGitHost();
-    git.closeArms();
+    arm.drop();
     await git.act((key) => removeWorktree(key, path));
-    await load();
   };
 
   const press = (row: GitTreeRow): void => {
-    const git = useGitHost();
     const { path, removal } = row;
     if (!removal) return;
     pick(path);
-    if (!removal.panel) return void remove(path);
-    if (git.held?.id === path) return void remove(path);
-    git.arm({ id: path, panel: removal.panel, run: () => remove(path) });
+    if (!removal.panel || arm.held?.id === path) return void remove(path);
+    arm.set({ held: { id: path, panel: removal.panel, run: () => remove(path) }, kind: "held" });
   };
 
+  git.onRead(load);
+
+  watch(() => git.chip, load);
   watch(
     () => sidecar.sessionKey,
     () => {
@@ -61,5 +63,5 @@ export const $gitTrees = defineStore(() => {
     },
   );
 
-  return { detail, load, move, pick, press, rows, selected };
+  return { detail, move, pick, press, rows, selected };
 });

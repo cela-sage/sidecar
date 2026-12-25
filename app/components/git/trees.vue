@@ -2,10 +2,10 @@
 import { Button, CutText, Icon, Tooltip } from "@cela/design";
 import type { GitTreeRow } from "~~/shared/types/git";
 
-const git = $git();
+const arm = $gitArm();
 const trees = $gitTrees();
 
-const isArmed = (row: GitTreeRow): boolean => git.held?.id === row.path;
+const isArmed = (row: GitTreeRow): boolean => arm.held?.id === row.path;
 const removeLabel = (row: GitTreeRow): string => (isArmed(row) ? "Remove? Press again" : "Remove");
 const removeTip = (row: GitTreeRow): string =>
   isArmed(row) ? "Press again to remove · esc cancels" : (row.removal?.tip ?? "");

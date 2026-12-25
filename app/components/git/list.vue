@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import { Chip, Disclosure, Icon, Tooltip } from "@cela/design";
 import type { GitRepo } from "~~/shared/types/git";
-import type { GitGroup } from "~/stores/git/tab";
+import type { GitGroup } from "~/stores/git/list";
 
 const { repo } = defineProps<{ repo: GitRepo }>();
 
 const git = $git();
+const list = $gitList();
+const stage = $gitStage();
 const log = $gitLog();
 const branches = $gitBranches();
 const trees = $gitTrees();
@@ -50,17 +52,17 @@ const treeGroups = computed(() => {
       <section class="group">
         <div class="group-head" :aria-expanded="!closed.has('work')" role="button" @click="toggle('work')">
           <Icon class="chevron" :name="closed.has('work') ? 'chevronRight' : 'chevronDown'" :size="12" />
-          <GitBox :state="allBox" tip="Include every change · A" @toggle="git.toggleFiles(repo.work, allBox)" />
+          <GitBox :state="allBox" tip="Include every change · A" @toggle="stage.toggleFiles(repo.work, allBox)" />
           <span class="label">Changes</span>
           <span class="count mono-meta">{{ repo.work.length }}</span>
           <span v-if="git.stagedCount" class="sub mono-meta">· {{ git.stagedCount }} staged</span>
           <span class="spacer" />
           <Tooltip label="Group the changes by the turn that made them">
-            <Chip :pressed="git.isByTurn" @click.stop="git.setByTurn(!git.isByTurn)"> By turn </Chip>
+            <Chip :pressed="stage.isByTurn" @click.stop="stage.setByTurn(!stage.isByTurn)"> By turn </Chip>
           </Tooltip>
         </div>
         <template v-if="!closed.has('work')">
-          <GitTurns v-if="git.isByTurn" />
+          <GitTurns v-if="stage.isByTurn" />
           <GitFiles v-else :files="repo.work" :root="repo.root" scope="work" />
         </template>
       </section>
@@ -84,9 +86,9 @@ const treeGroups = computed(() => {
     <template v-else>
       <GitCard v-if="git.chip === 'log' && log.card" :card="log.card" />
       <p v-if="listScope" class="scope mono-meta">{{ listScope }}</p>
-      <p v-if="!git.groups.length" class="state-list">{{ empty }}</p>
+      <p v-if="!list.groups.length" class="state-list">{{ empty }}</p>
       <Disclosure
-        v-for="group in git.groups"
+        v-for="group in list.groups"
         :key="group.id"
         class="group"
         :count="countOf(group)"

@@ -2,19 +2,20 @@
 import { CutText, Icon, ListRow, Tooltip } from "@cela/design";
 import type { GitTurnFile } from "~~/shared/types/git";
 
-const git = $git();
+const list = $gitList();
+const stage = $gitStage();
 
-const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.path;
+const isCurrent = (file: GitTurnFile): boolean => list.current?.path === file.path;
 </script>
 
 <template>
   <div class="turns" data-region="review-git-turns">
-    <section v-for="group in git.turnGroups" :key="group.turn" class="turn">
+    <section v-for="group in stage.turns" :key="group.turn" class="turn">
       <div class="head">
         <GitBox
           :state="group.box"
           :tip="group.turn ? `Include all of turn ${group.turn} · space` : 'Include these · space'"
-          @toggle="git.toggleTurn(group)"
+          @toggle="stage.toggleTurn(group)"
         />
         <CutText class="label" :text="group.label" />
         <span class="count mono-meta">{{ group.files.length }}</span>
@@ -25,9 +26,9 @@ const isCurrent = (file: GitTurnFile): boolean => git.current?.path === file.pat
         class="row"
         :current="isCurrent(file)"
         :data-tone="GitKinds.TONE[file.kind]"
-        @click="git.pickRow(file, 'work')"
+        @click="list.pick(file.path, 'work')"
       >
-        <GitBox :state="file.box" tip="Include this file · space" @toggle="git.toggleTurn(group, file)" />
+        <GitBox :state="file.box" tip="Include this file · space" @toggle="stage.toggleTurn(group, file)" />
         <Icon class="icon" name="file" :size="14" />
         <span class="name">{{ file.path }}</span>
         <Tooltip :label="GitKinds.WORD[file.kind]">

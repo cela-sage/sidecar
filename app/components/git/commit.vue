@@ -4,13 +4,14 @@ import { clamp } from "es-toolkit";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const git = $git();
+const commit = $gitCommit();
 const shown = useFaceShown();
 const subjectField = useTemplateRef<HTMLInputElement>("subjectField");
 const bodyField = useTemplateRef<HTMLTextAreaElement>("bodyField");
 const recentAt = ref(0);
 
 const recent = computed(() => git.repo?.recent ?? []);
-const isLive = (): boolean => shown.value && git.tab === "git" && git.chip === "work";
+const isLive = (): boolean => shown.value && git.chip === "work";
 
 const whenOf = (at: number): string => When.age(at);
 
@@ -21,15 +22,15 @@ const fill = (field: HTMLInputElement | HTMLTextAreaElement, text: string): void
 };
 
 const draft = async (): Promise<void> => {
-  const got = await git.draft();
+  const got = await commit.draft();
   if (!got || !subjectField.value || !bodyField.value) return;
   fill(bodyField.value, got.body);
   fill(subjectField.value, got.subject);
 };
 
 const pickRecent = (subject: string): void => {
-  git.subject = subject;
-  git.isRecentOpen = false;
+  commit.subject = subject;
+  commit.isRecentOpen = false;
 };
 
 const moveRecent = (by: number): void => {
@@ -37,12 +38,12 @@ const moveRecent = (by: number): void => {
 };
 
 const onSubjectKey = (event: KeyboardEvent): void => {
-  if (git.isRecentOpen) {
+  if (commit.isRecentOpen) {
     const moves: Record<string, () => void> = {
       ArrowDown: () => moveRecent(1),
       ArrowUp: () => moveRecent(-1),
       Enter: () => pickRecent(recent.value[recentAt.value]?.subject ?? ""),
-      Escape: () => (git.isRecentOpen = false),
+      Escape: () => (commit.isRecentOpen = false),
     };
     const move = moves[event.key];
     if (!move) return;
@@ -51,21 +52,21 @@ const onSubjectKey = (event: KeyboardEvent): void => {
     move();
     return;
   }
-  if (event.key !== "ArrowUp" || git.subject) return;
+  if (event.key !== "ArrowUp" || commit.subject) return;
   event.preventDefault();
   recentAt.value = 0;
-  git.isRecentOpen = true;
+  commit.isRecentOpen = true;
 };
 
 const faceRoot = useFaceRoot();
 
 useShortcuts(
   {
-    "Alt+Mod+A": () => void git.toggleAmend(),
-    Escape: { inInput: true, run: () => git.stopDraft(), when: () => git.isDrafting },
-    "Mod+Enter": { inInput: true, run: () => void git.commit(false) },
+    "Alt+Mod+A": () => void commit.toggleAmend(),
+    Escape: { inInput: true, run: () => commit.stopDraft(), when: () => commit.isDrafting },
+    "Mod+Enter": { inInput: true, run: () => void commit.commit(false) },
     "Mod+I": { inInput: true, run: () => void draft() },
-    "Mod+Shift+Enter": { inInput: true, run: () => void git.commit(true) },
+    "Mod+Shift+Enter": { inInput: true, run: () => void commit.commit(true) },
     M: () => subjectField.value?.focus(),
   },
   { activeOn: "Focus", target: faceRoot, when: isLive },
@@ -74,7 +75,7 @@ useShortcuts(
 
 <template>
   <footer class="box" data-region="review-git-commit">
-    <div v-if="git.isRecentOpen" class="recent" role="listbox" aria-label="Recent messages">
+    <div v-if="commit.isRecentOpen" class="recent" role="listbox" aria-label="Recent messages">
       <div class="recent-title">Recent messages in this repo</div>
       <div
         v-for="(one, index) in recent"
@@ -92,23 +93,23 @@ useShortcuts(
     </div>
 
     <div class="cap">
-      <span class="cap-k">{{ git.capLine.k }}</span>
-      <CutText class="cap-v" :text="git.capLine.v" />
+      <span class="cap-k">{{ commit.target.k }}</span>
+      <CutText class="cap-v" :text="commit.target.v" />
     </div>
 
     <div class="field">
       <div class="subject-row">
         <input
           ref="subjectField"
-          v-model="git.subject"
+          v-model="commit.subject"
           class="subject"
-          :class="{ 'ink-breathe': git.isDrafting }"
-          :placeholder="git.isDrafting ? 'Reading the staged diff' : 'Subject'"
+          :class="{ 'ink-breathe': commit.isDrafting }"
+          :placeholder="commit.isDrafting ? 'Reading the staged diff' : 'Subject'"
           aria-label="Commit subject"
           @keydown="onSubjectKey"
         />
-        <Tooltip v-if="git.isDrafting" label="Stop the draft · esc">
-          <IconButton icon="stop" label="Stop the draft" size="sm" @click="git.stopDraft()" />
+        <Tooltip v-if="commit.isDrafting" label="Stop the draft · esc">
+          <IconButton icon="stop" label="Stop the draft" size="sm" @click="commit.stopDraft()" />
         </Tooltip>
         <Tooltip v-else label="Draft from the staged diff · ⌘I">
           <IconButton icon="pencil" label="Draft from the staged diff" size="sm" @click="draft" />
@@ -117,15 +118,15 @@ useShortcuts(
           <IconButton
             icon="history"
             label="Recent messages"
-            :pressed="git.isRecentOpen"
+            :pressed="commit.isRecentOpen"
             size="sm"
-            @click="git.isRecentOpen = !git.isRecentOpen"
+            @click="commit.isRecentOpen = !commit.isRecentOpen"
           />
         </Tooltip>
       </div>
       <textarea
         ref="bodyField"
-        v-model="git.body"
+        v-model="commit.body"
         class="body"
         placeholder="Body, optional"
         aria-label="Commit body"
@@ -133,36 +134,36 @@ useShortcuts(
       />
     </div>
 
-    <p v-if="git.hasDraft" class="note">
+    <p v-if="commit.hasDraft" class="note">
       A draft from the staged diff, in this repo's commit shape. Edit it, then commit.
     </p>
 
     <div class="actions">
-      <Tooltip v-if="!git.isPushArmed && !git.isDrafting" :label="git.amendTip">
-        <Chip :pressed="git.isAmend" @click="git.toggleAmend()"> Amend </Chip>
+      <Tooltip v-if="!commit.isPushArmed && !commit.isDrafting" :label="commit.amendTip">
+        <Chip :pressed="commit.isAmend" @click="commit.toggleAmend()"> Amend </Chip>
       </Tooltip>
       <span class="spacer" />
       <Tooltip
-        v-if="git.secondButton"
-        :label="(git.secondButton.tip || undefined) ?? ''"
-        :open="git.secondButton.tip || undefined ? undefined : false"
+        v-if="commit.secondButton"
+        :label="(commit.secondButton.tip || undefined) ?? ''"
+        :open="commit.secondButton.tip || undefined ? undefined : false"
       >
         <Button
-          :disabled="git.secondButton.isOff"
+          :disabled="commit.secondButton.isOff"
           size="sm"
-          :variant="git.secondButton.isPrimary ? 'primary' : 'secondary'"
-          @click="git.secondButton.run()"
+          :variant="commit.secondButton.isPrimary ? 'primary' : 'secondary'"
+          @click="commit.secondButton.run()"
         >
-          {{ git.secondButton.label }}
+          {{ commit.secondButton.label }}
         </Button>
       </Tooltip>
       <Tooltip
-        v-if="!git.isPushArmed"
-        :label="(git.commitButton.tip || undefined) ?? ''"
-        :open="git.commitButton.tip || undefined ? undefined : false"
+        v-if="!commit.isPushArmed"
+        :label="(commit.button.tip || undefined) ?? ''"
+        :open="commit.button.tip || undefined ? undefined : false"
       >
-        <Button :disabled="git.commitButton.isOff" size="sm" variant="primary" @click="git.commit(false)">
-          {{ git.commitButton.label }}
+        <Button :disabled="commit.button.isOff" size="sm" variant="primary" @click="commit.commit(false)">
+          {{ commit.button.label }}
         </Button>
       </Tooltip>
     </div>

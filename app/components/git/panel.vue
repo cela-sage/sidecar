@@ -5,13 +5,15 @@ import type { GitPanel, GitStep } from "~~/shared/types/git";
 const { panel } = defineProps<{ panel: GitPanel }>();
 
 const git = $git();
+const arm = $gitArm();
+const view = $gitView();
 const prompt = $prompt();
 
 const undoLabel = computed(() => ("undoLabel" in panel ? panel.undoLabel : undefined));
 const undoTip = computed((): string => ("undoTip" in panel && typeof panel.undoTip === "string" ? panel.undoTip : ""));
 
 const closeTip = computed(() => {
-  if (git.isArmed || git.isPushArmed || git.rollArm || git.held) return "Cancel · esc";
+  if (arm.now) return "Cancel · esc";
   return git.isRunning ? "" : "Close · esc";
 });
 
@@ -27,10 +29,10 @@ const send = (step: GitStep): void =>
       <span class="meta">{{ panel.meta }}</span>
       <span class="spacer" />
       <Tooltip v-if="undoLabel" :label="undoTip" :open="undoTip ? undefined : false">
-        <Button size="sm" variant="ghost" @click="git.undoLast()">{{ undoLabel }}</Button>
+        <Button size="sm" variant="ghost" @click="view.undoLast()">{{ undoLabel }}</Button>
       </Tooltip>
       <Tooltip v-if="closeTip" :label="closeTip">
-        <IconButton :label="closeTip" icon="x" size="sm" @click="git.closePanel()" />
+        <IconButton :label="closeTip" icon="x" size="sm" @click="view.closePanel()" />
       </Tooltip>
     </div>
     <p v-if="panel.intro" class="intro">{{ panel.intro }}</p>

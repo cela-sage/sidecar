@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
 import type { GitBranchRow, GitCompare, GitPanel } from "~~/shared/types/git";
+import type { GitHeld } from "./arm";
 
 export type GitBranchField =
   { kind: "new"; from?: string; name: string } | { kind: "rename"; of: string; name: string };
@@ -19,6 +20,8 @@ export interface GitMenuRow {
 
 export const $gitBranches = defineStore(() => {
   const sidecar = $sidecar();
+  const git = $git();
+  const arm = $gitArm();
   const isOpen = ref(false);
   const { data: list, refresh: load } = useApi(
     () => (sidecar.sessionKey ? api.git.branches(sidecar.sessionKey) : undefined),
@@ -55,13 +58,13 @@ export const $gitBranches = defineStore(() => {
   const toggle = (): void => (isOpen.value ? close() : open());
 
   const newHereSub = (): string => {
-    const repo = useGitHost().repo;
+    const repo = git.repo;
     if (!repo) return "";
     return repo.isDetached ? `at ${repo.shortHead}, so a branch holds it` : `at ${repo.shortHead}`;
   };
 
   const rows = computed<GitPopRow[]>(() => {
-    const repo = useGitHost().repo;
+    const repo = git.repo;
     if (!repo) return [];
     const needle = search.value.trim().toLowerCase();
     const shown = (one: GitBranchRow): boolean => !needle || one.name.toLowerCase().includes(needle);
@@ -97,7 +100,7 @@ export const $gitBranches = defineStore(() => {
   });
 
   const updateWhy = (): string => {
-    const repo = useGitHost().repo;
+    const repo = git.repo;
     if (repo?.isDetached) return "a detached HEAD has nothing to update from";
     return repo?.isDiverged ? "diverged, so it is left alone" : "no upstream to update from";
   };
@@ -110,13 +113,13 @@ export const $gitBranches = defineStore(() => {
     at.value = clamp(at.value + by, 0, selectable.value.length - 1);
   };
 
-  const act: GitHost["act"] = (ask) => {
+  const act = (ask: (key: string) => Promise<unknown>): Promise<void> => {
     close();
-    return useGitHost().act(ask);
+    return git.act(ask);
   };
 
   const switchPanel = (name: string): GitPanel => {
-    const repo = useGitHost().repo;
+    const repo = git.repo;
     const standing = repo?.standing;
     const reads =
       standing?.count === 1 ? `it reads ${name} from its` : `all ${standing?.count} read ${name} from their`;
@@ -135,21 +138,21 @@ export const $gitBranches = defineStore(() => {
   };
 
   const switchTo = (row: GitBranchRow): void => {
-    const git = useGitHost();
     const repo = git.repo;
     if (!repo || row.isCurrent) return close();
     close();
     if (!repo.isBase || repo.work.length || row.holder) return void git.act((key) => switchBranch(key, row.name));
-    git.arm({
+    const held: GitHeld = {
       id: `switch:${row.name}`,
       label: `Switch to ${row.name}? Press again`,
       panel: switchPanel(row.name),
       run: async () => {
         await git.act((key) => switchBranch(key, row.name));
-        return git.closeArms();
+        arm.drop();
       },
       tip: "Press again to switch · esc cancels",
-    });
+    };
+    arm.set({ held, kind: "held" });
   };
 
   const startNew = (from?: string): void => {
@@ -172,7 +175,6 @@ export const $gitBranches = defineStore(() => {
   };
 
   const openCompare = async (left: string, right: string): Promise<void> => {
-    const git = useGitHost();
     const key = sidecar.sessionKey;
     close();
     if (!key) return;
@@ -183,7 +185,6 @@ export const $gitBranches = defineStore(() => {
   };
 
   const closeCompare = (): void => {
-    const git = useGitHost();
     compare.value = undefined;
     if (git.chip === "compare") git.chip = "work";
   };
@@ -195,7 +196,7 @@ export const $gitBranches = defineStore(() => {
 
   const menu = computed<GitMenuRow[]>(() => {
     const row = menuFor.value;
-    const repo = useGitHost().repo;
+    const repo = git.repo;
     if (!row || !repo) return [];
     const others = repo.isDetached || row.isCurrent ? [] : [{ left: repo.label, label: `Compare with ${repo.label}` }];
     return [

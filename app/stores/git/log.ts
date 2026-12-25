@@ -16,6 +16,7 @@ export interface GitBlameAsk {
 
 export const $gitLog = defineStore(() => {
   const sidecar = $sidecar();
+  const git = $git();
   const stage = $face();
   const picks = $picks();
   const rows = shallowRef<GitLogRow[]>([]);
@@ -69,9 +70,11 @@ export const $gitLog = defineStore(() => {
     hasMore.value = got.hasMore;
   };
 
-  const refresh = async (nextStamp: string): Promise<void> => {
-    if (nextStamp === stamp) return;
-    stamp = nextStamp;
+  const loadNew = async (): Promise<void> => {
+    if (git.chip !== "log" || !git.repo) return;
+    const next = `${git.repo.sha}:${git.repo.fetchedAt ?? 0}`;
+    if (next === stamp) return;
+    stamp = next;
     await load();
   };
 
@@ -131,6 +134,9 @@ export const $gitLog = defineStore(() => {
     typing = setTimeout(() => void load(), TYPING_MS);
   });
 
+  git.onRead(loadNew);
+
+  watch(() => git.chip, loadNew);
   watch(
     () => sidecar.sessionKey,
     () => {
@@ -158,7 +164,6 @@ export const $gitLog = defineStore(() => {
     openMaker,
     path,
     pick,
-    refresh,
     rows,
     selected,
     text,
