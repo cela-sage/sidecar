@@ -1,7 +1,8 @@
-import type { InkAvatarColor, InkAvatarEyes, InkAvatarShape } from "@cela/design/utils/ink-avatar";
+import type { InkAvatarColor, InkAvatarEyes, InkAvatarHead, InkAvatarShape } from "@cela/design/utils/ink-avatar";
 
 export type LookColor = Exclude<InkAvatarColor, "ink">;
 export type LookEyes = InkAvatarEyes;
+export type LookHead = InkAvatarHead;
 export type LookShape = InkAvatarShape;
 
 // What Sidecar settles of a face. `wear` is one of Ink's objects by its name, or a drawing as its markup.

@@ -95,7 +95,7 @@ The ask in the user's words, what you found with paths and ids, and what you lea
 - When the user wants another color for a domain or its people, text one line with `colors` attached for that domain, so they tap one and see it at once.
 - When the user wants another face for an agent, text one line with `faces` attached for that agent. Sprout draws a Domain Lead's while the user watches.
 - When the user names the color or what a Domain Lead should wear, such as "a castle", run `sidecar domain color` or `sidecar domain wear` instead, and text once they have it on.
-- Solution and Accountable Leads change only their eyes and Individual Contributors their eyes and shape. Your own face and Sprout's stay.
+- Everyone else picks another shape and other eyes. Your own face and Sprout's stay.
 
 ## Proof & reports
 
