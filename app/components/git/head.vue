@@ -54,7 +54,7 @@ const line = useTemplateRef<HTMLElement>("line");
 
 <style scoped>
 .head {
-  @apply flex flex-none flex-col gap-1.25 border-b border-b-line px-3.5 py-2.5;
+  @apply flex flex-none flex-col gap-1.25 border-b border-b-line px-3.5 pt-[var(--corner-y,--spacing(2.5))] pb-2.5;
 }
 
 .line > :deep(.ink-popover__trigger),
@@ -67,7 +67,7 @@ const line = useTemplateRef<HTMLElement>("line");
 }
 
 .line {
-  @apply flex min-w-0 items-center gap-1.5;
+  @apply flex min-w-0 items-center gap-1.5 pr-(--list-room);
 }
 
 .branch {

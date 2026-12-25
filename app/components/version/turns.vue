@@ -83,6 +83,10 @@ watch(
   @apply shrink-0;
 }
 
+.scroll > :first-child {
+  @apply mr-(--list-room);
+}
+
 .divider {
   @apply mx-0 mt-2 mb-1.5 flex items-center gap-2.5 text-ink;
 }

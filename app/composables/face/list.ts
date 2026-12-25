@@ -3,7 +3,7 @@ import type { InjectionKey } from "vue";
 
 export interface FaceList {
   count?: number;
-  /** The button that opens the folded list, so the open list drops from under it. */
+  /** The button that opens the folded list, so the open list grows out of it. */
   hold: (button?: HTMLElement) => void;
   icon: IconName;
   isFolded: boolean;
