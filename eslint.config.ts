@@ -94,7 +94,11 @@ export default withNuxt(
     ],
     rules: { "no-restricted-imports": ["error", Standards.imports] },
   },
-  { files: ["lib/env.ts", "tools/migrations/**"], rules: { "no-restricted-properties": "off" } },
+  // GitHub runs the mod's check before any install, so its files import no package, and Env needs zod.
+  {
+    files: ["lib/env.ts", "tools/migrations/**", "tools/mod/validate.ts"],
+    rules: { "no-restricted-properties": "off" },
+  },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.
   { files: ["hooks/**"], rules: { "func-style": "off" } },
 ).onResolved(warningsAsErrors);
