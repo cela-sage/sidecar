@@ -8,6 +8,7 @@ const {
   at,
   beside = false,
   block = false,
+  from,
   hover = false,
   inline = false,
   label,
@@ -20,6 +21,7 @@ const {
   at?: PopoverPoint;
   beside?: boolean;
   block?: boolean;
+  from?: HTMLElement;
   hover?: boolean;
   inline?: boolean;
   label?: string;
@@ -56,6 +58,7 @@ defineExpose({ close, open, toggle });
     :at="at"
     :beside="beside"
     :block="block"
+    :from="from"
     :gap="offset"
     :hover="hover"
     :inline="inline"

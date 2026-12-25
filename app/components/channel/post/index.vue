@@ -51,13 +51,15 @@ watch(
   },
 );
 
-const picker = ref<HTMLElement>();
-const openPicker = (anchor: HTMLElement): void => {
-  picker.value = picker.value === anchor ? undefined : anchor;
+const picker = shallowRef<HTMLElement>();
+const isPicking = ref(false);
+const openPicker = (button: HTMLElement): void => {
+  isPicking.value = !isPicking.value || picker.value !== button;
+  picker.value = button;
 };
 
 const react = (emoji: string): void => {
-  picker.value = undefined;
+  isPicking.value = false;
   const own = item.reactions.find((one) => one.emoji === emoji)?.own ?? false;
   void channel.react({ post: item.id, emoji, remove: own });
 };
@@ -117,13 +119,13 @@ const copyLink = (): void => {
     </div>
     <ChannelPostBar
       v-if="canReact"
-      :is-picking="!!picker"
+      :is-picking="isPicking"
       :reactions="item.reactions"
       @add="openPicker"
       @link="copyLink"
       @quick="react"
     />
-    <LazyChannelPostEmojiPicker v-if="picker" :anchor="picker" @close="picker = undefined" @pick="react" />
+    <LazyChannelPostEmojiPicker v-if="picker" v-model:open="isPicking" :from="picker" @pick="react" />
   </article>
 </template>
 

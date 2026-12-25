@@ -2,19 +2,14 @@
 import { IconButton, Reaction, Tooltip, type ReactionItem } from "@cela/design";
 
 const { isLocked = false, reactions } = defineProps<{ isLocked?: boolean; reactions: ReactionItem[] }>();
-const emit = defineEmits<{ add: [anchor: HTMLElement]; toggle: [reaction: ReactionItem] }>();
-
-const anchorOf = ({ currentTarget }: Event): HTMLElement => {
-  if (!(currentTarget instanceof HTMLElement)) throw new TypeError("The add button fires from its own element");
-  return currentTarget;
-};
+const emit = defineEmits<{ add: [button: HTMLElement]; toggle: [reaction: ReactionItem] }>();
 </script>
 
 <template>
   <div v-if="reactions.length" class="reactions" role="group" aria-label="Reactions">
     <Reaction v-for="one in reactions" :key="one.emoji" v-bind="one" :locked="isLocked" @toggle="emit('toggle', one)" />
     <Tooltip v-if="!isLocked" label="Add reaction">
-      <IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', anchorOf($event))" />
+      <IconButton class="add" icon="plus" label="Add reaction" size="sm" @click="emit('add', buttonOf($event))" />
     </Tooltip>
   </div>
 </template>

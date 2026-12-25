@@ -127,6 +127,7 @@ onBeforeUnmount(() => {
     <div class="panel">
       <EditorMenuRows
         class="list"
+        has-heads
         has-keys
         label="Insert a block"
         :raised="row?.id"

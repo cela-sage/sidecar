@@ -4,20 +4,20 @@ import { IconButton, Tooltip, type ReactionItem } from "@cela/design";
 const QUICK = ["✅", "👀", "👍"] as const;
 
 const { isPicking, reactions } = defineProps<{ isPicking: boolean; reactions: ReactionItem[] }>();
-const emit = defineEmits<{ add: [anchor: HTMLElement]; link: []; quick: [emoji: string] }>();
-
-const bar = useTemplateRef<HTMLElement>("bar");
-
-const add = (): void => {
-  if (bar.value) emit("add", bar.value);
-};
+const emit = defineEmits<{ add: [button: HTMLElement]; link: []; quick: [emoji: string] }>();
 </script>
 
 <template>
-  <div ref="bar" class="bar" role="toolbar" aria-label="React" :data-open="isPicking">
+  <div class="bar" role="toolbar" aria-label="React" :data-open="isPicking">
     <ReactionQuick :emojis="QUICK" :reactions="reactions" @pick="emit('quick', $event)" />
     <Tooltip label="Another reaction">
-      <IconButton icon="plus" label="Another reaction" :pressed="isPicking" size="sm" @click="add" />
+      <IconButton
+        icon="plus"
+        label="Another reaction"
+        :pressed="isPicking"
+        size="sm"
+        @click="emit('add', buttonOf($event))"
+      />
     </Tooltip>
     <Tooltip label="Copy the link">
       <IconButton icon="link" label="Copy the link" size="sm" @click="emit('link')" />

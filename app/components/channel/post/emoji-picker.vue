@@ -22,8 +22,9 @@ const ICONS: Record<string, IconName> = {
   flags: "flag",
 };
 
-const { anchor } = defineProps<{ anchor: HTMLElement }>();
-const emit = defineEmits<{ close: []; pick: [emoji: string] }>();
+const { from } = defineProps<{ from: HTMLElement }>();
+const emit = defineEmits<{ pick: [emoji: string] }>();
+const isOpen = defineModel<boolean>("open", { required: true });
 
 const saved = $saved();
 const query = ref("");
@@ -62,21 +63,16 @@ const first = (): void => {
   if (query.value.trim() && hit) choose(hit.emoji);
 };
 
-// Ink places it beside its anchor and closes it on Escape or a press outside, so the picker only focuses its search.
-onMounted(() => input.value?.focus());
+watch(input, (field) => field?.focus());
+watch(isOpen, () => {
+  query.value = "";
+  active.value = "frequent";
+  hovered.value = undefined;
+});
 </script>
 
 <template>
-  <Popover
-    align="end"
-    :anchor="anchor"
-    label="Emoji picker"
-    :offset="6"
-    :open="true"
-    placement="top"
-    width="w-82"
-    @update:open="(open) => !open && emit('close')"
-  >
+  <Popover v-model:open="isOpen" align="end" :from="from" label="Emoji picker" placement="top" width="w-82">
     <div class="picker">
       <div class="search">
         <label class="field">
@@ -179,6 +175,12 @@ onMounted(() => input.value?.focus());
 
 .cell:focus-visible {
   @apply bg-line;
+}
+
+/* Its button keeps the corner the picker grew out of, so the line there stops before it. */
+.ink-popover[data-side="bottom"] .search,
+.ink-popover[data-side="top"] .footer {
+  @apply pr-(--ink-seat-room);
 }
 
 .none {
