@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, Quote } from "@cela/design";
+import { talkOf } from "~/composables/conversation";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
 const {
@@ -27,6 +28,11 @@ const body = computed(() => thread?.body ?? "");
 const replies = computed<Array<{ at: string; by: string; id: string; text: string }>>(() =>
   (thread?.replies ?? []).map((row) => ({ at: row.at, by: row.by, id: row.id, text: row.body })),
 );
+
+const talk = talkOf({
+  blocks: computed(() => (thread ? noteBlocksOf(thread) : [])),
+  key: computed(() => thread?.id ?? ""),
+});
 
 const failure = ref<string>();
 watch(busy, (now) => {
@@ -89,12 +95,7 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
   <div class="card" data-region="comment-card" :data-busy="busy" :data-live="live">
     <p v-if="label" class="where ink-text-caption">{{ label }}</p>
     <Quote v-if="quote">{{ quote }}</Quote>
-    <MarkdownMessage class="body" :value="body" />
-
-    <div v-for="row in replies" :key="row.id" class="reply" data-region="comment-reply" :data-by="row.by">
-      <span class="who ink-text-caption">{{ row.by }}</span>
-      <MarkdownMessage class="body" :value="row.text" />
-    </div>
+    <div class="log"><ConversationStream :talk="talk" /></div>
 
     <p v-if="notice" class="notice" role="status">
       <Icon name="check" :size="12" />
@@ -120,6 +121,10 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
   @apply flex w-70 flex-col gap-2.5 rounded-lg border border-line bg-surface-raised px-3.5 py-3 [--ink-fill:var(--surface)];
 }
 
+.log {
+  @apply @container/conversation flex flex-col gap-3 [--surface-raised:var(--surface)];
+}
+
 .notice {
   @apply m-0 flex items-center gap-1.5 ink-text-caption text-success;
 }
@@ -130,23 +135,6 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
 
 .where {
   @apply m-0 text-ink-tertiary;
-}
-
-.body {
-  @apply m-0 min-w-0;
-}
-
-.reply {
-  @apply flex min-w-0 flex-col gap-1;
-}
-
-/* Not a list of models, so a reply saved by one no longer used keeps its look. */
-.reply:not([data-by="user"]) {
-  @apply border-l-2 border-l-line-strong pl-2;
-}
-
-.who {
-  @apply text-ink-tertiary;
 }
 
 footer {
