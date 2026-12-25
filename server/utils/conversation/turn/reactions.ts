@@ -1,5 +1,6 @@
 import { maxBy, omit } from "es-toolkit";
 import z from "zod";
+import { Env } from "../../../../lib/env.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import {
   Reactor,
@@ -41,6 +42,7 @@ const KIND = "chat-reactions";
 
 const carried = new Map<string, number>();
 const read = new Map<string, Set<string>>();
+const going = new Map<string, NodeJS.Timeout>();
 
 const Kept = z.record(
   z.string(),
@@ -128,6 +130,16 @@ const dropped = (key: string, { to, why }: ReactionsDropped): void => {
   if (why) change(key, { next: (one) => ({ ...one, missed: why }), to });
 };
 
+/** Sends what the user reacted with by itself, once they leave it alone for a moment, so several go as one. */
+const settled = (key: string, send: () => Promise<void>): void => {
+  clearTimeout(going.get(key));
+  const later = setTimeout(() => {
+    going.delete(key);
+    send().catch((error: unknown) => console.error(`[reaction] ${key} did not hear of it`, error));
+  }, Env.message.reactionMs);
+  going.set(key, later.unref());
+};
+
 const isOwn = ({ queued, role, via }: ConversationTurn): boolean => role === "user" && via !== "channel" && !queued;
 
 const newestRead = (key: string): string | undefined => {
@@ -154,4 +166,4 @@ const forget = (key: string): void => {
   read.delete(key);
 };
 
-export const Reactions = { all, answer, dropped, forget, heard, take, write };
+export const Reactions = { all, answer, dropped, forget, heard, settled, take, write };

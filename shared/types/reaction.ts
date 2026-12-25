@@ -1,3 +1,5 @@
+import z from "zod";
+
 export const Reactor = ["you", "agent"] as const;
 export type Reactor = (typeof Reactor)[number];
 
@@ -21,9 +23,10 @@ export interface ChatReaction {
 /** Each bubble's reactions, by the bubble's `ChatSpot`. */
 export type ChatReactions = Record<string, ChatReaction[]>;
 
-export interface ChatReacting {
-  about?: ReactionQuote;
-  emoji: string;
-  remove?: boolean;
-  spot: string;
-}
+export const ChatReacting = z.object({
+  about: z.object({ quote: z.string().min(1), source: z.string().min(1) }).optional(),
+  emoji: z.string().min(1),
+  remove: z.boolean().optional(),
+  spot: z.string().min(1),
+});
+export type ChatReacting = z.infer<typeof ChatReacting>;
