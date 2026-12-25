@@ -55,7 +55,7 @@ const wide: Drawing = {
     { text: "verified", x: 555, y: 187 },
     { text: "a task", x: 766, y: 134 },
     { text: "done, with proof", x: 766, y: 187 },
-    { text: "@boss, a question", x: 478, y: 294 },
+    { text: "@user, a question", x: 478, y: 294 },
   ],
   messageWay: "M66 146H850V166H66Z",
 };
@@ -101,7 +101,7 @@ const phone: Drawing = {
     { text: "verified", x: 220, y: 396, from: "start" },
     { text: "a task", x: 172, y: 558, from: "end" },
     { text: "done, with proof", x: 220, y: 558, from: "start" },
-    { text: "@boss, a question", x: 34, y: 333, from: "start" },
+    { text: "@user, a question", x: 34, y: 333, from: "start" },
   ],
   messageWay: "M186 56V612H206V56Z",
 };

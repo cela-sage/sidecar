@@ -60,5 +60,5 @@ text { fill: var(--ink); font: 500 15px Geist, system-ui, sans-serif; text-ancho
 <text class="note start" x="220" y="396">verified</text>
 <text class="note end" x="172" y="558">a task</text>
 <text class="note start" x="220" y="558">done, with proof</text>
-<text class="note start" x="34" y="333">@boss, a question</text>
+<text class="note start" x="34" y="333">@user, a question</text>
 </svg>
