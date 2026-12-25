@@ -18,6 +18,12 @@ export const MessageAttachment = z.discriminatedUnion("kind", [
 ]);
 export type MessageAttachment = z.infer<typeof MessageAttachment>;
 
+const Line = z.string().trim().min(1);
+
+/** A question whose answer is one of a few, which the user presses. */
+export const MessageAsk = z.object({ question: Line, choices: z.array(Line).min(2).max(5) });
+export type MessageAsk = z.infer<typeof MessageAsk>;
+
 /** What Sidecar made of a message, with what the agent has to change where it took nothing of it. */
 export interface MessageTaken {
   refused?: string;

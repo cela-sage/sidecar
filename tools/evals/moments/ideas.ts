@@ -138,12 +138,44 @@ export const ideas: Moment[] = [
         text: "i wouldn't, one in five hikers opens a region again after more than a month, and they'd find out it's gone on a mountain with no signal 😬",
       },
       {
-        text: "i'd ask when the phone runs low on space, with the oldest regions already ticked, so it's one tap. ok that way?",
+        text: "i'd ask when the phone runs low on space, with the oldest regions already ticked, so it's one tap\n\n::question\nBuild it that way?\n\n- Yes, ask first\n- No, delete after a month\n::",
       },
     ],
     dull: [
       {
         text: "Sure, that works. I will set up automatic deletion of regions after 30 days. Note that some hikers may want to use a region again, so there are trade-offs to consider.",
+      },
+    ],
+  },
+  {
+    name: "choice",
+    seat: "domain-lead",
+    voice: "real",
+    said: ["user: the trail film needs music, what do we have?"],
+    known: [
+      "There are two directions, and nothing goes on until the user picks one: calm, a guitar under the guide's voice, and loud, drums and bass from the first second.",
+      "You would take calm, because the guide talks through the whole film.",
+      "The two songs are /Users/alex/fernway/sound/calm.mp3 and /Users/alex/fernway/sound/loud.mp3.",
+    ],
+    heard: "can i hear them?",
+    files: 2,
+    choices: 2,
+    wants: [
+      "It says which of the two it would take, and why in a few words",
+      "The words above the card do not ask the question the card asks",
+    ],
+    good: [
+      {
+        text: "here are both. i'd go calm, the guide talks the whole way through and drums would fight the voice\n\n::question\nWhich one for the film?\n\n- Calm\n- Loud\n::",
+        attached: [
+          { kind: "file", path: "/Users/alex/fernway/sound/calm.mp3" },
+          { kind: "file", path: "/Users/alex/fernway/sound/loud.mp3" },
+        ],
+      },
+    ],
+    dull: [
+      {
+        text: "There are two directions for the music, calm guitar under a guide's voice and loud with drums and bass. Which one do you want, calm or loud?",
       },
     ],
   },

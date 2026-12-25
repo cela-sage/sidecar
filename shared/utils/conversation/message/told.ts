@@ -12,6 +12,8 @@ One message holds one thought in one to three short sentences, about 40 words, a
 
 They can write to you while you work, and you read it between two steps. Answer with this tool before your next step, in one line or with a reaction, then go on with the work, changed by what they said where it changes it.
 
+Where their answer is one of a few, a yes or no that work waits on included, the question goes in \`ask\`, never in \`text\`: the question in one short line and the answers they press, a few words each, the one you would take first. \`text\` says above it, in a line or two, what they need to know to choose, and leaves the question and the answers to the card. They can still write an answer of their own. Only a question they have to answer in their own words stays in \`text\`.
+
 Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, or beside the reaction they just gave, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
 
 Between steps, write one short line on what you are doing, such as "Checking how the labels are placed". It is the one part of your work they see while it runs.
@@ -41,6 +43,22 @@ const INPUT = {
   additionalProperties: false,
   properties: {
     text: { type: "string", description: "What you tell them, one thought" },
+    ask: {
+      type: "object",
+      description: "A question whose answer is one of a few, which they press. It ends the message",
+      additionalProperties: false,
+      properties: {
+        question: { type: "string", description: "The question in one short line, such as: Calm or loud?" },
+        choices: {
+          type: "array",
+          description: "The answers, a few words each, yours first",
+          items: { type: "string" },
+          minItems: 2,
+          maxItems: 5,
+        },
+      },
+      required: ["question", "choices"],
+    },
     attach: {
       type: "array",
       description: "What stands under the words, in this order",

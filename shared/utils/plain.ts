@@ -17,7 +17,10 @@ const wordsOf = (token: Token): string => {
 
 const joined = (tokens: Token[]): string => oneLine(tokens.map(wordsOf).join(" "));
 
-const of = (text: string): string => joined(markdown.parse(text, {}));
+// The line that opens or closes a card, whose words read on their own.
+const CARD_MARK = /^[ \t]*:{2,}[\w-]*(?:\{[^\n]*\})?[ \t]*$/gm;
+
+const of = (text: string): string => joined(markdown.parse(text.replace(CARD_MARK, ""), {}));
 
 /** The words without the blocks of code between them. */
 const prose = (text: string): string => joined(markdown.parse(text, {}).filter((one) => !isCode(one)));
