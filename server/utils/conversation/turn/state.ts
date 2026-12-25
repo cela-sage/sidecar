@@ -3,7 +3,7 @@ import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/b
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
 import { Board } from "../../board/file.ts";
-import { Worked } from "./work.ts";
+import { Worked } from "../worked/turns.ts";
 
 const Post = z.object({
   spent: z.record(z.string(), z.number()).default({}),

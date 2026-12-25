@@ -1,5 +1,6 @@
 import type { BaselineOrigin } from "../../../shared/types/version.ts";
-import { applyEdit, type FileEdit, type FileTouch, type ParsedTurn } from "../conversation/turn/receipts.ts";
+import type { FileEdit, FileTouch } from "../conversation/receipts/call.ts";
+import type { ParsedTurn } from "../conversation/receipts/turns.ts";
 
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_STORE_BYTES = 64 * 1024 * 1024;
@@ -72,6 +73,13 @@ export const planOf = (turns: ParsedTurn[]): StorePlan => {
     plans.push(plan);
   }
   return { plans, skipped, baselines, capped: capped || undefined };
+};
+
+// A function gives the new text, since a `$&` in a plain one would be read as a capture reference.
+const applyEdit = (content: string, { old, new: next, all }: FileEdit): string | undefined => {
+  if (!old) return all ? undefined : next + content;
+  if (!content.includes(old)) return undefined;
+  return all ? content.replaceAll(old, () => next) : content.replace(old, () => next);
 };
 
 // `prior` is what the tool read off disk at that moment, so it outranks anything carried forward.

@@ -4,7 +4,8 @@ import { Git } from "../../../lib/git.ts";
 import type { BaselineOrigin } from "../../../shared/types/version.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { identityOf, transcriptOf } from "../conversation/list/transcripts.ts";
-import { turnsOf, type FileTouch, type ParsedTurn } from "../conversation/turn/receipts.ts";
+import type { FileTouch } from "../conversation/receipts/call.ts";
+import { Receipts, type ParsedTurn } from "../conversation/receipts/turns.ts";
 import { advance, planOf, type FileState, type StorePlan, type TurnPlan } from "./plan.ts";
 import { VersionStore, type IndexedFile, type StoreCommit, type StoreIndex } from "./store.ts";
 
@@ -198,7 +199,7 @@ export const buildStore = (key: string): StoreIndex => {
   const known = existsSync(VersionStore.treeOf(key)) ? VersionStore.read(key) : undefined;
   if (known?.id === ref.id && known.size === ref.size) return known;
 
-  const { turns } = turnsOf({ key });
+  const turns = Receipts.turnsOf(key);
   const plan = planOf(turns);
   const who = identityOf(ref).names[0] || key;
   const { marks, tracked } = rebuild({ plan, turns, who });

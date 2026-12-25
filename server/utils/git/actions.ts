@@ -18,7 +18,7 @@ import type {
   GitView,
 } from "../../../shared/types/git.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { turnsOf } from "../conversation/turn/receipts.ts";
+import { Receipts } from "../conversation/receipts/turns.ts";
 import { Branches } from "./branches.ts";
 import { Commits, type GitCommitOptions } from "./change/commit.ts";
 import { Diffs, type GitDiffOptions } from "./change/diff.ts";
@@ -116,7 +116,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
     return;
   }
   if ("turn" in ask) {
-    const groups = await TurnGroups.of({ root, turns: turnsOf({ key: ask.key }).turns, work: read.repo.work });
+    const groups = await TurnGroups.of({ root, turns: Receipts.turnsOf(ask.key), work: read.repo.work });
     const files = groups
       .find((one) => one.turn === ask.turn)
       ?.files.filter((one) => !ask.path || one.path === ask.path);
@@ -134,7 +134,7 @@ const stage = async (cwd: string, ask: GitStageAsk): Promise<void> => {
 const turns = async ({ cwd, key }: GitTurnsAsk): Promise<GitTurnGroup[]> => {
   const read = await Repo.read(cwd);
   if (read.kind !== "repo") return [];
-  return TurnGroups.of({ root: read.repo.root, turns: turnsOf({ key }).turns, work: read.repo.work });
+  return TurnGroups.of({ root: read.repo.root, turns: Receipts.turnsOf(key), work: read.repo.work });
 };
 
 const commit = (options: GitCommitOptions): Promise<GitLanding> => Commits.commit(options);
@@ -179,7 +179,7 @@ const log = async ({ cwd, filter, crew = NO_ONE }: GitLogPageOptions): Promise<G
     paths: (await Worktrees.list({ crew: NO_ONE, mainName, root })).map((one) => one.path),
     people: crew.people,
     rows: page.rows,
-    turnsOf: (key) => turnsOf({ key }).turns,
+    turnsOf: Receipts.turnsOf,
   });
   return { ...page, rows };
 };

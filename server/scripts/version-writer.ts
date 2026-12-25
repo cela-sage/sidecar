@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node --experimental-strip-types
 import { errorText } from "../../lib/text.ts";
-import { receiptsOf } from "../utils/conversation/turn/receipts.ts";
+import { Receipts } from "../utils/conversation/receipts/turns.ts";
 import { buildStore } from "../utils/version/build.ts";
 import { VersionRead, type RangeAsk, type VersionAsk } from "../utils/version/read.ts";
 import { restoreVersion } from "../utils/version/restore.ts";
@@ -54,7 +54,7 @@ const answer = (): unknown => {
   const [name = "", key] = process.argv.slice(2);
   if (name === "prune") return VersionStore.prune(keeps());
   if (!key || key.startsWith("--")) throw new Error(USAGE);
-  if (name === "receipts") return receiptsOf({ key });
+  if (name === "receipts") return Receipts.of({ key });
   const command = COMMANDS[name];
   if (!command) throw new Error(name ? `unknown command ${name}` : USAGE);
   return command(VersionStore.locked(key, () => buildStore(key)));

@@ -1,6 +1,6 @@
 import z from "zod";
 import { isKey } from "~~/server/utils/conversation/list/paths";
-import { Worked } from "~~/server/utils/conversation/turn/work";
+import { Worked } from "~~/server/utils/conversation/worked/turns";
 import { Param, route } from "~~/server/utils/route";
 import { Seats } from "~~/server/utils/team/seats";
 import { UsageStore } from "~~/server/utils/usage/store";
