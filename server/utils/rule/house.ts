@@ -19,8 +19,6 @@ const path = (): string => join(Sidecar.root(), "rules", "sidecar.md");
 
 const hashOf = (text: string): string => createHash("sha256").update(text.trim()).digest("hex");
 
-const lineOf = (): string => `Sidecar's house rule changed since your copy. Read ${path()} before you answer.`;
-
 const heldInTranscript = (key: string): string | undefined => {
   const transcript = transcriptOf(key)?.path;
   const size = transcript && statSync(transcript, { throwIfNoEntry: false })?.size;
@@ -50,9 +48,9 @@ const current = (): CopySeen & { text: string } => {
 
 // A conversation with no copy yet is starting, and the mod hands it the current text.
 const noteOf = (key: string): CopyNote | undefined => {
-  const { hash } = current();
+  const { hash, text } = current();
   const known = Copies.held(KIND, key) ?? heldInTranscript(key);
-  if (known && known !== hash) return { kind: KIND, hash, line: lineOf() };
+  if (known && known !== hash) return { kind: KIND, hash, text: Copies.renewed("Sidecar's house rule", text) };
   Copies.keep({ kind: KIND, key, hash });
   return undefined;
 };

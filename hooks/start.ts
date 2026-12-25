@@ -19,7 +19,7 @@ const REPLAYS = new Set(["resume", "fork"]);
 let owed: Start | undefined;
 let rule: string | undefined;
 
-const isText = (value: unknown): value is string => typeof value === "string";
+export const isText = (value: unknown): value is string => typeof value === "string";
 
 const rulesOf = (value: unknown): StartRules | undefined =>
   !!value && typeof value === "object" && "texts" in value && Array.isArray(value.texts) && "seen" in value

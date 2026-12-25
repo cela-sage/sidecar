@@ -24,13 +24,12 @@ const of = (seat?: Seat): string | undefined => {
 const noteOf = (key: string): CopyNote | undefined => {
   const path = Roles.agentFor(Seating.of(key))?.file;
   if (!path) return undefined;
-  const hash = createHash("sha256")
-    .update(bodyOf(readFileSync(path, "utf8")))
-    .digest("hex");
+  const text = bodyOf(readFileSync(path, "utf8"));
+  const hash = createHash("sha256").update(text).digest("hex");
   const known = Copies.held(KIND, key);
   if (known === hash) return undefined;
   if (known || isNewerThanConversation(path, key))
-    return { kind: KIND, hash, line: `Your role file changed since your copy. Read ${path} before you answer.` };
+    return { kind: KIND, hash, text: Copies.renewed("Your role file", text) };
   Copies.keep({ kind: KIND, key, hash });
   return undefined;
 };
