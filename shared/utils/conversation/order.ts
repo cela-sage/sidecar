@@ -11,7 +11,7 @@ export const sessionOrder = (a: LiveSession, b: LiveSession): number => {
 const gone = (session: LiveSession): LiveSession =>
   session.presence === "online" ? { ...session, presence: "offline", status: undefined } : session;
 
-const isSame = (a: LiveSession, b: LiveSession): boolean => JSON.stringify(a) === JSON.stringify(b);
+const isSame = (a: LiveSession, b: LiveSession): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export interface SettleOptions {
   current: LiveSession[];

@@ -17,7 +17,7 @@ const cardOf = ({ meta, name, sessions }: SignOffCardOptions): SignOffCard => {
   const [lead] = team
     ? sessions.filter(({ seat }) => seat?.role === "AL" && seat.team === team).sort(Tasks.agentOrder)
     : [];
-  const speaker = lead && ChannelCast.speaker(ChannelCast.castOf({ members: [], removed: [] }, sessions), lead.key);
+  const speaker = lead && ChannelCast.speakerIn({ key: lead.key, sessions });
   return {
     id: `sign-off:${meta.slug}`,
     kind: "signOff",

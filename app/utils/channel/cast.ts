@@ -66,12 +66,12 @@ const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Fac
 
 const castOf = (channel: Pick<Channel, "members" | "removed">, sessions: LiveSession[]): Cast => {
   const cast: Cast = new Map([[YOU.key, YOU]]);
-  const projectOf = (key: string): { project?: string } => {
-    const project = sessions.find((one) => one.key === key)?.seat?.project;
+  const projectOf = (key: string): Pick<Speaker, "project"> => {
+    const project = cast.get(key)?.project;
     return project ? { project } : {};
   };
   for (const { key, name = "", agent, presence, seat } of sessions) {
-    const face = { key, title: name, presence, isMember: false, ...projectOf(key) };
+    const face = { key, title: name, presence, isMember: false, ...(seat?.project ? { project: seat.project } : {}) };
     cast.set(key, speakerOf({ ...face, ...(seat?.role ? { role: seat.role } : {}), ...(agent ? { agent } : {}) }));
   }
   for (const { key, title, role, agent } of channel.removed) {
@@ -87,6 +87,17 @@ const castOf = (channel: Pick<Channel, "members" | "removed">, sessions: LiveSes
 
 const speaker = (cast: Cast, key: string): Speaker =>
   cast.get(key) ?? { key, kind: "agent", name: key, work: "", isMember: false, presence: "offline" };
+
+export interface SpeakerInOptions {
+  key: string;
+  removed?: Channel["removed"];
+  sessions: LiveSession[];
+}
+
+const speakerIn = ({ key, removed = [], sessions }: SpeakerInOptions): Speaker => {
+  const own = sessions.filter((one) => one.key === key);
+  return speaker(castOf({ members: [], removed }, own), key);
+};
 
 const byName = (a: Speaker, b: Speaker): number => RANK[a.presence] - RANK[b.presence] || a.name.localeCompare(b.name);
 
@@ -140,4 +151,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, tonesOf, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, speakerIn, tonesOf, you: YOU };
