@@ -324,8 +324,11 @@ come from one draw. The drawing sits in the chat with no card, border, backgroun
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
 because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
 iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach Sidecar, and
-a CSP meta with `default-src 'none'` keeps it off the network. It takes the theme on `<html data-theme>`, sizes to its
-content, draws a top-level `<svg>` with no `width` at its `viewBox` width, centred and never wider than the frame, and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
+a CSP meta with `default-src 'none'` keeps it off the network. It holds Ink: `app/assets/css/visual.css` puts Ink's
+tokens, Geist and the parts of a drawing (`DRAWINGS.md` in `@cela/design`) inside it, so an agent names a part, such as
+`ink-box` or `ink-arrow`, and picks no colour, font or size. They sit in a cascade layer, so a drawing with styles of its
+own keeps them. The one `ink-main` part wears the colour of the agent who drew it, and black and white where that is Chief
+of Staff or nobody. The frame takes the theme on `<html data-theme>`, sizes to its content, draws a top-level `<svg>` with no `width` at its `viewBox` width, centred and never wider than the frame, and gets `sendPrompt(text)`, which sends the text as your next message in that conversation, only after a press
 inside the frame. A part with `data-prompt="<text>"`, or an `onclick` that calls `sendPrompt` with a plain string, sends
 on a click or on Enter, and on hover or focus it shows Sidecar's own tip over it, `Ask:` and the text on one line.
 A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays

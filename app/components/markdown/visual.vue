@@ -8,12 +8,17 @@ import type { VisualKind } from "~/utils/visual-frame";
 
 const Point = z.object({ prompt: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
+// A card fills its frame, a drawing with a look of its own is left as it came, and Ink's parts get room around them.
+const Holds = z.enum(["own", "panel", "parts"]);
+
 const Said = z.object({
   channel: z.literal(FRAMED_CHANNEL),
   height: z.number().optional(),
+  holds: Holds.optional(),
   link: z.string().optional(),
   point: z.union([z.literal(false), Point]).optional(),
   prompt: z.string().optional(),
+  width: z.number().optional(),
 });
 
 const { kind, text } = defineProps<{ kind: VisualKind; text: string }>();
@@ -21,13 +26,18 @@ const { kind, text } = defineProps<{ kind: VisualKind; text: string }>();
 const ASK_GAP_MS = 1000;
 
 const conversation = inject(ProseKeys.conversation, undefined);
+const reply = inject(ProseKeys.reply, undefined);
 const { delivery } = $composer();
 const toasts = $toasts();
 const links = useLinks();
-const { frame, isSeen, theme } = useThemedFrame();
+const drawer = useTalker(() => reply?.value?.conversation ?? conversation);
+const { frame, isSeen, onLoad, theme } = useThemedFrame({ who: () => drawer.value.color });
 const height = ref(0);
+const holds = ref<z.infer<typeof Holds>>();
+const width = ref(0);
 const pointed = shallowRef<z.infer<typeof Point>>();
-const doc = computed(() => VisualFrame.docOf({ kind, text, theme }));
+const firstLook = { theme, who: drawer.value.color };
+const doc = computed(() => VisualFrame.docOf({ kind, look: firstLook, text }));
 let askedAt = 0;
 
 // The frame reports where its part sits, so the box is kept inside the frame and a script cannot place a tip elsewhere.
@@ -58,6 +68,8 @@ useEventListener(window, "message", (event: MessageEvent) => {
   const said = Said.safeParse(event.data);
   if (!said.success) return;
   if (said.data.height) height.value = said.data.height;
+  if (said.data.holds) holds.value = said.data.holds;
+  if (said.data.width) width.value = said.data.width;
   if (said.data.link) void links.open(said.data.link);
   if (said.data.prompt) send(said.data.prompt);
   if (said.data.point === false) pointed.value = undefined;
@@ -66,7 +78,14 @@ useEventListener(window, "message", (event: MessageEvent) => {
 </script>
 
 <template>
-  <div ref="root" class="visual" data-region="visual" :data-sized="!!height">
+  <div
+    ref="root"
+    class="visual"
+    data-region="visual"
+    :data-holds="holds"
+    :data-sized="!!height"
+    :style="width ? { '--natural': `${width}px` } : undefined"
+  >
     <iframe
       v-if="isSeen"
       ref="frame"
@@ -74,6 +93,7 @@ useEventListener(window, "message", (event: MessageEvent) => {
       :srcdoc="doc"
       :style="{ height: `${height}px` }"
       :title="kind === 'svg' ? 'Drawing' : 'Widget'"
+      @load="onLoad"
       @pointerleave="pointed = undefined"
     />
     <div v-if="pointed && askBox" class="ask" aria-hidden="true" :style="askBox">
@@ -86,7 +106,13 @@ useEventListener(window, "message", (event: MessageEvent) => {
 
 <style scoped>
 .visual {
+  --natural: --spacing(110);
   @apply relative min-h-12;
+}
+
+/* A frame has no width of its own, so a bubble with few words would shrink the drawing to theirs. */
+.visual::before {
+  @apply block w-(--natural) max-w-full content-[""];
 }
 
 .visual[data-sized="true"] {
@@ -95,6 +121,14 @@ useEventListener(window, "message", (event: MessageEvent) => {
 
 iframe {
   @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
+}
+
+.visual[data-holds="parts"] {
+  @apply rounded-lg bg-surface p-3;
+}
+
+.visual[data-holds="panel"] iframe {
+  @apply rounded-lg;
 }
 
 .visual[data-sized="true"] iframe {

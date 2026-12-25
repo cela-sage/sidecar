@@ -1,0 +1,46 @@
+/* What a drawing's frame holds. Ink sits in a layer, so a drawing that brings its own styles keeps them. */
+@import "@cela/design/css/tokens" layer(ink);
+@import "@cela/design/drawing/css" layer(ink);
+
+/* The frame has no network, so its fonts travel inside this file. */
+@font-face {
+  font-family: "Geist";
+  font-weight: 400;
+  src: url("@fontsource/geist/files/geist-latin-400-normal.woff2?inline") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist";
+  font-weight: 500;
+  src: url("@fontsource/geist/files/geist-latin-500-normal.woff2?inline") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-weight: 400;
+  src: url("@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2?inline") format("woff2");
+}
+
+html,
+body {
+  background: transparent;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* A widget that is one card fills its frame, whose own corners are the round ones. */
+[data-holds="panel"] .ink-panel {
+  border-radius: 0;
+}
+
+svg {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  max-width: 100%;
+}
+
+[data-prompt],
+[onclick*="sendPrompt"] {
+  cursor: pointer;
+}

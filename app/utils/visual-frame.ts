@@ -1,11 +1,19 @@
+import ARROW from "@cela/design/drawing/arrow?raw";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
+import STYLE from "~/assets/css/visual.css?inline";
 
 export type VisualKind = "html" | "svg";
 
+export interface VisualLook {
+  theme: string;
+  /** The colour of the agent who drew it, which its main part wears. */
+  who?: string;
+}
+
 export interface VisualSource {
   kind: VisualKind;
+  look: VisualLook;
   text: string;
-  theme: string;
 }
 
 const KINDS = new Set<unknown>(["html", "svg"]);
@@ -15,21 +23,18 @@ const isKind = (language: unknown): language is VisualKind => KINDS.has(language
 const POLICY =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:";
 
-const BASE = `:root{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-html,body{margin:0;overflow:hidden;background:transparent}
-body{font:14px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif;color:CanvasText}
-svg{display:block;max-width:100%;height:auto;margin-inline:auto}
-[data-prompt],[onclick*=sendPrompt]{cursor:pointer}`;
-
 const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
 const ESCAPED = /\\(.)/g;
 
 // A sandboxed document throws on storage, and only a click may send, so a widget on a timer never speaks for the user.
-const bridgeOf = (theme: string): string => `(() => {
+const bridgeOf = (look: VisualLook): string => `(() => {
   const CHANNEL = ${JSON.stringify(FRAMED_CHANNEL)};
   const say = (said) => parent.postMessage({ ...said, channel: CHANNEL }, "*");
-  const stamp = (theme) => document.documentElement.setAttribute("data-theme", theme);
-  stamp(${JSON.stringify(theme)});
+  const dress = ({ theme, who }) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.setProperty("--ink-who", who ?? "");
+  };
+  dress(${JSON.stringify(look)});
   const memory = () => {
     const held = new Map();
     return {
@@ -104,7 +109,7 @@ const bridgeOf = (theme: string): string => `(() => {
     point();
   });
   addEventListener("message", ({ data, source }) => {
-    if (source === parent && data?.channel === CHANNEL && data.theme) stamp(data.theme);
+    if (source === parent && data?.channel === CHANNEL && data.theme) dress(data);
   });
   addEventListener("click", (event) => {
     const anchor = event.target instanceof Element ? event.target.closest("a[*|href]") : null;
@@ -114,11 +119,24 @@ const bridgeOf = (theme: string): string => `(() => {
     const { href } = new URL(raw, document.baseURI);
     if (/^https?:/.test(href)) say({ link: href });
   }, true);
+  const holdsOf = () => {
+    const parts = [...document.body.children].filter((part) => !part.matches("script,style"));
+    if (parts.length === 1 && parts[0].matches(".ink-panel")) return "panel";
+    const isStyled = document.querySelectorAll("style").length > 1;
+    const isNamed = document.querySelector("[class*=ink-]");
+    return isStyled || (!isNamed && document.querySelector("svg,[style]")) ? "own" : "parts";
+  };
   addEventListener("DOMContentLoaded", () => {
-    for (const svg of document.querySelectorAll("body > svg:not([width])")) {
-      const { width } = svg.viewBox.baseVal;
-      if (width) svg.setAttribute("width", String(width));
+    let width = 0;
+    for (const svg of document.querySelectorAll("body > svg")) {
+      const natural = svg.viewBox.baseVal?.width;
+      if (natural && !svg.hasAttribute("width")) svg.setAttribute("width", String(natural));
+      width = Math.max(width, natural || svg.width.baseVal.value);
     }
+    const holds = holdsOf();
+    document.documentElement.setAttribute("data-holds", holds);
+    say({ holds, width });
+    document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(ARROW)});
   });
   let told = 0;
   const measure = () => {
@@ -130,8 +148,8 @@ const bridgeOf = (theme: string): string => `(() => {
 })();`;
 
 // The policy comes first in the head, since a meta CSP only binds what is parsed after it.
-const docOf = ({ kind, text, theme }: VisualSource): string => {
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><style>${BASE}</style><script>${bridgeOf(theme)}</script>`;
+const docOf = ({ kind, look, text }: VisualSource): string => {
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><style>${STYLE}</style><script>${bridgeOf(look)}</script>`;
   if (kind === "svg" || !/<html[\s>]/i.test(text))
     return `<!doctype html><html><head>${head}</head><body>${text}</body></html>`;
   if (/<head[\s>]/i.test(text)) return text.replace(/<head[^>]*>/i, (open) => `${open}${head}`);
