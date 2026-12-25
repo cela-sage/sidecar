@@ -33,10 +33,12 @@ const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) =
 };
 
 contextBridge.exposeInMainWorld("sidecarShell", {
+  canAskForCookies: (): Promise<boolean> => ipcRenderer.invoke("cookies:can-ask"),
   closePopup: (id: number): void => ipcRenderer.send("popup:close", id),
-  importCookies: (): Promise<{ failed: number; set: number; skipped: number }> =>
-    ipcRenderer.invoke("shell:import-cookies"),
+  declineCookies: (): void => ipcRenderer.send("cookies:decline"),
+  importCookies: (): Promise<void> => ipcRenderer.invoke("cookies:import"),
   isFullScreen: info.fullScreen,
+  onCookies: (cb: () => void): (() => void) => subscribe("cookies:imported", cb),
   onFullScreen: (cb: (full: boolean) => void): (() => void) => subscribe("window:full-screen", cb),
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),

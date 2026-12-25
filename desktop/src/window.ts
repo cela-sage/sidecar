@@ -61,6 +61,8 @@ const placeLights = (win: BrowserWindow, room: Rect): void => {
   win.setWindowButtonVisibility(true);
 };
 
+const importCookies = (): void => void WebPages.importCookies().catch((error) => console.error(String(error)));
+
 const menu = (): Menu =>
   Menu.buildFromTemplate([
     { role: "appMenu" },
@@ -73,7 +75,7 @@ const menu = (): Menu =>
         { role: "toggleDevTools" },
         { type: "separator" },
         { click: () => WebPages.openInChrome(first()?.webContents.getURL()), label: "Open in Chrome" },
-        { click: () => void WebPages.importCookies(), label: "Re-import Chrome cookies" },
+        { click: importCookies, label: "Import Chrome cookies" },
       ],
     },
     { role: "windowMenu" },

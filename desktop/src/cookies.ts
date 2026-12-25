@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { createDecipheriv, createHash, pbkdf2Sync } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CookiesSetDetails, Session } from "electron";
+import { Keychain } from "../../lib/keychain.ts";
 import { isObject } from "../../lib/text.ts";
 
 const SALT = "saltysalt";
@@ -38,15 +38,13 @@ const SAME_SITE: Record<number, "lax" | "no_restriction" | "strict" | "unspecifi
   2: "strict",
 };
 
-const profileDir = (profile: string): string => {
-  return join(homedir(), "Library", "Application Support", "Google", "Chrome", profile);
-};
+const chromeDb = (): string =>
+  join(homedir(), "Library", "Application Support", "Google", "Chrome", "Default", "Cookies");
 
-// The one Keychain read that prompts macOS: Chrome's own storage key, from which the AES key is derived.
-const cookieKey = (): Buffer => {
-  const password = execFileSync("security", ["find-generic-password", "-wa", "Chrome", "-s", "Chrome Safe Storage"], {
-    encoding: "utf8",
-  }).trim();
+const areThere = (): boolean => existsSync(chromeDb());
+
+const cookieKey = async (): Promise<Buffer> => {
+  const password = await Keychain.passwordOf({ account: "Chrome", service: "Chrome Safe Storage" });
   return pbkdf2Sync(password, SALT, ITERATIONS, KEY_LENGTH, "sha1");
 };
 
@@ -139,13 +137,6 @@ const isCookieRow = (row: unknown): row is CookieRow =>
   typeof row.path === "string" &&
   ["expires_utc", "is_httponly", "is_secure", "samesite"].every((key) => typeof row[key] === "bigint");
 
-// A copy, since Chrome holds a lock on the live database while it runs.
-const copyOf = (db: string): string => {
-  const copy = join(mkdtempSync(join(tmpdir(), "sidecar-cookies-")), "Cookies");
-  copyFileSync(db, copy);
-  return copy;
-};
-
 // expires_utc counts microseconds since 1601, past the safe-integer range, so integers come back as BigInt.
 const rowsOf = (copy: string): CookieRow[] => {
   const handle = new DatabaseSync(copy, { readOnly: true });
@@ -160,14 +151,22 @@ const rowsOf = (copy: string): CookieRow[] => {
   return rows;
 };
 
-export const importChromeCookies = async (
-  session: Session,
-  { profile = "Default" }: { profile?: string },
-): Promise<CookieImport> => {
-  const db = join(profileDir(profile), "Cookies");
-  if (!existsSync(db)) throw new Error(`no Chrome cookie database at ${db}`);
-  const key = cookieKey();
-  const rows = rowsOf(copyOf(db));
+// Read from a copy, since Chrome holds a lock on the live database while it runs.
+const readRows = (): CookieRow[] => {
+  const dir = mkdtempSync(join(tmpdir(), "sidecar-cookies-"));
+  const copy = join(dir, "Cookies");
+  try {
+    copyFileSync(chromeDb(), copy);
+    return rowsOf(copy);
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
+};
+
+const copyInto = async (session: Session): Promise<CookieImport> => {
+  if (!areThere()) throw new Error(`no Chrome cookie database at ${chromeDb()}`);
+  const key = await cookieKey();
+  const rows = readRows();
 
   const out: CookieImport = { failed: 0, set: 0, skipped: 0 };
   for (const twin of widenedTwins(rows)) {
@@ -194,3 +193,6 @@ export const importChromeCookies = async (
   }
   return out;
 };
+
+/** The cookies of the user's Chrome. Reading them makes macOS ask for its key, so nothing here runs before the user said yes. */
+export const ChromeCookies = { areThere, copyInto };

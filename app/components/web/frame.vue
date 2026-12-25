@@ -50,6 +50,7 @@ const measureScale = async (): Promise<void> => {
 
 const start = (): void => {
   src.value = web.page?.url ?? url;
+  web.sent = src.value;
 };
 
 // The page measures in its own zoomed pixels and the capture takes the view's, so the box is scaled and cut to what shows.
