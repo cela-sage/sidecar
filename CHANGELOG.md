@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.314.0
+
+### Added
+
+- Chief of Staff's little ones are called Sprout, with their job beside the name ([#72](../../pull/72))
+
 ## 0.313.0
 
 ### Added
