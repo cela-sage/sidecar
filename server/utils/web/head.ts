@@ -14,8 +14,6 @@ export interface FollowOptions {
 
 const HOPS = 5;
 const WAIT = 4000;
-const ATTR = /\s([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
-const ENTITY: Record<string, string> = { amp: "&", apos: "'", gt: ">", lt: "<", nbsp: " ", quot: '"' };
 
 const fetchFollowing = async (start: URL, { accept, userAgent }: FollowOptions): Promise<Followed | undefined> => {
   let at = start;
@@ -64,20 +62,4 @@ const readUpTo = async (response: Response, { max, until }: { max: number; until
   return Buffer.concat(chunks).subarray(0, max);
 };
 
-const decode = (text: string): string => {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
-    if (body[0] !== "#") return ENTITY[body.toLowerCase()] ?? whole;
-    const code = body[1] === "x" || body[1] === "X" ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
-    return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  });
-};
-
-const tagsOf = (html: string, name: "link" | "meta"): Record<string, string>[] => {
-  return [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(([tag]) =>
-    Object.fromEntries(
-      [...tag.matchAll(ATTR)].map(([, key = "", ...value]) => [key.toLowerCase(), decode(value.find(Boolean) ?? "")]),
-    ),
-  );
-};
-
-export const PageHead = { decode, fetchFollowing, readUpTo, tagsOf };
+export const PageHead = { fetchFollowing, readUpTo };

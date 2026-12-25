@@ -12,9 +12,7 @@ const Layout = z.object({
   height: z.number(),
   hot: Hit.optional(),
   marks: z.array(Box.extend({ key: z.string(), label: z.string(), text: z.string() })),
-  pending: z.array(
-    z.object({ id: z.string(), left: z.number(), path: z.string(), replacement: z.string(), top: z.number() }),
-  ),
+  pending: z.array(z.object({ id: z.string(), left: z.number(), replacement: z.string(), top: z.number() })),
   picked: Hit.optional(),
   type: z.literal("layout"),
 });

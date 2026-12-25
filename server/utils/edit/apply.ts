@@ -28,7 +28,7 @@ const ENGINES: Record<EditFormat, (input: EditInput) => EditOutcome> = {
             replacement: input.replacement,
             selection: input.selection,
           })
-        : resolveArtifactEdit({ action: input.action, html: input.text, id: input.id, path: input.path }),
+        : resolveArtifactEdit({ action: input.action, html: input.text, id: input.id }),
     ),
   md: (input) =>
     input.action === "apply"

@@ -23,7 +23,6 @@ export interface FrameMark extends FrameBlock {
 export interface FramePending {
   id: string;
   left: number;
-  path: string;
   replacement: string;
   top: number;
 }
@@ -328,16 +327,8 @@ export const readPending = (doc: Document, scroll: number): FramePending[] => {
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const ins = doc.querySelector(`ins[data-sc-edit="${CSS.escape(id)}"]`);
-    const host = del.parentElement;
-    if (!host) continue;
     const box = (ins ?? del).getBoundingClientRect();
-    out.push({
-      id,
-      left: box.right,
-      path: pathOf(host),
-      replacement: norm(ins?.textContent || undefined),
-      top: box.top + scroll,
-    });
+    out.push({ id, left: box.right, replacement: norm(ins?.textContent || undefined), top: box.top + scroll });
   }
   return out;
 };

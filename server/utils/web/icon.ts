@@ -1,3 +1,4 @@
+import { Html } from "../html.ts";
 import { PageHead } from "./head.ts";
 
 export interface SiteIcon {
@@ -34,9 +35,9 @@ const kept = new Map<string, Kept>();
 
 // The page agent's own pick, so the typed address and the loaded page show the same icon.
 const linkedIcon = (html: string, page: URL): URL | undefined => {
-  const links = PageHead.tagsOf(html, "link").map((attrs) => ({
-    href: attrs.href,
-    rel: (attrs.rel ?? "").toLowerCase().split(/\s+/),
+  const links = Html.elementsIn(Html.read(html), "link").map((link) => ({
+    href: Html.attributeOf(link, "href"),
+    rel: (Html.attributeOf(link, "rel") ?? "").toLowerCase().split(/\s+/),
   }));
   const found =
     links.find((link) => link.href && link.rel.includes("icon")) ??

@@ -119,6 +119,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `frame`: a page drawn inside the app: in the chat, the reader or a preview
 - `git`: the Git tab and every git command
 - `helper`: a little Chief of Staff on one long job: starting it, its thread in the room, its card and its way home
+- `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
 - `link`: a link a conversation printed, and the local files a link opened
 - `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
