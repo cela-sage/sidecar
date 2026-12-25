@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { flipFuses, FuseV1Options, FuseVersion } from "@electron/fuses";
 import { build, type BuildOptions } from "esbuild";
 import z from "zod";
@@ -169,6 +170,30 @@ const packDmg = (app: string): string => {
   return image;
 };
 
+interface ZipOptions {
+  app: string;
+  team: string;
+  who: Signer;
+}
+
+// Squirrel takes an update as a zip, and one for an older team is the same app under the signature its apps know.
+const packZip = async ({ app, team, who }: ZipOptions): Promise<string> => {
+  const by = team === who.team ? who : Signing.identityOf(team);
+  if (!by) throw new Error(`the keychain holds no identity of team ${team}`);
+  const folder = join(root, "out", team);
+  const zip = join(folder, `${NAME}.zip`);
+  rmSync(folder, { force: true, recursive: true });
+  mkdirSync(folder, { recursive: true });
+  const signed = by === who ? app : join(folder, `${NAME}.app`);
+  if (signed !== app) {
+    execFileSync("cp", ["-R", app, signed]);
+    rmSync(join(signed, "Contents", "CodeResources"), { force: true });
+    await Signing.sign(signed, by);
+  }
+  execFileSync("ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", signed, zip]);
+  return zip;
+};
+
 // Overwrite Electron's own icon in place, so the name in Info.plist still resolves and no stale icon is cached under a new name.
 const replaceIcon = (app: string): void =>
   cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
@@ -255,13 +280,21 @@ const main = async (): Promise<void> => {
   });
   for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });
   console.info(`built ${dist}`);
-  if (!process.argv.includes("--package") && !process.argv.includes("--dmg")) return;
+  const { values: asked } = parseArgs({
+    options: {
+      package: { type: "boolean", default: false },
+      dmg: { type: "boolean", default: false },
+      zip: { type: "string", multiple: true, default: [] },
+    },
+  });
+  if (!asked.package && !asked.dmg) return;
   const who = Signing.identity();
   const app = await packageApp(who);
-  if (!process.argv.includes("--dmg")) return;
+  if (!asked.dmg) return;
   const image = packDmg(app);
-  Signing.notarize(image, who);
+  Signing.notarize({ image, app, who });
   console.info(`packed ${image}`);
+  for (const team of asked.zip) console.info(`packed ${await packZip({ app, team, who })}`);
 };
 
 await main();

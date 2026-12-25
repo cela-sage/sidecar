@@ -6,12 +6,13 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { intro, log, outro, taskLog } from "@clack/prompts";
 import z from "zod";
-import { Signing } from "../../desktop/signing.ts";
+import { Signing, type Signer } from "../../desktop/signing.ts";
 import { Desktop } from "../../lib/desktop.ts";
 import { Json } from "../../lib/json.ts";
 import { BuildQueue } from "../../lib/sidecar/build-queue.ts";
 import { HeadBuild } from "../../lib/sidecar/head-build.ts";
 import { GithubRelease } from "./github.ts";
+import { Signers } from "./signers.ts";
 import { Git } from "../../lib/git.ts";
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -79,8 +80,6 @@ interface Release {
 const releaseAtHead = (): Release => {
   if (process.arch !== "arm64")
     throw new Error("Sidecar ships for Apple silicon, so a release builds on an Apple silicon Mac");
-  if (Signing.identity().kind === "ad-hoc")
-    throw new Error("no Apple signing identity is in the keychain, and Sidecar's server refuses an app signed ad hoc");
   if (!succeeds(["gh", "auth", "status"])) throw new Error("gh is not signed in to GitHub, so run gh auth login first");
   Git.readSync(ROOT, "fetch", "--quiet", "origin", "main");
   const [commit = "", short = "", ...subject] = Git.readSync(ROOT, "log", "-1", "--format=%H %h %s").trim().split(" ");
@@ -93,10 +92,21 @@ const releaseAtHead = (): Release => {
   return { commit, version: manifest.version, named: `${short} ${subject.join(" ")}` };
 };
 
-// The landing repo's own release script writes what /download reads, so it is cloned fresh rather than copied here.
+const releaseSigner = (): Signer => {
+  const who = Signing.identity();
+  if (who.team === Desktop.signature.team) return who;
+  throw new Error(
+    `no Apple identity of team ${Desktop.signature.team} is in the keychain, and an app signed by any other is refused by Sidecar's server and by the updates of the installed ones`,
+  );
+};
+
+// The landing repo's own release script writes what /download and the installed apps read, so it is cloned fresh rather than copied here.
 const ship = async (): Promise<void> => {
+  const who = releaseSigner();
   const { commit, version, named } = releaseAtHead();
   intro(`Releasing Sidecar ${version} from ${named}`);
+  if (who.kind === "developer-id") Signing.signInToNotarize(who);
+  const left = await Signers.leftBehind();
   const scratch = mkdtempSync(join(tmpdir(), "sidecar-release-"));
   const copy = join(scratch, "sidecar");
   const site = join(scratch, "landing");
@@ -114,22 +124,28 @@ const ship = async (): Promise<void> => {
     await HeadBuild.copy({ root: ROOT, copy, commit });
     const desktop = join(copy, "desktop");
     const image = join(desktop, "out", `${Desktop.name}.dmg`);
+    const zipFor = (team: string): string => join(desktop, "out", team, `${Desktop.name}.zip`);
+    const followers = left.flatMap(({ canFollow, team }) => (canFollow ? [team] : []));
+    const zips = [who.team, ...followers].flatMap((team) => ["--zip", team]);
     await BuildQueue.slot({
       who: "pnpm release",
       root: ROOT,
       run: () =>
         folded(`Building Sidecar ${version}`, async (run) => {
-          await run(desktop, [process.execPath, join(desktop, "build.ts"), "--dmg"]);
-          return `Built ${Desktop.name}.dmg, ${megabytes.format(statSync(image).size / 1_000_000)}`;
+          await run(desktop, [process.execPath, join(desktop, "build.ts"), "--dmg", ...zips]);
+          const sizes = [image, zipFor(who.team)].map((file) => megabytes.format(statSync(file).size / 1_000_000));
+          return `Built ${Desktop.name}.dmg, ${sizes[0]}, and the update for the installed apps, ${sizes[1]}`;
         }),
     });
 
     const app = join(desktop, "out", `${Desktop.name}-darwin-arm64`, `${Desktop.name}.app`);
-    if (!succeeds(["/usr/bin/codesign", "-v", "-R", Desktop.signature.requirement, app]))
-      throw new Error(`the app is not signed by team ${Desktop.signature.team}, so Sidecar's server would refuse it`);
-    log.success(`Signed by team ${Desktop.signature.team}`);
+    if (!succeeds(["/usr/bin/codesign", "-v", "-R", `=${Desktop.signature.signedBy([who.team])}`, app]))
+      throw new Error(`the app is not signed by team ${who.team}, so Sidecar's server would refuse it`);
+    log.success(`Signed as ${who.name}`);
 
-    landing(site, ["--version", version, "--dmg", image]);
+    for (const { canFollow, team } of left)
+      landing(site, ["--version", version, "--zip", zipFor(canFollow ? team : who.team), "--signer", team]);
+    landing(site, ["--version", version, "--dmg", image, "--zip", zipFor(who.team), "--signer", who.team]);
     const page = await GithubRelease.publish({
       root: ROOT,
       tag: `v${version}`,
@@ -139,13 +155,19 @@ const ship = async (): Promise<void> => {
       file: image,
       type: "application/x-apple-diskimage",
     });
-    outro(`Sidecar ${version} is out on /download and ${page}`);
+    outro(`Sidecar ${version} is out on /download, in the installed apps and on ${page}`);
   } finally {
     rmSync(scratch, { force: true, recursive: true });
   }
 };
 
-await ship().catch((error: unknown) => {
+// A new signer is a commit the release has to build from, so the release starts over on it.
+const start = async (): Promise<void> => {
+  if (!(await Signers.welcome(releaseAtHead))) return ship();
+  process.exitCode = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" }).status ?? 1;
+};
+
+await start().catch((error: unknown) => {
   log.error(`release: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 });
