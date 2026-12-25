@@ -1,5 +1,6 @@
 import type { EngineInterface, On } from "claude-code";
 
+import { tellBroken } from "./broken";
 import { isText, owedRules } from "./start";
 
 interface CopyNote {
@@ -35,5 +36,5 @@ export const registerCopyNote = (on: On, api: string): void => {
     if (note) void ask($, { api, body: { seen: note.seen } }).catch(() => undefined);
     const told = [...rules, ...(note?.texts ?? [])];
     return told.length ? { ...answer, additionalContext: [...(answer.additionalContext ?? []), ...told] } : answer;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.UserPromptSubmit", next }));
 };

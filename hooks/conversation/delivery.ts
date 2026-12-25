@@ -2,6 +2,7 @@ import { atom, read, update } from "claude-code";
 
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "../broken";
 import type { SentAnswer } from "../../shared/types/conversation/sent";
 
 import { answerOf } from "../command/answer";
@@ -65,7 +66,7 @@ const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
 
 // A delivery from Sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
 export const registerDelivery = (on: On, api: string): void => {
-  registerWords(on);
+  registerWords(on, api);
   on("session.receive", async ($, e, next) => {
     const body = Relay.unwrap(e.text);
     if (!body) {
@@ -163,13 +164,13 @@ export const registerDelivery = (on: On, api: string): void => {
       if (!sent.isHis) void tell($, { api, path: "landed", body: { ...landed, isDropped } }).catch(() => undefined);
     });
     return queued;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.receive", next }));
 
   on("session.append", { door: "notice" }, async ($, e, next) => {
     const [block] = e.message.content;
     if (typeof block?.text === "string" && block.text.startsWith(DROPPED)) drops += 1;
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 
   on("session.append", { door: "prompt", origin: { kind: "peer" } }, async ($, e, next) => {
     const [block, ...rest] = e.message.content;
@@ -178,7 +179,7 @@ export const registerDelivery = (on: On, api: string): void => {
     if (!body || !(await read($, relayed)).includes(body)) return next(e);
     await update($, relayed, spent(body));
     return next({ ...e, message: { ...e.message, content: [{ type: "text", text: body }] } });
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 
   on("session.append", { door: "delivery", origin: { kind: "peer" } }, async ($, e, next) => {
     const [block, ...rest] = e.message.content;
@@ -187,5 +188,5 @@ export const registerDelivery = (on: On, api: string): void => {
     const kept = words ? (await read($, relayed)).find((one) => Relay.asFramed(one) === words) : undefined;
     if (kept) await update($, relayed, spent(kept));
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 };

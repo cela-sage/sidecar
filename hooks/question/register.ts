@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "../broken";
 import { askOwed } from "../conversation/owed";
 import { fallbackLine, tellBlocked } from "../permission/blocked";
 import { LongPoll } from "./long-poll";
@@ -30,7 +31,7 @@ export const registerAsks = (on: On, api: string): void => {
     if (raced.from === "dialog") return raced.result;
     if (raced.from === "gone") return { deny: "The question was dismissed." };
     return { result: { questions: e.questions, answers: raced.answers } };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 
   on("classic.PermissionRequest", async ($, e, next) => {
     if (!poll || OWN_FLOW.has(e.tool_name)) return next(e);
@@ -49,7 +50,7 @@ export const registerAsks = (on: On, api: string): void => {
     opened.close();
     forget();
     return answers ? { decision: Permission.decide(e, answers) } : beneath;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PermissionRequest", next }));
 
   on("classic.PermissionDenied", async ($, e, next) => {
     void tellBlocked($, {
@@ -57,13 +58,13 @@ export const registerAsks = (on: On, api: string): void => {
       news: { kind: "denied", tool: e.tool_name, input: e.tool_input, reason: e.reason },
     }).catch(() => undefined);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PermissionDenied", next }));
 
   on("classic.PostToolUse", async ($, e, next) => {
     Permission.ran(e);
     void tellBlocked($, { api, news: { kind: "ran", tool: e.tool_name, input: e.tool_input } }).catch(() => undefined);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PostToolUse", next }));
 
   on("classic.PostToolUseFailure", async ($, e, next) => {
     Permission.ran(e);
@@ -72,7 +73,7 @@ export const registerAsks = (on: On, api: string): void => {
       news: { kind: "ran", tool: e.tool_name, input: e.tool_input, error: e.error },
     }).catch(() => undefined);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PostToolUseFailure", next }));
 
   on("classic.Stop", async ($, e, next) => {
     Permission.turnEnded();
@@ -83,5 +84,5 @@ export const registerAsks = (on: On, api: string): void => {
     if (block) return { ...done, block };
     const ask = e.stop_hook_active ? undefined : await titleAsk($, api).catch(() => undefined);
     return ask ? { ...done, additionalContext: [...(done.additionalContext ?? []), ask] } : done;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.Stop", next }));
 };

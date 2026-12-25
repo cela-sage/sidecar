@@ -1,5 +1,7 @@
 import type { EngineInterface, Register, Timer } from "claude-code";
 
+import { tellBroken } from "./broken";
+
 type On = Parameters<Register>[0];
 
 const CHECK_EVERY_MS = 3000;
@@ -39,7 +41,7 @@ export const registerLogin = (on: On, api: string): void => {
   on("prompt.submit", { text: /\S/ }, async ($, e, next) => {
     if (!e.command && !e.isMeta) asked = e.text;
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "prompt.submit", next }));
 
   on("turn.complete", { reason: "error" }, async ($, e, next) => {
     if (e.agentId || !asked || (await isSignedIn($))) return next(e);
@@ -57,10 +59,10 @@ export const registerLogin = (on: On, api: string): void => {
       })();
     });
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "turn.complete", next }));
 
   on("turn.complete", { reason: "answer" }, async ($, e, next) => {
     if (!e.agentId && settle()) void tell($, { api, method: "DELETE" });
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "turn.complete", next }));
 };

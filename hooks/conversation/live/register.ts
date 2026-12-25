@@ -1,6 +1,7 @@
 import { atom, read } from "claude-code";
 import type { EngineInterface, On, TurnStepChunk } from "claude-code";
 
+import { tellBroken } from "../../broken";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
@@ -168,7 +169,7 @@ export const registerLive = (on: On, api: string): void => {
       void flush($, api);
     }
     return kept;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 
   on("classic.StopFailure", async ($, e, next) => {
     if (failed && !e.agent_id) {
@@ -177,7 +178,7 @@ export const registerLive = (on: On, api: string): void => {
       void flush($, api);
     }
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.StopFailure", next }));
 
   on("tool.call", async ($, e, next) => {
     if (!e.agentId) workedOn(e.tool);
@@ -185,5 +186,5 @@ export const registerLive = (on: On, api: string): void => {
     const done = await next(e).finally(() => endCall(e.tool_use_id));
     if (!e.agentId && done.result) results.set(e.tool_use_id, done.result);
     return done;
-  }).catch(($, e, next) => next(e));
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 };

@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "../broken";
 import { Control, type EffortLevel } from "../conversation/control";
 import { writtenStep } from "../conversation/live/register";
 import { countedStep } from "../conversation/turn";
@@ -67,6 +68,9 @@ export const registerEffort = (on: On, api: string): void => {
       agentId: e.agentId,
       chunks: writtenStep($, { api, step, chunks: next(step) }),
     });
+  }).catch(async function* ($, e, next) {
+    void tellBroken($, { api, hook: "turn.step", next });
+    yield* next(e);
   });
 
   on("command.run", { command: "effort" }, async ($, e, next) => {
@@ -74,12 +78,12 @@ export const registerEffort = (on: On, api: string): void => {
     if (said) return { text: said };
     if (!e.args) await letGoOfLevels($);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "command.run", next }));
 
   on("session.end", { reason: "clear" }, async ($, e, next) => {
     cleared = await levelsOf($, e.sessionId);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.end", next }));
 
   on("classic.SessionStart", { source: "clear" }, async ($, e, next) => {
     const { own, seat } = cleared;
@@ -87,5 +91,5 @@ export const registerEffort = (on: On, api: string): void => {
     if (own) await $.store.set(ownKey(e.session_id), own);
     if (seat) await $.store.set(seatKey(e.session_id), seat);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.SessionStart", next }));
 };

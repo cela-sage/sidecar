@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { Json } from "../lib/json";
 import { ChannelTold } from "../shared/utils/channel/told";
 import { ChannelTool } from "../shared/utils/channel/tool";
+import { tellBroken } from "./broken";
 import { type Forwarded, reach } from "./forward";
 
 type On = Parameters<Register>[0];
@@ -61,7 +62,7 @@ export const registerChannel = (on: On, api: string): void => {
   on("tool.check", { tool: [ChannelTool.POST.ID, ChannelTool.READ.ID] }, async ($, e, next) => {
     const verdict = await next(e);
     return verdict.decision === "ask" && !e.agentId ? { decision: "allow", reason: REASON } : verdict;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.check", next }));
 
   on("tool.run", { tool: ChannelTool.POST.ID }, async ($, e) => {
     const { channel: given, text, thread, broadcast, finished, options } = e;
@@ -76,10 +77,10 @@ export const registerChannel = (on: On, api: string): void => {
     if (!reacted) return posted;
     if ("deny" in posted) return { deny: `The reaction went through. The text: ${posted.deny}` };
     return { result: `${reacted.result}\n${posted.result}` };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 
   on("tool.run", { tool: ChannelTool.READ.ID }, async ($, e) => {
     const { channel: given, upto, whole } = e;
     return ask($, { api, path: "channel/read", body: { given, upto, fresh: !upto && !whole }, unheard: READ_UNHEARD });
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };

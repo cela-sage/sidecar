@@ -1,5 +1,7 @@
 import type { EngineInterface, Register, ToolCheckResult } from "claude-code";
 
+import { tellBroken } from "../broken.ts";
+
 type On = Parameters<Register>[0];
 
 interface Word {
@@ -187,7 +189,7 @@ export const registerAllow = (on: On, api: string): void => {
     if (verdict.decision !== "ask" || !command || !isSidecar({ command, roots: await rootsOf($) })) return verdict;
     const isAllowed = await isSeated($, api).catch(() => false);
     return isAllowed ? { decision: "allow", reason: REASON } : verdict;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.check", next }));
 };
 
 export const Allow = { isSidecar };
