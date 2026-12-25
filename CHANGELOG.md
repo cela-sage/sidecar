@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.323.2
+
+### Changed
+
+- A domain's stores are one call such as `$project()`, what was repeated has one place, and the first file you drop into an empty chat shows ([#88](../../pull/88))
+
 ## 0.323.1
 
 ### Fixed
