@@ -54,4 +54,5 @@ export interface SessionUsage {
   breakdown?: ContextBreakdown;
   compactions?: MeasuredCompaction[];
   line?: number;
+  usd?: number;
 }

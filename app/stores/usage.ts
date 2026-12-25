@@ -8,6 +8,7 @@ const RETRY_MS = 2000;
 
 export const $usage = defineStore(() => {
   const sc = useSidecar();
+  const chief = $chief();
   const prompt = $prompt();
   const reading = ref<string>();
 
@@ -34,18 +35,21 @@ export const $usage = defineStore(() => {
   });
   const limits = computed(() => data.value ?? []);
 
-  const front = computed(() => held.value[sc.sessionKey.value ?? ""]);
-  const isCompacting = computed(() => !!front.value?.isCompacting);
+  const shown = computed(() => [
+    ...new Set([sc.sessionKey.value, prompt.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
+  ]);
+  const of = (key: string): SessionUsage | undefined => held.value[key];
 
   const heard = ({ key }: Topics["usage.changed"]): void => {
-    if (key === sc.sessionKey.value || held.value[key]) void load(key);
+    if (shown.value.includes(key) || held.value[key]) void load(key);
   };
 
   const reload = async (): Promise<void> => {
-    if (sc.sessionKey.value) await load(sc.sessionKey.value);
+    await Promise.all(shown.value.map(load));
   };
 
   const read = (key: string): void => {
+    if (chief.isUnsaid(key)) return;
     reading.value = key;
     void load(key);
   };
@@ -58,12 +62,12 @@ export const $usage = defineStore(() => {
     prompt.run({ key, command: { name: "compact", args: focus.trim() } });
 
   watch(
-    () => sc.sessionKey.value,
-    (key) => {
-      if (key) void load(key);
+    shown,
+    (keys, before = []) => {
+      for (const key of keys) if (!before.includes(key)) void load(key);
     },
     { immediate: true },
   );
 
-  return { compact, front, heard, isCompacting, limits, read, release, reload };
+  return { compact, heard, limits, load, of, read, release, reload };
 });

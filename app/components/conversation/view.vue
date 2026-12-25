@@ -12,7 +12,6 @@ const round = $round();
 const key = computed(() => sc.sessionKey.value ?? chief.talk);
 const talk = useTalk({ key });
 const talker = useTalker(() => key.value);
-const { effort, isPicked, isWaiting, mode, model } = useModelPick({ isBusy: talk.isBusy, key, live: talk.live });
 
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
@@ -86,26 +85,7 @@ useResizeObserver(column, ([entry]) => {
         </ConversationStream>
       </div>
     </div>
-    <ConversationPrompt :asked="asked">
-      <template #mode="{ isOpen, shelf, show }">
-        <ConversationModePick :mode="mode" :name="talker.name" :open="isOpen" :shelf="shelf" @update:open="show" />
-      </template>
-      <template #model="{ isOpen, shelf, show }">
-        <ModelPicker
-          :open="isOpen"
-          :effort="effort"
-          :has-history="!!talk.blocks.value.length"
-          :is-held="!!prompt.holding[key]"
-          :is-loading="!talk.live.isReplayed.value"
-          :is-picked="isPicked"
-          :is-waiting="isWaiting"
-          :model="model"
-          :scope="talker.name"
-          :shelf="shelf"
-          @update:open="show"
-        />
-      </template>
-    </ConversationPrompt>
+    <ConversationPrompt :asked="asked" :talk="talk" />
   </section>
 </template>
 

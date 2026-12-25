@@ -24,4 +24,5 @@ export const command = {
   plugins: (key: string): Promise<PluginList> => request(route`/api/sessions/${key}/plugins`),
   run: (key: string, body: { args: string; name: string }): Promise<Delivery> =>
     request(route`/api/sessions/${key}/command`, { body, method: "POST" }),
+  used: (name: string): Promise<void> => request("/api/commands/used", { body: { name }, method: "POST" }),
 };

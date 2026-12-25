@@ -3,21 +3,20 @@ import { Button, MenuItem, MenuLabel, MenuList, MenuSeparator, Tooltip } from "@
 import type { RulesTab } from "~/components/conversation/config/rules.vue";
 import type { SessionMode } from "~/utils/conversation/config/mode";
 
-const { current } = defineProps<{ current?: string }>();
+const { conversation, current } = defineProps<{ conversation: string; current?: string }>();
 
 const emit = defineEmits<{ done: []; rules: [tab: RulesTab] }>();
 
-const sc = useSidecar();
 const prompt = $prompt();
 const terminal = $terminal();
 const rules = $rules();
 const blocked = $blocked();
 const asking = ref<string>();
 
-const ruleCount = computed(() => rules.of(sc.sessionKey.value ?? "").length);
+const ruleCount = computed(() => rules.of(conversation).length);
 
 onMounted(() => {
-  if (sc.sessionKey.value) void rules.load(sc.sessionKey.value);
+  void rules.load(conversation);
   void blocked.load();
 });
 
@@ -28,13 +27,12 @@ const pick = ({ id, command }: SessionMode): void => {
     return;
   }
   emit("done");
-  void prompt.switchMode({ id, command });
+  void prompt.switchMode({ key: conversation, mode: id, command });
 };
 
 const attach = (): void => {
-  const key = sc.sessionKey.value;
   emit("done");
-  if (key) void terminal.attach(key);
+  void terminal.attach(conversation);
 };
 </script>
 

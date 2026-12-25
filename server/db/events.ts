@@ -182,7 +182,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "commands.changed": (data) => {
     const key = text(data.key);
-    return key ? { key } : undefined;
+    return key ? { key } : {};
   },
   "usage.changed": (data) => {
     const key = text(data.key);

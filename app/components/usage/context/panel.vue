@@ -1,22 +1,24 @@
 <script lang="ts" setup>
-import { Button, Fold, IconButton, Tooltip } from "@cela/design";
+import { Button, Fold, Tooltip } from "@cela/design";
 import type { ContextPartKind } from "~~/shared/types/usage";
 import { useContextFill } from "~/composables/conversation/context";
-import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const { conversation, isBusy, name } = defineProps<{ conversation: string; isBusy: boolean; name: string }>();
 const emit = defineEmits<{ close: [] }>();
 
+const sc = useSidecar();
 const usage = $usage();
-const presence = $presence();
-const fill = useContextFill();
+const fill = useContextFill(() => conversation);
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 const focus = ref("");
 const isReport = ref(false);
 const isCompact = ref(false);
 const pointed = ref<ContextPartKind>();
 
-const breakdown = computed(() => usage.front?.breakdown);
+const isAsleep = computed(() => isOffline(sc.sessions.value, conversation));
+const own = computed(() => usage.of(conversation));
+const isCompacting = computed(() => !!own.value?.isCompacting);
+const breakdown = computed(() => own.value?.breakdown);
 const shareOf = (tokens: number): string => `${Math.min((tokens / (fill.value?.window ?? 1)) * 100, 100)}%`;
 const parts = computed(() =>
   (breakdown.value?.parts ?? []).map((part) => ({ ...part, ...ContextLook.of(part), width: shareOf(part.tokens) })),
@@ -28,17 +30,15 @@ const compacts = computed(() => {
   return own ? { at: (own / 100) * window, says: `Compacts by itself at ${own}%` } : undefined;
 });
 const note = computed(() => {
-  if (usage.isCompacting) return "Summarizing the conversation";
+  if (isCompacting.value) return "Summarizing the conversation";
   if (isBusy) return `${name} is working, so compact once they stop`;
   return compacts.value?.says ?? "";
 });
 
 const waiting = computed(() => {
-  if (presence.isOffline) return `Wake ${name} up to see what fills it`;
+  if (isAsleep.value) return `Wake ${name} up to see what fills it`;
   return fill.value ? "Reading what fills it" : `Shows once ${name} answers`;
 });
-
-const close = (): void => emit("close");
 
 const openCompact = async (): Promise<void> => {
   isCompact.value = !isCompact.value;
@@ -52,22 +52,22 @@ const compact = (): void => {
 
 onMounted(() => usage.read(conversation));
 onBeforeUnmount(() => usage.release(conversation));
-useShortcuts({}, { dismiss: close, layer: Layer.Surface });
 
-watch(
-  () => usage.isCompacting,
-  (now) => {
-    if (now) return;
-    isCompact.value = false;
-    focus.value = "";
-  },
-);
+watch(isCompacting, (now) => {
+  if (now) return;
+  isCompact.value = false;
+  focus.value = "";
+});
 </script>
 
 <template>
-  <section aria-label="Context usage" class="card" data-region="context-usage">
-    <header class="head">
-      <span class="title">Context usage</span>
+  <ComposerPanel
+    data-region="context-usage"
+    title="Context usage"
+    toggle="[data-region='context-ring']"
+    @close="emit('close')"
+  >
+    <template #acts>
       <button
         v-if="parts.length"
         :aria-expanded="isReport"
@@ -78,7 +78,7 @@ watch(
         {{ isReport ? "Hide report" : "View report" }}
       </button>
       <button
-        v-if="!presence.isOffline"
+        v-if="!isAsleep"
         :aria-expanded="isCompact"
         class="act plain-button focusable"
         type="button"
@@ -86,10 +86,7 @@ watch(
       >
         {{ isCompact ? "Cancel" : "Compact" }}
       </button>
-      <Tooltip class="shut" kbd="esc" label="Close">
-        <IconButton icon="minus" label="Close" size="sm" @click="close" />
-      </Tooltip>
-    </header>
+    </template>
     <Fold :open="isCompact">
       <div class="compact">
         <textarea
@@ -97,13 +94,13 @@ watch(
           v-model="focus"
           aria-label="What the summary should keep"
           class="field"
-          :disabled="usage.isCompacting"
+          :disabled="isCompacting"
           placeholder="What the summary should keep"
           rows="1"
         />
         <div class="foot">
           <span class="note">{{ note }}</span>
-          <Button :disabled="isBusy || usage.isCompacting" size="sm" variant="primary" @click="compact">Compact</Button>
+          <Button :disabled="isBusy || isCompacting" size="sm" variant="primary" @click="compact">Compact</Button>
         </div>
       </div>
     </Fold>
@@ -147,22 +144,10 @@ watch(
         </Fold>
       </li>
     </ul>
-  </section>
+  </ComposerPanel>
 </template>
 
 <style scoped>
-.card {
-  @apply mb-2 flex max-h-[50vh] flex-col overflow-hidden rounded-bubble bg-surface-raised [--ink-fill:var(--surface)];
-}
-
-.head {
-  @apply flex h-11 flex-none items-center gap-3 pr-2 pl-4;
-}
-
-.title {
-  @apply ink-text-small-strong;
-}
-
 .act {
   @apply border-0 bg-transparent p-0 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
 }
@@ -172,16 +157,12 @@ watch(
   @apply text-ink;
 }
 
-.shut {
-  @apply ml-auto;
-}
-
 .figures {
-  @apply m-0 flex flex-none justify-between gap-3 px-4 pb-2 ink-text-small text-ink-secondary tabular-nums;
+  @apply m-0 flex flex-none justify-between gap-3 px-2 pb-2 ink-text-small text-ink-secondary tabular-nums;
 }
 
 .bar {
-  @apply relative mx-4 mb-2 flex h-1.5 flex-none gap-0.5 rounded-full bg-(--ink-fill);
+  @apply relative mx-2 mb-2 flex h-1.5 flex-none gap-0.5 rounded-full bg-(--ink-fill);
 }
 
 .segment {
@@ -201,11 +182,11 @@ watch(
 }
 
 .quiet {
-  @apply m-0 px-4 pt-1 pb-3 ink-text-small text-ink-tertiary;
+  @apply m-0 px-2 pt-1 pb-2 ink-text-small text-ink-tertiary;
 }
 
 .parts {
-  @apply m-0 min-h-0 list-none overflow-y-auto px-4 pt-1 pb-3;
+  @apply m-0 min-h-0 scrollbar-thin list-none overflow-y-auto px-2 pt-1 pb-2;
 }
 
 .part {
@@ -238,7 +219,7 @@ watch(
 }
 
 .compact {
-  @apply flex flex-col gap-2 px-4 pb-3;
+  @apply flex flex-col gap-2 px-2 pb-3;
 }
 
 .foot {

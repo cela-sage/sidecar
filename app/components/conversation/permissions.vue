@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
-const { mode } = defineProps<{ mode?: string }>();
+const { conversation, mode } = defineProps<{ conversation: string; mode?: string }>();
 
-const sc = useSidecar();
 const blocked = $blocked();
 const forms = $commandForms();
 const panel = useTemplateRef<{ open: () => void }>("panel");
@@ -15,7 +14,7 @@ const open = (tab: RulesTab): void => {
 };
 
 watchEffect(() => {
-  if (!panel.value || forms.rulesAsked !== sc.sessionKey.value) return;
+  if (!panel.value || forms.rulesAsked !== conversation) return;
   forms.rulesAsked = undefined;
   open(blocked.rows.length ? "blocked" : "allow");
 });
@@ -26,7 +25,7 @@ defineExpose({ open });
 <template>
   <Popover ref="panel" placement="top" width="w-115">
     <template #trigger><span class="anchor" aria-hidden="true" /></template>
-    <ConversationConfigRules :mode="mode" :opens-on="opensOn" />
+    <ConversationConfigRules :conversation="conversation" :mode="mode" :opens-on="opensOn" />
   </Popover>
 </template>
 

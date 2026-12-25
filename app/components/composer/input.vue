@@ -37,6 +37,7 @@ const {
   pieces = [],
   placeholder,
   roster,
+  runsCommands = false,
   shelf,
   tickets = [],
 } = defineProps<{
@@ -49,12 +50,14 @@ const {
   pieces?: ComposerPieceItem[];
   placeholder: string;
   roster?: ComposerRoster;
+  /** A command picked here is sent at once, where one typed to many needs a name first. */
+  runsCommands?: boolean;
   /** Where the open list stands inside the prompt, in place of floating over the input. */
   shelf?: HTMLElement;
   tickets?: TaskMeta[];
 }>();
 const emit = defineEmits<{
-  escape: [];
+  escape: [event: KeyboardEvent];
   files: [files: File[]];
   list: [];
   open: [id: string, at: ViewBox];
@@ -122,6 +125,7 @@ const {
   sources: () => sources.value,
   edit,
   hasShell: () => hasShell,
+  send: runsCommands ? () => emit("send") : undefined,
 });
 
 const signs = computed(() => Mentions.signsOf(sources.value));
@@ -168,7 +172,7 @@ const onKey = (event: KeyboardEvent): void => {
   if (onPickKey(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
-    emit("escape");
+    emit("escape", event);
   } else if (isPlainEnter(event)) {
     event.preventDefault();
     emit("send");

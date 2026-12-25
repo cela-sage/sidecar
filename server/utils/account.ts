@@ -1,7 +1,9 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
+import z from "zod";
+import { Json } from "../../lib/json.ts";
 import * as Events from "../db/events.ts";
-import type { AccountChange, LoginMethod } from "../../shared/types/account.ts";
+import type { AccountChange, AccountHeld, LoginMethod } from "../../shared/types/account.ts";
 import type { LoginChanged } from "../../shared/types/events.ts";
 import { Host } from "../../lib/claude.ts";
 
@@ -40,7 +42,44 @@ const SIGN_OUT_WAITS_MS = 20_000;
 const run = promisify(execFile);
 let signingIn: ChildProcess | undefined;
 
-const told = (data: AccountChange): void => Events.publish({ topic: "account.changed", key: "", data });
+// external contract: null stands for what Claude Code does not know
+const Status = z.object({
+  loggedIn: z.boolean(),
+  email: z.string().nullish(),
+  subscriptionType: z.string().nullish(),
+});
+
+// Signed out it exits with 1, and prints the same.
+const Printed = z.object({ stdout: z.string() });
+
+const PLANS: Partial<Record<string, string>> = { enterprise: "Enterprise", max: "Max", pro: "Pro", team: "Team" };
+const HELD_MS = 60_000;
+const READ_WAITS_MS = 15_000;
+let held: { at: number; account: Promise<AccountHeld> } | undefined;
+
+const ask = async (): Promise<AccountHeld> => {
+  const said = await run(Host.binary(), ["auth", "status", "--json"], {
+    env: Host.env(),
+    timeout: READ_WAITS_MS,
+  }).catch((error: unknown) => error);
+  const { email, loggedIn: isSignedIn, subscriptionType } = Status.parse(Json.of(Printed.parse(said).stdout));
+  const plan = subscriptionType ? (PLANS[subscriptionType] ?? subscriptionType) : undefined;
+  return { isSignedIn, ...(email ? { email } : {}), ...(plan ? { plan } : {}) };
+};
+
+/** The account Claude Code is signed in to on this Mac, kept for a minute since asking starts a process. */
+const read = (): Promise<AccountHeld> => {
+  if (held && Date.now() - held.at < HELD_MS) return held.account;
+  const account = ask();
+  held = { at: Date.now(), account };
+  account.catch(() => (held = undefined));
+  return account;
+};
+
+const told = (data: AccountChange): void => {
+  held = undefined;
+  Events.publish({ topic: "account.changed", key: "", data });
+};
 
 const stopSigningIn = (): void => {
   const was = signingIn;
@@ -75,4 +114,4 @@ const logout = async (): Promise<void> => {
   told({ kind: "signed-out" });
 };
 
-export const Account = { login, logout };
+export const Account = { login, logout, read };

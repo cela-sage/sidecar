@@ -26,6 +26,7 @@ const FAILED: Record<Exclude<Delivery, { delivered: true }>["reason"], string> =
 const run = async (command: CommandCall): Promise<void> => {
   const ran = await prompt.run({ key: conversation, command, where: { slug } });
   if (ran === "failed") return;
+  prompt.used(command);
   words.value = "";
   if (ran === "docked") return chrome.toast(`/${command.name} is open in ${name}'s terminal below`, "success");
   if (!SlashCommand.sidecarOf(commands.value, command)) chrome.toast(`Ran /${command.name} in ${name}`, "success");
@@ -63,6 +64,7 @@ onMounted(() => void prompt.load(conversation));
         :commands="commands"
         label="Message this Individual Contributor"
         placeholder="Message this Individual Contributor"
+        runs-commands
         @send="send"
       />
       <Tooltip label="It lands in the workstream's history" kbd="↵">

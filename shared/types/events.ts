@@ -28,7 +28,8 @@ export interface Topics {
   "question.changed": QuestionChanged;
   "login.changed": LoginChanged;
   "message.landed": { key: string; text: string; via?: "channel" };
-  "commands.changed": { key: string };
+  /** With no key, every conversation's. */
+  "commands.changed": { key?: string };
   "usage.changed": { key: string };
   "relay.sent": RelaySent;
   "board.changed": { slug: string };

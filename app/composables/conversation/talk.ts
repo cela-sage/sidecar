@@ -8,6 +8,7 @@ import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
+  /** Empty while there is nobody to hear. */
   key: ComputedRef<string>;
   /** Draws only what was said from this moment on. */
   since?: () => number;
@@ -44,7 +45,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const shell = $shell();
   const turn = $turn();
   const talker = useTalker(() => key.value);
-  const live = useConversation(() => (chief.isUnsaid(key.value) ? undefined : key.value));
+  const live = useConversation(() => (!key.value || chief.isUnsaid(key.value) ? undefined : key.value));
 
   const isFront = computed(() => key.value === sc.sessionKey.value);
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.

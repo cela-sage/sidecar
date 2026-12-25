@@ -17,7 +17,6 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 
 <template>
   <div class="dock" data-region="composer-dock">
-    <slot name="above" />
     <Composer v-bind="$attrs">
       <template #tray>
         <slot name="tray" />
@@ -84,11 +83,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 
 .call,
 .key {
-  @apply h-9 flex-none rounded-full border-0 bg-transparent px-2 text-ink-tertiary transition-colors duration-quick ease-out;
+  @apply grid h-9 w-12 flex-none place-items-center rounded-full border-0 bg-transparent p-0 text-ink-tertiary transition-colors duration-quick ease-out;
 }
 
 .key {
-  @apply bg-surface px-3 text-ink;
+  @apply bg-surface text-ink;
 }
 
 .call .ink-kbd,

@@ -6,6 +6,7 @@ import type { ReceiptsSlice } from "~~/shared/types/conversation/receipts";
 import type { ResumableList, ResumableRow, ResumeScope } from "~~/shared/types/conversation/resumable";
 import type { Spawned, SpawnRequest, Started } from "~~/shared/types/conversation/spawn";
 import type {
+  ConversationFacts,
   Delivery,
   LiveSession,
   Moved,
@@ -37,6 +38,7 @@ export const conversation = {
     request(route`/api/sessions/${key}/ask`, { body: asked, method: "POST", signal }),
   busy: (): Promise<Record<string, Busy>> => request("/api/sessions/busy"),
   clear: (key: string): Promise<Moved> => request(route`/api/sessions/${key}/clear`, { method: "POST" }),
+  facts: (key: string): Promise<ConversationFacts> => request(route`/api/sessions/${key}/status`),
   list: (): Promise<LiveSession[]> => request("/api/sessions"),
   live: (key?: string): Promise<LiveSession[]> => request("/api/sessions", { query: { key, scope: "live" } }),
   message: (key: string, body: { reactedTo?: number; slug?: string; text: string }): Promise<Delivery> =>

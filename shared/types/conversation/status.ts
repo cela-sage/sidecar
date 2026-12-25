@@ -20,6 +20,13 @@ export interface AgentFace {
   born?: string;
 }
 
+/** What /status says of one conversation, where a sleeping one has no version. */
+export interface ConversationFacts {
+  folder?: string;
+  session?: string;
+  version?: string;
+}
+
 export type SessionStatus = "busy" | "idle" | "waiting";
 
 export const Presence = ["online", "offline"] as const;

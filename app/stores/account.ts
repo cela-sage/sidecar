@@ -8,6 +8,7 @@ export const $account = defineStore(() => {
   const chrome = useChrome();
   const { run: startLogin } = useAction(api.account.login);
   const { run: endLogin } = useAction(api.account.logout);
+  const { data: held, error, refresh: load } = useApi(api.account.held, { immediate: false });
 
   // A command typed in a conversation's composer says its failure on that composer's line, and one typed nowhere in a toast.
   const refused = ({ name, error, key }: { name: string; error: unknown; key?: string }): PromptRun => {
@@ -41,9 +42,10 @@ export const $account = defineStore(() => {
   const heard = (change: AccountChange): void => {
     if (change.kind === "failed") return chrome.toast(failSentence("The sign-in failed", change.reason), "destructive");
     chrome.toast(change.kind === "signed-in" ? "Signed in" : "Signed out", "success");
+    if (held.value) void load();
   };
 
-  return { heard, login, logout };
+  return { error, heard, held, load, login, logout };
 });
 
 export const $logins = defineStore(() => {

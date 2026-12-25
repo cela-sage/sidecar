@@ -2,25 +2,27 @@
 import { Icon, Tooltip } from "@cela/design";
 import { onClickOutside } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
+import type { Talk } from "~/composables/conversation/talk";
 import type { RulesTab } from "~/components/conversation/config/rules.vue";
 
-const { mode, name, shelf } = defineProps<{
-  mode?: string;
+const { name, shelf, talk } = defineProps<{
   name: string;
   /** Where the list stands inside the prompt. */
   shelf?: HTMLElement;
+  talk: Talk;
 }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
 
+const sc = useSidecar();
 const prompt = $prompt();
-const presence = $presence();
+const mode = useModePick(talk);
 const toggle = useTemplateRef<HTMLElement>("toggle");
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
 
-const tip = computed(() =>
-  presence.isOffline ? `${name} is asleep, so this can't change` : `What ${name} asks first`,
-);
+const key = computed(() => talk.key.value);
+const isAsleep = computed(() => isOffline(sc.sessions.value, key.value));
+const tip = computed(() => (isAsleep.value ? `${name} is asleep, so this can't change` : `What ${name} asks first`));
 
 const close = (): void => {
   isOpen.value = false;
@@ -42,13 +44,13 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
 
 <template>
   <span ref="toggle" class="host">
-    <ConversationPermissions ref="panel" :mode="mode" />
+    <ConversationPermissions ref="panel" :conversation="key" :mode="mode" />
     <Tooltip v-if="mode" :label="tip" :open="isOpen ? false : undefined">
       <button
         :aria-expanded="isOpen"
         class="prompt-pick plain-button focusable"
         data-region="mode-pick"
-        :disabled="presence.isOffline"
+        :disabled="isAsleep"
         type="button"
         @click="isOpen = !isOpen"
       >
@@ -57,7 +59,7 @@ useShortcuts({}, { dismiss: close, layer: Layer.Overlay, when: isOpen });
       </button>
     </Tooltip>
     <ComposerShelf :open="isOpen" :to="shelf">
-      <ConversationConfigMode :current="mode" @done="close" @rules="openRules" />
+      <ConversationConfigMode :conversation="key" :current="mode" @done="close" @rules="openRules" />
     </ComposerShelf>
   </span>
 </template>

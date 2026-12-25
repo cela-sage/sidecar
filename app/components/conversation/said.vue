@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-const { conversation } = defineProps<{ conversation: string }>();
+import type { Talk } from "~/composables/conversation/talk";
 
-const chief = $chief();
-const key = computed(() => conversation);
-const talk = useTalk({ key, since: () => chief.since });
+const { talk } = defineProps<{ talk: Talk }>();
+
 const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value);
 </script>
 
@@ -18,6 +17,12 @@ const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.val
 .said {
   @apply @container/conversation flex max-h-85 scrollbar-none flex-col-reverse overflow-y-auto [--surface-raised:var(--surface)];
   mask: linear-gradient(transparent, #000 --spacing(4.5));
+  transition: max-height var(--duration-quick) var(--ease-out);
+}
+
+/* What opens under the words takes their room, so the prompt never outgrows a small window. */
+.said:has(+ :not(:empty)) {
+  @apply max-h-20;
 }
 
 .log {

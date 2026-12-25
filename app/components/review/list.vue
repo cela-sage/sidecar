@@ -24,7 +24,7 @@ useShortcuts({}, { dismiss: () => emit("close"), layer: Layer.Surface });
 </script>
 
 <template>
-  <section :aria-label="title" class="card" data-region="review-list">
+  <section :aria-label="title" class="list" data-region="review-list">
     <header class="head">
       <ReviewNote v-if="note" :note="note" />
       <template v-else>
@@ -74,12 +74,12 @@ useShortcuts({}, { dismiss: () => emit("close"), layer: Layer.Surface });
 </template>
 
 <style scoped>
-.card {
-  @apply mb-2 flex max-h-[50vh] flex-col overflow-hidden rounded-bubble bg-surface-raised [--ink-fill:var(--surface)];
+.list {
+  @apply flex max-h-[50vh] flex-col;
 }
 
 .head {
-  @apply flex h-12 flex-none items-center gap-3 pr-2.5 pl-4;
+  @apply flex h-11 flex-none items-center gap-3 pr-1 pl-2;
 }
 
 .title {
@@ -107,6 +107,6 @@ useShortcuts({}, { dismiss: () => emit("close"), layer: Layer.Surface });
 }
 
 .rows {
-  @apply m-0 min-h-0 scrollbar-thin list-none overflow-y-auto px-2 pt-0 pb-2;
+  @apply m-0 min-h-0 scrollbar-thin list-none overflow-y-auto p-0;
 }
 </style>

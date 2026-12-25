@@ -24,15 +24,7 @@ const fixedOf = ({ categories }: SessionContextBreakdown): number => {
   return sum;
 };
 
-const LIMITS: Record<string, string> = { five_hour: "5-hour", seven_day: "7-day" };
 const AUTO_COMPACT_WINDOW = 1_000_000;
-
-const spanOf = (ms: number): string => {
-  const minutes = Math.max(1, Math.round(ms / 60_000));
-  if (minutes < 60) return `${minutes} min`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-  return `${Math.round(minutes / (24 * 60))} days`;
-};
 
 const kilo = (tokens: number): string => (tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens));
 
@@ -42,20 +34,6 @@ export const Usage = {
     const threshold = context.breakdown?.autoCompactThreshold;
     const at = threshold ? `, so it compacts at ${kilo(threshold)} of ${kilo(context.window)} tokens` : "";
     return `Auto-compact window: ${shown ? kilo(shown) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
-  },
-
-  printed: ({ context, rateLimits, cost }: SessionUsage, now: number): string => {
-    const limits = rateLimits.flatMap(({ kind, percentUsed, resetsAt }) => {
-      const name = LIMITS[kind];
-      const left = Date.parse(resetsAt ?? "") - now;
-      if (!name) return [];
-      return [`${name} limit: ${Math.round(percentUsed)}%${left > 0 ? `, resets in ${spanOf(left)}` : ""}`];
-    });
-    return [
-      ...(limits.length ? limits : ["No plan limits, because this login has no subscription"]),
-      ...(cost ? [`This session: $${cost.usd.toFixed(2)}`] : []),
-      `Context: ${kilo(context.tokens ?? 0)} of ${kilo(context.window)} tokens, ${Math.round(context.percent ?? 0)}%`,
-    ].join("\n");
   },
 
   // No response yet means the size comes from the breakdown, which counts the compaction window, so shares are restated on the model's window.
