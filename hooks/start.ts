@@ -1,5 +1,6 @@
 import type { ClassicEventOf, EngineInterface, On } from "claude-code";
 
+import { tellBroken } from "./broken";
 import { type Forwarded, forward } from "./forward";
 import { tell } from "./tell";
 
@@ -55,5 +56,5 @@ export const registerStart = (on: On, api: string): void => {
     owed = texts ? undefined : e;
     rule = texts || REPLAYS.has(e.source) ? undefined : await $.fs.read(`${$.plugin.root}/rules/sidecar.md`);
     return { ...answer, additionalContext: [...(answer.additionalContext ?? []), ...(texts ?? [rule].filter(isText))] };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.SessionStart", next }));
 };

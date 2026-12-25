@@ -2,6 +2,7 @@ import { atom, read, update } from "claude-code";
 
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "../broken";
 import { ChannelNote } from "../../shared/utils/channel/note";
 
 import { owe } from "./owed";
@@ -95,7 +96,7 @@ export async function settleWords($: EngineInterface): Promise<void> {
 }
 
 // The chat tells a channel note the user wrote from words they typed by this shape, which only the mod gives a row.
-export const registerWords = (on: On): void => {
+export const registerWords = (on: On, api: string): void => {
   on(
     "session.append",
     { door: "prompt", origin: { kind: "plugin", name: "sidecar", asUser: true } },
@@ -110,5 +111,5 @@ export const registerWords = (on: On): void => {
       const content = blocks.map((one) => ({ type: "text" as const, text: one }));
       return next({ ...e, message: { ...e.message, content } });
     },
-  );
+  ).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 };

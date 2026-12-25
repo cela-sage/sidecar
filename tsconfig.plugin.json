@@ -23,6 +23,7 @@
     "lib/**/*.ts",
     "tools/*.ts",
     "tools/evals/**/*.ts",
+    "tools/log/*.ts",
     "tools/migrations/*.ts",
     "tools/mod/module.ts",
     "tools/mod/recheck.ts",

@@ -1,5 +1,7 @@
 import type { EngineInterface, On } from "claude-code";
 
+import { tellBroken } from "../broken";
+
 const REFUSED =
   'Only read-only Explore subagents are allowed in Sidecar (subagent_type: "Explore", without name or isolation). Do implementation work yourself or coordinate through your team.';
 const NESTED = "Subagents cannot spawn nested subagents in Sidecar.";
@@ -20,5 +22,5 @@ export const registerSubagents = (on: On, api: string): void => {
     if (e.agentId) return { deny: NESTED };
     if (isReadOnlyScout(e)) return next(e);
     return { deny: REFUSED };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 };

@@ -1,5 +1,6 @@
 import type { EngineInterface, Register, Settings } from "claude-code";
 
+import { tellBroken } from "./broken";
 import { Commands } from "./command/list";
 import { tell } from "./tell";
 
@@ -40,11 +41,11 @@ export async function whilePicking<T>(
 }
 
 // Sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
-export const registerPick = (on: On): void => {
+export const registerPick = (on: On, api: string): void => {
   on("classic.PreModelSwitch", async ($, e, next) => {
     const answer = await next(e);
     return picking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: "allow" } : answer;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PreModelSwitch", next }));
   on("session.append", { door: "command" }, async ($, e, next) => {
     const said = e.message.content.some(
       (block) => typeof block.text === "string" && Commands.forThisSession(block.text) !== block.text,
@@ -55,5 +56,5 @@ export const registerPick = (on: On): void => {
       typeof block.text === "string" ? { ...block, text: Commands.forThisSession(block.text) } : block,
     );
     return next({ ...e, message: { ...e.message, content } });
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.append", next }));
 };

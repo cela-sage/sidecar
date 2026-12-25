@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "./broken";
 import type { MessageTaken } from "../shared/types/conversation/turn/message";
 
 import { MessageTool } from "../shared/utils/conversation/message/tool";
@@ -68,7 +69,7 @@ export const registerMessage = (on: On, api: string): void => {
   on("tool.check", { tool: MessageTool.ID }, async ($, e, next) => {
     const verdict = await next(e);
     return verdict.decision === "ask" ? { decision: "allow", reason: REASON } : verdict;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.check", next }));
 
   on("tool.run", { tool: MessageTool.ID }, async ($, e) => {
     if (e.agentId) return { deny: NOT_YOURS };
@@ -78,5 +79,5 @@ export const registerMessage = (on: On, api: string): void => {
     isJustSent = true;
     if (hasWords({ text, attach })) await settleOwed($).catch(() => undefined);
     return { result: "Sent" };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };

@@ -1,4 +1,5 @@
 import { Desktop } from "../../lib/desktop.ts";
+import { Log, LogFault } from "../../lib/log/index.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { agent } from "../../shared/api/agent.ts";
 import { follow } from "../../shared/api/follow.ts";
@@ -14,6 +15,7 @@ connect({
     options.headers.set("origin", SidecarServer.loopback);
     if (proof) options.headers.set(Desktop.hello.header, proof);
   },
+  onRequestError: ({ error }) => Log.note({ kind: "error", ...LogFault.of(error) }),
   onResponseError: ({ response }) => {
     if (response.status === 401) Hello.forget();
   },

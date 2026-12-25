@@ -41,6 +41,7 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   console.info(`building ${short} ${subject.join(" ")}, the commit at HEAD`);
   const design = DesignCheckout.pick(root);
   if (design.note) console.info(design.note);
+  const env = { SIDECAR_COMMIT: short };
   // The alias reads the checkout's working tree, so one bad save there would otherwise fail every restart.
   const fromInstalled = (): Promise<boolean> => {
     const checkoutLog = join(dirname(log), "build-design-checkout.log");
@@ -48,7 +49,7 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
     console.info(
       `the build from the design checkout ${design.folder} failed, its log is ${checkoutLog}, so it builds again from the installed package`,
     );
-    return NuxtBuild.compile({ root: copy, output, log, env: DesignCheckout.installedEnv });
+    return NuxtBuild.compile({ root: copy, output, log, env: { ...env, ...DesignCheckout.installedEnv } });
   };
   try {
     await copyHead({ root, copy, commit });
@@ -57,7 +58,7 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
       root,
       first: true,
       run: async () =>
-        (await NuxtBuild.compile({ root: copy, output, log })) || (!!design.checkout && (await fromInstalled())),
+        (await NuxtBuild.compile({ root: copy, output, log, env })) || (!!design.checkout && (await fromInstalled())),
     });
     return built ? undefined : `the build failed; the log is ${log}`;
   } finally {

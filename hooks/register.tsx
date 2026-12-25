@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "./broken";
 import { openPoll, registerAsks } from "./question/register";
 import { offerChannel, registerChannel } from "./channel";
 import { Commands } from "./command/list";
@@ -96,7 +97,7 @@ export const register: Register = (on, options) => {
       void tellUsage($, { api }).catch(() => undefined);
     }
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.start", next }));
 
   registerUsage(on, api);
 
@@ -106,11 +107,11 @@ export const register: Register = (on, options) => {
         .fetch(`${api}/api/sessions/${e.sessionId.slice(0, 8)}/clearing`, { method: "POST" })
         .catch(() => undefined);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.end", next }));
 
   registerStart(on, api);
   registerCopyNote(on, api);
-  registerPick(on);
+  registerPick(on, api);
   registerDelivery(on, api);
 
   on("prompt.submit", async ($, e, next) => {
@@ -121,7 +122,7 @@ export const register: Register = (on, options) => {
       return next({ ...e, context: [...(e.context ?? []), TYPED] });
     }
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "prompt.submit", next }));
 
   registerAsks(on, api);
   registerAllow(on, api);
@@ -139,5 +140,5 @@ export const register: Register = (on, options) => {
       void point(await $.session.id());
     }
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "prompt.edit", next }));
 };

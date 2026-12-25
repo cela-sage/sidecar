@@ -1,6 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
+import { tellBroken } from "./broken";
 import type { AgentTurn } from "../types";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { settleBlocked } from "./permission/blocked";
@@ -86,7 +87,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     }
     await quietly(markSeen($));
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "turn.start", next }));
 
   on("turn.complete", async ($, e, next) => {
     const { agentId } = e;
@@ -109,19 +110,19 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     if (!agentId) void quietly(settleBlocked($, api));
     if (!agentId) void quietly(settleWords($));
     return done;
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "turn.complete", next }));
 
   on("tool.call", { tool: "Edit" }, ($, e, next) => around($, { api, path: e.file_path, run: () => next(e) })).catch(
-    ($, e, next) => next(e),
+    ($, _e, next) => tellBroken($, { api, hook: "tool.call", next }),
   );
 
   on("tool.call", { tool: "Write" }, ($, e, next) => around($, { api, path: e.file_path, run: () => next(e) })).catch(
-    ($, e, next) => next(e),
+    ($, _e, next) => tellBroken($, { api, hook: "tool.call", next }),
   );
 
   on("tool.call", { tool: "NotebookEdit" }, ($, e, next) =>
     around($, { api, path: e.notebook_path, run: () => next(e) }),
-  ).catch(($, e, next) => next(e));
+  ).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 
   on("tool.call", { tool: "Bash" }, async ($, e, next) => {
     const ran = await next(e);
@@ -130,5 +131,5 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const step = { event: "patch", files: files.map((file) => ({ path: file.filePath, hunks: file.hunks })) };
     await quietly(review($, { api, step }));
     return ran;
-  }).catch(($, e, next) => next(e));
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 };

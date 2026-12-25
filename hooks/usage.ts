@@ -1,4 +1,5 @@
 import type { EngineInterface, On, SessionContextBreakdown, SessionUsage } from "claude-code";
+import { tellBroken } from "./broken";
 import type { ContextPart } from "../shared/types/usage";
 import { ContextParts } from "./context";
 import { compactedLive } from "./conversation/live/register";
@@ -97,12 +98,12 @@ export const registerUsage = (on: On, api: string): void => {
     const read = await next(e);
     if (e.source || !read.value || typeof read.value.autoCompactWindow === "number") return read;
     return { value: { ...read.value, autoCompactWindow: AUTO_COMPACT_WINDOW } };
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "settings.read", next }));
 
   on("session.measure", async ($, e, next) => {
     void tellUsage($, { api }).catch(() => undefined);
     return next(e);
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.measure", next }));
 
   on("session.compact", async ($, e, next) => {
     if (e.trigger === "precompute" || e.agentId) return next(e);
@@ -120,5 +121,5 @@ export const registerUsage = (on: On, api: string): void => {
       const compactedTo = compacted?.messages ? compacted.tokensAfter : undefined;
       await tellUsage($, { api, compactedFrom: begun?.context.tokens, compactedTo }).catch(() => undefined);
     }
-  });
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "session.compact", next }));
 };

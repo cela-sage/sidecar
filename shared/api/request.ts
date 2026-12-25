@@ -14,7 +14,7 @@ const AGAIN = { retry: 1, retryStatusCodes: [401] };
 
 let server = ofetch;
 
-/** Says how a program that isn't Sidecar's page reaches the server, before its first call. */
+/** Says how a program reaches the server and hears its refusals, before its first call. */
 export const connect = (by: FetchOptions): void => {
   server = ofetch.create(by);
 };

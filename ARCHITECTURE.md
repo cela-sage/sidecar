@@ -38,6 +38,8 @@ flowchart LR
 - **The mod**, `hooks/register.tsx`, runs inside each Claude Code session, with the repo root as the plugin. It tells the server what the session does, takes what the server delivers, races questions and permission dialogs against the app, and allows a seated conversation's own `sidecar` commands. `tools/mod/module.ts` puts a hash of the code it loads into the server's build, which is how a server that starts knows the agents that still run other code.
 - **The page agent**, `lib/web/page/agent.ts`, runs in the page of a Web artifact and tells the app its blocks, selections and links. `lib/web/page/framed.ts` does the same in a page Sidecar frames sandboxed (`server/utils/frame.ts`). `lib/web/page/protocol.ts` holds what both sides say.
 
+Every process tells one log, `lib/log`, where `Log.note` takes facts and never sentences. The server and the shell write it themselves, and hear their own console and commands through Node's diagnostics channels (`lib/log/listen.ts`). The app posts to `/api/log` and a broken hook of the mod to `/api/sessions/key/broken`. `tools/log/module.ts` cuts the build's source maps down to Sidecar's own lines, which is how an error gets its place.
+
 No route hands a page a file Sidecar keeps for itself, which is anything in `~/.claude/sidecar` but the artifacts and uploads: whatever serves or tracks a file asks `Sidecar.isPrivate` in `lib/sidecar/paths.ts`.
 
 ## Where state lives
@@ -52,6 +54,7 @@ Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, an
 - `config.json` is what the user edits by hand (`lib/config.ts`).
 - `artifacts/` holds pages, notebooks and each workstream's `.md`, with its stamp (`lib/artifact/stamp.ts`).
 - `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`), and a project's folder there is where its Chief of Staff and leads run (`server/utils/project/home.ts`).
+- `log/` holds a file per day of what broke, was refused or was slow, for the last seven (`lib/log/day.ts`).
 - `versions/<key>` is a git repo of each file a conversation wrote (`server/utils/version/repo.ts`), and `review/` what the user last kept of it (`server/utils/review/keep/book.ts`).
 
 Claude Code's own files are read where they are: the registry of live processes in `~/.claude/sessions`, with each one's inbox socket (`server/utils/conversation/list/registry.ts`), the transcripts in `~/.claude/projects` (`server/utils/conversation/list/transcripts.ts`), background jobs in `~/.claude/jobs`, task boards in `~/.claude/tasks` (`server/utils/board/file.ts`) and `settings.json` (`server/utils/permission/rule.ts`).
@@ -124,6 +127,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
 - `link`: a link a conversation printed, and the local files a link opened
+- `log`: what went wrong or slow, kept by day with none of the user's words
 - `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
 - `model`: the model and effort a conversation runs on, and the fast model the server asks
 - `notebook`: a `.ipynb` and its Jupyter kernel

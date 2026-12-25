@@ -10,6 +10,7 @@ import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { HelperThread } from "../../helper/thread.ts";
+import { MessageLog } from "../../log/index.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { TaskLane } from "../../workstream/lane.ts";
@@ -93,6 +94,7 @@ const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land({ key, ...sent });
+    MessageLog.answered(key);
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };
     throw error;

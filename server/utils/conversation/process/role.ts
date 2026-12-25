@@ -12,6 +12,7 @@ import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
 import { liveEntries, newestFirst } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
+import { AgentLog } from "../../log/index.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
@@ -131,7 +132,9 @@ const background = async ({
     ...(effort ? ["--effort", effort] : []),
   ];
   const ran = await Job.start({ cwd, project, args, words });
-  if ("key" in ran && ran.key) Spawns.record({ key: ran.key, by });
+  const key = "key" in ran ? ran.key : undefined;
+  if (key) Spawns.record({ key, by });
+  AgentLog.started({ by, effort, key, model, project, role: agent ? seatOf(agent) : undefined });
   return ran;
 };
 
