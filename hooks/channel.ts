@@ -12,19 +12,21 @@ type Answer = { result: string } | { deny: string };
 interface Ask extends Pick<Forwarded, "path" | "body"> {
   api: string;
   /** What the agent does next where no answer came, though Sidecar may have done it. */
-  unheard?: string;
+  unheard: string;
 }
 
-// The wait spends the hook's own time, and a post needs all a request may take while it wakes someone.
 const WAITS = { waitMs: 8000, answerMs: 30_000 };
 const REASON = "Talking in its channels is what Sidecar gives its agents these tools for";
-const DOWN = "Sidecar is not running or is restarting, so nothing happened. Try again in a minute.";
-const UNHEARD = "Sidecar gave no answer in 30 seconds. Try again.";
+const DOWN = "Sidecar is not running or is restarting, so this did not go through. Try again in a minute.";
 const POST_UNHEARD =
-  "Sidecar gave no answer in 30 seconds, so your post may be up and still waking someone. Read the channel before you post it again.";
+  "Sidecar gave no answer, so your post may be up and still waking someone. Read the channel before you post it again.";
+const REACT_UNHEARD =
+  "Sidecar gave no answer, so your reaction may not be there. Send it again, which changes nothing if it is.";
+const READ_UNHEARD =
+  "Sidecar gave no answer, and what was new may count as read now. Read it again, with `whole` if nothing is new.";
 const EMPTY = "Nothing to post: give it `text`, or a post and an emoji in `react`.";
 
-async function ask($: EngineInterface, { api, path, body, unheard = UNHEARD }: Ask): Promise<Answer> {
+async function ask($: EngineInterface, { api, path, body, unheard }: Ask): Promise<Answer> {
   const session = await $.session.id();
   const reply = await reach($, { api, path, body: { ...body, session }, ...WAITS });
   if (reply === "refused") return { deny: DOWN };
@@ -63,15 +65,20 @@ export const registerChannel = (on: On, api: string): void => {
   on("tool.run", { tool: ChannelTool.POST.ID }, async ($, e) => {
     const { channel: given, text, thread, broadcast, finished, options } = e;
     const react = Json.record(e.react);
-    const reacted = react && (await ask($, { api, path: "channel/react", body: { ...react, given } }));
-    if (!Json.text(text) || (reacted && "deny" in reacted)) return reacted ?? { deny: EMPTY };
+    const reacted =
+      react && (await ask($, { api, path: "channel/react", body: { ...react, given }, unheard: REACT_UNHEARD }));
+    if (!Json.text(text)) return reacted ?? { deny: EMPTY };
+    if (reacted && "deny" in reacted)
+      return { deny: `The text was not posted, since the reaction failed: ${reacted.deny}` };
     const body = { given, text, thread, broadcast, finished, options };
     const posted = await ask($, { api, path: "channel/post", body, unheard: POST_UNHEARD });
-    return reacted && "result" in posted ? { result: `${reacted.result}\n${posted.result}` } : posted;
+    if (!reacted) return posted;
+    if ("deny" in posted) return { deny: `The reaction went through. The text: ${posted.deny}` };
+    return { result: `${reacted.result}\n${posted.result}` };
   });
 
   on("tool.run", { tool: ChannelTool.READ.ID }, async ($, e) => {
     const { channel: given, upto, whole } = e;
-    return ask($, { api, path: "channel/read", body: { given, upto, fresh: !upto && !whole } });
+    return ask($, { api, path: "channel/read", body: { given, upto, fresh: !upto && !whole }, unheard: READ_UNHEARD });
   });
 };
