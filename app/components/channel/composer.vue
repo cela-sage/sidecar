@@ -99,11 +99,15 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
 
 const send = async (): Promise<void> => {
   if (isEmpty.value || isPending.value || isRunning.value) return;
-  if (command.value) {
+  const typed = command.value;
+  if (typed) {
     isRunning.value = true;
-    const isRun = await runCommand(command.value);
+    const isRun = await runCommand(typed);
     isRunning.value = false;
-    if (isRun) channel.draft = "";
+    if (isRun) {
+      prompt.used(typed);
+      channel.draft = "";
+    }
     return;
   }
   const { draft, thread } = channel;

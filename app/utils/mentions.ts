@@ -5,6 +5,7 @@ import type { AgentFace } from "../../shared/types/conversation/status.ts";
 import type { Role } from "../../shared/types/workstream/state.ts";
 import { SlashCommand } from "../../shared/utils/command.ts";
 import { Handles, type RefKind } from "../../shared/utils/handles.ts";
+import { CommandOffer } from "./command/offer.ts";
 import type { OrgConversation, OrgDomain } from "./org/seat.ts";
 import { ShellBlock } from "./shell/block.ts";
 import type { TaskMeta } from "./workstream/look.ts";
@@ -35,7 +36,11 @@ export interface PromptPick {
   text: string;
   about?: string;
   agent?: AgentFace;
+  /** The label over the first row of its kind. */
+  group?: string;
   icon?: IconName;
+  /** It is one whole message by itself, so Enter can send it. */
+  isWhole?: boolean;
   role?: Role;
 }
 
@@ -136,11 +141,13 @@ const LISTS: Record<MentionSign, (sources: PickSources) => PromptPick[]> = {
 
 const picksOf = ({ sign, query }: Picking, sources: PickSources): PromptPick[] => {
   if (sign === "/")
-    return SlashCommand.matching(sources.commands, query).map(({ name, description }) => ({
+    return CommandOffer.rows(sources.commands, query).map(({ command, group, name }) => ({
       id: name,
       name: `/${name}`,
       text: `/${name}`,
-      about: description,
+      about: command.about,
+      group,
+      isWhole: !command.needsWords,
     }));
   const needle = query.toLowerCase();
   return LISTS[sign](sources)
