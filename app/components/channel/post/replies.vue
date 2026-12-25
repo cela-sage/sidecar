@@ -27,10 +27,10 @@ const turn = (): void => (isOpen.value ? channel.back() : channel.openThread(ite
     type="button"
     @click="turn"
   >
-    <span v-if="item.thread.who.length" class="pile">
+    <HelperFace v-if="atWork" :size="22" state="working" />
+    <span v-else-if="item.thread.who.length" class="pile">
       <ChannelFace v-for="one in item.thread.who" :key="one.key" is-stacked look="faded" :size="22" :speaker="one" />
     </span>
-    <HelperFace v-else-if="atWork" :size="22" state="working" />
     <b v-if="hasReplies || !atWork" class="count">{{ count }}</b>
     <HelperLine v-if="atWork" class="peek" :conversation="HelperJob.keyOf(atWork)" />
     <span v-else class="peek">{{ item.thread.peek }}</span>
