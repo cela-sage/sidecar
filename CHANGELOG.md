@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.306.1
+
+### Fixed
+
+- An edit goes through on any page, such as a list or a table with no closing tags ([#51](../../pull/51))
+
 ## 0.306.0
 
 ### Added
