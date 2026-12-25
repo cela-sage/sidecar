@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, truncateSync, writeFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { Pace } from "../../../../lib/pace.ts";
 import * as Events from "../../../db/events.ts";
 import { Json } from "../../../../lib/json.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
@@ -11,7 +12,6 @@ import { Moves } from "../list/move.ts";
 import { Presences } from "../list/presence.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { LiveTurns } from "../turn/live.ts";
-import { createSharedRuns } from "../../../../lib/shared-runs.ts";
 
 const canRewind = (job?: JobEntry): boolean => {
   if (!job?.background) return false;
@@ -28,7 +28,7 @@ export interface RewindInput {
 
 const TITLES = ["custom-title", "agent-name"];
 
-const rewinding = createSharedRuns();
+const rewinding = Pace.shared();
 
 interface Lines {
   file: Buffer;

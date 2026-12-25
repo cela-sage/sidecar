@@ -1,6 +1,6 @@
 import { createConnection } from "node:net";
+import { Pace } from "../../../../lib/pace.ts";
 import { readTextSafe } from "../../../../lib/file.ts";
-import { until } from "../../../../lib/polling.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { SessionCommands } from "../../command.ts";
@@ -45,7 +45,10 @@ const woken = async (key: string): Promise<RegistryEntry | undefined> => {
 // The inbox opens before the mod's hooks load, and a frame in that gap reaches Claude as another session's words.
 const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Promise<boolean> => {
   const isHeard = (): boolean => SessionCommands.heardAt(keyOf(id)) >= startedAt;
-  await until(isHeard, { every: MOD_POLL_MS, within: Math.max(startedAt, asked) + Env.message.modMs - Date.now() });
+  await Pace.until(isHeard, {
+    every: MOD_POLL_MS,
+    within: Math.max(startedAt, asked) + Env.message.modMs - Date.now(),
+  });
   return isHeard();
 };
 

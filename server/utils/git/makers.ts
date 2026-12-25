@@ -1,4 +1,5 @@
 import { maxBy } from "es-toolkit";
+import { Pace } from "../../../lib/pace.ts";
 import type { GitLogRow, GitMaker, GitPerson } from "../../../shared/types/git.ts";
 import type { ParsedTurn } from "../conversation/turn/receipts.ts";
 
@@ -20,19 +21,16 @@ const FRESH_MS = 20_000;
 const CLOCK_SKEW_MS = 60_000;
 const COMMIT_COMMAND = /\bgit\b[^\n]*\bcommit\b/;
 
-const seen = new Map<string, { at: number; commits: Committed[] }>();
+const seen = Pace.kept<Committed[]>(FRESH_MS);
 
-const commitsOf = (person: GitPerson, turnsOf: GitMakersOptions["turnsOf"]): Committed[] => {
-  const held = seen.get(person.key);
-  if (held && Date.now() - held.at < FRESH_MS) return held.commits;
-  const commits = turnsOf(person.key).flatMap(({ receipt }) =>
-    receipt.ran
-      .filter((one) => !one.failed && COMMIT_COMMAND.test(one.command))
-      .map((one) => ({ at: receipt.at, person, text: one.command, turn: receipt.turn })),
+const commitsOf = (person: GitPerson, turnsOf: GitMakersOptions["turnsOf"]): Committed[] =>
+  seen.of(person.key, () =>
+    turnsOf(person.key).flatMap(({ receipt }) =>
+      receipt.ran
+        .filter((one) => !one.failed && COMMIT_COMMAND.test(one.command))
+        .map((one) => ({ at: receipt.at, person, text: one.command, turn: receipt.turn })),
+    ),
   );
-  seen.set(person.key, { at: Date.now(), commits });
-  return commits;
-};
 
 const isIn = (cwd: string, paths: string[]): boolean =>
   paths.some((path) => cwd === path || cwd.startsWith(`${path}/`));

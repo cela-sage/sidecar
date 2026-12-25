@@ -1,4 +1,4 @@
-import { until } from "../../../../lib/polling.ts";
+import { Pace } from "../../../../lib/pace.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { StoppedAll } from "../../../../shared/types/conversation/status.ts";
 import { TurnBus } from "../turn/bus.ts";
@@ -22,7 +22,7 @@ const online = async (): Promise<string[]> =>
 const isUp = (key: string): boolean => Presences.ofKey(key) === "online";
 
 const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
-  await until(
+  await Pace.until(
     async () => {
       await refreshJobs();
       return !keys.some(isUp);

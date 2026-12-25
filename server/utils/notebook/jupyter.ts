@@ -3,8 +3,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { basename } from "node:path";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Json } from "../../../lib/json.ts";
-import { until } from "../../../lib/polling.ts";
 import { NotebookPython } from "./python.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
 
@@ -71,7 +71,7 @@ const unavailable = (python: string, said: string): JupyterUnavailable => {
 };
 
 const ready = async ({ base, token }: Pick<Server, "base" | "token">): Promise<void> => {
-  const isUp = await until(
+  const isUp = await Pace.until(
     async () => {
       const up = await fetch(`${base}/api/status`, { headers: { authorization: `token ${token}` } }).catch(
         () => undefined,

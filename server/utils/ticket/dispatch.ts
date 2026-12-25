@@ -1,4 +1,5 @@
 import { sortBy } from "es-toolkit";
+import { Pace } from "../../../lib/pace.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -24,7 +25,7 @@ import { TicketWorktrees } from "./worktree.ts";
 
 const RETRY_MS = 60_000;
 
-const tried = new Map<string, number>();
+const tries = Pace.tries(RETRY_MS);
 const making = new Set<string>();
 
 const sinceOf = ({ slug }: TaskFile): string =>
@@ -71,9 +72,8 @@ const leadAsk = (team: TaskFile, project: Project): string =>
 // A lead that registers late is not started twice, because the retry window outlasts it.
 const startLead = async (team: TaskFile): Promise<void> => {
   const id = `lead:${team.slug}`;
-  if (making.has(id) || Date.now() - (tried.get(id) ?? 0) < RETRY_MS) return;
+  if (making.has(id) || !tries.take(id)) return;
   making.add(id);
-  tried.set(id, Date.now());
   try {
     const project = Projects.find(team.task.project);
     if (!project?.folder) throw new Error(`${team.slug} has no project folder to start in`);
@@ -106,11 +106,10 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
     return void startLead(team).catch((error: unknown) =>
       console.error(`[dispatch] ${team.slug} got no Accountable Lead: ${failureText(error)}`),
     );
-  if (!isFree(lead) || Date.now() - (tried.get(next.slug) ?? 0) < RETRY_MS) return;
-  tried.set(next.slug, Date.now());
+  if (!isFree(lead) || !tries.take(next.slug)) return;
   const sent = await deliver({ key: lead.key, text: briefOf(next) });
   if (!sent.delivered) return;
-  tried.delete(next.slug);
+  tries.clear(next.slug);
   await TaskLane.state({
     given: next.slug,
     caller: { who: "AL", key: lead.key, ...filled({ from: lead.name }) },

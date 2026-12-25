@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { until } from "../../../../lib/polling.ts";
+import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Board } from "../../board/file.ts";
 import { TurnBus } from "../turn/bus.ts";
@@ -17,13 +17,12 @@ import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { FreshStart } from "./fresh.ts";
-import { createSharedRuns } from "../../../../lib/shared-runs.ts";
 
 const START_MS = 30_000;
 const READY_MS = 15_000;
 const POLL_MS = 200;
 
-const waking = createSharedRuns<boolean>();
+const waking = Pace.shared<boolean>();
 
 const isReady = (key: string): boolean => {
   const entry = entryOf(key);
@@ -95,7 +94,7 @@ const resume = async (key: string): Promise<boolean> => {
   if (isAsleep && !canWake(key)) return false;
   const from = Date.now();
   const now = isAsleep ? await start(session) : key;
-  await until(() => isReady(now), { every: POLL_MS, within: READY_MS });
+  await Pace.until(() => isReady(now), { every: POLL_MS, within: READY_MS });
   const isUp = isReady(now);
   if (isUp) TurnBus.republish(now);
   if (isUp && isAsleep) {

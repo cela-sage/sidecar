@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import z from "zod";
+import { Pace } from "../../lib/pace.ts";
 import { Json } from "../../lib/json.ts";
 import * as Events from "../db/events.ts";
 import type { AccountChange, AccountHeld, LoginMethod } from "../../shared/types/account.ts";
@@ -53,7 +54,7 @@ const Printed = z.object({ stdout: z.string() });
 const PLANS: Partial<Record<string, string>> = { enterprise: "Enterprise", max: "Max", pro: "Pro", team: "Team" };
 const HELD_MS = 60_000;
 const READ_WAITS_MS = 15_000;
-let held: { at: number; account: Promise<AccountHeld> } | undefined;
+const kept = Pace.kept<Promise<AccountHeld>>(HELD_MS);
 
 const ask = async (): Promise<AccountHeld> => {
   const said = await Host.run(["auth", "status", "--json"], { timeoutMs: READ_WAITS_MS }).catch(
@@ -65,16 +66,10 @@ const ask = async (): Promise<AccountHeld> => {
 };
 
 /** The account Claude Code is signed in to on this Mac, kept for a minute since asking starts a process. */
-const read = (): Promise<AccountHeld> => {
-  if (held && Date.now() - held.at < HELD_MS) return held.account;
-  const account = ask();
-  held = { at: Date.now(), account };
-  account.catch(() => (held = undefined));
-  return account;
-};
+const read = (): Promise<AccountHeld> => kept.of("account", ask);
 
 const told = (data: AccountChange): void => {
-  held = undefined;
+  kept.drop("account");
   Events.publish({ topic: "account.changed", key: "", data });
 };
 

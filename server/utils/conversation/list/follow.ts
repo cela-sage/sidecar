@@ -1,7 +1,7 @@
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { Pace } from "../../../../lib/pace.ts";
 import * as Events from "../../../db/events.ts";
-import { until } from "../../../../lib/polling.ts";
 import { ArtifactLists } from "../../../../lib/artifact/list.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
@@ -62,7 +62,7 @@ const witness = ({ pid, seen }: Watch): boolean => {
 const untilStill = async (watch: Watch): Promise<void> => {
   const { pid, seen, within } = watch;
   const end = Date.now() + within;
-  await until(
+  await Pace.until(
     () => {
       if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
       if (!isAlive(pid)) {

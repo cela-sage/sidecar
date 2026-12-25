@@ -1,3 +1,4 @@
+import { Pace } from "../../../../lib/pace.ts";
 import type { ControlAction } from "../../../../hooks/conversation/control.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
@@ -14,7 +15,6 @@ import { stopSession } from "./removal.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { FreshStart, type Tier } from "../reach/fresh.ts";
 import { canWake, wake } from "../reach/wake.ts";
-import { createSharedRuns } from "../../../../lib/shared-runs.ts";
 
 export interface Unclear {
   key: string;
@@ -40,7 +40,7 @@ const GONE_DEADLINE_MS = 5000;
 const STOPPED_DEADLINE_MS = 60_000;
 const UNDO_WITHIN_MS = 10_000;
 
-const respawning = createSharedRuns<Moved>();
+const respawning = Pace.shared<Moved>();
 
 const checked = (key: string, from: Presence): void => {
   if (!isKey(key)) throw new Refusal("not a session key");

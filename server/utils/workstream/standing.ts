@@ -1,11 +1,11 @@
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import type { HistoryEntry, TaskStands } from "../../../shared/types/workstream/history.ts";
 import type { TaskState } from "../../../shared/types/workstream/state.ts";
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Models } from "../model/index.ts";
 import { TaskHistory } from "./history.ts";
-import { createSharedRuns } from "../../../lib/shared-runs.ts";
 
 export interface StandsInput {
   slug: string;
@@ -25,7 +25,7 @@ const Cached = z.object({
 });
 
 const KIND = "stands";
-const writing = createSharedRuns<TaskStands | undefined>();
+const writing = Pace.shared<TaskStands | undefined>();
 
 const cached = (slug: string): z.infer<typeof Cached> | undefined =>
   Documents.get({ kind: KIND, key: slug, schema: Cached });

@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { readTextSafe } from "../../../lib/file.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
@@ -12,7 +13,6 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
 import { Domains } from "../project/domain.ts";
-import { createSharedRuns } from "../../../lib/shared-runs.ts";
 
 const INSTRUCTION =
   "Each task below waits for a home. Pick the one domain it belongs to from the domains listed under each project, or the project itself when it lists no domain, or none when the task says too little to tell.";
@@ -37,7 +37,7 @@ export interface Filing {
 }
 
 const known = new Map<string, string>();
-const asking = createSharedRuns();
+const asking = Pace.shared();
 
 const keyOf = (file: TaskFile, project = ""): string => {
   const { mtimeMs, size } = statSync(file.path);

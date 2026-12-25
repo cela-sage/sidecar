@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { until } from "../../lib/polling.ts";
+import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Agents } from "./agents.ts";
 import { Env } from "../../lib/env.ts";
@@ -66,7 +66,7 @@ const start = async (copy: TestCopy): Promise<() => void> => {
     agents.stop();
   };
   const isUp = async (): Promise<boolean> => isSeeded && (await SidecarServer.isUp());
-  if ((await until(async () => hasStopped || (await isUp()), { every: 300, within: 90_000 })) && !hasStopped)
+  if ((await Pace.until(async () => hasStopped || (await isUp()), { every: 300, within: 90_000 })) && !hasStopped)
     return stop;
   stop();
   throw new Error(`the test copy did not start, its log is ${copy.log}`);

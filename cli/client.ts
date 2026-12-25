@@ -9,6 +9,7 @@ import { CliSecret } from "../lib/sidecar/secret.ts";
 import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
 import { Env } from "../lib/env.ts";
+import { Pace } from "../lib/pace.ts";
 
 export interface ServerAsk<T> {
   path: string;
@@ -29,6 +30,7 @@ type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 const address = SidecarServer.loopback;
 const POLL_MS = 500;
 const KICK_MS = 5000;
+const kicks = Pace.tries(KICK_MS);
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTAVAIL", "UND_ERR_CONNECT_TIMEOUT"]);
 // A retry on a kept-alive socket the old server just closed would read as a post that may have landed.
 const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
@@ -85,19 +87,13 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
 };
 
 // launchd refuses a start while it still tears an old copy down, so a server that stays down is kicked again.
-const kicker = (): (() => void) => {
-  let kicked = 0;
-  return () => {
-    if (Date.now() - kicked < KICK_MS) return;
-    kicked = Date.now();
-    LaunchAgent.start();
-  };
+const kick = (): void => {
+  if (kicks.take("server")) LaunchAgent.start();
 };
 
 const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   const seconds = Env.server.waitMs / 1000;
   const end = Date.now() + Env.server.waitMs;
-  const kick = kicker();
   let told = false;
   for (;;) {
     const outcome = await attempt(ask, end);

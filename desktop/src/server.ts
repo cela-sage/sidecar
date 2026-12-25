@@ -2,9 +2,9 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Pace } from "../../lib/pace.ts";
 import { Desktop } from "../../lib/desktop.ts";
 import { Env } from "../../lib/env.ts";
-import { until } from "../../lib/polling.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 
@@ -52,7 +52,7 @@ const bring = async (ask: () => boolean, within: number): Promise<void> => {
     await ended();
     child = spawned(copy);
   }
-  if (!(await until(SidecarServer.isUp, { every: POLL_MS, within })))
+  if (!(await Pace.until(SidecarServer.isUp, { every: POLL_MS, within })))
     throw new Error("Sidecar's server did not come up");
 };
 
@@ -64,7 +64,7 @@ const start = async (own: ServerCopy): Promise<void> => {
 
 // A stop or a restart in a terminal holds the server down on purpose, and a start in the middle of one would run half a build.
 const isFree = (): Promise<boolean> =>
-  until(async () => !LaunchAgent.isHeld() || (await SidecarServer.isUp()), { every: POLL_MS, within: REVIVE_MS });
+  Pace.until(async () => !LaunchAgent.isHeld() || (await SidecarServer.isUp()), { every: POLL_MS, within: REVIVE_MS });
 
 // Only the user's own press goes over a hold, or ends a server that hangs.
 const revived = async (isAsked: boolean): Promise<boolean> => {

@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { until } from "../lib/polling.ts";
+import { Pace } from "../lib/pace.ts";
 import { Desktop } from "../lib/desktop.ts";
 import { HeadBuild } from "../lib/sidecar/head-build.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
@@ -50,7 +50,7 @@ const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isRea
 const { isUp, listeners } = SidecarServer;
 
 const waitUntilUp = (): Promise<boolean> => {
-  return until(isUp, { every: 500, within: 30_000 });
+  return Pace.until(isUp, { every: 500, within: 30_000 });
 };
 
 const processes = (): Proc[] => {
@@ -225,7 +225,7 @@ const stop = async (): Promise<number> => {
   }
   const tree = serverTree(pid);
   signal(tree, "SIGTERM");
-  await until(() => !listeners().length, { every: 200, within: 10_000 });
+  await Pace.until(() => !listeners().length, { every: 200, within: 10_000 });
   signal(tree, "SIGKILL");
   console.log("stopped");
   return 0;

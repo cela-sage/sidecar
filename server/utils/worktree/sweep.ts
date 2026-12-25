@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { Pace } from "../../../lib/pace.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { ChiefOfStaff } from "../chief.ts";
@@ -20,7 +21,7 @@ interface Around {
 
 const RETRY_MS = 10 * 60_000;
 
-const tried = new Map<string, number>();
+const tries = Pace.tries(RETRY_MS);
 const judged = new Map<string, string>();
 
 const around = (): Around => {
@@ -63,8 +64,7 @@ const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
   if (!existsSync(path)) return WorktreeBook.put({ ...tree, phase: "gone" });
   if ((await Exec.read(path, "status", "--porcelain")).trim()) return ask(tree);
-  if (Date.now() - (tried.get(path) ?? 0) < RETRY_MS) return;
-  tried.set(path, Date.now());
+  if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);
   if (landing.phase !== "done") return console.error(`[worktree] keeps ${path}: ${landing.intro ?? landing.title}`);
   console.info(`[worktree] removed ${path}, since the job of ${tree.by} is over`);

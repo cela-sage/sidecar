@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import z from "zod";
+import { Pace } from "../../lib/pace.ts";
 import { Json } from "../../lib/json.ts";
-import { until } from "../../lib/polling.ts";
 import { Command } from "../../lib/command.ts";
 
 const WORKFLOW = "mod.yml";
@@ -54,7 +54,8 @@ const recheck = async (pull: Pull): Promise<string> => {
   const [run] = workflow_runs;
   if (!run) return `#${number} has no check yet, its next push starts one`;
   const isOver = async (): Promise<boolean> => (await ask(Run, `actions/runs/${run.id}`)).status === "completed";
-  if (!(await until(isOver, { every: POLL_MS, within: PATIENCE_MS }))) throw new Error("its last check never ended");
+  if (!(await Pace.until(isOver, { every: POLL_MS, within: PATIENCE_MS })))
+    throw new Error("its last check never ended");
   await Command.run(["gh", "api", "-X", "POST", `repos/{owner}/{repo}/actions/runs/${run.id}/rerun`]);
   return `#${number} is checked again with this main`;
 };

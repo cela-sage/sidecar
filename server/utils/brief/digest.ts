@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -13,7 +14,6 @@ import { ChannelStore } from "../channel/store.ts";
 import type { Folded } from "../channel/fold.ts";
 import { Agent } from "../model/agent.ts";
 import { Faces } from "../conversation/list/avatar.ts";
-import { createSharedRuns } from "../../../lib/shared-runs.ts";
 import { Env } from "../../../lib/env.ts";
 
 export interface ChannelWindow {
@@ -120,7 +120,7 @@ const write = async (window: ChannelWindow): Promise<BriefDigest> => {
   return written({ window, lines, at });
 };
 
-const writing = createSharedRuns<BriefDigest>();
+const writing = Pace.shared<BriefDigest>();
 
 const job = (window: ChannelWindow): Promise<BriefDigest> =>
   writing(`${window.slug}@${signatureOf(window)}`, () =>

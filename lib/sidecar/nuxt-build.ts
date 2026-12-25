@@ -3,9 +3,9 @@ import z from "zod";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Pace } from "../pace.ts";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
-import { until } from "../polling.ts";
 import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "../server/lock.ts";
 import { Env } from "../env.ts";
@@ -69,7 +69,7 @@ const afterBareBuilds = async (options: Omit<HoldOptions, "run">, deadline: numb
   if (!pid) return undefined;
   console.info(`waiting for another Nuxt build in this checkout, pid ${pid}`);
   const started = Date.now();
-  if (!(await until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
+  if (!(await Pace.until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
     return `another Nuxt build, pid ${otherBuild(options) ?? pid}, still runs after 5 minutes, so this one gave up`;
   console.info(`waited ${Math.round((Date.now() - started) / 1000)} s for the Nuxt build pid ${pid}`);
   return undefined;

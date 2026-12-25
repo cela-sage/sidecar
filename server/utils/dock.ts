@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { IPty } from "node-pty";
 import z from "zod";
+import { Pace } from "../../lib/pace.ts";
 import { Host } from "../../lib/claude.ts";
 import { Pty } from "../../lib/pty.ts";
 import * as Events from "../db/events.ts";
@@ -13,7 +14,6 @@ import { filled } from "../../shared/utils/filled.ts";
 import { RunOutput } from "./runs/failing.ts";
 import { jobOf } from "./conversation/list/jobs.ts";
 import { entryOf } from "./conversation/list/registry.ts";
-import { createSharedRuns } from "../../lib/shared-runs.ts";
 import { Env } from "../../lib/env.ts";
 
 export interface DockViewer {
@@ -76,7 +76,7 @@ const TYPED_LATEST_MS = 5000;
 // A full reset leaves xterm's cursor hidden, and a finished run hid it.
 const RESET = "\x1bc\x1b[?25h";
 const live = new Map<string, Live>();
-const starting = createSharedRuns<DockTab>();
+const starting = Pace.shared<DockTab>();
 
 // A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
 const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);

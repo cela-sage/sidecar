@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { uniq, uniqBy } from "es-toolkit";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
@@ -48,7 +49,7 @@ type Held = z.infer<typeof Held>;
 type Tree = Pick<Held, "path" | "base" | "branch">;
 const Kept = z.object({ trees: z.array(Held) });
 
-const tried = new Map<string, number>();
+const tries = Pace.tries(RETRY_MS);
 
 const git = async (dir: string, ...args: string[]): Promise<string | undefined> => {
   const { isOk, stdout } = await Exec.ask({ args: ["-C", dir, ...args] });
@@ -159,8 +160,7 @@ const tidyAll = async (): Promise<void> => {
   const isOnline = (key: string): boolean => online.has(latest(key));
   for (const { key: slug, value } of Documents.all(KIND, Kept)) {
     const due = value.trees.filter((held) => !held.removed && !isOnline(held.key));
-    if (!due.length || Date.now() - (tried.get(slug) ?? 0) < RETRY_MS) continue;
-    tried.set(slug, Date.now());
+    if (!due.length || !tries.take(slug)) continue;
     const gone = new Set<string>();
     for (const held of due) {
       const isGone = await tidy(slug, held).catch((error: unknown) => {

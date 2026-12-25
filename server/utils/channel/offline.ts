@@ -1,5 +1,5 @@
+import { Pace } from "../../../lib/pace.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
@@ -49,7 +49,7 @@ let watcher: ReturnType<typeof setInterval> | undefined;
 const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : Faces.nameOf(key));
 
 const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
-  (await until(done, { every: POLL_MS, within })) || done();
+  (await Pace.until(done, { every: POLL_MS, within })) || done();
 
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;

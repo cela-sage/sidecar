@@ -1,9 +1,9 @@
+import { Pace } from "../../../../lib/pace.ts";
 import type { Presence } from "../../../../shared/types/conversation/status.ts";
 import { jobs, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Moves } from "./move.ts";
 import { keyOf } from "./paths.ts";
 import { entryOf, isAlive, liveEntries, newestFirst, type RegistryEntry } from "./registry.ts";
-import { until } from "../../../../lib/polling.ts";
 
 const POLL_MS = 100;
 
@@ -30,7 +30,7 @@ const snapshot = (): ((key: string) => Presence) => {
 const ofKey = (key: string): Presence => snapshot()(key);
 
 const isGone = (key: string, within: number): Promise<boolean> =>
-  until(
+  Pace.until(
     async () => {
       if (!entryOf(key)) await refreshJobs();
       return ofKey(key) === "offline";

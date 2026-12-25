@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { Pace } from "../../../../lib/pace.ts";
 import { readTextSafe } from "../../../../lib/file.ts";
-import { until } from "../../../../lib/polling.ts";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
 import { errorText, failureText } from "../../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "../list/paths.ts";
@@ -56,7 +56,7 @@ const kill = async (pid: number): Promise<boolean> => {
   } catch {
     return !isAlive(pid);
   }
-  await until(() => !isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
+  await Pace.until(() => !isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
   return !isAlive(pid);
 };
 
@@ -66,7 +66,7 @@ const claude = async (verb: "stop" | "rm", key: string): Promise<string | undefi
 };
 
 const unlisted = async (job: string): Promise<boolean> => {
-  return until(async () => !(await refreshJobs()).some((one) => one.job === job), {
+  return Pace.until(async () => !(await refreshJobs()).some((one) => one.job === job), {
     every: UNLISTED_POLL_MS,
     within: UNLISTED_DEADLINE_MS,
   });
