@@ -11,6 +11,7 @@ import { Lock } from "../lib/server/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/project/store.ts";
 import { SidecarServer } from "../lib/server/address.ts";
+import { Env } from "../lib/env.ts";
 
 interface Proc {
   pid: number;
@@ -35,14 +36,13 @@ const OUTSIDE = `this shell runs outside your login session, where launchd answe
 const programOf = (): string[] => {
   const app = Desktop.app();
   if (existsSync(Desktop.launcher.node(app))) return Desktop.serverProgram(app, SERVER);
-  const shell = process.env.SHELL || "/bin/zsh";
-  return [shell, "-ilc", 'exec "$@"', "sidecar", "node", "--disable-sigusr1", SERVER];
+  return [Env.machine.shell, "-ilc", 'exec "$@"', "sidecar", "node", "--disable-sigusr1", SERVER];
 };
 
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
-  const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG };
+  const env = Env.inherit(SERVER_ENV, (name) => passed.includes(name));
+  return { program: programOf(), root: ROOT, env, log: LOG };
 };
 
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();

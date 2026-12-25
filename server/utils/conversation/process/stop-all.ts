@@ -1,5 +1,3 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { until } from "../../../../lib/polling.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { StoppedAll } from "../../../../shared/types/conversation/status.ts";
@@ -16,8 +14,6 @@ export interface StopOptions {
 
 const COMMAND_MS = 30_000;
 const POLL_MS = 250;
-
-const run = promisify(execFile);
 
 // The command ends background conversations alone, so a terminal session is neither counted nor stopped.
 const online = async (): Promise<string[]> =>
@@ -40,11 +36,7 @@ const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> =>
   const keys = await online();
   if (!keys.length) return { stopped: [], still: [] };
   for (const key of keys) AgentLog.stopping(key);
-  const ran = await run(Host.binary(), ["daemon", "stop", "--any"], {
-    encoding: "utf8",
-    env: Host.env(),
-    timeout: COMMAND_MS,
-  }).catch(failureText);
+  const ran = await Host.run(["daemon", "stop", "--any"], { timeoutMs: COMMAND_MS }).catch(failureText);
   const failed = typeof ran === "string" ? ran : undefined;
   const still = await stillUp(keys, goneMs);
   const stopped = keys.filter((key) => !still.includes(key));

@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { homedir } from "node:os";
-import { promisify } from "node:util";
 import z from "zod";
 import type { McpAct, McpDone, McpList, McpServer, McpState } from "../../../../shared/types/conversation/mcp.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -14,7 +12,6 @@ export interface McpChange {
   server: string;
 }
 
-const run = promisify(execFile);
 const LISTS_MS = 60_000;
 const ACTS_MS = 60_000;
 
@@ -52,12 +49,7 @@ const list = async (key: string): Promise<McpList> => {
   if (!asked.isReached) return { state: "offline" };
   if (!asked.answer) return { state: "older" };
   const cwd = cwdOf(key) ?? homedir();
-  const { stdout } = await run(Host.binary(), ["mcp", "list"], {
-    cwd,
-    encoding: "utf8",
-    env: Host.env(),
-    timeout: LISTS_MS,
-  });
+  const { stdout } = await Host.run(["mcp", "list"], { cwd, timeoutMs: LISTS_MS });
   const { tools } = asked.answer;
   const servers = parsed(stdout).map((server): McpServer => ({ ...server, state: stateIn(server, tools) }));
   return { state: "read", servers: servers.toSorted((a, b) => ORDER[a.state] - ORDER[b.state]) };

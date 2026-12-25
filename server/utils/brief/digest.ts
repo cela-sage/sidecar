@@ -14,6 +14,7 @@ import type { Folded } from "../channel/fold.ts";
 import { Agent } from "../model/agent.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { createSharedRuns } from "../../../lib/shared-runs.ts";
+import { Env } from "../../../lib/env.ts";
 
 export interface ChannelWindow {
   slug: string;
@@ -29,7 +30,6 @@ const POST_CHARS = 1200;
 const INPUT_CHARS = 20_000;
 const LINES = 8;
 const WORKERS = 4;
-const BUDGET_MS = 90_000;
 const IDS = /\[([0-9a-f]{8}(?:\s*,\s*[0-9a-f]{8})*)\]\s*$/;
 const BULLET = /^[\s*-]*(?:\d+[.)]\s*)*/;
 
@@ -41,9 +41,6 @@ const Cached = z.object({
   lines: z.array(z.object({ text: z.string(), ids: z.array(z.string()) })),
   at: z.string(),
 });
-
-const budgetMs = (): number =>
-  z.coerce.number().nonnegative().catch(BUDGET_MS).parse(process.env.SIDECAR_BRIEF_BUDGET_MS);
 
 const isPost = (line: ChannelLine): line is ChannelPost => line.kind === "post";
 
@@ -159,7 +156,7 @@ const all = async (windows: ChannelWindow[]): Promise<BriefDigest[]> => {
     for (let window = queue.shift(); window; window = queue.shift()) ready.set(window.slug, await job(window));
   };
   const workers = Promise.all(Array.from({ length: WORKERS }, worker));
-  await Promise.race([workers, sleep(budgetMs(), undefined, { ref: false })]);
+  await Promise.race([workers, sleep(Env.brief.budgetMs, undefined, { ref: false })]);
   return windows.map(
     (window) =>
       ready.get(window.slug) ?? {

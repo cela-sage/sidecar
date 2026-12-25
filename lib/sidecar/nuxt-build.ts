@@ -8,7 +8,7 @@ import { Json } from "../json.ts";
 import { until } from "../polling.ts";
 import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "../server/lock.ts";
-import { filled } from "../../shared/utils/filled.ts";
+import { Env } from "../env.ts";
 
 export interface NuxtBuildOptions {
   root: string;
@@ -46,12 +46,7 @@ const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "wh
     const out = log ? openSync(log, "w") : "inherit";
     spawn(process.execPath, [join(root, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
       cwd: root,
-      env: {
-        ...process.env,
-        SIDECAR_BUILD_DIR: output,
-        ...filled({ SIDECAR_NUXT_DIR: nuxtDir }),
-        ...env,
-      },
+      env: Env.inherit({ SIDECAR_BUILD_DIR: output, SIDECAR_NUXT_DIR: nuxtDir, ...env }),
       stdio: ["ignore", out, out],
     })
       .on("error", () => done(false))

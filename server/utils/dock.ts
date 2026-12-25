@@ -14,6 +14,7 @@ import { RunOutput } from "./runs/failing.ts";
 import { jobOf } from "./conversation/list/jobs.ts";
 import { entryOf } from "./conversation/list/registry.ts";
 import { createSharedRuns } from "../../lib/shared-runs.ts";
+import { Env } from "../../lib/env.ts";
 
 export interface DockViewer {
   send: (data: string) => void;
@@ -179,7 +180,7 @@ const typeIn = ({ pty, line, isSafe = () => true }: TabsTypeInOptions): void => 
 };
 
 const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
-  const file = process.env.SHELL || "/bin/zsh";
+  const file = Env.machine.shell;
   const cwd = folder && existsSync(folder) ? folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
   return keep({ tab: { id: randomUUID(), project, kind: "shell", title: basename(file) }, pty });
@@ -222,7 +223,7 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
   const before = runOf(project, config.id);
   if (before) await stopping(before);
   for (const viewer of before?.viewers ?? []) viewer.send(RESET);
-  const file = process.env.SHELL || "/bin/zsh";
+  const file = Env.machine.shell;
   const cwd = existsSync(config.folder) ? config.folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l", "-c", config.command], cwd, cols, rows });
   const tab: DockTab = {

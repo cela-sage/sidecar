@@ -4,11 +4,12 @@ import { dirname, join } from "node:path";
 import { readTextSafe, writeAtomic } from "../file.ts";
 import { Json } from "../json.ts";
 import { Lock } from "../server/lock.ts";
+import { Env } from "../env.ts";
 
 const PATIENCE_S = 10;
 
 // Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set.
-const file = (): string => join(process.env.CLAUDE_CONFIG_DIR || homedir(), ".claude.json");
+const file = (): string => join(Env.claude.configDir ?? homedir(), ".claude.json");
 
 const isAccepted = (projects: Record<string, unknown> | undefined, dir: string): boolean =>
   Json.record(projects?.[dir])?.hasTrustDialogAccepted === true;

@@ -1,5 +1,4 @@
-import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn, type ChildProcess } from "node:child_process";
 import z from "zod";
 import { Json } from "../../lib/json.ts";
 import * as Events from "../db/events.ts";
@@ -39,7 +38,6 @@ export const OpenLogins = { clear, list, need, settle, state };
 const SIGN_IN_WAITS_MS = 10 * 60_000;
 const SIGN_OUT_WAITS_MS = 20_000;
 
-const run = promisify(execFile);
 let signingIn: ChildProcess | undefined;
 
 // external contract: null stands for what Claude Code does not know
@@ -58,10 +56,9 @@ const READ_WAITS_MS = 15_000;
 let held: { at: number; account: Promise<AccountHeld> } | undefined;
 
 const ask = async (): Promise<AccountHeld> => {
-  const said = await run(Host.binary(), ["auth", "status", "--json"], {
-    env: Host.env(),
-    timeout: READ_WAITS_MS,
-  }).catch((error: unknown) => error);
+  const said = await Host.run(["auth", "status", "--json"], { timeoutMs: READ_WAITS_MS }).catch(
+    (error: unknown) => error,
+  );
   const { email, loggedIn: isSignedIn, subscriptionType } = Status.parse(Json.of(Printed.parse(said).stdout));
   const plan = subscriptionType ? (PLANS[subscriptionType] ?? subscriptionType) : undefined;
   return { isSignedIn, ...(email ? { email } : {}), ...(plan ? { plan } : {}) };
@@ -110,7 +107,7 @@ const login = (method: LoginMethod): void => {
 
 const logout = async (): Promise<void> => {
   stopSigningIn();
-  await run(Host.binary(), ["auth", "logout"], { env: Host.env(), timeout: SIGN_OUT_WAITS_MS });
+  await Host.run(["auth", "logout"], { timeoutMs: SIGN_OUT_WAITS_MS });
   told({ kind: "signed-out" });
 };
 

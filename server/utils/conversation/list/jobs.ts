@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import type { SessionLane, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { configRoot } from "../../../../lib/sidecar/paths.ts";
@@ -30,8 +28,6 @@ const LANES = ["review", "blocked", "working", "done"] as const;
 // Longer than Sidecar's 5s poll, so one CLI run serves several polls.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
-
-const run = promisify(execFile);
 
 let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | undefined;
 let reading: Promise<JobEntry[]> | undefined;
@@ -64,16 +60,8 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
 
 // The status comes off the state file, and a job with none under this root is another Sidecar's to stop.
 const fromCli = async (): Promise<JobEntry[] | undefined> => {
-  let raw: string;
-  try {
-    ({ stdout: raw } = await run(Host.binary(), ["agents", "--json", "--all"], {
-      encoding: "utf8",
-      timeout: CLI_TIMEOUT_MS,
-    }));
-  } catch {
-    return undefined;
-  }
-  const parsed = Json.of(raw);
+  const ran = await Host.run(["agents", "--json", "--all"], { timeoutMs: CLI_TIMEOUT_MS }).catch(() => undefined);
+  const parsed = Json.of(ran?.stdout);
   if (!Array.isArray(parsed)) return undefined;
   const out: JobEntry[] = [];
   for (const row of parsed) {

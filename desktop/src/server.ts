@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Desktop } from "../../lib/desktop.ts";
+import { Env } from "../../lib/env.ts";
 import { until } from "../../lib/polling.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
@@ -33,13 +34,12 @@ const spawned = ({ bundle, entry, root }: ServerCopy): ChildProcess => {
   if (!existsSync(entry)) throw new Error(`no Sidecar server build at ${entry}`);
   const [program, ...args] = Desktop.serverProgram(bundle, entry);
   return spawn(program, args, {
-    env: {
-      ...process.env,
+    env: Env.inherit({
       NITRO_HOST: "localhost",
       NITRO_PORT: SidecarServer.port,
       SIDECAR_OWNER_CHECK: join(dirname(entry), "..", "native", "Sidecar"),
       SIDECAR_ROOT: root,
-    },
+    }),
     stdio: "ignore",
   });
 };

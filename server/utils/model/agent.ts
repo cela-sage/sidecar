@@ -1,13 +1,11 @@
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
-import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-
-const execFileAsync = promisify(execFile);
+import { Command } from "../../../lib/command.ts";
 
 const TIMEOUT_MS = 60_000;
 
@@ -113,19 +111,15 @@ const failureOf = (reply: Result, stderr: string): string =>
 // A failed run still prints its result event, which carries the reason, such as not being logged in.
 const print = async (input: Asked): Promise<Result & { result: string }> => {
   const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
-  const pending = execFileAsync(Host.binary(), [...flagsOf(input), "--output-format", "json"], {
-    cwd,
-    maxBuffer: 16 * 1024 * 1024,
-    signal,
-    timeout: timeoutMs,
-  });
-  pending.child.stdin?.end(prompt);
-  const { stderr, stdout } = await pending.catch((error: Failure) => {
-    if (signal?.aborted) throw new Error("Cancelled before Claude answered");
-    if (error.code === "ENOENT") throw new Error("Claude Code is not installed");
-    if (error.killed) throw new Error(`Claude Code took longer than ${timeoutMs / 1000}s`);
-    return { stderr: error.stderr ?? "", stdout: error.stdout ?? "" };
-  });
+  const argv = [Host.binary(), ...flagsOf(input), "--output-format", "json"];
+  const { stderr, stdout } = await Command.run(argv, { cwd, input: prompt, signal, timeoutMs }).catch(
+    (error: Failure) => {
+      if (signal?.aborted) throw new Error("Cancelled before Claude answered");
+      if (error.code === "ENOENT") throw new Error("Claude Code is not installed");
+      if (error.killed) throw new Error(`Claude Code took longer than ${timeoutMs / 1000}s`);
+      return { stderr: error.stderr ?? "", stdout: error.stdout ?? "" };
+    },
+  );
   const reply = resultOf(stdout);
   if (reply.subtype === "error_max_turns") throw new Error(`Claude stopped after ${maxTurns} turns without an answer`);
   if (reply.is_error || typeof reply.result !== "string") throw new Error(failureOf(reply, stderr));

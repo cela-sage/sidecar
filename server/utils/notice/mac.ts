@@ -1,7 +1,7 @@
-import { execFile } from "node:child_process";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { MacNotice } from "../../../shared/types/notice.ts";
+import { Command } from "../../../lib/command.ts";
 
 type Show = (notice: MacNotice) => void;
 
@@ -12,9 +12,9 @@ end run`;
 const shells = new Set<Show>();
 
 const viaScript = ({ title, body }: MacNotice): void => {
-  execFile("osascript", ["-e", NOTIFY, title, body], { timeout: 10_000 }, (error) => {
-    if (error) console.warn(`[notice] the Mac did not show "${title}": ${errorText(error)}`);
-  });
+  void Command.run(["osascript", "-e", NOTIFY, title, body], { timeoutMs: 10_000 }).catch((error: unknown) =>
+    console.warn(`[notice] the Mac did not show "${title}": ${errorText(error)}`),
+  );
 };
 
 /** Hands an app that runs every notification, until it leaves. */

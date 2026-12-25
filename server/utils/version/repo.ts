@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import z from "zod";
 import type {
   ConversationVersions,
@@ -15,8 +13,8 @@ import type {
 import { Lines } from "../../../shared/utils/lines.ts";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Command } from "../../../lib/command.ts";
 
-const run = promisify(execFile);
 const BUDGET_MS = 120_000;
 
 const Gap = z.enum([
@@ -78,20 +76,11 @@ const Restored = z.looseObject({
 
 // Nitro never opens the store: two sessions and a browser writing one git index is what this avoids.
 const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.output<S> | undefined> => {
-  try {
-    const { stdout } = await run(
-      process.execPath,
-      ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "version-writer.ts"), ...args],
-      {
-        encoding: "utf8",
-        maxBuffer: 256 * 1024 * 1024,
-        timeout: BUDGET_MS,
-      },
-    );
-    return Json.parse(schema, stdout);
-  } catch {
-    return undefined;
-  }
+  const writer = join(Sidecar.root(), "server", "scripts", "version-writer.ts");
+  const said = await Command.ask([process.execPath, "--experimental-strip-types", writer, ...args], {
+    timeoutMs: BUDGET_MS,
+  });
+  return Json.parse(schema, said);
 };
 
 const Turn = z.coerce.number().catch(0);

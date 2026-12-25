@@ -39,6 +39,7 @@ import type {
   VersionContent,
 } from "../../shared/types/version.ts";
 import { shortSha } from "../../shared/utils/text.ts";
+import { Env } from "../../lib/env.ts";
 
 const LOCK_STALE_MS = 60_000;
 
@@ -172,7 +173,7 @@ const commit = (key: string, { message, by, at }: { message: string; by: string;
     {
       cwd: treeDir(key),
       encoding: "utf8",
-      env: { ...process.env, GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
+      env: Env.inherit({ GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp }),
     },
   );
 };

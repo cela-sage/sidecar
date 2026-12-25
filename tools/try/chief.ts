@@ -1,10 +1,8 @@
-import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { promisify } from "node:util";
 import z from "zod";
 import { readTextSafe } from "../../lib/file.ts";
 import { Json } from "../../lib/json.ts";
@@ -14,6 +12,8 @@ import { errorText } from "../../lib/text.ts";
 import { plain } from "../../server/utils/conversation/reach/marker.ts";
 import { Agent } from "../../server/utils/model/agent.ts";
 import type { TestSession } from "./session.ts";
+import { Env } from "../../lib/env.ts";
+import { Command } from "../../lib/command.ts";
 
 export interface ChiefStart {
   code: string;
@@ -42,8 +42,6 @@ const Control = z.object({ do: z.string() });
 const Settings = z.object({ projects: z.array(z.object({ folders: z.array(z.string()) })) });
 const Rules = z.object({ texts: z.array(z.string()) });
 
-const run = promisify(execFile);
-
 const foldersIn = (config: string): string[] =>
   Json.parse(Settings, readTextSafe(join(config, "sidecar", "config.json")))?.projects.flatMap(
     ({ folders }) => folders,
@@ -61,8 +59,8 @@ const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => voi
   let answering: AbortController | undefined;
 
   const brief = async (): Promise<string> => {
-    const env = { ...process.env, CLAUDE_CODE_SESSION_ID: session.id, CLAUDE_CONFIG_DIR: config };
-    const { stdout } = await run(process.execPath, [join(code, "cli", "main.ts"), "brief"], { env });
+    const env = Env.inherit({ CLAUDE_CODE_SESSION_ID: session.id, CLAUDE_CONFIG_DIR: config });
+    const { stdout } = await Command.run([process.execPath, join(code, "cli", "main.ts"), "brief"], { env });
     return stdout.trim();
   };
   const rules = async (): Promise<string[]> => {

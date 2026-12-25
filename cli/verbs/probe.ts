@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import z from "zod";
 import { errorText } from "../../lib/text.ts";
 import { ServerCall } from "../client.ts";
+import { Env } from "../../lib/env.ts";
 
 const USAGE =
   "sidecar probe -- <command> [args...] runs a check in a throwaway folder Sidecar makes under ~/.claude/sidecar/probes, outside every project and trusted once by the user, with SIDECAR_PROBE set to it, owns every conversation the check starts, so the tree draws none of it, relay --new starts in that folder by default, and when the check exits removes every conversation it owns or that runs in the folder, and the folder, whatever the exit";
@@ -11,7 +12,7 @@ const Ended = z.object({ removed: z.array(z.string()), refused: z.array(z.string
 
 const ran = ([command = "", ...args]: string[], dir: string): Promise<number> =>
   new Promise((resolve) => {
-    const child = spawn(command, args, { cwd: dir, stdio: "inherit", env: { ...process.env, SIDECAR_PROBE: dir } });
+    const child = spawn(command, args, { cwd: dir, stdio: "inherit", env: Env.inherit({ SIDECAR_PROBE: dir }) });
     const ignore = (): void => undefined;
     process.on("SIGINT", ignore);
     child.once("error", (error) => {

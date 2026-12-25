@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { promisify } from "node:util";
 import { Host } from "../../../lib/claude.ts";
 import { Projects } from "../../../lib/project/store.ts";
 import { realOf } from "../../../lib/sidecar/paths.ts";
@@ -22,8 +20,6 @@ const UNTRUSTED = /Added folder not trusted: (.+?)\. Leave out its --add-dir/;
 // A folder's CLAUDE.md loads from beside only with this set, and a job keeps its settings where it drops its caller's environment.
 const LOADS_CLAUDE_MD = JSON.stringify({ env: { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: "1" } });
 
-const run = promisify(execFile);
-
 const reachOf = ({ project, cwd }: Pick<JobAsk, "project" | "cwd">): string[] => {
   const home = Projects.find(project);
   return home ? ProjectFolders.beside(home, cwd).filter((one) => existsSync(one)) : [];
@@ -38,10 +34,9 @@ const wordsOf = (words?: string): string[] => (words ? ["--", words] : []);
 // Claude Code starts nothing over one folder the user never accepted, so that one is left out and the start tried again.
 const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
   const { cwd, args, words } = ask;
-  const ran = await run(Host.binary(), ["--bg", ...args, ...flagsOf(reach), ...wordsOf(words)], {
+  const ran = await Host.run(["--bg", ...args, ...flagsOf(reach), ...wordsOf(words)], {
     cwd,
-    env: Host.env(),
-    timeout: START_MS,
+    timeoutMs: START_MS,
   }).catch((error: unknown) => ({
     failed: failureText(error),
   }));

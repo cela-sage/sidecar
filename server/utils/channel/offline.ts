@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { promisify } from "node:util";
 import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -28,6 +26,7 @@ import { ChannelFold } from "./fold.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
+import { Command } from "../../../lib/command.ts";
 
 export interface ConfirmInput {
   given: string;
@@ -40,8 +39,6 @@ const STARTS_MS = 30_000;
 const POLL_MS = 250;
 const WATCH_MS = 3000;
 const GOES = ["IC", "SL"];
-
-const run = promisify(execFile);
 
 const holds = new Map<string, ConfirmInput>();
 const kept = new Map<string, string>();
@@ -57,8 +54,8 @@ const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
   const job = jobOf(key);
-  const { stdout } = await run("ps", ["-axo", "command="]).catch(() => ({ stdout: "" }));
-  return stdout.split("\n").some((line) => /\bclaude\b.*\battach\b/.test(line) && line.includes(job));
+  const running = await Command.ask(["ps", "-axo", "command="]);
+  return running.split("\n").some((line) => /\bclaude\b.*\battach\b/.test(line) && line.includes(job));
 };
 
 const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => {

@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { readTextSafe } from "../../../../lib/file.ts";
 import { until } from "../../../../lib/polling.ts";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
@@ -16,6 +14,7 @@ import { isAlive, liveEntries } from "../list/registry.ts";
 import { freshJobOf, jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
+import { Command } from "../../../../lib/command.ts";
 
 export interface Removal {
   key: string;
@@ -30,29 +29,20 @@ const CLI_TIMEOUT_MS = 15_000;
 const UNLISTED_DEADLINE_MS = 5000;
 const UNLISTED_POLL_MS = 250;
 
-const run = promisify(execFile);
-
-const commandOf = async (pid: number): Promise<string> => {
-  const ran = await run("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8", timeout: 2000 }).catch(
-    () => undefined,
-  );
-  return ran?.stdout.trim() ?? "";
-};
-
 /* A settled pid can be recycled onto an unrelated program, and the recorded start time is in a
    different timezone than `ps` reports, so ownership is proven from the command line instead. */
-const ours = async (pid: number): Promise<boolean> => {
-  return (await commandOf(pid)).toLowerCase().includes("claude");
-};
+const ours = async (pid: number): Promise<boolean> =>
+  (await Command.ask(["ps", "-o", "command=", "-p", String(pid)], { timeoutMs: 2000 }))
+    .toLowerCase()
+    .includes("claude");
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.
 export const holderOf = async (dir: string): Promise<number | undefined> => {
   for (const entry of liveEntries()) {
     if (entry.cwd?.startsWith(`${dir}/`) || entry.cwd === dir) return entry.pid;
   }
-  const ran = await run("ps", ["-Ao", "pid=,command="], { encoding: "utf8", timeout: 5000 }).catch(() => undefined);
-  if (!ran) return undefined;
-  for (const line of ran.stdout.split("\n")) {
+  const running = await Command.ask(["ps", "-Ao", "pid=,command="], { timeoutMs: 5000 });
+  for (const line of running.split("\n")) {
     if (!line.includes(dir)) continue;
     const pid = Number.parseInt(line.trim().split(/\s+/)[0] || "", 10);
     if (pid && pid !== process.pid && isAlive(pid)) return pid;
@@ -71,7 +61,7 @@ const kill = async (pid: number): Promise<boolean> => {
 };
 
 const claude = async (verb: "stop" | "rm", key: string): Promise<string | undefined> => {
-  const ran = await run(Host.binary(), [verb, key], { encoding: "utf8", timeout: CLI_TIMEOUT_MS }).catch(failureText);
+  const ran = await Host.run([verb, key], { timeoutMs: CLI_TIMEOUT_MS }).catch(failureText);
   return typeof ran === "string" ? ran : undefined;
 };
 
@@ -97,8 +87,8 @@ const targets = (key: string, job: string): string[] => {
 const forgetMode = async (key: string): Promise<void> => {
   const root = readTextSafe(join(configRoot(), "mode", "plugin-root"))?.trim();
   if (!root) return;
-  await run(join(root, "bin", "mode"), ["--session", key, "forget"], { timeout: 5000 }).catch((error: unknown) =>
-    console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`),
+  await Command.run([join(root, "bin", "mode"), "--session", key, "forget"], { timeoutMs: 5000 }).catch(
+    (error: unknown) => console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`),
   );
 };
 

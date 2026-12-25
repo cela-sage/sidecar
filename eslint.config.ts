@@ -249,6 +249,18 @@ export default withNuxt(
       "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
       "sidecar/kebab-case-file": "error",
       "vue/html-button-has-type": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "node:child_process",
+          importNames: ["execFile", "exec"],
+          message: "Run a program to its end with Command.run, or Host.run for Claude Code's own.",
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Read it from Env, which names every variable in lib/env.ts." },
+      ],
       "no-console": ["error", { allow: ["error", "warn", "info"] }],
       "no-control-regex": "off",
       "vue/multi-word-component-names": "off",
@@ -267,6 +279,8 @@ export default withNuxt(
     rules: { "no-restricted-syntax": ["error", ...restricted, ...looseFetches] },
   },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
+  { files: ["lib/command.ts"], rules: { "no-restricted-imports": "off" } },
+  { files: ["lib/env.ts", "tools/migrations/**"], rules: { "no-restricted-properties": "off" } },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.
   { files: ["hooks/**"], rules: { "func-style": "off" } },
 ).onResolved(warningsAsErrors);

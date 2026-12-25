@@ -4,13 +4,13 @@ import type { Moved } from "../../shared/types/conversation/status.ts";
 import { readTextSafe } from "../file.ts";
 import { lines, strip } from "../text.ts";
 import { configRoot } from "../sidecar/paths.ts";
+import { Env } from "../env.ts";
 
 const PREFIX = "session-";
 
 const home = (): string => join(configRoot(), "artifacts");
 
-const fileOf = (sid = process.env.CLAUDE_CODE_SESSION_ID || ""): string =>
-  sid ? join(home(), `${PREFIX}${sid.slice(0, 8)}`) : "";
+const fileOf = (sid = Env.claude.session): string => (sid ? join(home(), `${PREFIX}${sid.slice(0, 8)}`) : "");
 
 const keyOf = (name: string): string => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : "");
 

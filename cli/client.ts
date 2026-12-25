@@ -8,6 +8,7 @@ import { Refusal } from "../lib/refusal.ts";
 import { CliSecret } from "../lib/sidecar/secret.ts";
 import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
+import { Env } from "../lib/env.ts";
 
 export interface ServerAsk<T> {
   path: string;
@@ -26,7 +27,6 @@ type Waiting = "down" | "old";
 type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 
 const address = SidecarServer.loopback;
-const WAIT_MS = 30_000;
 const POLL_MS = 500;
 const KICK_MS = 5000;
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTAVAIL", "UND_ERR_CONNECT_TIMEOUT"]);
@@ -84,8 +84,6 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   return { kind: "answer", value: await answered(ask, reply) };
 };
 
-const waitMs = (): number => z.coerce.number().nonnegative().catch(WAIT_MS).parse(process.env.SIDECAR_WAIT_MS);
-
 // launchd refuses a start while it still tears an old copy down, so a server that stays down is kicked again.
 const kicker = (): (() => void) => {
   let kicked = 0;
@@ -97,8 +95,8 @@ const kicker = (): (() => void) => {
 };
 
 const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
-  const seconds = waitMs() / 1000;
-  const end = Date.now() + waitMs();
+  const seconds = Env.server.waitMs / 1000;
+  const end = Date.now() + Env.server.waitMs;
   const kick = kicker();
   let told = false;
   for (;;) {

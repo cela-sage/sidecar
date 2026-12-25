@@ -1,0 +1,80 @@
+import z from "zod";
+
+const read = (...names: string[]): string | undefined => names.map((name) => process.env[name]).find(Boolean);
+
+const wait = (name: string, fallback: number): number =>
+  z.coerce.number().nonnegative().catch(fallback).parse(read(name));
+
+// A sweep at 0 ms would never rest, so what repeats takes only more than that.
+const every = (name: string, fallback: number): number =>
+  z.coerce.number().positive().catch(fallback).parse(read(name));
+
+const Port = z.coerce.number().int().min(1).max(65_535).optional().catch(undefined);
+
+type Passed = Partial<Record<string, string>>;
+
+const isSet = (pair: [string, string | undefined]): pair is [string, string] => typeof pair[1] === "string";
+
+/** This process's own environment for one it starts, with what is added to it and only the names that are kept. */
+const inherit = (added: Passed = {}, isKept: (name: string) => boolean = () => true): Record<string, string> =>
+  Object.fromEntries(
+    [...Object.entries(process.env).filter(([name]) => isKept(name)), ...Object.entries(added)].filter(isSet),
+  );
+
+/** Every variable Sidecar reads, by what it is about. */
+export const Env = {
+  asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
+  brief: { budgetMs: wait("SIDECAR_BRIEF_BUDGET_MS", 90_000) },
+  build: {
+    isDesignInstalled: !!read("SIDECAR_DESIGN_INSTALLED"),
+    notaryProfile: read("SIDECAR_NOTARY_PROFILE") ?? "sidecar-notary",
+    nuxtDir: read("SIDECAR_NUXT_DIR") ?? ".nuxt",
+    outputDir: read("SIDECAR_BUILD_DIR") ?? ".output",
+    slots: Number(read("SIDECAR_BUILD_SLOTS")) || 2,
+  },
+  channel: { reactionMs: wait("SIDECAR_REACTION_DEBOUNCE_MS", 3000) },
+  claude: {
+    binary: read("CLAUDE_BIN"),
+    checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
+    configDir: read("CLAUDE_CONFIG_DIR"),
+    registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
+    session: read("CLAUDE_CODE_SESSION_ID") ?? "",
+    sweepMs: every("SIDECAR_CLAUDE_SWEEP_MS", 5000),
+    tmpDir: read("CLAUDE_CODE_TMPDIR") ?? "/tmp",
+  },
+  context: {
+    coldMs: wait("SIDECAR_CONTEXT_COLD_MS", 50 * 60_000),
+    compactMs: wait("SIDECAR_CONTEXT_COMPACT_MS", 3 * 60_000),
+    settleMs: wait("SIDECAR_CONTEXT_SETTLE_MS", 1500),
+    sweepMs: every("SIDECAR_CONTEXT_SWEEP_MS", 1000),
+  },
+  inherit,
+  machine: { chrome: read("CHROME_PATH"), path: read("PATH") ?? "", shell: read("SHELL") ?? "/bin/zsh" },
+  message: {
+    modMs: wait("SIDECAR_MOD_MS", 60_000),
+    sentMs: every("SIDECAR_SENT_MS", 120_000),
+    verdictMs: wait("SIDECAR_VERDICT_MS", 3000),
+  },
+  notebook: { python: read("SIDECAR_PYTHON") },
+  owner: {
+    check: read("SIDECAR_OWNER_CHECK"),
+    heldMs: every("SIDECAR_OWNER_HELD_MS", 300_000),
+    timeoutMs: every("SIDECAR_OWNER_MS", 60_000),
+  },
+  search: { delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000) },
+  server: {
+    holdWritesMs: wait("SIDECAR_HOLD_WRITES_MS", 0),
+    host: read("NITRO_HOST", "HOST"),
+    port: Port.parse(read("NITRO_PORT", "PORT")),
+    url: (read("SIDECAR_URL") ?? "http://sidecar.localhost:4747").replace(/\/$/, ""),
+    waitMs: wait("SIDECAR_WAIT_MS", 30_000),
+  },
+  sidecar: {
+    artifacts: read("NOTES_ARTIFACTS"),
+    isEcho: read("SIDECAR_LAUNCH") === "echo",
+    probe: read("SIDECAR_PROBE"),
+    root: read("SIDECAR_ROOT"),
+  },
+  // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
+  specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
+};

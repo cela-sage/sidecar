@@ -19,6 +19,7 @@ import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { Spawns } from "./spawn.ts";
 import { Job, type JobStart } from "../../claude/job.ts";
+import { Env } from "../../../../lib/env.ts";
 
 interface Start {
   agent?: string;
@@ -113,7 +114,7 @@ const background = async ({
 }: Relaunch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   const words = wordsOf({ prompt, isHis, from });
-  if (process.env.SIDECAR_LAUNCH === "echo") {
+  if (Env.sidecar.isEcho) {
     const key = keyOf(randomUUID());
     const reach = Job.reachOf({ cwd, project });
     console.info(

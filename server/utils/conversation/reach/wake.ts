@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { promisify } from "node:util";
 import { until } from "../../../../lib/polling.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Board } from "../../board/file.ts";
@@ -25,7 +23,6 @@ const START_MS = 30_000;
 const READY_MS = 15_000;
 const POLL_MS = 200;
 
-const run = promisify(execFile);
 const waking = createSharedRuns<boolean>();
 
 const isReady = (key: string): boolean => {
@@ -73,7 +70,7 @@ const start = async (session: LiveSession): Promise<string> => {
   const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
   if (job && isHome) {
-    await run(Host.binary(), ["respawn", job], { cwd, env: Host.env(), timeout: START_MS });
+    await Host.run(["respawn", job], { cwd, timeoutMs: START_MS });
     return session.key;
   }
   const { project, probe } = session.seat ?? {};

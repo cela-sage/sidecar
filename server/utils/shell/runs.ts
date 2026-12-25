@@ -16,6 +16,7 @@ import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { shownFolderOf } from "../file/tree.ts";
 import { ShellLedger } from "./ledger.ts";
 import { ShellScreen, type ShellPrinted } from "./screen.ts";
+import { Env } from "../../../lib/env.ts";
 
 export interface ShellPress {
   key: string;
@@ -50,7 +51,7 @@ const change = (id: string, patch: Partial<ShellRun>): void => changed(ShellLedg
 
 // A login shell alone misses the rc's aliases and direnv's PATH, which the terminal's own prompt has, so ac would not be found.
 const argvOf = (command: string): [string, ...string[]] => {
-  const own = process.env.SHELL ?? "";
+  const own = Env.machine.shell;
   const [file, dialect] = SHELLS.has(basename(own)) ? [own, basename(own)] : ["/bin/zsh", "zsh"];
   const quoted = `'${command.replaceAll("'", `'\\''`)}'`;
   return [file, "-il", "-c", `eval "$(direnv export ${dialect} 2>/dev/null)"; eval ${quoted}`];

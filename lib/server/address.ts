@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import z from "zod";
+import { Env } from "../env.ts";
 
-const url = (process.env.SIDECAR_URL ?? "http://sidecar.localhost:4747").replace(/\/$/, "");
+const { url } = Env.server;
 
 // A name under .localhost resolves only through the system resolver, which a shell that outlived its login cannot reach, and it always means this machine.
 const loopbackOf = (address: string): string => {

@@ -1,4 +1,3 @@
-import z from "zod";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -34,6 +33,7 @@ import { ChannelRaised } from "../channels/raised.ts";
 import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
+import { Env } from "../../../lib/env.ts";
 
 export interface PostInput {
   given: string;
@@ -80,7 +80,6 @@ interface Read {
 }
 
 const QUOTE_MAX = 140;
-const DEBOUNCE_MS = 3000;
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
 const read = (given: string): Channel => {
@@ -255,9 +254,6 @@ const emojiOf = (asked: string): string => {
 
 const quoted = (text: string): string => clip(Plain.of(text), QUOTE_MAX);
 
-const debounceMs = (): number =>
-  z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
-
 // The note marks its moment first, so a take-back while it is on its way never opens the raise.
 const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFromPage: boolean }): Promise<void> => {
   pending.delete(`${slug}/${id}`);
@@ -333,7 +329,7 @@ const react = async ({
     const later = setTimeout(
       () =>
         void notify({ slug, id, isFromPage }).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
-      debounceMs(),
+      Env.channel.reactionMs,
     );
     pending.set(timer, later.unref());
   }

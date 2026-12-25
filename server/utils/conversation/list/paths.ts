@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
+import { Env } from "../../../../lib/env.ts";
 
 export const KEY_LENGTH = 8;
 
@@ -17,7 +18,7 @@ export const folderSlug = (cwd: string): string => {
 };
 
 export const tasksHome = (): string => {
-  return join(process.env.CLAUDE_CODE_TMPDIR || "/tmp", `claude-${process.getuid?.()}`);
+  return join(Env.claude.tmpDir, `claude-${process.getuid?.()}`);
 };
 
 export const jobsHome = (): string => {

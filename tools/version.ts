@@ -8,6 +8,7 @@ import semver, { type ReleaseType } from "semver";
 import z from "zod";
 import { Json } from "../lib/json.ts";
 import { Changelog } from "./release/changelog.ts";
+import { Env } from "../lib/env.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BRANCH = "main";
@@ -23,7 +24,7 @@ interface GitOptions {
 }
 
 const git = (args: string[], { input, index }: GitOptions = {}): string => {
-  const env = index ? { ...process.env, GIT_INDEX_FILE: index } : process.env;
+  const env = Env.inherit({ GIT_INDEX_FILE: index });
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", input, env, maxBuffer: 64 * 1024 * 1024 });
 };
 
