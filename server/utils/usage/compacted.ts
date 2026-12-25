@@ -53,7 +53,7 @@ const show = (key: string): void => {
   TurnBus.edge(key, { compact: true, at: Date.now() });
 };
 
-/** It has compacted, and where the login keeps Sidecar's mod from hearing that, the transcript says how it went. */
+/** It has compacted, and where the login keeps Sidecar's mod from hearing that, the transcript has the messages' size and a breakdown the rest. */
 const land = async (key: string): Promise<void> => {
   const path = transcriptOf(key)?.path;
   if (!path) return;
@@ -63,6 +63,8 @@ const land = async (key: string): Promise<void> => {
   hide(key);
   await sleep(MOD_MS);
   if (!sizes || UsageStore.hasCompacted(key, landing.since)) return;
+  UsageStore.askBreakdown(key);
+  await Pace.until(() => !!UsageStore.held(key)?.breakdown, { every: LOOK_MS, within: MOD_MS });
   UsageStore.compacted(key, sizes);
   LiveTurns.miss(key, path);
 };
