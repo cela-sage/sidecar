@@ -46,9 +46,10 @@ const question = (context: PressContext<PressQuestionCard>): Promise<PressRecord
   const pick = asked.pick && card.options.includes(asked.pick) ? asked.pick : undefined;
   const said = pick ?? asked.text?.trim();
   if (!said) throw new Refusal("this card takes one of its options or your own words", 2);
+  const on = `question "${card.question ?? card.options.join(" or ")}"`;
   return PressSettle.settle(spot, {
     slot: "card",
-    run: async () => (pick && (await act(context, pick))) || tell({ context, on: `question "${card.question}"`, said }),
+    run: async () => (pick && (await act(context, pick))) || tell({ context, on, said }),
   });
 };
 

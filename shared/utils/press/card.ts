@@ -44,7 +44,7 @@ export interface PressAskCard {
 
 export interface PressQuestionCard {
   kind: "question";
-  question: string;
+  question?: string;
   options: string[];
 }
 
@@ -140,8 +140,8 @@ const question = (node: ElementNode): PressQuestionCard | undefined => {
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
   const options = itemsOf(children);
-  if (!PressProps.question.safeParse(node[1]).success || !asked || !options.length) return undefined;
-  return { kind: "question", question: asked, options };
+  if (!PressProps.question.safeParse(node[1]).success || !options.length) return undefined;
+  return { kind: "question", options, ...filled({ question: asked }) };
 };
 
 const route = (node: ElementNode): PressRouteCard | undefined => {

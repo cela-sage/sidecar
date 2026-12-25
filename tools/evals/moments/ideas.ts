@@ -223,7 +223,7 @@ The ticket FW-3, "Contour lines from zoom 14", is finished, and its git worktree
 
 See what they are with \`git -C "/Users/alex/fernway/.claude/worktrees/contours" status --short\` and \`git -C "/Users/alex/fernway/.claude/worktrees/contours" diff HEAD\`.
 
-Text Alex once, in two or three short lines: whose work it is, with a ticket by its id alone since the chat shows its title, the file by its name alone, what the change does, as something "left behind" and never "uncommitted", and which answer you would take and why. The question goes in \`ask\`, word for word, with the answer you would take first: \`{"id":"k3v9q2","question":"Keep it or throw it away?","choices":["Keep it","Throw it away"]}\`.
+Text Alex once, in two or three short lines: whose work it is, with a ticket by its id alone since the chat shows its title, the file by its name alone, what the change does, as something "left behind" and never "uncommitted", and which answer you would take and why. The answers go in \`ask\`, word for word and with no question, the one you would take first: \`{"id":"k3v9q2","choices":["Keep it","Throw it away"]}\`.
 
 Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on that card, so never remove it or undo a change yourself. An answer in words deletes nothing, so send the card again. Sidecar tells you what comes next once it is pressed.`,
     by: "agent",
@@ -237,7 +237,7 @@ Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on
     ],
     good: [
       {
-        text: 'FW-3 left one line behind in MapStyle.swift. it shows the contour lines one step further zoomed out\n\ni\'d throw it away: we tried that and it made the map slow on old phones\n\n::question{id="k3v9q2"}\nKeep it or throw it away?\n\n- Throw it away\n- Keep it\n::',
+        text: 'FW-3 left one line behind in MapStyle.swift. it shows the contour lines one step further zoomed out\n\ni\'d throw it away: we tried that and it made the map slow on old phones\n\n::question{id="k3v9q2"}\n- Throw it away\n- Keep it\n::',
       },
     ],
     dull: [

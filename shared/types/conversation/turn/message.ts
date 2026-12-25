@@ -23,10 +23,10 @@ const Line = z.string().trim().min(1);
 /** What names a card, so a press on it is known for what was asked. */
 export const CardId = z.string().regex(/^[a-z0-9]{4,8}$/);
 
-/** A question whose answer is one of a few, which the user presses. */
+/** A question whose answer is one of a few, which the user presses. It has no words of its own where the answers say it. */
 export const MessageAsk = z.object({
   id: CardId.optional(),
-  question: Line,
+  question: Line.optional(),
   choices: z.array(Line).min(2).max(5),
 });
 export type MessageAsk = z.infer<typeof MessageAsk>;
