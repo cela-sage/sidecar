@@ -1,8 +1,8 @@
-import { spawnSync } from "node:child_process";
 import z from "zod";
 import { Pace } from "../../lib/pace.ts";
 import { Json } from "../../lib/json.ts";
 import { Command } from "../../lib/command.ts";
+import { Git } from "../../lib/git.ts";
 
 const WORKFLOW = "mod.yml";
 const POLL_MS = 5000;
@@ -18,15 +18,6 @@ const ask = async <S extends z.ZodType>(schema: S, path: string): Promise<z.outp
   const answer = Json.parse(schema, stdout);
   if (!answer) throw new Error(`GitHub answered ${path} with something else`);
   return answer;
-};
-
-const conflicts = ({ head }: Pull): boolean => {
-  const { status, stderr } = spawnSync("git", ["merge-tree", "--write-tree", "origin/main", head.sha], {
-    encoding: "utf8",
-  });
-  if (status === 0) return false;
-  if (status === 1) return true;
-  throw new Error(stderr);
 };
 
 // A check of its own instead of a run that fails, because GitHub emails the author about every failed run.
@@ -46,7 +37,7 @@ const markConflict = async ({ head }: Pull): Promise<void> => {
 // A run that is still going may have merged the main from before, and GitHub starts only a finished one again.
 const recheck = async (pull: Pull): Promise<string> => {
   const { number, head } = pull;
-  if (conflicts(pull)) {
+  if (await Git.conflict(".", "origin/main", head.sha)) {
     await markConflict(pull);
     return `#${number} conflicts with this main`;
   }
@@ -61,7 +52,7 @@ const recheck = async (pull: Pull): Promise<string> => {
 };
 
 const pulls = await ask(z.array(Pull), "pulls?state=open&base=main&per_page=100");
-await Command.run(["git", "fetch", "--quiet", "origin", ...pulls.map(({ head }) => head.sha)]);
+Git.readSync(".", "fetch", "--quiet", "origin", ...pulls.map(({ head }) => head.sha));
 const outcomes = await Promise.allSettled(pulls.map(recheck));
 for (const [index, outcome] of outcomes.entries()) {
   if (outcome.status === "fulfilled") console.info(outcome.value);

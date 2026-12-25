@@ -90,6 +90,13 @@ const isAncestor = (dir: string, { commit, of }: { commit: string; of: string })
 const forkOf = (dir: string, ...[left, right]: [string, string]): Promise<string | undefined> =>
   ask(dir, "merge-base", left, right);
 
+/** Whether two commits can't be merged without somebody's hand, where a merge that conflicts still prints its tree. */
+const conflict = async (dir: string, ...[left, right]: [string, string]): Promise<boolean> => {
+  const { isOk, stderr, stdout } = await answer({ args: ["-C", dir, "merge-tree", "--write-tree", left, right] });
+  if (!isOk && !stdout) throw new Error(`git merge-tree failed in ${dir}: ${stderr.trim()}`);
+  return !isOk;
+};
+
 /** How many commits a range holds, and an error where git knows no such range. */
 const count = async (dir: string, ...range: string[]): Promise<number> =>
   Number(await read(dir, "rev-list", "--count", ...range));
@@ -113,6 +120,7 @@ export const Git = {
   ask,
   askSync,
   branchOf,
+  conflict,
   count,
   forkOf,
   hasBranch,
