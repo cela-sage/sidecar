@@ -50,7 +50,7 @@ const at = computed(() => (When.isToday(row.at) ? When.clock(row.at) : When.day(
       <span v-else class="name">{{ speaker.name }}</span>
       <span class="text">
         <strong v-if="row.lead">{{ row.lead }}</strong>
-        {{ row.text }}
+        <span>{{ row.text }}</span>
       </span>
       <span v-if="row.chips.length" class="chips">
         <span v-for="chip in row.chips" :key="chip" class="chip mono-meta">{{ chip }}</span>

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Tag, IconButton, Tooltip } from "@cela/design";
+import { escape } from "es-toolkit";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const {
@@ -26,7 +27,8 @@ const text = ref(written());
 onBeforeUpdate(() => {
   text.value = written();
 });
-const html = ref<string>();
+const colored = ref<string>();
+const html = computed(() => colored.value || escape(text.value));
 const diagram = shallowRef<DrawnDiagram>();
 const isDrawing = ref(false);
 const showsSource = ref(false);
@@ -50,7 +52,7 @@ const open = (): void => {
 watch(
   text,
   async (value) => {
-    html.value = await Syntax.code(value, language);
+    colored.value = await Syntax.code(value, language);
   },
   { immediate: true },
 );
@@ -101,11 +103,9 @@ watch(
         <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
       </Tooltip>
     </figcaption>
-    <pre
-      class="body"
-    ><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
+    <pre class="body"><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
   </figure>
-  <pre v-else><MarkdownScroll><code v-if="html" v-html="html" /><code v-else>{{ text }}</code></MarkdownScroll></pre>
+  <pre v-else><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
 </template>
 
 <style scoped>

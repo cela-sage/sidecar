@@ -216,7 +216,7 @@ defineExpose({ dismiss, focus, focusEnd, signs, start: (sign: MentionSign): void
           <mark v-if="one.kind === 'mention'" class="mention" :data-tone="one.tone">{{ one.text }}</mark>
           <template v-else>{{ one.text }}</template>
         </template>
-        &#8203;
+        <span>&#8203;</span>
       </div>
       <textarea
         ref="box"

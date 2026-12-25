@@ -60,9 +60,9 @@ const onSpace = (): void => {
       </div>
     </template>
     <span v-if="row.hit" class="hit">
-      {{ row.hit.before }}
+      <span>{{ row.hit.before }}</span>
       <mark class="word">{{ row.hit.word }}</mark>
-      {{ row.hit.after }}
+      <span>{{ row.hit.after }}</span>
     </span>
   </CommandSheetRow>
 </template>

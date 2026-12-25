@@ -224,14 +224,13 @@ if (card.value?.actions.some((one) => one.act === "decide" || one.act === "hire"
         Backlog of
         <MarkdownChannel :slug="home.domain.slug">{{ home.domain.title }}</MarkdownChannel>
         <template v-if="home.team">
-          , for
+          <span>{{ ", for " }}</span>
           <MarkdownChannel :slug="home.team.slug">{{ home.team.title }}</MarkdownChannel>
         </template>
       </p>
       <p v-else-if="single.act === 'start' && ticket?.task.team" class="where">
         <MarkdownChannel :slug="ticket.task.team">{{ PressWorlds.spokenOf(world, ticket.task.team) }}</MarkdownChannel>
-        ,
-        {{ testedBy(single) }}
+        <span>, {{ testedBy(single) }}</span>
       </p>
       <TextField v-if="single.act === 'review'" v-model="note" label="Why it goes back, if it does" />
     </div>

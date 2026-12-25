@@ -156,7 +156,7 @@ const onKey = (event: KeyboardEvent): void => {
         <span v-if="!band.isRetry" aria-hidden="true" class="dot ink-breathe" />
         <span class="band-text">
           <span class="band-title">{{ band.title }}</span>
-          {{ band.meta }} {{ band.text }}
+          <span>{{ band.meta }} {{ band.text }}</span>
         </span>
         <Button v-if="band.isRetry" size="sm" variant="secondary" @click="search.retry()">Retry</Button>
         <span

@@ -204,9 +204,9 @@ onBeforeUnmount(() => {
         spellcheck="false"
       />
       <span v-if="answer" class="answer" :data-quiet="answer.isQuiet" role="status">
-        {{ answer.before }}
+        <span>{{ answer.before }}</span>
         <span v-if="answer.rule" class="answer-rule">{{ answer.rule }}</span>
-        {{ answer.after }}
+        <span>{{ answer.after }}</span>
       </span>
     </div>
 

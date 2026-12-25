@@ -146,7 +146,7 @@ const track = (): void => {
           <span class="mirror" aria-hidden="true">
             <span class="line" :style="{ translate: `${-scrolled}px 0` }">
               <span class="lead">{{ lead }}</span>
-              {{ tail }}
+              <span>{{ tail }}</span>
             </span>
           </span>
         </span>

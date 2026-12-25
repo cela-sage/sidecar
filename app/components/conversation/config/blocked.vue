@@ -56,7 +56,7 @@ onMounted(() => void blocked.load());
       <div class="foot">
         <span class="why cut">
           <span class="reason">{{ whyOf(row) }}</span>
-          <span v-if="whereOf(row)" class="where">· {{ whereOf(row) }}</span>
+          <span v-if="whereOf(row)" class="where">{{ ` · ${whereOf(row)}` }}</span>
         </span>
         <Tooltip
           v-if="!row.isGone && !isApproving(row.state) && !blocked.pressed.includes(row.id)"
