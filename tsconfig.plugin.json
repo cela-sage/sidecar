@@ -22,6 +22,7 @@
     "cli/**/*.ts",
     "lib/**/*.ts",
     "tools/*.ts",
+    "tools/evals/**/*.ts",
     "tools/migrations/*.ts",
     "tools/release/*.ts",
     "tools/shoot/*.ts",

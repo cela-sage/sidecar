@@ -128,12 +128,12 @@ Inside `sessions/`:
 | `tasks/[slug]/`                                                                                      | a workstream from the app: channel, react, decide, history, lead, offline, kill, resume                                 | `tasks/[slug]/channel.post.ts`   |
 | `artifacts/`                                                                                         | the catalogue and one page: raw, source, render, edit, review threads, stream                                           | `artifacts/index.get.ts`         |
 | `web/`                                                                                               | open, rename, remove a Web artifact, icons and link previews                                                            | `web/index.post.ts`              |
-| `events/`, `follow/`                                                                                 | the event stream, and the stream that points the app at a conversation                                                  | `events/stream.get.ts`           |
+| `events/`, `follow/`, `usage/`                                                                       | the event stream, and the ones that point the app at a conversation and tell the plan's limits                          | `events/stream.get.ts`           |
 | `projects/`                                                                                          | projects, their rules, onboarding and proposals                                                                         | `projects/index.get.ts`          |
 | `dock/`, `attach/`, `runs/`                                                                          | terminal tabs, `sidecar terminal`, run configurations                                                                   | `dock/index.get.ts`              |
 | `questions/`, `blocked/`, `stopped/`, `notices/`                                                     | open questions, blocked tool calls, stopped turns, the asks                                                             | `questions/index.get.ts`         |
 | `notebooks/`, `files/`, `search/`, `models/`, `claude/`, `logins/`, `account/`, `channels/`, `desk/` | one surface each                                                                                                        | the `index` route in each        |
-| loose routes                                                                                         | `assistant`, `brief`, `boards`, `spawn`, `uploads`, `usage`, `diagram`, `feedback`, `owner`, `search`                   | `assistant.post.ts`              |
+| loose routes                                                                                         | `assistant`, `brief`, `boards`, `spawn`, `uploads`, `diagram`, `feedback`, `owner`, `search`                            | `assistant.post.ts`              |
 
 ### app/components
 
@@ -218,7 +218,7 @@ Code the server, the CLI, the mod and the shell all import, with no Nuxt in it.
 
 ### Outside the kinds
 
-`desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install`, `pnpm try`, `pnpm release`, the build's rule size check and the version bump `.github/workflows/version.yml` runs on every push to `main`, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
+`desktop/` is the Electron package, `tools/` holds the dev scripts behind `pnpm server:*`, `pnpm app:install`, `pnpm try`, `pnpm release`, the build's rule size check, the checks on how agents text (`pnpm evals`, open `tools/evals/run.ts` first) and the version bump `.github/workflows/version.yml` runs on every push to `main`, `native/owner-check.swift` is the Touch ID helper `nuxt build` compiles, `agents/` holds the role definitions the plugin ships, `rules/sidecar.md` is what every session is told, and `types/index.d.ts` types the mod's turn reports.
 
 ## Names
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.297.0",
+  "version": "0.299.0",
   "name": "sidecar-app",
   "private": true,
   "license": "MIT",
@@ -22,6 +22,7 @@
     "check": "node tools/component-list.ts --check && node tools/check-step.ts lint && pnpm check:structure && pnpm format:check && node tools/check-step.ts typecheck && pnpm typecheck:plugin && pnpm typecheck:mod && pnpm check:mod && pnpm typecheck:desktop && pnpm check:dead",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "check:structure": "node tools/structure.ts",
+    "evals": "node --disable-warning=ExperimentalWarning tools/evals/run.ts",
     "try": "SIDECAR_URL=http://sidecar.localhost:4848 node --disable-warning=ExperimentalWarning tools/try/run.ts",
     "app:install": "node tools/desktop.ts",
     "app:dmg": "cd desktop && node build.ts --dmg",
@@ -78,6 +79,7 @@
   },
   "devDependencies": {
     "@clack/prompts": "^1.9.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/kit": "4.5.2",
     "@tailwindcss/vite": "^4.3.5",
@@ -90,6 +92,7 @@
     "drizzle-kit": "1.0.0-rc.5",
     "esbuild": "0.28.2",
     "eslint": "10.14.0",
+    "p-limit": "^7.3.3",
     "p-retry": "^9.0.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",

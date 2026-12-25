@@ -34,8 +34,6 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - Changes lists its files over the prompt, in place of a folder tree, with Undo and Keep in place of Reject and Approve.
 - The permission mode sits under the prompt, where it was in the `+` menu, and the branch there in place of Details.
 - **The model and the effort sit under the prompt**, at the right, beside a ring of how full the context is. Press the model, or type `/model`, and the list opens inside the prompt with every level in view.
-- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
-- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
 
 ### Fixed
 
@@ -43,6 +41,23 @@ carries fixes. Nothing here is stable enough to promise otherwise yet.
 - `/model` in the list of commands reads "Switch model", where it could name a model the agent wasn't on.
 - What `/usage`, `/cost`, `/stats`, `/status`, `/memory`, `/skills` and `/release-notes` answer shows in the open chat at once, where it waited until you opened the chat again.
 - Changes keeps the files of a worktree that is gone out of the list, where each one read as deleted.
+
+## 0.299.0
+
+### Changed
+
+- **An agent texts one short thought at a time.** The next thought is the next message, and it opens with what you most want to know, so that it works again comes before what broke it. Agents that are running load this by themselves the next time they are idle.
+
+### Fixed
+
+- **A reminder to answer you stays out of the chat.** An agent that is told to answer you before it stops no longer shows that reminder as your own words, with its reaction on it and its answer sent twice.
+
+## 0.298.0
+
+### Changed
+
+- **The light theme is a grey room.** The window is grey instead of almost white, and messages, search and the prompt are its light part. Text is near black, and the colours of code and of a diff are a step stronger, so everything still reads.
+- **Chief of Staff has a pale face in the light theme**, with dark eyes and a thin edge, where it was a black square. The dark theme keeps its look.
 
 ## 0.297.0
 
