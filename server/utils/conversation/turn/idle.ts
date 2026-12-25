@@ -1,8 +1,13 @@
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { TurnBus } from "./bus.ts";
 import { Follows } from "../list/follow.ts";
+import { Background } from "../process/background.ts";
 
 export const isIdle = ({ key, status }: LiveSession): boolean => {
   const turn = TurnBus.snapshot()[key];
   return status === "idle" && !turn?.doing && !turn?.asking && !Follows.going(key);
 };
+
+/** Idle but for the scripts it left running, which Claude Code counts as busy. */
+export const isResting = (session: LiveSession): boolean =>
+  isIdle(Background.isOnlyScripts(session.key) ? { ...session, status: "idle" } : session);

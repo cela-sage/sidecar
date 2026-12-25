@@ -32,6 +32,7 @@ const Job = z.object({
   inFlight: z.object({ kinds: z.array(z.string()).optional() }).optional(),
   sessionId: z.string().optional(),
   resumeSessionId: z.string().optional(),
+  tempo: z.string().optional(),
 });
 
 const Told: z.ZodType<BackgroundTask[]> = z.array(
@@ -182,6 +183,13 @@ const runningOf = (key: string): RunningRow[] => {
   ];
 };
 
+/** Whether scripts are all a conversation has running, with no turn of its own. */
+const isOnlyScripts = (key: string): boolean => {
+  const { inFlight, tempo } = jobOf(key);
+  const kinds = inFlight?.kinds ?? [];
+  return tempo === "idle" && !!kinds.length && kinds.every((kind) => kind === "local_bash");
+};
+
 /** What still runs once a conversation's own turn is over, as an order in its words. */
 const leftOf = async (key: string): Promise<string | undefined> => {
   const [left] = runningOf(key);
@@ -224,6 +232,7 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
 
 export const Background = {
   heard,
+  isOnlyScripts,
   isStopped,
   leftOf,
   runningOf,

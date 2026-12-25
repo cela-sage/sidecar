@@ -8,9 +8,10 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { EventSweep } from "../event/index.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
-import { isIdle } from "../conversation/turn/idle.ts";
+import { isResting } from "../conversation/turn/idle.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { liveSessions } from "../conversation/list/index.ts";
+import { Background } from "../conversation/process/background.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { BRIEF_CLOSING } from "../conversation/reach/marker.ts";
 import { removeSession } from "../conversation/process/removal.ts";
@@ -143,6 +144,7 @@ const stopTesting = async (agent: LiveSession, slug: string): Promise<void> => {
 const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<void> => {
   if (!ticket || Workstreams.isArchived(ticket.task.state))
     return once(agent.key, async () => {
+      await Background.stopScripts(agent.key);
       const removed = await removeSession(agent.key);
       if (removed.refused) throw new Error(`was not removed: ${removed.refused}`);
       Seats.release(agent.key);
@@ -152,8 +154,9 @@ const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<v
     return;
   }
   if (agent.presence !== "online") return;
-  if (isIdle(agent))
+  if (isResting(agent))
     return once(agent.key, async () => {
+      await Background.stopScripts(agent.key);
       const cleared = await Lifecycle.clear(agent.key).catch(() => undefined);
       await Lifecycle.kill(cleared?.to ?? agent.key);
     });

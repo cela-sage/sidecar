@@ -7,9 +7,10 @@ import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { Holds } from "../reach/hold.ts";
-import { isIdle } from "./idle.ts";
+import { isIdle, isResting } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
 import { liveSessions } from "../list/index.ts";
+import { Background } from "../process/background.ts";
 import { Lifecycle } from "../process/lifecycle.ts";
 import { Moves } from "../list/move.ts";
 import { Seating } from "../../team/seating.ts";
@@ -74,7 +75,7 @@ const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= settl
 const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
   line: async ({ key, session, plan }) => {
     if (!hasSettled(plan)) return false;
-    if (!isIdle(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
+    if (!isResting(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
     const line = Seats.lineOf(key);
     const tokens = UsageStore.held(key)?.context.tokens;
     if (!line || !tokens || tokens <= line) return true;
@@ -84,7 +85,8 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
   },
   retire: async ({ key, session, plan }) => {
     if (session.presence === "offline") return true;
-    if (!hasSettled(plan) || !isIdle(session)) return false;
+    if (!hasSettled(plan) || !isResting(session)) return false;
+    await Background.stopScripts(key);
     const cleared = await Lifecycle.clear(key).catch(() => undefined);
     const target = cleared?.to ?? key;
     console.info(`[context] ${key} finished its task, cleared to ${target}, going offline`);
@@ -92,7 +94,8 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
     return true;
   },
   next: async ({ key, session }) => {
-    if (session.presence === "offline" || !isIdle(session)) return false;
+    if (session.presence === "offline" || !isResting(session)) return false;
+    await Background.stopScripts(key);
     const { to } = await Lifecycle.clear(key);
     console.info(`[context] cleared ${key} before its next task, now ${to}`);
     return true;
