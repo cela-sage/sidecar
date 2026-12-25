@@ -9,10 +9,10 @@ import { Documents } from "../../db/documents.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
 import { TeamBoards } from "../team/board.ts";
 import { Seating } from "../team/seating.ts";
+import { Git } from "../../../lib/git.ts";
 
 /** `held` while its job runs, `left` once the job is over, and `gone` while only its branch is there. */
 const Phase = ["held", "left", "gone"] as const;
@@ -57,7 +57,7 @@ const drop = (path: string): boolean => Documents.drop(KIND, path);
 const baseOf = (path: string): string | undefined => (path.includes(HOME) ? path.split(HOME)[0] : undefined);
 
 const timesOf = async (dir: string, ref: string): Promise<number[]> => {
-  const { stdout } = await Exec.ask({ args: ["-C", dir, "log", "-g", "--date=unix", "--format=%gd", ref, "--"] });
+  const { stdout } = await Git.answer({ args: ["-C", dir, "log", "-g", "--date=unix", "--format=%gd", ref, "--"] });
   return [...stdout.matchAll(/@\{(\d+)\}/g)].map(([, at]) => Number(at));
 };
 

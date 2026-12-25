@@ -1,7 +1,6 @@
 import { dirname, relative } from "node:path";
 import { uniq } from "es-toolkit";
 import { Brought } from "../../git/change/brought.ts";
-import { Exec } from "../../git/exec.ts";
 import { GitPlace } from "../../git/place.ts";
 import { shownFolderOf } from "../../file/tree.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
@@ -11,6 +10,7 @@ import { Contents, type Content } from "./content.ts";
 import { ReviewDiff, type PatchHunk } from "./diff.ts";
 import { Standings, type Standing } from "./standing.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface TrackAt {
   session: string;
@@ -25,11 +25,6 @@ export interface TrackEdit extends TrackAt {
 export interface TrackPatch extends TrackAt {
   hunks: readonly PatchHunk[];
 }
-
-const headOf = async (root: string): Promise<string | undefined> => {
-  const { isOk, stdout } = await Exec.ask({ args: ["-C", root, "rev-parse", "--verify", "--quiet", "HEAD"] });
-  return isOk ? stdout.trim() : undefined;
-};
 
 const asSeen = ({
   session,
@@ -56,7 +51,7 @@ const begin = async (session: string): Promise<void> => {
   for (const path of Object.keys(Books.of(session).files)) await absorb({ session, path });
   const { files, turn } = Books.of(session);
   const roots = uniq(Object.values(files).flatMap(({ root }) => root ?? []));
-  const heads = await Promise.all(roots.map(async (root) => [root, await headOf(root)] as const));
+  const heads = await Promise.all(roots.map(async (root) => [root, await Git.shaOf(root)] as const));
   Books.change(session, {
     turn: turn + 1,
     heads: Object.fromEntries(heads.flatMap(([root, head]) => (head ? [[root, head]] : []))),
@@ -75,7 +70,7 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
       console.error(`[worktree] could not note ${root}`, error),
     );
   const { heads } = Books.of(session);
-  const head = root && !heads[root] ? await headOf(root) : undefined;
+  const head = root && !heads[root] ? await Git.shaOf(root) : undefined;
   const folder = shownFolderOf(key);
   Books.change(session, {
     last: { path, ...filled({ folder }) },
@@ -120,7 +115,7 @@ interface Moved {
 
 const movedIn = async (session: string, root: string): Promise<Moved> => {
   const from = Books.of(session).heads[root];
-  const to = await headOf(root);
+  const to = await Git.shaOf(root);
   if (!from || !to || from === to) return { isMoved: false, brought: new Set() };
   return { isMoved: true, brought: await Brought.between({ root, from, to }).catch(() => new Set<string>()) };
 };
@@ -136,7 +131,7 @@ const recheck = async (session: string): Promise<void> => {
     const { isMoved, brought } = (root && moves.get(root)) || { isMoved: false, brought: new Set<string>() };
     if (root && brought.has(relative(root, path))) continue;
     const standing = await Standings.of({ session, path });
-    const isRemoved = Contents.isGone(now) && !isMoved && !(root && !(await headOf(root)));
+    const isRemoved = Contents.isGone(now) && !isMoved && !(root && !(await Git.shaOf(root)));
     if (isRemoved || (standing && !Standings.isSettled(standing))) await touched({ session, path });
   }
 };

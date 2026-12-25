@@ -8,7 +8,6 @@ import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { plural } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
-import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
 import { liveSessions, onlineKeys } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -18,6 +17,7 @@ import type { Caller } from "../workstream/caller.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { WorktreeBook } from "../worktree/book.ts";
 import { removeWorktree } from "../worktree/removal.ts";
+import { Git } from "../../../lib/git.ts";
 
 export interface WorktreeLanding {
   slug: string;
@@ -51,11 +51,6 @@ const Kept = z.object({ trees: z.array(Held) });
 
 const tries = Pace.tries(RETRY_MS);
 
-const git = async (dir: string, ...args: string[]): Promise<string | undefined> => {
-  const { isOk, stdout } = await Exec.ask({ args: ["-C", dir, ...args] });
-  return isOk ? stdout.trim() : undefined;
-};
-
 const treeOf = async (cwd: string): Promise<Tree | undefined> => {
   const place = await GitPlace.at(cwd);
   if (!place?.isWorktree) return undefined;
@@ -65,16 +60,16 @@ const treeOf = async (cwd: string): Promise<Tree | undefined> => {
 
 const pushOf = async ({ path, branch }: Tree): Promise<string> => {
   if (!branch) return `git -C ${path} switch -c <branch>, then git -C ${path} push -u origin <branch>`;
-  return (await git(path, "rev-parse", "--abbrev-ref", "@{upstream}"))
+  return (await Git.ask(path, "rev-parse", "--abbrev-ref", "@{upstream}"))
     ? `git -C ${path} push`
     : `git -C ${path} push -u origin ${branch}`;
 };
 
 const unpushedIn = async (path: string): Promise<number> =>
-  (await git(path, "remote")) ? Number((await git(path, "rev-list", "--count", "HEAD", "--not", "--remotes")) ?? 0) : 0;
+  (await Git.ask(path, "remote")) ? Git.count(path, "HEAD", "--not", "--remotes") : 0;
 
 const demandClean = async (slug: string, tree: Tree): Promise<void> => {
-  if (await git(tree.path, "status", "--porcelain"))
+  if (!(await Git.isClean(tree.path)))
     throw new Refusal(
       `${slug} goes to review from clean worktrees, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
       2,

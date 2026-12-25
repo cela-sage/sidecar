@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Git } from "../../lib/git.ts";
 
 interface Copy {
   api: string;
@@ -37,9 +37,7 @@ const copyOf = ({ api, tools }: Paths): Copy | undefined => {
 
 // A mod's folder keeps the built-in tools beside the API and the skill's copy keeps both in one file, while the MCP listing is one session's servers.
 const lay = (): void => {
-  const checkout = dirname(
-    execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim(),
-  );
+  const checkout = dirname(Git.readSync(".", "rev-parse", "--path-format=absolute", "--git-common-dir").trim());
   const engine = `/tmp/claude-${process.getuid?.()}/bundled-skills/*/*/plugin-authoring/types/claude-code.d.ts`;
   const found = [
     ...[TYPES, join(checkout, TYPES)].map((folder) => copyOf({ api: join(folder, API), tools: join(folder, TOOLS) })),

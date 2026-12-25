@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { createError } from "h3";
 import type { GitLanding, GitStep } from "../../../shared/types/git.ts";
-import { Exec, type GitAnswer, type GitCall } from "./exec.ts";
 import { commitsWord, printed, type GitMoveKind, type GitPlanned } from "./change/plan.ts";
+import { Steps, type StepCall } from "./step.ts";
+import type { CommandAnswer } from "../../../lib/command.ts";
+import { Git } from "../../../lib/git.ts";
+import { shortSha } from "../../../shared/utils/text.ts";
 
 export interface GitStopOptions {
   facts: GitPlanned["facts"];
@@ -12,7 +15,7 @@ export interface GitStopOptions {
 export type GitStop = Pick<GitLanding, "intro" | "meta" | "retryTip">;
 
 export interface GitRunStep {
-  call: GitCall;
+  call: StepCall;
   label: string;
   sub: string;
 }
@@ -40,15 +43,14 @@ const landings = new Map<string, GitLanding>();
 const busy = new Set<string>();
 
 // Git's hint: lines tell you to force or to pull, which this button never offers, so only they go.
-const saidBy = ({ stderr, stdout }: GitAnswer): string =>
+const saidBy = ({ stderr, stdout }: CommandAnswer): string =>
   [stdout, stderr]
     .join("\n")
     .split("\n")
     .filter((line) => line.trim() && !line.startsWith("hint:"))
     .join("\n");
 
-const shaOf = async (dir: string, ref: string): Promise<string> =>
-  (await Exec.read(dir, "rev-parse", "--short=7", ref)).trim();
+const shaOf = async (dir: string, ref: string): Promise<string> => shortSha((await Git.shaOf(dir, ref)) ?? "");
 
 const whyBaseRefused = (said: string): string => {
   if (/untracked working tree files/.test(said)) return "an untracked file there is in the way";
@@ -128,7 +130,7 @@ const drive = async ({ at = 0, landing, onChange, planned, stopAs = (one) => one
     const index = at + offset;
     setStep({ landing, index, change: { answer: move.running, isLive: true, mark: "run" } });
     onChange();
-    const answer = await Exec.ask(move.call);
+    const answer = await Steps.run(move.call);
     const said = saidBy(answer);
     if (answer.isOk) {
       setStep({ landing, index, change: { answer: said, isLive: false, mark: "done" } });
@@ -190,7 +192,7 @@ const run = ({ finish, lock, meta, onChange, refused, root, steps, title }: GitR
     for (const [index, { call }] of steps.entries()) {
       setStep({ landing, index, change: { answer: "Running", isLive: true, mark: "run" } });
       onChange();
-      const answer = await Exec.ask(call);
+      const answer = await Steps.run(call);
       const said = saidBy(answer);
       if (!answer.isOk) {
         setStep({ landing, index, change: { answer: undefined, isLive: false, mark: "bad", refusal: said } });

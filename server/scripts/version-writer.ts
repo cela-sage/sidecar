@@ -40,7 +40,7 @@ import type {
   VersionContent,
 } from "../../shared/types/version.ts";
 import { shortSha } from "../../shared/utils/text.ts";
-import { Env } from "../../lib/env.ts";
+import { Git } from "../../lib/git.ts";
 
 const LOCK_STALE_MS = 60_000;
 
@@ -72,10 +72,6 @@ const storeDir = (key: string): string => {
 
 const treeDir = (key: string): string => {
   return join(storeDir(key), "tree");
-};
-
-const git = (key: string, args: string[]): string => {
-  return execFileSync("git", args, { cwd: treeDir(key), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 };
 
 const StoreIndexShape = z.object({
@@ -143,27 +139,23 @@ const withLock = <T>(key: string, run: () => T): T => {
 const init = (key: string): void => {
   rmSync(storeDir(key), { recursive: true, force: true });
   mkdirSync(treeDir(key), { recursive: true });
-  git(key, ["init", "-q", "-b", "main", "--template="]);
-  git(key, ["config", "user.name", "sidecar"]);
-  git(key, ["config", "user.email", "sidecar@local"]);
-  git(key, ["config", "core.autocrlf", "false"]);
-  git(key, ["config", "gc.auto", "256"]);
-  git(key, ["config", "gc.autoDetach", "false"]);
+  Git.readSync(treeDir(key), "init", "-q", "-b", "main", "--template=");
+  Git.readSync(treeDir(key), "config", "user.name", "sidecar");
+  Git.readSync(treeDir(key), "config", "user.email", "sidecar@local");
+  Git.readSync(treeDir(key), "config", "core.autocrlf", "false");
+  Git.readSync(treeDir(key), "config", "gc.auto", "256");
+  Git.readSync(treeDir(key), "config", "gc.autoDetach", "false");
 };
 
 // Forced: a .gitignore the conversation wrote is mirrored too, and must not hide the store's own files.
 const commit = (key: string, { message, by, at }: { message: string; by: string; at: number }): void => {
   const stamp = new Date(at).toISOString();
-  git(key, ["add", "-A", "-f", "."]);
-  execFileSync(
-    "git",
-    ["commit", "-q", "--allow-empty", "-m", message, "--author", `${by || "session"} <sidecar@local>`],
-    {
-      cwd: treeDir(key),
-      encoding: "utf8",
-      env: Env.inherit({ GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp }),
-    },
-  );
+  Git.readSync(treeDir(key), "add", "-A", "-f", ".");
+  Git.sync({
+    args: ["commit", "-q", "--allow-empty", "-m", message, "--author", `${by || "session"} <sidecar@local>`],
+    dir: treeDir(key),
+    env: { GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
+  });
 };
 
 /* The mirror follows whatever the transcript last said a path was, and a path can be a file in one
@@ -191,39 +183,15 @@ const put = ({ key, path, content }: { key: string; path: string; content?: stri
   writeFileSync(target, content);
 };
 
-const userGit = (cwd: string, args: string[]): string => {
-  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-};
-
 // The transcript never sees a shell write, so a tracked file's own history is the honest starting point.
 const trackedBaseline = ({ path, at }: { path: string; at: number }): { content: string; sha: string } | undefined => {
   const dir = dirname(path);
-  let root: string;
-  try {
-    root = userGit(dir, ["rev-parse", "--show-toplevel"]).trim();
-  } catch {
-    return undefined;
-  }
+  const root = Git.askSync(dir, "rev-parse", "--show-toplevel");
   if (!root) return undefined;
-  let prefix: string;
-  try {
-    prefix = userGit(dir, ["rev-parse", "--show-prefix"]).trim();
-  } catch {
-    return undefined;
-  }
-  const rel = `${prefix}${basename(path)}`;
-  let sha: string;
-  try {
-    sha = userGit(root, ["rev-list", "-1", `--before=${new Date(at).toISOString()}`, "HEAD"]).trim();
-  } catch {
-    return undefined;
-  }
-  if (!sha) return undefined;
-  try {
-    return { content: userGit(root, ["show", `${sha}:${rel}`]), sha };
-  } catch {
-    return undefined;
-  }
+  const sha = Git.askSync(root, "rev-list", "-1", `--before=${new Date(at).toISOString()}`, "HEAD");
+  const blob = `${sha}:${Git.askSync(dir, "rev-parse", "--show-prefix")}${basename(path)}`;
+  if (!sha || !Git.holdsSync(root, "cat-file", "-e", blob)) return undefined;
+  return { content: Git.readSync(root, "show", blob), sha };
 };
 
 const replay = (content: string, touches: FileTouch[]): string | undefined => {
@@ -327,14 +295,7 @@ const build = (key: string): StoreIndex => {
 type Marks = Map<string, Map<number, { by: string; deleted?: true }>>;
 
 // A conversation that has not written anything yet has a store with no commit, and so no versions.
-const hasCommit = (key: string): boolean => {
-  try {
-    execFileSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: treeDir(key), stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-};
+const hasCommit = (key: string): boolean => Git.holdsSync(treeDir(key), "rev-parse", "--verify", "-q", "HEAD");
 
 // One `git log --numstat` beats a diff per version, and a rebuild mid-turn commits that turn again, which must stay one version.
 const hydrate = ({
@@ -351,7 +312,7 @@ const hydrate = ({
   who: string;
 }): void => {
   if (!hasCommit(key)) return;
-  const log = git(key, ["log", "--reverse", "--numstat", "--format=%x00%H %s", "--no-renames"]);
+  const log = Git.readSync(treeDir(key), "log", "--reverse", "--numstat", "--format=%x00%H %s", "--no-renames");
   const at = new Map(plans.map((one) => [one.turn, one.at]));
   const parentOf = new Map<string, string>();
   const turnStart = new Map<string, string>();
@@ -376,7 +337,15 @@ const hydrate = ({
     const mark = marks.get(path)?.get(turn);
     const last = entry.versions.at(-1);
     if (last?.turn === turn) {
-      const [net = "", gone = ""] = git(key, ["diff", "--numstat", turnStart.get(path)!, sha, "--", file]).split("\t");
+      const [net = "", gone = ""] = Git.readSync(
+        treeDir(key),
+        "diff",
+        "--numstat",
+        turnStart.get(path)!,
+        sha,
+        "--",
+        file,
+      ).split("\t");
       Object.assign(last, {
         sha,
         by: mark?.by || last.by,
@@ -407,7 +376,7 @@ const hydrate = ({
 
 const blobBytes = ({ key, sha, file }: { key: string; sha: string; file: string }): number => {
   try {
-    return Number(git(key, ["cat-file", "-s", `${sha}:${file}`]).trim()) || 0;
+    return Number(Git.readSync(treeDir(key), "cat-file", "-s", `${sha}:${file}`).trim()) || 0;
   } catch {
     return 0;
   }
@@ -481,7 +450,12 @@ const show = ({ key, index, path, turn }: At): VersionContent => {
     return { path, turn, found: false, reason };
   }
   try {
-    return { path, turn: version.turn, found: true, content: git(key, ["show", `${version.sha}:${storePath(path)}`]) };
+    return {
+      path,
+      turn: version.turn,
+      found: true,
+      content: Git.readSync(treeDir(key), "show", `${version.sha}:${storePath(path)}`),
+    };
   } catch {
     return { path, turn: version.turn, found: false, reason: "missing-content" };
   }
@@ -507,9 +481,9 @@ const diff = ({ key, index, path, from, to }: Range): FileDiff => {
   if (a && a.sha === b.sha) return { path, from, to, computed: true, patch: "", added: 0, removed: 0 };
   const left = a ? a.sha : baseOf({ key, index, path });
   const file = storePath(path);
-  const patch = git(key, ["diff", "--no-prefix", left, b.sha, "--", file]);
+  const patch = Git.readSync(treeDir(key), "diff", "--no-prefix", left, b.sha, "--", file);
   const [added, removed] = patch
-    ? git(key, ["diff", "--numstat", left, b.sha, "--", file]).split("\t").map(Number)
+    ? Git.readSync(treeDir(key), "diff", "--numstat", left, b.sha, "--", file).split("\t").map(Number)
     : [];
   return { path, from, to, computed: true, patch, added: added || 0, removed: removed || 0 };
 };
@@ -532,12 +506,8 @@ const pair = ({ key, index, path, from, to }: Range): FilePair => {
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 const contentAt = ({ key, rev, file }: { key: string; rev: string; file: string }): string | undefined => {
-  try {
-    execFileSync("git", ["cat-file", "-e", `${rev}:${file}`], { cwd: treeDir(key), stdio: "ignore" });
-  } catch {
-    return undefined;
-  }
-  return git(key, ["show", `${rev}:${file}`]);
+  const blob = `${rev}:${file}`;
+  return Git.holdsSync(treeDir(key), "cat-file", "-e", blob) ? Git.readSync(treeDir(key), "show", blob) : undefined;
 };
 
 // An index written before `base` was recorded falls back to the first version's parent.
@@ -547,7 +517,7 @@ const baseOf = ({ key, index, path }: Omit<At, "turn">): string => {
   if (entry?.base) return entry.base;
   if (!first) return EMPTY_TREE;
   try {
-    return git(key, ["rev-parse", "--verify", `${first.sha}^`]).trim();
+    return Git.readSync(treeDir(key), "rev-parse", "--verify", `${first.sha}^`).trim();
   } catch {
     return EMPTY_TREE;
   }
@@ -606,16 +576,14 @@ const heldTurn = ({ key, index, path }: Omit<At, "turn">): { turn: number } | un
   if (!entry || !first) return undefined;
   const file = storePath(path);
   try {
-    const disk = git(key, ["hash-object", "--", path]).trim();
+    const disk = Git.readSync(treeDir(key), "hash-object", "--", path).trim();
     const kept = entry.versions.filter((one) => !one.deleted);
-    const blobs = kept.length ? lines(git(key, ["rev-parse", ...kept.map((one) => `${one.sha}:${file}`)])) : [];
+    const blobs = kept.length
+      ? lines(Git.readSync(treeDir(key), "rev-parse", ...kept.map((one) => `${one.sha}:${file}`)))
+      : [];
     const at = blobs.findLastIndex((one) => one.trim() === disk);
     if (at >= 0) return { turn: kept[at]!.turn };
-    const base = execFileSync("git", ["rev-parse", "--verify", "-q", `${baseOf({ key, index, path })}:${file}`], {
-      cwd: treeDir(key),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    const base = Git.askSync(treeDir(key), "rev-parse", "--verify", "-q", `${baseOf({ key, index, path })}:${file}`);
     return base === disk ? { turn: first.turn - 1 } : undefined;
   } catch {
     return undefined;

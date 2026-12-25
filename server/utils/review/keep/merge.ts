@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Exec } from "../../git/exec.ts";
 import { Contents, type Content } from "./content.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface MergeSides {
   mine: Content;
@@ -16,7 +16,7 @@ const threeWay = async (texts: Record<(typeof SIDES)[number], string>): Promise<
   const dir = mkdtempSync(join(tmpdir(), "sidecar-merge-"));
   try {
     for (const side of SIDES) writeFileSync(join(dir, side), texts[side]);
-    const { isOk, stdout } = await Exec.ask({
+    const { isOk, stdout } = await Git.answer({
       args: ["merge-file", "-p", "-q", ...SIDES.map((side) => join(dir, side))],
     });
     return isOk ? { text: stdout } : undefined;

@@ -1,1 +1,1 @@
-export { Git, type GitDraftOptions, type GitLogPageOptions, type GitStageAsk, type GitTurnsAsk } from "./actions.ts";
+export { GitTab, type GitDraftOptions, type GitLogPageOptions, type GitStageAsk, type GitTurnsAsk } from "./actions.ts";

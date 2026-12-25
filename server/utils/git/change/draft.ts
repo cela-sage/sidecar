@@ -1,7 +1,7 @@
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Agent } from "../../model/agent.ts";
-import { Exec } from "../exec.ts";
 import { Runs } from "../runs.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface GitDraft {
   subject: string;
@@ -21,8 +21,8 @@ export interface DraftOfOptions {
 
 const of = async ({ root, signal, why }: DraftOfOptions): Promise<GitDraft> => {
   const [diff, subjects] = await Promise.all([
-    Exec.read(root, "diff", "--cached"),
-    Exec.read(root, "log", "--max-count=20", "--format=%s").catch(() => ""),
+    Git.read(root, "diff", "--cached"),
+    Git.read(root, "log", "--max-count=20", "--format=%s").catch(() => ""),
   ]);
   if (!diff.trim()) throw Runs.refuse("Nothing is staged, so there is nothing to draft from.");
   const reply = await Agent.haiku({

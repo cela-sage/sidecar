@@ -1,6 +1,6 @@
 import z from "zod";
 import type { GitLogPage } from "~~/shared/types/git";
-import { Git } from "~~/server/utils/git";
+import { GitTab } from "~~/server/utils/git";
 import { GitRefName, gitCrewOf, gitRoute } from "~~/server/utils/git/route";
 
 const Query = z.object({
@@ -12,5 +12,5 @@ const Query = z.object({
 });
 
 export default gitRoute({ query: Query }, ({ cwd, key, query }): Promise<GitLogPage> =>
-  Git.log({ cwd, filter: query, crew: gitCrewOf(key) }),
+  GitTab.log({ cwd, filter: query, crew: gitCrewOf(key) }),
 );

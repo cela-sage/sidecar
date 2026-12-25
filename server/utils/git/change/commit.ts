@@ -1,11 +1,11 @@
 import type { GitLanding, GitRepo } from "../../../../shared/types/git.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
 import { plural } from "../../../../shared/utils/text.ts";
-import { Exec } from "../exec.ts";
 import { printed } from "./plan.ts";
 import { Repo } from "../repo.ts";
 import { Runs, type GitStop } from "../runs.ts";
 import { Texts } from "../texts.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface GitCommitOptions {
   cwd: string;
@@ -97,7 +97,7 @@ const commit = async ({
       },
     });
     onChange();
-    const answer = await Exec.ask(call);
+    const answer = await Git.answer(call);
     const said = Runs.saidBy(answer);
     if (!answer.isOk) {
       Runs.setStep({ landing, index: 0, change: { answer: undefined, isLive: false, mark: "bad", refusal: said } });
@@ -145,7 +145,7 @@ const commit = async ({
       intro: stop.intro ? `${committed} ${stop.intro}` : committed,
       meta: stop.meta === "nothing changed" ? "committed, not pushed" : stop.meta,
     });
-    if (!planned || planned.plan.isOff || after.sha !== (await Exec.read(repo.root, "rev-parse", "HEAD")).trim()) {
+    if (!planned || planned.plan.isOff || after.sha !== (await Git.shaOf(repo.root, "HEAD"))) {
       Runs.patch(landing, { ...done, at: Date.now(), note: await leftNote(repo, after), phase: "done" });
       return;
     }
@@ -196,9 +196,9 @@ const undo = async (cwd: string, head: string): Promise<{ body: string; subject:
   const { last, root, sha } = read.repo;
   if (sha !== head) throw Runs.refuse("The branch moved since this was shown, so nothing ran. Look again, then press.");
   if (last.remotes.length) throw Runs.refuse("That commit is already on a remote, so it can't be undone here.");
-  if (!(await Exec.holds(root, "rev-parse", "--verify", "-q", "HEAD~1")))
+  if (!(await Git.shaOf(root, "HEAD~1")))
     throw Runs.refuse("That is the first commit, so there is nothing to go back to.");
-  const answer = await Exec.ask({ args: ["-C", root, "reset", "--soft", "HEAD~1"] });
+  const answer = await Git.answer({ args: ["-C", root, "reset", "--soft", "HEAD~1"] });
   if (!answer.isOk) throw Runs.refuse(answer.stderr.trim() || "git refused to undo the commit.");
   Runs.close(root);
   return { body: last.body, subject: last.subject };

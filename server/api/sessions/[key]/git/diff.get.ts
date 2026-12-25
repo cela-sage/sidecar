@@ -1,6 +1,6 @@
 import z from "zod";
 import { GitScope, type GitDiff } from "~~/shared/types/git";
-import { Git } from "~~/server/utils/git";
+import { GitTab } from "~~/server/utils/git";
 import { GitSha, gitRoute } from "~~/server/utils/git/route";
 
 const Query = z.object({
@@ -11,4 +11,4 @@ const Query = z.object({
   to: GitSha.optional(),
 });
 
-export default gitRoute({ query: Query }, ({ cwd, query }): Promise<GitDiff> => Git.diff({ cwd, ...query }));
+export default gitRoute({ query: Query }, ({ cwd, query }): Promise<GitDiff> => GitTab.diff({ cwd, ...query }));

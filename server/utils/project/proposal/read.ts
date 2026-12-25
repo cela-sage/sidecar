@@ -5,13 +5,12 @@ import { ChannelStore } from "../../channel/store.ts";
 import { Agent } from "../../model/agent.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import { TaskFiles } from "../../workstream/file.ts";
-import { Command } from "../../../../lib/command.ts";
+import { Git } from "../../../../lib/git.ts";
 
 const FILE_CHARS = 12_000;
 const LOG_COMMITS = 30;
 const INSIDE_MOST = 8;
 const NAMES_MOST = 100;
-const GIT_MS = 5_000;
 const READ_MS = 90_000;
 const MANIFESTS = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Package.swift"];
 const DOCS = /^(readme(\..+)?|claude\.md)$/i;
@@ -33,8 +32,7 @@ export interface FolderDigest {
 
 // Git answers for the whole repository from any folder in it, so the path keeps the history to this one.
 const logOf = async (folder: string): Promise<FolderSource[]> => {
-  const argv = ["git", "-C", folder, "log", "--oneline", `-${LOG_COMMITS}`, "--", "."];
-  const text = await Command.ask(argv, { timeoutMs: GIT_MS });
+  const text = await Git.ask(folder, "log", "--oneline", `-${LOG_COMMITS}`, "--", ".");
   return text ? [{ name: "Its last commits", text }] : [];
 };
 

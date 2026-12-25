@@ -1,19 +1,17 @@
-import { execFileSync } from "node:child_process";
 import { dirname } from "node:path";
 
 import { Lists } from "./lists.ts";
-
-const git = (...args: string[]): string => execFileSync("git", args, { encoding: "utf8" });
+import { Git } from "../lib/git.ts";
 
 const renames = new Map(
   [
-    ...git("diff", "--cached", "--find-renames", "--diff-filter=R", "--name-status", "-z").matchAll(
+    ...Git.readSync(".", "diff", "--cached", "--find-renames", "--diff-filter=R", "--name-status", "-z").matchAll(
       /R\d*\0([^\0]+)\0([^\0]+)\0/g,
     ),
   ].map(([, from = "", to = ""]) => [from, to]),
 );
 
-const indexed = new Set(git("ls-files", "-z").split("\0").map(dirname));
+const indexed = new Set(Git.readSync(".", "ls-files", "-z").split("\0").map(dirname));
 const targets = new Map<string, Set<string>>();
 for (const [from, to] of renames) {
   targets.set(dirname(from), new Set([...(targets.get(dirname(from)) ?? []), dirname(to)]));

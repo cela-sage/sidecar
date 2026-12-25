@@ -1,13 +1,13 @@
 import { homedir } from "node:os";
 import type { GitPlan, GitPushBlock, GitStep } from "../../../../shared/types/git.ts";
-import type { GitCall } from "../exec.ts";
+import type { StepCall } from "../step.ts";
 
 export type GitMoveKind = "check" | "push" | "land" | "install";
 
 export interface GitMove {
   kind: GitMoveKind;
   step: GitStep;
-  call?: GitCall;
+  call?: StepCall;
   running?: string;
 }
 
@@ -75,8 +75,8 @@ const LONG_MS = 5 * 60 * 1000;
 
 export const tilde = (path: string): string => (path.startsWith(homedir()) ? `~${path.slice(homedir().length)}` : path);
 
-export const printed = ({ args, bin = "git" }: GitCall): string =>
-  [bin, args[0], tilde(args[1] ?? ""), ...args.slice(2)].join(" ");
+export const printed = ({ args, bin }: StepCall): string =>
+  [bin ?? "git", args[0], tilde(args[1] ?? ""), ...args.slice(2)].join(" ");
 
 export const commitsWord = (count: number): string => `${count} ${count === 1 ? "commit" : "commits"}`;
 
@@ -84,7 +84,7 @@ export interface PlanMoveOptions {
   kind: GitMoveKind;
   label: string;
   sub: string;
-  call: GitCall;
+  call: StepCall;
   running?: string;
 }
 

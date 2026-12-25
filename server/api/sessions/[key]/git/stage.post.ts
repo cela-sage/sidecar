@@ -1,5 +1,5 @@
 import z from "zod";
-import { Git } from "~~/server/utils/git";
+import { GitTab } from "~~/server/utils/git";
 import { gitRoute } from "~~/server/utils/git/route";
 
 const Lines = z.array(z.number().int().min(0));
@@ -16,6 +16,6 @@ const Body = z.union([
 ]);
 
 export default gitRoute({ body: Body }, async ({ cwd, key, onChange, body }): Promise<void> => {
-  await Git.stage(cwd, "turn" in body ? { ...body, key } : body);
+  await GitTab.stage(cwd, "turn" in body ? { ...body, key } : body);
   onChange();
 });

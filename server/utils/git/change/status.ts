@@ -1,9 +1,9 @@
 import { normalize } from "node:path";
-import { Exec } from "../exec.ts";
 import { Parse, type GitStatus, type GitTreeRef } from "../parse.ts";
+import { Git } from "../../../../lib/git.ts";
 
 const treesOf = async (dir: string): Promise<GitTreeRef[]> =>
-  Parse.worktrees(await Exec.read(dir, "worktree", "list", "--porcelain"));
+  Parse.worktrees(await Git.read(dir, "worktree", "list", "--porcelain"));
 
 const inside = (dir: string, trees: GitTreeRef[]): string[] =>
   trees.filter((one) => one.path.startsWith(`${dir}/`)).map((one) => one.path.slice(dir.length + 1));
@@ -27,7 +27,7 @@ const work = ({ raw, dir, trees }: StatusWorkOptions): GitStatus => {
 
 const plain = async (dir: string, trees: GitTreeRef[]): Promise<string> => {
   const UNTRACKED = "?? ";
-  const raw = await Exec.read(dir, "-c", "core.quotepath=off", "status", "--porcelain", "--untracked-files=all");
+  const raw = await Git.read(dir, "-c", "core.quotepath=off", "status", "--porcelain", "--untracked-files=all");
   const nested = inside(dir, trees);
   return raw
     .split("\n")
