@@ -15,6 +15,8 @@ const events = useEvents();
 const newProject = $newProject();
 const creation = $projectCreation();
 const flow = $projectFlow();
+const list = useTemplateRef<HTMLElement>("list");
+const { phase, press } = useOrgCarry(() => list.value ?? undefined);
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
 
 const tree = useOrgTree();
@@ -66,12 +68,15 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
 <template>
   <nav
+    ref="list"
     class="tree"
+    :data-carry="phase"
     data-region="org-tree"
     role="tree"
     aria-label="Who is where"
     :aria-busy="!isLoaded"
     @click="cover.close()"
+    @pointerdown="press"
   >
     <template v-if="isLoaded">
       <template v-if="bar.project">
@@ -115,7 +120,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 <style scoped>
 /* The list runs to the window's edge and fades there, so no row is cut through, and its last one stops clear of the fade. */
 .tree {
-  @apply flex min-h-0 flex-1 scroll-pb-10 scrollbar-thin flex-col overflow-y-auto px-2 pb-10;
+  @apply flex min-h-0 flex-1 scroll-pb-10 scrollbar-thin flex-col overflow-y-auto px-2 pb-10 select-none;
   scrollbar-color: transparent transparent;
   mask-image: linear-gradient(
     to bottom,
@@ -135,6 +140,59 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
 
 .tree > * {
   @apply flex-none;
+}
+
+/* While something is carried every row leaves the pointer alone, and only what it can change places with stays bright. */
+.tree[data-carry] {
+  @apply cursor-grabbing;
+}
+
+.tree[data-carry] > :deep(*) {
+  @apply pointer-events-none;
+}
+
+.tree[data-carry] :deep(:is([data-moves="true"], [role="treeitem"])) {
+  transition-property: transform, opacity, background-color;
+  @apply duration-base ease-out;
+}
+
+.tree[data-carry] :deep([data-moves="true"]) {
+  transform: translateY(var(--carry-y));
+}
+
+.tree[data-carry="held"] :deep([role="treeitem"]:not([data-beside="true"], [data-beside="true"] *)) {
+  @apply opacity-35;
+}
+
+.tree[data-carry] :deep([data-held="true"]) {
+  @apply z-10;
+  translate: 0 var(--carry-by);
+}
+
+.tree[data-carry="landing"] :deep([data-held="true"]) {
+  transition-property: transform, translate, background-color;
+}
+
+.tree[data-carry] :deep([data-held="true"])::before {
+  content: "";
+  top: var(--carry-top);
+  height: var(--carry-h);
+  @apply absolute inset-x-0 -z-1 rounded-lg bg-surface-raised shadow-float transition-[height,opacity] duration-base ease-out;
+}
+
+.tree[data-carry="landing"] :deep([data-held="true"])::before {
+  @apply opacity-0;
+}
+
+.tree[data-carry] :deep([data-beside="true"] [role="alert"]) {
+  @apply opacity-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree[data-carry] :deep(*),
+  .tree[data-carry] :deep([data-held="true"])::before {
+    @apply transition-none;
+  }
 }
 
 .new {

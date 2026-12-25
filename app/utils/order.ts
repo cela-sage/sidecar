@@ -25,4 +25,10 @@ const placed = ({ shown, saved = [], id, to }: Placing): string[] => {
   return [...order, ...saved.filter((one) => !order.includes(one))];
 };
 
-export const Order = { arranged, placed };
+/** The new order of what is on screen, where what is not keeps the place it had among them. */
+const woven = (all: string[], shown: string[]): string[] => {
+  const next = shown.filter((id) => all.includes(id)).values();
+  return all.map((id) => (shown.includes(id) ? (next.next().value ?? id) : id));
+};
+
+export const Order = { arranged, placed, woven };

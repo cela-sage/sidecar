@@ -1,3 +1,4 @@
+import { partition } from "es-toolkit";
 import type { ChannelSummary } from "~~/shared/types/events";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { Project, TaskState } from "~~/shared/types/workstream/state";
@@ -22,7 +23,7 @@ const TASK_MARK: Record<TaskState, Mark> = {
   archived: "archived",
 };
 
-const { byCrew, byLead, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf, worst } = Rows;
+const { byLead, byName, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf, worst } = Rows;
 
 const workOf = (row: OrgConversation, board?: TeamBoard): string => {
   if (!board?.tasks.length) return "";
@@ -53,16 +54,19 @@ const ownOf = (
 
 // A running lead outranks its team's state and raise, because the exclamation comes back when the turn ends.
 const teamOf = (meta: TaskMeta, seating: Seating): OrgTask => {
-  const { seats, heard, boards } = seating;
+  const { seats, heard, boards, order } = seating;
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
-  const leads = seats
+  const crew = seats
     .filter(({ seat }) => isTeamSeat(seat.role) && seat.team === meta.slug)
     .map((one) => {
       const row = conversationOf(one, placing);
       const work = workOf(row, boards[meta.slug]);
       return work ? { ...row, work } : row;
     })
-    .sort(byCrew);
+    .sort(byName);
+  const [first, others] = partition(crew, (row) => row.role === "AL");
+  const placed = Order.arranged({ items: others, saved: order.seats[meta.slug], idOf: (row) => row.key });
+  const leads = [...first, ...placed];
   const online = onlineOf(leads);
   const isRunning = online.some((one) => one.mark === "working" || one.mark === "thinking");
   const status = isRunning ? "running" : meta.task.state;
@@ -114,7 +118,7 @@ const treeOf = ({
   unseen = [],
   raised = [],
   failed = [],
-  order = { domains: {}, projects: [], streams: {} },
+  order = { domains: {}, projects: [], seats: {}, streams: {} },
   boards = {},
   channels = {},
   seen = {},

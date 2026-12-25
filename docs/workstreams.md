@@ -47,14 +47,16 @@ latest title in its transcript, because agent view keeps the name it started wit
 turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
 `#<slug>` naming it opens the ticket. The project's Chief of Staff, seated as EA, has the first row, above the Board. No conversation is ever done: an Individual Contributor is online or offline, and an
-offline one stays under its workstream after the online ones, each group sorted by name. A conversation whose agent has a name shows its icon and that
+offline one stays under its workstream after the online ones, each group sorted by name, until you drag that team's Individual Contributors into an order of your own. A conversation whose agent has a name shows its icon and that
 name in place of its subject. Wherever the icon draws, its eyes say its presence, open while its process runs and closed
 once it is offline, and gray belongs to a removed conversation alone, so an offline icon keeps its colour. A project starts folded
 unless something in it waits on you, a workstream is raised to you, or it holds the open workstream or the conversation in front, and a fold you
-open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a project
-by its row to put it above or below another, or an open workstream to move it within its project, and a line shows
-where it lands. The order is kept in the browser as `sc:org-order`, a project or workstream it does not name yet
-follows the ones you placed, and a project keeps its colour wherever it goes. Your own
+open or close stays that way across conversations and reloads, kept in the browser as `sc:org-folds`. Drag a
+domain by its name, a team by its channel or an Individual Contributor by their row to give it another place in its own
+list, and the others make room as it passes. While you hold a domain or a team, each one in the list closes to one row
+with its faces at the end, and they open again where you let go. Escape puts it back. Domain, Solution and Accountable
+Leads always stand first, so they are not dragged. The order is kept in the browser as `sc:org-order`, and one it does
+not name yet follows the ones you placed. Your own
 conversations, whose seats hold no role, list under the project their seat names, or the one whose folder holds them
 when they have no seat, after its domains, and one that neither places shows nowhere. A row's face says how its agent is: it moves while a turn runs and its
 eyes close once its process is gone. The one mark a row draws is a dot at its end, for something you have not seen, an ask

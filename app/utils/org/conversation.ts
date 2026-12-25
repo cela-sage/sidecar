@@ -178,9 +178,6 @@ const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((ro
 const byName = (a: OrgConversation, b: OrgConversation): number =>
   Number(isOffline(a)) - Number(isOffline(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
 
-const byCrew = (a: OrgConversation, b: OrgConversation): number =>
-  Number(b.role === "AL") - Number(a.role === "AL") || byName(a, b);
-
 const tasksOf = ({ domains }: OrgProject): OrgTask[] => domains.flatMap((one) => one.teams);
 
 const rowsOf = (group: OrgProject): OrgConversation[] => [
@@ -190,8 +187,8 @@ const rowsOf = (group: OrgProject): OrgConversation[] => [
 ];
 
 export const Rows = {
-  byCrew,
   byLead,
+  byName,
   conversationOf,
   isActNow,
   isForYou,

@@ -10,6 +10,7 @@ export type {
   OrgConversation,
   OrgDomain,
   OrgInput,
+  OrgKept,
   OrgOrder,
   OrgPlace,
   OrgProject,
