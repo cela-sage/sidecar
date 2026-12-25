@@ -196,11 +196,11 @@ const approve = async ({ aimed, act, key, by, actor }: Approval): Promise<void> 
   const seat = seatOf(caller.seat);
   const asked = OwnerAsks.acted({
     actor,
-    ...(seat ? { seat } : {}),
+    ...filled({ seat }),
     act,
     name: label,
     ...tier,
-    ...(reason ? { why: reason } : {}),
+    ...filled({ why: reason }),
   });
   await Owner.demand({ reason: asked, held: `${by}\n${act}\n${key}` });
   const since = ACTS[act].blocked(key, label);

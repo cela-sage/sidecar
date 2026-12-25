@@ -63,7 +63,7 @@ const post = async ({ text, thread, broadcast, finished, options, ...asked }: Po
 const react = async ({ post, emoji, remove, ...asked }: ReactAsked): Promise<CliTold> => {
   const { file, author } = opened(asked);
   const { slug } = file;
-  const { changed, first } = await Channels.react({ given: slug, author, post, emoji, ...(remove ? { remove } : {}) });
+  const { changed, first } = await Channels.react({ given: slug, author, post, emoji, ...filled({ remove }) });
   const text = ChannelText.reacted({
     slug,
     post,
@@ -82,7 +82,7 @@ const read = async ({ upto, fresh, json, ...asked }: ReadAsked): Promise<CliTold
     ...filled({ upto, fresh }),
   });
   if (json) return { text: JSON.stringify(taken, undefined, 2) };
-  return { text: ChannelText.read({ taken, ...(fresh ? { fresh } : {}) }) };
+  return { text: ChannelText.read({ taken, ...filled({ fresh }) }) };
 };
 
 const guest =
