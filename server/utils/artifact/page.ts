@@ -8,6 +8,7 @@ import { isFileAsync } from "../../../lib/file.ts";
 import { Sidecar, plansHome } from "../../../lib/sidecar/paths.ts";
 import { isStoredDocument, MD_SEED } from "../../../lib/comment.ts";
 import { StoredComments } from "../comment/store.ts";
+import { Html } from "../html.ts";
 import { Stamp } from "../../../lib/artifact/stamp.ts";
 import { Tracked } from "../tracked.ts";
 import { listRecords, readRecord, recordPath, type WebRecord } from "../web/records.ts";
@@ -17,7 +18,6 @@ import { Documents } from "./list.ts";
 import { MD_SEED_START, parseThreads, RV_SEED, threadsOf } from "../comment/seed.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
 
-const TITLE_TAG = /<title>([\s\S]*?)<\/title>/i;
 const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^(```|~~~)[\s\S]*?^\1/gm;
 const H1 = /^#[ \t]+(.+?)[ \t#]*$/m;
@@ -65,7 +65,7 @@ const kindOf = (path: string): ArtifactKind => {
 };
 
 const titleOf = (head: string, format: ArtifactFormat): string => {
-  if (format === "html") return TITLE_TAG.exec(head)?.[1]?.trim() || "";
+  if (format === "html") return Html.titleOf(Html.read(head));
   return H1.exec(head.replace(COMMENT, "").replace(FENCE, ""))?.[1] || "";
 };
 
@@ -118,31 +118,11 @@ const TAIL_BYTES = 96 * 1024;
 // Inline pack CSS puts <body> at a measured p50 of 33 KB, max 45 KB, well past the meta window.
 const BODY_BYTES = 64 * 1024;
 const PREVIEW_CHARS = 220;
-const BODY_TAG = /<body[^>]*>/i;
-const NOT_PROSE = /<(script|style|svg|template)[\s\S]*?<\/\1>/gi;
-const TAGS = /<[^>]+>/g;
-export const ENTITY: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  "#39": "'",
-  nbsp: " ",
-  middot: "·",
-  hellip: "…",
-};
 
+// The body a browser adds to a page without one stands nowhere in the source, and such a page has no preview.
 const previewOf = (head: string): string | undefined => {
-  const at = BODY_TAG.exec(head);
-  if (!at) return undefined;
-  const text = head
-    .slice(at.index + at[0].length)
-    .replace(NOT_PROSE, " ")
-    .replace(TAGS, " ")
-    .replace(/&([a-z#0-9]+);/gi, (whole, name: string) => ENTITY[name.toLowerCase()] ?? whole)
-    .replace(/\s+/g, " ")
-    .trim();
-  return text ? text.slice(0, PREVIEW_CHARS) : undefined;
+  const body = Html.bodyOf(Html.read(head));
+  return (body && Html.innerOf(body) && Html.proseOf(body).slice(0, PREVIEW_CHARS)) || undefined;
 };
 
 const readTail = async (path: string, size: number): Promise<string> => {

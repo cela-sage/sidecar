@@ -176,7 +176,7 @@ const settle = async (action: "accept" | "revert", edit: FramePending): Promise<
   anchor.hold();
   frameReady.value = false;
   try {
-    await sendEdit(at, { action, id: edit.id, path: edit.path });
+    await sendEdit(at, { action, id: edit.id });
     closedIds.add(edit.id);
     pendingEdits.value = pendingEdits.value.filter((row) => row.id !== edit.id);
     if (!pendingEdits.value.length) closeInline();
