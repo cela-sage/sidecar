@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.322.1
+
+### Changed
+
+- Sidecar's longest files are split by what they do, and closing the window during a sign-in no longer throws ([#81](../../pull/81))
+
 ## 0.322.0
 
 ### Added
