@@ -15,6 +15,7 @@
         "lib/web/page/{agent,framed}.ts",
         "server/scripts/*.ts",
         "tools/*.ts",
+        "tools/drawing/how-it-works.ts",
         "tools/editor/save.ts",
         "tools/evals/{run,server}.ts",
         "tools/icons/*.ts",
