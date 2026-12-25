@@ -19,7 +19,7 @@ That holds wherever they appear, in the code that draws them, a picture or a fil
 ## What needs a yes first
 
 - Giving other people an app or a service made from this code that still has the name, the logo, the characters or the faces. Give yours its own.
-- Using any of them so that people think Sidecar made your project or stands behind it.
-- Selling them, or putting them on something you sell.
+- Making your project look like it comes from Sidecar, such as Chief of Staff as your app's icon, or "by the Sidecar team" on your site.
+- Selling things with the logo, a character or a face on them, such as T-shirts, stickers or an icon pack.
 
 To ask, [open an issue](https://github.com/cela-sage/sidecar/issues).
