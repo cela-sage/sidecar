@@ -49,7 +49,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
       <ConversationBubble
         class="bubble"
         :has-above="at > 0 || hasAbove"
-        :has-below="at < last || attached.length > 0 || hasBelow"
+        :has-below="at < last || hasBelow"
         :is-marked="spots?.isMarked(bubble.spot)"
         :is-rich="bubble.isRich"
         :reactions="bubble.reactions"
@@ -59,6 +59,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
         @react="spots?.react(bubble, $event)"
       >
         <ConversationWords
+          v-if="bubble.text"
           :conversation="conversation"
           :shown="isOpen ? undefined : bubble.shown"
           :turn="block.turn.id"
@@ -70,16 +71,19 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
           class="more"
           :label="isOpen ? 'Less' : 'More'"
         />
+        <template v-if="at === last && attached.length" #attached>
+          <ConversationAttached :at="block.turn.at" :attached="attached" :conversation="conversation" />
+        </template>
         <template #aside>
           <ConversationTools
-            :can-react="!!spots"
-            :can-reply="!!spots"
+            :can-react="!!spots && !!bubble.text"
+            :can-reply="!!spots && !!bubble.text"
             :reactions="bubble.reactions"
             @react="spots?.react(bubble, $event)"
             @reply="spots?.reply(bubble)"
           >
             <template v-if="at === last">
-              <ConversationBlockCopy :text="block.turn.text" />
+              <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
               <Tooltip :label="cost" :open="cost ? undefined : false">
                 <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
               </Tooltip>
@@ -89,13 +93,6 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
       </ConversationBubble>
       <ConversationNote :spot="bubble.spot" />
     </template>
-    <ConversationAttached
-      v-if="attached.length"
-      class="attached"
-      :at="block.turn.at"
-      :attached="attached"
-      :conversation="conversation"
-    />
     <ErrorLine v-for="line in failures" :key="line" :text="line" />
   </div>
 </template>
@@ -124,7 +121,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
   }
 }
 
-.said[data-arrives="true"] :is(.bubble, .attached) {
+.said[data-arrives="true"] .bubble {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
   animation-delay: calc(var(--nth) * var(--duration-instant));
 }

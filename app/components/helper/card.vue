@@ -53,7 +53,7 @@ const took = computed(() => {
 
 /* It opens out of the face that lands in it. */
 .card::before {
-  @apply absolute inset-0 rounded-xl bg-surface-raised content-[""];
+  @apply absolute inset-0 rounded-lg bg-(--ink-fill,var(--surface-raised)) content-[""];
   clip-path: circle(0 at --spacing(8) 50%);
   transition:
     clip-path var(--duration-travel) var(--ease-out),

@@ -6,6 +6,7 @@ export interface Bubble {
 }
 
 interface SpokenTurn {
+  attached?: readonly unknown[];
   kind?: string;
   text: string;
 }
@@ -69,10 +70,10 @@ const of = (text: string): Bubble[] => {
   return [wholeOf(text)];
 };
 
-/** The bubbles of what an agent said: a message stays the one it was sent as. */
-const ofTurn = ({ kind, text }: SpokenTurn): Bubble[] => {
+/** The bubbles of what an agent said: a message stays the one it was sent as, also when it only carries something. */
+const ofTurn = ({ attached, kind, text }: SpokenTurn): Bubble[] => {
   if (kind !== "message") return of(text);
-  return text ? [wholeOf(text)] : [];
+  return text || attached?.length ? [wholeOf(text)] : [];
 };
 
 /** How many blocks of a long post show before the rest is asked for, or nothing for one that is short. */

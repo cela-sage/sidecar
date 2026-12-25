@@ -32,11 +32,11 @@ const { cast, conversation, shown, turn, value } = defineProps<{
 
 /* What a message carries sits in the bubble edge to edge, a step under it. */
 .words :deep(:is(figure, .ink-table, .prose > * > pre)) {
-  @apply -mx-2.5 rounded-xl border-0 bg-surface;
+  @apply -mx-2 rounded-lg border-0 bg-surface;
 }
 
 .words :deep(.ink-table) {
-  @apply max-w-none px-3.5 py-1 ink-text-body;
+  @apply max-w-none px-3 py-1 ink-text-body;
 }
 
 .words :deep(.ink-table__grid :is(td, th)) {

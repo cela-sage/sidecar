@@ -18,7 +18,7 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
 
 <template>
   <div class="attached" data-region="attached">
-    <MarkdownMediaSet v-if="media" :conversation="conversation" :paths="media" />
+    <MarkdownMediaSet v-if="media" class="media" :conversation="conversation" :paths="media" />
     <template v-for="(one, place) in cards" :key="place">
       <MarkdownPage
         v-if="one.kind === 'file' && FileKind.of(one.path) === 'page'"
@@ -37,10 +37,18 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
 
 <style scoped>
 .attached {
-  @apply flex w-full max-w-110 min-w-0 flex-col items-start gap-1.5;
+  @apply flex w-full min-w-0 flex-col items-start gap-1;
+}
+
+.media {
+  @apply w-full;
 }
 
 .page {
   @apply mb-0 w-full;
+}
+
+.page :deep(.view) {
+  @apply rounded-lg;
 }
 </style>

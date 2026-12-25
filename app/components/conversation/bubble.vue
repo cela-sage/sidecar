@@ -30,6 +30,7 @@ const isOffered = computed(() => !!spot && chrome.comment.offered.value?.bubble?
     class="bubble"
     :data-above="hasAbove"
     :data-below="hasBelow"
+    :data-holding="!!$slots.attached"
     :data-marked="isMarked"
     :data-offered="isOffered"
     :data-reacted="!!reactions.length"
@@ -38,6 +39,7 @@ const isOffered = computed(() => !!spot && chrome.comment.offered.value?.bubble?
     :data-spot="spot"
   >
     <slot />
+    <div v-if="$slots.attached" class="attached"><slot name="attached" /></div>
     <TransitionGroup class="reactions" name="reaction" tag="span">
       <span v-for="one in reactions" :key="one.emoji" class="reaction">
         <ReactionPill :is-locked="side === 'mine'" :reaction="one" @toggle="emit('react', one.emoji)" />
@@ -62,6 +64,27 @@ const isOffered = computed(() => !!spot && chrome.comment.offered.value?.bubble?
 
 .bubble[data-rich="true"] {
   @apply max-w-[min(--spacing(170),100%_-_var(--beside))];
+}
+
+/* As wide as a card, and only a rich answer takes more. */
+.bubble[data-holding="true"] {
+  @apply w-110;
+}
+
+.bubble[data-holding="true"][data-rich="true"] {
+  @apply w-fit min-w-[min(--spacing(110),100%_-_var(--beside))];
+}
+
+.attached {
+  @apply -mx-2 mt-2 -mb-0.25;
+}
+
+.attached:first-child {
+  @apply -mt-0.25;
+}
+
+.attached :deep(figure) {
+  @apply border-0;
 }
 
 .bubble[data-side="theirs"][data-above="true"] {
