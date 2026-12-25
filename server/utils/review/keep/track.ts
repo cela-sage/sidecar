@@ -1,4 +1,5 @@
 import { dirname, relative } from "node:path";
+import { uniq } from "es-toolkit";
 import { Brought } from "../../git/change/brought.ts";
 import { Exec } from "../../git/exec.ts";
 import { GitPlace } from "../../git/place.ts";
@@ -53,7 +54,7 @@ const absorb = async ({ session, path }: TrackAt): Promise<void> => {
 const begin = async (session: string): Promise<void> => {
   for (const path of Object.keys(Books.of(session).files)) await absorb({ session, path });
   const { files, turn } = Books.of(session);
-  const roots = [...new Set(Object.values(files).flatMap(({ root }) => root ?? []))];
+  const roots = uniq(Object.values(files).flatMap(({ root }) => root ?? []));
   const heads = await Promise.all(roots.map(async (root) => [root, await headOf(root)] as const));
   Books.change(session, {
     turn: turn + 1,

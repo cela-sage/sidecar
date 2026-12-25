@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { partition } from "es-toolkit";
 import { isDir, listDir, readTextSafe } from "../../../../lib/file.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { Agent } from "../../model/agent.ts";
@@ -51,10 +52,11 @@ const manifestsIn = (folder: string): string[] => {
   return MANIFESTS.filter((name) => names.includes(name));
 };
 
-const docsIn = (folder: string): string[] =>
-  listDir(folder)
-    .filter((name) => DOCS.test(name))
-    .sort((a, b) => Number(/claude/i.test(a)) - Number(/claude/i.test(b)));
+const docsIn = (folder: string): string[] => {
+  const docs = listDir(folder).filter((name) => DOCS.test(name));
+  const [forClaude, others] = partition(docs, (name) => /claude/i.test(name));
+  return [...others, ...forClaude];
+};
 
 // A folder that does not say what it is gets read by what lies in it, its own notes first.
 const insideOf = (folder: string): FolderSource[] => {

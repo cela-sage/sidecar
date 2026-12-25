@@ -1,3 +1,4 @@
+import { upperFirst } from "es-toolkit";
 import { Notices } from "./notice.ts";
 
 export interface RaisedAsk {
@@ -42,7 +43,7 @@ const askOf = (text: string): RaisedAsk => {
   const isShort = whole.length <= HEADLINE_MAX;
   const headline = isShort ? whole : question;
   const why = [...(isShort ? [] : [before]), ...after].join(" ").trim();
-  return { headline: headline.charAt(0).toUpperCase() + headline.slice(1), ...(why ? { why } : {}) };
+  return { headline: upperFirst(headline), ...(why ? { why } : {}) };
 };
 
 const isYesNo = (text: string): boolean => {

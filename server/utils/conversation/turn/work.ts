@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { sumBy } from "es-toolkit";
 import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
@@ -127,14 +128,13 @@ const merged = (held: Use | undefined, use: Use): Use =>
 
 const summed = (uses: Figures[]): Figures => {
   const pricedAs = uses.find((one) => one.pricedAs)?.pricedAs;
-  const total = { output: 0, newInput: 0, cacheReads: 0, usd: 0 };
-  for (const one of uses) {
-    total.output += one.output;
-    total.newInput += one.newInput;
-    total.cacheReads += one.cacheReads;
-    total.usd += one.usd;
-  }
-  return { ...total, ...(pricedAs ? { pricedAs } : {}) };
+  return {
+    output: sumBy(uses, (one) => one.output),
+    newInput: sumBy(uses, (one) => one.newInput),
+    cacheReads: sumBy(uses, (one) => one.cacheReads),
+    usd: sumBy(uses, (one) => one.usd),
+    ...(pricedAs ? { pricedAs } : {}),
+  };
 };
 
 // A stopped message wrote only the figure its stream opened with, so what it had said by then stands in for it.

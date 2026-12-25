@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import z from "zod";
 
 const Point = z.tuple([z.number(), z.number()]);
@@ -90,7 +91,7 @@ const cornerOf = (side: Side, next?: Side): Side | undefined => {
   if (!next || side.by || next.by) return undefined;
   const [back, on] = [less(side.from, side.to), less(next.to, next.from)];
   const [before, after] = [Math.hypot(...back), Math.hypot(...on)];
-  const turn = Math.acos(Math.max(-1, Math.min(1, (back[0] * on[0] + back[1] * on[1]) / (before * after || 1))));
+  const turn = Math.acos(clamp((back[0] * on[0] + back[1] * on[1]) / (before * after || 1), -1, 1));
   if (turn < NEARLY || Math.PI - turn < FLAT) return undefined;
   const open = Math.tan(turn / 2);
   const far = Math.min(CORNER / open, before / 2, after / 2);

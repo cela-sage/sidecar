@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { uniq } from "es-toolkit";
 import z from "zod";
 import { isDir } from "../../../lib/file.ts";
 import { Refusal } from "../../../lib/refusal.ts";
@@ -45,7 +46,7 @@ const foldersIn = (parent: string): string[] =>
 /** The folders beside the ones the user already gave Sidecar, since a look anywhere else makes macOS ask for permission. */
 const beside = (folders: string[]): string[] => {
   const known = [...folders, ...Projects.list().flatMap((one) => one.folders)];
-  const parents = [...new Set(known.map(dirname))].filter(isDir);
+  const parents = uniq(known.map(dirname)).filter(isDir);
   return parents.flatMap(foldersIn).filter((path) => !folders.includes(path));
 };
 

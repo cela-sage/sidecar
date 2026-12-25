@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { omit } from "es-toolkit";
 import type { ReviewPastKind } from "../../../../shared/types/review.ts";
 import { Recommit, type HeadChange, type TextChange } from "../../git/change/recommit.ts";
 import { apply } from "./apply.ts";
@@ -25,9 +26,6 @@ const HISTORY = 50;
 const only = (files: Files, paths: readonly string[]): Files =>
   Object.fromEntries(Object.entries(files).filter(([path]) => paths.includes(path)));
 
-const without = (files: Files, paths: readonly string[]): Files =>
-  Object.fromEntries(Object.entries(files).filter(([path]) => !paths.includes(path)));
-
 /** Does what was decided and keeps both sides of it, so ⌘Z can take it back. */
 const settle = async ({ session, kind, what, paths, after, rewrites, due }: Decision): Promise<void> => {
   await apply({ session, kind, rewrites, due });
@@ -40,7 +38,7 @@ const settle = async ({ session, kind, what, paths, after, rewrites, due }: Deci
   const committed = due.map(({ path }) => path);
   const step: BookStep = { kind, what, turn, paths, before: only(files, paths), after, disk, committed };
   Books.change(session, {
-    files: { ...without(files, paths), ...after },
+    files: { ...omit(files, paths), ...after },
     back: [...back, step].slice(-HISTORY),
     forward: [],
   });
@@ -71,7 +69,7 @@ const travel = async (session: string, way: Way): Promise<void> => {
   await apply({ session, kind, rewrites, due: await dueOf(step, rewrites) });
   const { back, files, forward } = Books.of(session);
   Books.change(session, {
-    files: { ...without(files, step.paths), ...after },
+    files: { ...omit(files, step.paths), ...after },
     ...(way === "back"
       ? { back: back.slice(0, -1), forward: [...forward, step] }
       : { back: [...back, step], forward: forward.slice(0, -1) }),

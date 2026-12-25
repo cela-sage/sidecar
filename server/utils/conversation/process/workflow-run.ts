@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { sumBy } from "es-toolkit";
 import z from "zod";
 import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import type { RunAgent, RunLook, RunPhase, WorkflowRun } from "../../../../shared/types/conversation/background.ts";
@@ -57,14 +58,9 @@ const runPhases = (progress: z.infer<typeof Progress>[]): RunPhase[] => {
     };
     phases.set(title, [...(phases.get(title) ?? []), agent]);
   }
-  const out: RunPhase[] = [];
-  for (const [title, agents] of phases) {
-    if (!agents.length) continue;
-    let ms = 0;
-    for (const one of agents) ms += one.ms ?? 0;
-    out.push({ title, agents, ms });
-  }
-  return out;
+  return [...phases]
+    .filter(([, agents]) => agents.length)
+    .map(([title, agents]) => ({ title, agents, ms: sumBy(agents, ({ ms = 0 }) => ms) }));
 };
 
 const runOf = (file: string, session: string): WorkflowRun | undefined => {

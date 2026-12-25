@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { setImmediate as breathe } from "node:timers/promises";
+import { orderBy } from "es-toolkit";
 import type {
   ResumableHit,
   ResumableList,
@@ -8,6 +9,7 @@ import type {
   ResumableRow,
   ResumeScope,
 } from "../../../../shared/types/conversation/resumable.ts";
+import { oneLine } from "../../../../shared/utils/text.ts";
 import { ProjectFolders } from "../../../../shared/utils/project/folders.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Projects } from "../../project/index.ts";
@@ -63,7 +65,7 @@ const JSONL_END = ".jsonl:";
 const reads = new Map<string, { size: number; mtimeMs: number; read?: Read }>();
 
 const text = (value: unknown): string | undefined => {
-  const said = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  const said = typeof value === "string" ? oneLine(value) : "";
   return said || undefined;
 };
 const untitled = (said: unknown, signed = typeof said === "string" && SignedRelay.parse(said)): string | undefined =>
@@ -134,9 +136,9 @@ const cachedRead = (ref: TranscriptRef): Read | undefined => {
 // A conversation that moved on hands its key to where it went, so its old row would open the wrong one.
 const allReads = async (): Promise<Read[]> => {
   const left = Moves.left();
-  const refs = [...allTranscripts().values()].filter((ref) => !left.has(ref.key)).sort((a, b) => b.mtimeMs - a.mtimeMs);
+  const refs = [...allTranscripts().values()].filter((ref) => !left.has(ref.key));
   const out: Read[] = [];
-  for (const [at, ref] of refs.entries()) {
+  for (const [at, ref] of orderBy(refs, ["mtimeMs"], ["desc"]).entries()) {
     if (at % BREATHE_EVERY === 0) await breathe();
     const read = cachedRead(ref);
     if (read) out.push(read);

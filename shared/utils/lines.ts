@@ -1,3 +1,4 @@
+import { sumBy } from "es-toolkit";
 import type { ReviewChange } from "../types/review.ts";
 
 // Past this many edits the two texts are reported as one whole replacement instead of a minimal script.
@@ -93,13 +94,9 @@ const backtrack = ({ trace, n, m }: BacktrackOptions): ReviewChange[] => {
 };
 
 /** How many lines those changes add and remove. */
-const counts = (changed: readonly ReviewChange[]): { added: number; removed: number } => {
-  const sum = { added: 0, removed: 0 };
-  for (const { oldStart, oldEnd, newStart, newEnd } of changed) {
-    sum.added += newEnd - newStart;
-    sum.removed += oldEnd - oldStart;
-  }
-  return sum;
-};
+const counts = (changed: readonly ReviewChange[]): { added: number; removed: number } => ({
+  added: sumBy(changed, ({ newEnd, newStart }) => newEnd - newStart),
+  removed: sumBy(changed, ({ oldEnd, oldStart }) => oldEnd - oldStart),
+});
 
 export const Lines = { changes, counts, split };

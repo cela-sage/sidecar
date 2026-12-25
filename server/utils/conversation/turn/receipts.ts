@@ -1,4 +1,5 @@
 import { isAbsolute, join, resolve } from "node:path";
+import { maxBy, sortBy } from "es-toolkit";
 import type { ReceiptCommand, ReceiptsSlice, TurnReceipt } from "../../../../shared/types/conversation/receipts.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { projectsHome } from "../list/paths.ts";
@@ -47,9 +48,8 @@ export const turnsOf = ({ key, afterTurn = 0 }: ReceiptsQuery): { turns: ParsedT
   const ref = transcriptOf(key);
   if (!ref) return { turns: [], offset: 0 };
   const own = walk(records(ref.path), "");
-  let lastOwn = 0;
-  for (const one of own.events) lastOwn = Math.max(lastOwn, one.at);
-  const events = [...own.events, ...subagentEvents(ref, own.spawns)].sort((a, b) => a.at - b.at);
+  const lastOwn = maxBy(own.events, ({ at }) => at)?.at ?? 0;
+  const events = sortBy([...own.events, ...subagentEvents(ref, own.spawns)], ["at"]);
   const turns = assemble({ boundaries: own.boundaries, events, lastOwn });
   return { turns: turns.filter((one) => one.receipt.turn > afterTurn), offset: ref.size };
 };
