@@ -2,9 +2,10 @@ import type { EngineInterface, On, SessionContextBreakdown, SessionUsage } from 
 import { tellBroken } from "./broken";
 import type { ContextPart } from "../shared/types/usage";
 import { ContextParts } from "./context";
+import { heldRule, holdRule } from "./compaction-rule";
 import { compactedLive } from "./conversation/live/register";
 import { tellRunning } from "./conversation/running";
-import { tell } from "./tell";
+import { ask } from "./tell";
 
 export interface UsageReport {
   context: { window: number; tokens?: number; percent?: number };
@@ -30,9 +31,19 @@ const AUTO_COMPACT_WINDOW = 1_000_000;
 const kilo = (tokens: number): string => (tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : String(tokens));
 
 export const Usage = {
-  autocompact: ({ context, window }: { context: SessionUsage["context"]; window?: number }): string => {
+  autocompact: ({
+    context,
+    line,
+    window,
+  }: {
+    context: SessionUsage["context"];
+    line?: number;
+    window?: number;
+  }): string => {
     const shown = window ? Math.min(window, context.window) : undefined;
     const threshold = context.breakdown?.autoCompactThreshold;
+    if (line && threshold === line)
+      return `It compacts at ${kilo(line)} of ${kilo(context.window)} tokens, the line of its seat`;
     const at = threshold ? `, so it compacts at ${kilo(threshold)} of ${kilo(context.window)} tokens` : "";
     return `Auto-compact window: ${shown ? kilo(shown) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
   },
@@ -88,7 +99,8 @@ export async function tellUsage(
   const usage =
     breakdown || compactedTo || !figures.context.tokens ? await $.session.usage({ breakdown: "summary" }) : figures;
   const report = Usage.describe(usage, { compactedFrom, compactedTo, isCompacting, summary });
-  await tell($, { api, path: "usage", body: report });
+  const reply = await ask($, { api, path: "usage", body: report });
+  if (reply) await holdRule($, JSON.parse(reply));
   return report;
 }
 
@@ -105,8 +117,10 @@ export const registerUsage = (on: On, api: string): void => {
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "session.measure", next }));
 
-  on("session.compact", async ($, e, next) => {
-    if (e.trigger === "precompute" || e.agentId) return next(e);
+  on("session.compact", async ($, asked, next) => {
+    if (asked.agentId) return next(asked);
+    const e = { ...asked, instructions: asked.instructions || heldRule().focus };
+    if (e.trigger === "precompute") return next(e);
     isCompacting = true;
     void tellRunning($, { api, compact: true }).catch(() => undefined);
     const begun = await tellUsage($, { api }).catch(() => undefined);

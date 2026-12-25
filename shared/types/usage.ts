@@ -47,6 +47,12 @@ export interface MeasuredCompaction {
   summary?: number;
 }
 
+/** What a seat asks of its conversation's compaction: when, and what to keep. */
+export interface CompactionRule {
+  line?: number;
+  focus?: string;
+}
+
 export interface SessionUsage {
   context: ContextFigures;
   rateLimits: RateLimit[];

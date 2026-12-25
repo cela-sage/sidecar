@@ -64,13 +64,17 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
 };
 
 // A mod older than the one that posts usage would read the ask as a message to Claude, so only a conversation that has posted is asked.
-const askBreakdown = (key: string): void => {
+const askAgain = (key: string): void => {
   const own = held(key);
-  if (!own || own.breakdown) return;
+  if (!own) return;
   const summary = own.compactions?.at(-1)?.summary;
   void deliver({ key, text: JSON.stringify({ do: "breakdown", summary }), canWake: false }).catch((error: unknown) =>
     console.error(`[usage] could not ask ${key}`, error),
   );
 };
 
-export const UsageStore = { answer, askBreakdown, held, Post };
+const askBreakdown = (key: string): void => {
+  if (!held(key)?.breakdown) askAgain(key);
+};
+
+export const UsageStore = { answer, askAgain, askBreakdown, held, Post };

@@ -3,7 +3,8 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { Seats } from "./seats.ts";
+import { UsageStore } from "../usage/store.ts";
+import { type Allocation, Seats } from "./seats.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
@@ -22,6 +23,12 @@ const demand = ({ who }: Caller): void => {
   throw new Refusal(`only the Accountable Lead, the Domain Lead or ${SidecarConfig.user()} sets an allocation`, 2);
 };
 
+/** Moves the line a conversation compacts at, in the middle of its turn too, since what answers its figures is that line. */
+const give = (allocation: Allocation): void => {
+  Seats.allocate(allocation);
+  UsageStore.askAgain(allocation.key);
+};
+
 const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => {
   demand(caller);
   const file = TaskFiles.open(given);
@@ -35,7 +42,7 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
       `an allocation is between ${kilo(floor)} and ${kilo(ceiling)}, and this asks for ${kilo(tokens)}`,
       2,
     );
-  Seats.allocate({ key, tokens, slug: file.slug });
+  give({ key, tokens, slug: file.slug });
   TaskHistory.append(file.slug, {
     at: new Date().toISOString(),
     who: caller.who,
@@ -48,4 +55,4 @@ const set = ({ given, caller, key: asked, tokens }: AllocateInput): TaskFile => 
   return file;
 };
 
-export const Allocations = { demand, set };
+export const Allocations = { demand, give, set };

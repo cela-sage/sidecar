@@ -1,6 +1,7 @@
 import type { ClassicEventOf, EngineInterface, On } from "claude-code";
 
 import { tellBroken } from "./broken";
+import { holdRule } from "./compaction-rule";
 import { type Forwarded, forward } from "./forward";
 import { tell } from "./tell";
 
@@ -35,7 +36,9 @@ async function ask($: EngineInterface, { start, ...how }: Ask): Promise<string[]
   const { cwd, session_id: session, source } = start;
   const body = { cwd, session, source };
   const said = await forward($, { ...how, path: "start", body });
-  const rules = rulesOf(JSON.parse(said ?? "null"));
+  const answer: unknown = JSON.parse(said ?? "null");
+  const rules = rulesOf(answer);
+  if (rules) await holdRule($, answer).catch(() => undefined);
   if (rules) void tell($, { api: how.api, path: "seat-file", body: { seen: rules.seen } }).catch(() => undefined);
   return rules?.texts;
 }
