@@ -31,9 +31,9 @@ const shown = computed(() => (isScoped.value ? scoped.value : tree.value.project
 const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
 const room = computed(() => chiefs.value[0]);
 
-// What waits on you is the last thing Chief of Staff said, until all of it is answered.
-const news = computed((): LatestMessage | undefined => {
-  if (!round.left) return undefined;
+// The count beside it says what waits on you, so in words it only stands in for a first message.
+const latest = computed((): LatestMessage | undefined => {
+  if (room.value?.latest || !round.left) return room.value?.latest;
   const text = round.left === 1 ? "One thing needs you" : `${round.left} things need you`;
   return { at: round.newest, by: "agent", text };
 });
@@ -80,7 +80,7 @@ useIntervalFn(() => void task.readTasks(), READ_MS);
           :conversation="room?.key"
           :count="round.left"
           :is-front="isAtRoom"
-          :latest="news ?? room?.latest"
+          :latest="latest"
           mark="idle"
           :name="ROLE_NAME.EA"
           data-region="chief-place"
