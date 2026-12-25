@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Badge, Button, Icon, Tooltip } from "@cela/design";
-import type { FileBody, RestoreNotice } from "~/composables/version/restore";
+import type { FileBody, RestoreNotice } from "~/composables/version";
 import type { RestorePlan, Turn, TurnFile } from "~/utils/conversation/turn/list";
 
 const {
