@@ -5,6 +5,7 @@ import { HelperJob } from "../../../shared/utils/helper.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Presences } from "../conversation/list/presence.ts";
 import { Background } from "../conversation/process/background.ts";
+import { TaskOutputFile } from "../conversation/process/task-output.ts";
 import { HelperStore } from "../helper/store.ts";
 import { Seating } from "../team/seating.ts";
 import { WorktreeBook } from "../worktree/book.ts";
@@ -29,19 +30,25 @@ const conversations = (): LeftoverFact[] =>
       .map((key) => ({ kind: "leftover", what: "conversation", key }) satisfies LeftoverFact),
   );
 
-const scripts = (): LeftoverFact[] => {
+const scripts = async (): Promise<LeftoverFact[]> => {
   const presence = Presences.snapshot();
-  return [...Seating.all().keys()].flatMap((key) => {
-    if (presence(key) === "online" || !hasJob(key)) return [];
-    const count = Background.tasksOf(key).filter(({ isRunning }) => isRunning).length;
-    return count ? [{ kind: "leftover", what: "script", key, count } satisfies LeftoverFact] : [];
-  });
+  const asleep = [...Seating.all().keys()].filter((key) => presence(key) !== "online" && hasJob(key));
+  const left: LeftoverFact[] = [];
+  for (const key of asleep) {
+    const open = Background.tasksOf(key).filter(({ isRunning }) => isRunning);
+    const held = await Promise.all(open.map(({ id }) => TaskOutputFile.isHeld(key, id)));
+    const count = held.filter(Boolean).length;
+    if (count) left.push({ kind: "leftover", what: "script", key, count });
+  }
+  return left;
 };
 
 /** Notes what is still there two passes in a row, since a cleanup may be on its way, and once a day while it stays. */
-const sweep = (): void => {
+const sweep = async (): Promise<void> => {
   const day = new Date().toISOString().slice(0, 10);
-  const now = new Map([...worktrees(), ...conversations(), ...scripts()].map((one) => [JSON.stringify(one), one]));
+  const now = new Map(
+    [...worktrees(), ...conversations(), ...(await scripts())].map((one) => [JSON.stringify(one), one]),
+  );
   for (const [what, fact] of now) {
     if (!seen.has(what) || told.has(`${day} ${what}`)) continue;
     told.add(`${day} ${what}`);

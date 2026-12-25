@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { isFile, listDir } from "../../../../lib/file.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Processes } from "../../../../lib/processes.ts";
 import type { TaskEnding, TaskOutput } from "../../../../shared/types/conversation/background.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { jobStateOfKey } from "../list/jobs.ts";
@@ -54,4 +55,10 @@ const read = ({ key, id, from, isRunning, isStopped }: TaskOutputReadOptions): T
   };
 };
 
-export const TaskOutputFile = { read };
+/** Whether a program still writes to it, since a shell that a stop cut short is never marked as done. */
+const isHeld = async (key: string, id: string): Promise<boolean> => {
+  const path = fileOf(key, id);
+  return !!path && !!(await Processes.holdersOf(path)).length;
+};
+
+export const TaskOutputFile = { isHeld, read };

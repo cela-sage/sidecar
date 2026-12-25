@@ -23,13 +23,8 @@ export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook("request", RequestLog.begin);
   nitro.hooks.hook("error", (error, { event }) => RequestLog.failed(error, event));
 
-  const sweep = (): void => {
-    try {
-      LeftoverLog.sweep();
-    } catch (error) {
-      console.error("[log] could not look for leftovers", error);
-    }
-  };
+  const sweep = (): Promise<void> =>
+    LeftoverLog.sweep().catch((error: unknown) => console.error("[log] could not look for leftovers", error));
   const stops = [NewsLog.follow(), PaceLog.watch(), sweepEvery(Env.log.leftoversMs, sweep)];
   nitro.hooks.hook("close", () => {
     for (const stop of stops) stop();
