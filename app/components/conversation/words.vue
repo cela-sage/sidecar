@@ -1,11 +1,9 @@
 <script lang="ts" setup>
 import type { Cast } from "~/utils/channel/cast";
 
-const { cast, conversation, shown, turn, value } = defineProps<{
+const { cast, conversation, turn, value } = defineProps<{
   cast?: Cast;
   conversation?: string;
-  /** How many of its blocks show before the rest is asked for. */
-  shown?: number;
   /** The turn that said it, whose commands can be run from here. */
   turn?: string;
   value: string;
@@ -18,7 +16,6 @@ const { cast, conversation, shown, turn, value } = defineProps<{
     :cast="cast"
     class="words"
     :conversation="conversation"
-    :shown="shown"
     :turn="turn"
     :value="value"
   />

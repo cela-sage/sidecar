@@ -17,7 +17,6 @@ const {
 
 const comment = $comment();
 const spots = useChatSpots();
-const isOpen = ref(false);
 
 // The line goes to the agent, so its own answer is "your answer".
 const said = computed(() => `your answer at ${When.stamp(block.turn.at)}`);
@@ -30,7 +29,6 @@ const bubbles = computed(() =>
 );
 const last = computed(() => bubbles.value.length - 1);
 const attached = computed(() => block.turn.attached ?? []);
-const isCut = computed(() => bubbles.value.some(({ shown }) => shown));
 const failures = computed(() => bubbles.value.flatMap(({ spot }) => spots?.failureOf(spot) ?? []));
 const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked) : ""));
 </script>
@@ -58,19 +56,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
         :wide="bubble.isRich"
         @react="spots?.react(bubble, $event)"
       >
-        <ConversationWords
-          v-if="bubble.text"
-          :conversation="conversation"
-          :shown="isOpen ? undefined : bubble.shown"
-          :turn="block.turn.id"
-          :value="bubble.text"
-        />
-        <ConversationReveal
-          v-if="at === last && isCut"
-          v-model:open="isOpen"
-          class="more"
-          :label="isOpen ? 'Less' : 'More'"
-        />
+        <ConversationWords v-if="bubble.text" :conversation="conversation" :turn="block.turn.id" :value="bubble.text" />
         <template v-if="at === last && attached.length" #attached>
           <ConversationAttached
             class="attached"
@@ -112,10 +98,6 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .said[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
-}
-
-.more {
-  @apply mt-1 -mb-0.5;
 }
 
 .attached :deep(figure) {
