@@ -100,7 +100,7 @@ Eight seconds after, unless it went back to the inbox, the project's Domain Lead
 seated as a Domain Lead of that domain, gets the workstream to assess, told it is that project's Domain Lead. With no
 Domain Lead running, Sidecar starts one, `claude --bg --agent domain-lead` seated on that domain,
 with the same message, and `agents` in `~/.claude/sidecar/config.json` renames the agent
-for any role.
+for any role. One from your own `~/.claude/agents` needs [your global Claude config](what-claude-is-told.md) let in.
 
 Put everyone to sleep, in Settings, reads who is online from `GET /api/sessions/stop-all`, and it asks first,
 with the count and Cancel beside it. `POST /api/sessions/stop-all` runs `claude daemon stop --any` once, from the server, and
@@ -503,7 +503,7 @@ The mode picker's last row, Rules, and `/permissions` open the same panel, with 
 Claude Code's `managed-settings.json`, which has a lock and no X. A new rule saves to Only you unless you pick another
 place, and the server writes it through a symlink with an atomic rename, so every other key keeps its place. X takes a
 rule out at once with an Undo for 5 seconds. A running session picks up a rule from the file within about 2 seconds, so
-nothing restarts. Would this run? sits on top and asks the session itself through `$.tool.check`, which runs nothing,
+nothing restarts, except one for All projects in an agent without [your global Claude config](what-claude-is-told.md), which has it from its next wake. Would this run? sits on top and asks the session itself through `$.tool.check`, which runs nothing,
 opens no dialog and calls no model. It names the rule that answered, the server finds the file that holds it, and a
 command no rule answers says the mode decides. A session started before 0.109.0 prints a not-run row instead, since its
 mod doesn't know the check, and the panel says to resume it.
