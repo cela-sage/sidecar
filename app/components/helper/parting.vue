@@ -2,6 +2,7 @@
 import { Film } from "@cela/design";
 import { parting, type PartingKind } from "~/utils/helper/parting";
 
+/** Where both faces are now, since the chat can move under a film that plays. */
 export interface HelperPartingFilm {
   chief: DOMRect;
   kind: PartingKind;
@@ -16,22 +17,33 @@ const AROUND = 44;
 
 const helpers = $helper();
 
-const sheet = computed(() => {
-  const left = Math.min(chief.left, little.left) - AROUND;
-  const top = Math.min(chief.top, little.top) - AROUND;
-  const right = Math.max(chief.right, little.right) + AROUND;
-  const bottom = Math.max(chief.bottom, little.bottom) + AROUND;
-  return new DOMRect(left, top, right - left, bottom - top);
-});
-const styleOf = ({ height, width, x, y }: DOMRect, from = new DOMRect()): Record<string, string> => ({
+const from = chief;
+const sheet = new DOMRect(
+  Math.min(chief.left, little.left) - AROUND,
+  Math.min(chief.top, little.top) - AROUND,
+  Math.max(chief.right, little.right) - Math.min(chief.left, little.left) + 2 * AROUND,
+  Math.max(chief.bottom, little.bottom) - Math.min(chief.top, little.top) + 2 * AROUND,
+);
+
+// The film is drawn around Chief of Staff, so its sheet goes where that face goes and only the other place moves on it.
+const shift = computed(() => ({ x: chief.x - from.x, y: chief.y - from.y }));
+const place = computed(
+  () => new DOMRect(little.x - shift.value.x, little.y - shift.value.y, little.width, little.height),
+);
+
+const styleOf = (
+  { height, width, x, y }: DOMRect,
+  { x: left, y: top }: { x: number; y: number },
+): Record<string, string> => ({
   height: `${height}px`,
-  left: `${x - from.x}px`,
-  top: `${y - from.y}px`,
+  left: `${x - left}px`,
+  top: `${y - top}px`,
   width: `${width}px`,
 });
 
 const make = (root: HTMLElement): ReturnType<ReturnType<typeof parting>> => {
-  const film = parting(kind)(root);
+  const { x, y } = place.value;
+  const film = parting({ driftOf: () => [place.value.x - x, place.value.y - y], kind })(root);
   helpers.isParting = true;
   emit("start");
   return film;
@@ -42,10 +54,16 @@ onBeforeUnmount(() => (helpers.isParting = false));
 
 <template>
   <Teleport to="body">
-    <Film class="sheet" aria-hidden="true" :make="make" :style="styleOf(sheet)" @end="emit('end')">
-      <span class="spot" data-film="chief" :style="styleOf(chief, sheet)" />
-      <span class="spot" data-film="little" :style="styleOf(little, sheet)" />
-      <span v-if="kind === 'return'" class="spot" data-film="husk" :style="styleOf(little, sheet)">
+    <Film
+      class="sheet"
+      aria-hidden="true"
+      :make="make"
+      :style="styleOf(sheet, { x: -shift.x, y: -shift.y })"
+      @end="emit('end')"
+    >
+      <span class="spot" data-film="chief" :style="styleOf(from, sheet)" />
+      <span class="spot" data-film="little" :style="styleOf(place, sheet)" />
+      <span v-if="kind === 'return'" class="spot" data-film="husk" :style="styleOf(place, sheet)">
         <HelperFace is-asleep :size="little.width" />
       </span>
     </Film>
@@ -55,6 +73,11 @@ onBeforeUnmount(() => (helpers.isParting = false));
 <style scoped>
 .sheet {
   @apply pointer-events-none fixed z-30;
+}
+
+/* The chat can carry the card past the sheet it began on. */
+.sheet :deep(.ink-film) {
+  @apply overflow-visible;
 }
 
 .spot {

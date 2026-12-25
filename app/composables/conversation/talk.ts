@@ -39,6 +39,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
   const busy = $busy();
   const chief = $chief();
   const detail = useChatDetail();
+  const helpers = $helper();
   const presence = $presence();
   const prompt = $prompt();
   const questions = $questions();
@@ -78,9 +79,12 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     };
     const all = ConversationBlocks.of({ ...said, detail: "default" });
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
-    if (detail.detail.value === "default") return { blocks: ConversationBlocks.join(blocks), doing, work: doing.turns };
+    const started = helpers.startedBy(key.value).filter(({ startedAt }) => Date.parse(startedAt) >= from);
+    const joined = (list: ConversationBlock[]): ConversationBlock[] =>
+      ConversationBlocks.withHelpers(ConversationBlocks.join(list), started);
+    if (detail.detail.value === "default") return { blocks: joined(blocks), doing, work: doing.turns };
     const shown = ConversationBlocks.of({ ...said, detail: detail.detail.value });
-    return { blocks: ConversationBlocks.join(shown), doing: { turns: [] }, work: doing.turns };
+    return { blocks: joined(shown), doing: { turns: [] }, work: doing.turns };
   });
   const blocks = computed(() => folded.value.blocks);
   const doing = computed(() => folded.value.doing);
@@ -90,7 +94,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): Talk => {
     if (isWaking.value) return "Waking up";
     if (isReading.value) return "Reading your message";
     if (isCompacting.value) return "Making room to remember";
-    if (live.isAwaiting.value) return "Reading your message";
+    const isNote = live.stream.value.findLast(({ role }) => role === "user")?.via === "channel";
+    if (live.isAwaiting.value) return isNote ? "Reading a note" : "Reading your message";
     const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
     return Activity.lineOf({ turns: [...work.value, ...calling], ...(planned ? { planned } : {}) }) ?? "Thinking";
