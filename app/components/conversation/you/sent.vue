@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Bubble, Button, Icon, type ReactionItem } from "@cela/design";
+import { Bubble, Button, Icon, Quote, type ReactionItem } from "@cela/design";
 import type { ImagePart } from "~~/shared/utils/pasted-images";
 
 interface SentRow {
@@ -69,16 +69,15 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
     side="mine"
   >
     <template v-for="(row, at) in rows" :key="at">
-      <button
-        v-if="row.kind === 'quote' && row.spot"
-        class="quote plain-button focusable"
-        aria-label="Go to the message this answers"
-        type="button"
-        @click="spots?.jump(row.spot)"
+      <Quote
+        v-if="row.kind === 'quote'"
+        class="quote"
+        :aria-label="row.spot && 'Go to the message this answers'"
+        :linked="!!row.spot"
+        @click="row.spot && spots?.jump(row.spot)"
       >
         {{ row.text }}
-      </button>
-      <blockquote v-else-if="row.kind === 'quote'" class="quote">{{ row.text }}</blockquote>
+      </Quote>
       <Button v-else-if="row.kind === 'more'" class="more" size="sm" variant="ghost" @click="isWhole = !isWhole">
         {{ row.text }}
       </Button>
@@ -121,17 +120,13 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
   color: var(--ink-who, var(--ink-secondary));
 }
 
-.quote {
-  @apply quote text-left;
-}
-
 .quote:not(:first-child),
 .words[data-kind="after"] {
-  @apply mt-3;
+  @apply mt-4;
 }
 
 .words:is([data-kind="note"], [data-kind="answer"]) {
-  @apply mt-1.5;
+  @apply mt-2;
 }
 
 .more {

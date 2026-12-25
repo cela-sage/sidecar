@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, QuestionCard, Tooltip } from "@cela/design";
+import { Icon, IconButton, QuestionCard, Quote, Tooltip } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Decision } from "~~/shared/api/workstream";
@@ -81,7 +81,7 @@ const sendWords = (): void => {
     <div class="body">
       <div v-if="thread.anchor?.quote" class="about">
         <span v-if="thread.anchor.label" class="eyebrow mono-meta">{{ thread.anchor.label }}</span>
-        <blockquote class="quote">{{ thread.anchor.quote }}</blockquote>
+        <Quote>{{ thread.anchor.quote }}</Quote>
       </div>
 
       <div v-if="!isAsking" class="say">
@@ -217,10 +217,6 @@ const sendWords = (): void => {
 
 .eyebrow {
   @apply text-ink-tertiary;
-}
-
-.quote {
-  @apply m-0 rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-caption leading-normal text-ink-secondary italic;
 }
 
 .say {

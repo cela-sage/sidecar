@@ -242,7 +242,7 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
 }
 
 .page :deep(.tiptap blockquote:not([data-drawing] *)) {
-  @apply m-0 border-l-2 border-l-line-strong pl-3.5 text-ink-secondary;
+  @apply ink-quote ink-text-body-lg;
 }
 
 .page :deep(.tiptap pre:not([data-drawing] *)) {

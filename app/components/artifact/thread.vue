@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Button, IconButton, Tooltip } from "@cela/design";
+import { AgentAvatar, Button, IconButton, Quote, Tooltip } from "@cela/design";
 import type { ReviewThread, ThreadReply } from "~~/shared/types/artifact";
 import type { Pin } from "~/utils/comment";
 
@@ -80,7 +80,7 @@ const onKey = (event: KeyboardEvent): void => {
       </Button>
     </header>
 
-    <blockquote v-if="thread.anchor?.quote" class="quote">{{ thread.anchor.quote }}</blockquote>
+    <Quote v-if="thread.anchor?.quote">{{ thread.anchor.quote }}</Quote>
     <p v-if="pin.weak" class="warn mono-meta">this quote appears more than once — the pill sits on the first</p>
 
     <div v-for="message in messages" :key="message.id" class="message">
@@ -154,10 +154,6 @@ header {
 
 .pager {
   @apply inline-flex items-center gap-0.5 text-ink-secondary;
-}
-
-.quote {
-  @apply quote;
 }
 
 .warn {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon } from "@cela/design";
+import { Button, ErrorLine, Icon, Quote } from "@cela/design";
 import type { ReviewThread } from "~~/shared/types/artifact";
 
 const {
@@ -88,7 +88,7 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
 <template>
   <div class="card" data-region="comment-card" :data-busy="busy" :data-live="live">
     <p v-if="label" class="where mono-meta">{{ label }}</p>
-    <blockquote v-if="quote" class="quote">{{ quote }}</blockquote>
+    <Quote v-if="quote">{{ quote }}</Quote>
     <MarkdownMessage class="body" :value="body" />
 
     <div v-for="row in replies" :key="row.id" class="reply" data-region="comment-reply" :data-by="row.by">
@@ -130,10 +130,6 @@ const resolve = (): Promise<void> => during("resolve", () => save({ action: "res
 
 .where {
   @apply m-0 text-ink-tertiary;
-}
-
-.quote {
-  @apply quote;
 }
 
 .body {

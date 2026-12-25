@@ -91,10 +91,6 @@ body {
   background-color: color-mix(in oklch, var(--ink) 16%, transparent);
 }
 
-@utility quote {
-  @apply m-0 rounded-l-none rounded-r-md border-l-2 border-l-line-strong bg-surface-raised px-2.5 py-1.5 ink-text-body text-ink-secondary;
-}
-
 /* Laid over a row's right end on its --row-bg, so the name runs under the actions and never rewraps. */
 @utility row-actions {
   @apply pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-l-none bg-linear-to-r from-transparent to-(--row-bg) to-[--spacing(4.5)] py-0 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
