@@ -24,7 +24,7 @@ const bubble = computed(() => ({
 </script>
 
 <template>
-  <div class="you" :data-arrives="isArriving">
+  <div class="you">
     <ConversationYouPicked v-for="(element, at) in block.turn.picked" :key="at" :element="element" />
     <ConversationYouSent
       class="sent"
@@ -35,6 +35,7 @@ const bubble = computed(() => ({
       :has-above="hasAbove"
       :has-below="hasBelow"
       :images="block.images"
+      :is-arriving="isArriving"
       :is-marked="spots?.isMarked(bubble.spot)"
       :is-read="!block.turn.queued"
       :reactions="spots?.reactionsOf(bubble.spot)"
@@ -56,6 +57,10 @@ const bubble = computed(() => ({
   @apply flex flex-col items-end gap-1.25;
 }
 
+.you .sent[data-arriving="true"] {
+  animation-delay: var(--grown, 0s);
+}
+
 .time {
   @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
 }
@@ -64,9 +69,5 @@ const bubble = computed(() => ({
   .time {
     @apply hidden;
   }
-}
-
-.you[data-arrives="true"] .sent {
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

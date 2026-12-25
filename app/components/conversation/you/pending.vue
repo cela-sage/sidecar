@@ -2,11 +2,13 @@
 import { Icon } from "@cela/design";
 import type { PromptSent } from "~/stores/composer/delivery";
 
-const { sent } = defineProps<{ sent: PromptSent[] }>();
+const { isArriving, sent } = defineProps<{ isArriving: (one: PromptSent) => boolean; sent: PromptSent[] }>();
 
 // A reaction on its way already shows on its bubble, so a message that is only one draws nothing.
 const shown = computed(() =>
-  sent.map((one) => ({ ...one, text: QuoteReactions.without(one.text) })).filter(({ text }) => text.trim()),
+  sent
+    .map((one) => ({ ...one, isNew: isArriving(one), text: QuoteReactions.without(one.text) }))
+    .filter(({ text }) => text.trim()),
 );
 </script>
 
@@ -16,7 +18,7 @@ const shown = computed(() =>
       <Icon class="arrow" name="chevronRight" :size="12" />
       <span class="words">{{ one.text }}</span>
     </p>
-    <ConversationYouSent v-else class="message" :text="one.text" />
+    <ConversationYouSent v-else :is-arriving="one.isNew" :text="one.text" />
   </template>
 </template>
 
@@ -31,9 +33,5 @@ const shown = computed(() =>
 
 .words {
   @apply min-w-0 wrap-anywhere;
-}
-
-.message {
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

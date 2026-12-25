@@ -47,6 +47,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
       <Bubble
         class="bubble"
         :above="at > 0 || hasAbove"
+        :arriving="isArriving"
         :below="at < last || hasBelow"
         :data-spot="bubble.spot"
         :marked="spots?.isMarked(bubble.spot)"
@@ -112,7 +113,6 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
 }
 
 .said[data-arrives="true"] .bubble {
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
   animation-delay: calc(var(--nth) * var(--duration-instant));
 }
 </style>

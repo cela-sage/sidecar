@@ -5,6 +5,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 const {
   agent,
   conversation,
+  isArriving = false,
   line,
   results,
   tip = "",
@@ -12,6 +13,7 @@ const {
 } = defineProps<{
   agent?: Agent;
   conversation: string;
+  isArriving?: boolean;
   line: string;
   results: Map<string, ConversationTurn>;
   tip?: string;
@@ -23,7 +25,7 @@ const canOpen = computed(() => turns.length > 0);
 </script>
 
 <template>
-  <Bubble class="now" :data-open="isOpen && canOpen" side="theirs" :wide="isOpen && canOpen">
+  <Bubble class="now" :arriving="isArriving" :data-open="isOpen && canOpen" side="theirs" :wide="isOpen && canOpen">
     <ConversationBlockWork
       v-if="isOpen && canOpen"
       class="work"

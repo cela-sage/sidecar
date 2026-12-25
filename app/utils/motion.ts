@@ -33,4 +33,25 @@ const resizeX = (el: HTMLElement, { duration: ms, ease: curve, width }: ResizeOp
   return motion;
 };
 
-export const Motion = { duration, ease, isReduced, resizeX };
+// Where the page puts its lower edge, whatever slide it is still on, so a slide that starts during another only adds to it.
+const footOf = (el: Element): number => {
+  const [, slid = ""] = getComputedStyle(el).translate.split(" ");
+  return el.getBoundingClientRect().bottom - (Number.parseFloat(slid) || 0);
+};
+
+/** Holds where each of these stands, and once the page has moved them, slides them from there at the pace a bubble grows. */
+const glide = (parts: Element[]): (() => void) => {
+  if (isReduced()) return () => undefined;
+  const stood = parts.map((el) => ({ el, foot: footOf(el) }));
+  return () => {
+    const moved = stood.flatMap(({ el, foot }) => (el.isConnected ? [{ by: foot - footOf(el), el }] : []));
+    for (const { by, el } of moved.filter((one) => Math.abs(one.by) >= 1))
+      el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], {
+        composite: "add",
+        duration: duration("arrive"),
+        easing: ease("out"),
+      });
+  };
+};
+
+export const Motion = { duration, ease, glide, isReduced, resizeX };
