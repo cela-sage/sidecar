@@ -80,7 +80,8 @@ answers nothing there. The CLI reaches the server on `localhost` rather than `si
 such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
 first `pnpm server:start` runs once in your own terminal, and the script prints that command when it is
 missing, or when the LaunchAgent on disk is out of date. The desktop app asks launchd for the server when
-the LaunchAgent is installed, and runs its own copy only when it is not.
+the LaunchAgent is installed, and runs its own copy only when it is not. It does so when it opens and again when the server
+stops answering, except that it leaves a server held down by `stop` alone until you press Start it again.
 
 With the desktop app installed, launchd starts the server through `Sidecar Server`, a small helper inside
 `Sidecar.app/Contents/Helpers`, which runs the Node it carries, with `--disable-sigusr1`, through your interactive

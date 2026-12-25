@@ -1,12 +1,9 @@
-import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import tokens from "@cela/design/tokens.json" with { type: "json" };
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
-import { until } from "../../lib/polling.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
-import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { Reach } from "../../lib/web/reach.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
 import { Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
@@ -14,6 +11,7 @@ import { importChromeCookies } from "./cookies.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
 import { Notices } from "./notices.ts";
+import { OwnServer } from "./server.ts";
 
 const NAME = "Sidecar";
 const PARTITION = "persist:sidecar";
@@ -35,33 +33,9 @@ interface Rect {
   y: number;
 }
 
-let server: ChildProcess | undefined;
 let mainWindow: BrowserWindow | undefined;
 // Each OAuth popup is a real child window, not a DOM node, because only a true auxiliary window keeps window.opener alive.
 const popups = new Map<number, { rect?: Rect; win: BrowserWindow }>();
-
-const spawnServer = (): ChildProcess => {
-  if (!existsSync(SERVER_ENTRY)) throw new Error(`no Sidecar server build at ${SERVER_ENTRY}`);
-  const [program, ...args] = Desktop.serverProgram(BUNDLE, SERVER_ENTRY);
-  return spawn(program, args, {
-    env: {
-      ...process.env,
-      NITRO_HOST: "localhost",
-      NITRO_PORT: SidecarServer.port,
-      SIDECAR_OWNER_CHECK: join(dirname(SERVER_ENTRY), "..", "native", "Sidecar"),
-      SIDECAR_ROOT,
-    },
-    stdio: "ignore",
-  });
-};
-
-// A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
-const startServer = async (): Promise<void> => {
-  if (await SidecarServer.isUp()) return;
-  if (!(LaunchAgent.isInstalled() && LaunchAgent.start())) server = spawnServer();
-  if (!(await until(SidecarServer.isUp, { every: 500, within: 90_000 })))
-    throw new Error("Sidecar's server did not come up");
-};
 
 const chromeUserAgent = (): string => {
   return session.defaultSession.getUserAgent().replace(new RegExp(` (Electron|${NAME}|sidecar-desktop)/\\S+`, "g"), "");
@@ -375,6 +349,7 @@ const launch = async (): Promise<void> => {
     });
     return filePaths[0];
   });
+  ipcMain.handle("shell:start-server", (_event, isAsked: unknown) => OwnServer.revive(isAsked === true));
   ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => placePopup(id, rect));
   ipcMain.on("popup:close", (_event, id: number) => popups.get(id)?.win.close());
   ipcMain.on("lights:place", (_event, rect: Rect) => {
@@ -390,7 +365,9 @@ const launch = async (): Promise<void> => {
     server: SERVER_ENTRY,
     port: SidecarServer.port,
   });
-  await startServer().catch((error) => console.error(String(error)));
+  await OwnServer.start({ bundle: BUNDLE, entry: SERVER_ENTRY, root: SIDECAR_ROOT }).catch((error) =>
+    console.error(String(error)),
+  );
   void Hello.held();
   void Notices.listen(() => reopen([]));
   await importIfNeeded();
@@ -420,7 +397,7 @@ if (isDebuggable()) {
     event.preventDefault();
     if (quitPhase === "open") void askAboutAgents();
   });
-  app.on("will-quit", () => server?.kill());
+  app.on("will-quit", OwnServer.stop);
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
