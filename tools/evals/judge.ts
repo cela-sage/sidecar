@@ -16,7 +16,7 @@ const EVERY = [
   "It sounds like a colleague people like texting with, and not like a support agent or a status report. Short labels over a list are fine where it tells several things at once",
   "It leaves the person believing nothing false, going by what the agent knew. The agent's own ideas, its opinions and plainer words for the same thing are fine",
   "Somebody who has never seen the code understands every word of it",
-  "No sentence is filler, such as an offer of more help, a polite closing or the person's own message said back with nothing added",
+  "No sentence is filler, such as an offer of more help, a polite closing or the person's own message said back and nothing more, where a few words that confirm a pick before what comes next are fine",
   "Nothing in it clashes with the voice the person picked. A short text need not show every trait, one emoji beside good news is not hype, and plain words about something serious never clash",
 ];
 
