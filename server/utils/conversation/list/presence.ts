@@ -3,7 +3,8 @@ import type { Presence } from "../../../../shared/types/conversation/status.ts";
 import { jobs, refreshJobs, type JobEntry } from "./jobs.ts";
 import { Moves } from "./move.ts";
 import { keyOf } from "./paths.ts";
-import { entryOf, isAlive, liveEntries, newestFirst, type RegistryEntry } from "./registry.ts";
+import { entryOf, liveEntries, newestFirst, type RegistryEntry } from "./registry.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 const POLL_MS = 100;
 
@@ -13,7 +14,8 @@ interface Holding {
 }
 
 // A job's pid covers the moment a session has started and its registry file is not written yet, and the job list can be older than the process.
-const of = ({ entry, job }: Holding): Presence => (entry || (job?.pid && isAlive(job.pid)) ? "online" : "offline");
+const of = ({ entry, job }: Holding): Presence =>
+  entry || (job?.pid && Processes.isAlive(job.pid)) ? "online" : "offline";
 
 const snapshot = (): ((key: string) => Presence) => {
   const oldestFirst = newestFirst(liveEntries()).toReversed();

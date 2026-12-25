@@ -7,6 +7,7 @@ import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 import { Lock } from "../server/lock.ts";
 import { Env } from "../env.ts";
+import { Processes } from "../processes.ts";
 
 export interface SlotOptions<T> {
   who: string;
@@ -46,8 +47,8 @@ const live = (): Ticket[] => {
   const tickets = readdirSync(DIR)
     .filter((name) => name.endsWith(".json"))
     .flatMap((name) => Json.parse(Ticket, readTextSafe(join(DIR, name))) ?? []);
-  for (const dead of tickets.filter(({ pid }) => !Lock.isAlive(pid))) rmSync(fileOf(dead.pid), { force: true });
-  return tickets.filter(({ pid }) => Lock.isAlive(pid));
+  for (const dead of tickets.filter(({ pid }) => !Processes.isAlive(pid))) rmSync(fileOf(dead.pid), { force: true });
+  return tickets.filter(({ pid }) => Processes.isAlive(pid));
 };
 
 const ahead = (one: Ticket, other: Ticket): number =>

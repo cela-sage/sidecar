@@ -5,7 +5,7 @@ import z from "zod";
 import { Host } from "../../../lib/claude.ts";
 import { Json } from "../../../lib/json.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { Command } from "../../../lib/command.ts";
+import { Env } from "../../../lib/env.ts";
 
 const TIMEOUT_MS = 60_000;
 
@@ -111,8 +111,8 @@ const failureOf = (reply: Result, stderr: string): string =>
 // A failed run still prints its result event, which carries the reason, such as not being logged in.
 const print = async (input: Asked): Promise<Result & { result: string }> => {
   const { prompt, cwd = tmpdir(), maxTurns, signal, timeoutMs = TIMEOUT_MS } = input;
-  const argv = [Host.binary(), ...flagsOf(input), "--output-format", "json"];
-  const { stderr, stdout } = await Command.run(argv, { cwd, input: prompt, signal, timeoutMs }).catch(
+  const options = { cwd, env: Env.inherit(), input: prompt, signal, timeoutMs };
+  const { stderr, stdout } = await Host.run([...flagsOf(input), "--output-format", "json"], options).catch(
     (error: Failure) => {
       if (signal?.aborted) throw new Error("Cancelled before Claude answered");
       if (error.code === "ENOENT") throw new Error("Claude Code is not installed");

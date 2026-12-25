@@ -9,6 +9,7 @@ import { Json } from "../json.ts";
 import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "../server/lock.ts";
 import { Env } from "../env.ts";
+import { Processes } from "../processes.ts";
 
 export interface NuxtBuildOptions {
   root: string;
@@ -28,7 +29,7 @@ const holderFileOf = (root: string): string => `${lockOf(root)}.holder`;
 
 const holderOf = (root: string): string => {
   const holder = Json.parse(Holder, readTextSafe(holderFileOf(root)));
-  return holder && Lock.isAlive(holder.pid)
+  return holder && Processes.isAlive(holder.pid)
     ? `${holder.who} in this checkout, pid ${holder.pid}`
     : "another build of this checkout";
 };
@@ -37,7 +38,7 @@ const holderOf = (root: string): string => {
 const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" | "nuxtDir">): number | undefined =>
   uniq([".nuxt", nuxtDir])
     .map((dir) => Json.parse(NuxtLock, readTextSafe(join(root, dir, "nuxt.lock"))))
-    .find((lock) => lock?.command === "build" && Lock.isAlive(lock.pid))?.pid;
+    .find((lock) => lock?.command === "build" && Processes.isAlive(lock.pid))?.pid;
 
 // Never blocking, because the lock's holder has to keep showing it is alive.
 const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>

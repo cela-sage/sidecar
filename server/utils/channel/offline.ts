@@ -26,7 +26,7 @@ import { ChannelFold } from "./fold.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
-import { Command } from "../../../lib/command.ts";
+import { Processes } from "../../../lib/processes.ts";
 
 export interface ConfirmInput {
   given: string;
@@ -54,8 +54,9 @@ const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
   const job = jobOf(key);
-  const running = await Command.ask(["ps", "-axo", "command="]);
-  return running.split("\n").some((line) => /\bclaude\b.*\battach\b/.test(line) && line.includes(job));
+  return (await Processes.list()).some(
+    ({ command }) => /\bclaude\b.*\battach\b/.test(command) && command.includes(job),
+  );
 };
 
 const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => {

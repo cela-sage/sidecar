@@ -32,4 +32,7 @@ const show = (notice: MacNotice): void => {
   for (const shell of shells) shell(notice);
 };
 
-export const Mac = { isOn, join, show };
+/** Opens a file in the app the Mac opens it with. */
+const open = async (path: string): Promise<void> => void (await Command.run(["open", path]));
+
+export const Mac = { isOn, join, open, show };

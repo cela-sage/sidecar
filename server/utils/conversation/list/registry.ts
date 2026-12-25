@@ -5,6 +5,7 @@ import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { Json } from "../../../../lib/json.ts";
 import { Moves } from "./move.ts";
 import { isSessionId, keyOf, registryHome } from "./paths.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 export interface RegistryEntry {
   pid: number;
@@ -23,17 +24,6 @@ export interface RegistryEntry {
 // Waiting is a permission prompt or a question on screen, so the turn is paused on the person.
 export const statusOf = (value: unknown): SessionStatus | undefined => {
   return value === "busy" || value === "idle" || value === "waiting" ? value : undefined;
-};
-
-// Signal 0 tests for the process without touching it; EPERM means alive but owned by someone else.
-export const isAlive = (pid: number): boolean => {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return Json.record(error)?.code === "EPERM";
-  }
 };
 
 const parse = (path: string): RegistryEntry | undefined => {
@@ -66,7 +56,7 @@ const newest = (a: RegistryEntry, b: RegistryEntry): RegistryEntry => {
 export const runningEntries = (): RegistryEntry[] => {
   return listDir(registryHome()).flatMap((name) => {
     const found = name.endsWith(".json") ? parse(join(registryHome(), name)) : undefined;
-    return found && isAlive(found.pid) ? [found] : [];
+    return found && Processes.isAlive(found.pid) ? [found] : [];
   });
 };
 

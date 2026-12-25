@@ -3,10 +3,11 @@ import type { SessionLane, SessionStatus } from "../../../../shared/types/conver
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { configRoot } from "../../../../lib/sidecar/paths.ts";
 import { Moves } from "./move.ts";
-import { isAlive, statusOf } from "./registry.ts";
+import { statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
@@ -124,8 +125,8 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
     name: Json.text(record.name),
     detail: detailOf(record),
     lane: { name: lane(record.state), derived: true },
-    pid: pid && isAlive(pid) ? pid : undefined,
-    status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
+    pid: pid && Processes.isAlive(pid) ? pid : undefined,
+    status: pid && Processes.isAlive(pid) ? statusOf(held?.status) : undefined,
     needs: Json.text(record.needs),
     startedAt: Json.number(held?.startedAt),
   };

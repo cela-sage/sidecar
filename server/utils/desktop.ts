@@ -4,11 +4,12 @@ import { createError, type H3Event } from "h3";
 import { Desktop } from "../../lib/desktop.ts";
 import { isLiveRoot } from "../../lib/sidecar/paths.ts";
 import { Command } from "../../lib/command.ts";
+import { Processes } from "../../lib/processes.ts";
 
 export type DesktopProof = "proven" | "stale" | "none";
 
 // Apple's tools on the sealed system volume, so no PATH an agent controls picks what vouches for the app.
-const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof", ps: "/bin/ps" };
+const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof" };
 const TOOL_MS = 10_000;
 
 let token: string | undefined;
@@ -51,8 +52,7 @@ const isHardened = async (pid: number): Promise<boolean> => {
 // A test copy's window is unsigned, so there it is the process pnpm try started beside the server, never one whose parent is launchd.
 const isTried = async (pid: number): Promise<boolean> => {
   if (isLiveRoot() || process.ppid <= 1) return false;
-  const parent = await Command.ask([TOOLS.ps, "-o", "ppid=", "-p", String(pid)], { timeoutMs: TOOL_MS });
-  return Number(parent) === process.ppid;
+  return (await Processes.parentOf(pid)) === process.ppid;
 };
 
 const flawOf = async (pid: number): Promise<string | undefined> => {

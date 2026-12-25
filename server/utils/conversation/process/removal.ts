@@ -1,7 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Pace } from "../../../../lib/pace.ts";
-import { readTextSafe } from "../../../../lib/file.ts";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
 import { errorText, failureText } from "../../../../lib/text.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "../list/paths.ts";
@@ -10,11 +9,12 @@ import { Links } from "../../link/scan.ts";
 import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { Reactions } from "../turn/reactions.ts";
-import { isAlive, liveEntries } from "../list/registry.ts";
+import { liveEntries } from "../list/registry.ts";
 import { freshJobOf, jobStateOf, refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
-import { Command } from "../../../../lib/command.ts";
+import { Processes } from "../../../../lib/processes.ts";
+import { Mode } from "../../../../lib/mode.ts";
 
 export interface Removal {
   key: string;
@@ -31,33 +31,26 @@ const UNLISTED_POLL_MS = 250;
 
 /* A settled pid can be recycled onto an unrelated program, and the recorded start time is in a
    different timezone than `ps` reports, so ownership is proven from the command line instead. */
-const ours = async (pid: number): Promise<boolean> =>
-  (await Command.ask(["ps", "-o", "command=", "-p", String(pid)], { timeoutMs: 2000 }))
-    .toLowerCase()
-    .includes("claude");
+const ours = async (pid: number): Promise<boolean> => (await Processes.commandOf(pid)).toLowerCase().includes("claude");
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.
 export const holderOf = async (dir: string): Promise<number | undefined> => {
   for (const entry of liveEntries()) {
     if (entry.cwd?.startsWith(`${dir}/`) || entry.cwd === dir) return entry.pid;
   }
-  const running = await Command.ask(["ps", "-Ao", "pid=,command="], { timeoutMs: 5000 });
-  for (const line of running.split("\n")) {
-    if (!line.includes(dir)) continue;
-    const pid = Number.parseInt(line.trim().split(/\s+/)[0] || "", 10);
-    if (pid && pid !== process.pid && isAlive(pid)) return pid;
-  }
-  return undefined;
+  const running = await Processes.list();
+  return running.find(({ command, pid }) => command.includes(dir) && pid !== process.pid && Processes.isAlive(pid))
+    ?.pid;
 };
 
 const kill = async (pid: number): Promise<boolean> => {
   try {
     process.kill(pid, "SIGTERM");
   } catch {
-    return !isAlive(pid);
+    return !Processes.isAlive(pid);
   }
-  await Pace.until(() => !isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
-  return !isAlive(pid);
+  await Pace.until(() => !Processes.isAlive(pid), { every: KILL_POLL_MS, within: KILL_DEADLINE_MS });
+  return !Processes.isAlive(pid);
 };
 
 const claude = async (verb: "stop" | "rm", key: string): Promise<string | undefined> => {
@@ -84,14 +77,6 @@ const targets = (key: string, job: string): string[] => {
   ];
 };
 
-const forgetMode = async (key: string): Promise<void> => {
-  const root = readTextSafe(join(configRoot(), "mode", "plugin-root"))?.trim();
-  if (!root) return;
-  await Command.run([join(root, "bin", "mode"), "--session", key, "forget"], { timeoutMs: 5000 }).catch(
-    (error: unknown) => console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`),
-  );
-};
-
 export interface Stopped {
   job?: JobEntry;
   killed?: boolean;
@@ -113,7 +98,7 @@ export const stopSession = async (key: string): Promise<Stopped> => {
   if (isolation && isolation !== "none") {
     return { job, refused: `the job runs in ${String(isolation)} isolation; remove it with \`claude agents\`` };
   }
-  if (!job?.pid || !isAlive(job.pid)) return { job };
+  if (!job?.pid || !Processes.isAlive(job.pid)) return { job };
   if (!(await ours(job.pid))) return { job, refused: `pid ${job.pid} is not a Claude process; refusing to signal it` };
   const killed = await kill(job.pid);
   return killed ? { job, killed } : { job, killed, refused: `pid ${job.pid} did not stop` };
@@ -150,6 +135,8 @@ export const removeSession = async (key: string): Promise<Removal> => {
   Faces.free(key);
   People.archive(key);
   Reactions.forget(key);
-  await forgetMode(key);
+  await Mode.forget(key).catch((error: unknown) =>
+    console.warn(`sidecar: mode forget ${key} failed: ${errorText(error)}`),
+  );
   return { key, removed, killed };
 };

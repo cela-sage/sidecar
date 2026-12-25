@@ -18,9 +18,10 @@ import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { Moves, type Hold } from "./move.ts";
-import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
+import { entryOf, runningEntries, sessionIdOf } from "./registry.ts";
 import { customTitleOf, retitle, titleBefore } from "./title.ts";
 import { forkedFromOf, hasTurn, transcriptOf } from "./transcripts.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 export type Cause = "clear" | "undo" | "move";
 
@@ -65,7 +66,7 @@ const untilStill = async (watch: Watch): Promise<void> => {
   await Pace.until(
     () => {
       if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
-      if (!isAlive(pid)) {
+      if (!Processes.isAlive(pid)) {
         if (seen.length > 1) return true;
         throw new Refusal("its process ended before it switched");
       }

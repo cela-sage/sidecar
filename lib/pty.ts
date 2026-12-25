@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { spawn as spawnPty, type IPty } from "node-pty";
 import { Env } from "./env.ts";
-import { Command } from "./command.ts";
+import { Processes } from "./processes.ts";
 
 export interface PtySpawn {
   file: string;
@@ -63,18 +63,11 @@ const ending = ({ pty, key, last }: Ending): Promise<void> =>
     pty.write(key);
   });
 
-// A command can ignore INT, TERM and HUP, and pkill -t matches nothing on macOS, so each process on the terminal gets its own SIGKILL.
-const killTerminal = async (pty: IPty): Promise<void> => {
-  const { stdout: tty } = await Command.run(["ps", "-o", "tty=", "-p", String(pty.pid)]);
-  const { stdout: pids } = await Command.run(["ps", "-t", tty.trim(), "-o", "pid="]);
-  await Command.run(["kill", "-KILL", ...pids.trim().split(/\s+/)]);
-};
-
 // Ctrl+Z is how `claude attach` lets go of a session and leaves it running.
 const detach = (pty: IPty): Promise<void> => ending({ pty, key: DETACH, last: () => pty.kill() });
 
 // Ctrl+C reaches the whole foreground group, so a dev server's children stop with it.
 const interrupt = (pty: IPty): Promise<void> =>
-  ending({ pty, key: INTERRUPT, last: () => killTerminal(pty).catch(() => pty.kill("SIGKILL")) });
+  ending({ pty, key: INTERRUPT, last: () => Processes.killTerminalOf(pty.pid).catch(() => pty.kill("SIGKILL")) });
 
 export const Pty = { detach, interrupt, spawn };
