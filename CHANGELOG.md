@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.315.0
+
+### Added
+
+- Sidecar keeps the last 7 days of what went wrong on your Mac, with none of your words ([#66](../../pull/66))
+
 ## 0.314.0
 
 ### Added
