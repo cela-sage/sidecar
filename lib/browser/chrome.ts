@@ -65,15 +65,16 @@ export const launchChrome = ({ width, height, scale = 1, timeoutMs }: ChromeLaun
       "--disable-sync",
       "about:blank",
     ],
-    { stdio: ["ignore", "pipe", "pipe"] },
+    { detached: true, stdio: ["ignore", "pipe", "pipe"] },
   );
 
   let isStopped = false;
-  // Chrome's helpers outlive the killed browser and hold its output pipes, which would keep node running.
+  // Chrome's helpers outlive the browser, hold its output pipes and write in the profile as it is removed, so its whole group ends.
   const stop = (): void => {
     if (isStopped) return;
     isStopped = true;
-    child.kill("SIGKILL");
+    const hasEnded = !!child.signalCode || Number.isInteger(child.exitCode);
+    if (child.pid && !hasEnded) process.kill(-child.pid, "SIGKILL");
     child.stdout?.destroy();
     child.stderr?.destroy();
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
