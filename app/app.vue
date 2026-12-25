@@ -225,7 +225,6 @@ onMounted(() => {
   <OrgConversationMenu />
   <FileMenu />
   <CommentMode />
-  <ChromeVeil />
   <ChromeToaster />
   <PreviewOverlay />
   <SearchPanel v-if="search.isOpen" />

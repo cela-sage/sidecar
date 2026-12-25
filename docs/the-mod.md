@@ -122,16 +122,16 @@ those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point go
 same port, and the CLI gets the option as `SIDECAR_URL`.
 
 ```
-POST /api/follow  {"key":"<8-hex session key>","source":"claude"|"prompt","face"?:"files"|"history"|"review","slug"?:"<artifact>"}  ->  {"listeners": <open pages>}
+POST /api/follow  {"key":"<8-hex session key>"} | {"place":{…}}  ->  {"listeners": <open pages>}
 ```
 
-Sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
-and a page that connects later gets it first, so `sidecar open` lands in an app it has just launched. Sidecar
+The key is the conversation someone is typing in, which the mod sends, and the place is where a clicked Mac
+notification goes. Sidecar keeps the latest target in memory and streams it to every open page on `/api/follow/stream`,
+and a page that connects later gets it first, so a click lands in a window it has just opened. Sidecar
 no longer reads Terminal: a new osascript every second left WindowServer about one Mach port each, and after
 about 100 awake hours WindowServer ran out of ports and macOS logged the user out.
 
-A move by typing or by Terminal's tab no longer switches Sidecar: the page follows only what Claude points it at,
-`source: "claude"`, so an explicit `sidecar open` always lands.
+Typing in a terminal never switches Sidecar to that conversation: a page follows a key only while it already shows it.
 
 What Sidecar sends a session, notes and Stop alike, opens on a `[[sidecar]]` line
 (`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.

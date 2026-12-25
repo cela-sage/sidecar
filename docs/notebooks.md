@@ -14,15 +14,15 @@ cancels the cells queued after it. The Jupyter server stops with Sidecar, which 
 signals the server and waits for it to exit, killing it after five seconds if it ignores the signal. It stops itself
 after an hour idle if Sidecar died first. In Files a notebook previews without its run buttons.
 
-`sidecar open --artifact localhost:3000/guide`, or any http or https address, opens a live site the same
+An http or https link clicked in Sidecar, such as one an agent attached to its message, opens a live site the same
 way: the desktop app shows it as a real page in a webview with the comment layer injected, keeps the Web
 artifact in Sidecar's database, and `sidecar comments` answers its threads like a page's. A Web artifact
 is a tab, and every Web artifact is a tab of the same browser session. Open a URL always makes a new one, and
 inside it links, redirects, forms and the address bar go to any site in place, with back and forward walking
 through all of them. Every webview shares one session, so a sign-in, a solved captcha or anything a site stores
 carries from one Web artifact to the next, and cookies and storage last across conversations and restarts. Text that isn't an address searches Google, in Open a URL and in the address
-bar alike. `sidecar open --artifact <url>` and a link clicked in Sidecar reuse the conversation's
-artifact already opened on or showing that address, so Claude opening localhost:3000 every turn doesn't
+bar alike. A link clicked in Sidecar reuses the conversation's
+artifact already opened on or showing that address, so opening localhost:3000 again and again doesn't
 pile up copies. Each artifact keeps its own back and forward history in its record, so ⌘[ and ⌘]
 step through it after a switch or a reload, and ⌘L edits the address. A link clicked in Sidecar opens
 there too, a web address as a Web entry and a local file Sidecar can draw, a page, a `.md`, a notebook, an

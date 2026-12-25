@@ -3,9 +3,7 @@
 `bin/sidecar` runs the CLI in `cli/` on the Node the app ships for its server. Agents reach Sidecar through it, and it reaches the server over HTTP, kicking the LaunchAgent once when the server does not answer. Every `/api/cli` call carries the secret in `~/.claude/sidecar/cli-secret`, a file only the user reads that the first caller makes, because the server refuses any `/api/cli` call without it, so a page on Sidecar's own origin cannot act as the user. Run inside a Claude Code session, it reads the session's id from `CLAUDE_CODE_SESSION_ID`:
 
 ```sh
-sidecar             # same as open
-sidecar open [key]  # point it at the conversation, and open the desktop app or bring it to the front
-sidecar open --artifact <slug|url>  # the same, showing that page or address in Artifacts
+sidecar             # print every command
 sidecar comments <slug>  # a page's threads; --reply <n> "..." answers one, --resolve <n> "..." closes it
 sidecar check <slug|path>  # run a page in headless Chrome and print its script, console and request failures
 sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing its slug; a Domain Lead's lands in its own domain's backlog, --domain in that domain's, and any other in the domain the router picks among the domains of the project whose folder holds the shell, or of every project from a folder none holds, unassigned only when it cannot tell
@@ -67,9 +65,7 @@ Every build of a checkout reads `.nuxt` through the root tsconfig, and a build i
 At most two Nuxt builds of Sidecar run at once on the whole Mac, from any checkout, worktree or throwaway copy, because a burst of them pushes the Mac into swap. `pnpm build` and a restart's build each take a slot in one queue at `~/.claude/sidecar/build-queue`, a path read from the user's passwd entry, so a throwaway with its own `CLAUDE_CONFIG_DIR` still shares it. A build asked for while two run waits with no give-up and prints `waiting for a build slot, number 3 in the queue while pnpm build in /path/to/checkout, pid 85041 and pnpm build in /path/to/worktree, pid 85102 run`, again whenever its place changes, then how long it waited. A restart goes ahead of every queued build, because it carries a live fix, and a holder that died frees its slot at the next look. A build takes its slot before the checkout's lock, so a queued build never keeps `pnpm check` waiting, and `pnpm check` takes no slot. `SIDECAR_BUILD_SLOTS` changes the count, and nothing moves the folder, so no process leaves the one queue.
 Whatever listens on the port counts as Sidecar when it answers its manifest or runs this checkout's own `.output/server/index.mjs`, so one too busy to answer is still stopped and swapped, and `pnpm server:status` calls it up and slow to answer, with its pid. Anything else on the port stays, and the hold that `stop` writes first is let go, since launchd would not start a server that later died while the file is there.
 
-The conversation `open` points at is the key given, else the Claude Code session it runs in, read
-from `CLAUDE_CODE_SESSION_ID`; from a plain terminal it just opens the app. It serves
-`http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
+Sidecar's server answers at `http://sidecar.localhost:4747` unless `SIDECAR_URL` says otherwise and logs to
 `~/.claude/sidecar/server.log`. Stop only signals a server that answers as Sidecar, so another app
 on the port is left alone.
 

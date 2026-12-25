@@ -68,7 +68,7 @@ export const register: Register = (on, options) => {
           .fetch(`${api}/api/follow`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ key: id.slice(0, 8), source: "prompt" }),
+            body: JSON.stringify({ key: id.slice(0, 8) }),
           })
           .catch(() => undefined);
       },

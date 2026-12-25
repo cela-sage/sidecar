@@ -3,9 +3,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { isFile, stemOf } from "../../../lib/file.ts";
 import { pyJson, pyStr } from "../../../lib/text.ts";
-import { openRecord } from "../web/records.ts";
-import { parseTarget } from "../../../lib/web/target.ts";
-import { ArtifactLists } from "../../../lib/artifact/list.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Resolve } from "../artifact/slug.ts";
 import { Threads } from "./thread.ts";
@@ -19,13 +16,6 @@ export interface CommentsAsk {
   ingest?: string;
   noIngest?: boolean;
 }
-
-const urlGiven = (given: string): URL | undefined => {
-  if (/\.(html|ipynb|md)$/.test(given) || /^[/~.]/.test(given)) return undefined;
-  const isUrl =
-    /^[a-z][a-z0-9+.-]*:\/\//i.test(given) || /^[^\s/:]+(\.[^\s/.:]+)+(:\d+)?(\/|$)|^[^\s/:]+:\d+(\/|$)/.test(given);
-  return isUrl ? parseTarget(given) : undefined;
-};
 
 const dropped = (slug: string): string | undefined => {
   const hit = join(homedir(), "Downloads", `${slug}.comments.json`);
@@ -50,18 +40,4 @@ const comments = ({ given, text = "", reply, resolve, json, ingest, noIngest }: 
   return [...took, json ? pyJson({ value: doc, ascii: false, indent: 2 }) : Threads.render(doc, stemOf(path))];
 };
 
-const artifact = (given: string, key?: string): string => {
-  const site = urlGiven(given);
-  if (!site) {
-    try {
-      return Resolve.slug(Resolve.path(given, key));
-    } catch {
-      return given;
-    }
-  }
-  const { record } = openRecord({ reuse: ArtifactLists.entries(key), url: site });
-  ArtifactLists.record(record.slug, key);
-  return record.slug;
-};
-
-export const Commands = { artifact, comments };
+export const Commands = { comments };

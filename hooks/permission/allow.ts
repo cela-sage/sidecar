@@ -119,19 +119,10 @@ const isQuiet = ({ op, target }: Command["redirects"][number]): boolean =>
 const flagged = (words: string[], names: string[]): boolean =>
   words.some((one) => names.some((name) => one === name || one.startsWith(`${name}=`)));
 
-const valuesOf = (words: string[], name: string): string[] =>
-  words.flatMap((one, at) => {
-    if (one === name) return [words[at + 1] ?? ""];
-    return one.startsWith(`${name}=`) ? [one.slice(name.length + 1)] : [];
-  });
-
-const isLocalArtifact = (given: string): boolean => /^[/~.]/.test(given) || /^[\w-]+(\.(html|ipynb|md))?$/.test(given);
-
-// Each runs any command or page as the user, points the app at any host, moves a seat or spends on a start, so the classifier keeps them.
+// Each runs any command or page as the user, moves a seat or spends on a start, so the classifier keeps them.
 const HELD: Record<string, (words: string[]) => boolean> = {
   probe: () => true,
   check: () => true,
-  open: (words) => valuesOf(words, "--artifact").some((one) => !isLocalArtifact(one)),
   seat: (words) => flagged(words, ["--team", "--domain", "--ticket"]),
   relay: (words) => flagged(words, ["--new"]) && flagged(words, ["--cwd", "--model", "--effort"]),
 };

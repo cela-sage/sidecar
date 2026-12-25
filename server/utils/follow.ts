@@ -6,17 +6,15 @@ import { liveEntries } from "./conversation/list/registry.ts";
 type Listener = (target: FollowTarget) => void;
 
 export interface Point {
-  face?: string;
   key?: string;
   place?: Place;
-  slug?: string;
-  source: Exclude<FollowSource, "none">;
+  source: FollowSource;
 }
 
 let target: FollowTarget | undefined;
 const listeners = new Set<Listener>();
 
-// Kept after the push, because `sidecar open` points before the app it just launched has a page listening.
+// Kept after the push, because a clicked notification points before the window it opens has a page listening.
 export const followTarget = (): FollowTarget | undefined => {
   return target;
 };

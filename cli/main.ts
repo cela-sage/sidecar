@@ -1,11 +1,7 @@
 import { ServerCall } from "./client.ts";
 
-const USAGE = `usage: sidecar [command]
+const USAGE = `usage: sidecar <command>
 
-  open [key]  the default: point Sidecar at the conversation, and open the desktop app or bring it
-              to the front.
-              The conversation is the key given, else the Claude Code session this runs in, and
-              --artifact <slug|url> opens that page there, in Artifacts, an address as a new Web artifact
   comments <slug> [--reply <n> "text"] [--resolve <n> ["what changed"]] [--json]
               read the comment threads on an artifact, and answer or close one
   check <slug|path>
@@ -84,7 +80,6 @@ It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 const args = process.argv.slice(3);
 
 const COMMANDS = {
-  open: async () => (await import("./verbs/open.ts")).OpenCommand.run(args),
   comments: async () => (await import("./verbs/comments.ts")).CommentsCommand.run(args),
   check: async () => (await import("./verbs/check.ts")).CheckCommand.run(args),
   task: async () => (await import("./verbs/task/index.ts")).TaskCommand.run(args, ServerCall.loopback),
@@ -111,7 +106,7 @@ const COMMANDS = {
 
 const isCommand = (word: string): word is keyof typeof COMMANDS => Object.hasOwn(COMMANDS, word);
 
-const asked = process.argv[2] ?? "open";
+const asked = process.argv[2] ?? "help";
 if (!isCommand(asked)) {
   console.error(`sidecar: no command '${asked}'\n\n${USAGE}`);
   process.exit(2);
