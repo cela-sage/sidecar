@@ -6,7 +6,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 const { session } = defineProps<{ session: LiveSession }>();
 const emit = defineEmits<{ close: [] }>();
 
-const chrome = useChrome();
+const toasts = $toasts();
 const dock = $dock();
 const turn = $turn();
 const stopping = ref<string>();
@@ -21,7 +21,7 @@ const openRequest = (): void => {
 const openRun = async ({ id }: RunningRow): Promise<void> => {
   emit("close");
   const failed = await dock.openAgentShell(session.key, id).catch(() => "Its output did not open in Run.");
-  if (failed) chrome.toast(failed, "destructive");
+  if (failed) toasts.show(failed, "destructive");
 };
 
 // The menu stays open while a row stops, so a refusal stays under that row until Stop is pressed again.
@@ -47,7 +47,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
     </p>
     <p v-if="turn.state.usd" class="fact">
       <span class="label">Cost so far</span>
-      <span class="value">{{ TurnFigures.money(turn.state.usd) }}</span>
+      <span class="value">{{ Count.money(turn.state.usd) }}</span>
     </p>
   </div>
   <template v-if="turn.running.length">

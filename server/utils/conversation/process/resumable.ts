@@ -12,9 +12,10 @@ import type {
 import { oneLine } from "../../../../shared/utils/text.ts";
 import { ProjectFolders } from "../../../../shared/utils/project/folders.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../project/index.ts";
 import { cwdOf } from "../../file/tree.ts";
-import { liveSessions, realName } from "../list/index.ts";
+import { onlineKeys, realName } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
 import { cwdFromSlug } from "../list/slug.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
@@ -119,7 +120,7 @@ const readOf = ({ key, id, slug, path, mtimeMs, size }: TranscriptRef): Read | u
     at: mtimeMs,
     size,
     title: named ?? (last ?? untitled(kept.at(-1)) ?? key).slice(0, TITLE_CHARS),
-    ...(branch ? { branch } : {}),
+    ...filled({ branch }),
     folder: folder ?? cwdFromSlug(slug),
     prompts: kept,
   };
@@ -186,11 +187,7 @@ const matchOf = (read: Read, needle: string): Match | undefined => {
 };
 
 const presenceOf = (key: string): ((row: string) => ResumablePresence) => {
-  const online = new Set(
-    liveSessions({ scope: "live" })
-      .filter((one) => one.presence === "online")
-      .map((one) => one.key),
-  );
+  const online = onlineKeys();
   return (row) => {
     if (row === key) return "here";
     return online.has(row) ? "online" : "asleep";
@@ -204,11 +201,11 @@ const rowOf = (
   key,
   title,
   at,
-  ...(branch ? { branch } : {}),
+  ...filled({ branch }),
   size,
   folder: folder.replace(homedir(), "~"),
   presence,
-  ...(hit ? { hit } : {}),
+  ...filled({ hit }),
 });
 
 const list = async ({ key, scope, query = "", from = 0 }: ResumableQuery): Promise<ResumableList> => {

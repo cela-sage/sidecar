@@ -1,6 +1,6 @@
 // A conversation's clear, respawn and rewind, each handing its failure back as a sentence for the place that pressed it.
 export const $contextReset = defineStore(() => {
-  const chrome = useChrome();
+  const toasts = $toasts();
   const desk = $desk();
   const clearing = ref<string[]>([]);
   const { run: clear } = useAction(api.conversation.clear);
@@ -20,11 +20,11 @@ export const $contextReset = defineStore(() => {
   };
 
   const notified = async <T>(text: string, run: () => Promise<T>): Promise<T> => {
-    const pending = chrome.notify({ text, stays: true });
+    const pending = toasts.notify({ text, stays: true });
     try {
       return await run();
     } finally {
-      chrome.retract(pending);
+      toasts.retract(pending);
     }
   };
 
@@ -38,7 +38,7 @@ export const $contextReset = defineStore(() => {
         }),
       ),
     );
-    if (moved) chrome.toast(`Respawned ${name}. It keeps its name, its row and its channels.`, "success");
+    if (moved) toasts.show(`Respawned ${name}. It keeps its name, its row and its channels.`, "success");
     return failure;
   };
 
@@ -62,7 +62,7 @@ export const $contextReset = defineStore(() => {
     if (!moved) return failure;
     desk.offer(`${name} started fresh.`, () =>
       unclear(moved.to, moved.from).catch((error: unknown) =>
-        chrome.toast(failLine(error, `Could not bring back what ${name} knew`), "destructive"),
+        toasts.show(failLine(error, `Could not bring back what ${name} knew`), "destructive"),
       ),
     );
     return undefined;

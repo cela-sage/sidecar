@@ -12,12 +12,6 @@ const pageOf = (href: string): string => {
   return `${at.pathname}${at.search}`;
 };
 
-// The hash only scrolls, so a note made at #setup still belongs to the page without it.
-const addressOf = (href: string): string => {
-  const at = new URL(href);
-  return `${at.origin}${at.pathname}${at.search}`;
-};
-
 // The address as one would type it: the scheme goes only when typing it back would bring the same one.
 const typed = (href: string): string => {
   const at = new URL(href);
@@ -57,7 +51,7 @@ const elsewhere = (threads: ReviewThread[], page: string): WebElsewhere[] => {
 };
 
 export const Web = {
-  addressOf,
+  addressOf: pageAddressOf,
   elsewhere,
   isLocal,
   shortOf,

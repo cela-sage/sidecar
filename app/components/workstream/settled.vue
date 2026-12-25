@@ -6,20 +6,14 @@ const { thread } = defineProps<{ thread: ReviewThread }>();
 const emit = defineEmits<{ history: [] }>();
 
 const decision = computed(() => thread.ask?.decision);
-const byYou = computed(() => decision.value?.who === "YOU");
-const recorder = computed(() => decision.value?.recordedBy);
-const settledBy = computed(() => {
-  if (recorder.value) return `Settled by ${recorder.value}, on your word`;
-  return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
-});
-const isHistoric = computed(() => byYou.value || !!recorder.value);
+const isHistoric = computed(() => decision.value?.who === "YOU" || !!decision.value?.recordedBy);
 const at = computed(() => When.clock(decision.value?.at));
 </script>
 
 <template>
   <div v-if="decision" class="row" role="status" data-region="task-settled">
     <Icon class="check" name="check" :size="12" />
-    <span class="who">{{ settledBy }}</span>
+    <span class="who">{{ Tasks.settledBy(decision) }}</span>
     <span class="when mono-meta">{{ at }}{{ isHistoric ? "" : " · within its reach" }}</span>
     <span class="said">{{ decision.text }}</span>
     <Button size="sm" variant="ghost" @click="emit('history')">

@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const channel = $channel();
 const desk = $desk();
 const failure = ref<string>();
 
-const meta = computed(() => Tasks.of(sc.catalogue.value).find((one) => one.slug === task.slug));
+const meta = computed(() => Tasks.of(sidecar.catalogue).find((one) => one.slug === task.slug));
 const said = computed(() => (channel.room ? ChannelView.closedOf(channel.room, channel.cast) : ""));
 
 const restore = async (): Promise<void> => {

@@ -19,6 +19,7 @@ import { TaskTrash } from "../../workstream/trash.ts";
 import { Projects } from "../../project/index.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { andList, plural } from "../../../../shared/utils/text.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { DismissCheck } from "./check.ts";
 import { DismissTargets } from "./targets.ts";
 
@@ -28,11 +29,6 @@ const Body = z.object({
   project: z.string().optional(),
   reason: z.string().optional(),
 });
-
-interface DismissAsk extends Omit<z.infer<typeof Body>, "session" | "targets"> {
-  target: DismissKind;
-  given: string[];
-}
 
 export interface Dismissed {
   said: string;
@@ -149,7 +145,7 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
   const ask: DismissAskRow = {
     id: `dismiss:${hex}`,
     kind: "dismiss",
-    ...(detail.asker.key ? { from: detail.asker.key } : {}),
+    ...filled({ from: detail.asker.key }),
     source: hex,
     what: detail.reason,
     detail,
@@ -162,11 +158,14 @@ const fileAsk = (kind: DismissKind, detail: DismissDetail): DismissAskRow => {
 };
 
 // A conversation with no role reads as the user, but a model types its command, so only a call with no session lands at once.
-const run = async ({ target: kind, given, project, reason }: DismissAsk, session: string): Promise<Dismissed> => {
+const run = async (
+  kind: DismissKind,
+  { session, targets, project, reason }: z.infer<typeof Body>,
+): Promise<Dismissed> => {
   const asker = DismissTargets.askerOf(session);
   const caller = DismissTargets.callerOf(asker, project);
   await refreshJobs();
-  const rows = DismissCheck.rowsOf({ kind, given, caller });
+  const rows = DismissCheck.rowsOf({ kind, given: targets, caller });
   if (!session) {
     const result = await removeRows({ kind, rows, removed: [] });
     if (result.failed) throw new Refusal(result.failed, 2);
@@ -177,7 +176,7 @@ const run = async ({ target: kind, given, project, reason }: DismissAsk, session
   const ask = fileAsk(kind, {
     target: kind,
     asker,
-    ...(caller.project ? { project: caller.project } : {}),
+    ...filled({ project: caller.project }),
     reason: why,
     rows,
     removed: [],

@@ -1,4 +1,5 @@
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import type { HistoryEntry, TaskStands } from "../../../shared/types/workstream/history.ts";
 import type { TaskState } from "../../../shared/types/workstream/state.ts";
@@ -24,7 +25,7 @@ const Cached = z.object({
 });
 
 const KIND = "stands";
-const running = new Map<string, Promise<TaskStands | undefined>>();
+const writing = Pace.shared<TaskStands | undefined>();
 
 const cached = (slug: string): z.infer<typeof Cached> | undefined =>
   Documents.get({ kind: KIND, key: slug, schema: Cached });
@@ -50,10 +51,7 @@ const of = (input: StandsInput): Promise<TaskStands | undefined> => {
   if (!signature) return Promise.resolve(undefined);
   const hit = cached(input.slug);
   if (hit?.signature === signature) return Promise.resolve(hit.stands);
-  const key = `${input.slug}@${signature}`;
-  const pending = running.get(key) ?? write(input, signature).finally(() => running.delete(key));
-  running.set(key, pending);
-  return pending;
+  return writing(`${input.slug}@${signature}`, () => write(input, signature));
 };
 
 export const TaskStanding = { of };

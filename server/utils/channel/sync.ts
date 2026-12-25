@@ -16,6 +16,7 @@ import { TaskCaller } from "../workstream/caller.ts";
 import { Domains, type DomainRoom } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { Teams, type CappedSeat } from "../tasks/teams.ts";
 import { ChannelFold, type Folded } from "./fold.ts";
@@ -66,7 +67,7 @@ const summaryOf = (folded: Folded): ChannelSummary => {
     raised: raised.length,
     ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
     ...(last ? { said: { at: last.at, by: last.by, text: Notices.raisedText(last.text).slice(0, SAID_CHARS) } } : {}),
-    ...(raiser ? { raiser } : {}),
+    ...filled({ raiser }),
   };
 };
 
@@ -89,7 +90,7 @@ const joinsOf = ({ file, folded, sessions }: Synced, { project, room }: Seating)
     project,
     isTeam,
     isDomain,
-    ...(room ? { room } : {}),
+    ...filled({ room }),
   }).filter(({ session }) => !folded.joined.has(session.key));
   const spawners = fresh.length ? Spawns.spawners() : new Map<string, string>();
   const freshKeys = new Set(fresh.map((one) => one.session.key));
@@ -112,10 +113,10 @@ const joinsOf = ({ file, folded, sessions }: Synced, { project, room }: Seating)
       key: session.key,
       title: session.name ?? session.key,
       role,
-      ...(by ? { by } : {}),
+      ...filled({ by }),
       ...(session.presence === "offline" ? { offline: true as const } : {}),
       ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
-      ...(note ? { note } : {}),
+      ...filled({ note }),
     };
   });
 };
@@ -130,10 +131,10 @@ const missing = (synced: Synced): NewEntry[] => {
   const archived = Workstreams.isArchived(file.task.state);
   const mover = archived === folded.archived ? undefined : moverOf(file.slug);
   const room = Domains.roomOf(file);
-  const seating: Seating = { project: file.task.project, ...(room ? { room } : {}) };
+  const seating: Seating = { project: file.task.project, ...filled({ room }) };
   const leads =
     room && !Workstreams.isDomain(file.task)
-      ? Members.leadsOf({ sessions, room, ...(seating.project ? { project: seating.project } : {}) })
+      ? Members.leadsOf({ sessions, room, ...filled({ project: seating.project }) })
       : new Set<string>();
   const told = (from: Presence): string[] => moved(from).filter((key) => !leads.has(key));
   const [offline, online] = [told("online"), told("offline")];
@@ -146,7 +147,7 @@ const missing = (synced: Synced): NewEntry[] => {
     ...(removed.length ? [{ kind: "removed" as const, keys: removed }] : []),
     ...(archived === folded.archived
       ? []
-      : [{ kind: archived ? ("archive" as const) : ("restore" as const), ...(mover ? { by: mover } : {}) }]),
+      : [{ kind: archived ? ("archive" as const) : ("restore" as const), ...filled({ by: mover }) }]),
   ];
 };
 

@@ -12,15 +12,6 @@ export interface Holding<T> {
 
 const isHeld = (error: unknown): boolean => isObject(error) && error.code === "ELOCKED";
 
-const isAlive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return isObject(error) && error.code === "EPERM";
-  }
-};
-
 // Imported here because every `sidecar` command loads this file, and a checkout not yet installed must still answer them.
 const around = async <T>({ file, run, waited, waiting, patienceSeconds = 300 }: Holding<T>): Promise<T> => {
   const { default: Lockfile } = await import("proper-lockfile");
@@ -37,4 +28,4 @@ const around = async <T>({ file, run, waited, waiting, patienceSeconds = 300 }: 
   return run().finally(() => release().catch(() => undefined));
 };
 
-export const Lock = { around, isAlive, isHeld };
+export const Lock = { around, isHeld };

@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const web = $web();
 
-const address = computed(() => web.page?.url ?? sc.artifact.value?.url ?? "");
+const address = computed(() => web.page?.url ?? sidecar.artifact?.url ?? "");
 const away = computed(() => {
-  const at = address.value && Web.elsewhere(sc.artifact.value?.threads ?? [], Web.addressOf(address.value))[0];
+  const at = address.value && Web.elsewhere(sidecar.artifact?.threads ?? [], Web.addressOf(address.value))[0];
   return at ? { ...at, label: Web.shortOf(at.page, { from: address.value }) } : undefined;
 });
 

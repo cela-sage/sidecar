@@ -4,7 +4,8 @@ import type { PluginAct, PluginScope } from "../types/conversation/plugin.ts";
 import type { Question } from "../types/question.ts";
 import type { AgentAct } from "../types/conversation/status.ts";
 import { AgentActs } from "./agent-acts.ts";
-import { andList, gigabytes } from "./text.ts";
+import { Count } from "./count.ts";
+import { andList } from "./text.ts";
 
 export interface CardAnswer {
   questions: Question[];
@@ -135,7 +136,7 @@ const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string 
 
 const cleaned = ({ actor, names, bytes, why }: CleanChoice): string => {
   const whose = names.length > 3 ? `${names.length} sleeping agents` : andList(names);
-  const size = bytes ? `, up to ${gigabytes(bytes)}` : "";
+  const size = bytes ? `, up to ${Count.gigabytes(bytes)}` : "";
   return `let ${actor} delete the files of ${whose}${size}, and keep the agents and their chats${why ? `: ${why}` : ""}`;
 };
 

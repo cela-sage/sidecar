@@ -10,6 +10,7 @@
 .dots > i {
   @apply size-2 rounded-full bg-current;
   animation: dot 1100ms var(--ease-in-out) calc(var(--n) * 140ms) infinite backwards;
+  @apply motion-reduce:animate-none;
 }
 
 @keyframes dot {
@@ -21,12 +22,6 @@
 
   30% {
     opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dots > i {
-    @apply animate-none;
   }
 }
 </style>

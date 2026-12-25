@@ -1,10 +1,4 @@
 import { Probes } from "~~/server/utils/conversation/process/probe";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { route } from "~~/server/utils/route";
 
-export default defineEventHandler((): { dir: string } => {
-  try {
-    return { dir: Probes.start() };
-  } catch (error) {
-    return TaskRoute.refused(error);
-  }
-});
+export default route({}, (): { dir: string } => ({ dir: Probes.start() }));

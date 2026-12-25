@@ -15,8 +15,8 @@ const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditabl
 const REMOVABLE_ROW = "[data-region='artifact-row']:is([data-kind='web'], [data-kind='file'])";
 
 export const $web = defineStore(() => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const toasts = $toasts();
   const page = ref<WebPage>();
   const trail = ref<WebTrail>({ at: 0, urls: [] });
   const history = computed(() => ({
@@ -91,17 +91,14 @@ export const $web = defineStore(() => {
   const { run: openFile } = useAction(api.file.open);
 
   const reread = async (): Promise<void> => {
-    sc.catalogue.value = await readCatalogue();
+    sidecar.catalogue = await readCatalogue();
   };
 
-  // The server records it against the conversation, and the next poll would only say so seconds later.
   const open = async (url: string, { reuse = false }: WebOpenOptions = {}): Promise<WebOpenReply> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     const got = await openPage({ reuse, session: key, url });
     await reread();
-    sc.sessions.value = sc.sessions.value.map((one) =>
-      one.key === key && !one.artifacts.includes(got.slug) ? { ...one, artifacts: [got.slug, ...one.artifacts] } : one,
-    );
+    sidecar.addArtifact(key, got.slug);
     return got;
   };
 
@@ -109,19 +106,19 @@ export const $web = defineStore(() => {
     const held = undo;
     undo = undefined;
     if (!held) return;
-    chrome.toasts.value = chrome.toasts.value.filter((one) => one.id !== held.toast);
+    toasts.retract(held.toast);
     try {
       await held.put();
       await reread();
     } catch {
-      chrome.toast("The entry could not be put back. Open its link or path again to add it back.", "destructive");
+      toasts.show("The entry could not be put back. Open its link or path again to add it back.", "destructive");
     }
   };
 
   const forget = async (meta: ArtifactMeta): Promise<() => Promise<void>> => {
     if (meta.kind === "file") {
       const path = await forgetFile(meta.slug);
-      const session = sc.sessionKey.value;
+      const session = sidecar.sessionKey;
       return async () => void (await openFile({ path, session }));
     }
     const record = await removePage(meta.slug);
@@ -134,8 +131,8 @@ export const $web = defineStore(() => {
     const name = meta.title || meta.slug;
     try {
       const put = await forget(meta);
-      sc.catalogue.value = sc.catalogue.value.filter((one) => one.slug !== meta.slug);
-      const toast = chrome.notify({
+      sidecar.catalogue = sidecar.catalogue.filter((one) => one.slug !== meta.slug);
+      const toast = toasts.notify({
         action: "Undo",
         open: () => void putBack(),
         text: `Removed ${name} from Artifacts`,
@@ -150,7 +147,7 @@ export const $web = defineStore(() => {
 
   const drop = async (meta: ArtifactMeta): Promise<void> => {
     const failure = await remove(meta);
-    if (failure) chrome.toast(failure, "destructive");
+    if (failure) toasts.show(failure, "destructive");
   };
 
   // The pointer wins over focus, since a row clicked earlier keeps focus long after the pointer moved on.
@@ -158,7 +155,7 @@ export const $web = defineStore(() => {
     const row =
       document.querySelector<HTMLElement>(`${REMOVABLE_ROW}:hover`) ??
       document.activeElement?.closest<HTMLElement>(REMOVABLE_ROW);
-    const meta = sc.catalogue.value.find((one) => one.slug === row?.dataset.slug);
+    const meta = sidecar.metaOf(row?.dataset.slug);
     if (!meta) return false;
     void drop(meta);
     return true;
@@ -167,7 +164,7 @@ export const $web = defineStore(() => {
   // Only while its toast is up, so a later ⌘Z can't bring back something long gone.
   const undoRemove = (): boolean => {
     const held = undo;
-    if (!held || !chrome.toasts.value.some((one) => one.id === held.toast)) return false;
+    if (!held || !toasts.list.some((one) => one.id === held.toast)) return false;
     void putBack();
     return true;
   };

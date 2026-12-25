@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { readTextSafe } from "../../../lib/file.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
@@ -8,6 +9,7 @@ import type { Project, TaskFile } from "../../../shared/types/workstream/state.t
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
 import { Domains } from "../project/domain.ts";
@@ -35,7 +37,7 @@ export interface Filing {
 }
 
 const known = new Map<string, string>();
-const running = new Map<string, Promise<void>>();
+const asking = Pace.shared();
 
 const keyOf = (file: TaskFile, project = ""): string => {
   const { mtimeMs, size } = statSync(file.path);
@@ -71,7 +73,7 @@ const taskLine = (file: TaskFile): string =>
 // The assistant's home folder maps which project owns which subject, which only a route across projects needs.
 const systemOf = (project?: string): string => {
   if (project) return INSTRUCTION;
-  const home = Projects.list().find((one) => one.key === (SidecarConfig.read().assistant?.project || "meta"));
+  const home = Projects.find(SidecarConfig.read().assistant?.project || "meta");
   const guide = home ? (readTextSafe(join(home.folder, "CLAUDE.md")) ?? "").replace(COMMENTS, "").trim() : "";
   return guide ? `${INSTRUCTION}\n\nHow work is routed here:\n\n${guide}` : INSTRUCTION;
 };
@@ -105,9 +107,7 @@ const routed = async ({ files, project }: Routing): Promise<Map<string, string>>
   const missing = files.filter((file) => !known.has(keyOf(file, project)));
   if (missing.length) {
     const batch = missing.map((file) => keyOf(file, project)).join(" ");
-    const pending = running.get(batch) ?? ask({ files: missing, project }).finally(() => running.delete(batch));
-    running.set(batch, pending);
-    await pending;
+    await asking(batch, () => ask({ files: missing, project }));
   }
   return new Map(
     files.flatMap((file) => {
@@ -120,7 +120,7 @@ const routed = async ({ files, project }: Routing): Promise<Map<string, string>>
 // A shell sits in the project it works on, so only one in no project's folder routes across every project.
 const domainOf = async ({ file, cwd }: Filing): Promise<string | undefined> => {
   const project = cwd ? ProjectFolders.holding(Projects.list(), cwd)?.key : undefined;
-  const home = (await routed({ files: [file], ...(project ? { project } : {}) })).get(file.slug);
+  const home = (await routed({ files: [file], ...filled({ project }) })).get(file.slug);
   return home && Domains.all().some((one) => one.slug === home) ? home : undefined;
 };
 

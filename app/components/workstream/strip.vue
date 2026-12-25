@@ -39,7 +39,7 @@ const stateOf = (step: TaskStep): Tab["state"] => {
 const tabs = computed((): Tab[] =>
   steps.value.map((step, at) => {
     const state = stateOf(step);
-    return { id: String(at), label: step.label, tip: tipOf(step), ...(state ? { state } : {}) };
+    return { id: String(at), label: step.label, tip: tipOf(step), ...filled({ state }) };
   }),
 );
 const live = computed(() => {

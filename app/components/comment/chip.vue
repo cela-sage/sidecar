@@ -2,11 +2,12 @@
 import { Button, Tooltip } from "@cela/design";
 import { clamp } from "es-toolkit";
 import type { CSSProperties } from "vue";
-import type { CommentOffer } from "~/composables/chrome/state";
+import type { CommentOffer } from "~/composables/comment/spot";
 
 const { offer } = defineProps<{ offer: CommentOffer }>();
 
-const chrome = useChrome();
+const comment = $comment();
+const layout = $layout();
 const prompt = $prompt();
 const talker = useTalker(() => prompt.key);
 
@@ -19,7 +20,7 @@ const GAP = 8;
 const isAsk = computed(() => !!offer.spot.ask);
 const side = computed((): "above" | "below" | "left" | "right" => {
   if (offer.bubble) return offer.bubble.side === "mine" ? "left" : "right";
-  return offer.end.top - LIFT < chrome.frame.insets.value.top ? "below" : "above";
+  return offer.end.top - LIFT < layout.stageTop ? "below" : "above";
 });
 const place = computed((): CSSProperties => {
   const { bubble, end } = offer;
@@ -36,7 +37,7 @@ const place = computed((): CSSProperties => {
   <!-- mousedown would collapse a selection in the app's own document before the click lands. -->
   <div class="chip" data-region="select-ask" :data-place="side" :style="place">
     <Tooltip kbd="⌘⇧K" :label="isAsk ? 'Ask on the side' : `Note for ${talker.name}`">
-      <Button size="sm" @mousedown.prevent @click="chrome.comment.openOffer()">{{ isAsk ? "Ask" : "Note" }}</Button>
+      <Button size="sm" @mousedown.prevent @click="comment.openOffer()">{{ isAsk ? "Ask" : "Note" }}</Button>
     </Tooltip>
   </div>
 </template>

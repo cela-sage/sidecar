@@ -13,18 +13,18 @@ export interface Talker {
 
 /** Who a chat is with, as its face, its bubbles and its prompt name them. */
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chief = $chief();
   const helpers = $helper();
   const tree = useOrgTree();
   return computed(() => {
     const key = keyOf() ?? "";
-    const session = sc.sessions.value.find((one) => one.key === key);
+    const session = sidecar.sessionOf(key);
     const role = chief.isIts(key) ? "EA" : session?.seat?.role;
     if (role === "EA") return { face: faceOf({ name: ROLE_NAME.EA, role }), name: ROLE_NAME.EA, role };
     if (role === "OA") {
       const name = ROLE_NAME.OA;
-      const isAsleep = helpers.isGone(key) || isOffline(sc.sessions.value, key);
+      const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);
       return { face: faceOf({ name, role }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;
@@ -34,7 +34,7 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     return {
       color: Agent.hue(faceColorOf({ name, born: agent.born, role })),
       face: faceOf({ name, born: agent.born, role }),
-      isAsleep: isOffline(sc.sessions.value, key),
+      isAsleep: isOffline(sidecar.sessions, key),
       name,
       role,
     };

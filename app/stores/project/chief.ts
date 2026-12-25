@@ -53,9 +53,7 @@ export const $projectChief = defineStore(() => {
       tag: token,
       talk,
       told,
-      ...(icon ? { icon } : {}),
-      ...(image ? { image } : {}),
-      ...(proposalId ? { proposal: proposalId } : {}),
+      ...filled({ icon, image, proposal: proposalId }),
     };
     const stream = await askServer({ asked, signal });
     const work = { ask: Symbol(told), signal };

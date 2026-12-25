@@ -4,6 +4,7 @@ import { db, sqlite } from "../../db/index.ts";
 import { searchDocs } from "../../db/schema.ts";
 import z from "zod";
 import { rowsOf, Vectors } from "./vectors.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 const DocKind = ["agent", "channel", "post", "dm"] as const;
 export type DocKind = (typeof DocKind)[number];
@@ -56,7 +57,7 @@ const add = (doc: SearchDoc, slugs?: string[]): void => {
   const { title, names, body, ...kept } = doc;
   const [saved] = db()
     .insert(searchDocs)
-    .values({ ...kept, ...(slugs ? { slugs } : {}), digest: digestOf(doc) })
+    .values({ ...kept, ...filled({ slugs }), digest: digestOf(doc) })
     .returning({ row: searchDocs.row })
     .all();
   if (!saved) throw new Error(`search doc ${doc.id} was not saved`);

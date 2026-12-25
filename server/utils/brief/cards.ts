@@ -3,6 +3,7 @@ import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Members } from "../channel/members.ts";
 
 const ACCOUNTABLE = new Set<Role>(["DL", "AL"]);
@@ -15,7 +16,7 @@ const personOf = (session: LiveSession, seat: string): BriefPerson => ({
   seat,
   title: session.name ?? session.key,
   presence: session.presence,
-  ...(session.status ? { status: session.status } : {}),
+  ...filled({ status: session.status }),
 });
 
 const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
@@ -40,7 +41,7 @@ const workstreamOf = ({ file, sessions, project }: CardsWorkstreamOptions): Brie
   title: file.title,
   state: file.task.state,
   isPermanent: Workstreams.isPermanent(file.task),
-  crew: Members.derive({ sessions, slug: file.slug, ...(project ? { project } : {}) })
+  crew: Members.derive({ sessions, slug: file.slug, ...filled({ project }) })
     .filter(({ role, session }) => role !== "DL" && session.presence === "online")
     .map(({ session, role }) => personOf(session, role)),
 });
@@ -56,7 +57,7 @@ const groupedOf = ({
   sessions,
   project,
 }: CardsGroupedOptions): { domains: BriefDomain[]; workstreams: BriefWorkstream[] } => {
-  const rowOf = (file: TaskFile): BriefWorkstream => workstreamOf({ file, sessions, ...(project ? { project } : {}) });
+  const rowOf = (file: TaskFile): BriefWorkstream => workstreamOf({ file, sessions, ...filled({ project }) });
   const [inDomain, alone] = partition(
     files.filter(({ task }) => !Workstreams.isDomain(task) && !Workstreams.isRoom(task)),
     ({ task }) => !!task.domain,

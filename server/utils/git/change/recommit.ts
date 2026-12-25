@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { Merge } from "../../review/keep/merge.ts";
 import { Contents, type Content } from "../../review/keep/content.ts";
-import { Exec } from "../exec.ts";
 import { GitPlace } from "../place.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface TextChange {
   path: string;
@@ -39,8 +39,10 @@ export interface PastVersion {
 
 const wasCommitted = async ({ root, name, text }: PastVersion): Promise<boolean> => {
   const [blob, past] = await Promise.all([
-    Exec.ask({ args: ["-C", root, "hash-object", "--stdin", "--path", name], input: text }),
-    Exec.ask({ args: ["-C", root, "log", `--max-count=${HISTORY}`, "--raw", "--no-abbrev", "--format=", "--", name] }),
+    Git.answer({ args: ["-C", root, "hash-object", "--stdin", "--path", name], input: text }),
+    Git.answer({
+      args: ["-C", root, "log", `--max-count=${HISTORY}`, "--raw", "--no-abbrev", "--format=", "--", name],
+    }),
   ]);
   return blob.isOk && past.isOk && past.stdout.includes(` ${blob.stdout.trim()} `);
 };
@@ -51,7 +53,7 @@ const headChangeOf = async ({ path, was, now }: TextChange): Promise<HeadChange 
   if (!place || isUnderWay(place.own)) return undefined;
   const { root } = place;
   const name = `${place.prefix}${basename(path)}`;
-  const head = await Exec.ask({ args: ["-C", root, "cat-file", "--filters", `HEAD:${name}`] });
+  const head = await Git.answer({ args: ["-C", root, "cat-file", "--filters", `HEAD:${name}`] });
   if (!head.isOk) return undefined;
   const mine = { text: head.stdout };
   const next = await Merge.of({ mine, base: was, theirs: now });
@@ -71,7 +73,7 @@ interface Said {
 }
 
 const said = async ({ root, args, ...call }: Said): Promise<string> => {
-  const { isOk, stderr, stdout } = await Exec.ask({ ...call, args: ["-C", root, ...args] });
+  const { isOk, stderr, stdout } = await Git.answer({ ...call, args: ["-C", root, ...args] });
   if (!isOk) throw new Error(stderr.trim() || `git ${args[0]} failed`);
   return stdout.trim();
 };

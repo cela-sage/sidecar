@@ -6,6 +6,7 @@ import type { LiveSession } from "../../shared/types/conversation/status.ts";
 import type { Project } from "../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../shared/utils/project/index.ts";
 import { Seated } from "../../shared/utils/seated.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { Projects } from "./project/index.ts";
 import { TaskLane } from "./workstream/lane.ts";
 import { deliver } from "./conversation/reach/inbox.ts";
@@ -39,14 +40,14 @@ const lasting = (project?: string, sessions = liveSessions()): LiveSession | und
   Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === "EA" && seat.project === project))[0];
 
 const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Promise<Started> => {
-  const sent = await deliver({ key: session.key, text, ...(slug ? { slug } : {}), fromPlugin: OwnPage.ORIGIN });
+  const sent = await deliver({ key: session.key, text, ...filled({ slug }), fromPlugin: OwnPage.ORIGIN });
   if (!sent.delivered)
     return { started: false, reason: `${session.name ?? session.key} did not take it: ${sent.reason}.` };
   TaskLane.heard({
     caller: { who: "YOU", from: session.name ?? session.key },
     kind: "message",
     text,
-    ...(slug ? { slug } : {}),
+    ...filled({ slug }),
   });
   return { started: true, key: session.key };
 };
@@ -69,14 +70,14 @@ const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
   if (slug) TaskLane.heard({ caller: { who: "YOU", from: "Chief of Staff" }, kind: "message", text, slug });
-  return { started: true, ...(ran.key ? { key: ran.key } : {}) };
+  return { started: true, ...filled({ key: ran.key }) };
 };
 
 const start = async ({ project, ...input }: StartInput): Promise<Started> => {
   const where = project ? Projects.find(project) : home();
   if (project && !where) return { started: false, reason: `There is no project ${project}.` };
   const session = lasting(where?.key);
-  return session ? wakeAndTell(session, input) : launch({ ...input, ...(where ? { where } : {}) });
+  return session ? wakeAndTell(session, input) : launch({ ...input, ...filled({ where }) });
 };
 
 export const ChiefOfStaff = { home, lasting, start };

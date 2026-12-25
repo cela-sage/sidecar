@@ -1,9 +1,8 @@
 import z from "zod";
-import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { until } from "../lib/polling.ts";
+import { Pace } from "../lib/pace.ts";
 import { Desktop } from "../lib/desktop.ts";
 import { HeadBuild } from "../lib/sidecar/head-build.ts";
 import { LaunchAgent, type LaunchJob } from "../lib/sidecar/launch-agent.ts";
@@ -11,12 +10,8 @@ import { Lock } from "../lib/server/lock.ts";
 import { Sidecar } from "../lib/sidecar/paths.ts";
 import { Projects } from "../lib/project/store.ts";
 import { SidecarServer } from "../lib/server/address.ts";
-
-interface Proc {
-  pid: number;
-  ppid: number;
-  args: string;
-}
+import { Env } from "../lib/env.ts";
+import { Processes, type RunningProcess } from "../lib/processes.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ADDRESS = SidecarServer.url;
@@ -35,14 +30,13 @@ const OUTSIDE = `this shell runs outside your login session, where launchd answe
 const programOf = (): string[] => {
   const app = Desktop.app();
   if (existsSync(Desktop.launcher.node(app))) return Desktop.serverProgram(app, SERVER);
-  const shell = process.env.SHELL || "/bin/zsh";
-  return [shell, "-ilc", 'exec "$@"', "sidecar", "node", "--disable-sigusr1", SERVER];
+  return [Env.machine.shell, "-ilc", 'exec "$@"', "sidecar", "node", "--disable-sigusr1", SERVER];
 };
 
 const job = (): LaunchJob => {
   const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
-  const env = Object.fromEntries(passed.flatMap((key) => (process.env[key] ? [[key, process.env[key]]] : [])));
-  return { program: programOf(), root: ROOT, env: { ...env, ...SERVER_ENV }, log: LOG };
+  const env = Env.inherit(SERVER_ENV, (name) => passed.includes(name));
+  return { program: programOf(), root: ROOT, env, log: LOG };
 };
 
 const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isReachable();
@@ -50,40 +44,31 @@ const canHandOff = (): boolean => LaunchAgent.isInstalled() || LaunchAgent.isRea
 const { isUp, listeners } = SidecarServer;
 
 const waitUntilUp = (): Promise<boolean> => {
-  return until(isUp, { every: 500, within: 30_000 });
+  return Pace.until(isUp, { every: 500, within: 30_000 });
 };
 
-const processes = (): Proc[] => {
-  return execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8" })
-    .split("\n")
-    .flatMap((line) => {
-      const m = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
-      return m ? [{ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] ?? "" }] : [];
-    });
-};
-
-const isServerProcess = ({ args }: Proc): boolean =>
-  args
+const isServerProcess = ({ command }: RunningProcess): boolean =>
+  command
     .split(/\s+/)
     .slice(0, 3)
     .some((word) => /(^|\/)(pnpm|nuxt|nuxi)(\.[cm]?js)?$/.test(word));
 
 // Climbs from the listener while the parent is still pnpm or nuxt, so a terminal's `pnpm dev` stops whole and its shell stays.
-const serverTree = (listener: number): number[] => {
-  const table = processes();
+const serverTree = async (listener: number): Promise<number[]> => {
+  const table = await Processes.list();
   const byPid = new Map(table.map((p) => [p.pid, p]));
   const callers = new Set<number>();
-  for (let p = byPid.get(process.pid); p && p.pid > 1; p = byPid.get(p.ppid)) callers.add(p.pid);
+  for (let p = byPid.get(process.pid); p && p.pid > 1; p = byPid.get(p.parent)) callers.add(p.pid);
   let top = listener;
   for (
-    let parent = byPid.get(byPid.get(top)?.ppid ?? 0);
+    let parent = byPid.get(byPid.get(top)?.parent ?? 0);
     parent && parent.pid > 1 && !callers.has(parent.pid) && isServerProcess(parent);
-    parent = byPid.get(parent.ppid)
+    parent = byPid.get(parent.parent)
   ) {
     top = parent.pid;
   }
   const tree = [top];
-  for (let i = 0; i < tree.length; i++) tree.push(...table.filter((p) => p.ppid === tree[i]).map((p) => p.pid));
+  for (let i = 0; i < tree.length; i++) tree.push(...table.filter((p) => p.parent === tree[i]).map((p) => p.pid));
   return tree.filter((pid) => !callers.has(pid));
 };
 
@@ -97,20 +82,15 @@ const signal = (pids: number[], name: NodeJS.Signals): void => {
   }
 };
 
-const holderOf = (pid: number): string => {
-  return spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
-};
-
-const runsOurServer = (pid: number): boolean => holderOf(pid).split(/\s+/).includes(SERVER);
+const runsOurServer = async (pid: number): Promise<boolean> =>
+  (await Processes.commandOf(pid)).split(/\s+/).includes(SERVER);
 
 // Sidecar too busy to answer in time is still ours, and a restart is how a hung one is recovered.
 const isSidecar = async (pid: number): Promise<boolean> => (await isUp()) || runsOurServer(pid);
 
 // launchd names its job in the environment it starts the job with, which no other parent sets.
-const isLaunchdJob = (pid: number): boolean =>
-  spawnSync("ps", ["-wwE", "-o", "command=", "-p", String(pid)], { encoding: "utf8" })
-    .stdout.split(/\s+/)
-    .includes(`XPC_SERVICE_NAME=${LaunchAgent.label}`);
+const isLaunchdJob = async (pid: number): Promise<boolean> =>
+  (await Processes.environmentOf(pid)).split(/\s+/).includes(`XPC_SERVICE_NAME=${LaunchAgent.label}`);
 
 const fingerprintSaying = async (): Promise<string | undefined> => {
   const reply = await fetch(`${SidecarServer.loopback}/api/owner`, { signal: AbortSignal.timeout(1000) }).catch(() => undefined);
@@ -120,8 +100,8 @@ const fingerprintSaying = async (): Promise<string | undefined> => {
   return read.data.state === "ready" ? "the fingerprint prompt can ask" : undefined;
 };
 
-const whereOf = (pid: number): string =>
-  isLaunchdJob(pid)
+const whereOf = async (pid: number): Promise<string> =>
+  (await isLaunchdJob(pid))
     ? "run by launchd in your login session"
     : "started outside launchd, so its shells may not reach your login session; pnpm server:restart hands it to launchd";
 
@@ -130,16 +110,16 @@ const status = async (): Promise<number> => {
   if (broken) console.error(`${broken}, so there are no projects until it is fixed`);
   const [pid] = listeners();
   if (pid && (await isUp())) {
-    console.log(`up at ${ADDRESS}, pid ${pid}, ${whereOf(pid)}`);
+    console.log(`up at ${ADDRESS}, pid ${pid}, ${await whereOf(pid)}`);
     const saying = await fingerprintSaying();
     if (saying) console.log(saying);
     return 0;
   }
-  if (pid && runsOurServer(pid)) {
-    console.log(`up at ${ADDRESS} and slow to answer, pid ${pid}, ${whereOf(pid)}`);
+  if (pid && (await runsOurServer(pid))) {
+    console.log(`up at ${ADDRESS} and slow to answer, pid ${pid}, ${await whereOf(pid)}`);
     return 0;
   }
-  if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not Sidecar: ${holderOf(pid)}`);
+  if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not Sidecar: ${await Processes.commandOf(pid)}`);
   else console.log(`down. pnpm server:start brings it up at ${ADDRESS}`);
   return 1;
 };
@@ -197,7 +177,7 @@ const start = async (): Promise<number> => {
   }
   const [pid] = listeners();
   if (pid) {
-    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar: ${holderOf(pid)}`);
+    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar: ${await Processes.commandOf(pid)}`);
     return 1;
   }
   if (!canBuild()) return 1;
@@ -220,12 +200,12 @@ const stop = async (): Promise<number> => {
   }
   if (!(await isSidecar(pid))) {
     LaunchAgent.release();
-    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar, so it stays: ${holderOf(pid)}`);
+    console.error(`port ${PORT} is held by pid ${pid}, which is not Sidecar, so it stays: ${await Processes.commandOf(pid)}`);
     return 1;
   }
-  const tree = serverTree(pid);
+  const tree = await serverTree(pid);
   signal(tree, "SIGTERM");
-  await until(() => !listeners().length, { every: 200, within: 10_000 });
+  await Pace.until(() => !listeners().length, { every: 200, within: 10_000 });
   signal(tree, "SIGKILL");
   console.log("stopped");
   return 0;

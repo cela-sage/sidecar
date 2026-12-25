@@ -1,4 +1,4 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -12,18 +12,12 @@ import { Json } from "../../lib/json.ts";
 import { BuildQueue } from "../../lib/sidecar/build-queue.ts";
 import { HeadBuild } from "../../lib/sidecar/head-build.ts";
 import { GithubRelease } from "./github.ts";
+import { Git } from "../../lib/git.ts";
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
-const read = ([command = "", ...args]: string[]): string =>
-  execFileSync(command, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
-
 const succeeds = ([command = "", ...args]: string[]): boolean =>
   spawnSync(command, args, { cwd: ROOT, stdio: "ignore" }).status === 0;
-
-const step = (cwd: string, [command = "", ...args]: string[]): void => {
-  execFileSync(command, args, { cwd, stdio: "inherit" });
-};
 
 type Run = (cwd: string, line: string[]) => Promise<void>;
 
@@ -88,11 +82,11 @@ const releaseAtHead = (): Release => {
   if (Signing.identity().kind === "ad-hoc")
     throw new Error("no Apple signing identity is in the keychain, and Sidecar's server refuses an app signed ad hoc");
   if (!succeeds(["gh", "auth", "status"])) throw new Error("gh is not signed in to GitHub, so run gh auth login first");
-  step(ROOT, ["git", "fetch", "--quiet", "origin", "main"]);
-  const [commit = "", short = "", ...subject] = read(["git", "log", "-1", "--format=%H %h %s"]).split(" ");
-  if (!succeeds(["git", "merge-base", "--is-ancestor", commit, "origin/main"]))
+  Git.readSync(ROOT, "fetch", "--quiet", "origin", "main");
+  const [commit = "", short = "", ...subject] = Git.readSync(ROOT, "log", "-1", "--format=%H %h %s").trim().split(" ");
+  if (!Git.holdsSync(ROOT, "merge-base", "--is-ancestor", commit, "origin/main"))
     throw new Error(`${short} at HEAD is not on GitHub's main yet, so push it first`);
-  const manifest = Json.parse(z.object({ version: z.string() }), read(["git", "show", `${commit}:package.json`]));
+  const manifest = Json.parse(z.object({ version: z.string() }), Git.readSync(ROOT, "show", `${commit}:package.json`));
   if (!manifest) throw new Error(`package.json at ${short} names no version`);
   if (succeeds(["gh", "release", "view", `v${manifest.version}`]))
     throw new Error(`Sidecar ${manifest.version} is already released, so main needs a commit that bumps the version`);

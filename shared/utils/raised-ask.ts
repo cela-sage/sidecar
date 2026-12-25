@@ -1,5 +1,6 @@
 import { upperFirst } from "es-toolkit";
 import { Notices } from "./notice.ts";
+import { filled } from "./filled.ts";
 import { Plain } from "./plain.ts";
 
 export interface RaisedAsk {
@@ -54,8 +55,7 @@ const askOf = (text: string): RaisedAsk => {
   const isShort = whole.length <= HEADLINE_MAX;
   const headline = isShort ? whole : question;
   const why = [...(isShort ? [] : [before]), ...after].join(" ").trim();
-  const written = writtenOf(text, headline);
-  return { headline: upperFirst(headline), ...(why ? { why } : {}), ...(written ? { written } : {}) };
+  return { headline: upperFirst(headline), ...filled({ why, written: writtenOf(text, headline) }) };
 };
 
 const isYesNo = (text: string): boolean => {

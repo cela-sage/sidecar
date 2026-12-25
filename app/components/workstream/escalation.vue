@@ -11,7 +11,7 @@ const {
 } = defineProps<{ error?: string; thread: ReviewThread; isSending?: boolean }>();
 const emit = defineEmits<{ decide: [answer: Decision] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const now = useNow({ interval: 30_000 });
 const words = ref("");
 
@@ -21,10 +21,6 @@ const isAsking = computed(() => !decision.value);
 const byYou = computed(() => decision.value?.who === "YOU");
 const recorder = computed(() => decision.value?.recordedBy);
 const isTheUsers = computed(() => byYou.value || !!recorder.value);
-const settledBy = computed(() => {
-  if (recorder.value) return `Settled by ${recorder.value}, on your word`;
-  return byYou.value ? "Settled by you" : "Settled by the Domain Lead";
-});
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
 const options = computed(() =>
@@ -40,7 +36,7 @@ interface Speaking {
 
 // An ask names its speaker by title, and that conversation's seat says the role.
 const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } => {
-  const session = title ? sc.sessions.value.find((one) => one.name === title) : undefined;
+  const session = title ? sidecar.sessions.find((one) => one.name === title) : undefined;
   return { badge: session?.seat?.role ?? "IC", name: session?.agent?.name ?? title ?? nobody };
 };
 
@@ -77,7 +73,8 @@ const sendWords = (): void => {
       <span class="spacer" />
       <span v-if="isAsking" class="needs">Needs you</span>
       <span v-else class="settled"
-        ><Icon name="check" :size="12" />{{ settledBy }} · {{ When.clock(decision?.at) }}</span
+        ><Icon name="check" :size="12" />{{ decision && Tasks.settledBy(decision) }} ·
+        {{ When.clock(decision?.at) }}</span
       >
     </header>
 

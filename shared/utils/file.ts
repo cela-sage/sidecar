@@ -1,3 +1,5 @@
+import type { TreeEntry } from "../types/file.ts";
+
 export type FileKind = "audio" | "image" | "markdown" | "notebook" | "page" | "pdf" | "video";
 
 // What Chrome draws natively, so a tiff or a heic never offers a preview that comes up blank.
@@ -27,3 +29,8 @@ const extensionOf = (path: string): string => {
 const of = (path: string): FileKind | undefined => KIND_OF.get(extensionOf(path));
 
 export const FileKind = { extensionOf, of };
+
+export const foldersFirst = (a: TreeEntry, b: TreeEntry): number => {
+  if (a.kind === b.kind) return a.name.localeCompare(b.name);
+  return a.kind === "dir" ? -1 : 1;
+};

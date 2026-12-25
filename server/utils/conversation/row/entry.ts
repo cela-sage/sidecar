@@ -5,6 +5,7 @@ import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import type { ConversationTurn, TurnVia } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
@@ -12,16 +13,9 @@ import { saidOf } from "./said.ts";
 import { plain } from "../reach/marker.ts";
 import { readOut } from "../reach/speaker.ts";
 
-const atOf = (value: unknown): number | undefined => {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value !== "string" || !value) return undefined;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : undefined;
-};
-
 // A mid-turn message shows only here, as its model copy hides in a tool_result, and a remove ends the queued copy whether cancelled or sent.
 const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
-  const at = atOf(entry.timestamp);
+  const at = Json.at(entry.timestamp);
   if (!at) return [];
   const { content } = entry;
   const said = typeof content === "string" ? content : "";
@@ -53,7 +47,7 @@ const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
 const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = false }: Spoken): ConversationTurn[] => {
   return readOut(text).map((piece): ConversationTurn => {
     if (piece.kind === "note")
-      return { role: "system", text: piece.label, at, kind: "note", ...(piece.out ? { out: piece.out } : {}) };
+      return { role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) };
     if (piece.kind === "command") return { role: "system", text: piece.line, at, kind: "command" };
     if (piece.kind === "printed") return { role: "system", text: piece.text, at, kind: "printed" };
     if (piece.kind === "shell") return shellTurn(piece.row, at);
@@ -63,18 +57,17 @@ const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = fals
       role: "user",
       text: said,
       at,
-      ...(id ? { id } : {}),
+      ...filled({ id }),
       ...(queued ? { queued: true as const } : {}),
       ...(joined ? { joined: true as const } : {}),
-      ...(heard ? { via: heard } : {}),
-      ...(piece.picked ? { picked: piece.picked } : {}),
+      ...filled({ via: heard, picked: piece.picked }),
     };
   });
 };
 
 // A message that reaches a running turn is recorded as this attachment alone, stamped with when it arrived and with no user row.
 const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): ConversationTurn[] => {
-  const at = atOf(timestamp);
+  const at = Json.at(timestamp);
   if (!at || !isObject(attachment)) return [];
   const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
   const said = isPrompt ? saidOf(attachment.prompt) : undefined;
@@ -92,7 +85,7 @@ const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): Con
 
 // Claude Code writes a row the mod appends as a held plugin note, and the copy sent beside the next request repeats it.
 const heldOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
-  const at = atOf(timestamp);
+  const at = Json.at(timestamp);
   if (!at || !isObject(attachment) || attachment.type !== "plugin_note" || attachment.plugin !== "sidecar") return [];
   const held = Array.isArray(attachment.heldContent) ? attachment.heldContent : [];
   return held
@@ -168,7 +161,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
   if (entry.type === "attachment") return [...joinedOf(entry), ...heldOf(entry)];
   if (entry.isSidechain) return [];
-  const at = atOf(entry.timestamp);
+  const at = Json.at(entry.timestamp);
   if (!at) return [];
   if (entry.type === "system") {
     if (entry.subtype === "turn_duration") return [{ role: "system", text: "", at, kind: "end" }];
@@ -208,7 +201,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       role: "assistant",
       text: said.text,
       at,
-      ...(id ? { id } : {}),
+      ...filled({ id }),
       kind: said.kind,
       tool: said.tool,
       arg: said.arg,
@@ -217,8 +210,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       bg: said.bg,
       ask: said.ask,
       ...(said.attached?.length ? { attached: said.attached } : {}),
-      ...(model ? { model } : {}),
-      ...(effort ? { effort } : {}),
+      ...filled({ model, effort }),
     },
   ];
 };

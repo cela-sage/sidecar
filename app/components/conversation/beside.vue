@@ -4,8 +4,8 @@ const { spot } = defineProps<{
   spot?: string;
 }>();
 
-const chrome = useChrome();
-const isOffered = computed(() => !!spot && chrome.comment.offered.value?.bubble?.spot === spot);
+const comment = $comment();
+const isOffered = computed(() => !!spot && comment.offered?.bubble?.spot === spot);
 </script>
 
 <!-- The chip that offers a comment on a passage takes the same place, so while it shows this holds the room and nothing else. -->

@@ -1,7 +1,7 @@
 import { OpenQuestions, type QuestionAnswers } from "~~/server/utils/question/open";
+import { Param, route } from "~~/server/utils/route";
 
-export default defineEventHandler(async (event): Promise<QuestionAnswers | ""> => {
-  const ref = getRouterParam(event, "ref") || "";
+export default route({ ref: Param }, async ({ ref, event }): Promise<QuestionAnswers | ""> => {
   if (OpenQuestions.isDismissed(ref)) {
     setResponseStatus(event, 410);
     return "";

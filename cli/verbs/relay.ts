@@ -3,7 +3,10 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import type { RelayRow, RelayOutcome } from "../../shared/types/conversation/relay.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
+import { Env } from "../../lib/env.ts";
+import { Count } from "../../shared/utils/count.ts";
 
 const USAGE =
   'sidecar relay lists conversations, sidecar relay <key|name> "<text>" [--slug s] sends, sidecar relay --domain <project-domain> "<text>" lands an ask on that domain\'s Domain Lead, sidecar relay --self "<text>" sends to this conversation, and sidecar relay --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d] [--model m] [--effort e] [--raised] starts one seated there, which names itself, in its project\'s folder, or under sidecar probe in the probe\'s folder and owned by it, unless --cwd says another, which an Individual Contributor needs where the project has more than one folder: an Accountable Lead or Individual Contributor, the default, takes --team, a Domain Lead or Solution Lead --domain, a QA agent its domain\'s QA team, and --raised starts an Individual Contributor on the raised model, effort and line';
@@ -29,15 +32,14 @@ export interface RelayAskOptions<T> {
 }
 
 const ask = <T>({ verb, body, reply }: RelayAskOptions<T>): Promise<T> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: `/api/cli/relay/${verb}`,
-    body: { session: ServerCall.sessionOf(), ...body },
+  ServerCall.ask({
+    path: `relay/${verb}`,
+    body,
     reply,
     isOnce: verb !== "list",
   });
 
-const relay = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
@@ -62,22 +64,19 @@ const relay = async (argv: string[]): Promise<number> => {
     const [text] = positionals;
     if (!text) throw new Refusal(`nothing to start. ${USAGE}`);
     const cwd = options.cwd ? resolve(options.cwd) : undefined;
-    const probe = process.env.SIDECAR_PROBE;
+    const { probe } = Env.sidecar;
     const started = await ask({
       verb: "new",
       body: {
         ...options,
         text,
-        ...(cwd ? { cwd } : {}),
-        ...(domain ? { domain } : {}),
-        ...(isRaised ? { isRaised } : {}),
-        ...(probe ? { probe } : {}),
+        ...filled({ cwd, domain, isRaised, probe }),
       },
       reply: Started,
     });
     const { key, note, raised } = started;
     console.log(`started  ${key}  ${started.cwd}`);
-    if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Math.round(raised.line / 1000)}k`);
+    if (raised) console.log(`raised  ${raised.model} ${raised.effort}  ${Count.whole(raised.line)}`);
     if (note) console.log(`note  ${note}`);
     return 0;
   }
@@ -88,7 +87,7 @@ const relay = async (argv: string[]): Promise<number> => {
   }
   const sent = await ask({
     verb: "send",
-    body: { who, text, ...(slug ? { slug } : {}), ...(isSelf ? { isSelf } : {}), ...(domain ? { domain } : {}) },
+    body: { who, text, ...filled({ slug, isSelf, domain }) },
     reply: Sent,
   });
   if (sent.kind === "unmatched") {
@@ -104,12 +103,5 @@ const relay = async (argv: string[]): Promise<number> => {
   console.log(`${sent.said}  ${row(sent.row)}`);
   return sent.said === "delivered" ? 0 : 2;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  relay(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const RelayCommand = { run };

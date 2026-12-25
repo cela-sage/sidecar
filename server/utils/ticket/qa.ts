@@ -1,3 +1,4 @@
+import { Pace } from "../../../lib/pace.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
@@ -5,6 +6,7 @@ import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
@@ -31,12 +33,10 @@ const RULE_TOOLS = ["Read", "Glob", "Grep"];
 const RULE_SYSTEM =
   "You write the team rule of a QA team in Sidecar, a file its agents load before they test a ticket. You read the project's folders with your tools and never change a file.";
 
-const tried = new Map<string, number>();
+const tries = Pace.tries(RETRY_MS);
 const making = new Set<string>();
 const busy = new Set<string>();
 const told = new Set<string>();
-
-const isDue = (id: string): boolean => Date.now() - (tried.get(id) ?? 0) >= RETRY_MS;
 
 const isAtQa = ({ task }: TaskFile): boolean =>
   Workstreams.isTicket(task) && task.state === "review" && task.review === "qa";
@@ -57,9 +57,8 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
   const project = key ? Projects.named(key) : undefined;
   if (!project || !domain) return;
   const id = `team:${project.key}/${domain}`;
-  if (making.has(id) || !isDue(id)) return;
+  if (making.has(id) || !tries.take(id)) return;
   making.add(id);
-  tried.set(id, Date.now());
   try {
     const reply = await Agent.talk({
       model: "sonnet",
@@ -76,7 +75,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
       throw new Error(`the rule came back ${text.length} characters long, not a rule`);
     if (Domains.teamsOf(ticket).some(isQaTeam)) return;
     HeldChanges.land({ kind: "new", name: QaSeat.TEAM, project: project.key, domain, scope: text });
-    tried.delete(id);
+    tries.clear(id);
   } finally {
     making.delete(id);
   }
@@ -93,15 +92,14 @@ const briefOf = (ticket: TaskFile): string =>
 
 const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
   const project = ticket.task.project ? Projects.named(ticket.task.project) : undefined;
-  if (!project || !isDue(ticket.slug)) return;
-  tried.set(ticket.slug, Date.now());
+  if (!project || !tries.take(ticket.slug)) return;
   const built = TicketWorktrees.baseOf(ticket.slug);
   const cwd = built && ProjectFolders.near(project, built);
   const { model, effort, line } = Seats.testerTerms(team.slug);
   const ran = await Roles.launch({
     seat: { role: "IC", ...Seating.placeOf(team, "IC"), ticket: ticket.slug },
     agent: Roles.flagOf(QaSeat.AGENT),
-    ...(cwd ? { cwd } : {}),
+    ...filled({ cwd }),
     prompt: briefOf(ticket),
     by: "YOU",
     model,
@@ -112,10 +110,9 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
 };
 
 const send = async (agent: LiveSession, text: string): Promise<void> => {
-  if (!isDue(agent.key)) return;
-  tried.set(agent.key, Date.now());
+  if (!tries.take(agent.key)) return;
   const sent = await deliver({ key: agent.key, text });
-  if (sent.delivered) tried.delete(agent.key);
+  if (sent.delivered) tries.clear(agent.key);
 };
 
 const returned = (ticket: TaskFile): string =>

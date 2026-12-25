@@ -25,17 +25,11 @@ const anchorOf = ({ currentTarget }: Event): HTMLElement => {
 }
 
 .add {
-  @apply opacity-0 transition-opacity duration-instant ease-out;
+  @apply opacity-0 transition-opacity duration-instant ease-out motion-reduce:transition-none;
 }
 
 .reactions:hover .add,
 .add:focus-within {
   @apply opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .add {
-    @apply transition-none;
-  }
 }
 </style>

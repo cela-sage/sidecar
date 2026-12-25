@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isFileAsync } from "../../../lib/file.ts";
-import { Exec } from "./exec.ts";
+import { Git } from "../../../lib/git.ts";
 
 export interface GitContent {
   text: string;
 }
 
 const atSpec = async (root: string, spec: string): Promise<GitContent | undefined> => {
-  const shown = await Exec.ask({ args: ["-C", root, "show", spec] });
+  const shown = await Git.answer({ args: ["-C", root, "show", spec] });
   return shown.isOk ? { text: shown.stdout } : undefined;
 };
 

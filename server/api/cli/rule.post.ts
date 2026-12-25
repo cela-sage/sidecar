@@ -1,6 +1,6 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import { ProjectRules, type RuleRead } from "~~/server/utils/rule";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = z.object({
   project: z.string().min(1),
@@ -10,7 +10,4 @@ const Body = z.object({
   isFromFolders: z.boolean().optional(),
 });
 
-export default defineEventHandler(async (event): Promise<RuleRead> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await ProjectRules.cli(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<RuleRead> => ProjectRules.cli(body));

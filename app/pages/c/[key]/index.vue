@@ -7,8 +7,7 @@ import type { Component } from "vue";
 definePageMeta({ key: "conversation", path: "/c/:key?" });
 
 const route = useRoute();
-const sc = useSidecar();
-const chrome = useChrome();
+const sidecar = $sidecar();
 const follow = $follow();
 const sidebar = $face();
 const task = $task();
@@ -36,7 +35,7 @@ const built: Record<Face, Component | undefined> = {
   review: part("review/view"),
 };
 
-chrome.view.faces.value = FACES.filter((face) => built[face]);
+sidebar.faces = FACES.filter((face) => built[face]);
 
 // A link such as `?face=review`, `?artifact=<slug>` or `?task=<slug>` picks once, then the switcher owns it.
 const asked = FACES.find((face) => face === route.query.face);
@@ -45,17 +44,17 @@ if (asked || linked) follow.show({ face: asked, slug: linked });
 // A ticket has one view, the board's, so its link opens there once the catalogue says it is one.
 const linkedTask = typeof route.query.task === "string" ? route.query.task : undefined;
 whenever(
-  () => sc.ready.value && linkedTask,
+  () => sidecar.ready && linkedTask,
   (slug) => (ticket.isTicket(slug) ? ticket.open(slug) : task.show({ slug })),
   { immediate: true, once: true },
 );
 
 const key = computed(() => String(route.params.key ?? ""));
-const session = computed(() => sc.sessions.value.find((s) => s.key === key.value));
+const session = computed(() => sidecar.sessionOf(key.value));
 const isChief = computed(() => !key.value || chief.isIts(key.value));
 
 whenever(
-  () => !key.value && sc.ready.value && !sc.failure.value && flow.isRead,
+  () => !key.value && sidecar.ready && !sidecar.failure && flow.isRead,
   () => nav.land(chief.key),
   { immediate: true, once: true },
 );
@@ -80,7 +79,7 @@ const label = computed(() => {
 // A conversation that is renamed or still registering leaves the list for a moment, so only one that stays away sends you home.
 const GONE_MS = 2000;
 watchDebounced(
-  () => sc.ready.value && !sc.failure.value && !session.value && !isChief.value,
+  () => sidecar.ready && !sidecar.failure && !session.value && !isChief.value,
   (isGone) => {
     if (isGone) void navigateTo("/", { replace: true });
   },
@@ -90,7 +89,7 @@ watchDebounced(
 // A face stays mounted behind the others once opened, so coming back neither reloads a live page nor reads its data again.
 const opened = ref<Face[]>([]);
 watch(
-  () => chrome.view.current.value,
+  () => sidebar.current,
   (now) => {
     if (now && built[now] && !opened.value.includes(now)) opened.value = [...opened.value, now];
   },
@@ -99,9 +98,9 @@ watch(
 
 // Re-asserted after every pull: the poll re-picks a session whenever the held key is unknown. An open ticket holds the front for whoever runs it.
 watch(
-  [key, () => sc.sessions.value],
+  [key, () => sidecar.sessions],
   () => {
-    if (!ticket.slug) sc.sessionKey.value = key.value || undefined;
+    if (!ticket.slug) sidecar.sessionKey = key.value || undefined;
   },
   { immediate: true },
 );
@@ -126,7 +125,7 @@ loadSidecar();
       <div
         class="stage"
         data-region="conversation-stage"
-        :data-face="chrome.view.current.value"
+        :data-face="sidebar.current"
         :data-handle="!sidebar.isCramped"
         :data-split="sidebar.isOpen"
       >
@@ -142,7 +141,7 @@ loadSidecar();
           </div>
         </div>
         <PaneResizer
-          v-if="chrome.view.current.value && !sidebar.isCramped"
+          v-if="sidebar.current && !sidebar.isCramped"
           v-model="sidebar.size"
           v-model:past="sidebar.isPulled"
           class="handle"

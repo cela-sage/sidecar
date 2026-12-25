@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/refusal.ts";
 import { ServerCall } from "../client.ts";
+import { filled } from "../../shared/utils/filled.ts";
 
 const USAGE = `usage: sidecar rule <project> [--domain d | --team t] [--from <file|-> | --from-folders]
   (no flag)       print the rule of the project, the domain or the team
@@ -11,7 +11,7 @@ const USAGE = `usage: sidecar rule <project> [--domain d | --team t] [--from <fi
 
 const Shown = z.object({ text: z.string() });
 
-const rule = async (args: string[]): Promise<number> => {
+const run = async (args: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args,
     allowPositionals: true,
@@ -28,14 +28,12 @@ const rule = async (args: string[]): Promise<number> => {
   const isFromFolders = !!values["from-folders"];
   const body = {
     project,
-    ...(domain ? { domain } : {}),
-    ...(team ? { team } : {}),
+    ...filled({ domain, team }),
     ...(from ? { written: { text: readFileSync(from === "-" ? 0 : from, "utf8") } } : {}),
-    ...(isFromFolders ? { isFromFolders } : {}),
+    ...filled({ isFromFolders }),
   };
-  const shown = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/rule",
+  const shown = await ServerCall.ask({
+    path: "rule",
     body,
     reply: Shown,
     isOnce: !!from || isFromFolders,
@@ -44,12 +42,5 @@ const rule = async (args: string[]): Promise<number> => {
   if (shown.text) process.stdout.write(shown.text.endsWith("\n") ? shown.text : `${shown.text}\n`);
   return 0;
 };
-
-const run = (args: string[]): Promise<number> =>
-  rule(args).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const RuleCommand = { run };

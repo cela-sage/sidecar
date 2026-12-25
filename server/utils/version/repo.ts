@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import z from "zod";
 import type {
   ConversationVersions,
@@ -15,8 +13,9 @@ import type {
 import { Lines } from "../../../shared/utils/lines.ts";
 import { Json } from "../../../lib/json.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Command } from "../../../lib/command.ts";
+import { VersionRow } from "./row.ts";
 
-const run = promisify(execFile);
 const BUDGET_MS = 120_000;
 
 const Gap = z.enum([
@@ -29,18 +28,6 @@ const Gap = z.enum([
 const Target = z.union([z.number(), z.literal("head"), z.literal("next")]) satisfies z.ZodType<DiffTarget>;
 const Span = { path: z.string(), from: z.number(), to: Target };
 const Missed = z.looseObject({ ...Span, computed: z.literal(false), reason: Gap });
-const Version = z.looseObject({
-  path: z.string(),
-  turn: z.number(),
-  at: z.number(),
-  by: z.string(),
-  sha: z.string(),
-  bytes: z.number(),
-  added: z.number(),
-  removed: z.number(),
-  created: z.boolean().optional(),
-  deleted: z.boolean().optional(),
-});
 const Listed = z.looseObject({
   key: z.string(),
   turns: z.number(),
@@ -50,7 +37,7 @@ const Listed = z.looseObject({
     z.looseObject({
       path: z.string(),
       baseline: z.enum(["absent", "exact", "reconstructed", "unknown"]),
-      versions: z.array(Version),
+      versions: z.array(VersionRow),
       skipped: z.string().optional(),
     }),
   ),
@@ -78,21 +65,23 @@ const Restored = z.looseObject({
 
 // Nitro never opens the store: two sessions and a browser writing one git index is what this avoids.
 const call = async <S extends z.ZodType>(schema: S, args: string[]): Promise<z.output<S> | undefined> => {
-  try {
-    const { stdout } = await run(
-      process.execPath,
-      ["--experimental-strip-types", join(Sidecar.root(), "server", "scripts", "version-writer.ts"), ...args],
-      {
-        encoding: "utf8",
-        maxBuffer: 256 * 1024 * 1024,
-        timeout: BUDGET_MS,
-      },
-    );
-    return Json.parse(schema, stdout);
-  } catch {
-    return undefined;
-  }
+  const writer = join(Sidecar.root(), "server", "scripts", "version-writer.ts");
+  const said = await Command.ask([process.execPath, "--experimental-strip-types", writer, ...args], {
+    timeoutMs: BUDGET_MS,
+  });
+  return Json.parse(schema, said);
 };
+
+const Turn = z.coerce.number().catch(0);
+
+export const VersionAt = z.object({ path: z.string().min(1), turn: Turn });
+
+/** What a page asks of one file between two turns, where `to` can also be the file on disk or the next turn. */
+export const VersionRange = z.object({
+  path: z.string().min(1),
+  from: Turn,
+  to: z.union([z.literal(["head", "next"]), Turn]),
+});
 
 export const Versions = {
   async list({ key, path }: Versions.Query): Promise<ConversationVersions> {

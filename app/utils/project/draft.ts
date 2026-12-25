@@ -151,7 +151,7 @@ const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
     const last = now.find(({ id }) => id === one.id);
     if (last && teamIds(last) !== teamIds(one)) return { ...(last.isRuleTyped ? fresh(one) : one), teams };
     const texts = last?.texts ?? one.texts;
-    return { ...fresh(one), ...(texts ? { texts } : {}), teams };
+    return { ...fresh(one), ...filled({ texts }), teams };
   });
 };
 
@@ -217,7 +217,7 @@ const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
       const same = was.teams.find((old) => isSame(old.name, team.name));
       return same ? kept(same, team) : team;
     });
-    const own = { ...(icon ? { icon } : {}), ...(isMine ? { isMine } : {}), ...(texts ? { texts } : {}) };
+    const own = filled({ icon, isMine, texts });
     return { ...kept(was, fresh), lead, teams: kids, ...own };
   });
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);

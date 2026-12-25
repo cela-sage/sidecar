@@ -3,6 +3,7 @@ import type { NoticeRaise } from "../../../../shared/types/notice.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { ChannelFold, type Folded } from "../../channel/fold.ts";
 import { ChannelSync } from "../../channel/sync.ts";
 import { Faces } from "../../conversation/list/avatar.ts";
@@ -19,7 +20,7 @@ const speakerOf = ({ folded }: Room, key: string): NoticeRaise["speaker"] => {
   const agent = Faces.all().get(key);
   const role = joined?.role ?? Seating.all().get(key)?.role;
   if (!joined && !agent) return undefined;
-  return { title: joined?.title ?? "", ...(role ? { role } : {}), ...(agent ? { agent } : {}) };
+  return { title: joined?.title ?? "", ...filled({ role, agent }) };
 };
 
 const seedOf = (room: Room, post: string): AskSeedOf<"mention"> | undefined => {
@@ -45,8 +46,7 @@ const seedOf = (room: Room, post: string): AskSeedOf<"mention"> | undefined => {
       text: one.text,
       at: one.at,
       ...(one.finished ? { finished: true } : {}),
-      ...(one.options ? { options: one.options } : {}),
-      ...(speaker ? { speaker } : {}),
+      ...filled({ options: one.options, speaker }),
     },
     at: one.at,
   };

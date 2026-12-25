@@ -5,7 +5,7 @@ const of = (tree: OrgTree, key: string): SpawnWhere => {
   const place = Org.placeOf(tree, key);
   if (!place) return {};
   const { row, group } = place;
-  return { ...(row.slug ? { slug: row.slug } : {}), ...(group ? { project: group.project.key } : {}) };
+  return { ...filled({ slug: row.slug }), ...(group ? { project: group.project.key } : {}) };
 };
 
 export const SpawnPlace = { of };

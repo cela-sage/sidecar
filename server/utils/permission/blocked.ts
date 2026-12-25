@@ -6,6 +6,7 @@ import * as Events from "../../db/events.ts";
 import { BlockedState, type BlockedRow } from "../../../shared/types/permission.ts";
 import type { Delivery } from "../../../shared/types/conversation/status.ts";
 import { BlockedWords } from "../../../shared/utils/permission.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { cwdOf } from "../file/tree.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -68,7 +69,7 @@ const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
   const id = idOf(key, command);
   const before = Documents.get({ kind: KIND, key: id, schema: Row });
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
-  save({ id, key, ...(tool ? { tool } : {}), what, command, reason, at: Date.now(), state });
+  save({ id, key, ...filled({ tool }), what, command, reason, at: Date.now(), state });
 };
 
 const ran = (key: string, command: string): void => {

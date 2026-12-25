@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import { useElementHover, useLocalStorage } from "@vueuse/core";
+import { useElementHover } from "@vueuse/core";
 import { uniqBy } from "es-toolkit";
 import type { StackCard } from "~/utils/notice/cards";
 
@@ -9,7 +9,7 @@ const FACES = 3;
 
 const needs = $needs();
 const waiting = $waiting();
-const isFolded = useLocalStorage("sc:waiting-folded", false);
+const saved = $saved();
 const isWhole = ref(false);
 
 const list = useTemplateRef<HTMLElement>("list");
@@ -24,7 +24,7 @@ const shown = computed(() =>
 const rest = computed(() => waiting.rows.slice(shown.value.length));
 const open = computed(() => waiting.rows.flatMap(({ card, told }) => (told ? [] : [card])));
 const first = computed(() => open.value[0]);
-const finished = computed(() => (isFolded.value && waiting.rows.length ? [] : needs.here.finished));
+const finished = computed(() => (saved.chat.isWaitingFolded && waiting.rows.length ? [] : needs.here.finished));
 const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) => name).slice(0, FACES);
 </script>
 
@@ -34,12 +34,12 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
       <section ref="list" aria-label="Waits for you" class="list" data-region="chief-waiting">
         <button
           v-if="waiting.rows.length"
-          :aria-expanded="!isFolded"
+          :aria-expanded="!saved.chat.isWaitingFolded"
           class="top plain-button focusable"
           type="button"
-          @click="isFolded = !isFolded"
+          @click="saved.chat.isWaitingFolded = !saved.chat.isWaitingFolded"
         >
-          <template v-if="isFolded && first">
+          <template v-if="saved.chat.isWaitingFolded && first">
             <span class="faces">
               <ChiefWaitingFace v-for="card in facesOf(open)" :key="card.id" :card="card" :size="20" />
             </span>
@@ -50,16 +50,16 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
           <template v-else>
             <b>Waits for you</b><span v-if="open.length" class="count">{{ open.length }}</span>
           </template>
-          <Icon class="turn" :name="isFolded ? 'chevronDown' : 'chevronUp'" :size="16" />
+          <Icon class="turn" :name="saved.chat.isWaitingFolded ? 'chevronDown' : 'chevronUp'" :size="16" />
         </button>
-        <TransitionGroup v-if="!isFolded" class="rows" name="grow" tag="div">
+        <TransitionGroup v-if="!saved.chat.isWaitingFolded" class="rows" name="grow" tag="div">
           <div v-for="{ card, told } in shown" :key="card.id" class="slot">
             <ChiefWaitingTold v-if="told" :told="told" @undo="waiting.undo(card.id)" />
             <ChiefWaitingRow v-else :card="card" />
           </div>
         </TransitionGroup>
         <button
-          v-if="!isFolded && rest.length"
+          v-if="!saved.chat.isWaitingFolded && rest.length"
           class="more plain-button focusable"
           type="button"
           @click="isWhole = true"

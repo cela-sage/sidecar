@@ -1,27 +1,22 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { ACTS, PICTURE, WRITES, type Act } from "./acts.ts";
 import { launchShooter, type Shooter } from "./page.ts";
 import { describeStep } from "./step.ts";
+import { ShootArgs } from "./args.ts";
 
 const USAGE =
   "usage: node tools/shoot/writes.ts --sweep <folder with serve.sh and seed-write.sh> --out <folder outside the checkout> [--only <id>,...] [--width 1512] [--theme dark]";
-const CHECKOUT = resolve(import.meta.dirname, "../..");
 const READY_MS = 60_000;
 const SERVER_NAME = "writes";
 // Folders no hand server stands on, so each run's rebuild moves nothing under another server.
 const SEED = "write-run/seed";
 const REPO = "write-run/repo";
-
-const list = <T extends z.ZodType>(item: T) =>
-  z.preprocess((text) => (typeof text === "string" ? text.split(",").filter(Boolean) : text), z.array(item).min(1));
-
-const outside = (folder: string): boolean => relative(CHECKOUT, folder).startsWith("..");
 
 const Args = z.object({
   sweep: z
@@ -30,11 +25,11 @@ const Args = z.object({
     .refine((folder) => ["serve.sh", "seed-write.sh", "servers.sh"].every((one) => existsSync(join(folder, one))), {
       message: "a folder that holds serve.sh, seed-write.sh and servers.sh",
     }),
-  out: z.string().refine(isAbsolute, "an absolute folder").refine(outside, "a folder outside the checkout"),
-  only: list(z.string()).optional(),
-  width: list(z.coerce.number().int().positive()).default([1512]),
+  out: z.string().refine(isAbsolute, "an absolute folder").refine(ShootArgs.isOutside, "a folder outside the checkout"),
+  only: ShootArgs.list(z.string()).optional(),
+  width: ShootArgs.list(z.coerce.number().int().positive()).default([1512]),
   height: z.coerce.number().int().positive().default(949),
-  theme: list(z.enum(["light", "dark"])).default(["dark"]),
+  theme: ShootArgs.list(z.enum(["light", "dark"])).default(["dark"]),
 });
 
 const { values } = parseArgs({
@@ -53,7 +48,7 @@ if (!args.success) {
   process.exit(2);
 }
 const { sweep, out, only, width: widths, height, theme: themes } = args.data;
-if (!existsSync(join(CHECKOUT, ".output-check/server/index.mjs"))) {
+if (!existsSync(join(ShootArgs.checkout, ".output-check/server/index.mjs"))) {
   console.error("no build in .output-check, so run pnpm build first");
   process.exit(2);
 }
@@ -92,7 +87,7 @@ const freePort = (): Promise<number> =>
 const seed = (port: number): void => {
   const built = spawnSync(
     "sh",
-    [join(sweep, "seed-write.sh"), CHECKOUT, String(port), join(sweep, SEED), join(sweep, REPO)],
+    [join(sweep, "seed-write.sh"), ShootArgs.checkout, String(port), join(sweep, SEED), join(sweep, REPO)],
     { encoding: "utf8" },
   );
   if (built.status) throw new Error(`seed-write.sh failed: ${built.stderr.trim() || built.stdout.trim()}`);
@@ -111,7 +106,7 @@ const ended = new WeakSet<ChildProcess>();
 
 const serve = async (port: number, log: number): Promise<ChildProcess> => {
   rmSync(join(sweep, SERVER_NAME), { recursive: true, force: true });
-  const server = spawn("sh", [join(sweep, "serve.sh"), SERVER_NAME, String(port), CHECKOUT, SEED], {
+  const server = spawn("sh", [join(sweep, "serve.sh"), SERVER_NAME, String(port), ShootArgs.checkout, SEED], {
     stdio: ["ignore", log, log],
   });
   server.once("exit", () => ended.add(server));

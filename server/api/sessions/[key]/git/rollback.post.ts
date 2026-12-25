@@ -1,8 +1,7 @@
 import z from "zod";
 import type { GitLanding } from "~~/shared/types/git";
-import * as Events from "~~/server/db/events";
-import { Git } from "~~/server/utils/git";
-import { gitConversationOf } from "~~/server/utils/git/route";
+import { GitTab } from "~~/server/utils/git";
+import { gitRoute } from "~~/server/utils/git/route";
 
 const Body = z.object({
   from: z.string().min(1).optional(),
@@ -10,10 +9,8 @@ const Body = z.object({
   path: z.string().min(1),
 });
 
-export default defineEventHandler(async (event): Promise<GitLanding> => {
-  const { cwd, key } = gitConversationOf(event);
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  const landing = await Git.rollback({ ...body, cwd });
-  Events.publish({ topic: "git.changed", key, data: { key } });
+export default gitRoute({ body: Body }, async ({ cwd, onChange, body }): Promise<GitLanding> => {
+  const landing = await GitTab.rollback({ ...body, cwd });
+  onChange();
   return landing;
 });

@@ -20,9 +20,9 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   permission: ({ question, text, tool }) => ({
     code: text,
     headline: AskWords.permission(tool.name),
-    ...(question.line ? { why: question.line } : {}),
+    ...filled({ why: question.line }),
   }),
-  question: ({ tag, text }) => ({ headline: text, ...(tag ? { step: tag } : {}) }),
+  question: ({ tag, text }) => ({ headline: text, ...filled({ step: tag }) }),
   signOff: ({ text }) => ({ headline: text, why: AskWords.signOff }),
   stopped: ({ lines, text }) => ({ headline: AskWords.stopped(lines.length), why: text }),
   waits: () => AskWords.plan,

@@ -2,6 +2,7 @@ import type { ChannelPost } from "../../../shared/types/channel.ts";
 import { Emoji, type Verdict } from "../../../shared/utils/emoji.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { TaskRecord } from "../tasks/record.ts";
 import { TicketMentions } from "./mentions.ts";
@@ -45,7 +46,7 @@ const land = ({ channel, raise, text, source, verdict }: Landing): void => {
         asked,
         text,
         source,
-        ...(verdict ? { verdict } : {}),
+        ...filled({ verdict }),
       });
     }
   } catch (error) {

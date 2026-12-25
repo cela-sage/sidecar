@@ -4,12 +4,12 @@ import { FramedPage } from "~~/server/utils/frame";
 import { Media } from "~~/server/utils/artifact/media";
 import { FileReach } from "~~/server/utils/file/reach";
 import { SentImages } from "~~/server/utils/conversation/turn/sent-image";
+import { Param, route } from "~~/server/utils/route";
 
 const notHere = () => createError({ statusCode: 404, statusMessage: "not here" });
 
 // The path rides in the URL rather than the query, so a page's relative assets resolve to their own files here.
-export default defineEventHandler((event): Promise<unknown> | Buffer => {
-  const key = getRouterParam(event, "key") || "";
+export default route({ key: Param }, ({ key, event }): Promise<unknown> | Buffer => {
   const path = resolve("/", getRouterParam(event, "path", { decode: true }) ?? "");
   const isReached = FileReach.isReadable({ key, path });
   const isOnDisk = isFile(path);

@@ -3,19 +3,19 @@ import { MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
 
 const emit = defineEmits<{ close: [] }>();
 
-const sc = useSidecar();
-const chrome = useChrome();
+const sidecar = $sidecar();
+const stage = $face();
 const web = $web();
 const review = $review();
 const made = useMade();
-const talker = useTalker(() => sc.sessionKey.value);
+const talker = useTalker(() => sidecar.sessionKey);
 const { go, here, places } = useFacePlaces();
 
 const changed = computed(() => review.files.length);
 
 const openPage = (slug: string): void => {
   made.selected.value = slug;
-  chrome.view.set("artifacts");
+  stage.set("artifacts");
   emit("close");
 };
 

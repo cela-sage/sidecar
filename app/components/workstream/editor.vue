@@ -38,7 +38,7 @@ const SAVE_MS = 800;
 const ZONE = "tune";
 const PASTED = "Pasted image";
 
-const chrome = useChrome();
+const toasts = $toasts();
 const task = $task();
 const host = useTemplateRef<HTMLElement>("host");
 const handle = useTemplateRef<TuneHandle>("handle");
@@ -155,11 +155,11 @@ const openTune = (): void => {
   const [first] = touched;
   const last = touched.at(-1);
   if (!first || !last) {
-    chrome.toast("Put the cursor in a paragraph to tune it");
+    toasts.show("Put the cursor in a paragraph to tune it");
     return;
   }
   if (first.text.startsWith("<!--")) {
-    chrome.toast("That is the stamp or the comments, not a paragraph");
+    toasts.show("That is the stamp or the comments, not a paragraph");
     return;
   }
   const from = Paragraphs.sectionOf(lines, first.first);

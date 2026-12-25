@@ -54,14 +54,14 @@ const rowOf = (entry: HistoryEntry, key: number): TimelineRow => {
     key,
     at: entry.at,
     who: entry.who,
-    ...(entry.from ? { from: entry.from } : {}),
+    ...filled({ from: entry.from }),
     kind: entry.kind,
     lead: line.lead,
     text: line.text,
     chips: chipsOf(entry),
     isDecision: line.isDecision,
-    ...(thread ? { thread } : {}),
-    ...(entry.kind === "content" ? { parts: entry.parts, ...(entry.by ? { by: entry.by } : {}) } : {}),
+    ...filled({ thread }),
+    ...(entry.kind === "content" ? { parts: entry.parts, ...filled({ by: entry.by }) } : {}),
     ...(entry.kind === "mention" || entry.kind === "answer" ? { where: entry.where } : {}),
     folded: [key],
   };
@@ -119,16 +119,16 @@ const story = (entries: HistoryEntry[], state: TaskState): TaskStory => {
   const on = waited?.kind === "state" ? waited.on : undefined;
   if (state === "waiting" && last.entry.kind === "state") {
     const { at, reason } = last.entry;
-    return { waiting: { ...(on ? { on } : {}), ...(reason ? { reason } : {}), since: at } };
+    return { waiting: { ...filled({ on, reason }), since: at } };
   }
   if (state === "finished") return { finished: { at: last.entry.at } };
   if (state === "archived") return { archived: { at: last.entry.at, who: last.entry.who } };
   if (state !== "running") return {};
   if (last.move.was === "waiting" && waited)
-    return { resumed: { ...(on ? { on } : {}), at: last.entry.at, waited: span(waited.at, last.entry.at) } };
+    return { resumed: { ...filled({ on }), at: last.entry.at, waited: span(waited.at, last.entry.at) } };
   if (last.move.was === "blocked" && last.entry.kind === "decide") {
     const { who, recordedBy } = last.entry;
-    return { settledBy: who, ...(recordedBy ? { recordedBy } : {}) };
+    return { settledBy: who, ...filled({ recordedBy }) };
   }
   return {};
 };

@@ -1,5 +1,6 @@
 import type { CompactionRule } from "../../../shared/types/usage.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Seating } from "./seating.ts";
 import { Seats } from "./seats.ts";
 
@@ -22,10 +23,6 @@ const focusOf = (key: string): string | undefined => {
 };
 
 /** When a conversation compacts and what that keeps, for the seat it holds. */
-const of = (key: string): CompactionRule => {
-  const line = Seats.lineOf(key);
-  const focus = focusOf(key);
-  return { ...(line ? { line } : {}), ...(focus ? { focus } : {}) };
-};
+const of = (key: string): CompactionRule => filled({ line: Seats.lineOf(key), focus: focusOf(key) });
 
 export const CompactionRules = { of };

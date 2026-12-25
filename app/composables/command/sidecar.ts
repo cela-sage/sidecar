@@ -29,8 +29,8 @@ const spawnedText = ({ role, note, landed }: Spawned): string => {
 };
 
 export const useSidecarCommand = (): SidecarCommand => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const toasts = $toasts();
   const channel = $channel();
   const reset = $contextReset();
   const { run: spawnAgent } = useAction(api.conversation.spawn);
@@ -53,11 +53,11 @@ export const useSidecarCommand = (): SidecarCommand => {
   const castOf = (slug?: string): Cast =>
     slug && channel.room?.slug === slug
       ? channel.cast
-      : ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value);
+      : ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions);
 
   const spawn: Runner = async ({ args }, where) => {
     const made = await spawnAgent({ text: args, ...where }).catch(fail("The agent did not start"));
-    if (made) chrome.toast(spawnedText(made), made.note ? "warning" : "success");
+    if (made) toasts.show(spawnedText(made), made.note ? "warning" : "success");
     return !!made;
   };
 
@@ -74,8 +74,8 @@ export const useSidecarCommand = (): SidecarCommand => {
         return false;
       }
       const changed = await moves[way](aim.key).catch(fail(`${aim.name} did not ${MOVES[way].act}`));
-      if (changed?.stopping) chrome.toast(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
-      else if (changed) chrome.toast(`${aim.name} is ${MOVES[way].done}`, "success");
+      if (changed?.stopping) toasts.show(`${aim.name} is still stopping, and goes to sleep when it ends`, "warning");
+      else if (changed) toasts.show(`${aim.name} is ${MOVES[way].done}`, "success");
       return !!changed;
     };
 
@@ -93,7 +93,7 @@ export const useSidecarCommand = (): SidecarCommand => {
       }
       const done = await guests[verb](slug, aim.key).catch(fail(`/${name} did not reach ${aim.name}`));
       if (done)
-        chrome.toast(
+        toasts.show(
           verb === "invite" ? `${done.name} is a guest of #${slug}` : `${done.name} left #${slug}`,
           "success",
         );
@@ -102,7 +102,7 @@ export const useSidecarCommand = (): SidecarCommand => {
 
   const respawn: Runner = async ({ name, args }, { slug }) => {
     const aim = ChannelCast.aimOf(args, castOf(slug));
-    const key = aim?.key ?? (slug ? undefined : sc.sessionKey.value);
+    const key = aim?.key ?? (slug ? undefined : sidecar.sessionKey);
     if (!key) {
       failure.value = `Name the agent: /${name} @name.`;
       return false;
@@ -111,7 +111,7 @@ export const useSidecarCommand = (): SidecarCommand => {
       failure.value = `${aim.name} was removed, so it can't respawn.`;
       return false;
     }
-    const called = aim?.name ?? sc.sessions.value.find((one) => one.key === key)?.agent?.name ?? key;
+    const called = aim?.name ?? sidecar.sessionOf(key)?.agent?.name ?? key;
     const failed = await reset.respawnConversation({ key, name: called });
     if (failed) failure.value = failed;
     return !failed;

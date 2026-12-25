@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import { Json } from "../../../lib/json.ts";
 import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
 import { PressCards } from "../../../shared/utils/press/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { Replies } from "./source.ts";
@@ -86,8 +87,7 @@ const versionsOf = (cards: Written[], records: PressRecords): Record<string, Pre
     let earlier: string | undefined;
     for (const [at, one] of group.entries()) {
       const replaced = group[at + 1]?.at;
-      if (replaced || earlier)
-        versions[one.key] = { ...(replaced ? { replaced } : {}), ...(earlier ? { earlier } : {}) };
+      if (replaced || earlier) versions[one.key] = filled({ replaced, earlier });
       const record = records[one.key];
       const sent = record && sentAt(record);
       if (sent && (!earlier || sent > earlier)) earlier = sent;

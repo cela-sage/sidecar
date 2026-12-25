@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { until } from "../lib/polling.ts";
+import { Pace } from "../lib/pace.ts";
 import { Desktop } from "../lib/desktop.ts";
 import { SidecarServer } from "../lib/server/address.ts";
 import { Quit } from "../shared/utils/quit.ts";
@@ -32,7 +32,7 @@ const isRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Conte
 const quit = async (): Promise<void> => {
   if (!isRunning()) return;
   spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), [Quit.FLAG]);
-  await until(() => !isRunning(), { every: 200, within: 8000 });
+  await Pace.until(() => !isRunning(), { every: 200, within: 8000 });
   if (isRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
 };
 

@@ -12,7 +12,7 @@ const EXCERPT_LINES = 10;
 const ICONS: Partial<Record<string, IconName>> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const conversation = inject(ProseKeys.conversation, undefined);
-const sc = useSidecar();
+const sidecar = $sidecar();
 const links = useLinks();
 const fileMenu = $fileMenu();
 const { run: readStat } = useAction(api.file.stat);
@@ -23,7 +23,7 @@ const excerpt = ref("");
 const hasRead = ref(false);
 const isPeeking = ref(false);
 
-const root = computed(() => sc.sessions.value.find((one) => one.key === conversation)?.folder);
+const root = computed(() => sidecar.sessionOf(conversation)?.folder);
 const absolute = computed(() => FileRefs.absolute({ path, cwd: root.value }));
 const kind = computed(() => FileKind.of(path));
 const icon = computed((): IconName => (kind.value && ICONS[kind.value]) || "fileText");

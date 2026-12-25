@@ -7,6 +7,7 @@ import { isDir, listDir, mtimeOf, readTextSafe, writeAtomic } from "../../../lib
 import { Json } from "../../../lib/json.ts";
 import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/board.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 
@@ -90,7 +91,7 @@ const itemOf = (file: string): BoardItem | undefined => {
   const item = heldOf(file);
   if (!item) return undefined;
   const { id, subject, status, activeForm, owner } = item;
-  return { id, subject, status, ...(activeForm ? { doing: activeForm } : {}), ...(owner ? { owner } : {}) };
+  return { id, subject, status, ...filled({ doing: activeForm, owner }) };
 };
 
 const of = (sessionId: string): BoardItem[] => {

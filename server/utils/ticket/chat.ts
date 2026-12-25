@@ -13,6 +13,7 @@ import { Parts } from "../../../shared/utils/parts.ts";
 import { SessionModels } from "../../../shared/utils/session-models.ts";
 import { TicketSource } from "../../../shared/utils/ticket/source.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { MarkdownSource } from "../edit/source.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
@@ -61,11 +62,7 @@ const seenOf = (body: string): string => createHash("sha256").update(body).diges
 const stored = (slug: string): Stored[] => Streams.read({ stream: streamOf(slug), schema: Stored });
 const keep = (slug: string, turn: Stored): void => Streams.append({ stream: streamOf(slug), body: turn, at: turn.at });
 
-const ticketOf = (given: string): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so it has no assistant`, 2);
-  return file;
-};
+const ticketOf = (given: string): TaskFile => TaskFiles.openTicket(given, ", so it has no assistant");
 
 const runner = (): { model: string; effort?: string } => {
   const { model = "sonnet", effortLevel } = Defaults.catch({}).parse(DefaultModel.held());
@@ -80,10 +77,7 @@ const read = (given: string): Chat => {
       at,
       who,
       text,
-      ...(options ? { options } : {}),
-      ...(proposal ? { proposal } : {}),
-      ...(wrote ? { wrote } : {}),
-      ...(failed ? { failed } : {}),
+      ...filled({ options, proposal, wrote, failed }),
     })),
     isLive: live.has(slug),
   };
@@ -134,7 +128,7 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
     addDirs: [...(project?.folders ?? []), ...(uploads ? [uploads] : [])],
     timeoutMs: TIMEOUT_MS,
     tools: TOOLS,
-    ...(session ? { resume: session } : {}),
+    ...filled({ resume: session }),
   });
   const proposal = PROPOSAL.exec(reply.text)?.[1]?.trim();
   const assign = ASSIGN.exec(reply.text)?.[1];
@@ -144,11 +138,9 @@ const answer = async (file: TaskFile, text: string): Promise<Stored> => {
     who: "assistant",
     text: reply.text.replace(PROPOSAL, "").replace(ASSIGN, "").replace(ANSWERS, "").trim(),
     read: seen,
-    ...(proposal ? { proposal } : {}),
-    ...(assign ? { assign } : {}),
+    ...filled({ proposal, assign }),
     ...(options.length ? { options } : {}),
-    ...(reply.session ? { session: reply.session } : {}),
-    ...(reply.used ? { used: reply.used } : {}),
+    ...filled({ session: reply.session, used: reply.used }),
   };
 };
 

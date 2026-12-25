@@ -50,7 +50,7 @@ export const $projectVoices = defineStore(() => {
       gone: np.gone,
       leads: leads.map(({ lead, name, note }) => ({ lead, name, note })),
       summary: draft.summary,
-      ...(draft.proposalId ? { proposal: draft.proposalId } : {}),
+      ...filled({ proposal: draft.proposalId }),
       ...(told ? { change: { now, told } } : {}),
     };
     const stream = await writeVoices({ asked, signal });

@@ -6,6 +6,7 @@ import { Agent } from "./model/agent";
 import { identityOf, transcriptOf } from "./conversation/list/transcripts.ts";
 import { ProjectHome } from "./project/home.ts";
 import { errorText } from "../../lib/text.ts";
+import { When } from "../../shared/utils/when.ts";
 
 export interface AskBlank {
   key: string;
@@ -20,7 +21,6 @@ const MAX_TURNS = 8;
 const TIMEOUT_MS = 120_000;
 
 const systemOf = (canRead: boolean): string => {
-  const now = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "long" });
   const reach = canRead
     ? "You can read files with Read, Glob and Grep and never change anything, so read what the answer depends on before answering."
     : "You can't read any files, so answer from what is quoted.";
@@ -28,7 +28,7 @@ const systemOf = (canRead: boolean): string => {
     `You answer a side question from ${userInfo().username} about code or a document on their machine. ${reach} ` +
     "The numbered lines in the question are what their editor shows, possibly unsaved, so for those lines they win over what Read finds on disk. " +
     'Answer in a few plain sentences with the settling fact first and no headings, because the answer shows in a small card, and say "line N" when you point at a line of the quoted file. ' +
-    `~ is ${homedir()}. Now is ${now}.`
+    `~ is ${homedir()}. Now is ${When.full()}.`
   );
 };
 

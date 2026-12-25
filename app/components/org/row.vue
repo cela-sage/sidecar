@@ -40,12 +40,12 @@ const emit = defineEmits<{ fold: []; open: [] }>();
 const slots = defineSlots<{ default?: () => unknown; lead?: () => unknown }>();
 
 const conversationMenu = $conversationMenu();
-const settings = $settings();
+const saved = $saved();
 
 const isLit = computed(() => !!conversation && conversationMenu.lit === conversation);
 const away = computed(() => Org.presenceOf({ mark, presence }));
 const isNews = computed(() => Org.isNews(mark));
-const said = computed(() => (settings.hasLatest ? latest : undefined));
+const said = computed(() => (saved.org.hasLatest ? latest : undefined));
 const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
 const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name)));
 </script>
@@ -64,7 +64,7 @@ const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? na
     :data-mark="mark"
     :data-role="role"
     :data-said="!!said"
-    :data-tall="settings.hasLatest && (isChannel || !!agent)"
+    :data-tall="saved.org.hasLatest && (isChannel || !!agent)"
     :data-news="isNews"
   >
     <Tooltip class="fill" :label="tip ?? name" :open="agent || !tip ? false : undefined">

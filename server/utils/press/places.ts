@@ -5,7 +5,7 @@ import type { PressPlace } from "../../../shared/utils/press/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "../project/index.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { liveSessions, sessionOf } from "../conversation/list/index.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import { Domains } from "../project/domain.ts";
 import { Tickets } from "../ticket/fields.ts";
@@ -44,7 +44,7 @@ const teams = (): ReadonlyMap<string, string> =>
 const find = (to: string): Found | undefined => {
   const given = to.toLowerCase();
   if (isKey(given)) {
-    const session = liveSessions({ key: given }).find((one) => one.key === given);
+    const session = sessionOf(given);
     return session ? { kind: "agent", session } : undefined;
   }
   const domain = Domains.all().find((one) => one.slug === given);

@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import { useLocalStorage, useResizeObserver } from "@vueuse/core";
+import { useResizeObserver } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
-const sc = useSidecar();
-const chrome = useChrome();
+const sidecar = $sidecar();
 const route = useRoute();
 const artifact = $artifact();
 const task = $task();
@@ -14,18 +13,15 @@ const cover = $cover();
 const stage = $face();
 const flow = $projectFlow();
 
-const TREE_W = 288;
-const TREE_MIN = 256;
 const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
-const tree = useLocalStorage("sc:tree", TREE_W);
-const side = computed(() => clamp(tree.value, TREE_MIN, layout.sideCap ?? Number.POSITIVE_INFINITY));
+const saved = $saved();
+const side = computed(() => clamp(saved.org.width, Pane.tree.min, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
-const boardEl = useTemplateRef<HTMLElement>("boardEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
-const isDown = computed(() => !!sc.failure.value);
+const isDown = computed(() => !!sidecar.failure);
 // Onboarding has the keyboard while it is up, even as the chats it makes open under it.
 const isUnder = computed(() => isDown.value || flow.covers);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
@@ -59,17 +55,11 @@ watch(isDown, async (down) => {
 });
 
 let queued = 0;
-let sent = { dock: -1, board: -1 };
 
-// rAF: dock and board are flex siblings, so a sync write re-notifies the other observer.
-const publish = (dock: number, board: number): void => {
-  if (dock === sent.dock && board === sent.board) return;
-  sent = { dock, board };
-  cancelAnimationFrame(queued);
-  queued = requestAnimationFrame(() => {
-    dockHeight.value = dock;
-    chrome.frame.set({ dock, board });
-  });
+const stageTop = (): number => {
+  const style = getComputedStyle(document.documentElement);
+  const px = (token: string): number => Number.parseFloat(style.getPropertyValue(token)) || 0;
+  return px("--gutter") * 2 + px("--island-row-h");
 };
 
 onScopeDispose(() => cancelAnimationFrame(queued));
@@ -78,14 +68,13 @@ useResizeObserver(shellEl, ([entry]) => {
   if (!entry?.contentRect.width) return;
   layout.width = Math.round(entry.contentRect.width);
   layout.height = Math.round(entry.contentRect.height);
+  layout.stageTop = stageTop();
 });
 
+// A frame later, since the board beside it is a flex sibling that a write at once would measure again.
 useResizeObserver(dockEl, ([entry]) => {
-  publish(Math.round(entry?.contentRect.height ?? 0), Math.round(boardEl.value?.getBoundingClientRect().width ?? 0));
-});
-
-useResizeObserver(boardEl, ([entry]) => {
-  publish(Math.round(dockEl.value?.getBoundingClientRect().height ?? 0), Math.round(entry?.contentRect.width ?? 0));
+  cancelAnimationFrame(queued);
+  queued = requestAnimationFrame(() => (dockHeight.value = Math.round(entry?.contentRect.height ?? 0)));
 });
 </script>
 
@@ -114,11 +103,11 @@ useResizeObserver(boardEl, ([entry]) => {
 
     <PaneResizer
       v-if="!isNarrow"
-      v-model="tree"
-      :initial="TREE_W"
+      v-model="saved.org.width"
+      :initial="Pane.tree.initial"
       label="Resize the sidebar"
       :max="480"
-      :min="TREE_MIN"
+      :min="Pane.tree.min"
     />
 
     <ChromeLimits class="limits" />
@@ -135,7 +124,7 @@ useResizeObserver(boardEl, ([entry]) => {
           <!-- One row, so the notes take whatever width the board leaves rather than
              the two hugging opposite corners and colliding in the middle. -->
           <div class="foot" data-region="dock-row">
-            <div ref="boardEl" class="foot-board" data-region="board-corner">
+            <div class="foot-board" data-region="board-corner">
               <slot name="board" />
             </div>
 
@@ -170,7 +159,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 <style scoped>
 .shell {
-  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out;
+  @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out motion-reduce:transition-none;
 }
 
 .limits {
@@ -179,7 +168,7 @@ useResizeObserver(boardEl, ([entry]) => {
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
 .side {
-  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out;
+  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out motion-reduce:transition-none;
 }
 
 /* A sheet that fills the window covers the sidebar and the limits too. */
@@ -219,6 +208,7 @@ useResizeObserver(boardEl, ([entry]) => {
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .cover-enter-from,
@@ -251,11 +241,11 @@ useResizeObserver(boardEl, ([entry]) => {
 }
 
 .foot {
-  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out;
+  @apply pointer-events-none absolute right-(--gutter) bottom-(--gutter) left-(--gutter) z-20 flex items-end gap-2 transition-[opacity,visibility] duration-quick ease-out motion-reduce:transition-none;
 }
 
 .foot-dock {
-  @apply flex min-w-0 flex-1 flex-col gap-2 transition-[margin-right] duration-base ease-out;
+  @apply flex min-w-0 flex-1 flex-col gap-2 transition-[margin-right] duration-base ease-out motion-reduce:transition-none;
   margin-right: max(0px, calc(var(--sidebar-w, 0px) - var(--gutter) - --spacing(2)));
 }
 
@@ -282,16 +272,5 @@ useResizeObserver(boardEl, ([entry]) => {
 
 :root[data-pane-dragging] :is(.shell, .side, .foot-dock) {
   @apply transition-none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shell,
-  .side,
-  .foot,
-  .foot-dock,
-  .cover-enter-active,
-  .cover-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

@@ -13,8 +13,8 @@ const emit = defineEmits<{ applied: []; done: [] }>();
 
 const PANEL_W = 320;
 
-const chrome = useChrome();
-const sc = useSidecar();
+const toasts = $toasts();
+const sidecar = $sidecar();
 const instruction = ref("");
 const pending = ref(false);
 const failure = ref<string>();
@@ -27,7 +27,7 @@ const left = computed(() => Math.max(0, props.selection.left - PANEL_W / 2));
 const top = computed(() => props.selection.bottom + 8);
 
 const contextOf = (): string => {
-  return [props.selection.mark.text, props.selection.path, sc.artifact.value?.path].filter(Boolean).join("\n");
+  return [props.selection.mark.text, props.selection.path, sidecar.artifact?.path].filter(Boolean).join("\n");
 };
 
 const ask = async (): Promise<void> => {
@@ -35,7 +35,7 @@ const ask = async (): Promise<void> => {
   if (!text || pending.value) return;
   const { live = true, selection, slug } = props;
   if (!live) {
-    chrome.toast("Switch to latest to change the page", "warning");
+    toasts.show("Switch to latest to change the page", "warning");
     return;
   }
   const quote = selection.quote;
@@ -44,7 +44,7 @@ const ask = async (): Promise<void> => {
   try {
     const reply = await askModel({ context: contextOf(), instruction: text, selection: quote, task: "edit" });
     if (reply.kind !== "edit") {
-      chrome.toast("The model answered instead of editing", "warning");
+      toasts.show("The model answered instead of editing", "warning");
       return;
     }
     try {
@@ -149,11 +149,5 @@ footer {
 
 .hint {
   @apply ml-auto ink-text-meta text-ink-tertiary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    @apply transition-none;
-  }
 }
 </style>

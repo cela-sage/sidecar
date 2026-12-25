@@ -6,6 +6,7 @@ import { errorText } from "../../../../lib/text.ts";
 import type { FolderRead, ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
 import type { Project, TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import * as Events from "../../../db/events.ts";
 import { ProjectEdit } from "../edit.ts";
 import { RuleBeside } from "../../rule/beside.ts";
@@ -205,7 +206,7 @@ const keptDomainOf = ({ title, description, task }: TaskFile): ProposedDomain =>
   name: title,
   note: description ?? "",
   folders: [],
-  ...(task.domain ? { word: task.domain } : {}),
+  ...filled({ word: task.domain }),
 });
 
 const teamsOf = (key: string): TaskFile[] =>
@@ -215,7 +216,7 @@ const teamsOf = (key: string): TaskFile[] =>
 
 const keptTeamOf = (key: string, { slug, title, task }: TaskFile): ProposedTeam => {
   const home = task.domain ? Domains.named(key, task.domain)?.title : undefined;
-  return { slug, title, isStray: !home, ...(home ? { home } : {}) };
+  return { slug, title, isStray: !home, ...filled({ home }) };
 };
 
 const onboard = ({ key, folders }: Project): ProjectProposal => {

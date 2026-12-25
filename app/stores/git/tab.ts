@@ -87,7 +87,7 @@ export interface GitStepOptions {
 }
 
 export const $git = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const log = $gitLog();
   const branches = $gitBranches();
   const trees = $gitTrees();
@@ -96,9 +96,9 @@ export const $git = defineStore(() => {
     clear: clearView,
     data: view,
     refresh: readView,
-  } = useApi(() => (sc.sessionKey.value ? api.git.view(sc.sessionKey.value) : undefined), { immediate: false });
+  } = useApi(() => (sidecar.sessionKey ? api.git.view(sidecar.sessionKey) : undefined), { immediate: false });
   const { data: turnGroups, refresh: readTurns } = useApi(
-    () => (sc.sessionKey.value ? api.git.turns(sc.sessionKey.value) : undefined),
+    () => (sidecar.sessionKey ? api.git.turns(sidecar.sessionKey) : undefined),
     { default: () => [], immediate: false },
   );
   const { run: readDiff } = useAction(api.git.diff);
@@ -182,7 +182,7 @@ export const $git = defineStore(() => {
 
   const loadDiff = async (): Promise<void> => {
     const here = current.value;
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!here || !key) {
       diff.value = undefined;
       return;
@@ -206,7 +206,7 @@ export const $git = defineStore(() => {
   };
 
   const heard = (key: string): void => {
-    if (key === sc.sessionKey.value) void refresh();
+    if (key === sidecar.sessionKey) void refresh();
   };
 
   const failure = ref<string>();
@@ -221,7 +221,7 @@ export const $git = defineStore(() => {
   };
 
   const act = async (ask: (key: string) => Promise<unknown>): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key) return;
     await tried(ask(key));
     await refresh();
@@ -353,7 +353,7 @@ export const $git = defineStore(() => {
   };
 
   const draft = async (): Promise<GitMessage | undefined> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key || !stagedCount.value || isDrafting.value) return undefined;
     draftAbort = new AbortController();
     const touched = isByTurn.value ? turnGroups.value.filter((one) => one.box !== "off") : [];
@@ -371,7 +371,7 @@ export const $git = defineStore(() => {
 
   const undoCommit = async (): Promise<void> => {
     const here = repo.value;
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!here || !key) return;
     const message = await tried(sendUndoCommit(key, here.sha));
     if (message) {
@@ -689,7 +689,7 @@ export const $git = defineStore(() => {
     },
   );
   watch(
-    () => sc.sessionKey.value,
+    () => sidecar.sessionKey,
     () => {
       clearView();
       picked.value = undefined;

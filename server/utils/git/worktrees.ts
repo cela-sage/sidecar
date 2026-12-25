@@ -12,11 +12,12 @@ import type {
   GitTreeRow,
 } from "../../../shared/types/git.ts";
 import { plural, shortSha } from "../../../shared/utils/text.ts";
-import { Exec } from "./exec.ts";
-import { Parse, type GitTreeRef } from "./parse.ts";
+import type { GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./change/plan.ts";
 import { Runs } from "./runs.ts";
 import { Status } from "./change/status.ts";
+import { Git } from "../../../lib/git.ts";
+import { Logs } from "./log.ts";
 
 export interface GitTreesOptions {
   root: string;
@@ -93,11 +94,8 @@ export interface WorktreesIsHeldOnABranchOptions {
 
 const isHeldOnABranch = async ({ root, ref, isLanded }: WorktreesIsHeldOnABranchOptions): Promise<boolean> => {
   if (ref.branch || isLanded) return true;
-  return !!(await Exec.read(root, "for-each-ref", "--contains", ref.head, "refs/heads")).trim();
+  return !!(await Git.read(root, "for-each-ref", "--contains", ref.head, "refs/heads")).trim();
 };
-
-const aheadOf = async (root: string, range: string): Promise<number> =>
-  Number(await Exec.read(root, "rev-list", "--count", range));
 
 const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeFacts[]> => {
   const refs = await refsOf(root);
@@ -108,8 +106,8 @@ const factsOf = async ({ crew, mainName, root }: GitTreesOptions): Promise<TreeF
       const isThere = existsSync(ref.path);
       const [status, isLanded, ahead] = await Promise.all([
         isThere ? Status.plain(ref.path, refs) : Promise.resolve(""),
-        mainName ? Exec.holds(root, "merge-base", "--is-ancestor", ref.head, mainName) : Promise.resolve(false),
-        mainName ? aheadOf(root, `${mainName}..${ref.head}`) : Promise.resolve(0),
+        mainName ? Git.isAncestor(root, { commit: ref.head, of: mainName }) : Promise.resolve(false),
+        mainName ? Git.count(root, `${mainName}..${ref.head}`) : Promise.resolve(0),
       ]);
       return {
         ahead,
@@ -240,16 +238,12 @@ const list = async (options: GitTreesOptions): Promise<GitTreeRow[]> => {
 };
 
 const detail = async ({ mainName, path }: { mainName?: string; path: string }): Promise<GitTreeDetail> => {
-  const MAX_COMMITS = 100;
-  const raw = await Exec.read(path, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
+  const raw = await Git.read(path, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all");
   const changes = Status.work({ raw, dir: path, trees: await Status.treesOf(path) }).work;
   if (!mainName) return { changes, commits: [], path, total: 0 };
   const range = `${mainName}..HEAD`;
-  const [log, total] = await Promise.all([
-    Exec.read(path, "log", "-z", `--max-count=${MAX_COMMITS}`, "--format=%h%x1f%s%x1f%ct", range),
-    Exec.read(path, "rev-list", "--count", range),
-  ]);
-  return { changes, commits: Parse.commits(log), path, total: Number(total) };
+  const [commits, total] = await Promise.all([Logs.commitsIn(path, { range }), Git.count(path, range)]);
+  return { changes, commits, path, total };
 };
 
 const remove = async ({ onChange, path, ...options }: GitTreeRemoveOptions): Promise<GitLanding> => {

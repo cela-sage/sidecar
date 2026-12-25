@@ -5,7 +5,7 @@ import type { PromptRun } from "./composer/prompt";
 const isMethod = (word: string): word is LoginMethod => LoginMethod.some((one) => one === word);
 
 export const $account = defineStore(() => {
-  const chrome = useChrome();
+  const toasts = $toasts();
   const { run: startLogin } = useAction(api.account.login);
   const { run: endLogin } = useAction(api.account.logout);
   const { data: held, error, refresh: load } = useApi(api.account.held, { immediate: false });
@@ -14,7 +14,7 @@ export const $account = defineStore(() => {
   const refused = ({ name, error, key }: { name: string; error: unknown; key?: string }): PromptRun => {
     const line = failLine(error, `/${name} did not run.`);
     if (key) $prompt().fail(key, line);
-    else chrome.toast(line, "destructive");
+    else toasts.show(line, "destructive");
     return "failed";
   };
 
@@ -24,12 +24,12 @@ export const $account = defineStore(() => {
     if (!isMethod(method)) {
       const line = "Sign in with /login, /login console or /login sso.";
       if (key) $prompt().fail(key, line);
-      else chrome.toast(line, "warning");
+      else toasts.show(line, "warning");
       return "failed";
     }
     const started = await startLogin(method).catch((error: unknown) => refused({ name: "login", error, key }));
     if (started === "failed") return "failed";
-    chrome.toast("Sign in on the page that opened in your browser", "neutral");
+    toasts.show("Sign in on the page that opened in your browser", "neutral");
     return "shown";
   };
 
@@ -40,8 +40,8 @@ export const $account = defineStore(() => {
   };
 
   const heard = (change: AccountChange): void => {
-    if (change.kind === "failed") return chrome.toast(failSentence("The sign-in failed", change.reason), "destructive");
-    chrome.toast(change.kind === "signed-in" ? "Signed in" : "Signed out", "success");
+    if (change.kind === "failed") return toasts.show(failSentence("The sign-in failed", change.reason), "destructive");
+    toasts.show(change.kind === "signed-in" ? "Signed in" : "Signed out", "success");
     if (held.value) void load();
   };
 

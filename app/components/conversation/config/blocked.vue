@@ -12,7 +12,7 @@ const NOTE: Partial<Record<BlockedState, string>> = {
 };
 
 const blocked = $blocked();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 
 const whenOf = ({ at }: BlockedRow): string => {
@@ -26,7 +26,7 @@ const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
   if (isGone) return undefined;
   const place = Org.placeOf(tree.value, key);
   if (place?.group) return `${place.group.project.name} · ${place.row.name}`;
-  const session = sc.sessions.value.find((one) => one.key === key);
+  const session = sidecar.sessionOf(key);
   return session ? nameOf(session) : undefined;
 };
 
@@ -105,6 +105,7 @@ onMounted(() => void blocked.load());
 
 .row-move {
   transition: transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .row-leave-active {
@@ -114,12 +115,6 @@ onMounted(() => void blocked.load());
 
 .row-leave-to {
   @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .row-move {
-    transition: none;
-  }
 }
 
 .cut {

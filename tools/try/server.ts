@@ -2,9 +2,10 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { until } from "../../lib/polling.ts";
+import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Agents } from "./agents.ts";
+import { Env } from "../../lib/env.ts";
 
 export interface TestCopy {
   /** The checkout it runs. */
@@ -17,26 +18,26 @@ export interface TestCopy {
 
 const CLAUDE = join(import.meta.dirname, "claude.sh");
 const DAY_MS = 86_400_000;
+const PASSED = ["HOME", "PATH", "USER"];
 const SEEDED = "seed is built";
 
 const serveEmpty = ({ code, config }: TestCopy): ChildProcess => {
   mkdirSync(join(config, "projects"), { recursive: true });
   mkdirSync(join(config, "sidecar", "artifacts"), { recursive: true });
-  const { HOME, PATH, USER } = process.env;
   return spawn(process.execPath, [join(code, ".output-check", "server", "index.mjs")], {
-    env: {
-      CLAUDE_BIN: CLAUDE,
-      CLAUDE_CONFIG_DIR: config,
-      HOME,
-      NITRO_HOST: "localhost",
-      NITRO_PORT: SidecarServer.port,
-      PATH,
-      SIDECAR_LAUNCH: "echo",
-      SIDECAR_ROOT: code,
-      SIDECAR_SEARCH_DELAY_MS: String(DAY_MS),
-      SIDECAR_URL: SidecarServer.url,
-      USER,
-    },
+    env: Env.inherit(
+      {
+        CLAUDE_BIN: CLAUDE,
+        CLAUDE_CONFIG_DIR: config,
+        NITRO_HOST: "localhost",
+        NITRO_PORT: SidecarServer.port,
+        SIDECAR_LAUNCH: "echo",
+        SIDECAR_ROOT: code,
+        SIDECAR_SEARCH_DELAY_MS: String(DAY_MS),
+        SIDECAR_URL: SidecarServer.url,
+      },
+      (name) => PASSED.includes(name),
+    ),
     stdio: ["ignore", "pipe", "pipe"],
   });
 };
@@ -65,7 +66,7 @@ const start = async (copy: TestCopy): Promise<() => void> => {
     agents.stop();
   };
   const isUp = async (): Promise<boolean> => isSeeded && (await SidecarServer.isUp());
-  if ((await until(async () => hasStopped || (await isUp()), { every: 300, within: 90_000 })) && !hasStopped)
+  if ((await Pace.until(async () => hasStopped || (await isUp()), { every: 300, within: 90_000 })) && !hasStopped)
     return stop;
   stop();
   throw new Error(`the test copy did not start, its log is ${copy.log}`);

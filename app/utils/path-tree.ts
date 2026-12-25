@@ -1,4 +1,5 @@
 import type { TreeEntry } from "~~/shared/types/file";
+import { foldersFirst } from "~~/shared/utils/file";
 
 export interface PathTree {
   root: string;
@@ -9,11 +10,6 @@ interface Folder {
   dirs: Map<string, Folder>;
   files: string[];
 }
-
-const byName = (a: TreeEntry, b: TreeEntry): number => {
-  if (a.kind === b.kind) return a.name.localeCompare(b.name);
-  return a.kind === "dir" ? -1 : 1;
-};
 
 const onlyDir = (folder: Folder): [string, Folder] | undefined => {
   if (folder.files.length || folder.dirs.size !== 1) return undefined;
@@ -57,7 +53,7 @@ const fromPaths = (paths: readonly string[]): PathTree | undefined => {
       walk(inner, path);
     }
     for (const path of folder.files) entries.push({ name: path.slice(path.lastIndexOf("/") + 1), path, kind: "file" });
-    children.set(at, entries.sort(byName));
+    children.set(at, entries.sort(foldersFirst));
   };
   walk(top, root);
   if (root === "/") return { root, children };

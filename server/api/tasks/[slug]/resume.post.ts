@@ -1,15 +1,12 @@
 import z from "zod";
 import { Channels } from "~~/server/utils/channel/post";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
-import { isKey } from "~~/server/utils/conversation/list/paths";
+import { ownRoute, Param, SessionKey } from "~~/server/utils/route";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { Resumed } from "~~/shared/types/channel";
 
-const Body = z.object({ keys: z.array(z.string().toLowerCase().refine(isKey, "a session's 8-hex key")).min(1) });
+const Body = z.object({ keys: z.array(SessionKey).min(1) });
 
-export default defineEventHandler(async (event): Promise<Resumed> => {
-  OwnPage.demand(event);
-  const file = await TaskRoute.task(getRouterParam(event, "slug") ?? "");
-  const { keys } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await Channels.resume({ given: file.slug, by: "YOU", keys }).catch(TaskRoute.refused);
+export default ownRoute({ slug: Param, body: Body }, async ({ slug, body: { keys } }): Promise<Resumed> => {
+  const file = await TaskRoute.task(slug);
+  return Channels.resume({ given: file.slug, by: "YOU", keys });
 });

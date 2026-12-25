@@ -1,17 +1,16 @@
 <script lang="ts" setup>
 import { Icon, IconButton, Tooltip } from "@cela/design";
 
-const sc = useSidecar();
-const chrome = useChrome();
+const sidecar = $sidecar();
 const stage = $face();
 const artifact = $artifact();
 const web = $web();
 const made = useMade();
-const talker = useTalker(() => sc.sessionKey.value);
+const talker = useTalker(() => sidecar.sessionKey);
 const { go, here } = useFacePlaces();
-const picked = useConversationPick("fl:picks");
+const picks = $picks();
 
-const file = computed(() => (here.value === "files" ? picked.value : undefined));
+const file = computed(() => (here.value === "files" ? picks.file : undefined));
 const page = computed(() => (here.value ? undefined : made.picked.value));
 const name = computed(() => {
   if (page.value) return Artifacts.nameOf(page.value);
@@ -25,7 +24,7 @@ onScopeDispose(() => (stage.actions = undefined));
 </script>
 
 <template>
-  <PaneBar v-model:actions="stage.actions" :can-grow="canGrow" data-region="face-head" @close="chrome.view.close()">
+  <PaneBar v-model:actions="stage.actions" :can-grow="canGrow" data-region="face-head" @close="stage.close()">
     <Tooltip v-if="file && !stage.isDocked" label="All files">
       <IconButton icon="chevronLeft" label="All files" @click="go('files')" />
     </Tooltip>

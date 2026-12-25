@@ -19,7 +19,7 @@ const emit = defineEmits<{
   menu: [event: MouseEvent];
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const channel = $channel();
 const nav = $nav();
@@ -37,7 +37,7 @@ const pressed = async (run: () => Promise<string | undefined>): Promise<void> =>
 };
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
-const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
+const front = (row: OrgConversation): boolean => !task.slug && row.key === sidecar.sessionKey;
 const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation", key: row.key });
 
 // Unread news never keeps a sleeper out, since nearly every one goes offline on a last turn nobody opens.
@@ -66,7 +66,7 @@ const said = computed((): LatestMessage | undefined => {
   const { description } = one.meta;
   if (!post) return description ? { at, by: "agent", text: description } : undefined;
   if (post.by === "YOU") return { at, by: "you", text: post.text };
-  const writer = sc.sessions.value.find(({ key }) => key === post.by);
+  const writer = sidecar.sessionOf(post.by);
   const name = writer?.seat?.role === "EA" ? ROLE_NAME.EA : writer?.agent?.name;
   return { at, by: "agent", text: name ? `${name}: ${post.text}` : post.text };
 });

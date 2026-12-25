@@ -3,6 +3,7 @@ import type { ChannelMember, RemovedMember } from "../../../shared/types/channel
 import type { LiveSession, Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Seating } from "../team/seating.ts";
 import type { DomainRoom } from "../project/domain.ts";
@@ -116,8 +117,7 @@ const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
         role: now ?? role,
         title: session.name ?? title,
         presence: session.presence,
-        ...(session.status ? { status: session.status } : {}),
-        ...(session.agent ? { agent: session.agent } : {}),
+        ...filled({ status: session.status, agent: session.agent }),
         joined: at,
         ...(folded.guests.has(key) ? { guest: true as const } : {}),
       },
@@ -159,8 +159,7 @@ const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => 
         {
           key,
           title: joined?.title ?? "",
-          ...(role ? { role } : {}),
-          ...(agent ? { agent } : {}),
+          ...filled({ role, agent }),
         },
       ];
     });

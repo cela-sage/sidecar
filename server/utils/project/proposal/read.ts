@@ -1,20 +1,16 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { partition } from "es-toolkit";
 import { isDir, listDir, readTextSafe } from "../../../../lib/file.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { Agent } from "../../model/agent.ts";
 import { RuleDraft } from "../../rule/draft.ts";
 import { TaskFiles } from "../../workstream/file.ts";
-
-const run = promisify(execFile);
+import { Git } from "../../../../lib/git.ts";
 
 const FILE_CHARS = 12_000;
 const LOG_COMMITS = 30;
 const INSIDE_MOST = 8;
 const NAMES_MOST = 100;
-const GIT_MS = 5_000;
 const READ_MS = 90_000;
 const MANIFESTS = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "Package.swift"];
 const DOCS = /^(readme(\..+)?|claude\.md)$/i;
@@ -36,9 +32,7 @@ export interface FolderDigest {
 
 // Git answers for the whole repository from any folder in it, so the path keeps the history to this one.
 const logOf = async (folder: string): Promise<FolderSource[]> => {
-  const args = ["-C", folder, "log", "--oneline", `-${LOG_COMMITS}`, "--", "."];
-  const done = await run("git", args, { timeout: GIT_MS }).catch(() => undefined);
-  const text = done?.stdout.trim() ?? "";
+  const text = await Git.ask(folder, "log", "--oneline", `-${LOG_COMMITS}`, "--", ".");
   return text ? [{ name: "Its last commits", text }] : [];
 };
 

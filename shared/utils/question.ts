@@ -1,5 +1,6 @@
 import type { Question, QuestionOption, QuestionTool } from "../types/question.ts";
 import { isObject } from "../../lib/text.ts";
+import { filled } from "./filled.ts";
 
 const textOf = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
 
@@ -20,9 +21,9 @@ const optionOf = (value: unknown): QuestionOption[] => {
     ? [
         {
           label,
-          ...(description ? { description } : {}),
+          ...filled({ description }),
           ...(isSessionOnly ? { isSessionOnly: true as const } : {}),
-          ...(reason ? { reason } : {}),
+          ...filled({ reason }),
         },
       ]
     : [];
@@ -43,11 +44,10 @@ const questionOf = (value: unknown): Question[] => {
     {
       question,
       options,
-      ...(header ? { header } : {}),
+      ...filled({ header }),
       ...(isMulti ? { multi: true as const } : {}),
       ...(isClosed ? { closed: true as const } : {}),
-      ...(tool ? { tool } : {}),
-      ...(line ? { line } : {}),
+      ...filled({ tool, line }),
     },
   ];
 };

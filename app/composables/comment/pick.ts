@@ -1,5 +1,5 @@
 import { useEventListener } from "@vueuse/core";
-import type { CommentOffer, CommentOwner } from "~/composables/chrome/state";
+import type { CommentOffer, CommentOwner } from "~/composables/comment/spot";
 import type { FramedPage } from "~/composables/frame";
 import type { Maybe } from "~/composables/conversation/list";
 import type { FrameHit, ViewBox } from "~/types/frame";
@@ -30,7 +30,8 @@ export const useCommentPick = ({
   owner,
   page,
 }: CommentPickOptions): CommentPick => {
-  const chrome = useChrome();
+  const comment = $comment();
+  const layout = $layout();
   const artifact = $artifact();
   const prompt = $prompt();
 
@@ -49,7 +50,7 @@ export const useCommentPick = ({
       bottom: window.innerHeight,
       left: 0,
       right: window.innerWidth,
-      top: artifact.isFull ? 0 : chrome.frame.insets.value.top,
+      top: artifact.isFull ? 0 : layout.stageTop,
     };
     for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
       const { overflowX, overflowY } = getComputedStyle(node);
@@ -85,7 +86,7 @@ export const useCommentPick = ({
   };
 
   const withdraw = (): void => {
-    chrome.comment.withdraw(offered);
+    comment.withdraw(offered);
     offered = undefined;
   };
 
@@ -100,16 +101,16 @@ export const useCommentPick = ({
     const clip = visibleBox(el);
     if (end.bottom < clip.top || end.top > clip.bottom) return withdraw();
     offered = { end, spot: spotOf({ hit, owner: owner(), quote: selection.quote }) };
-    chrome.comment.offer(offered);
+    comment.offer(offered);
   };
 
   const publish = (): void => {
     if (!isShown() || !last) return;
     const picked = last.picked && hitOf(last.picked);
-    if (picked) chrome.comment.select(picked);
+    if (picked) comment.select(picked);
     const hot = last.hot && last.hot.key !== last.picked?.key ? hitOf(last.hot) : undefined;
-    if (hot && last.hot) chrome.comment.light({ ...ringOf(hot), label: last.hot.name });
-    else if (!last.picked && !last.hot) chrome.comment.light(undefined);
+    if (hot && last.hot) comment.light({ ...ringOf(hot), label: last.hot.name });
+    else if (!last.picked && !last.hot) comment.light(undefined);
     if (selection) offer();
   };
 
@@ -123,8 +124,8 @@ export const useCommentPick = ({
   };
 
   const clearPick = (): void => {
-    chrome.comment.select(undefined);
-    chrome.comment.light(undefined);
+    comment.select(undefined);
+    comment.light(undefined);
     if (last) last = { ...last, hot: undefined, picked: undefined };
     page.tell({ type: "held" });
   };
@@ -140,27 +141,27 @@ export const useCommentPick = ({
 
   const greet = (): void => {
     if (!isOn()) return;
-    const held = chrome.comment.pick.value;
+    const held = comment.pick;
     isRelocating = !!held;
-    page.tell({ type: "arm", armed: chrome.comment.armed.value });
-    page.tell({ type: "wide", wide: chrome.comment.wide.value });
+    page.tell({ type: "arm", armed: comment.isArmed });
+    page.tell({ type: "wide", wide: comment.isWide });
     page.tell({ type: "inset", px: inset() });
     page.tell({ type: "held", hit: held && { path: held.path, text: held.text } });
   };
 
   const KEYS: Partial<Record<WebKey, () => void>> = {
     comment: () => {
-      if (chrome.comment.openOffer()) return;
+      if (comment.openOffer()) return;
       if ((last?.picked || last?.hot) && edit) edit();
-      else if (chrome.comment.armed.value) chrome.comment.disarm();
-      else chrome.comment.arm();
+      else if (comment.isArmed) comment.disarm();
+      else comment.arm();
     },
-    escape: () => void chrome.dismiss(),
+    escape: () => void comment.dismiss(),
     full: () => artifact.toggleFull(),
-    hold: () => chrome.comment.arm(true),
-    narrow: () => chrome.comment.widen(false),
-    release: () => chrome.comment.release(),
-    wide: () => chrome.comment.widen(true),
+    hold: () => comment.arm(true),
+    narrow: () => (comment.isWide = false),
+    release: () => comment.release(),
+    wide: () => (comment.isWide = true),
   };
 
   page.on({
@@ -169,7 +170,7 @@ export const useCommentPick = ({
     },
     layout: (said) => {
       if (!isOn()) return;
-      if (isRelocating && !said.picked) chrome.comment.select(undefined);
+      if (isRelocating && !said.picked) comment.select(undefined);
       isRelocating = false;
       last = said;
       publish();
@@ -178,8 +179,8 @@ export const useCommentPick = ({
       const got = isOn() && hitOf(hit);
       if (!got) return;
       if (last) last = { ...last, hot: hit, picked: hit };
-      chrome.comment.select(got);
-      chrome.comment.take(spotOf({ hit: got, owner: owner() }));
+      comment.select(got);
+      comment.take(spotOf({ hit: got, owner: owner() }));
     },
     ready: greet,
     select: (said) => {
@@ -190,15 +191,24 @@ export const useCommentPick = ({
   });
 
   watch(inset, (px) => page.tell({ type: "inset", px }));
-  watch(chrome.comment.pick, (hit) => {
-    if (!hit) page.tell({ type: "held" });
-  });
-  watch(chrome.comment.armed, (armed) => {
-    if (!isOn()) return;
-    page.tell({ type: "arm", armed });
-    if (!armed) clearPick();
-  });
-  watch(chrome.comment.wide, (wide) => page.tell({ type: "wide", wide }));
+  watch(
+    () => comment.pick,
+    (hit) => {
+      if (!hit) page.tell({ type: "held" });
+    },
+  );
+  watch(
+    () => comment.isArmed,
+    (armed) => {
+      if (!isOn()) return;
+      page.tell({ type: "arm", armed });
+      if (!armed) clearPick();
+    },
+  );
+  watch(
+    () => comment.isWide,
+    (wide) => page.tell({ type: "wide", wide }),
+  );
   watch(
     () => prompt.blocks.some((one) => one.note?.mark),
     (isWaiting) => {

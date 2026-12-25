@@ -1,12 +1,13 @@
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { Pace } from "../../../../lib/pace.ts";
 import * as Events from "../../../db/events.ts";
-import { until } from "../../../../lib/polling.ts";
 import { ArtifactLists } from "../../../../lib/artifact/list.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Channels, type MoveInput } from "../../channel/post.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { SessionCommands } from "../../command.ts";
@@ -17,9 +18,10 @@ import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { Moves, type Hold } from "./move.ts";
-import { entryOf, isAlive, runningEntries, sessionIdOf } from "./registry.ts";
+import { entryOf, runningEntries, sessionIdOf } from "./registry.ts";
 import { customTitleOf, retitle, titleBefore } from "./title.ts";
 import { forkedFromOf, hasTurn, transcriptOf } from "./transcripts.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 export type Cause = "clear" | "undo" | "move";
 
@@ -61,10 +63,10 @@ const witness = ({ pid, seen }: Watch): boolean => {
 const untilStill = async (watch: Watch): Promise<void> => {
   const { pid, seen, within } = watch;
   const end = Date.now() + within;
-  await until(
+  await Pace.until(
     () => {
       if (watch.isAbandoned) throw new Refusal("its inbox refused the command");
-      if (!isAlive(pid)) {
+      if (!Processes.isAlive(pid)) {
         if (seen.length > 1) return true;
         throw new Refusal("its process ended before it switched");
       }
@@ -120,7 +122,7 @@ const carry = ({ hops, moved, kind, by }: Carrying): void => {
     Moves.record(hop);
   }
   if (kind === "respawn" || kind === "clear") People.step({ key: moved.to, event: kind });
-  Channels.moved({ ...moved, kind, ...(by ? { by } : {}) });
+  Channels.moved({ ...moved, kind, ...filled({ by }) });
 };
 
 const hopsOf = (seen: string[]): Moved[] => {
@@ -130,7 +132,7 @@ const hopsOf = (seen: string[]): Moved[] => {
 
 const moved = ({ from, to, kind, by }: MoveInput): void => {
   const hop = { from, to };
-  carry({ hops: [hop], moved: hop, kind, ...(by ? { by } : {}) });
+  carry({ hops: [hop], moved: hop, kind, ...filled({ by }) });
   TurnBus.moved(hop);
   Events.publish({ topic: "session.moved", key: to, data: hop });
 };

@@ -28,7 +28,7 @@ const keyOf = (event: KeyboardEvent): WebKey | undefined => {
 
 // With Sidecar focused, ⌘R, ⌘[, ⌘L and ⌘F would act on Sidecar itself rather than the artifact in it.
 export const useBrowserKeys = (): BrowserKey => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const web = $web();
   const find = $find();
   const shown = useFaceShown();
@@ -36,7 +36,7 @@ export const useBrowserKeys = (): BrowserKey => {
   onScopeDispose(() => owners.delete(shown));
 
   const step = (by: -1 | 1): boolean => {
-    if (sc.artifact.value?.kind !== "web") return false;
+    if (sidecar.artifact?.kind !== "web") return false;
     web.step(by);
     return true;
   };

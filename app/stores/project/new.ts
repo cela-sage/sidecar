@@ -1,4 +1,3 @@
-import { useLocalStorage } from "@vueuse/core";
 import { keyBy, uniq } from "es-toolkit";
 import type { FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -17,13 +16,11 @@ interface Past {
   ask?: symbol;
 }
 
-const STORE_KEY = "sc:project-draft-voices";
-
 const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
 
 export const $newProject = defineStore(() => {
   const task = $task();
-  const draft = useLocalStorage<ProjectDraft>(STORE_KEY, clone(), { mergeDefaults: true });
+  const { draft } = toRefs($saved().project);
   const scans = ref<Record<string, FolderScan>>({});
   const past = shallowRef<Past[]>([]);
   let asking: symbol | undefined;
@@ -107,7 +104,7 @@ export const $newProject = defineStore(() => {
   const keep = (): void => {
     if (asking && past.value.at(-1)?.ask === asking) return;
     const { domains, icon, image } = draft.value;
-    past.value = [...past.value, { domains, face: { icon, image }, ...(asking ? { ask: asking } : {}) }];
+    past.value = [...past.value, { domains, face: { icon, image }, ...filled({ ask: asking }) }];
   };
 
   const setFace = ({ icon, image }: Face): void => {
@@ -122,7 +119,7 @@ export const $newProject = defineStore(() => {
     const isChosen = held.icon !== held.proposed.icon || held.image !== held.proposed.image;
     const drawn: Face = icon && NameIcon.isIcon(icon) ? { icon } : {};
     const face = image ? { image } : drawn;
-    held.proposed = { ...face, ...(name ? { name } : {}), ...(tag ? { tag } : {}) };
+    held.proposed = { ...face, ...filled({ name, tag }) };
     if (!isChosen) {
       held.icon = face.icon;
       held.image = face.image;

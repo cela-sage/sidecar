@@ -3,6 +3,7 @@ import type { CareerEvent, Seat } from "../../../shared/types/conversation/statu
 import type { Role, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Domains } from "../project/domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { People } from "../person/people.ts";
@@ -65,7 +66,7 @@ const seatOf = ({ where, agent }: Placing): Seat => {
   if (role && !FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
   const place = Seating.placeOf(where, role);
   if (!place.team && !place.domain) throw new Refusal(`${where.slug} is in no team or domain, so pass ${PLACES}`, 2);
-  return { ...(role ? { role } : {}), ...(bare ? { agent: bare } : {}), ...place };
+  return { ...filled({ role, agent: bare }), ...place };
 };
 
 const PLACE = ["project", "domain", "team", "ticket", "agent"] as const;
@@ -97,7 +98,7 @@ const placed = ({ key, agent, ...given }: Moving): Seat => {
   const where = workstreamOf(given);
   const was = Seating.of(key);
   const held = agent ?? was?.agent ?? (was?.role ? Roles.agentOf(was.role) : builderAt(where));
-  return seatOf({ where, ...(held ? { agent: held } : {}) });
+  return seatOf({ where, ...filled({ agent: held }) });
 };
 
 export const Places = { builderAt, placed, seatOf, sit, workstreamOf };

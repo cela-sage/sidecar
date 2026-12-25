@@ -1,7 +1,5 @@
-import { useLocalStorage } from "@vueuse/core";
 import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { OrgListed } from "~/utils/org";
-import type { OrgOrder } from "~/utils/org/seat";
 
 export interface OrgArranging extends OrgListed {
   /** Everyone in the list, in the order they stand now. */
@@ -11,11 +9,7 @@ export interface OrgArranging extends OrgListed {
 }
 
 export const $orgOrder = defineStore(() => {
-  const saved = useLocalStorage<OrgOrder>(
-    "sc:org-order",
-    { domains: {}, projects: [], seats: {}, streams: {} },
-    { mergeDefaults: true },
-  );
+  const { order: saved } = toRefs($saved().org);
 
   const arrange = ({ all, home, kept, shown }: OrgArranging): void => {
     const order = Order.woven(all, shown);

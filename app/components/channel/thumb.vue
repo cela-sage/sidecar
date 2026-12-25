@@ -41,16 +41,10 @@ watch(look.theme, tell);
 }
 
 iframe {
-  @apply pointer-events-none block h-100 w-160 origin-top-left scale-10 border-0 bg-canvas opacity-0 transition-opacity duration-base ease-out;
+  @apply pointer-events-none block h-100 w-160 origin-top-left scale-10 border-0 bg-canvas opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
 .thumb[data-loaded="true"] iframe {
   @apply opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  iframe {
-    @apply transition-none;
-  }
 }
 </style>

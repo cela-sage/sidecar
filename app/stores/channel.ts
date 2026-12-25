@@ -1,4 +1,4 @@
-import { refAutoReset, useLocalStorage } from "@vueuse/core";
+import { refAutoReset } from "@vueuse/core";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { AskReply } from "~~/shared/types/asks";
 import type { Topics } from "~~/shared/types/events";
@@ -39,7 +39,7 @@ export interface Answering {
 }
 
 export const $channel = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const ticket = $ticket();
   const got = ref<Channel>();
@@ -53,15 +53,14 @@ export const $channel = defineStore(() => {
   const drafts = ref<Partial<Record<string, string>>>({});
   const focusAsked = ref(0);
   const since = ref<string>();
-  const seen = useLocalStorage<Record<string, string>>("sc:channel-seen", {});
-  const used = useLocalStorage<Record<string, number>>("sc:emoji-used", {});
+  const saved = $saved();
   const kept = new Map<string, Channel>();
   let landing: Landing | undefined;
   let isFirstRead = false;
 
-  const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sc.sessions.value) : new Map()));
+  const cast = computed<Cast>(() => (room.value ? ChannelCast.castOf(room.value, sidecar.sessions) : new Map()));
 
-  const kind = computed((): RoomKind => ChannelKind.of(sc.catalogue.value, task.slug));
+  const kind = computed((): RoomKind => ChannelKind.of(sidecar.catalogue, task.slug));
 
   const thread = computed(() => (beside.value?.kind === "thread" ? beside.value.root : undefined));
   const crew = computed(() => (room.value ? ChannelView.crewOf(room.value, cast.value) : []));
@@ -72,7 +71,7 @@ export const $channel = defineStore(() => {
   });
 
   const artifacts = computed(() =>
-    room.value ? ChannelArtifacts.of({ cast: cast.value, catalogue: sc.catalogue.value, channel: room.value }) : [],
+    room.value ? ChannelArtifacts.of({ cast: cast.value, catalogue: sidecar.catalogue, channel: room.value }) : [],
   );
 
   const roster = computed<ComposerRoster | undefined>(() => {
@@ -89,7 +88,7 @@ export const $channel = defineStore(() => {
 
   const markSeen = (): void => {
     const latest = room.value && ChannelView.latestOf(room.value);
-    if (room.value && latest) seen.value = { ...seen.value, [room.value.slug]: latest };
+    if (room.value && latest) saved.channel.seen = { ...saved.channel.seen, [room.value.slug]: latest };
   };
 
   const load = async (): Promise<void> => {
@@ -131,7 +130,7 @@ export const $channel = defineStore(() => {
   };
 
   const showPage = (at: string): boolean => {
-    const isPage = !!task.slug && sc.catalogue.value.some((one) => one.slug === at && one.kind !== "web");
+    const isPage = !!task.slug && sidecar.catalogue.some((one) => one.slug === at && one.kind !== "web");
     if (isPage) page.value = at;
     return isPage;
   };
@@ -158,7 +157,7 @@ export const $channel = defineStore(() => {
     beside.value = besideOf(wanted);
     if (wanted?.asking) drafts.value = { ...drafts.value, [slug]: `${wanted.asking} ${drafts.value[slug] ?? ""}` };
     focusAsked.value += 1;
-    since.value = seen.value[slug];
+    since.value = saved.channel.seen[slug];
     isFirstRead = true;
     if (got.value?.slug !== slug) got.value = kept.get(slug);
     const settle = async (): Promise<void> => {
@@ -207,12 +206,13 @@ export const $channel = defineStore(() => {
     if (!slug) return false;
     failures.value = { ...failures.value, [id]: undefined };
     try {
-      await sendReaction(slug, { emoji, post: id, ...(remove ? { remove } : {}) });
+      await sendReaction(slug, { emoji, post: id, ...filled({ remove }) });
     } catch (error) {
       failures.value = { ...failures.value, [id]: failLine(error, "Could not react") };
       return false;
     }
-    if (!remove) used.value = { ...used.value, [emoji]: (used.value[emoji] ?? 0) + 1 };
+    if (!remove)
+      saved.channel.emojiUsed = { ...saved.channel.emojiUsed, [emoji]: (saved.channel.emojiUsed[emoji] ?? 0) + 1 };
     await load();
     return true;
   };
@@ -259,12 +259,10 @@ export const $channel = defineStore(() => {
     read,
     room,
     roster,
-    seen,
     show,
     showPage,
     since,
     thread,
-    used,
     warm,
   };
 });

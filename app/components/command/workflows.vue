@@ -31,10 +31,10 @@ useIntervalFn(load, POLL_MS);
 const liveLook = ({ isStopped }: LiveWorkflow): (typeof LOOK)[RunLook] => LOOK[isStopped ? "killed" : "running"];
 
 const liveTag = ({ agents, ms }: LiveWorkflow): string | undefined =>
-  agents ? `${agents} agents so far · ${SheetTime.span(ms)}` : undefined;
+  agents ? `${agents} agents so far · ${When.elapsed(ms)}` : undefined;
 
 const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
-  `${SheetTime.dayOf(at)} · ${agents} agents · ${SheetTime.span(ms)}`;
+  `${When.day(at)} · ${agents} agents · ${When.elapsed(ms)}`;
 
 // A Stop that failed says so under its workflow, and goes once Stop is pressed again.
 const stop = async (taskId: string): Promise<void> => {

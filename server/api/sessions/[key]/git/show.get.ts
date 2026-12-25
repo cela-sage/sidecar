@@ -1,11 +1,10 @@
 import z from "zod";
 import type { GitCommitCard } from "~~/shared/types/git";
-import { Git } from "~~/server/utils/git";
-import { GitSha, gitConversationOf } from "~~/server/utils/git/route";
+import { GitTab } from "~~/server/utils/git";
+import { GitSha, gitRoute } from "~~/server/utils/git/route";
 
 const Query = z.object({ sha: GitSha });
 
-export default defineEventHandler(async (event): Promise<GitCommitCard> => {
-  const { sha } = await getValidatedQuery(event, (raw) => Query.parse(raw));
-  return Git.commitCard(gitConversationOf(event).cwd, sha);
-});
+export default gitRoute({ query: Query }, ({ cwd, query: { sha } }): Promise<GitCommitCard> =>
+  GitTab.commitCard(cwd, sha),
+);

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
 import { AgentAct } from "../../shared/types/conversation/status.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar agent dismiss <@name|key>... --reason "<why>" [--project <key>]
@@ -18,7 +19,7 @@ Clean deletes what sleeping agents left in their scratch folders, once the user 
 const Said = z.object({ said: z.string() });
 const Act = z.enum(AgentAct);
 
-const agent = async (argv: string[]): Promise<number> => {
+const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -36,35 +37,14 @@ const agent = async (argv: string[]): Promise<number> => {
   const isControl = act.success && targets.length === 1 && !!targets[0]?.trim() && (!isTiered || takesTier);
   const isListed = (verb === "dismiss" || verb === "clean") && targets.some((one) => one.trim()) && !isTiered;
   if (!isControl && !isListed) throw new Refusal(USAGE, 2);
-  const asked = {
-    session: ServerCall.sessionOf(),
-    ...(values.project ? { project: values.project } : {}),
-    ...(values.reason ? { reason: values.reason } : {}),
-  };
-  const { said } = await ServerCall.post({
-    address: ServerCall.loopback,
-    path: `/api/cli/agent/${isControl ? "control" : verb}`,
-    body: isControl
-      ? {
-          ...asked,
-          act: act.data,
-          target: targets[0],
-          ...(values.model ? { model: values.model } : {}),
-          ...(values.effort ? { effort: values.effort } : {}),
-        }
-      : { ...asked, targets },
+  const { said } = await ServerCall.ask({
+    path: `agent/${isControl ? "control" : verb}`,
+    body: { ...filled(values), ...(isControl ? { act: act.data, target: targets[0] } : { targets }) },
     reply: Said,
     isOnce: true,
   });
   console.log(said);
   return 0;
 };
-
-const run = (argv: string[]): Promise<number> =>
-  agent(argv).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const AgentCommand = { run };

@@ -13,7 +13,7 @@ const percent = computed(() => Math.min(fill.value?.percent ?? 0, 100));
 // Sidecar compacts at its own line, so near that line the words name it instead of a percent of the window.
 const warning = computed(() => {
   const line = fill.value?.line;
-  if (line) return line.percent >= NEAR ? `Compacts at ${Usage.kilo(line.tokens)}` : undefined;
+  if (line) return line.percent >= NEAR ? `Compacts at ${Count.whole(line.tokens)}` : undefined;
   if (percent.value >= 100) return "Context is full";
   return percent.value >= NEAR ? `Context ${percent.value}% full` : undefined;
 });

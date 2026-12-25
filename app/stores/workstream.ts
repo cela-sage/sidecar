@@ -1,4 +1,3 @@
-import { useLocalStorage } from "@vueuse/core";
 import { isEqual } from "es-toolkit";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Topics } from "~~/shared/types/events";
@@ -21,7 +20,7 @@ export interface ShowOptions {
 }
 
 export const $task = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const {
     data: projects,
     isLoaded: areProjectsLoaded,
@@ -73,7 +72,6 @@ export const $task = defineStore(() => {
   const { run: saveDescription } = useAction(api.workstream.describe);
   const picked = ref(-1);
   const onlyDecisions = ref(false);
-  const hasRail = useLocalStorage("sc:task-rail", true);
 
   const loadProjects = async (): Promise<void> => {
     if (!projects.value.length) await reloadProjects();
@@ -82,7 +80,7 @@ export const $task = defineStore(() => {
   // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
   const readTasks = async (): Promise<void> => {
     const fresh = await readCatalogue().catch(() => undefined);
-    if (fresh && !isEqual(fresh, toRaw(sc.catalogue.value))) sc.catalogue.value = fresh;
+    if (fresh && !isEqual(fresh, toRaw(sidecar.catalogue))) sidecar.catalogue = fresh;
   };
 
   const askTune = (): void => {
@@ -143,7 +141,6 @@ export const $task = defineStore(() => {
     describing,
     entries,
     face,
-    hasRail,
     isEditing,
     isStanding,
     loadProjects,

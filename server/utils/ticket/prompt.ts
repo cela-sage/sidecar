@@ -5,6 +5,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { Uploads } from "../attachment/upload.ts";
 import { TicketPlacement } from "./placement.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 const system = (): string => {
   const user = SidecarConfig.user();
@@ -29,8 +30,6 @@ const uploadsOf = (slug: string): string | undefined => {
 
 const header = (file: TaskFile, description?: string): string => {
   const { slug, title, task } = file;
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const at = new Date().toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
   const fields = [
     task.bug ? "bug" : "ticket",
     `state ${task.state}`,
@@ -42,7 +41,7 @@ const header = (file: TaskFile, description?: string): string => {
   const uploads = uploadsOf(slug);
   const options = TicketPlacement.optionsOf(file);
   return [
-    `Now: ${at} (${zone})`,
+    `Now: ${When.full()}`,
     `Ticket: ${title} (${[slug, task.id].filter(Boolean).join(", ")}) · ${fields.join(" · ")}`,
     ...(options ? [options] : []),
     ...(uploads ? [`Its pasted images: ${uploads}, where the description's ../uploads/${slug}/ links point`] : []),

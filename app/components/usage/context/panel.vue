@@ -6,7 +6,7 @@ import { useContextFill } from "~/composables/conversation/context";
 const { conversation, isBusy, name } = defineProps<{ conversation: string; isBusy: boolean; name: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const usage = $usage();
 const fill = useContextFill(() => conversation);
 const field = useTemplateRef<HTMLTextAreaElement>("field");
@@ -15,7 +15,7 @@ const isReport = ref(false);
 const isCompact = ref(false);
 const pointed = ref<ContextPartKind>();
 
-const isAsleep = computed(() => isOffline(sc.sessions.value, conversation));
+const isAsleep = computed(() => isOffline(sidecar.sessions, conversation));
 const own = computed(() => usage.of(conversation));
 const isCompacting = computed(() => !!own.value?.isCompacting);
 const breakdown = computed(() => own.value?.breakdown);
@@ -26,7 +26,7 @@ const parts = computed(() =>
 const compacts = computed(() => {
   const { line, window = 0 } = fill.value ?? {};
   const own = breakdown.value?.autoCompactPercent;
-  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Usage.kilo(line.tokens)}` };
+  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Count.whole(line.tokens)}` };
   return own ? { at: (own / 100) * window, says: `Compacts by itself at ${own}%` } : undefined;
 });
 const note = computed(() => {
@@ -106,7 +106,7 @@ watch(isCompacting, (now) => {
     </Fold>
     <p v-if="fill" class="figures">
       <span>{{ fill.percent }}% full</span>
-      <span v-if="fill.tokens">{{ ContextLook.size(fill.tokens) }} / {{ Usage.kilo(fill.window) }} tokens</span>
+      <span v-if="fill.tokens">{{ ContextLook.size(fill.tokens) }} / {{ Count.whole(fill.window) }} tokens</span>
     </p>
     <div v-if="fill" class="bar" :data-pointed="!!pointed">
       <span

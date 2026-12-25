@@ -1,7 +1,7 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import type { LaneFiled } from "~~/shared/types/workstream/lane";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 import { TicketCli } from "~~/server/utils/ticket/cli";
 import { Priority, TicketLabel } from "~~/shared/types/workstream/state";
 
@@ -11,7 +11,4 @@ const Body = LaneCli.OnTask.extend({
   team: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<LaneFiled> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await TicketCli.set(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<LaneFiled> => TicketCli.set(body));

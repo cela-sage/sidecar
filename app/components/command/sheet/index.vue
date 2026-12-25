@@ -1,14 +1,15 @@
 <script lang="ts" setup>
-const sc = useSidecar();
+const sidecar = $sidecar();
 const forms = $commandForms();
 
-const conversation = computed(() =>
-  forms.sheetAsked?.key === sc.sessionKey.value ? forms.sheetAsked?.key : undefined,
-);
+const conversation = computed(() => (forms.sheetAsked?.key === sidecar.sessionKey ? forms.sheetAsked?.key : undefined));
 const screen = computed(() => (conversation.value ? forms.sheetAsked?.screen : undefined));
-watch(sc.sessionKey, (now) => {
-  if (forms.sheetAsked?.key !== now) forms.sheetAsked = undefined;
-});
+watch(
+  () => sidecar.sessionKey,
+  (now) => {
+    if (forms.sheetAsked?.key !== now) forms.sheetAsked = undefined;
+  },
+);
 
 const close = (): void => {
   forms.sheetAsked = undefined;

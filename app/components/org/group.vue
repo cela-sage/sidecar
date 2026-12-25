@@ -6,7 +6,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { group, isBare = false } = defineProps<{ group: OrgProject; isBare?: boolean }>();
 const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const desk = $desk();
 const nav = $nav();
@@ -15,7 +15,7 @@ const conversationMenu = $conversationMenu();
 const folds = useOrgFolds();
 const { run: rename } = useAction(api.domain.rename);
 
-const front = (row: OrgConversation): boolean => !task.slug && row.key === sc.sessionKey.value;
+const front = (row: OrgConversation): boolean => !task.slug && row.key === sidecar.sessionKey;
 
 const holdsTask = (one: OrgTask): boolean => one.meta.slug === task.slug || one.leads.some(front);
 

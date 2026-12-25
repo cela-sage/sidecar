@@ -10,7 +10,7 @@ const of = ({ origin, post, slug }: ChannelPlace & { origin: string }): string =
 
 const parse = (hash: string): ChannelPlace | undefined => {
   const [, slug, post] = PLACE.exec(hash) ?? [];
-  return slug ? { slug: decodeURIComponent(slug), ...(post ? { post } : {}) } : undefined;
+  return slug ? { slug: decodeURIComponent(slug), ...filled({ post }) } : undefined;
 };
 
 export const ChannelLink = { of, parse };

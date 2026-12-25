@@ -5,14 +5,14 @@ import type { Talk } from "~/composables/conversation/talk";
 const { name, talk } = defineProps<{ name: string; talk: Talk }>();
 const emit = defineEmits<{ close: []; model: [] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const account = $account();
 const models = $models();
 const copyText = useCopy();
 const { effort, model } = useModelPick(talk);
 const { data: facts } = useApi(() => api.conversation.facts(talk.key.value));
 
-const isAsleep = computed(() => isOffline(sc.sessions.value, talk.key.value));
+const isAsleep = computed(() => isOffline(sidecar.sessions, talk.key.value));
 const signedIn = computed(() => {
   if (!account.held) return account.error ? "Claude Code didn't say" : "Reading";
   return account.held.isSignedIn ? (account.held.email ?? "Signed in") : "Signed out";

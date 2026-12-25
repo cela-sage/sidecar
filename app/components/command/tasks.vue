@@ -75,7 +75,7 @@ const stop = async ({ id }: TaskRow): Promise<void> => {
         role="button"
         :status="statusOf(task)"
         :sub="task.description ? task.command : undefined"
-        :tag="task.description ? SheetTime.span(task.ms) : undefined"
+        :tag="task.description ? When.elapsed(task.ms) : undefined"
         tabindex="0"
         @click="open(task)"
         @keydown.enter.self.prevent="open(task)"

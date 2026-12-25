@@ -26,15 +26,14 @@ export const FACE_PLACES: Record<FacePlace, FacePlaceLook> = {
 const ORDER: FacePlace[] = ["changes", "files", "history", "git"];
 
 export const useFacePlaces = (): FacePlaces => {
-  const chrome = useChrome();
   const git = $git();
   const stage = $face();
-  const file = useConversationPick("fl:picks");
+  const picks = $picks();
 
-  const places = computed(() => ORDER.filter((one) => chrome.view.faces.value.includes(FACE_PLACES[one].face)));
+  const places = computed(() => ORDER.filter((one) => stage.faces.includes(FACE_PLACES[one].face)));
   const here = computed(() =>
     ORDER.find((one) => {
-      if (FACE_PLACES[one].face !== chrome.view.last.value) return false;
+      if (FACE_PLACES[one].face !== stage.last) return false;
       return FACE_PLACES[one].face !== "review" || (one === "git") === (git.tab === "git");
     }),
   );
@@ -43,8 +42,8 @@ export const useFacePlaces = (): FacePlaces => {
   const go = (place: FacePlace): void => {
     if (place === "git") git.tab = "git";
     if (place === "changes") git.tab = "ledger";
-    if (place === "files" && !stage.isDocked) file.value = undefined;
-    chrome.view.set(FACE_PLACES[place].face);
+    if (place === "files" && !stage.isDocked) picks.file = undefined;
+    stage.set(FACE_PLACES[place].face);
   };
 
   return { go, here, places };

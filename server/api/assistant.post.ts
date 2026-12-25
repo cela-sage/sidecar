@@ -1,7 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { ChiefOfStaff } from "~~/server/utils/chief";
 import { ChatAsked } from "~~/server/utils/notice/asked";
+import { ownRoute } from "~~/server/utils/route";
 import type { Started } from "~~/shared/types/conversation/spawn";
 
 const Body = z.object({
@@ -10,9 +10,7 @@ const Body = z.object({
   project: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<Started> => {
-  OwnPage.demand(event);
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
+export default ownRoute({ body: Body }, async ({ body }): Promise<Started> => {
   const started = await ChiefOfStaff.start(body);
   if (started.started && started.key) ChatAsked.put(started.key);
   return started;

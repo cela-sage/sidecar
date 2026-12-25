@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import z from "zod";
 import type { SentAnswer } from "../../../../shared/types/conversation/sent.ts";
 import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
+import { Env } from "../../../../lib/env.ts";
 
 export interface Sending {
   key: string;
@@ -33,11 +33,10 @@ const prune = (now: number): void => {
 const record = ({ key, text, fromPlugin }: Sending): void => {
   const now = Date.now();
   prune(now);
-  const ms = z.coerce.number().positive().catch(120_000).parse(process.env.SIDECAR_SENT_MS);
   const isHis = fromPlugin === OwnPage.ORIGIN || fromPlugin === ChannelNote.HIS;
   const isNote = ChannelNote.isNote(fromPlugin);
   const id = idOf({ key, text });
-  kept.set(id, [...(kept.get(id) ?? []), { isHis, isNote, until: now + ms }]);
+  kept.set(id, [...(kept.get(id) ?? []), { isHis, isNote, until: now + Env.message.sentMs }]);
 };
 
 // Answered once, so a copy replayed from a transcript finds nothing.

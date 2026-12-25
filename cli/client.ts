@@ -8,27 +8,29 @@ import { Refusal } from "../lib/refusal.ts";
 import { CliSecret } from "../lib/sidecar/secret.ts";
 import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
+import { Env } from "../lib/env.ts";
+import { Pace } from "../lib/pace.ts";
 
 export interface ServerAsk<T> {
-  address: string;
   path: string;
-  body: object;
+  body?: object;
   reply: z.ZodType<T>;
   isOnce?: boolean;
 }
 
 export interface TaskAsk<T> extends Omit<ServerAsk<T>, "body"> {
   slug: string;
-  fields: object;
+  fields?: object;
 }
 
 type Waiting = "down" | "old";
 
 type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 
-const WAIT_MS = 30_000;
+const address = SidecarServer.loopback;
 const POLL_MS = 500;
 const KICK_MS = 5000;
+const kicks = Pace.tries(KICK_MS);
 const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTAVAIL", "UND_ERR_CONNECT_TIMEOUT"]);
 // A retry on a kept-alive socket the old server just closed would read as a post that may have landed.
 const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
@@ -66,7 +68,7 @@ const answered = async <T>({ path, reply: schema }: ServerAsk<T>, reply: Respons
 
 // An older build answers a path it does not know with its page and a 200, so only JSON counts as an answer.
 const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> => {
-  const { address, path, body, isOnce } = ask;
+  const { path, body = {}, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
     headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
@@ -84,47 +86,34 @@ const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> =
   return { kind: "answer", value: await answered(ask, reply) };
 };
 
-const waitMs = (): number => z.coerce.number().nonnegative().catch(WAIT_MS).parse(process.env.SIDECAR_WAIT_MS);
-
 // launchd refuses a start while it still tears an old copy down, so a server that stays down is kicked again.
-const kicker = (): (() => void) => {
-  let kicked = 0;
-  return () => {
-    if (Date.now() - kicked < KICK_MS) return;
-    kicked = Date.now();
-    LaunchAgent.start();
-  };
+const kick = (): void => {
+  if (kicks.take("server")) LaunchAgent.start();
 };
 
 const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
-  const seconds = waitMs() / 1000;
-  const end = Date.now() + waitMs();
-  const kick = kicker();
+  const seconds = Env.server.waitMs / 1000;
+  const end = Date.now() + Env.server.waitMs;
   let told = false;
   for (;;) {
     const outcome = await attempt(ask, end);
     if (outcome.kind === "answer") return outcome.value;
-    if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](ask.address, seconds));
-    if (!told) console.error(WAITS[outcome.kind](ask.address, seconds));
+    if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](address, seconds));
+    if (!told) console.error(WAITS[outcome.kind](address, seconds));
     if (outcome.kind === "down") kick();
     told = true;
     await sleep(POLL_MS);
   }
 };
 
-const sessionOf = (): string => Host.session();
-
 // The server's working directory is not this one, so a relative path has to arrive whole.
 const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
 
-const onTask = <T>({ slug, fields, ...ask }: TaskAsk<T>): Promise<T> =>
-  post({ ...ask, body: { given: givenOf(slug), session: sessionOf(), ...fields } });
+/** Asks one of the CLI's own routes, named from `/api/cli` on, as this conversation. */
+const ask = <T>({ path, body, ...rest }: ServerAsk<T>): Promise<T> =>
+  post({ ...rest, path: `/api/cli/${path}`, body: { session: Host.session(), ...body } });
 
-export const ServerCall = {
-  address: SidecarServer.url,
-  givenOf,
-  loopback: SidecarServer.loopback,
-  onTask,
-  post,
-  sessionOf,
-};
+const onTask = <T>({ slug, fields, ...rest }: TaskAsk<T>): Promise<T> =>
+  ask({ ...rest, body: { given: givenOf(slug), ...fields } });
+
+export const ServerCall = { address: SidecarServer.url, ask, loopback: address, onTask, post };

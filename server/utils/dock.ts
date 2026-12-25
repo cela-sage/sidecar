@@ -3,14 +3,18 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { IPty } from "node-pty";
+import z from "zod";
+import { Pace } from "../../lib/pace.ts";
 import { Host } from "../../lib/claude.ts";
 import { Pty } from "../../lib/pty.ts";
 import * as Events from "../db/events.ts";
 import type { DockKind, DockSize, DockTab } from "../../shared/types/dock.ts";
 import type { RunConfig } from "../../shared/types/run.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { RunOutput } from "./runs/failing.ts";
 import { jobOf } from "./conversation/list/jobs.ts";
 import { entryOf } from "./conversation/list/registry.ts";
+import { Env } from "../../lib/env.ts";
 
 export interface DockViewer {
   send: (data: string) => void;
@@ -72,7 +76,7 @@ const TYPED_LATEST_MS = 5000;
 // A full reset leaves xterm's cursor hidden, and a finished run hid it.
 const RESET = "\x1bc\x1b[?25h";
 const live = new Map<string, Live>();
-const starting = new Map<string, Promise<DockTab>>();
+const starting = Pace.shared<DockTab>();
 
 // A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
 const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);
@@ -176,7 +180,7 @@ const typeIn = ({ pty, line, isSafe = () => true }: TabsTypeInOptions): void => 
 };
 
 const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
-  const file = process.env.SHELL || "/bin/zsh";
+  const file = Env.machine.shell;
   const cwd = folder && existsSync(folder) ? folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l"], cwd, cols, rows });
   return keep({ tab: { id: randomUUID(), project, kind: "shell", title: basename(file) }, pty });
@@ -200,7 +204,7 @@ const session = ({ project, key, cols, rows, typed, window }: SessionOpening): D
   const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn({ pty, line: typed, isSafe: () => !isWaiting(key) });
   return keep({
-    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...(window ? { window } : {}) },
+    tab: { id: randomUUID(), project, kind: "session", title: key, key, ...filled({ window }) },
     pty,
   });
 };
@@ -219,7 +223,7 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
   const before = runOf(project, config.id);
   if (before) await stopping(before);
   for (const viewer of before?.viewers ?? []) viewer.send(RESET);
-  const file = process.env.SHELL || "/bin/zsh";
+  const file = Env.machine.shell;
   const cwd = existsSync(config.folder) ? config.folder : homedir();
   const pty = Pty.spawn({ file, args: ["-l", "-c", config.command], cwd, cols, rows });
   const tab: DockTab = {
@@ -233,12 +237,8 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
   return keep({ tab, pty, viewers: before?.viewers });
 };
 
-const run = (opening: RunOpening): Promise<DockTab> => {
-  const at = `${opening.project}\n${opening.config.id}`;
-  const pending = starting.get(at) ?? rerun(opening).finally(() => starting.delete(at));
-  starting.set(at, pending);
-  return pending;
-};
+const run = (opening: RunOpening): Promise<DockTab> =>
+  starting(`${opening.project}\n${opening.config.id}`, () => rerun(opening));
 
 const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: RowOpening): string => {
   const cwd = folder && existsSync(folder) ? folder : homedir();
@@ -310,5 +310,11 @@ const resize = (id: string, { cols, rows }: DockSize): void => {
   one.row?.onResize({ cols, rows });
   one.pty.resize(cols, rows);
 };
+
+/** How big a terminal may be drawn. */
+export const TerminalSize = z.object({
+  cols: z.number().int().min(2).max(500),
+  rows: z.number().int().min(2).max(300),
+}) satisfies z.ZodType<DockSize>;
 
 export const DockTabs = { close, isWaiting, join, leave, list, resize, row, run, session, shell, stop, write };

@@ -5,6 +5,7 @@ import { Reactor, type ChatReacting, type ChatReactions } from "../../../../shar
 import { ChatSpot } from "../../../../shared/utils/conversation/index.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Documents } from "../../../db/documents.ts";
 import * as Events from "../../../db/events.ts";
 import type { ConversationTurn } from "./chat.ts";
@@ -54,7 +55,7 @@ const write = ({ about, by, emoji: asked, key, remove = false, spot }: ReactionW
   const before = kept[spot] ?? [];
   const others = before.filter((one) => one.by !== by || one.emoji !== emoji);
   if (remove === (others.length === before.length)) return false;
-  const now = remove ? others : [...before, { ...(about ? { about } : {}), at: Date.now(), by, emoji }];
+  const now = remove ? others : [...before, { ...filled({ about }), at: Date.now(), by, emoji }];
   const rest = omit(kept, [spot]);
   save(key, now.length ? { ...rest, [spot]: now } : rest);
   return true;

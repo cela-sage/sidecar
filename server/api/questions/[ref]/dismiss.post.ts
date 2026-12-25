@@ -1,8 +1,7 @@
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { OpenQuestions } from "~~/server/utils/question/open";
+import { Param, ownRoute } from "~~/server/utils/route";
 
-export default defineEventHandler((event): { dismissed: true } => {
-  OwnPage.demand(event);
-  OpenQuestions.dismiss(getRouterParam(event, "ref") || "");
+export default ownRoute({ ref: Param }, ({ ref }): { dismissed: true } => {
+  OpenQuestions.dismiss(ref);
   return { dismissed: true };
 });

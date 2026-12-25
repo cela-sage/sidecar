@@ -1,14 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { uniq, uniqBy } from "es-toolkit";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { plural } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { EventSweep } from "../event/index.ts";
-import { Exec } from "../git/exec.ts";
 import { GitPlace } from "../git/place.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { liveSessions, onlineKeys } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { TeamBoards } from "../team/board.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
@@ -16,6 +17,7 @@ import type { Caller } from "../workstream/caller.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { WorktreeBook } from "../worktree/book.ts";
 import { removeWorktree } from "../worktree/removal.ts";
+import { Git } from "../../../lib/git.ts";
 
 export interface WorktreeLanding {
   slug: string;
@@ -47,32 +49,27 @@ type Held = z.infer<typeof Held>;
 type Tree = Pick<Held, "path" | "base" | "branch">;
 const Kept = z.object({ trees: z.array(Held) });
 
-const tried = new Map<string, number>();
-
-const git = async (dir: string, ...args: string[]): Promise<string | undefined> => {
-  const { isOk, stdout } = await Exec.ask({ args: ["-C", dir, ...args] });
-  return isOk ? stdout.trim() : undefined;
-};
+const tries = Pace.tries(RETRY_MS);
 
 const treeOf = async (cwd: string): Promise<Tree | undefined> => {
   const place = await GitPlace.at(cwd);
   if (!place?.isWorktree) return undefined;
   const { root, base, branch } = place;
-  return { path: root, base, ...(branch ? { branch } : {}) };
+  return { path: root, base, ...filled({ branch }) };
 };
 
 const pushOf = async ({ path, branch }: Tree): Promise<string> => {
   if (!branch) return `git -C ${path} switch -c <branch>, then git -C ${path} push -u origin <branch>`;
-  return (await git(path, "rev-parse", "--abbrev-ref", "@{upstream}"))
+  return (await Git.ask(path, "rev-parse", "--abbrev-ref", "@{upstream}"))
     ? `git -C ${path} push`
     : `git -C ${path} push -u origin ${branch}`;
 };
 
 const unpushedIn = async (path: string): Promise<number> =>
-  (await git(path, "remote")) ? Number((await git(path, "rev-list", "--count", "HEAD", "--not", "--remotes")) ?? 0) : 0;
+  (await Git.ask(path, "remote")) ? Git.count(path, "HEAD", "--not", "--remotes").catch(() => 0) : 0;
 
 const demandClean = async (slug: string, tree: Tree): Promise<void> => {
-  if (await git(tree.path, "status", "--porcelain"))
+  if (await Git.ask(tree.path, "status", "--porcelain"))
     throw new Refusal(
       `${slug} goes to review from clean worktrees, and ${tree.path} has uncommitted changes. Commit them, check that git -C ${tree.path} status --porcelain prints nothing, then say done again`,
       2,
@@ -153,17 +150,12 @@ const tidy = async (slug: string, held: Held): Promise<boolean> => {
 };
 
 const tidyAll = async (): Promise<void> => {
-  const online = new Set(
-    liveSessions({ scope: "live" })
-      .filter((one) => one.presence === "online")
-      .map((one) => one.key),
-  );
+  const online = onlineKeys();
   const latest = Moves.follow();
   const isOnline = (key: string): boolean => online.has(latest(key));
   for (const { key: slug, value } of Documents.all(KIND, Kept)) {
     const due = value.trees.filter((held) => !held.removed && !isOnline(held.key));
-    if (!due.length || Date.now() - (tried.get(slug) ?? 0) < RETRY_MS) continue;
-    tried.set(slug, Date.now());
+    if (!due.length || !tries.take(slug)) continue;
     const gone = new Set<string>();
     for (const held of due) {
       const isGone = await tidy(slug, held).catch((error: unknown) => {

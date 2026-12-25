@@ -83,7 +83,7 @@ const readOf = ({ call }: ConversationTurn): ReadFile[] => {
   if (call?.kind !== "read") return [];
   const { path, from, to } = call;
   const lines: [number, number] | undefined = from ? [from, to ?? from] : undefined;
-  return [{ path, name: nameOf(path), ...(lines ? { lines } : {}) }];
+  return [{ path, name: nameOf(path), ...filled({ lines }) }];
 };
 
 const rowOf = ({ turn, status, key, result }: Called): ToolRow => {

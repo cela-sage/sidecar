@@ -7,7 +7,7 @@ import { RateLimits } from "~~/shared/utils/rate-limits";
 const RETRY_MS = 2000;
 
 export const $usage = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chief = $chief();
   const prompt = $prompt();
   const reading = ref<string>();
@@ -15,7 +15,7 @@ export const $usage = defineStore(() => {
   // A reading drops the parts until they are asked for again, so an open panel keeps the ones it shows until then.
   const keepingParts = (key: string, usage: SessionUsage): SessionUsage => {
     const breakdown = reading.value === key ? held.value[key]?.breakdown : undefined;
-    return { ...(breakdown ? { breakdown } : {}), ...usage };
+    return { ...filled({ breakdown }), ...usage };
   };
 
   const { book: held, read: load } = useApiBook(async (key: string) => {
@@ -36,7 +36,7 @@ export const $usage = defineStore(() => {
   const limits = computed(() => data.value ?? []);
 
   const shown = computed(() => [
-    ...new Set([sc.sessionKey.value, prompt.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
+    ...new Set([sidecar.sessionKey, prompt.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
   ]);
   const of = (key: string): SessionUsage | undefined => held.value[key];
 

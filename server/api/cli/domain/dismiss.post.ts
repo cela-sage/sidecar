@@ -1,7 +1,4 @@
+import { route } from "~~/server/utils/route";
 import { Dismissal, type Dismissed } from "~~/server/utils/tasks/dismissal/run";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
-export default defineEventHandler(async (event): Promise<Dismissed> => {
-  const { session, targets, ...rest } = await readValidatedBody(event, (raw) => Dismissal.Body.parse(raw));
-  return await Dismissal.run({ target: "domain", given: targets, ...rest }, session).catch(TaskRoute.refused);
-});
+export default route({ body: Dismissal.Body }, ({ body }): Promise<Dismissed> => Dismissal.run("domain", body));

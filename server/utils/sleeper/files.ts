@@ -1,14 +1,11 @@
-import { execFile } from "node:child_process";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
-import { promisify } from "node:util";
-import { sumBy } from "es-toolkit";
-import z from "zod";
+import { join, sep } from "node:path";
+import { Disk } from "../../../lib/disk.ts";
+import { Git } from "../../../lib/git.ts";
 import { plural } from "../../../shared/utils/text.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { jobsHome } from "../conversation/list/paths.ts";
-import { Exec } from "../git/exec.ts";
 import { WorktreeBook } from "../worktree/book.ts";
 
 export interface UnsavedWork {
@@ -19,34 +16,13 @@ export interface UnsavedWork {
 
 const LONG_MS = 10 * 60_000;
 
-const run = promisify(execFile);
-const Said = z.object({ stdout: z.string() });
-
-// Both programs go on past a folder they may not read and still fail for it, so what they printed counts.
-const printed = async (program: "du" | "find", args: string[]): Promise<string[]> => {
-  const ran: unknown = await run(program, args, { timeout: LONG_MS, maxBuffer: 64 * 1024 * 1024 }).catch(
-    (error: unknown) => error,
-  );
-  return (Said.safeParse(ran).data?.stdout ?? "").split("\n").filter(Boolean);
-};
-
 /** The scratch folder of each job the agent has had, since a respawn leaves the old one behind. */
 const scratchOf = (key: string): string[] =>
   Moves.before(Moves.latest(key))
     .map((one) => join(jobsHome(), one, "tmp"))
     .filter((path) => lstatSync(path, { throwIfNoEntry: false })?.isDirectory());
 
-const bytesOf = async (key: string): Promise<number> => {
-  const places = [...scratchOf(key), ...WorktreeBook.heldBy(key, "")];
-  if (!places.length) return 0;
-  const sizes = await printed("du", ["-sk", ...places]);
-  return sumBy(sizes, (line) => (Number.parseInt(line, 10) || 0) * 1024);
-};
-
-const checkoutsIn = async (dir: string): Promise<string[]> =>
-  (await printed("find", [dir, "-name", "node_modules", "-prune", "-o", "-name", ".git", "-prune", "-print"])).map(
-    dirname,
-  );
+const bytesOf = (key: string): Promise<number> => Disk.bytesOf([...scratchOf(key), ...WorktreeBook.heldBy(key, "")]);
 
 // A submodule has a file there too, which names its repository's modules instead.
 const isLinked = (checkout: string): boolean => {
@@ -56,23 +32,20 @@ const isLinked = (checkout: string): boolean => {
 
 // A test's stand-in for a remote goes with the scratch folder it is in, so what was pushed there is saved nowhere.
 const hasRemoteBeside = async (checkout: string): Promise<boolean> =>
-  (await Exec.ask({ args: ["-C", checkout, "config", "--get-regexp", String.raw`^remote\..*\.url$`] })).stdout.includes(
-    jobsHome(),
-  );
+  !!(await Git.ask(checkout, "config", "--get-regexp", String.raw`^remote\..*\.url$`))?.includes(jobsHome());
 
 // The commits of a linked worktree live in its repository, so only those no branch there holds go with the folder.
 const commitsOnlyIn = async (checkout: string): Promise<number> => {
-  if (!(await Exec.holds(checkout, "rev-parse", "--verify", "-q", "HEAD"))) return 0;
-  if (isLinked(checkout))
-    return Number(await Exec.read(checkout, "rev-list", "--count", "HEAD", "--not", "--branches", "--remotes"));
+  if (!(await Git.holds(checkout, "rev-parse", "--verify", "-q", "HEAD"))) return 0;
+  if (isLinked(checkout)) return Git.count(checkout, "HEAD", "--not", "--branches", "--remotes");
   const saved = (await hasRemoteBeside(checkout))
     ? ["--exclude=refs/remotes/*", "--all"]
     : ["--all", "--not", "--remotes"];
-  return Number(await Exec.read(checkout, "rev-list", "--count", "HEAD", ...saved));
+  return Git.count(checkout, "HEAD", ...saved);
 };
 
 const workIn = async (checkout: string): Promise<string> => {
-  const [status, commits] = await Promise.all([Exec.read(checkout, "status", "--porcelain"), commitsOnlyIn(checkout)]);
+  const [status, commits] = await Promise.all([Git.read(checkout, "status", "--porcelain"), commitsOnlyIn(checkout)]);
   const changed = status.split("\n").filter(Boolean).length;
   return [
     ...(changed ? [plural(changed, "changed file")] : []),
@@ -82,7 +55,7 @@ const workIn = async (checkout: string): Promise<string> => {
 
 const unsavedIn = async (dir: string): Promise<UnsavedWork[]> => {
   const found: UnsavedWork[] = [];
-  for (const path of await checkoutsIn(dir)) {
+  for (const path of await Disk.checkoutsIn(dir)) {
     const what = await workIn(path).catch(() => "a repository git can't read");
     if (what) found.push({ path, what });
   }
@@ -97,9 +70,9 @@ const isIn = (path: string, folder: string): boolean => path === folder || path.
 
 // git takes a clean worktree off its repository's list as it goes, and refuses one that is not clean.
 const unlink = async (entry: string): Promise<boolean> => {
-  for (const checkout of (await checkoutsIn(entry)).filter(isLinked)) {
+  for (const checkout of (await Disk.checkoutsIn(entry)).filter(isLinked)) {
     const args = ["-C", checkout, "worktree", "remove", checkout];
-    const { isOk, stderr } = await Exec.ask({ args, timeoutMs: LONG_MS });
+    const { isOk, stderr } = await Git.answer({ args, timeoutMs: LONG_MS });
     if (isOk) continue;
     console.error(`[sleeper] git keeps ${checkout}: ${stderr.trim()}`);
     return false;

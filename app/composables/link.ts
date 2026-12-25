@@ -1,5 +1,3 @@
-import type { Ref } from "vue";
-
 export interface LinkOpenOptions {
   /** The folder a relative link is read against: the page's own, else the conversation's. */
   base?: string;
@@ -7,13 +5,6 @@ export interface LinkOpenOptions {
   /** The caller shows a failure on what it pressed, so open() hands the sentence back instead of a toast. */
   quiet?: boolean;
 }
-
-export interface FileLines {
-  path: string;
-  lines: [number, number];
-}
-
-export const useFileLines = (): Ref<FileLines | undefined> => useState<FileLines | undefined>("fl:lines");
 
 export interface Links {
   describe: (href: string, options?: LinkOpenOptions) => string | undefined;
@@ -32,15 +23,14 @@ const pathOf = (href: string): string => {
 
 // Every link in Sidecar lands in Artifacts, since following one in place would leave the conversation behind.
 export const useLinks = (): Links => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const toasts = $toasts();
   const web = $web();
   const follow = $follow();
   const task = $task();
   const ticket = $ticket();
   const channel = $channel();
-  const filesPick = useConversationPick("fl:picks");
-  const fileLines = useFileLines();
+  const picks = $picks();
   const { run: openFile } = useAction(api.file.open);
 
   const owns = (href: string): boolean => {
@@ -48,7 +38,7 @@ export const useLinks = (): Links => {
     return !!raw && !raw.startsWith("#") && (WEB.test(raw) || /^file:/i.test(raw) || !SCHEME.test(raw));
   };
 
-  const folder = (): string | undefined => sc.sessions.value.find((one) => one.key === sc.sessionKey.value)?.folder;
+  const folder = (): string | undefined => sidecar.session?.folder;
 
   const describe = (href: string, { base }: LinkOpenOptions = {}): string | undefined => {
     const raw = href.trim();
@@ -63,7 +53,7 @@ export const useLinks = (): Links => {
     { base, lines, quiet = false }: LinkOpenOptions = {},
   ): Promise<string | undefined> => {
     const raw = href.trim();
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!owns(raw) || !key) return;
     try {
       if (WEB.test(raw)) {
@@ -78,16 +68,12 @@ export const useLinks = (): Links => {
       task.close();
       ticket.close();
       if (got.at === "files") {
-        fileLines.value = lines ? { path: got.path, lines } : undefined;
-        filesPick.value = got.path;
+        picks.lines = lines ? { path: got.path, lines } : undefined;
+        picks.file = got.path;
         follow.show({ face: "files", key });
         return;
       }
-      sc.sessions.value = sc.sessions.value.map((one) =>
-        one.key === key && !one.artifacts.includes(got.slug)
-          ? { ...one, artifacts: [got.slug, ...one.artifacts] }
-          : one,
-      );
+      sidecar.addArtifact(key, got.slug);
       follow.show({ key, slug: got.slug });
     } catch (error) {
       const failure = withNextStep(
@@ -95,7 +81,7 @@ export const useLinks = (): Links => {
         "Copy the path and open it from Finder.",
       );
       if (quiet) return failure;
-      chrome.toast(failure, "destructive");
+      toasts.show(failure, "destructive");
     }
     return undefined;
   };

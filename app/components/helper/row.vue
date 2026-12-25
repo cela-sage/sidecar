@@ -5,14 +5,15 @@ import type { Mark } from "~/utils/org";
 
 const { project } = defineProps<{ project: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const channel = $channel();
+const saved = $saved();
 const helpers = $helper();
 const nav = $nav();
 const raised = $raised();
 
 const room = computed(() =>
-  Tasks.withDomains(sc.catalogue.value).find(
+  Tasks.withDomains(sidecar.catalogue).find(
     ({ task }) => Workstreams.isRoom(task) && task.project === project && !Workstreams.isArchived(task.state),
   ),
 );
@@ -28,7 +29,7 @@ const latest = computed((): LatestMessage | undefined => {
 });
 const mark = computed((): Mark => {
   if (helpers.all.some((one) => one.room === slug.value && helpers.isWaiting(one))) return "waits";
-  const [at, since] = [summary.value?.latest?.at, channel.seen[slug.value]];
+  const [at, since] = [summary.value?.latest?.at, saved.channel.seen[slug.value]];
   return at && since && at > since ? "unseen" : "idle";
 });
 </script>

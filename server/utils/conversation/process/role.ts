@@ -6,6 +6,7 @@ import { configRoot, isLiveRoot, Sidecar } from "../../../../lib/sidecar/paths.t
 import type { Seat } from "../../../../shared/types/conversation/status.ts";
 import { Role, type Project } from "../../../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../../../shared/utils/project/index.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Personality } from "../../personality/index.ts";
 import { Projects } from "../../../../lib/project/store.ts";
 import { Faces } from "../list/avatar.ts";
@@ -18,6 +19,7 @@ import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { Spawns } from "./spawn.ts";
 import { Job, type JobStart } from "../../claude/job.ts";
+import { Env } from "../../../../lib/env.ts";
 
 interface Start {
   agent?: string;
@@ -75,7 +77,7 @@ const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => 
   const agent = seat?.agent ?? (seat?.role && agentOf(seat.role));
   if (!agent) return undefined;
   const file = pathOf(agent);
-  return { agent: flagOf(agent), ...(file ? { file } : {}) };
+  return { agent: flagOf(agent), ...filled({ file }) };
 };
 
 const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
@@ -112,7 +114,7 @@ const background = async ({
 }: Relaunch): Promise<Launched> => {
   if (!existsSync(cwd)) return { failed: `the folder ${cwd} does not exist` };
   const words = wordsOf({ prompt, isHis, from });
-  if (process.env.SIDECAR_LAUNCH === "echo") {
+  if (Env.sidecar.isEcho) {
     const key = keyOf(randomUUID());
     const reach = Job.reachOf({ cwd, project });
     console.info(
@@ -146,7 +148,7 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
   const agent = start.agent ?? (role && agentOf(role));
   const model = start.model ?? terms?.model;
   const effort = start.effort ?? terms?.effort;
-  const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...(owner ? { probe: owner } : {}) };
+  const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...filled({ probe: owner }) };
   const cwd = start.cwd ?? (await ProjectHome.folderFor(seat));
   if (!cwd) return { failed: "its seat names no project folder to start in" };
   const drafting = Personality.begin(placed, voice);
@@ -154,9 +156,7 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
     ...start,
     cwd,
     ...(seat.project && !owner ? { project: seat.project } : {}),
-    ...(agent ? { agent } : {}),
-    ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
+    ...filled({ agent, model, effort }),
   });
   if (!("key" in ran) || !ran.key) return ran;
   if (face) Faces.draw({ key: ran.key, project: Projects.find(seat.project)?.token ?? "", name: face });

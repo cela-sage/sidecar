@@ -1,5 +1,6 @@
 import { Notebooks } from "~~/server/utils/notebook";
+import { Param, route } from "~~/server/utils/route";
 
-export default defineEventHandler(async (event): Promise<void> =>
-  Notebooks.runs.interrupt(await Notebooks.pathOf(event)),
+export default route({ slug: Param }, async ({ slug }): Promise<void> =>
+  Notebooks.runs.interrupt(await Notebooks.pathOf(slug)),
 );

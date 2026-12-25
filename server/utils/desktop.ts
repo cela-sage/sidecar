@@ -1,16 +1,15 @@
-import { execFile } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { isIPv6 } from "node:net";
-import { promisify } from "node:util";
 import { createError, type H3Event } from "h3";
 import { Desktop } from "../../lib/desktop.ts";
 import { isLiveRoot } from "../../lib/sidecar/paths.ts";
+import { Command } from "../../lib/command.ts";
+import { Processes } from "../../lib/processes.ts";
 
 export type DesktopProof = "proven" | "stale" | "none";
 
-const run = promisify(execFile);
 // Apple's tools on the sealed system volume, so no PATH an agent controls picks what vouches for the app.
-const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof", ps: "/bin/ps" };
+const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof" };
 const TOOL_MS = 10_000;
 
 let token: string | undefined;
@@ -25,9 +24,8 @@ const peerOf = async (event: H3Event): Promise<number | undefined> => {
   const { remoteAddress, remotePort } = event.node.req.socket;
   if (!remoteAddress || !remotePort) return undefined;
   const at = isIPv6(remoteAddress) ? `[${remoteAddress}]` : remoteAddress;
-  const args = ["-nP", "-t", `-iTCP@${at}:${remotePort}`, "-sTCP:ESTABLISHED"];
-  const { stdout } = await run(TOOLS.lsof, args, { encoding: "utf8", timeout: TOOL_MS }).catch(() => ({ stdout: "" }));
-  const pids = stdout
+  const argv = [TOOLS.lsof, "-nP", "-t", `-iTCP@${at}:${remotePort}`, "-sTCP:ESTABLISHED"];
+  const pids = (await Command.ask(argv, { timeoutMs: TOOL_MS }))
     .split("\n")
     .filter(Boolean)
     .map(Number)
@@ -37,28 +35,24 @@ const peerOf = async (event: H3Event): Promise<number | undefined> => {
 
 // An ad hoc signature has no Apple anchor, so it fails here as another team's does.
 const isApp = async (pid: number): Promise<boolean> => {
-  const failed = await run(TOOLS.codesign, ["-v", "-R", Desktop.signature.requirement, String(pid)], {
-    timeout: TOOL_MS,
+  const failed = await Command.run([TOOLS.codesign, "-v", "-R", Desktop.signature.requirement, String(pid)], {
+    timeoutMs: TOOL_MS,
   }).catch(() => true);
   return failed !== true;
 };
 
 // codesign -dv answers on stderr, where the code directory line names its flags.
 const isHardened = async (pid: number): Promise<boolean> => {
-  const { stderr } = await run(TOOLS.codesign, ["-dv", String(pid)], { encoding: "utf8", timeout: TOOL_MS }).catch(
-    () => ({ stderr: "" }),
-  );
+  const { stderr } = await Command.run([TOOLS.codesign, "-dv", String(pid)], { timeoutMs: TOOL_MS }).catch(() => ({
+    stderr: "",
+  }));
   return !!/\bflags=0x[0-9a-f]+\(([^)]*)\)/.exec(stderr)?.[1]?.split(",").includes("runtime");
 };
 
 // A test copy's window is unsigned, so there it is the process pnpm try started beside the server, never one whose parent is launchd.
 const isTried = async (pid: number): Promise<boolean> => {
   if (isLiveRoot() || process.ppid <= 1) return false;
-  const { stdout } = await run(TOOLS.ps, ["-o", "ppid=", "-p", String(pid)], {
-    encoding: "utf8",
-    timeout: TOOL_MS,
-  }).catch(() => ({ stdout: "" }));
-  return Number(stdout) === process.ppid;
+  return (await Processes.parentOf(pid)) === process.ppid;
 };
 
 const flawOf = async (pid: number): Promise<string | undefined> => {

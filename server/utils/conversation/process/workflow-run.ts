@@ -4,6 +4,7 @@ import { sumBy } from "es-toolkit";
 import z from "zod";
 import { listDir, readTextSafe } from "../../../../lib/file.ts";
 import type { RunAgent, RunLook, RunPhase, WorkflowRun } from "../../../../shared/types/conversation/background.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { folderSlug, projectsHome } from "../list/paths.ts";
 
@@ -54,7 +55,7 @@ const runPhases = (progress: z.infer<typeof Progress>[]): RunPhase[] => {
     const agent: RunAgent = {
       label: entry.label ?? "",
       state: entry.state === "done" ? "done" : "stopped",
-      ...(ms ? { ms } : {}),
+      ...filled({ ms }),
     };
     phases.set(title, [...(phases.get(title) ?? []), agent]);
   }
@@ -78,8 +79,7 @@ const runOf = (file: string, session: string): WorkflowRun | undefined => {
     agents: agentCount ?? 0,
     ms: durationMs ?? 0,
     phases: runPhases(workflowProgress ?? []),
-    ...(taskId ? { taskId } : {}),
-    ...(error ? { error } : {}),
+    ...filled({ taskId, error }),
   };
 };
 

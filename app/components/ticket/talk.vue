@@ -8,13 +8,13 @@ import type { TicketComment } from "~~/shared/types/ticket";
 
 const { meta, owner } = defineProps<{ meta: TaskMeta; owner: Speaker }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const needs = $needs();
 const talk = $ticketTalk();
 const acts = $ticketActs();
 const { isLive, line, steps } = useTicketSteps(() => meta);
 
-const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 
 type SaidBy = Pick<TicketComment, "from" | "key" | "who">;
 
@@ -23,7 +23,7 @@ const knownAs = ({ from, key, who }: SaidBy): Speaker | undefined => {
   if (key) return cast.value.get(key);
   if (from) return [...cast.value.values()].find((one) => one.name === from || one.work === from);
   if (who === "YOU" || who === "UNSEATED") return undefined;
-  return cast.value.get(TicketOwner.seated({ home: meta.task, role: who, sessions: sc.sessions.value })?.key ?? "");
+  return cast.value.get(TicketOwner.seated({ home: meta.task, role: who, sessions: sidecar.sessions })?.key ?? "");
 };
 
 const speakerOf = (by: SaidBy): Speaker => {
@@ -43,7 +43,7 @@ const items = computed(() =>
     isWriting: talk.isWriting,
     meta,
     owner,
-    placeOf: (slug) => Tasks.nameOf(sc.catalogue.value, slug).name,
+    placeOf: (slug) => Tasks.nameOf(sidecar.catalogue, slug).name,
     speakerOf,
   }),
 );

@@ -5,7 +5,7 @@ import type { BoardColumn } from "~/utils/ticket/board";
 
 const DONE_SHOWN = 8;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const ticket = $ticket();
 const nav = $nav();
 const { aim, carried, failure, hot, land, leave, lift, release, takes } = useTicketDrop();
@@ -17,7 +17,7 @@ const isDoneOpen = ref(false);
 
 const place = computed(() => {
   const { domain, team } = ticket.filter;
-  if (team) return `# ${Tasks.nameOf(sc.catalogue.value, team).name}`;
+  if (team) return `# ${Tasks.nameOf(sidecar.catalogue, team).name}`;
   return domain && deslug(domain);
 });
 
@@ -159,17 +159,11 @@ useShortcuts({ N: { run: start, when: () => !ticket.slug } });
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
+  @apply motion-reduce:transition-none;
 }
 
 .sheet-enter-from,
 .sheet-leave-to {
   @apply scale-98 opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet-enter-active,
-  .sheet-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

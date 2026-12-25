@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/refusal.ts";
 import type { RunGroup } from "../../shared/types/run.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const RUN_USAGE = `usage: sidecar run <project> [add|remove ...]
@@ -23,7 +23,7 @@ export interface RunAskOptions<T> {
 }
 
 const ask = <T>({ verb, body, reply }: RunAskOptions<T>): Promise<T> =>
-  ServerCall.post({ address: ServerCall.loopback, path: `/api/cli/run/${verb}`, body, reply, isOnce: verb !== "list" });
+  ServerCall.ask({ path: `run/${verb}`, body, reply, isOnce: verb !== "list" });
 
 const list = async (project: string): Promise<number> => {
   const { groups } = await ask({ verb: "list", body: { project }, reply: Groups });
@@ -34,7 +34,7 @@ const list = async (project: string): Promise<number> => {
   return 0;
 };
 
-const configs = async (args: string[]): Promise<number> => {
+const run = async (args: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args,
     allowPositionals: true,
@@ -47,12 +47,10 @@ const configs = async (args: string[]): Promise<number> => {
     const { said } = await ask({
       verb: "add",
       body: {
-        session: ServerCall.sessionOf(),
         project,
         name,
         command,
-        ...(values.folder ? { folder: values.folder } : {}),
-        ...(values.in ? { in: values.in } : {}),
+        ...filled({ folder: values.folder, in: values.in }),
       },
       reply: Said,
     });
@@ -67,12 +65,5 @@ const configs = async (args: string[]): Promise<number> => {
   console.error(RUN_USAGE);
   return 2;
 };
-
-const run = (args: string[]): Promise<number> =>
-  configs(args).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const RunCommand = { run };

@@ -7,6 +7,7 @@ import type {
   SearchSegment,
   ThreadResult,
 } from "../../../shared/types/search.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import z from "zod";
 import { sqlite } from "../../db/index.ts";
 import type { DocKind } from "./store.ts";
@@ -273,7 +274,7 @@ const isAbout = ({ by }: SaidRow, marks?: Worded): boolean => by !== YOU && (!ma
 // Hits arrive best first, so only the first few score: one strong post beats forty passing mentions.
 const addAuthored = (authored: Map<string, Authored>, { row, score, marks }: Heard): void => {
   const BEST_HITS = 2;
-  const one = authored.get(row.by) ?? { row, score: 0, posts: 0, ...(marks ? { marks } : {}) };
+  const one = authored.get(row.by) ?? { row, score: 0, posts: 0, ...filled({ marks }) };
   if (one.posts < BEST_HITS) one.score += score;
   one.posts += 1;
   authored.set(row.by, one);
@@ -329,17 +330,17 @@ const merge = (input: MergeInput): Groups => {
     const row = rows.get(at);
     if (!row) continue;
     if (row.kind === "agent") {
-      named.set(row.by, { score, row, ...(marks ? { marks } : {}) });
+      named.set(row.by, { score, row, ...filled({ marks }) });
     } else if (row.kind === "channel") {
       if (!marks) continue;
       groups.channels.total += 1;
       if (groups.channels.rows.length < PER_KIND) groups.channels.rows.push(SHAPE.channel(row));
     } else {
-      if (isAbout(row, marks)) addAuthored(authored, { row, score, ...(marks ? { marks } : {}) });
+      if (isAbout(row, marks)) addAuthored(authored, { row, score, ...filled({ marks }) });
       const thread = row.kind === "dm" ? row.id : `${row.slug}:${row.root ?? postOf(row.id)}`;
       if (taken.has(thread)) continue;
       taken.add(thread);
-      threads.push({ row, ...(marks ? { marks } : {}) });
+      threads.push({ row, ...filled({ marks }) });
     }
   }
   groups.agents = agentsOf(named, authored);

@@ -1,6 +1,7 @@
 import { upperFirst } from "es-toolkit";
 import { RuleChunks, type RuleChunk } from "./chunks.ts";
 import { RuleTaker, type RuleLine } from "./taker.ts";
+import { filled } from "../filled.ts";
 
 export type RuleLines = Record<string, RuleLine[]>;
 
@@ -48,7 +49,7 @@ const emptyOf = (part: RulePart): RuleSection => ({ ...part, blocks: [], lead: [
 const partOf = (name: string): RulePart | undefined =>
   [OWNS, LEAVES, RULES].find((one) => one.name.toLowerCase() === name.toLowerCase());
 
-const lineOf = ({ taker, text }: RuleLine): RuleLine => ({ ...(taker ? { taker } : {}), text });
+const lineOf = ({ taker, text }: RuleLine): RuleLine => ({ ...filled({ taker }), text });
 
 const isSame = (one: RuleLine, other: RuleLine): boolean => one.text === other.text && one.taker === other.taker;
 

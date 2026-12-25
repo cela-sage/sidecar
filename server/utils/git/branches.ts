@@ -10,11 +10,11 @@ import type {
 } from "../../../shared/types/git.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
-import { Exec } from "./exec.ts";
-import { Parse, type GitTreeRef } from "./parse.ts";
+import type { GitTreeRef } from "./parse.ts";
 import { commitsWord, printed, tilde } from "./change/plan.ts";
 import { Runs } from "./runs.ts";
 import { Status } from "./change/status.ts";
+import { Git } from "../../../lib/git.ts";
 
 export interface GitBranchVerb {
   repo: GitRepo;
@@ -75,8 +75,8 @@ const holderOf = ({ ref, base, people }: BranchesHolderOptions): GitBranchRow["h
 
 const list = async ({ crew, repo }: { crew: GitCrew; repo: GitRepo }): Promise<GitBranchList> => {
   const { root } = repo;
-  const [raw, rawTrees] = await Promise.all([
-    Exec.read(
+  const [raw, trees] = await Promise.all([
+    Git.read(
       root,
       "for-each-ref",
       "--sort=-committerdate",
@@ -84,9 +84,8 @@ const list = async ({ crew, repo }: { crew: GitCrew; repo: GitRepo }): Promise<G
       "refs/heads",
       "refs/remotes/origin",
     ),
-    Exec.read(root, "worktree", "list", "--porcelain"),
+    Status.treesOf(root),
   ]);
-  const trees = Parse.worktrees(rawTrees);
   const base = trees[0]?.path ?? root;
   const rows = raw
     .split("\n")
@@ -141,7 +140,7 @@ const switchTo = async ({ name, onChange, repo }: GitSwitchOptions): Promise<Git
   const title = `Can't switch to ${name}`;
   const isRemote = name.startsWith(REMOTE);
   const local = isRemote ? name.slice(REMOTE.length) : name;
-  const trees = Parse.worktrees(await Exec.read(root, "worktree", "list", "--porcelain"));
+  const trees = await Status.treesOf(root);
   const held = trees.find((one) => one.branch === local && one.path !== root);
   if (held) {
     const place = tilde(held.path);
@@ -161,7 +160,7 @@ const switchTo = async ({ name, onChange, repo }: GitSwitchOptions): Promise<Git
   }
   const stopped = await stoppedByChanges(repo, title);
   if (stopped) return stopped;
-  const hasLocal = await Exec.holds(root, "show-ref", "--verify", "-q", `refs/heads/${local}`);
+  const hasLocal = await Git.hasBranch(root, local);
   const verb = isRemote && !hasLocal ? ["switch", "--track", name] : ["switch", local];
   return Runs.run({
     finish: async () => ({ meta: isBase ? "in the base checkout" : "in this worktree", title: `Switched to ${local}` }),
@@ -219,9 +218,8 @@ const rename = ({ name, onChange, repo, to }: GitRenameOptions): GitLanding => {
 };
 
 const compare = async ({ left, right, root }: GitCompareOptions): Promise<GitCompare> => {
-  const found = await Exec.ask({ args: ["-C", root, "rev-parse", "--verify", "-q", `${right}^{commit}`] });
-  if (!found.isOk) throw Runs.refuse(`${right} is not a branch here.`);
-  const rightSha = found.stdout.trim();
+  const rightSha = await Git.shaOf(root, right);
+  if (!rightSha) throw Runs.refuse(`${right} is not a branch here.`);
   const against = await Against.of({
     isWorktree: false,
     ref: left,
@@ -231,7 +229,7 @@ const compare = async ({ left, right, root }: GitCompareOptions): Promise<GitCom
     shortRight: shortSha(rightSha),
   });
   if (!against) throw Runs.refuse(`${left} and ${right} share no history.`);
-  const onLeft = Number(await Exec.read(root, "rev-list", "--count", `${against.mergeBase}..${left}`));
+  const onLeft = await Git.count(root, `${against.mergeBase}..${left}`);
   return {
     ...against,
     label: `${left} ⇄ ${right}`,

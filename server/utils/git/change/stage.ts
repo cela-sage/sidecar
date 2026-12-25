@@ -3,10 +3,10 @@ import { createError } from "h3";
 import type { GitFilePick, GitRows } from "../../../../shared/types/git.ts";
 import type { ReviewChange } from "../../../../shared/types/review.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
-import { Exec } from "../exec.ts";
 import { Patch } from "./patch.ts";
 import { printed } from "./plan.ts";
 import { Texts, type GitContent } from "../texts.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface GitFileAt {
   root: string;
@@ -153,7 +153,7 @@ export interface StageApplyToIndexOptions {
 const applyToIndex = async ({ root, path, before, after }: StageApplyToIndexOptions): Promise<void> => {
   const patch = Patch.of({ after, before, path });
   if (!patch) return;
-  const applied = await Exec.ask({
+  const applied = await Git.answer({
     args: ["-C", root, "apply", "--cached", "--unidiff-zero", "-"],
     input: patch,
   });
@@ -181,7 +181,7 @@ const setRowsNow = async (ask: Omit<GitStageRows, "stamp">): Promise<void> => {
 
 const setFiles = async ({ hasHead, isOn, paths, root }: GitStageFiles): Promise<void> => {
   const unstage = hasHead ? ["restore", "--staged"] : ["rm", "--cached", "-r", "-q"];
-  const answer = await Exec.ask({
+  const answer = await Git.answer({
     args: ["-C", root, ...(isOn ? ["add", "-A"] : unstage), "--", ...paths],
   });
   if (!answer.isOk) throw refuse(answer.stderr.trim() || "git refused the change.");

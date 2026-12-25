@@ -2,7 +2,7 @@
 import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
-import type { CommentOffer, CommentSpot } from "~/composables/chrome/state";
+import type { CommentOffer, CommentSpot } from "~/composables/comment/spot";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import { EditorNotes, type LineSpan, type NoteAt, type NoteOffer, type Notes } from "~/utils/editor/code/notes";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/editor/code/picks";
@@ -65,9 +65,10 @@ const READABLE_CHARS = 36;
 const GUTTER_CHARS = 8;
 const ESTIMATE_MAX = 480;
 
-const chrome = useChrome();
+const comment = $comment();
+const toasts = $toasts();
 const tray = useTray();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const review = $review();
 const host = useTemplateRef<HTMLElement>("host");
 const isEditable = computed(() => !isReadonly && !file.isDeleted);
@@ -144,15 +145,15 @@ const noteSpot = (side: Side, { lines, quote }: NoteAt): CommentSpot => {
 };
 
 const openNote = (side: Side, at: NoteAt): void => {
-  chrome.comment.take(noteSpot(side, at));
+  comment.take(noteSpot(side, at));
 };
 
 let offered: CommentOffer | undefined;
 
 const offerNote = (side: Side, at?: NoteOffer): void => {
-  chrome.comment.withdraw(offered);
+  comment.withdraw(offered);
   offered = at && { end: at.end, spot: noteSpot(side, at) };
-  if (offered) chrome.comment.offer(offered);
+  if (offered) comment.offer(offered);
 };
 
 const paintNotes = (): void => {
@@ -183,7 +184,7 @@ const followDisk = (modified: MonacoApi.editor.ITextModel): void => {
 
 const save = async (): Promise<void> => {
   const modified = models[1];
-  const conversation = sc.sessionKey.value;
+  const conversation = sidecar.sessionKey;
   if (!modified || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
   const text = modified.getValue();
   saveFailure.value = undefined;
@@ -192,7 +193,7 @@ const save = async (): Promise<void> => {
     if (reply.saved) {
       base = { hash: reply.hash, text };
       markDirty();
-      chrome.toast(`Saved ${basename(file.path)}`);
+      toasts.show(`Saved ${basename(file.path)}`);
     } else if (reply.reason === "changed-on-disk") {
       saveFailure.value = "The file changed on disk since this diff loaded. Undo your edit to load it.";
     } else {

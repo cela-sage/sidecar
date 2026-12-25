@@ -1,5 +1,5 @@
 import { upperFirst } from "es-toolkit";
-import { When, type Moment } from "../when.ts";
+import { When, type Moment } from "../../../shared/utils/when.ts";
 
 export const homePath = (cwd: string): string => {
   const home = cwd.match(/^\/Users\/[^/]+/)?.[0];

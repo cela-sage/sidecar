@@ -58,9 +58,7 @@ const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Fac
     presence,
     isMember,
     name: (role && NAMES[role]) ?? agent?.name ?? (work || key),
-    ...(role ? { role } : {}),
-    ...(agent ? { face: agent } : {}),
-    ...(project ? { project } : {}),
+    ...filled({ role, face: agent, project }),
   };
 };
 
@@ -71,16 +69,16 @@ const castOf = (channel: Pick<Channel, "members" | "removed">, sessions: LiveSes
     return project ? { project } : {};
   };
   for (const { key, name = "", agent, presence, seat } of sessions) {
-    const face = { key, title: name, presence, isMember: false, ...(seat?.project ? { project: seat.project } : {}) };
-    cast.set(key, speakerOf({ ...face, ...(seat?.role ? { role: seat.role } : {}), ...(agent ? { agent } : {}) }));
+    const face = { key, title: name, presence, isMember: false, ...filled({ project: seat?.project }) };
+    cast.set(key, speakerOf({ ...face, ...filled({ role: seat?.role, agent }) }));
   }
   for (const { key, title, role, agent } of channel.removed) {
     const face = { key, title, role, presence: "removed" as const, isMember: false, ...projectOf(key) };
-    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }));
+    cast.set(key, speakerOf({ ...face, ...filled({ agent }) }));
   }
   for (const { key, title, role, agent, presence } of channel.members) {
     const face = { key, title, role, presence, isMember: true, ...projectOf(key) };
-    cast.set(key, speakerOf({ ...face, ...(agent ? { agent } : {}) }));
+    cast.set(key, speakerOf({ ...face, ...filled({ agent }) }));
   }
   return cast;
 };

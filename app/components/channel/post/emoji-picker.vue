@@ -25,7 +25,7 @@ const ICONS: Record<string, IconName> = {
 const { anchor } = defineProps<{ anchor: HTMLElement }>();
 const emit = defineEmits<{ close: []; pick: [emoji: string] }>();
 
-const channel = $channel();
+const saved = $saved();
 const query = ref("");
 const hovered = ref<Gemoji>();
 const active = ref("frequent");
@@ -35,7 +35,7 @@ const input = useTemplateRef<HTMLInputElement>("input");
 const tabs = EmojiGroups.tabs();
 const sections = computed<Section[]>(() => {
   if (query.value.trim()) return [{ id: "results", label: "Search results", emoji: EmojiGroups.search(query.value) }];
-  return [{ id: "frequent", label: "Frequently used", emoji: EmojiGroups.frequent(channel.used) }, ...tabs];
+  return [{ id: "frequent", label: "Frequently used", emoji: EmojiGroups.frequent(saved.channel.emojiUsed) }, ...tabs];
 });
 const strip = computed(() => [{ id: "frequent", label: "Frequently used" }, ...tabs]);
 

@@ -6,6 +6,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 import { Lock } from "../server/lock.ts";
+import { Env } from "../env.ts";
+import { Processes } from "../processes.ts";
 
 export interface SlotOptions<T> {
   who: string;
@@ -29,8 +31,6 @@ interface Turn {
   running: Ticket[];
 }
 
-const SLOTS = Number(process.env.SIDECAR_BUILD_SLOTS) || 2;
-
 // Read from the passwd entry, since a throwaway runs with its own CLAUDE_CONFIG_DIR and still shares this Mac's memory.
 const DIR = join(userInfo().homedir, ".claude", "sidecar", "build-queue");
 const MUTEX = join(DIR, "turns");
@@ -47,8 +47,8 @@ const live = (): Ticket[] => {
   const tickets = readdirSync(DIR)
     .filter((name) => name.endsWith(".json"))
     .flatMap((name) => Json.parse(Ticket, readTextSafe(join(DIR, name))) ?? []);
-  for (const dead of tickets.filter(({ pid }) => !Lock.isAlive(pid))) rmSync(fileOf(dead.pid), { force: true });
-  return tickets.filter(({ pid }) => Lock.isAlive(pid));
+  for (const dead of tickets.filter(({ pid }) => !Processes.isAlive(pid))) rmSync(fileOf(dead.pid), { force: true });
+  return tickets.filter(({ pid }) => Processes.isAlive(pid));
 };
 
 const ahead = (one: Ticket, other: Ticket): number =>
@@ -69,7 +69,7 @@ const turn = (me: Ticket): Promise<Turn> =>
         .filter((ticket) => !ticket.running)
         .sort(ahead)
         .findIndex(({ pid }) => pid === me.pid);
-      if (place >= SLOTS - running.length) return { place: place + 1, running };
+      if (place >= Env.build.slots - running.length) return { place: place + 1, running };
       write({ ...me, running: true });
       return { place: 0, running };
     },

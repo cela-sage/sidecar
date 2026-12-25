@@ -2,7 +2,7 @@ import { useDocumentVisibility } from "@vueuse/core";
 import type { Topics } from "~~/shared/types/events";
 
 export const $seen = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const visibility = useDocumentVisibility();
   const {
@@ -26,7 +26,7 @@ export const $seen = defineStore(() => {
   };
 
   const inFront = computed(() => [
-    ...(task.slug ? [] : [sc.sessionKey.value]),
+    ...(task.slug ? [] : [sidecar.sessionKey]),
     ...($chief().isHearing ? [$chief().key] : []),
   ]);
 

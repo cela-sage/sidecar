@@ -1,4 +1,5 @@
 import type { AskOf, SoulChange } from "../../../shared/types/asks.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Asks } from "../asks/store.ts";
 
 export interface SoulFiled extends SoulChange {
@@ -11,7 +12,7 @@ const file = ({ by, ...change }: SoulFiled): AskOf<"soul"> => {
   const ask: AskOf<"soul"> = {
     id: `soul:${change.key}:${at}`,
     kind: "soul",
-    ...(by ? { from: by } : {}),
+    ...filled({ from: by }),
     source: change.key,
     what: `${change.name}'s personality changed`,
     detail: change,

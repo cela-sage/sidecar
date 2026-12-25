@@ -140,13 +140,14 @@ export interface PromptRunOptions {
 }
 
 export const $prompt = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const chief = $chief();
-  const chrome = useChrome();
+  const comment = $comment();
+  const toasts = $toasts();
   const stage = $face();
   const reaction = $reaction();
   const shell = $shell();
-  const sidecar = useSidecarCommand();
+  const sidecarCommand = useSidecarCommand();
   const dock = $dock();
   const pickThreads = usePickThreads();
   const { run: sendMessage } = useAction(api.conversation.message);
@@ -176,7 +177,7 @@ export const $prompt = defineStore(() => {
   const landing = new Map<string, Promise<void>>();
 
   const draftOf = (key: string): Draft => (drafts.value[key] ??= { text: "", files: [], blocks: [] });
-  const key = computed(() => (chief.isHearing ? chief.talk : sc.sessionKey.value));
+  const key = computed(() => (chief.isHearing ? chief.talk : sidecar.sessionKey));
   const front = (): Draft | undefined => (key.value ? draftOf(key.value) : undefined);
   const held = computed(() => (key.value ? drafts.value[key.value] : undefined));
   const failures = ref<Record<string, string>>({});
@@ -340,7 +341,7 @@ export const $prompt = defineStore(() => {
   const deliver = async ({ key, send: asks, text: said = "" }: PromptDeliverOptions): Promise<boolean> => {
     if (chief.isUnsaid(key)) return startChief(key, said);
     retry(key);
-    wakingKey.value = isOffline(sc.sessions.value, key) ? key : undefined;
+    wakingKey.value = isOffline(sidecar.sessions, key) ? key : undefined;
     const reply = await replyOf(asks());
     wakingKey.value = undefined;
     if (!reply.delivered) fail(key, FAILED[reply.reason]);
@@ -396,8 +397,8 @@ export const $prompt = defineStore(() => {
     const claude = key ? await loadCommands(key) : [];
     const ours = SlashCommand.sidecarOf(claude, command);
     if (ours) {
-      const ran = await sidecar.run(ours, where);
-      if (key && sidecar.failure.value) fail(key, sidecar.failure.value);
+      const ran = await sidecarCommand.run(ours, where);
+      if (key && sidecarCommand.failure.value) fail(key, sidecarCommand.failure.value);
       return ran;
     }
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
@@ -444,7 +445,7 @@ export const $prompt = defineStore(() => {
   const aboutOf = (at: string): { slug?: string } => {
     if (at !== chief.talk) return {};
     const { rules } = $cover();
-    const front = sc.sessionKey.value === at ? undefined : sc.sessionKey.value;
+    const front = sidecar.sessionKey === at ? undefined : sidecar.sessionKey;
     if (!rules && !front) return {};
     const tree = useOrgTree().value;
     const slug = rules
@@ -458,7 +459,7 @@ export const $prompt = defineStore(() => {
     isDraining.add(key);
     for (let next = outbox.get(key)?.[0]; next; next = outbox.get(key)?.[0]) {
       const { one, reactedTo } = next;
-      const body = { text: one.text, ...aboutOf(key), ...(reactedTo ? { reactedTo } : {}) };
+      const body = { text: one.text, ...aboutOf(key), ...filled({ reactedTo }) };
       if (!(await deliver({ key, send: () => sendMessage(key, body), text: one.text }))) {
         reaction.dropped(key);
         bounce(key);
@@ -523,7 +524,7 @@ export const $prompt = defineStore(() => {
     const command = SlashCommand.parse(said);
     if (!command) {
       enqueue(key, { one: { key, text: said, at: Date.now(), isQueued: isInFlight(key) }, reactedTo: to, went });
-      chrome.comment.disarm();
+      comment.disarm();
       clear();
       return;
     }
@@ -577,7 +578,7 @@ export const $prompt = defineStore(() => {
   const land = async ({ key, model, isResent = false }: PromptLandOptions): Promise<boolean> => {
     const reply = await replyOf(sendModel(key, model));
     if (!reply.delivered) {
-      chrome.toast(
+      toasts.show(
         withNextStep(FAILED[reply.reason], "Pick the model again once the conversation is running."),
         "destructive",
       );

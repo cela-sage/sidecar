@@ -1,4 +1,5 @@
 import type { NodeViewProps } from "@tiptap/core";
+import { EditorCaret } from "./caret.ts";
 
 export interface SourceView {
   edit: () => void;
@@ -10,19 +11,13 @@ export interface SourceView {
 export const useSourceView = (view: NodeViewProps): SourceView => {
   const isShown = ref(false);
 
-  const isCaretIn = (): boolean => {
-    const at = view.getPos();
-    const { from, to } = view.editor.state.selection;
-    return typeof at === "number" && from > at && to < at + view.node.nodeSize;
-  };
-
   const follow = (): void => {
-    if (isCaretIn()) isShown.value = true;
+    if (EditorCaret.isIn(view)) isShown.value = true;
   };
 
   const hide = (): void => {
     isShown.value = false;
-    if (isCaretIn()) view.editor.commands.blur();
+    if (EditorCaret.isIn(view)) view.editor.commands.blur();
   };
 
   const edit = (): void => {

@@ -29,27 +29,27 @@ const stateOf = (one: TaskMeta): TicketStepState => {
 };
 
 export const useTicketSteps = (metaOf: () => TaskMeta): TicketSteps => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const boards = $boards();
   const talk = $ticketTalk();
 
   const nameBy = (key?: string): string | undefined => {
-    const session = sc.sessions.value.find((one) => one.key === key);
+    const session = sidecar.sessionOf(key);
     return session && (session.agent?.name ?? nameOf(session));
   };
 
   const tasks = computed(() => (metaOf().task.state === "running" ? TicketBoard.subtasksOf(boards.all, metaOf()) : []));
   const steps = computed((): TicketStep[] => [
-    ...TicketBoard.childrenOf(sc.catalogue.value, metaOf().slug).map((one) => ({
+    ...TicketBoard.childrenOf(sidecar.catalogue, metaOf().slug).map((one) => ({
       key: one.slug,
       name: one.title,
       slug: one.slug,
       state: stateOf(one),
-      ...(one.task.team ? { who: `# ${Tasks.nameOf(sc.catalogue.value, one.task.team).name}` } : {}),
+      ...(one.task.team ? { who: `# ${Tasks.nameOf(sidecar.catalogue, one.task.team).name}` } : {}),
     })),
     ...tasks.value.map(({ id, owner: key, status, subject }) => {
       const who = nameBy(key);
-      return { key: id, name: subject, state: STATE_OF[status], ...(who ? { who } : {}) };
+      return { key: id, name: subject, state: STATE_OF[status], ...filled({ who }) };
     }),
   ]);
 

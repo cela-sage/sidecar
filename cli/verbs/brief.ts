@@ -1,6 +1,5 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/refusal.ts";
 import type {
   Brief,
   BriefCard,
@@ -9,6 +8,7 @@ import type {
   BriefWaiting,
   BriefWorkstream,
 } from "../../shared/types/brief.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 import { isObject } from "../../lib/text.ts";
 
@@ -96,10 +96,9 @@ const text = ({ now, since, cards }: Brief): string =>
 const Asked = z.custom<Brief>((value) => isObject(value) && "cards" in value);
 
 const ask = (since?: string): Promise<Brief> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/brief",
-    body: { session: ServerCall.sessionOf(), ...(since ? { since } : {}) },
+  ServerCall.ask({
+    path: "brief",
+    body: { ...filled({ since }) },
     reply: Asked,
     isOnce: true,
   });
@@ -114,12 +113,7 @@ const run = async (args: string[]): Promise<number> => {
     console.error(`--since takes a date as yyyy-mm-dd\n\n${USAGE}`);
     return 2;
   }
-  const brief = await ask(values.since).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return undefined;
-  });
-  if (!brief) return 1;
+  const brief = await ask(values.since);
   console.log(values.json ? JSON.stringify(brief, undefined, 2) : text(brief));
   return 0;
 };

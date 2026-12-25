@@ -11,6 +11,7 @@ import type {
 } from "../../../shared/types/channel.ts";
 import type { AgentAct, AgentPresence, Moved, Presence } from "../../../shared/types/conversation/status.ts";
 import { Emoji } from "../../../shared/utils/emoji.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { ChannelEntry } from "./store.ts";
 
 type Kind = ChannelEntry["kind"];
@@ -136,11 +137,9 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       at,
       by: author,
       text,
-      ...(thread ? { thread } : {}),
-      ...(attached ? { attached } : {}),
+      ...filled({ thread, attached }),
       ...(thread && broadcast ? { broadcast } : {}),
-      ...(finished ? { finished } : {}),
-      ...(options ? { options } : {}),
+      ...filled({ finished, options }),
       reach: {
         ...(mentions.all ? { all: true } : {}),
         ...(mentions.boss ? { boss: true } : {}),
@@ -173,7 +172,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
       at: entry.at,
       key: entry.key,
       ...by(entry.by),
-      ...(entry.note ? { note: entry.note } : {}),
+      ...filled({ note: entry.note }),
     });
   },
   invite: (folded, { kind, offline, ...entry }) => {
@@ -197,7 +196,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
         id: entry.id,
         at: entry.at,
         keys,
-        ...(entry.confirmed ? { confirmed: entry.confirmed } : {}),
+        ...filled({ confirmed: entry.confirmed }),
         ...by(entry.by),
       });
   },
@@ -274,7 +273,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     if (found) found.by.push(who);
     else {
       const code = Emoji.codeOf(emoji);
-      (hit.reactions ??= []).push({ emoji, ...(code ? { code } : {}), by: [who] });
+      (hit.reactions ??= []).push({ emoji, ...filled({ code }), by: [who] });
     }
     if (who !== "YOU") return;
     if (hit.reach.boss && !hit.answered) {
@@ -337,7 +336,7 @@ const reactionsFor = ({ owed, posts }: Folded, key: string): ReactionNote[] =>
   owed.flatMap(({ post, emoji }) => {
     const hit = posts.get(post);
     const code = Emoji.codeOf(emoji);
-    return hit?.by === key ? [{ post, emoji, ...(code ? { code } : {}), text: hit.text }] : [];
+    return hit?.by === key ? [{ post, emoji, ...filled({ code }), text: hit.text }] : [];
   });
 
 const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>

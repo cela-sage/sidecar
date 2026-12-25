@@ -2,7 +2,7 @@ import type { LaneCreated } from "../../../shared/types/workstream/lane.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile, WorkstreamKind } from "../../../shared/types/workstream/state.ts";
 import { errorText } from "../../../lib/text.ts";
-import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { DeskRoutes } from "../desk/routes.ts";
 import { Tickets } from "../ticket/fields.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
@@ -56,7 +56,7 @@ const intoBacklog = async ({ slug, caller, domain, cwd }: Landing): Promise<Lane
   if (domain) return landed({ slug, caller, domain: Domains.bySlug(domain).slug });
   const home = Domains.leadHomeOf(caller.seat);
   if (home?.domain) return landed({ slug, caller, domain: home.domain });
-  const routed = await DeskRoutes.domainOf({ file: TaskFiles.open(slug), ...(cwd ? { cwd } : {}) }).catch(
+  const routed = await DeskRoutes.domainOf({ file: TaskFiles.open(slug), ...filled({ cwd }) }).catch(
     (error: unknown) => {
       console.error(`[filing] ${slug} was not routed: ${errorText(error)}`);
       return undefined;
@@ -73,18 +73,16 @@ const createBug = async ({ title, description, caller, team, cwd }: BugAsked): P
     kind: "temporary",
     bug: true,
     caller,
-    ...(description ? { description } : {}),
+    ...filled({ description }),
   });
-  if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller, ...(cwd ? { cwd } : {}) });
+  if (!team?.task.project) return await intoBacklog({ slug: filed.slug, caller, ...filled({ cwd }) });
   TaskLane.assign({ given: filed.slug, caller, project: team.task.project });
   return { slug: Tickets.set({ given: filed.slug, caller, set: { team: team.slug } }).slug };
 };
 
 // One level only, so a subtask that spans teams is split from its parent again rather than from itself.
 const parentOf = (given: string): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!file.task.project || !Workstreams.isTicket(file.task))
-    throw new Refusal(`${file.slug} is not a ticket on a project, so it takes no subtask`, 2);
+  const file = TaskFiles.openTicket(given, " on a project, so it takes no subtask");
   if (file.task.parent)
     throw new Refusal(`${file.slug} is a subtask of ${file.task.parent}, so split ${file.task.parent} instead`, 2);
   return file;
@@ -99,8 +97,7 @@ const createSubtask = ({ title, description, bug, caller, parent: given }: Subta
     kind: "temporary",
     parent: parent.slug,
     caller,
-    ...(bug ? { bug } : {}),
-    ...(description ? { description } : {}),
+    ...filled({ bug, description }),
   });
   TaskLane.assign({ given: filed.slug, caller, project: home });
   return { slug: filed.slug, backlog: home };
@@ -122,23 +119,22 @@ const create = async ({
   if (domain && (parent || asked === "permanent"))
     throw new Refusal("--domain files a ticket into that domain's backlog, so it takes no --parent or --permanent", 2);
   if (domain) {
-    const { slug } = TaskLane.create({ title, kind: asked, caller, ...(bug ? { bug } : {}), ...more });
+    const { slug } = TaskLane.create({ title, kind: asked, caller, ...filled({ bug }), ...more });
     return await intoBacklog({ slug, caller, domain });
   }
   if (parent) {
     if (asked === "permanent") throw new Refusal("a subtask is a ticket, and a permanent workstream is none", 2);
-    return createSubtask({ title, caller, parent, ...(bug ? { bug } : {}), ...more });
+    return createSubtask({ title, caller, parent, ...filled({ bug }), ...more });
   }
   const team = asked === "temporary" ? Teams.inside(caller.seat) : undefined;
-  if (bug && asked === "temporary")
-    return await createBug({ title, caller, ...more, ...where, ...(team ? { team } : {}) });
+  if (bug && asked === "temporary") return await createBug({ title, caller, ...more, ...where, ...filled({ team }) });
   if (team) {
     const line = TaskLane.descriptionOf(description ?? "");
     return Spinoff.open({
       title,
       team,
       author: TaskCaller.author(session),
-      ...(line ? { description: line } : {}),
+      ...filled({ description: line }),
     });
   }
   const { slug } = TaskLane.create({ title, kind: asked, caller, ...more });

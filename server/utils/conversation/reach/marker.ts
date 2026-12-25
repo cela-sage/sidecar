@@ -1,5 +1,6 @@
 import * as Events from "../../../db/events.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Faces } from "../list/avatar.ts";
 
 export interface Envelope {
@@ -47,7 +48,7 @@ export const plain = (text: string): string => {
 export const recorded = ({ to, from, text, slug }: Envelope & { to?: string }): void => {
   if (!from || !to || from === to) return;
   try {
-    Events.publish({ topic: "relay.sent", key: from, data: { from, to, text, ...(slug ? { slug } : {}) } });
+    Events.publish({ topic: "relay.sent", key: from, data: { from, to, text, ...filled({ slug }) } });
   } catch (error) {
     console.error(`[relay] could not record ${from} to ${to}`, error);
   }

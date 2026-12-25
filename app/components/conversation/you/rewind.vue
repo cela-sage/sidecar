@@ -15,16 +15,14 @@ const { turn, text, images, ids } = defineProps<{
   ids: string[];
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const reset = $contextReset();
 const failure = ref<string>();
 const prompt = $prompt();
 const busy = $busy();
 
-const key = computed(() => sc.sessionKey.value ?? "");
-const isShown = computed(
-  () => !!turn.id && !turn.queued && !!sc.sessions.value.find((one) => one.key === key.value)?.canRewind,
-);
+const key = computed(() => sidecar.sessionKey ?? "");
+const isShown = computed(() => !!turn.id && !turn.queued && !!sidecar.sessionOf(key.value)?.canRewind);
 const isBusy = computed(() => !!busy.keys[key.value]?.doing);
 const isRewinding = computed(() => reset.clearing.includes(key.value));
 const starts = computed(() => text.split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));

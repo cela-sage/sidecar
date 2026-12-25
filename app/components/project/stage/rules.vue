@@ -65,6 +65,7 @@ watch(proposed, async (now) => {
   max-height: calc(var(--room) - --spacing(95));
   transform-origin: 50% -30px;
   animation: card var(--duration-arrive) var(--ease-out) 120ms backwards;
+  @apply motion-reduce:animate-none;
 }
 
 @keyframes card {
@@ -88,11 +89,5 @@ watch(proposed, async (now) => {
 
 .editor :deep(.ink-rules__label) {
   @apply ink-text-body-lg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    @apply animate-none;
-  }
 }
 </style>

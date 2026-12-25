@@ -7,9 +7,9 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const column = computed(() => TicketBoard.columnOf(meta.task));
-const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+const owner = computed(() => TicketFace.of(meta.task, sidecar.sessions));
 const face = computed(() =>
   faceOf({
     name: owner.value.name,

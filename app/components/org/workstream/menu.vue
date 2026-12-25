@@ -3,7 +3,7 @@ import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const desk = $desk();
-const chrome = useChrome();
+const toasts = $toasts();
 const task = $task();
 const cover = $cover();
 const tree = useOrgTree();
@@ -32,7 +32,7 @@ const openFor = (event: MouseEvent, meta: TaskMeta): void => {
 // The menu has closed by the time Restore fails, so the toast points at the row's own Restore.
 const restore = async (meta: TaskMeta): Promise<void> => {
   const failure = await desk.restore(meta);
-  if (failure) chrome.toast(withNextStep(failure, "Press Restore on its row in the tree."), "destructive");
+  if (failure) toasts.show(withNextStep(failure, "Press Restore on its row in the tree."), "destructive");
 };
 
 const act = (close: () => void, run: (meta: TaskMeta) => unknown): void => {

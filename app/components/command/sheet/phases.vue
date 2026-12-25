@@ -27,7 +27,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
       <div class="phase">
         <span class="title">{{ phase.title }}</span>
         <span class="count">{{ countOf(phase) }}</span>
-        <span v-if="phase.ms" class="when">{{ SheetTime.span(phase.ms) }}</span>
+        <span v-if="phase.ms" class="when">{{ When.elapsed(phase.ms) }}</span>
       </div>
       <div v-for="(agent, at) in shown(phase)" :key="`${agent.label}${at}`" class="agent">
         <span
@@ -38,7 +38,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
           role="img"
         />
         <span class="label">{{ agent.label }}</span>
-        <span v-if="agent.ms && agent.state !== 'stopped'" class="when">{{ SheetTime.span(agent.ms) }}</span>
+        <span v-if="agent.ms && agent.state !== 'stopped'" class="when">{{ When.elapsed(agent.ms) }}</span>
       </div>
     </template>
   </div>

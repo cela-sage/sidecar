@@ -1,4 +1,4 @@
-import { useEventListener, useLocalStorage } from "@vueuse/core";
+import { useEventListener } from "@vueuse/core";
 import type { DockKind, DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { OrgConversation } from "~/utils/org/seat";
@@ -19,17 +19,14 @@ const NO_PROJECT = "none";
 
 // A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
 export const $dock = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const tree = useOrgTree();
   const router = useRouter();
   const agents = $agentShells();
-  const isReady = computed(() => sc.ready.value && task.projects.length > 0);
+  const isReady = computed(() => sidecar.ready && task.projects.length > 0);
   void task.loadProjects();
-  const isOpen = useLocalStorage("sc:dock-open", false);
-  const tool = useLocalStorage<DockTool>("sc:dock-tool", "terminal");
-  const height = useLocalStorage("sc:dock-height", 300);
-  const order = useLocalStorage<Record<string, string[]>>("sc:dock-order", {});
+  const { height, isOpen, order, tool } = toRefs($saved().dock);
   const thisWindow = crypto.randomUUID();
   const all = ref<DockTab[]>([]);
   const tabs = computed(() =>
@@ -49,8 +46,8 @@ export const $dock = defineStore(() => {
       const { project, tint } = group;
       return { key: project.key, name: project.name, folder: project.folder, project, tint };
     }
-    const cwd = sc.sessions.value.find((one) => one.key === key)?.cwd;
-    return { key: NO_PROJECT, name: "No project", ...(cwd ? { folder: cwd } : {}) };
+    const cwd = sidecar.sessionOf(key)?.cwd;
+    return { key: NO_PROJECT, name: "No project", ...filled({ folder: cwd }) };
   };
 
   const groupOf = (project: string): DockProject => {
@@ -172,7 +169,7 @@ export const $dock = defineStore(() => {
   };
 
   const shellIn = ({ folder, key: project }: DockProject): Promise<DockTab> =>
-    startShell({ project, ...(folder ? { folder } : {}), ...size.value });
+    startShell({ project, ...filled({ folder }), ...size.value });
 
   const openShell = async (where: DockProject): Promise<void> => {
     added(await shellIn(where));
@@ -195,7 +192,7 @@ export const $dock = defineStore(() => {
   // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
-    added(await startSession({ project: where.key, key, ...size.value, ...(typed ? { typed } : {}) }));
+    added(await startSession({ project: where.key, key, ...size.value, ...filled({ typed }) }));
     const front = String(router.currentRoute.value.params.key ?? "");
     if (where.key !== projectOf(front).key) await navigateTo(`/c/${key}`);
   };

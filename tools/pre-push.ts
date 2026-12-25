@@ -1,9 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { Git } from "../lib/git.ts";
 
-const changed = execFileSync("git", ["diff", "--name-only", "--diff-filter=d", "origin/main...HEAD"], {
-  encoding: "utf8",
-})
+const changed = Git.readSync(".", "diff", "--name-only", "--diff-filter=d", "origin/main...HEAD")
   .split("\n")
   .filter((file) => /\.(ts|tsx|mts|vue)$/.test(file) && existsSync(file));
 

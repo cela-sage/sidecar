@@ -3,8 +3,9 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInside } from "../file.ts";
+import { Env } from "../env.ts";
 
-export const configRoot = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+export const configRoot = (): string => Env.claude.configDir ?? join(homedir(), ".claude");
 
 export const isLiveRoot = (): boolean => resolve(configRoot()) === join(homedir(), ".claude");
 
@@ -40,7 +41,7 @@ export const realOf = (path: string): string => {
 
 export const Sidecar = {
   artifacts: (): string =>
-    process.env.NOTES_ARTIFACTS ? expandHome(process.env.NOTES_ARTIFACTS) : join(configRoot(), "sidecar", "artifacts"),
+    Env.sidecar.artifacts ? expandHome(Env.sidecar.artifacts) : join(configRoot(), "sidecar", "artifacts"),
   home: (): string => join(configRoot(), "sidecar"),
   // Its pages and their uploads are what Sidecar serves, and everything else in its home, the CLI's secret first, is its own.
   isPrivate: (path: string): boolean => {
@@ -49,6 +50,6 @@ export const Sidecar = {
     return isUnder(Sidecar.home()) && !isUnder(Sidecar.artifacts()) && !isUnder(Sidecar.uploads());
   },
   python: (): string => join(Sidecar.home(), "python"),
-  root: (): string => process.env.SIDECAR_ROOT || resolveRoot(dirname(fileURLToPath(import.meta.url))),
+  root: (): string => Env.sidecar.root ?? resolveRoot(dirname(fileURLToPath(import.meta.url))),
   uploads: (): string => join(Sidecar.home(), "uploads"),
 };

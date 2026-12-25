@@ -15,9 +15,9 @@ export interface ProjectMenuTarget {
 const cover = $cover();
 const flow = $projectFlow();
 const prompt = $prompt();
-const chrome = useChrome();
+const toasts = $toasts();
 const icons = $projectIcon();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const { run: setIcon } = useAction(api.domain.setIcon);
 const { isOpen, point, openAt } = useMenuAt();
@@ -26,7 +26,7 @@ const isPickingIcon = ref(false);
 
 const storedIcon = computed(() => {
   const slug = target.value?.domain?.slug;
-  return slug ? sc.catalogue.value.find((one) => one.slug === slug)?.task?.icon : undefined;
+  return sidecar.metaOf(slug)?.task?.icon;
 });
 
 watch(isOpen, (open) => {
@@ -44,7 +44,7 @@ const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<v
   close();
   if (!domain) return;
   await run(domain).catch((error: unknown) =>
-    chrome.toast(
+    toasts.show(
       withNextStep(failLine(error, `${domain.word}'s icon was not changed.`), "Try again from the domain's menu."),
       "destructive",
     ),
@@ -54,7 +54,7 @@ const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<v
 const drawIcon = (close: () => void, told: string): Promise<void> => {
   const now = storedIcon.value;
   return change(close, ({ slug, word }) =>
-    icons.draw({ id: slug, name: word, put: (icon) => put(slug, icon), told, ...(now ? { now } : {}) }),
+    icons.draw({ id: slug, name: word, put: (icon) => put(slug, icon), told, ...filled({ now }) }),
   );
 };
 const canPick = ShellPicks.canPick();

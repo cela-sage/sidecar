@@ -1,4 +1,4 @@
-import z from "zod";
+import { Env } from "~~/lib/env.ts";
 import { Log, LogListen } from "~~/lib/log";
 import { sweepEvery } from "~~/lib/sidecar/paths.ts";
 import { LeftoverLog, NewsLog, PaceLog, RequestLog, SetupLog } from "~~/server/utils/log";
@@ -23,11 +23,6 @@ export default defineNitroPlugin((nitro) => {
   nitro.hooks.hook("request", RequestLog.begin);
   nitro.hooks.hook("error", (error, { event }) => RequestLog.failed(error, event));
 
-  const sweepMs = z.coerce
-    .number()
-    .positive()
-    .catch(10 * 60_000)
-    .parse(process.env.SIDECAR_LEFTOVERS_MS);
   const sweep = (): void => {
     try {
       LeftoverLog.sweep();
@@ -35,7 +30,7 @@ export default defineNitroPlugin((nitro) => {
       console.error("[log] could not look for leftovers", error);
     }
   };
-  const stops = [NewsLog.follow(), PaceLog.watch(), sweepEvery(sweepMs, sweep)];
+  const stops = [NewsLog.follow(), PaceLog.watch(), sweepEvery(Env.log.leftoversMs, sweep)];
   nitro.hooks.hook("close", () => {
     for (const stop of stops) stop();
   });

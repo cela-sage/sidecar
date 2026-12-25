@@ -3,7 +3,7 @@ import { Button, Chip, ErrorLine, Tooltip } from "@cela/design";
 import { clamp } from "es-toolkit";
 import type * as MonacoApi from "monaco-editor";
 import type { FrameAnchor, FrameMark } from "~/types/frame";
-import type { CommentOffer, CommentSpot } from "~/composables/chrome/state";
+import type { CommentOffer, CommentSpot } from "~/composables/comment/spot";
 import { EditorNotes, type NoteAt, type NoteOffer, type Notes } from "~/utils/editor/code/notes";
 import type { FileContent, FileSave, FileUnshown } from "~~/shared/types/file";
 
@@ -32,7 +32,8 @@ const UNSAVED: Record<Exclude<FileSave, { saved: true }>["reason"], string> = {
   "changed-on-disk": "The file changed on disk since you opened it. Discard to load it, then edit again.",
 };
 
-const chrome = useChrome();
+const comment = $comment();
+const toasts = $toasts();
 const tray = useTray();
 const failure = ref<{ path: string; text: string }>();
 const host = useTemplateRef<HTMLElement>("host");
@@ -41,8 +42,8 @@ const isDirty = ref(false);
 const isStale = ref(false);
 const { run: readFile } = useAction(api.file.read);
 const { isPending: isSaving, run: saveFile } = useAction(api.file.save);
-const preview = $preview();
-const fileLines = useFileLines();
+const { preview } = $saved();
+const picks = $picks();
 const zoom = ref(1);
 const marks = ref<FrameMark[]>([]);
 const anchors = ref<FrameAnchor[]>([]);
@@ -99,10 +100,10 @@ const show = (got: Extract<FileContent, { text: string }>): void => {
 
 // Taken once, so reopening the file later lands where the reader left it rather than on the old ask.
 const revealAsked = (): void => {
-  const asked = fileLines.value;
+  const asked = picks.lines;
   const model = editor?.getModel();
   if (!editor || !monaco || !model || asked?.path !== path) return;
-  fileLines.value = undefined;
+  picks.lines = undefined;
   const last = model.getLineCount();
   const [from = 1, to = 1] = asked.lines.map((line) => clamp(line, 1, last));
   editor.revealLinesInCenter(from, to);
@@ -135,7 +136,7 @@ const save = async (): Promise<void> => {
         version.value++;
         markDirty();
       }
-      chrome.toast(`Saved ${basename(at)}`);
+      toasts.show(`Saved ${basename(at)}`);
     } else {
       if (reply.reason === "changed-on-disk" && at === path) isStale.value = true;
       failure.value = { path: at, text: UNSAVED[reply.reason] };
@@ -169,20 +170,20 @@ const noteSpot = ({ lines, quote }: NoteAt): CommentSpot => {
 };
 
 const openNote = (at: NoteAt): void => {
-  chrome.comment.take(noteSpot(at));
+  comment.take(noteSpot(at));
 };
 
 let offered: CommentOffer | undefined;
 
 const offerNote = (at?: NoteOffer): void => {
-  chrome.comment.withdraw(offered);
+  comment.withdraw(offered);
   offered = at && { end: at.end, spot: noteSpot(at) };
-  if (offered) chrome.comment.offer(offered);
+  if (offered) comment.offer(offered);
 };
 
 // No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
 const noteFile = (): void => {
-  chrome.comment.take({ kind: "file", label: basename(path), tell: `About ${file.value}:` });
+  comment.take({ kind: "file", label: basename(path), tell: `About ${file.value}:` });
 };
 
 const paintNotes = (): void => {
@@ -236,7 +237,7 @@ watch(
 );
 
 watch(noted, paintNotes);
-watch(fileLines, revealAsked);
+watch(() => picks.lines, revealAsked);
 
 onBeforeUnmount(() => {
   clearTimeout(slow);

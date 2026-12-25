@@ -1,4 +1,4 @@
-import type { ChatDetail } from "~/composables/conversation/detail";
+import type { ChatDetail } from "~/types/chat";
 import type { AskedQuestion } from "~/stores/question";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { ShellShown } from "~/utils/shell/look";

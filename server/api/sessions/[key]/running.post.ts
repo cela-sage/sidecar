@@ -1,10 +1,4 @@
 import { TurnBus } from "~~/server/utils/conversation/turn/bus";
-import { isKey } from "~~/server/utils/conversation/list/paths";
+import { route, SessionKey } from "~~/server/utils/route";
 
-export default defineEventHandler(async (event): Promise<{ heard: boolean }> => {
-  const key = getRouterParam(event, "key") || "";
-  const edge = TurnBus.Edge.safeParse(await readBody(event));
-  if (!isKey(key) || !edge.success) return { heard: false };
-  TurnBus.edge(key, edge.data);
-  return { heard: true };
-});
+export default route({ key: SessionKey, body: TurnBus.Edge }, ({ key, body }): void => TurnBus.edge(key, body));

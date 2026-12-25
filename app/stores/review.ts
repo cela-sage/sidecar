@@ -12,12 +12,12 @@ export type ReviewNote =
 
 // Snapshots are held by conversation, so a chat you come back to shows its lines at once, and the file that takes the place of one just kept is the next to read.
 export const $review = defineStore(() => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const stage = $face();
   const busy = $busy();
   const git = $git();
 
-  const key = computed(() => sc.sessionKey.value);
+  const key = computed(() => sidecar.sessionKey);
   const snapshots = ref<Partial<Record<string, ReviewSnapshot>>>({});
   const snapshot = computed(() => (key.value ? snapshots.value[key.value] : undefined));
   const isOwnShown = ref(false);
@@ -28,7 +28,7 @@ export const $review = defineStore(() => {
     removed: sumBy(files.value, ({ removed }) => removed),
   }));
   const isWorking = computed(
-    () => !!key.value && !isOffline(sc.sessions.value, key.value) && !!busy.keys[key.value]?.doing,
+    () => !!key.value && !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing,
   );
 
   const selected = ref<string>();
@@ -61,7 +61,7 @@ export const $review = defineStore(() => {
   const { isPending: isActing, run: send } = useAction(api.review.act);
   const note = ref<ReviewNote>();
 
-  const isShown = computed(() => chrome.view.current.value === "review" && git.tab === "ledger");
+  const isShown = computed(() => stage.current === "review" && git.tab === "ledger");
   watch([() => isShown.value, key, () => row.value?.path, () => row.value?.version], ([shown]) => {
     if (shown) void read();
   });
@@ -70,7 +70,7 @@ export const $review = defineStore(() => {
   /** Named from the checkout the agent works in, so a row says only what tells files apart. */
   const folderOf = (path: string): string => {
     const at = path.slice(0, -basename(path).length - 1);
-    const root = snapshot.value?.place?.path ?? sc.sessions.value.find((one) => one.key === key.value)?.folder;
+    const root = snapshot.value?.place?.path ?? sidecar.sessionOf(key.value)?.folder;
     return root && `${at}/`.startsWith(`${root}/`) ? at.slice(root.length + 1) : homePath(at);
   };
 
@@ -82,7 +82,7 @@ export const $review = defineStore(() => {
   const open = (path?: string): void => {
     if (path) selected.value = path;
     git.tab = "ledger";
-    chrome.view.set("review");
+    stage.set("review");
   };
 
   const act = async (ask: ReviewAsk, where: ReviewSpot): Promise<void> => {

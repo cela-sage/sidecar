@@ -23,7 +23,6 @@ import { Branches } from "./branches.ts";
 import { Commits, type GitCommitOptions } from "./change/commit.ts";
 import { Diffs, type GitDiffOptions } from "./change/diff.ts";
 import { Drafts, type GitDraft } from "./change/draft.ts";
-import { Exec } from "./exec.ts";
 import { Landing, type GitLandOptions } from "./change/landing.ts";
 import { Logs } from "./log.ts";
 import { Makers } from "./makers.ts";
@@ -34,6 +33,7 @@ import { Stage } from "./change/stage.ts";
 import { Status } from "./change/status.ts";
 import { TurnGroups } from "./turns.ts";
 import { Worktrees } from "./worktrees.ts";
+import { Git } from "../../../lib/git.ts";
 
 export type GitStageAsk =
   | { paths: string[]; isOn: boolean }
@@ -98,7 +98,7 @@ const diff = async ({ cwd, ...rest }: Omit<GitDiffOptions, "root"> & { cwd: stri
 };
 
 const fetchOrigin = async (cwd: string): Promise<void> => {
-  const answer = await Exec.ask({ args: ["-C", await rootOf(cwd), "fetch", "origin"], timeoutMs: 60_000 });
+  const answer = await Git.answer({ args: ["-C", await rootOf(cwd), "fetch", "origin"], timeoutMs: 60_000 });
   if (!answer.isOk) throw createError({ statusCode: 502, statusMessage: answer.stderr.trim() || "the fetch failed" });
 };
 
@@ -251,7 +251,7 @@ const removeTree = async ({
   return Worktrees.remove({ crew, mainName, onChange, path, root });
 };
 
-export const Git = {
+export const GitTab = {
   blame,
   branches,
   checkAmend,

@@ -15,9 +15,9 @@ export interface GitBlameAsk {
 }
 
 export const $gitLog = defineStore(() => {
-  const sc = useSidecar();
-  const chrome = useChrome();
-  const historyPick = useConversationPick("hi:picks");
+  const sidecar = $sidecar();
+  const stage = $face();
+  const picks = $picks();
   const rows = shallowRef<GitLogRow[]>([]);
   const hasMore = ref(false);
   const text = ref("");
@@ -26,7 +26,7 @@ export const $gitLog = defineStore(() => {
   const branch = ref<string>();
   const selected = ref<string>();
   const { data: card, refresh: readCard } = useApi(
-    () => (sc.sessionKey.value && selected.value ? api.git.show(sc.sessionKey.value, selected.value) : undefined),
+    () => (sidecar.sessionKey && selected.value ? api.git.show(sidecar.sessionKey, selected.value) : undefined),
     { immediate: false, watch: selected },
   );
   const { run: readPage } = useAction(api.git.log);
@@ -41,7 +41,7 @@ export const $gitLog = defineStore(() => {
     author: author.value,
     branch: branch.value,
     path: path.value,
-    ...(skip ? { skip } : {}),
+    ...filled({ skip }),
     ...(text.value.trim() ? { text: text.value.trim() } : {}),
   });
 
@@ -51,7 +51,7 @@ export const $gitLog = defineStore(() => {
   };
 
   const load = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key) return;
     const got = await readPage(key, queryOf(0)).catch(() => undefined);
     if (!got) return;
@@ -61,7 +61,7 @@ export const $gitLog = defineStore(() => {
   };
 
   const more = async (): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (!key || !hasMore.value) return;
     const got = await readPage(key, queryOf(rows.value.length)).catch(() => undefined);
     if (!got) return;
@@ -100,12 +100,12 @@ export const $gitLog = defineStore(() => {
 
   const openMaker = ({ key, turn }: GitMaker): void => {
     $nav().go({ key, kind: "conversation" });
-    historyPick.value = String(turn);
-    chrome.view.set("history");
+    picks.turn = String(turn);
+    stage.set("history");
   };
 
   const loadBlame = async ({ path: file, rev }: GitBlameAsk): Promise<void> => {
-    const key = sc.sessionKey.value;
+    const key = sidecar.sessionKey;
     if (key) blameLines.value = await readBlame(key, { path: file, rev }).catch(() => []);
   };
 
@@ -132,7 +132,7 @@ export const $gitLog = defineStore(() => {
   });
 
   watch(
-    () => sc.sessionKey.value,
+    () => sidecar.sessionKey,
     () => {
       stamp = "";
       rows.value = [];

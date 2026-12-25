@@ -22,7 +22,7 @@ const ASK_GAP_MS = 1000;
 
 const conversation = inject(ProseKeys.conversation, undefined);
 const prompt = $prompt();
-const chrome = useChrome();
+const toasts = $toasts();
 const links = useLinks();
 const look = useTheme();
 const root = useTemplateRef<HTMLElement>("root");
@@ -52,7 +52,7 @@ const askBox = computed(() => {
 // The frame holds focus only after a press inside it, which a script in it cannot fake from the parent's side.
 const send = (said: string): void => {
   if (document.activeElement !== frame.value || Date.now() - askedAt < ASK_GAP_MS) return;
-  if (!conversation) return chrome.toast("Only a conversation can take what this sends");
+  if (!conversation) return toasts.show("Only a conversation can take what this sends");
   askedAt = Date.now();
   void prompt.say(conversation, said);
 };
@@ -100,7 +100,7 @@ watch(look.theme, (theme) => PageFrame.tell({ frame: frame.value ?? undefined, t
 }
 
 iframe {
-  @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out;
+  @apply block w-full border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
 .visual[data-sized="true"] iframe {
@@ -114,11 +114,5 @@ iframe {
 .ask > :deep(.ink-tip),
 .ask-box {
   @apply block size-full;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  iframe {
-    @apply transition-none;
-  }
 }
 </style>

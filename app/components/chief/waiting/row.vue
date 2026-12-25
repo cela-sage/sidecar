@@ -8,7 +8,7 @@ const { card } = defineProps<{ card: StackCard }>();
 const needs = $needs();
 const waiting = $waiting();
 const logins = $logins();
-const sc = useSidecar();
+const sidecar = $sidecar();
 
 const isOpen = computed(() => waiting.opened === card.id);
 const isAllShown = ref(false);
@@ -17,7 +17,7 @@ const who = computed(() => {
   const face = askerFace(card);
   return face && Agent.hue(Agent.colorOf(face));
 });
-const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sc.sessions.value));
+const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 const place = computed(() => {
   const asker = card.kind === "mention" ? `${card.name} in ${card.where.split(" · ").at(-1)}` : card.name;
   const job = card.speaker?.role === "OA" ? card.speaker.work : undefined;

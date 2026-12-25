@@ -3,7 +3,7 @@ import { Refusal } from "~~/lib/refusal";
 import { ProjectProposals } from "~~/server/utils/project/proposal";
 import { ProjectOnboard } from "~~/server/utils/project/proposal/onboard";
 import { Projects } from "~~/server/utils/project";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { route } from "~~/server/utils/route";
 import type { OnboardReport, ProjectProposal } from "~~/shared/types/project";
 
 const Body = z.object({
@@ -16,15 +16,11 @@ const Body = z.object({
 
 type Reply = { proposal: ProjectProposal } | { report: OnboardReport };
 
-export default defineEventHandler(async (event): Promise<Reply> => {
-  const { session, project: given, told, id, isApplied } = await readValidatedBody(event, (raw) => Body.parse(raw));
-  try {
-    const caller = ProjectOnboard.authorised(session, told);
-    const project = Projects.named(given);
-    if (!project) throw new Refusal(`no project '${given}'`, 2);
-    if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...(told ? { told } : {}) }) };
-    return { proposal: id ? ProjectProposals.of(id) : ProjectProposals.onboard(project) };
-  } catch (error) {
-    return TaskRoute.refused(error);
-  }
+export default route({ body: Body }, ({ body }): Reply => {
+  const { session, project: given, told, id, isApplied } = body;
+  const caller = ProjectOnboard.authorised(session, told);
+  const project = Projects.named(given);
+  if (!project) throw new Refusal(`no project '${given}'`, 2);
+  if (id && isApplied) return { report: ProjectOnboard.apply({ id, project, caller, ...filled({ told }) }) };
+  return { proposal: id ? ProjectProposals.of(id) : ProjectProposals.onboard(project) };
 });

@@ -149,11 +149,13 @@ defineExpose({ answerFirst });
 
 .hears {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
+  @apply motion-reduce:animate-none;
 }
 
 .mine {
   @apply absolute right-[calc(50%-min(50%---spacing(4),--spacing(106)))] bottom-[calc(100%+--spacing(2))] z-1 max-w-[min(100%---spacing(16),--spacing(200))] origin-bottom-right transition-[translate,scale,opacity] duration-slow ease-out;
   animation: mine var(--duration-arrive) var(--ease-out);
+  @apply motion-reduce:animate-none motion-reduce:transition-none;
 }
 
 .mine[data-gone="true"] {
@@ -181,13 +183,6 @@ defineExpose({ answerFirst });
 .seen {
   @apply absolute -top-5 -left-5.5 grid h-7.5 w-9 place-items-center rounded-full bg-surface-raised ink-text-subheading ring-2 inset-ring-2 ring-surface;
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mine,
-  .seen,
-  .hears {
-    @apply animate-none transition-none;
-  }
+  @apply motion-reduce:animate-none;
 }
 </style>

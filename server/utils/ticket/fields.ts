@@ -72,9 +72,7 @@ const teamOf = (file: TaskFile, given: string): TaskFile => {
 };
 
 const set = ({ given, caller, set: asked }: TicketInput): TaskFile => {
-  const file = TaskFiles.open(given);
-  if (!Workstreams.isTicket(file.task))
-    throw new Refusal(`${file.slug} is no ticket. A ticket is a temporary workstream on a project`, 2);
+  const file = TaskFiles.openTicket(given, ". A ticket is a temporary workstream on a project");
   if (asked.label && file.task.state !== "backlog")
     throw new Refusal(`${file.slug} is ${file.task.state}, and a label changes only in the backlog`, 2);
   const team = asked.team ? teamOf(file, asked.team) : undefined;

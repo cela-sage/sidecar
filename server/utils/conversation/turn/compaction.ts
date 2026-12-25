@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import { until } from "../../../../lib/polling.ts";
+import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { transcriptOf } from "../list/transcripts.ts";
@@ -10,13 +10,14 @@ import { CompactionRules } from "../../team/compaction-rule.ts";
 import { Holds } from "../reach/hold.ts";
 import { isResting } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
-import { liveSessions } from "../list/index.ts";
+import { liveSessions, sessionOf } from "../list/index.ts";
 import { Background } from "../process/background.ts";
 import { Lifecycle } from "../process/lifecycle.ts";
 import { Moves } from "../list/move.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { UsageStore } from "../../usage/store.ts";
+import { Env } from "../../../../lib/env.ts";
 
 export type After = (key: string) => Promise<void>;
 
@@ -46,15 +47,6 @@ const quietSince = new Map<string, number>();
 let isSweeping = false;
 let hasSeen = false;
 
-const envMs = (name: string, fallback: number): number =>
-  z.coerce.number().nonnegative().catch(fallback).parse(process.env[name]);
-
-const settleMs = (): number => envMs("SIDECAR_CONTEXT_SETTLE_MS", 1500);
-
-const coldMs = (): number => envMs("SIDECAR_CONTEXT_COLD_MS", 50 * 60_000);
-
-const compactMs = (): number => envMs("SIDECAR_CONTEXT_COMPACT_MS", 3 * 60_000);
-
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
 
 const compact = async (key: string): Promise<boolean> => {
@@ -64,7 +56,7 @@ const compact = async (key: string): Promise<boolean> => {
   return sent.delivered;
 };
 
-const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= settleMs();
+const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= Env.context.settleMs;
 
 const hasCompacted = (key: string, since: number): boolean =>
   (UsageStore.held(key)?.compactions?.at(-1)?.at ?? 0) >= since;
@@ -76,7 +68,7 @@ const shorten = async (key: string): Promise<void> => {
   const asked = Date.now();
   console.info(`[context] compacting ${key} at ${tokens}, its work is over`);
   if (!(await compact(key))) return;
-  if (!(await until(() => hasCompacted(key, asked), { every: POLL_MS, within: compactMs() })))
+  if (!(await Pace.until(() => hasCompacted(key, asked), { every: POLL_MS, within: Env.context.compactMs })))
     console.error(`[context] ${key} said nothing of its compaction, so it keeps what it holds`);
 };
 
@@ -140,9 +132,9 @@ const planCold = (): void => {
   seen();
   for (const [key, since] of quietSince) {
     const quiet = Date.now() - since;
-    if (quiet < coldMs()) continue;
+    if (quiet < Env.context.coldMs) continue;
     quietSince.delete(key);
-    if (quiet < coldMs() + WARM_MS && !plans.has(key)) plans.set(key, { kind: "cold", at: Date.now() });
+    if (quiet < Env.context.coldMs + WARM_MS && !plans.has(key)) plans.set(key, { kind: "cold", at: Date.now() });
   }
 };
 
@@ -195,7 +187,7 @@ const stay = (given: string): void => {
 // behind already works on what it was given, so clearing after it would throw that away.
 const next = (given: string): void => {
   const key = Moves.latest(given);
-  const session = liveSessions({ scope: "live", key }).find((one) => one.key === key);
+  const session = sessionOf(key, "live");
   const isRetiring = plans.get(key)?.kind === "retire";
   if (!session || (session.presence === "online" && !isResting(session) && !isRetiring)) return;
   let release = (): void => undefined;

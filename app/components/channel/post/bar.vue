@@ -27,16 +27,10 @@ const add = (): void => {
 
 <style scoped>
 .bar {
-  @apply pointer-events-none absolute -top-4 right-3 z-10 inline-flex h-9 items-center gap-0.5 rounded-full bg-surface-raised p-0.5 opacity-0 shadow-float transition-opacity duration-quick ease-out;
+  @apply pointer-events-none absolute -top-4 right-3 z-10 inline-flex h-9 items-center gap-0.5 rounded-full bg-surface-raised p-0.5 opacity-0 shadow-float transition-opacity duration-quick ease-out motion-reduce:transition-none;
 }
 
 .bar[data-open="true"] {
   @apply pointer-events-auto opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    @apply transition-none;
-  }
 }
 </style>

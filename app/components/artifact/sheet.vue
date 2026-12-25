@@ -9,7 +9,7 @@ const { conversation, kind, path, slug } = defineProps<{
   slug?: string;
 }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const artifact = $artifact();
 const find = $find();
 const web = $web();
@@ -30,7 +30,7 @@ provide(
 );
 const outside = useArtifactAddress({ focus: () => undefined, slug: () => slug ?? "" });
 const isWeb = computed(() => kind === "web");
-const meta = computed(() => (slug ? sc.catalogue.value.find((one) => one.slug === slug) : undefined));
+const meta = computed(() => sidecar.metaOf(slug));
 const title = computed(() => {
   if (meta.value) return Artifacts.nameOf(meta.value);
   if (slug) return deslug(slug);

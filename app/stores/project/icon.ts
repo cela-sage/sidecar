@@ -66,7 +66,7 @@ export const $projectIcon = defineStore(() => {
   const drawDraft = ({ says, ...draft }: IconDraft): Promise<void> => {
     const { icon, name } = chart.find(draft.id)?.domain ?? np.draft;
     saying.value = says;
-    return draw({ ...draft, name, put: (made) => setDraft(draft.id, made), ...(icon ? { now: icon } : {}) });
+    return draw({ ...draft, name, put: (made) => setDraft(draft.id, made), ...filled({ now: icon }) });
   };
 
   const isBusy = computed(() => !!asked.value.length);

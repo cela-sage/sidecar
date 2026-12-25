@@ -3,11 +3,13 @@ import z from "zod";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { Pace } from "../pace.ts";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
-import { until } from "../polling.ts";
 import { BuildQueue } from "./build-queue.ts";
 import { Lock } from "../server/lock.ts";
+import { Env } from "../env.ts";
+import { Processes } from "../processes.ts";
 
 export interface NuxtBuildOptions {
   root: string;
@@ -27,7 +29,7 @@ const holderFileOf = (root: string): string => `${lockOf(root)}.holder`;
 
 const holderOf = (root: string): string => {
   const holder = Json.parse(Holder, readTextSafe(holderFileOf(root)));
-  return holder && Lock.isAlive(holder.pid)
+  return holder && Processes.isAlive(holder.pid)
     ? `${holder.who} in this checkout, pid ${holder.pid}`
     : "another build of this checkout";
 };
@@ -36,7 +38,7 @@ const holderOf = (root: string): string => {
 const otherBuild = ({ root, nuxtDir = ".nuxt" }: Pick<NuxtBuildOptions, "root" | "nuxtDir">): number | undefined =>
   uniq([".nuxt", nuxtDir])
     .map((dir) => Json.parse(NuxtLock, readTextSafe(join(root, dir, "nuxt.lock"))))
-    .find((lock) => lock?.command === "build" && Lock.isAlive(lock.pid))?.pid;
+    .find((lock) => lock?.command === "build" && Processes.isAlive(lock.pid))?.pid;
 
 // Never blocking, because the lock's holder has to keep showing it is alive.
 const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "who">): Promise<boolean> =>
@@ -45,12 +47,7 @@ const compile = ({ root, output, nuxtDir, log, env }: Omit<NuxtBuildOptions, "wh
     const out = log ? openSync(log, "w") : "inherit";
     spawn(process.execPath, [join(root, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
       cwd: root,
-      env: {
-        ...process.env,
-        SIDECAR_BUILD_DIR: output,
-        ...(nuxtDir ? { SIDECAR_NUXT_DIR: nuxtDir } : {}),
-        ...env,
-      },
+      env: Env.inherit({ SIDECAR_BUILD_DIR: output, SIDECAR_NUXT_DIR: nuxtDir, ...env }),
       stdio: ["ignore", out, out],
     })
       .on("error", () => done(false))
@@ -73,7 +70,7 @@ const afterBareBuilds = async (options: Omit<HoldOptions, "run">, deadline: numb
   if (!pid) return undefined;
   console.info(`waiting for another Nuxt build in this checkout, pid ${pid}`);
   const started = Date.now();
-  if (!(await until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
+  if (!(await Pace.until(() => !otherBuild(options), { every: 1000, within: deadline - started })))
     return `another Nuxt build, pid ${otherBuild(options) ?? pid}, still runs after 5 minutes, so this one gave up`;
   console.info(`waited ${Math.round((Date.now() - started) / 1000)} s for the Nuxt build pid ${pid}`);
   return undefined;

@@ -3,10 +3,10 @@ import type { ChatMedia } from "~/components/conversation/media.vue";
 
 const { conversation: own, paths } = defineProps<{ conversation?: string; paths: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const provided = inject(ProseKeys.files, undefined);
 const conversation = computed(() => own ?? provided);
-const folder = computed(() => sc.sessions.value.find((one) => one.key === conversation.value)?.folder);
+const folder = computed(() => sidecar.sessionOf(conversation.value)?.folder);
 const { run: readStat } = useAction(api.file.stat);
 const sizes = ref(new Map<string, number>());
 
@@ -34,7 +34,7 @@ const named = computed(() =>
 const items = computed(() =>
   named.value.flatMap((one): ChatMedia[] => {
     const size = sizes.value.get(one.absolute);
-    const media = { path: one.path, kind: one.kind, src: one.src, ...(size ? { size } : {}) };
+    const media = { path: one.path, kind: one.kind, src: one.src, ...filled({ size }) };
     return size || one.isSaved ? [media] : [];
   }),
 );

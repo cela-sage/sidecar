@@ -5,6 +5,7 @@ import { uniq } from "es-toolkit";
 import { parseStack } from "error-stack-parser-es/lite";
 import z from "zod";
 import type { LogPlace } from "../../shared/types/log.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 
@@ -30,7 +31,11 @@ const PASSED = [
   "app/composables/api/action.ts",
   "app/plugins/log.client.ts",
   "app/utils/log.ts",
+  "lib/command.ts",
+  "lib/git.ts",
   "lib/log/",
+  "lib/pace.ts",
+  "server/utils/route.ts",
   "shared/api/request.ts",
 ];
 const LIBRARY = /.*\/node_modules\/((?:@[\w.-]+\/)?[\w.-]+)\//;
@@ -62,7 +67,7 @@ const of = (frames: PlacedFrame[]): LogPlace => {
     (source) => !PASSED.some((path) => source.startsWith(path)),
   );
   const [place = frames.map(libraryOf).find(Boolean), ...trail] = own.slice(0, TRAIL);
-  return { ...(place ? { place } : {}), ...(trail.length ? { trail } : {}) };
+  return { ...filled({ place }), ...(trail.length ? { trail } : {}) };
 };
 
 // The message stands above the frames and can hold lines that read as frames, so it is cut out first.

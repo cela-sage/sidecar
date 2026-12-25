@@ -1,8 +1,8 @@
 import { createConnection } from "node:net";
-import z from "zod";
+import { Pace } from "../../../../lib/pace.ts";
 import { readTextSafe } from "../../../../lib/file.ts";
-import { until } from "../../../../lib/polling.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { SessionCommands } from "../../command.ts";
 import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
 import { Holds } from "./hold.ts";
@@ -14,9 +14,9 @@ import { Sent } from "./sent.ts";
 import { wake } from "./wake.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Env } from "../../../../lib/env.ts";
 
 const HANG_BUDGET_MS = 2000;
-const MOD_MS = 60_000;
 const MOD_POLL_MS = 100;
 
 export interface SendOptions {
@@ -44,9 +44,11 @@ const woken = async (key: string): Promise<RegistryEntry | undefined> => {
 
 // The inbox opens before the mod's hooks load, and a frame in that gap reaches Claude as another session's words.
 const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Promise<boolean> => {
-  const within = z.coerce.number().nonnegative().catch(MOD_MS).parse(process.env.SIDECAR_MOD_MS);
   const isHeard = (): boolean => SessionCommands.heardAt(keyOf(id)) >= startedAt;
-  await until(isHeard, { every: MOD_POLL_MS, within: Math.max(startedAt, asked) + within - Date.now() });
+  await Pace.until(isHeard, {
+    every: MOD_POLL_MS,
+    within: Math.max(startedAt, asked) + Env.message.modMs - Date.now(),
+  });
   return isHeard();
 };
 
@@ -96,9 +98,10 @@ export const sendToInbox = async (options: SendOptions): Promise<SendResult> => 
   const said = isRelay ? signed({ text, from }) : text;
   const isHeard = !!to && options.isMarked !== false;
   if (isHeard) Sent.record({ key: keyOf(to.id), text: said, fromPlugin: options.fromPlugin });
-  const within = z.coerce.number().nonnegative().catch(3000).parse(process.env.SIDECAR_VERDICT_MS);
   const landing =
-    isHeard && !isControl(said) ? Landings.after({ key: keyOf(to.id), text: said.trim(), within }) : undefined;
+    isHeard && !isControl(said)
+      ? Landings.after({ key: keyOf(to.id), text: said.trim(), within: Env.message.verdictMs })
+      : undefined;
   const written = await write({ ...options, text: said });
   if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
   if (!written.ok) return written;
@@ -131,7 +134,7 @@ const write = ({
       const auth = JSON.stringify({ type: "auth", token });
       const user = JSON.stringify({
         type: "user",
-        ...(fromPlugin ? { from_plugin: fromPlugin } : {}),
+        ...filled({ from_plugin: fromPlugin }),
         message: { role: "user", content: isMarked ? marked({ text, slug, from }) : text },
       });
       socket.write(`${auth}\n${user}\n`, (error) => {

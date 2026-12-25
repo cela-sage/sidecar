@@ -1,8 +1,8 @@
 import { parseArgs } from "node:util";
 import z from "zod";
-import { Refusal } from "../../lib/refusal.ts";
 import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
+import { filled } from "../../shared/utils/filled.ts";
 import { ServerCall } from "../client.ts";
 
 const USAGE = `usage: sidecar search "<words>" [in:#channel] [from:@name] [--mode both|words|meaning] [--json]
@@ -42,7 +42,7 @@ const print = (answer: SearchAnswer): void => {
   console.error(`${agents.total} agents, ${channels.total} channels, ${threads.total} threads in ${ms.toFixed(0)} ms`);
 };
 
-const search = async (args: string[]): Promise<number> => {
+const run = async (args: string[]): Promise<number> => {
   const { positionals, values } = parseArgs({
     args,
     allowPositionals: true,
@@ -50,7 +50,6 @@ const search = async (args: string[]): Promise<number> => {
   });
   if (values.rebuild) {
     await ServerCall.post({
-      address: ServerCall.loopback,
       path: "/api/search/rebuild",
       body: {},
       reply: z.unknown(),
@@ -63,21 +62,13 @@ const search = async (args: string[]): Promise<number> => {
   const mode = z.enum(SearchMode).optional().safeParse(values.mode);
   if (!q || !mode.success) return (console.error(USAGE), 2);
   const answer = await ServerCall.post({
-    address: ServerCall.loopback,
     path: "/api/search",
-    body: { q, ...(mode.data ? { mode: mode.data } : {}) },
+    body: { q, ...filled({ mode: mode.data }) },
     reply: Answer,
   });
   if (values.json) console.log(JSON.stringify(answer));
   else print(answer);
   return 0;
 };
-
-const run = (args: string[]): Promise<number> =>
-  search(args).catch((error: unknown) => {
-    if (!(error instanceof Refusal)) throw error;
-    console.error(error.message);
-    return error.code;
-  });
 
 export const SearchCommand = { run };

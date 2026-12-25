@@ -1,8 +1,8 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import { LaneCli } from "~~/server/utils/workstream/cli";
 import { Dismissal, type Dismissed } from "~~/server/utils/tasks/dismissal/run";
 import { Seats } from "~~/server/utils/team/seats";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 import { TeamRaise, type TeamAsk } from "~~/server/utils/team/raise";
 
 const Raised = z.intersection(
@@ -26,12 +26,8 @@ const Dismiss = Dismissal.Body.extend({ verb: z.literal("dismiss") });
 
 const Body = z.union([Dismiss, Raised]);
 
-export default defineEventHandler(async (event): Promise<Dismissed> => {
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  if (body.verb !== "dismiss") {
-    const { session, project, ...ask } = body;
-    return await TeamRaise.run({ ask, session, project }).catch(TaskRoute.refused);
-  }
-  const { session, targets, project, reason } = body;
-  return await Dismissal.run({ target: "team", given: targets, project, reason }, session).catch(TaskRoute.refused);
+export default route({ body: Body }, ({ body }): Promise<Dismissed> => {
+  if (body.verb === "dismiss") return Dismissal.run("team", body);
+  const { session, project, ...ask } = body;
+  return TeamRaise.run({ ask, session, project });
 });

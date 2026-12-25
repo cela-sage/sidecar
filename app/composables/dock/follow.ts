@@ -18,13 +18,13 @@ export interface DockFollowing {
 // Separate sources compare by value, because a getter's fresh array fires on every poll and presence must move no tool, tab or keyboard.
 export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing => {
   const route = useRoute();
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const dock = $dock();
   const isOpening = ref(false);
   const failure = ref<string>();
   const attaching = ref<string>();
 
-  const session = computed(() => sc.sessions.value.find((one) => one.key === route.params.key));
+  const session = computed(() => sidecar.sessionOf(String(route.params.key ?? "")));
   const claudes = computed(() => dock.tabsOf(dock.projectOf(String(route.params.key ?? "")).key, "claude"));
   const offer = computed(() => DockFollow.offerOf({ session: session.value, tabs: claudes.value }));
 
@@ -75,7 +75,7 @@ export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing =>
     if (door.kind === "attach") void attach(door.key);
   };
 
-  const isDown = computed(() => !!sc.failure.value);
+  const isDown = computed(() => !!sidecar.failure);
   const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
 
   watch(

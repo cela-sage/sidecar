@@ -9,7 +9,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const chief = $chief();
 const artifact = $artifact();
 const ticket = $ticket();
@@ -20,7 +20,7 @@ const picking = ref<TicketPick>();
 /** The page is laid out, so the talk under it stays where it first shows. */
 const isDrawn = ref(false);
 
-const owner = computed(() => TicketFace.of(meta.task, sc.sessions.value));
+const owner = computed(() => TicketFace.of(meta.task, sidecar.sessions));
 const color = computed(() => Agent.hue(Agent.colorOf(agentOf(owner.value))));
 const isReading = computed(() => ticket.beside === meta.slug);
 const standing = computed(() =>
@@ -33,9 +33,9 @@ const head = computed(() =>
     : { detail: standing.value.whole, title: meta.title },
 );
 
-const own = computed(() => Tasks.railOf(sc.sessions.value, meta));
+const own = computed(() => Tasks.railOf(sidecar.sessions, meta));
 const rail = computed(() =>
-  own.value.length || !meta.task.team ? own.value : Tasks.railOf(sc.sessions.value, meta.task.team),
+  own.value.length || !meta.task.team ? own.value : Tasks.railOf(sidecar.sessions, meta.task.team),
 );
 const conversation = useHolder(
   () => rail.value,
@@ -45,7 +45,7 @@ const pages = computed(() => [
   meta,
   ...new Set(
     own.value
-      .flatMap((session) => Artifacts.listedBy({ catalogue: sc.catalogue.value, session }))
+      .flatMap((session) => Artifacts.listedBy({ catalogue: sidecar.catalogue, session }))
       .filter(({ slug }) => slug !== meta.slug),
   ),
 ]);
@@ -166,7 +166,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 /* The talk hangs under its page, and once the page stands beside it, it comes down to the prompt as any chat does. */
 .log::before,
 .log::after {
-  @apply grow transition-[flex-grow] duration-slow ease-out content-[''];
+  @apply grow transition-[flex-grow] duration-slow ease-out content-[''] motion-reduce:transition-none;
 }
 
 .log:not([data-reading="true"])::before,
@@ -175,7 +175,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 }
 
 .paper {
-  @apply grid grid-rows-[1fr] pb-6 transition-[grid-template-rows,padding,opacity] duration-slow ease-out;
+  @apply grid grid-rows-[1fr] pb-6 transition-[grid-template-rows,padding,opacity] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .log[data-reading="true"] .paper {
@@ -191,7 +191,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 }
 
 .drawer {
-  @apply min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width] duration-slow ease-out;
+  @apply min-h-0 w-(--beside-w) flex-none overflow-hidden transition-[width] duration-slow ease-out motion-reduce:transition-none;
 }
 
 .drawer-enter-from,
@@ -215,14 +215,5 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled
 
 :root[data-pane-dragging] .drawer {
   @apply transition-none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .log::before,
-  .log::after,
-  .paper,
-  .drawer {
-    @apply transition-none;
-  }
 }
 </style>

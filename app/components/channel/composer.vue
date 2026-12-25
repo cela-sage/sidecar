@@ -10,11 +10,11 @@ const channel = $channel();
 const chief = $chief();
 const helpers = $helper();
 const task = $task();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const tree = useOrgTree();
 const prompt = $prompt();
-const chrome = useChrome();
-const sidecar = useSidecarCommand();
+const toasts = $toasts();
+const sidecarCommand = useSidecarCommand();
 const { attach, clear, failure, files, isPending, pieces, remove } = useAttached();
 const commandFailure = ref<string>();
 // The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
@@ -29,8 +29,8 @@ const candidates = computed(() => {
   return [...seated, ...Org.everyone(tree.value).filter((one) => !members.includes(one.key))];
 });
 const tickets = computed(() => {
-  const project = sc.catalogue.value.find((one) => one.slug === task.slug)?.task?.project;
-  return project ? TicketBoard.ticketsOf(sc.catalogue.value, project) : [];
+  const project = sidecar.metaOf(task.slug)?.task?.project;
+  return project ? TicketBoard.ticketsOf(sidecar.catalogue, project) : [];
 });
 
 const isJobs = computed(() => channel.kind === "jobs");
@@ -79,22 +79,22 @@ const runCommand = async (typed: CommandCall): Promise<boolean> => {
   const ours = SlashCommand.sidecarOf(commands.value, typed);
   if (ours) {
     commandFailure.value = undefined;
-    const isSent = (await sidecar.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
-    commandFailure.value = sidecar.failure.value;
+    const isSent = (await sidecarCommand.run(ours, task.slug ? { slug: task.slug } : {})) === "sent";
+    commandFailure.value = sidecarCommand.failure.value;
     return isSent;
   }
   const aim = ChannelCast.aimOf(typed.args, channel.cast) ?? readerAim(typed);
   if (!aim) {
-    chrome.toast(`Name the agent: /${typed.name} @name`, "warning");
+    toasts.show(`Name the agent: /${typed.name} @name`, "warning");
     return false;
   }
   if (aim.presence === "removed") {
-    chrome.toast(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
+    toasts.show(`${aim.name} was removed, so /${typed.name} can't run there`, "warning");
     return false;
   }
   const ran = await prompt.run({ key: aim.key, command: { name: typed.name, args: aim.rest } });
-  if (ran === "docked") chrome.toast(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
-  if (ran === "sent") chrome.toast(`Ran /${typed.name} in ${aim.name}`, "success");
+  if (ran === "docked") toasts.show(`/${typed.name} is open in ${aim.name}'s terminal below`, "success");
+  if (ran === "sent") toasts.show(`Ran /${typed.name} in ${aim.name}`, "success");
   return ran !== "failed";
 };
 
@@ -118,7 +118,7 @@ const send = async (): Promise<void> => {
   );
   channel.draft = "";
   clear();
-  if (!(await channel.post({ text, ...(thread ? { thread } : {}) })) && !channel.draft) channel.draft = text;
+  if (!(await channel.post({ text, ...filled({ thread }) })) && !channel.draft) channel.draft = text;
 };
 
 watch(

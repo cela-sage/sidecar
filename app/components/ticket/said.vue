@@ -32,7 +32,7 @@ const isCut = computed(() => bubbles.value.some((one) => one.shown));
 const mediaOf = ({ name, path, size, src }: TicketAttachment): ChatMedia[] => {
   const kind = FileKind.of(name);
   if (kind !== "image" && kind !== "video" && kind !== "audio") return [];
-  return [{ kind, path, src, ...(size ? { size } : {}) }];
+  return [{ kind, path, src, ...filled({ size }) }];
 };
 
 const media = computed(() => item.attachments.flatMap(mediaOf));

@@ -17,10 +17,9 @@ type Change =
   { remember: { text: string; as: MemoryKind; source: string } } | { forget: { n: number; reason: string } };
 
 const recall = (change?: Change): Promise<Recalled> =>
-  ServerCall.post({
-    address: ServerCall.loopback,
-    path: "/api/cli/memory",
-    body: { session: ServerCall.sessionOf(), ...change },
+  ServerCall.ask({
+    path: "memory",
+    body: change,
     reply: Reply,
     isOnce: !!change,
   });
@@ -62,13 +61,4 @@ const forget = async (args: string[]): Promise<number> => {
   return 0;
 };
 
-const refused = (error: unknown): number => {
-  if (!(error instanceof Refusal)) throw error;
-  console.error(error.message);
-  return error.code;
-};
-
-export const MemoryCommand = {
-  remember: (args: string[]): Promise<number> => remember(args).catch(refused),
-  forget: (args: string[]): Promise<number> => forget(args).catch(refused),
-};
+export const MemoryCommand = { forget, remember };

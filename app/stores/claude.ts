@@ -3,8 +3,8 @@ import type { ClaudeState, ClaudeUpdated } from "~~/shared/types/claude";
 const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
 
 export const $claude = defineStore(() => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const toasts = $toasts();
   const presence = $presence();
   const { data: state, refresh: load } = useApi(api.claude.state, { default: () => EMPTY, immediate: false });
   const { run: lookForNewer } = useAction(api.claude.check);
@@ -15,10 +15,10 @@ export const $claude = defineStore(() => {
   const pending = computed(() => ClaudeVersion.pending(state.value));
   const installedOn = computed(() => {
     const at = state.value.installed?.installedAt;
-    return at ? SheetTime.dayOf(at) : undefined;
+    return at ? When.day(at) : undefined;
   });
 
-  const restartsOn = (key: string): string | undefined => sc.sessions.value.find((one) => one.key === key)?.restartsOn;
+  const restartsOn = (key: string): string | undefined => sidecar.sessionOf(key)?.restartsOn;
 
   const heard = (next: ClaudeState): void => {
     state.value = next;
@@ -43,8 +43,8 @@ export const $claude = defineStore(() => {
 
   const updated = ({ isOk, words }: ClaudeUpdated): void =>
     isOk
-      ? chrome.toast(words, "success")
-      : chrome.toast(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
+      ? toasts.show(words, "success")
+      : toasts.show(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
 
   // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {

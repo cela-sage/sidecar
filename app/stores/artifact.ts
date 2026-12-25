@@ -1,9 +1,7 @@
-import { useLocalStorage } from "@vueuse/core";
-
 export const $artifact = defineStore(() => {
   const isFull = ref(false);
   const canGrow = ref(false);
-  const openedAt = useLocalStorage<Record<string, number>>("sc:opened", {});
+  const saved = $saved();
   const link = ref<string>();
   const isWriting = ref(false);
   const isTyping = ref(false);
@@ -14,8 +12,8 @@ export const $artifact = defineStore(() => {
   };
 
   const markOpened = (slug: string): void => {
-    openedAt.value = { ...openedAt.value, [slug]: Date.now() };
+    saved.artifact.openedAt = { ...saved.artifact.openedAt, [slug]: Date.now() };
   };
 
-  return { canGrow, isFull, isTyping, isWriting, link, markOpened, note, openedAt, toggleFull };
+  return { canGrow, isFull, isTyping, isWriting, link, markOpened, note, toggleFull };
 });

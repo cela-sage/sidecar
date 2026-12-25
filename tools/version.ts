@@ -1,4 +1,3 @@
-import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -8,9 +7,11 @@ import semver, { type ReleaseType } from "semver";
 import z from "zod";
 import { Json } from "../lib/json.ts";
 import { Changelog } from "./release/changelog.ts";
+import { Git } from "../lib/git.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BRANCH = "main";
+const PUSHES_MS = 120_000;
 const SOURCE = "package.json";
 const PLUGIN = ".claude-plugin/plugin.json";
 const CHANGELOG = "CHANGELOG.md";
@@ -22,10 +23,8 @@ interface GitOptions {
   index?: string;
 }
 
-const git = (args: string[], { input, index }: GitOptions = {}): string => {
-  const env = index ? { ...process.env, GIT_INDEX_FILE: index } : process.env;
-  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", input, env, maxBuffer: 64 * 1024 * 1024 });
-};
+const git = (args: string[], { input, index }: GitOptions = {}): string =>
+  Git.sync({ args, dir: ROOT, env: index ? { GIT_INDEX_FILE: index } : {}, input });
 
 const manifestAt = (tip: string, path: string): z.output<typeof Manifest> => {
   const manifest = Json.parse(Manifest, git(["show", `${tip}:${path}`]));
@@ -128,11 +127,14 @@ const landed = async (): Promise<boolean> => {
     ],
     message: `chore(release): ${next}`,
   });
-  const pushed = spawnSync("git", ["push", "--quiet", "origin", `${commit}:refs/heads/${BRANCH}`], {
-    cwd: ROOT,
-    stdio: "inherit",
+  const pushed = await Git.answer({
+    args: ["-C", ROOT, "push", "--quiet", "origin", `${commit}:refs/heads/${BRANCH}`],
+    timeoutMs: PUSHES_MS,
   });
-  if (pushed.status !== 0) return false;
+  if (!pushed.isOk) {
+    console.error(pushed.stderr);
+    return false;
+  }
   console.info(`Sidecar ${next}, a ${release} bump from ${version} for the commits since ${since.slice(0, 7)}`);
   return true;
 };

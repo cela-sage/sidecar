@@ -4,7 +4,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TaskState, Tester } from "~~/shared/types/workstream/state";
-import { When } from "../when.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface TicketSaid {
   kind: "said";
@@ -67,7 +67,7 @@ const said = (given: Pick<TicketSaid, "at" | "id" | "speaker" | "text"> & Partia
 
 const noted = ({ at, text, tip }: { at: string; text: string; tip?: string }): Dated => ({
   at,
-  item: { kind: "note", id: `note:${at}:${text}`, text, ...(tip ? { tip } : {}) },
+  item: { kind: "note", id: `note:${at}:${text}`, text, ...filled({ tip }) },
 });
 
 const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {

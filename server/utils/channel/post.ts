@@ -1,4 +1,3 @@
-import z from "zod";
 import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -16,6 +15,7 @@ import { Emoji } from "../../../shared/utils/emoji.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { clip } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -33,6 +33,8 @@ import { ChannelRaised } from "../channels/raised.ts";
 import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
+import { Env } from "../../../lib/env.ts";
+import { When } from "../../../shared/utils/when.ts";
 
 export interface PostInput {
   given: string;
@@ -79,7 +81,6 @@ interface Read {
 }
 
 const QUOTE_MAX = 140;
-const DEBOUNCE_MS = 3000;
 const pending = new Map<string, ReturnType<typeof setTimeout>>();
 
 const read = (given: string): Channel => {
@@ -124,7 +125,7 @@ export interface ChannelSpeakerOptions {
 
 const speakerOf = ({ by, members, sessions }: ChannelSpeakerOptions): Speaker => {
   const name = (members.find((one) => one.key === by)?.agent ?? sessions.find((one) => one.key === by)?.agent)?.name;
-  return { by, ...(name ? { name } : {}) };
+  return { by, ...filled({ name }) };
 };
 
 const post = async ({
@@ -139,7 +140,7 @@ const post = async ({
 }: PostInput): Promise<ChannelPost> => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   if (Workstreams.isRoom(file.task))
-    return await HelperWork.hear({ room: file.slug, author, text, ...(thread ? { thread } : {}) });
+    return await HelperWork.hear({ room: file.slug, author, text, ...filled({ thread }) });
   if (broadcast && !thread)
     throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
   if (finished && (author.who === "YOU" || author.who === "EA"))
@@ -155,7 +156,7 @@ const post = async ({
     left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
     everyone: sessions.flatMap(({ key, seat, agent }) => {
       const token = Projects.find(seat?.project)?.token;
-      return agent ? [{ key, name: agent.name, ...(token ? { project: token } : {}) }] : [];
+      return agent ? [{ key, name: agent.name, ...filled({ project: token }) }] : [];
     }),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],
@@ -180,7 +181,7 @@ const post = async ({
   const authorTitle = TaskCaller.titleByKey(author.by);
   TicketMentions.record({
     text: said,
-    caller: { who: author.who, ...(authorTitle ? { from: authorTitle } : {}) },
+    caller: { who: author.who, ...filled({ from: authorTitle }) },
     where: { kind: "channel", slug: file.slug, post: saved.id },
     id: saved.id,
   });
@@ -204,7 +205,7 @@ const post = async ({
         kind,
         slug: file.slug,
         speaker,
-        ...(handle ? { handle } : {}),
+        ...filled({ handle }),
         text: said,
         post: saved.id,
         thread: root?.id ?? saved.id,
@@ -253,9 +254,6 @@ const emojiOf = (asked: string): string => {
 };
 
 const quoted = (text: string): string => clip(Plain.of(text), QUOTE_MAX);
-
-const debounceMs = (): number =>
-  z.coerce.number().nonnegative().catch(DEBOUNCE_MS).parse(process.env.SIDECAR_REACTION_DEBOUNCE_MS);
 
 // The note marks its moment first, so a take-back while it is on its way never opens the raise.
 const notify = async ({ slug, id, isFromPage }: { slug: string; id: string; isFromPage: boolean }): Promise<void> => {
@@ -318,7 +316,7 @@ const react = async ({
   if (!before) throw new Refusal(`no post ${id} in this channel`, 2);
   const has = !!before.reactions?.find((one) => one.emoji === emoji)?.by.includes(author.by);
   const first = emoji === Emoji.TAKE && !remove ? firstTaker(before, author.by) : undefined;
-  if (remove ? !has : has) return { post: before, changed: false, ...(first ? { first } : {}) };
+  if (remove ? !has : has) return { post: before, changed: false, ...filled({ first }) };
   ChannelStore.append(file.slug, { kind: remove ? "unreact" : "react", post: id, by: author.by, emoji });
   if (author.who === "YOU" && !remove && Workstreams.isRoom(file.task)) await HelperWork.heardReaction(before, emoji);
   const posted = ChannelSync.refold(file.slug).posts.get(id);
@@ -332,7 +330,7 @@ const react = async ({
     const later = setTimeout(
       () =>
         void notify({ slug, id, isFromPage }).catch((error: unknown) => console.error(`[reaction] #${slug}`, error)),
-      debounceMs(),
+      Env.channel.reactionMs,
     );
     pending.set(timer, later.unref());
   }
@@ -343,15 +341,14 @@ const react = async ({
     );
   ChannelSync.changed(file.slug);
   const settled = ChannelSync.refold(file.slug).posts.get(id) ?? posted;
-  return { post: settled, changed: true, ...(first ? { first } : {}) };
+  return { post: settled, changed: true, ...filled({ first }) };
 };
 
 const outsideRead = ({ file, folded }: Synced, { reader, upto }: TakeInput): ChannelLine[] => {
   const token = upto ? folded.posts.get(upto)?.reach.outside.find((one) => one.key === reader.by) : undefined;
   if (!upto || !token)
     throw new Refusal(`you are not in #${file.slug}, so you read it only from a message that mentions you`, 2);
-  const spent = token.read && new Date(token.read).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  if (spent) throw new Refusal(`you spent your one read of #${file.slug} on ${spent}`, 2);
+  if (token.read) throw new Refusal(`you spent your one read of #${file.slug} at ${When.stamp(token.read)}`, 2);
   ChannelStore.append(file.slug, { kind: "read", key: reader.by, upto, post: upto });
   return folded.lines.slice(0, folded.lines.findIndex((one) => one.id === upto) + 1);
 };

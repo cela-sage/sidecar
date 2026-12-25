@@ -12,21 +12,20 @@ export interface Made {
 }
 
 export const useMade = (): Made => {
-  const sc = useSidecar();
-  const artifact = $artifact();
-  const selected = useConversationPick("ar:picks");
+  const sidecar = $sidecar();
+  const saved = $saved();
+  const selected = toRef($picks(), "page");
 
   // Never opened falls back to `updated`, so a fresh page lands on top instead of under older opened ones.
   const lastTouched = ({ slug, updated }: ArtifactMeta): number =>
-    artifact.openedAt[slug] ?? (updated ? Date.parse(updated) || 0 : 0);
+    saved.artifact.openedAt[slug] ?? (updated ? Date.parse(updated) || 0 : 0);
 
-  const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
   const entries = computed(() =>
-    orderBy(Artifacts.listedBy({ catalogue: sc.catalogue.value, session: session.value }), [lastTouched], ["desc"]),
+    orderBy(Artifacts.listedBy({ catalogue: sidecar.catalogue, session: sidecar.session }), [lastTouched], ["desc"]),
   );
   const picked = computed(() => {
     const slug = selected.value ?? entries.value[0]?.slug;
-    return sc.catalogue.value.find((meta) => meta.slug === slug);
+    return sidecar.metaOf(slug);
   });
 
   return { entries, picked, selected };

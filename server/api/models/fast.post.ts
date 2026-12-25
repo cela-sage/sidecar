@@ -1,10 +1,11 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import { Models } from "../../utils/model";
 import type { FastModelReply } from "../../../shared/types/models";
 
 const Message = z.object({ role: z.enum(["user", "assistant"]), text: z.string() });
 const Unset = z.literal([null, 0, false, ""]); // external contract
-const Request = z
+const Body = z
   .object({
     task: z.enum(["edit", "tune", "answer", "chat"]),
     instruction: z.string().refine((text) => !!text.trim()),
@@ -19,8 +20,6 @@ const Request = z
     ...(history ? { history } : {}),
   }));
 
-export default defineEventHandler(async (event): Promise<FastModelReply> => {
-  const request = Request.safeParse(await readBody(event));
-  if (!request.success) throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
-  return Models.fast(request.data);
+export default route({ body: Body }, ({ body }): Promise<FastModelReply> => {
+  return Models.fast(body);
 });

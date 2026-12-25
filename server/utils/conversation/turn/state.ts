@@ -1,5 +1,6 @@
 import z from "zod";
 import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/board.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
 import { Board } from "../../board/file.ts";
 import { Worked } from "./work.ts";
@@ -20,7 +21,7 @@ const heardBy = new Map<string, Heard>();
 
 const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void => {
   const endedAt = ended ? Date.now() : heardBy.get(key)?.endedAt;
-  heardBy.set(key, { spent, ...(live ? { live } : {}), ...(endedAt ? { endedAt } : {}) });
+  heardBy.set(key, { spent, ...filled({ live, endedAt }) });
 };
 
 export interface TurnFiguresOptions {
@@ -39,7 +40,7 @@ const withAgentFigures = ({ key, rows, spent }: TurnFiguresOptions): RunningRow[
     return {
       ...row,
       name: [agentType, description ?? row.name].filter(Boolean).join(" · "),
-      ...(tokens ? { tokens } : {}),
+      ...filled({ tokens }),
     };
   });
 };
@@ -52,9 +53,7 @@ const of = (key: string): TurnState => {
     board: sessionId ? Board.of(sessionId) : [],
     running: withAgentFigures({ key, rows: Background.runningOf(key), spent }),
     usd: Worked.totalOf(key),
-    ...(request ? { request } : {}),
-    ...(live ? { live } : {}),
-    ...(endedAt ? { endedAt } : {}),
+    ...filled({ request, live, endedAt }),
   };
 };
 

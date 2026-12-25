@@ -21,11 +21,13 @@ import {
 import { HistoryLines } from "../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { clip } from "../../../shared/utils/text.ts";
-import { clock } from "../../../lib/clock.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import { When } from "../../../shared/utils/when.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
 import type { Run } from "./index.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
+import { Count } from "../../../shared/utils/count.ts";
 
 interface Ask<T> {
   run: Run;
@@ -48,10 +50,9 @@ const Asked = z.object({ file: File, n: z.string(), decisions: Entries });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
 const Judged = z.object({ file: File, settled: Decided.optional() });
 const Raised = z.custom<LaneRaised>();
-const pathOf = (verb: string): string => `/api/cli/lane/${verb}`;
 
-const ask = <T>({ run: { slug, address }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
-  ServerCall.onTask({ slug, address, path: pathOf(verb), fields, reply, isOnce });
+const ask = <T>({ run: { slug }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
+  ServerCall.onTask({ slug, path: `lane/${verb}`, fields, reply, isOnce });
 
 export interface LaneFiledOptions {
   run: Run;
@@ -64,7 +65,7 @@ const filed = ({ run, verb, fields }: LaneFiledOptions): Promise<LaneFiled> => a
 const lineOf = (entry: HistoryEntry): string => {
   const { lead, text } = HistoryLines.of(entry);
   const said = `${lead}${text}`.split("\n")[0] ?? "";
-  return `  ${clock(entry.at).padEnd(13)} ${entry.who.padEnd(4)} ${clip(said, 110)}`;
+  return `  ${When.stamp(entry.at).padEnd(15)} ${entry.who.padEnd(4)} ${clip(said, 110)}`;
 };
 
 const askLines = (thread: AskThread): string[] => {
@@ -79,9 +80,9 @@ const askLines = (thread: AskThread): string[] => {
 
 const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
   raised: ({ key, model, effort, line, file }) =>
-    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, and told it`,
+    `raised ${key} to ${model} at ${effort} effort with a ${Count.whole(line)} line on ${file.slug}, and told it`,
   untold: ({ key, model, effort, line, file }) =>
-    `raised ${key} to ${model} at ${effort} effort with a ${Math.round(line / 1000)}k line on ${file.slug}, but it took no line telling it, so tell it yourself`,
+    `raised ${key} to ${model} at ${effort} effort with a ${Count.whole(line)} line on ${file.slug}, but it took no line telling it, so tell it yourself`,
   already: ({ key, file }) => `${key} is already raised on ${file.slug}, so nothing changed`,
 };
 
@@ -137,7 +138,7 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
     kind,
     text,
     options: AskOptions.of(run.values.options),
-    ...(run.values.quote ? { quote: run.values.quote } : {}),
+    ...filled({ quote: run.values.quote }),
   };
   const { file, n, decisions }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   console.log(
@@ -180,8 +181,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const { reason, on, testing } = run.values;
     const fields = {
       state: stateOf(run.words[0]),
-      ...(reason ? { reason } : {}),
-      ...(on ? { on } : {}),
+      ...filled({ reason, on }),
       ...(testing ? { testing: testersOf(testing) } : {}),
     };
     const { file } = await filed({ run, verb: "state", fields });
@@ -212,7 +212,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     if (!key || !count) throw new Refusal("allocate needs the key and the tokens: allocate <key> <tokens|400k>", 2);
     const tokens = Number(count) * (thousands ? 1000 : 1);
     await filed({ run, verb: "allocate", fields: { key, tokens } });
-    console.log(`${key} has a line of ${Math.round(tokens / 1000)}k until it is changed`);
+    console.log(`${key} has a line of ${Count.whole(tokens)} until it is changed`);
     return 0;
   },
   raise: async (run) => {
@@ -229,7 +229,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const fields = {
       verdict: run.words.join(" "),
       ...(Number(pick) ? { pick: Number(pick) } : {}),
-      ...(thread ? { thread } : {}),
+      ...filled({ thread }),
       ...(settle ? { settle: true } : {}),
     };
     const { file, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
@@ -244,8 +244,7 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const { thread, told } = run.values;
     const fields = {
       answer: run.words.join(" "),
-      ...(thread ? { thread } : {}),
-      ...(told ? { told } : {}),
+      ...filled({ thread, told }),
     };
     const decided: LaneDecided = await ask({ run, verb: "decide", fields, reply: Decided });
     console.log(

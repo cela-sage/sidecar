@@ -7,7 +7,7 @@ const POLL_MS = 1500;
 const KINDS: readonly SearchKind[] = ["all", "agents", "channels", "threads"];
 
 export const $search = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const nav = $nav();
   const channel = $channel();
   const task = $task();
@@ -43,8 +43,8 @@ export const $search = defineStore(() => {
       kind: kind.value,
       answer: answer.value,
       recent: nav.recent,
-      sessions: sc.sessions.value,
-      catalogue: sc.catalogue.value,
+      sessions: sidecar.sessions,
+      catalogue: sidecar.catalogue,
       here: task.slug,
       members: channel.room?.members ?? [],
       roomSlug: channel.room?.slug,

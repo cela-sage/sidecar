@@ -7,7 +7,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const task = $task();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const shown = useFaceShown();
 const listEl = useTemplateRef<HTMLElement>("listEl");
 
@@ -55,7 +55,7 @@ watch(picked, () => {
   void nextTick(() => listEl.value?.querySelector("[aria-current='true']")?.scrollIntoView({ block: "nearest" }));
 });
 
-useShortcuts(stepKeys(step), { when: () => shown.value && !sc.failure.value });
+useShortcuts(stepKeys(step), { when: () => shown.value && !sidecar.failure });
 </script>
 
 <template>

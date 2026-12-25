@@ -1,13 +1,10 @@
 import z from "zod";
+import { route } from "~~/server/utils/route";
 import type { LaneFiled } from "~~/shared/types/workstream/lane";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = LaneCli.OnTask.extend({
   description: z.string(),
 });
 
-export default defineEventHandler(async (event): Promise<LaneFiled> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await LaneCli.describe(asked).catch(TaskRoute.refused);
-});
+export default route({ body: Body }, ({ body }): Promise<LaneFiled> => LaneCli.describe(body));

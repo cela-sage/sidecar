@@ -5,7 +5,7 @@ const TAIL = 28;
 // Long enough that sweeping the pointer across a page looks nothing up, short enough to feel like a hover.
 const DWELL_MS = 350;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const web = $web();
 const artifact = $artifact();
 const { run: readPreview } = useAction(api.web.preview);
@@ -21,7 +21,7 @@ const parts = computed(() => {
 });
 
 const lookUp = async (link: string): Promise<void> => {
-  const from = sc.artifact.value?.kind === "web" ? web.page?.url : undefined;
+  const from = sidecar.artifact?.kind === "web" ? web.page?.url : undefined;
   const got = await readPreview(link, from).catch(() => undefined);
   looked.set(link, got ?? false);
   if (artifact.link === link) card.value = got;
@@ -78,7 +78,7 @@ onScopeDispose(() => clearTimeout(dwell));
 <style scoped>
 /* Sized by its content in both states, which interpolate-size lets the width ease between. */
 .status {
-  @apply pointer-events-none absolute bottom-[calc(var(--float-clear,0px)_+_--spacing(2))] left-2 z-29 flex w-fit max-w-[min(--spacing(150),calc(100%_-_--spacing(4)))] flex-col overflow-hidden rounded-lg border border-line bg-surface transition-[width,border-radius,box-shadow] duration-base ease-out;
+  @apply pointer-events-none absolute bottom-[calc(var(--float-clear,0px)_+_--spacing(2))] left-2 z-29 flex w-fit max-w-[min(--spacing(150),calc(100%_-_--spacing(4)))] flex-col overflow-hidden rounded-lg border border-line bg-surface transition-[width,border-radius,box-shadow] duration-base ease-out motion-reduce:transition-none;
   interpolate-size: allow-keywords;
 }
 
@@ -88,7 +88,7 @@ onScopeDispose(() => clearTimeout(dwell));
 
 /* A 0fr row opening to 1fr is the one height transition that needs no measuring. */
 .grow {
-  @apply grid grid-rows-[0fr] transition-[grid-template-rows] duration-base ease-out;
+  @apply grid grid-rows-[0fr] transition-[grid-template-rows] duration-base ease-out motion-reduce:transition-none;
 }
 
 .status[data-card="true"] .grow {
@@ -96,7 +96,7 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .inner {
-  @apply flex min-h-0 flex-col gap-1 overflow-hidden opacity-0 transition-opacity duration-base ease-out;
+  @apply flex min-h-0 flex-col gap-1 overflow-hidden opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
 .status[data-card="true"] .inner {
@@ -145,25 +145,15 @@ onScopeDispose(() => clearTimeout(dwell));
 }
 
 .status-enter-active {
-  @apply transition-opacity delay-(--duration-fast) duration-quick ease-out;
+  @apply transition-opacity delay-(--duration-fast) duration-quick ease-out motion-reduce:transition-none;
 }
 
 .status-leave-active {
-  @apply transition-opacity duration-quick ease-out;
+  @apply transition-opacity duration-quick ease-out motion-reduce:transition-none;
 }
 
 .status-enter-from,
 .status-leave-to {
   @apply opacity-0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .status,
-  .grow,
-  .inner,
-  .status-enter-active,
-  .status-leave-active {
-    @apply transition-none;
-  }
 }
 </style>

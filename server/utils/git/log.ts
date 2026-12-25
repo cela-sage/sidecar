@@ -1,7 +1,7 @@
 import type { GitBlameLine, GitCommitCard, GitLogFilter, GitLogPage, GitLogRow } from "../../../shared/types/git.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
-import { Exec } from "./exec.ts";
 import { Parse } from "./parse.ts";
+import { Git } from "../../../lib/git.ts";
 
 export interface GitLogOptions {
   root: string;
@@ -22,21 +22,23 @@ export interface GitBlameOptions {
   rev?: string;
 }
 
+interface GitRange {
+  most?: number;
+  range?: string;
+}
+
 const PAGE = 100;
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const NOT_ON_ORIGIN = ["--not", "--remotes=origin"];
 
 const branchesOf = async ({ filter, mainName, root }: GitLogOptions): Promise<string[]> => {
   if (filter.branch) return [filter.branch];
-  const hasMain = !!mainName && (await Exec.holds(root, "show-ref", "--verify", "-q", `refs/heads/${mainName}`));
+  const hasMain = !!mainName && (await Git.hasBranch(root, mainName));
   return hasMain && mainName ? ["HEAD", mainName] : ["HEAD"];
 };
 
-const hashOf = async (root: string, text: string): Promise<string | undefined> => {
-  if (!/^[0-9a-f]{4,40}$/i.test(text)) return undefined;
-  const found = await Exec.ask({ args: ["-C", root, "rev-parse", "--verify", "-q", `${text}^{commit}`] });
-  return found.isOk ? found.stdout.trim() : undefined;
-};
+const hashOf = async (root: string, text: string): Promise<string | undefined> =>
+  /^[0-9a-f]{4,40}$/i.test(text) ? Git.shaOf(root, text) : undefined;
 
 const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
   raw
@@ -56,6 +58,12 @@ const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
       };
     });
 
+/** The commits of a range, newest first, as a list names them. */
+const commitsIn = async (root: string, { most = 100, range }: GitRange): Promise<GitCommit[]> =>
+  Parse.commits(
+    await Git.read(root, "log", "-z", `--max-count=${most}`, "--format=%h%x1f%s%x1f%ct", ...(range ? [range] : [])),
+  );
+
 const page = async (options: GitLogOptions): Promise<GitLogPage> => {
   const { filter, hasRemote, root } = options;
   const skip = filter.skip ?? 0;
@@ -66,7 +74,7 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
     ...(filter.text && !hash ? ["-i", "--fixed-strings", `--grep=${filter.text}`] : []),
   ];
   const [raw, onlyHere] = await Promise.all([
-    Exec.read(
+    Git.read(
       root,
       "log",
       "-z",
@@ -81,7 +89,7 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
       "--",
       ...(filter.path ? [filter.path] : []),
     ),
-    hasRemote ? Exec.read(root, "rev-list", "--max-count=1000", ...branches, ...NOT_ON_ORIGIN) : Promise.resolve(""),
+    hasRemote ? Git.read(root, "rev-list", "--max-count=1000", ...branches, ...NOT_ON_ORIGIN) : Promise.resolve(""),
   ]);
   const rows = rowsOf(raw, new Set(onlyHere.split("\n").filter(Boolean)));
   return { hasMore: rows.length > PAGE, rows: rows.slice(0, PAGE) };
@@ -89,14 +97,14 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
 
 const card = async ({ hasRemote, root, sha }: GitCardOptions): Promise<GitCommitCard> => {
   const [raw, holders, onlyHere] = await Promise.all([
-    Exec.read(root, "log", "-1", "--format=%H%x1f%P%x1f%an%x1f%ct%x1f%s%x1f%b", sha),
-    Exec.read(root, "branch", "--contains", sha, "--format=%(refname:short)"),
-    hasRemote ? Exec.read(root, "rev-list", "--max-count=1", sha, ...NOT_ON_ORIGIN) : Promise.resolve(""),
+    Git.read(root, "log", "-1", "--format=%H%x1f%P%x1f%an%x1f%ct%x1f%s%x1f%b", sha),
+    Git.read(root, "branch", "--contains", sha, "--format=%(refname:short)"),
+    hasRemote ? Git.read(root, "rev-list", "--max-count=1", sha, ...NOT_ON_ORIGIN) : Promise.resolve(""),
   ]);
   const [full = "", parents = "", author = "", at = "0", subject = "", body = ""] = raw.split("\x1f");
   const [first] = parents.split(" ").filter(Boolean);
   const parent = first ?? EMPTY_TREE;
-  const names = await Exec.read(root, "diff", "--name-status", "-z", "-M", parent, full);
+  const names = await Git.read(root, "diff", "--name-status", "-z", "-M", parent, full);
   return {
     at: Number(at) * 1000,
     author,
@@ -113,11 +121,11 @@ const card = async ({ hasRemote, root, sha }: GitCardOptions): Promise<GitCommit
 
 const blame = async ({ path, rev, root }: GitBlameOptions): Promise<GitBlameLine[]> => {
   const MAX_BLAME_MS = 30_000;
-  const answer = await Exec.ask({
+  const answer = await Git.answer({
     args: ["-C", root, "blame", "--porcelain", ...(rev ? [rev] : []), "--", path],
     timeoutMs: MAX_BLAME_MS,
   });
   return answer.isOk ? Parse.blame(answer.stdout) : [];
 };
 
-export const Logs = { blame, card, page };
+export const Logs = { blame, card, commitsIn, page };

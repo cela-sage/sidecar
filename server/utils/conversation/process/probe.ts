@@ -2,15 +2,16 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
+import { Pace } from "../../../../lib/pace.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
 import { FolderTrust } from "../../../../lib/project/trust.ts";
-import { until } from "../../../../lib/polling.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { liveSessions } from "../list/index.ts";
-import { entryOf, isAlive } from "../list/registry.ts";
+import { entryOf } from "../list/registry.ts";
 import { removeSession } from "./removal.ts";
 import { Seating } from "../../team/seating.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 export interface ProbeEnded {
   removed: string[];
@@ -24,9 +25,9 @@ const holds = (dir: string, cwd: string): boolean => cwd === dir || cwd.startsWi
 // removeSession stops only a job claude agents lists, and anything else running in a probe's folder is the probe's too.
 const stopped = async (key: string): Promise<boolean> => {
   const pid = entryOf(key)?.pid;
-  if (!pid || !isAlive(pid)) return true;
+  if (!pid || !Processes.isAlive(pid)) return true;
   process.kill(pid, "SIGTERM");
-  return await until(() => !isAlive(pid), { every: 100, within: 3000 });
+  return await Pace.until(() => !Processes.isAlive(pid), { every: 100, within: 3000 });
 };
 
 // Every probe folder sits under one root outside every project, which the user trusts once, since a check can put anything in it.

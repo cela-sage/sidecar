@@ -1,13 +1,12 @@
-import { execFile } from "node:child_process";
+import { Pace } from "../../../lib/pace.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { promisify } from "node:util";
-import { until } from "../../../lib/polling.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
 import { DockTabs } from "../dock.ts";
 import { Background } from "../conversation/process/background.ts";
@@ -17,7 +16,7 @@ import { Faces } from "../conversation/list/avatar.ts";
 import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
-import { jobs } from "../conversation/list/jobs.ts";
+import { jobOf } from "../conversation/list/jobs.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
@@ -27,6 +26,7 @@ import { ChannelFold } from "./fold.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
+import { Processes } from "../../../lib/processes.ts";
 
 export interface ConfirmInput {
   given: string;
@@ -40,8 +40,6 @@ const POLL_MS = 250;
 const WATCH_MS = 3000;
 const GOES = ["IC", "SL"];
 
-const run = promisify(execFile);
-
 const holds = new Map<string, ConfirmInput>();
 const kept = new Map<string, string>();
 const going = new Set<string>();
@@ -51,13 +49,14 @@ let watcher: ReturnType<typeof setInterval> | undefined;
 const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : Faces.nameOf(key));
 
 const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
-  (await until(done, { every: POLL_MS, within })) || done();
+  (await Pace.until(done, { every: POLL_MS, within })) || done();
 
 const isAttached = async (key: string): Promise<boolean> => {
   if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
-  const job = jobs().find((one) => one.key === key)?.job ?? key;
-  const { stdout } = await run("ps", ["-axo", "command="]).catch(() => ({ stdout: "" }));
-  return stdout.split("\n").some((line) => /\bclaude\b.*\battach\b/.test(line) && line.includes(job));
+  const job = jobOf(key);
+  return (await Processes.list()).some(
+    ({ command }) => /\bclaude\b.*\battach\b/.test(command) && command.includes(job),
+  );
 };
 
 const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => {
@@ -78,7 +77,7 @@ const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => 
     ...Background.workflowsOf(key).live.map((one) => ({
       what: `${one.name ?? "A workflow"} is a workflow that still runs`,
       opens: "workflows" as const,
-      ...(one.taskId ? { ref: one.taskId } : {}),
+      ...filled({ ref: one.taskId }),
     })),
     ...OpenQuestions.open()
       .filter((one) => one.key === key)

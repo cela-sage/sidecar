@@ -1,10 +1,4 @@
 import { Agents } from "~~/server/utils/conversation/turn/agents";
-import { isKey } from "~~/server/utils/conversation/list/paths";
+import { route, SessionKey } from "~~/server/utils/route";
 
-export default defineEventHandler(async (event): Promise<{ heard: boolean }> => {
-  const key = getRouterParam(event, "key") || "";
-  const change = Agents.Change.safeParse(await readBody(event));
-  if (!isKey(key) || !change.success) return { heard: false };
-  Agents.hear(key, change.data);
-  return { heard: true };
-});
+export default route({ key: SessionKey, body: Agents.Change }, ({ key, body }): void => Agents.hear(key, body));

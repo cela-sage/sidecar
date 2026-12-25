@@ -1,17 +1,12 @@
 import z from "zod";
 import { OpenQuestions } from "~~/server/utils/question/open";
+import { Param, route, SessionKey } from "~~/server/utils/route";
 import { Questions } from "~~/shared/utils/question";
 
-const Body = z.object({ key: z.string().regex(/^[0-9a-f]{8}$/), questions: z.array(z.unknown()) });
+const Body = z.object({ key: SessionKey, questions: z.array(z.unknown()) });
 
-export default defineEventHandler(async (event): Promise<{ asked: boolean }> => {
-  const ref = getRouterParam(event, "ref") || "";
-  const body = Body.safeParse(await readBody(event));
-  const questions = body.success ? Questions.of(body.data.questions) : undefined;
-  if (!ref || !body.success || !questions) {
-    setResponseStatus(event, 400);
-    return { asked: false };
-  }
-  OpenQuestions.ask({ key: body.data.key, ref, questions });
-  return { asked: true };
+export default route({ ref: Param, body: Body }, ({ ref, body: { key, questions } }): void => {
+  const asked = Questions.of(questions);
+  if (!asked) throw createError({ statusCode: 400, statusMessage: "that is no question to ask" });
+  OpenQuestions.ask({ key, ref, questions: asked });
 });

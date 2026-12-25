@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import z from "zod";
 import { Host } from "../../lib/claude.ts";
 import { Json } from "../../lib/json.ts";
@@ -14,8 +12,6 @@ import { Prompt } from "./prompt.ts";
 
 const TIMEOUT_MS = 5 * 60_000;
 const SERVER = join(import.meta.dirname, "server.ts");
-
-const execFileAsync = promisify(execFile);
 
 export type Act =
   { kind: "texted"; texted: Texted } | { kind: "worked"; tool: string } | { kind: "wrote"; text: string };
@@ -78,14 +74,8 @@ const flagsOf = (moment: Moment, folder: string): string[] => {
 };
 
 const print = async (moment: Moment, folder: string): Promise<string> => {
-  const pending = execFileAsync(Host.binary(), flagsOf(moment, folder), {
-    cwd: folder,
-    env: Host.env(),
-    maxBuffer: 16 * 1024 * 1024,
-    timeout: TIMEOUT_MS,
-  });
-  pending.child.stdin?.end(moment.heard);
-  const { stdout } = await pending.catch((error: Error & { stdout?: string }) => {
+  const options = { cwd: folder, input: moment.heard, timeoutMs: TIMEOUT_MS };
+  const { stdout } = await Host.run(flagsOf(moment, folder), options).catch((error: Error & { stdout?: string }) => {
     if (error.stdout) return { stdout: error.stdout };
     throw new Error(failureText(error));
   });

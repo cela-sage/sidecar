@@ -20,9 +20,9 @@ export interface ArtifactAddress {
 }
 
 export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): ArtifactAddress => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const web = $web();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const links = useLinks();
   const shown = useFaceShown();
   const isEditing = ref(false);
@@ -30,8 +30,8 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
   const { run: openOutside } = useAction(api.artifact.openOutside);
 
   const meta = computed(() => {
-    const held = sc.artifact.value;
-    return held?.slug === toValue(slug) ? held : sc.catalogue.value.find((one) => one.slug === toValue(slug));
+    const held = sidecar.artifact;
+    return held?.slug === toValue(slug) ? held : sidecar.metaOf(toValue(slug));
   });
   const isWeb = computed(() => meta.value?.kind === "web");
   const path = computed(() => (isWeb.value ? "" : (meta.value?.path ?? "")));
@@ -78,7 +78,7 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
       return;
     }
     await openOutside(toValue(slug)).catch((error: unknown) =>
-      chrome.toast(
+      toasts.show(
         withNextStep(
           failLine(error, "The file could not be opened outside Sidecar"),
           "Copy its path from the same menu and open it from Finder.",

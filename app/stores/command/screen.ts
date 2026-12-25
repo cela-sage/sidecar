@@ -11,8 +11,8 @@ interface Expected {
 
 // A screen in a background session holds every later message until someone presses Esc there, and each Claude Code release can add a command no list knows.
 export const $commandScreen = defineStore(() => {
-  const sc = useSidecar();
-  const chrome = useChrome();
+  const sidecar = $sidecar();
+  const toasts = $toasts();
   const dock = $dock();
   const busy = $busy();
   const expected = new Map<string, Expected>();
@@ -21,7 +21,7 @@ export const $commandScreen = defineStore(() => {
     try {
       await dock.attach(key);
     } catch (error) {
-      chrome.toast(
+      toasts.show(
         withNextStep(
           failLine(error, `/${name} opened a screen, and the terminal did not open`),
           "Open the terminal from the dock to see the screen.",
@@ -30,7 +30,7 @@ export const $commandScreen = defineStore(() => {
       );
       return;
     }
-    chrome.toast(`/${name} opened a screen, so it is in the terminal below`, "success");
+    toasts.show(`/${name} opened a screen, so it is in the terminal below`, "success");
   };
 
   const { run: readLive } = useAction(api.conversation.live);
@@ -52,7 +52,7 @@ export const $commandScreen = defineStore(() => {
   };
 
   watch(
-    () => sc.sessions.value,
+    () => sidecar.sessions,
     (sessions) => {
       for (const [key, one] of expected) {
         const session = sessions.find((other) => other.key === key);

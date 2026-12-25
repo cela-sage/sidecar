@@ -16,6 +16,7 @@ import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
 import type { AskKind, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
@@ -80,13 +81,13 @@ const placeOf = (file: TaskFile): LanePlace | undefined => {
   const { domain, project } = file.task;
   if (!Workstreams.isTeam(file.task) || !domain || !project) return undefined;
   const title = Domains.named(project, domain)?.title;
-  return { ...(title ? { domain: title } : {}), seats: Teams.countsOf(file, liveSessions()) };
+  return { ...filled({ domain: title }), seats: Teams.countsOf(file, liveSessions()) };
 };
 
 const show = async (asked: OnTask): Promise<LaneShown> => {
   const read = TaskLane.read(targetOf(asked));
   const place = placeOf(read.file);
-  return { ...read, ...(place ? { place } : {}) };
+  return { ...read, ...filled({ place }) };
 };
 
 interface DomainChange {
@@ -139,7 +140,7 @@ const setDomainIcon = async ({ session, given, icon }: OnTask & { icon: string }
 const drawDomainIcon = async ({ session, given, told }: OnTask & { told: string }): Promise<{ slug: string }> => {
   ownerOnly({ session, project: homeOf(given) });
   const { slug, task, title } = Domains.bySlug(given);
-  const icon = await IconDrawing.draw({ name: title, now: task.icon, told });
+  const icon = await IconDrawing.draw({ asked: { name: title, now: task.icon, told } });
   return { slug: Domains.setIcon({ slug, icon }).slug };
 };
 
@@ -154,7 +155,7 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,
     title: domain.title,
-    ...(domain.description ? { note: domain.description } : {}),
+    ...filled({ note: domain.description }),
     ...(domain.task.domain ? ownedBy({ project: home.key, domain: domain.task.domain }) : {}),
     teams: Domains.teamsOf(domain).map((team) => ({
       slug: team.slug,
@@ -170,9 +171,7 @@ const state = async ({ state: asked, reason, on, testing, ...rest }: StateAsked)
   file: await TaskLane.state({
     ...targetOf(rest),
     state: asked,
-    ...(reason ? { reason } : {}),
-    ...(on ? { on } : {}),
-    ...(testing ? { testing } : {}),
+    ...filled({ reason, on, testing }),
   }),
 });
 
@@ -201,7 +200,7 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
     kind: asked,
     text,
     options,
-    ...(quote ? { quote } : {}),
+    ...filled({ quote }),
   });
   return { file, n: String(thread.n), decisions };
 };
@@ -213,7 +212,7 @@ const settledOf = async (decided: Decided, sender: Parameters<typeof TaskLane.te
   file: decided.file,
   text: decided.text,
   told: await TaskLane.tell(decided, sender),
-  ...(decided.ask.from ? { asker: decided.ask.from } : {}),
+  ...filled({ asker: decided.ask.from }),
 });
 
 const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): Promise<LaneJudged> => {
@@ -221,9 +220,7 @@ const judge = async ({ verdict, pick, thread, settle, ...asked }: JudgeAsked): P
   const { file, decided } = TaskLane.judge({
     ...target,
     verdict,
-    ...(pick ? { pick } : {}),
-    ...(thread ? { thread } : {}),
-    ...(settle ? { settle } : {}),
+    ...filled({ pick, thread, settle }),
   });
   return { file, ...(decided ? { settled: await settledOf(decided, { from: target.caller.key }) } : {}) };
 };

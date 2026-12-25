@@ -1,14 +1,13 @@
-import { execFile } from "node:child_process";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import type { SessionLane, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { configRoot } from "../../../../lib/sidecar/paths.ts";
 import { Moves } from "./move.ts";
-import { isAlive, statusOf } from "./registry.ts";
+import { statusOf } from "./registry.ts";
 import { isKey, isSessionId, jobsHome, keyOf, registryHome } from "./paths.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Processes } from "../../../../lib/processes.ts";
 
 // A clear moves the key to the new session id, while `claude stop`, `rm` and `attach` take only the job's own id.
 export interface JobEntry {
@@ -30,8 +29,6 @@ const LANES = ["review", "blocked", "working", "done"] as const;
 // Longer than Sidecar's 5s poll, so one CLI run serves several polls.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
-
-const run = promisify(execFile);
 
 let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | undefined;
 let reading: Promise<JobEntry[]> | undefined;
@@ -64,16 +61,8 @@ const oneByKey = (rows: JobEntry[]): JobEntry[] => {
 
 // The status comes off the state file, and a job with none under this root is another Sidecar's to stop.
 const fromCli = async (): Promise<JobEntry[] | undefined> => {
-  let raw: string;
-  try {
-    ({ stdout: raw } = await run(Host.binary(), ["agents", "--json", "--all"], {
-      encoding: "utf8",
-      timeout: CLI_TIMEOUT_MS,
-    }));
-  } catch {
-    return undefined;
-  }
-  const parsed = Json.of(raw);
+  const ran = await Host.run(["agents", "--json", "--all"], { timeoutMs: CLI_TIMEOUT_MS }).catch(() => undefined);
+  const parsed = Json.of(ran?.stdout);
   if (!Array.isArray(parsed)) return undefined;
   const out: JobEntry[] = [];
   for (const row of parsed) {
@@ -136,8 +125,8 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
     name: Json.text(record.name),
     detail: detailOf(record),
     lane: { name: lane(record.state), derived: true },
-    pid: pid && isAlive(pid) ? pid : undefined,
-    status: pid && isAlive(pid) ? statusOf(held?.status) : undefined,
+    pid: pid && Processes.isAlive(pid) ? pid : undefined,
+    status: pid && Processes.isAlive(pid) ? statusOf(held?.status) : undefined,
     needs: Json.text(record.needs),
     startedAt: Json.number(held?.startedAt),
   };
@@ -202,7 +191,12 @@ export const jobs = (): JobEntry[] => {
   return heldBack(cache.jobs);
 };
 
-export const jobOf = (key: string): string => jobs().find((one) => one.key === key)?.job ?? key;
+export const heldJobOf = (key: string): JobEntry | undefined => jobs().find((one) => one.key === key);
+
+export const freshJobOf = async (key: string): Promise<JobEntry | undefined> =>
+  (await refreshJobs()).find((one) => one.key === key);
+
+export const jobOf = (key: string): string => heldJobOf(key)?.job ?? key;
 
 // A clear moves a conversation's key to its new session while the job's folder keeps the first id.
 export const jobSessionIdOf = (key: string): string | undefined => Json.text(jobStateOf(key)?.sessionId);

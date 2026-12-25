@@ -1,14 +1,14 @@
 import z from "zod";
 import { Resumable } from "~~/server/utils/conversation/process/resumable";
+import { Param, route } from "~~/server/utils/route";
 import { RESUME_SCOPES } from "~~/shared/types/conversation/resumable";
 
 const Query = z.object({ scope: z.enum(RESUME_SCOPES).default("project"), query: z.string().min(1) });
 
-export default defineEventHandler(async (event): Promise<void> => {
-  const { scope, query } = await getValidatedQuery(event, Query.parse);
+export default route({ key: Param, query: Query }, ({ key, query: { scope, query }, event }): Promise<void> => {
   const stream = createEventStream(event);
   const stop = Resumable.search({
-    key: getRouterParam(event, "key") || "",
+    key,
     scope,
     query,
     onRow: (row) => void stream.push({ event: "row", data: JSON.stringify(row) }),

@@ -1,16 +1,14 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { JupyterUnavailable } from "./unavailable.ts";
-
-const run = promisify(execFile);
+import { Env } from "../../../lib/env.ts";
+import { Command } from "../../../lib/command.ts";
 
 let building: Promise<string> | undefined;
 
-const path = (): string => process.env.SIDECAR_PYTHON || join(Sidecar.python(), "bin", "python");
+const path = (): string => Env.notebook.python ?? join(Sidecar.python(), "bin", "python");
 
 const failure = (error: unknown): JupyterUnavailable => {
   if (error instanceof Error && "code" in error && error.code === "ENOENT")
@@ -24,8 +22,8 @@ const build = async (): Promise<string> => {
   const folder = Sidecar.python();
   console.info(`[notebooks] Installing Jupyter into ${folder}`);
   try {
-    await run("python3", ["-m", "venv", folder]);
-    await run(path(), ["-m", "pip", "install", "--quiet", "jupyter_server", "ipykernel"]);
+    await Command.run(["python3", "-m", "venv", folder]);
+    await Command.run([path(), "-m", "pip", "install", "--quiet", "jupyter_server", "ipykernel"]);
   } catch (error) {
     await rm(folder, { force: true, recursive: true });
     throw failure(error);
@@ -34,7 +32,7 @@ const build = async (): Promise<string> => {
 };
 
 const ensure = async (): Promise<string> => {
-  if (process.env.SIDECAR_PYTHON || existsSync(path())) return path();
+  if (Env.notebook.python || existsSync(path())) return path();
   building ??= build().finally(() => (building = undefined));
   return building;
 };

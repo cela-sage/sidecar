@@ -15,7 +15,7 @@ const {
 }>();
 
 const prompt = $prompt();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const { run: askModel } = useAction(api.model.fast);
 const { run: review } = useAction(api.artifact.review);
 const draft = ref("");
@@ -39,7 +39,7 @@ const showFailure = (error: unknown): void => {
 };
 
 const filePath = (): string | undefined => {
-  return sc.artifact.value?.path;
+  return sidecar.artifact?.path;
 };
 
 const elementPath = (): string | undefined => {
@@ -55,8 +55,8 @@ const modelContext = (): string => {
 };
 
 const refresh = async (threads: ReviewThread[]): Promise<void> => {
-  if (!sc.artifact.value) return;
-  sc.artifact.value = { ...sc.artifact.value, threads };
+  if (!sidecar.artifact) return;
+  sidecar.artifact = { ...sidecar.artifact, threads };
 };
 
 // The comment may have gone to Claude already, so the answer waits in the prompt on its own.

@@ -20,6 +20,7 @@ interface EditorHandle {
 }
 
 const task = $task();
+const saved = $saved();
 const artifact = $artifact();
 const shown = useFaceShown();
 const { decide, failures, isSending } = useTaskDecide();
@@ -56,7 +57,7 @@ const eyebrow = computed(() =>
     .filter(Boolean)
     .join(" · "),
 );
-const saved = computed(() => (savedAt.value ? `editing · saved ${savedAt.value}` : "editing · markdown"));
+const editing = computed(() => (savedAt.value ? `editing · saved ${savedAt.value}` : "editing · markdown"));
 
 const done = async (): Promise<void> => {
   if (!editor.value || (await editor.value.finish())) task.isEditing = false;
@@ -109,7 +110,7 @@ onBeforeUnmount(() => (task.isEditing = false));
           label="The workstream"
           :tabs="faces.map((one) => ({ id: one.value, label: one.label, count: one.count }))"
         />
-        <span v-else class="saved mono-meta">{{ saved }}</span>
+        <span v-else class="saved mono-meta">{{ editing }}</span>
         <span class="spacer" />
         <Button
           v-if="task.isEditing"
@@ -143,11 +144,11 @@ onBeforeUnmount(() => (task.isEditing = false));
         <ChromeAction
           data-region="task-rail-toggle"
           icon="panelRight"
-          :is-pressed="task.hasRail"
+          :is-pressed="saved.workstream.hasRail"
           :label="String(rail.length)"
           shape="pill"
-          :tip="`${task.hasRail ? 'Hide' : 'Show'} the conversations on this workstream`"
-          @click="task.hasRail = !task.hasRail"
+          :tip="`${saved.workstream.hasRail ? 'Hide' : 'Show'} the conversations on this workstream`"
+          @click="saved.workstream.hasRail = !saved.workstream.hasRail"
         />
       </header>
 
@@ -158,7 +159,7 @@ onBeforeUnmount(() => (task.isEditing = false));
         :slug="meta.slug"
         @saved="savedAt = $event"
       />
-      <div v-else class="body" :data-rail="task.hasRail">
+      <div v-else class="body" :data-rail="saved.workstream.hasRail">
         <WorkstreamHistory v-if="task.face === 'history'" :meta="meta" />
         <article v-else class="doc">
           <div class="lead">
@@ -185,7 +186,7 @@ onBeforeUnmount(() => (task.isEditing = false));
           </template>
         </article>
         <WorkstreamRail
-          v-if="task.hasRail"
+          v-if="saved.workstream.hasRail"
           :asking="asking"
           :conversation="conversation"
           :sessions="rail"

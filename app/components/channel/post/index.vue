@@ -135,7 +135,7 @@ const copyLink = (): void => {
 
 <style scoped>
 .post {
-  @apply relative flex gap-3 rounded-lg transition-colors duration-base ease-out;
+  @apply relative flex gap-3 rounded-lg transition-colors duration-base ease-out motion-reduce:transition-none;
 }
 
 .post[data-following="true"] {
@@ -179,11 +179,5 @@ const copyLink = (): void => {
 .post:hover > :deep(.bar),
 .post:has(:focus-visible) > :deep(.bar) {
   @apply pointer-events-auto opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .post {
-    @apply transition-none;
-  }
 }
 </style>

@@ -2,18 +2,18 @@ import { clamp } from "es-toolkit";
 import type { GitTreeRow } from "~~/shared/types/git";
 
 export const $gitTrees = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const selected = ref<string>();
   const {
     clear,
     data: rows,
     refresh: readRows,
-  } = useApi(() => (sc.sessionKey.value ? api.git.worktrees(sc.sessionKey.value) : undefined), {
+  } = useApi(() => (sidecar.sessionKey ? api.git.worktrees(sidecar.sessionKey) : undefined), {
     default: () => [],
     immediate: false,
   });
   const { data: detail, refresh: readDetail } = useApi(
-    () => (sc.sessionKey.value && selected.value ? api.git.worktree(sc.sessionKey.value, selected.value) : undefined),
+    () => (sidecar.sessionKey && selected.value ? api.git.worktree(sidecar.sessionKey, selected.value) : undefined),
     { immediate: false, watch: selected },
   );
   const { run: removeWorktree } = useAction(api.git.removeWorktree);
@@ -54,7 +54,7 @@ export const $gitTrees = defineStore(() => {
   };
 
   watch(
-    () => sc.sessionKey.value,
+    () => sidecar.sessionKey,
     () => {
       clear();
       selected.value = undefined;

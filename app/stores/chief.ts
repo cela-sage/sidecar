@@ -1,7 +1,5 @@
-import { useLocalStorage } from "@vueuse/core";
 import type { Started } from "~~/shared/types/conversation/spawn";
 import type { LiveSession } from "~~/shared/types/conversation/status";
-import type { FirstStatus } from "~/types/chief";
 
 interface StartedChief {
   key: string;
@@ -15,7 +13,7 @@ const byLatest = (a: LiveSession, b: LiveSession): number =>
 
 /** The front project's Chief of Staff, who has a chat like everyone else and hears the prompt of any place once called. */
 export const $chief = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const front = $frontProject();
   const cover = $cover();
   const ticket = $ticket();
@@ -24,13 +22,13 @@ export const $chief = defineStore(() => {
   const focusAsked = ref(0);
   const started = ref<StartedChief>();
   const { run: startChief } = useAction(api.conversation.startChief);
-  const firsts = useLocalStorage<Partial<Record<string, FirstStatus>>>("sc:chief-first", {});
+  const saved = $saved();
 
   const project = computed(() => front.project?.key ?? "");
 
   const session = computed(
     () =>
-      sc.sessions.value.filter(({ seat }) => seat?.role === "EA" && seat.project === project.value).sort(byLatest)[0],
+      sidecar.sessions.filter(({ seat }) => seat?.role === "EA" && seat.project === project.value).sort(byLatest)[0],
   );
 
   const key = computed(
@@ -40,14 +38,14 @@ export const $chief = defineStore(() => {
   const talk = computed(() => key.value ?? `${UNSAID}${project.value}`);
 
   const firstStatus = computed(() => {
-    const first = firsts.value[project.value];
+    const first = saved.chat.firsts[project.value];
     return !first?.key || first.key === key.value ? first : undefined;
   });
   const begin = (at: string, first: FirstStatus): void => {
-    firsts.value = { ...firsts.value, [at]: first };
+    saved.chat.firsts = { ...saved.chat.firsts, [at]: first };
   };
   watch(key, (now) => {
-    const first = firsts.value[project.value];
+    const first = saved.chat.firsts[project.value];
     if (now && first && !first.key) begin(project.value, { ...first, key: now });
   });
 
@@ -58,10 +56,8 @@ export const $chief = defineStore(() => {
   /** Its first words are in this window already, whatever is still being read. */
   const isBegun = (at: string): boolean => isUnsaid(at) || started.value?.key === at;
 
-  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sc.sessionKey.value);
-  const isInFront = computed(
-    () => !isAlone.value && !ticket.slug && !$task().slug && sc.sessionKey.value === key.value,
-  );
+  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
+  const isInFront = computed(() => !isAlone.value && !ticket.slug && !$task().slug && sidecar.sessionKey === key.value);
   const isHearing = computed(() => isCalled.value || isAlone.value);
 
   const call = (): void => {
@@ -88,7 +84,7 @@ export const $chief = defineStore(() => {
 
   const start = async (text: string): Promise<Started> => {
     const at = project.value;
-    const reply = await startChief({ text, ...(at ? { project: at } : {}) }).catch((): Started => ({
+    const reply = await startChief({ text, ...filled({ project: at }) }).catch((): Started => ({
       started: false,
       reason: "Sidecar could not reach its server.",
     }));
@@ -98,7 +94,7 @@ export const $chief = defineStore(() => {
 
   watch(isAlone, () => (since.value = Date.now()));
   watch(
-    [() => sc.sessionKey.value, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
+    [() => sidecar.sessionKey, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
     dismiss,
   );
 

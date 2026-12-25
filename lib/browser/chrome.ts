@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Env } from "../env.ts";
 
 const CANDIDATES: string[] = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -14,7 +15,7 @@ const CANDIDATES: string[] = [
 
 // An override that silently falls back to a different browser is worse than an error.
 const findChrome = (): string | undefined => {
-  const fromEnv = process.env.CHROME_PATH;
+  const fromEnv = Env.machine.chrome;
   if (fromEnv) {
     if (!existsSync(fromEnv)) throw new Error(`CHROME_PATH points at ${fromEnv}, which does not exist.`);
     return fromEnv;

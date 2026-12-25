@@ -7,7 +7,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 
 const READ_MS = 5000;
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const desk = $desk();
 const nav = $nav();
@@ -48,7 +48,7 @@ const openBoard = (): void => {
   if (bar.project) nav.go({ kind: "board", project: bar.project.key });
 };
 
-useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sc.failure.value });
+useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sidecar.failure });
 
 const heard = ({ data }: { data: { slug: string } }): void => {
   void desk.load();

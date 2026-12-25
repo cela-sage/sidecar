@@ -8,11 +8,13 @@ import {
   type SessionAgent,
   type SessionAgentChange,
 } from "../../../../shared/types/conversation/status.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { projectsHome, teamsHome } from "../list/paths.ts";
 import { readRecords, type TranscriptRef } from "../list/transcripts.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
+import { Env } from "../../../../lib/env.ts";
 
 const Change = z.object({
   id: z.string().min(1),
@@ -21,8 +23,6 @@ const Change = z.object({
 
 const heard = new Map<string, Map<string, SessionAgentState>>();
 
-// The longest a tool call runs before the harness ends it, so an open turn silent past it is a loop that died.
-const STALE_MS = z.coerce.number().positive().catch(600_000).parse(process.env.SIDECAR_SPECIALIST_STALE_MS);
 const TAIL_BYTES = 64 * 1024;
 
 interface Stamped<T> {
@@ -63,7 +63,7 @@ const endOf = stamped(hasEnded);
 const ranOf = (transcript: string): SessionAgentState => {
   const read = endOf(transcript);
   if (!read || read.value) return "idle";
-  return Date.now() - read.mtimeMs < STALE_MS ? "working" : "idle";
+  return Date.now() - read.mtimeMs < Env.specialist.staleMs ? "working" : "idle";
 };
 
 type Who = Omit<SessionAgent, "id" | "state">;
@@ -74,7 +74,7 @@ const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   const color = Json.text(record.color);
   if (!name || !color) return undefined;
   const description = Json.text(record.description);
-  return { name, color, ...(description ? { description } : {}) };
+  return { name, color, ...filled({ description }) };
 };
 
 const whoIn = stamped((path) => whoOf(readJsonRecord(path)));

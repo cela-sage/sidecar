@@ -10,7 +10,7 @@ export interface TaskDecide {
 
 export const useTaskDecide = (): TaskDecide => {
   const task = $task();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const isSending = ref(false);
   const failures = ref<Record<string, string>>({});
 
@@ -21,7 +21,7 @@ export const useTaskDecide = (): TaskDecide => {
       failures.value = { ...failures.value, [thread.id]: failLine(error, "The decision didn't save.") };
       return undefined;
     });
-    if (decided && !decided.told) chrome.toast("Decided. Whoever asked isn't running, so they read it in the history");
+    if (decided && !decided.told) toasts.show("Decided. Whoever asked isn't running, so they read it in the history");
     isSending.value = false;
   };
 

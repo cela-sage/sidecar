@@ -5,6 +5,7 @@ import type { Project, TaskFile } from "../../../shared/types/workstream/state.t
 import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Projects } from "./index.ts";
 import { TaskFiles } from "../workstream/file.ts";
 
@@ -167,7 +168,7 @@ const leadHomeOf = (seat?: Seat): LeadHome | undefined => {
   if (seat?.role !== "DL" || !project) return undefined;
   const choices = all(project).map((one) => one.slug);
   const domain = seat.domain ? slugOf(project, seat.domain) : undefined;
-  return { ...(domain ? { domain } : {}), choices: choices.length ? choices : [project] };
+  return { ...filled({ domain }), choices: choices.length ? choices : [project] };
 };
 
 // The domain workstream a lead sits on.

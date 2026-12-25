@@ -1,7 +1,6 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { Presses } from "~~/server/utils/press";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { ownRoute } from "~~/server/utils/route";
 import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/press";
 
 const Body = z.object({
@@ -19,8 +18,4 @@ const Body = z.object({
   places: z.record(z.string(), z.string().trim().min(1)).optional(),
 }) satisfies z.ZodType<PressRequest>;
 
-export default defineEventHandler(async (event): Promise<PressRecord> => {
-  OwnPage.demand(event);
-  const ask = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return Presses.press(ask).catch(TaskRoute.refused);
-});
+export default ownRoute({ body: Body }, ({ body }): Promise<PressRecord> => Presses.press(body));

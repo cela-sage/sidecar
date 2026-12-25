@@ -2,9 +2,9 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import z from "zod";
-import { Exec } from "../../git/exec.ts";
 import { ProjectEdit } from "../edit.ts";
 import { StockIcons } from "./stock.ts";
+import { Git } from "../../../../lib/git.ts";
 
 interface Found {
   /** The folder of the part it speaks for, without the ones that only keep pictures. */
@@ -68,7 +68,7 @@ const walked = async (folder: string): Promise<string[]> => {
 const filesIn = async (folder: string): Promise<string[]> => {
   const names = ["favicon", "icon", "logo"].map((name) => `:(icase)*${name}*`);
   const args = ["-C", folder, "ls-files", "-coz", "--exclude-standard", "--", ...names];
-  const { isOk, stdout } = await Exec.ask({ args, timeoutMs: GIT_MS });
+  const { isOk, stdout } = await Git.answer({ args, timeoutMs: GIT_MS });
   return isOk ? stdout.split("\0").filter(Boolean) : walked(folder);
 };
 

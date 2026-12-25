@@ -12,26 +12,27 @@ const picking = defineModel<TicketPick | undefined>("picking");
 
 const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", qa: "QA", you: "You" };
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const ticket = $ticket();
-const chrome = useChrome();
+const saved = $saved();
+const toasts = $toasts();
 const nav = $nav();
 const task = $task();
 const query = ref("");
 
 const isNext = computed(() => meta.task.state === "backlog");
 const team = computed(() =>
-  meta.task.team ? `# ${Tasks.nameOf(sc.catalogue.value, meta.task.team).name}` : "none yet",
+  meta.task.team ? `# ${Tasks.nameOf(sidecar.catalogue, meta.task.team).name}` : "none yet",
 );
 const groups = computed(() =>
-  Tasks.teamGroupsOf(sc.catalogue.value, { project: meta.task.project, query: query.value }),
+  Tasks.teamGroupsOf(sidecar.catalogue, { project: meta.task.project, query: query.value }),
 );
 const testers = computed(() => {
   const { needsPr } = task.projects.find((one) => one.key === meta.task.project) ?? {};
   return Tester.filter((one) => one !== "pr" || needsPr);
 });
 const tested = computed(() => {
-  const picked = testers.value.filter((one) => ticket.testers.includes(one));
+  const picked = testers.value.filter((one) => saved.ticket.testers.includes(one));
   return andList(picked.map((one) => (one === "pr" ? "the PR" : TESTER_NAME[one]))) || "no one";
 });
 
@@ -44,13 +45,13 @@ const pick = (to?: TicketPick): void => {
 const set = async (fields: TicketSet): Promise<void> => {
   emit("close");
   const failure = await ticket.set(meta.slug, fields);
-  if (failure) chrome.toast(withNextStep(failure, "Set it again from the ticket's menu."), "destructive");
+  if (failure) toasts.show(withNextStep(failure, "Set it again from the ticket's menu."), "destructive");
 };
 
 const start = async (): Promise<void> => {
   emit("close");
   const failure = await ticket.start(meta);
-  if (failure) chrome.toast(failure, "destructive");
+  if (failure) toasts.show(failure, "destructive");
 };
 
 const setFirst = (): void => {
@@ -59,7 +60,7 @@ const setFirst = (): void => {
 };
 
 const turn = (one: Tester): void => {
-  ticket.testers = Tester.filter((other) => ticket.testers.includes(other) !== (other === one));
+  saved.ticket.testers = Tester.filter((other) => saved.ticket.testers.includes(other) !== (other === one));
 };
 
 const act = (run: () => void): void => {
@@ -94,14 +95,14 @@ const act = (run: () => void): void => {
         radio
         @click="set({ team: one.slug })"
       >
-        # {{ Tasks.nameOf(sc.catalogue.value, one.slug).name }}
+        # {{ Tasks.nameOf(sidecar.catalogue, one.slug).name }}
       </MenuItem>
     </template>
     <p v-if="!groups.length" class="state-list">{{ query.trim() ? "No team by that name" : "No team yet" }}</p>
   </MenuList>
   <MenuList v-else-if="picking === 'testers'" label="Tested by">
     <MenuBack @back="pick()" />
-    <MenuItem v-for="one in testers" :key="one" :checked="ticket.testers.includes(one)" @click="turn(one)">
+    <MenuItem v-for="one in testers" :key="one" :checked="saved.ticket.testers.includes(one)" @click="turn(one)">
       {{ TESTER_NAME[one] }}
     </MenuItem>
   </MenuList>

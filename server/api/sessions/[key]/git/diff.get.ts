@@ -1,7 +1,7 @@
 import z from "zod";
 import { GitScope, type GitDiff } from "~~/shared/types/git";
-import { Git } from "~~/server/utils/git";
-import { GitSha, gitConversationOf } from "~~/server/utils/git/route";
+import { GitTab } from "~~/server/utils/git";
+import { GitSha, gitRoute } from "~~/server/utils/git/route";
 
 const Query = z.object({
   from: z.string().min(1).optional(),
@@ -11,7 +11,4 @@ const Query = z.object({
   to: GitSha.optional(),
 });
 
-export default defineEventHandler(async (event): Promise<GitDiff> => {
-  const query = await getValidatedQuery(event, (raw) => Query.parse(raw));
-  return Git.diff({ cwd: gitConversationOf(event).cwd, ...query });
-});
+export default gitRoute({ query: Query }, ({ cwd, query }): Promise<GitDiff> => GitTab.diff({ cwd, ...query }));

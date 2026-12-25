@@ -2,6 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { TeamSeat } from "../../../lib/config.ts";
 import { Channels } from "../channel/post.ts";
 import { Seats } from "./seats.ts";
@@ -65,7 +66,7 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
   },
   seats: ({ slug, seat, model, effort, line }) => {
     const team = Teams.bySlug(slug);
-    const terms = { ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(line ? { line } : {}) };
+    const terms = filled({ model, effort, line });
     const who = seat === "AL" ? "the Accountable Lead" : "the Individual Contributors";
     return {
       change: { kind: "seats", slug: team.slug, seat, terms },

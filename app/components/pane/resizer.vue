@@ -123,7 +123,7 @@ onScopeDispose(onUp);
 }
 
 .resizer::before {
-  @apply absolute rounded-full bg-invert opacity-0 transition-opacity duration-base ease-out content-[''];
+  @apply absolute rounded-full bg-invert opacity-0 transition-opacity duration-base ease-out content-[''] motion-reduce:transition-none;
 }
 
 .resizer[data-axis="x"]::before {
@@ -138,12 +138,6 @@ onScopeDispose(onUp);
 .resizer:focus-visible::before,
 .resizer[data-dragging="true"]::before {
   @apply opacity-100;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .resizer::before {
-    @apply transition-none;
-  }
 }
 </style>
 

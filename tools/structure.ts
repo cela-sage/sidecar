@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 
 import ts from "typescript";
 
 import { Lists } from "./lists.ts";
+import { Git } from "../lib/git.ts";
 
 const MAX_FILES = 15;
 const SKIPPED = ["server/api/", "server/routes/", "app/pages/"];
@@ -35,7 +35,7 @@ const RULES = {
 };
 
 const sources = (): string[] =>
-  execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
+  Git.readSync(".", "ls-files", "--cached", "--others", "--exclude-standard")
     .split("\n")
     .filter((path) => /\.(ts|tsx|mts|vue)$/.test(path) && existsSync(path))
     .filter((path) => !SKIPPED.some((prefix) => path.startsWith(prefix)));

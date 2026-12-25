@@ -5,7 +5,7 @@ import { clamp } from "es-toolkit";
 import { stepKeys, useShortcuts } from "~/composables/chrome/shortcut";
 import { useNow } from "@vueuse/core";
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const shown = useFaceShown();
 const history = useHistory();
 const review = $review();
@@ -21,13 +21,12 @@ const listEl = useTemplateRef<HTMLElement>("listEl");
 const bodyEl = useTemplateRef<HTMLElement>("bodyEl");
 
 const turn = computed(() => history.picked.value);
-const session = computed(() => sc.sessions.value.find((one) => one.key === sc.sessionKey.value));
-const cwd = computed(() => session.value?.folder);
+const cwd = computed(() => sidecar.session?.folder);
 const face = computed(() =>
   faceOf({
     name: "Claude",
-    ...session.value?.agent,
-    role: session.value?.seat?.role,
+    ...sidecar.session?.agent,
+    role: sidecar.session?.seat?.role,
   }),
 );
 // The turn reads as the conversation drew it: its work folded to one trace line, then the words it ended on.
@@ -73,7 +72,7 @@ const sides = computed(() => {
 });
 
 // The agent is named where the conversation has one, and Claude Code, the engine, where it has none.
-const who = computed(() => session.value?.agent?.name ?? "Claude Code");
+const who = computed(() => sidecar.session?.agent?.name ?? "Claude Code");
 
 const quiet = computed(() => {
   const one = turn.value;
@@ -140,7 +139,7 @@ const faceRoot = useFaceRoot();
 
 useShortcuts(
   stepKeys(step),
-  { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sc.failure.value },
+  { activeOn: "Focus", target: faceRoot, when: () => shown.value && !sidecar.failure },
 );
 </script>
 
@@ -164,7 +163,7 @@ useShortcuts(
       </FaceActions>
 
       <div ref="listEl" class="scroll" data-scroll="turns">
-        <p v-if="!sc.sessionKey.value" class="state-list">No conversation is selected</p>
+        <p v-if="!sidecar.sessionKey" class="state-list">No conversation is selected</p>
         <p v-else-if="history.loading.value" class="state-list ink-breathe">Reading the turns…</p>
         <div v-else-if="history.error.value" class="empty">
           <p class="state error">Couldn't read this conversation's turns.</p>
@@ -227,8 +226,8 @@ useShortcuts(
           <Trace v-if="reply" v-model:open="isReplyOpen" :agent="face" :summary="replyLine">
             <div class="reply">
               <ConversationBlockGroup
-                v-if="reply.work.length && sc.sessionKey.value"
-                :conversation="sc.sessionKey.value"
+                v-if="reply.work.length && sidecar.sessionKey"
+                :conversation="sidecar.sessionKey"
                 :is-live="false"
                 :results="reply.results"
                 :turns="reply.work"
@@ -236,7 +235,7 @@ useShortcuts(
               <MarkdownMessage
                 v-if="reply.said"
                 can-run
-                :conversation="sc.sessionKey.value"
+                :conversation="sidecar.sessionKey"
                 :turn="reply.said.id"
                 :value="reply.said.text"
               />

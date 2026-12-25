@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-const sc = useSidecar();
-const chrome = useChrome();
+const sidecar = $sidecar();
+const comment = $comment();
 const follow = $follow();
 const artifact = $artifact();
 const web = $web();
@@ -12,7 +12,7 @@ const shown = useFaceShown();
 
 // Comment mode was armed against the page this face holds, which stays mounted out of sight.
 watch(shown, (on) => {
-  if (!on) chrome.comment.disarm();
+  if (!on) comment.disarm();
 });
 
 watch(
@@ -34,7 +34,7 @@ watch(picked, (now, before) => {
 
 // A link or Claude asked for the artifact already open, maybe on another page, which its record now names.
 const showAgain = async (slug: string): Promise<void> => {
-  const meta = sc.catalogue.value.find((one) => one.slug === slug);
+  const meta = sidecar.metaOf(slug);
   if (meta?.kind !== "web") return;
   const got = await readArtifact(slug).catch(() => undefined);
   const at = web.page?.url;
@@ -47,7 +47,7 @@ watch(
   () => follow.opening,
   async (slug) => {
     if (!slug) return;
-    const isKnown = (): boolean => sc.catalogue.value.some((meta) => meta.slug === slug);
+    const isKnown = (): boolean => sidecar.catalogue.some((meta) => meta.slug === slug);
     if (!isKnown()) await task.readTasks();
     if (follow.opening !== slug) return;
     follow.opening = undefined;
@@ -60,8 +60,8 @@ watch(
 
 <template>
   <section class="artifacts" data-region="artifacts">
-    <ArtifactSheet :conversation="sc.sessionKey.value" :kind="picked?.kind" :path="picked?.path" :slug="picked?.slug">
-      <p v-if="sc.ready.value" class="empty">Nothing made yet</p>
+    <ArtifactSheet :conversation="sidecar.sessionKey" :kind="picked?.kind" :path="picked?.path" :slug="picked?.slug">
+      <p v-if="sidecar.ready" class="empty">Nothing made yet</p>
     </ArtifactSheet>
   </section>
 </template>

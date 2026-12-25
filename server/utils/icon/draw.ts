@@ -3,6 +3,7 @@ import { Json } from "../../../lib/json.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import { FaceIcon, type IconLine } from "../../../shared/utils/project/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Agent } from "../model/agent.ts";
 import { IconStrokes, type IconStroke } from "./strokes.ts";
 
@@ -100,7 +101,7 @@ const attempt = async ({ asked, last, onLine, signal }: IconAsking & { last?: At
     prompt: promptOf(asked, last),
     system: SYSTEM,
     timeoutMs: TIMEOUT_MS,
-    ...(signal ? { signal } : {}),
+    ...filled({ signal }),
     onLine: (line) => {
       const stroke = IconStrokes.Stroke.safeParse(Json.of(line));
       if (!stroke.success) return;
@@ -121,19 +122,13 @@ const drawn = async (asking: IconAsking): Promise<string> => {
 };
 
 /** Has Claude draw what is told by Ink's rules, once more when the first drawing breaks one, and gives the icon as its path. */
-const draw = (asked: Asked): Promise<string> =>
-  drawn({ asked }).catch((error: unknown) => {
+const draw = (asking: IconAsking): Promise<string> =>
+  drawn(asking).catch((error: unknown) => {
     throw new Refusal(`the icon was not drawn: ${errorText(error)}`);
   });
 
 /** Draws it where someone is watching, who sees each line as it comes. */
-const show = async ({ asked, onLine, signal }: Required<IconAsking>): Promise<void> => {
-  const land = async (): Promise<void> => onLine({ icon: await drawn({ asked, onLine, signal }), kind: "drawn" });
-  await land().catch((error: unknown) => {
-    if (signal.aborted) return;
-    console.error("[icon] a drawing", error);
-    onLine({ failure: `the icon was not drawn: ${errorText(error)}`, kind: "failed" });
-  });
-};
+const show = async (asking: Required<IconAsking>): Promise<void> =>
+  asking.onLine({ icon: await draw(asking), kind: "drawn" });
 
 export const IconDrawing = { Asked, draw, show };

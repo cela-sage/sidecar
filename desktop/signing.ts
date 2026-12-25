@@ -4,6 +4,7 @@ import { sign as signApp } from "@electron/osx-sign";
 import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { Json } from "../lib/json.ts";
+import { Env } from "../lib/env.ts";
 
 export interface Signer {
   hash: string;
@@ -59,7 +60,7 @@ const sign = async (app: string, who: Signer): Promise<void> => {
 
 // Apple notarizes only a Developer ID signature, with the credentials notarytool store-credentials keeps in the keychain.
 const notarize = (image: string, who: Signer): void => {
-  const profile = process.env.SIDECAR_NOTARY_PROFILE ?? "sidecar-notary";
+  const profile = Env.build.notaryProfile;
   if (who.kind !== "developer-id") return console.info(`not notarized, because Apple notarizes only Developer ID`);
   const keychain = ["--keychain-profile", profile];
   if (spawnSync("xcrun", ["notarytool", "history", ...keychain], { stdio: "ignore" }).status)

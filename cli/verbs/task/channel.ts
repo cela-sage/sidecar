@@ -1,6 +1,7 @@
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Confirmed } from "../../../shared/types/channel.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
 
@@ -17,7 +18,6 @@ export interface ChannelRun {
     options?: string[];
     remove?: boolean;
   };
-  address: string;
 }
 
 interface Ask<T> {
@@ -32,15 +32,15 @@ const Told = z.object({ text: z.string() });
 const Guested = z.object({ slug: z.string(), name: z.string() });
 const Confirmation = z.object({ slug: z.string(), confirmed: z.custom<Confirmed>() });
 
-const ask = <T>({ run: { slug, address }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
-  ServerCall.onTask({ slug, address, path: `/api/cli/channel/${verb}`, fields, reply, ...(isOnce ? { isOnce } : {}) });
+const ask = <T>({ run: { slug }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
+  ServerCall.onTask({ slug, path: `channel/${verb}`, fields, reply, ...filled({ isOnce }) });
 
 const post = async (run: ChannelRun): Promise<number> => {
   const { words, values } = run;
   const options = AskOptions.of(values.options);
   const fields = {
     text: words.join(" "),
-    ...(values.thread ? { thread: values.thread } : {}),
+    ...filled({ thread: values.thread }),
     ...(values.broadcast ? { broadcast: true } : {}),
     ...(values.finished ? { finished: true } : {}),
     ...(options.length ? { options } : {}),
@@ -88,7 +88,7 @@ const confirm = async (run: ChannelRun): Promise<number> => {
 const react = async (run: ChannelRun): Promise<number> => {
   const [post = "", emoji = ""] = run.words;
   if (!post || !emoji) throw new Refusal("react needs the post and the emoji: react <id> :eyes:", 2);
-  const fields = { post, emoji, ...(run.values.remove ? { remove: true } : {}) };
+  const fields = { post, emoji, ...filled({ remove: run.values.remove }) };
   const { text } = await ask({ run, verb: "react", fields, reply: Told });
   console.log(text);
   return 0;
@@ -96,11 +96,7 @@ const react = async (run: ChannelRun): Promise<number> => {
 
 const channel = async (run: ChannelRun): Promise<number> => {
   const { slug, values } = run;
-  const fields = {
-    ...(values.upto ? { upto: values.upto } : {}),
-    ...(values.new ? { fresh: true } : {}),
-    ...(values.json ? { json: true } : {}),
-  };
+  const fields = filled({ upto: values.upto, fresh: values.new, json: values.json });
   const { text } = await ask({ run, verb: "read", fields, reply: Told });
   console.log(text);
   if (!values.json) console.log(`\nAnswer in a thread with: sidecar task ${slug} post "<text>" --thread <id>`);

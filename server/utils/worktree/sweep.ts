@@ -1,16 +1,17 @@
 import { existsSync } from "node:fs";
+import { Pace } from "../../../lib/pace.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { ChiefOfStaff } from "../chief.ts";
-import { liveSessions } from "../conversation/list/index.ts";
+import { onlineKeys } from "../conversation/list/index.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
-import { Exec } from "../git/exec.ts";
 import { Landed } from "../git/landed.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { type AgentWorktree, WorktreeBook, type WorktreePhase } from "./book.ts";
 import { removeWorktree } from "./removal.ts";
+import { Git } from "../../../lib/git.ts";
 
 interface Around {
   isClosed: (ticket: string) => boolean;
@@ -20,14 +21,12 @@ interface Around {
 
 const RETRY_MS = 10 * 60_000;
 
-const tried = new Map<string, number>();
+const tries = Pace.tries(RETRY_MS);
 const judged = new Map<string, string>();
 
 const around = (): Around => {
   const latest = Moves.follow();
-  const online = new Set(
-    liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [one.key] : [])),
-  );
+  const online = onlineKeys();
   const open = new Set(TaskFiles.all().flatMap((one) => (Workstreams.isLive(one) ? [one.slug] : [])));
   const isClosed = (ticket: string): boolean => !open.has(ticket);
   return {
@@ -64,9 +63,8 @@ const held = async (tree: AgentWorktree, { isLeft }: Around): Promise<void> => {
 const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
   if (!existsSync(path)) return WorktreeBook.put({ ...tree, phase: "gone" });
-  if ((await Exec.read(path, "status", "--porcelain")).trim()) return ask(tree);
-  if (Date.now() - (tried.get(path) ?? 0) < RETRY_MS) return;
-  tried.set(path, Date.now());
+  if (!(await Git.isClean(path))) return ask(tree);
+  if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);
   if (landing.phase !== "done") return console.error(`[worktree] keeps ${path}: ${landing.intro ?? landing.title}`);
   console.info(`[worktree] removed ${path}, since the job of ${tree.by} is over`);
@@ -84,7 +82,7 @@ const gone = async (tree: AgentWorktree, { isClosed }: Around): Promise<void> =>
   if (judged.get(path) === tips) return;
   judged.set(path, tips);
   if (!(await Landed.isLanded({ root: base, branch }))) return;
-  const { isOk, stderr } = await Exec.ask({ args: ["-C", base, "branch", "-D", branch] });
+  const { isOk, stderr } = await Git.answer({ args: ["-C", base, "branch", "-D", branch] });
   const [sha] = tips.split(" ");
   if (!isOk) return console.error(`[worktree] keeps the branch ${branch} of ${base}: ${stderr.trim()}`);
   console.info(`[worktree] deleted the branch ${branch} of ${base}, which was at ${sha}, since main has its work`);

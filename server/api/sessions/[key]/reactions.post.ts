@@ -1,8 +1,7 @@
 import z from "zod";
-import { OwnPage } from "~~/server/utils/artifact/own-page";
 import { isKey } from "~~/server/utils/conversation/list/paths";
 import { Reactions } from "~~/server/utils/conversation/turn/reactions";
-import { TaskRoute } from "~~/server/utils/workstream/route";
+import { Param, ownRoute } from "~~/server/utils/route";
 import type { ChatReacting, ChatReactions } from "~~/shared/types/reaction";
 
 const Body = z.object({
@@ -17,10 +16,7 @@ const reacted = async (asked: ChatReacting & { key: string }): Promise<ChatReact
   return Reactions.all(asked.key);
 };
 
-export default defineEventHandler(async (event): Promise<ChatReactions> => {
-  OwnPage.demand(event);
-  const key = getRouterParam(event, "key") || "";
+export default ownRoute({ key: Param, body: Body }, ({ key, body }): Promise<ChatReactions> => {
   if (!isKey(key)) throw createError({ statusCode: 400, statusMessage: "invalid key" });
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  return await reacted({ ...asked, key }).catch(TaskRoute.refused);
+  return reacted({ ...body, key });
 });

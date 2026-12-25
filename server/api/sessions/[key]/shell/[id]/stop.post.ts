@@ -1,7 +1,6 @@
-import { OwnPage } from "~~/server/utils/artifact/own-page";
+import { Param, ownRoute } from "~~/server/utils/route";
 import { ShellRuns } from "~~/server/utils/shell/runs";
 
-export default defineEventHandler(async (event): Promise<void> => {
-  OwnPage.demand(event);
-  await ShellRuns.stop(getRouterParam(event, "id") ?? "");
+export default ownRoute({ id: Param }, async ({ id }): Promise<void> => {
+  await ShellRuns.stop(id);
 });

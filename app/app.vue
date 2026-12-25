@@ -3,7 +3,7 @@ import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
 const chief = $chief();
-const chrome = useChrome();
+const toasts = $toasts();
 const follow = $follow();
 const task = $task();
 const busy = $busy();
@@ -26,7 +26,7 @@ const usage = $usage();
 const account = $account();
 const claude = $claude();
 const proposal = $projectProposal();
-const sc = useSidecar();
+const sidecar = $sidecar();
 const comment = $comment();
 
 // The installed app's title bar takes the canvas, so it follows the theme toggle rather than the OS.
@@ -64,7 +64,7 @@ let armKey: string | undefined;
 const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
   if (event.key === "Alt") {
-    chrome.comment.widen(true);
+    comment.isWide = true;
     return;
   }
   if (armKey && event.code === armKey) {
@@ -74,13 +74,13 @@ const onKeyDown = (event: KeyboardEvent): void => {
   if (kOf(event) === "comment") {
     event.preventDefault();
     if (task.isEditing) return task.askTune();
-    if (chrome.comment.openOffer()) return;
+    if (comment.openOffer()) return;
     if (comment.isInlineArmed) {
       comment.isInlineAsk = true;
       return;
     }
-    if (chrome.comment.armed.value) chrome.comment.disarm();
-    else chrome.comment.arm();
+    if (comment.isArmed) comment.disarm();
+    else comment.arm();
     return;
   }
   if (isSearchKey(event)) {
@@ -89,13 +89,13 @@ const onKeyDown = (event: KeyboardEvent): void => {
     return;
   }
   if (event.key === "Escape") {
-    if (chrome.dismiss()) event.preventDefault();
+    if (comment.dismiss()) event.preventDefault();
     return;
   }
   if (meta || event.altKey || typing(event)) return;
   if (event.key.toLowerCase() === "c" && !event.repeat) {
     armKey = event.code;
-    chrome.comment.arm(true);
+    comment.arm(true);
   }
 };
 
@@ -108,10 +108,10 @@ const onPromptKey = (event: KeyboardEvent): void => {
 };
 
 const onKeyUp = (event: KeyboardEvent): void => {
-  if (event.key === "Alt") chrome.comment.widen(false);
+  if (event.key === "Alt") comment.isWide = false;
   if (!armKey || event.code !== armKey) return;
   armKey = undefined;
-  chrome.comment.release();
+  comment.release();
 };
 
 const BLUR_SETTLE_MS = 100;
@@ -119,17 +119,17 @@ const BLUR_SETTLE_MS = 100;
 // A held key loses its keyup on blur, so blur disarms, but a click into the page or back into the prompt blurs the window without leaving the app. The focus settles a tick later, so only a window that still has no focus then is a real leave.
 const onBlur = (): void => {
   armKey = undefined;
-  chrome.comment.widen(false);
+  comment.isWide = false;
   setTimeout(() => {
     if (document.hasFocus() || document.activeElement?.matches("iframe, webview")) return;
-    chrome.comment.disarm();
+    comment.disarm();
   }, BLUR_SETTLE_MS);
 };
 
-useEvents().on("artifact.created", ({ data, key = sc.sessionKey.value }) => {
+useEvents().on("artifact.created", ({ data, key = sidecar.sessionKey }) => {
   if (data.isLink || helpers.isAny(key)) return;
-  const elsewhere = key === sc.sessionKey.value ? undefined : sc.sessions.value.find((one) => one.key === key);
-  chrome.notify({
+  const elsewhere = key === sidecar.sessionKey ? undefined : sidecar.sessionOf(key);
+  toasts.notify({
     open: () => follow.show({ key, slug: data.slug }),
     text: elsewhere ? `New artifact in ${nameOf(elsewhere)} · ${data.title}` : `New artifact · ${data.title}`,
   });

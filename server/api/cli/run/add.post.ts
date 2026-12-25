@@ -1,8 +1,9 @@
 import z from "zod";
+import { Refusal } from "~~/lib/refusal";
 import { Projects } from "~~/server/utils/project";
+import { route } from "~~/server/utils/route";
 import { RunRaise } from "~~/server/utils/run/raise";
 import { LaneCli } from "~~/server/utils/workstream/cli";
-import { TaskRoute } from "~~/server/utils/workstream/route";
 
 const Body = LaneCli.Asked.extend({
   project: z.string().min(1),
@@ -12,13 +13,7 @@ const Body = LaneCli.Asked.extend({
   in: z.string().min(1).optional(),
 });
 
-export default defineEventHandler(async (event): Promise<{ said: string }> => {
-  const asked = await readValidatedBody(event, (raw) => Body.parse(raw));
-  if (!Projects.find(asked.project))
-    throw createError({
-      statusCode: 409,
-      statusMessage: "refused",
-      message: `sidecar run: no project '${asked.project}'`,
-    });
-  return { said: await RunRaise.add(asked).catch(TaskRoute.refused) };
+export default route({ body: Body }, async ({ body }): Promise<{ said: string }> => {
+  if (!Projects.find(body.project)) throw new Refusal(`sidecar run: no project '${body.project}'`);
+  return { said: await RunRaise.add(body) };
 });

@@ -1,6 +1,7 @@
 import type { LaneRaised } from "../../../shared/types/workstream/lane.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Efforts } from "../team/efforts.ts";
@@ -24,7 +25,7 @@ const record = ({ file, caller, key, team }: RaiseRecord): void => {
   TaskHistory.append(file.slug, {
     at: new Date().toISOString(),
     who: caller.who,
-    ...(caller.from ? { from: caller.from } : {}),
+    ...filled({ from: caller.from }),
     kind: "raise",
     key,
     model,
@@ -55,7 +56,7 @@ const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised>
   if (!switched.delivered)
     throw new Refusal(`${key} took no model switch, because ${switched.reason}, so nothing changed`, 2);
   await Efforts.raise(key, terms.effort);
-  record({ file, caller, key, ...(team ? { team } : {}) });
+  record({ file, caller, key, ...filled({ team }) });
   const told = await deliver({ key, text: Seats.toldRaised(terms) });
   return { ...raised, outcome: told.delivered ? "raised" : "untold" };
 };

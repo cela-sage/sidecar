@@ -1,11 +1,12 @@
 import z from "zod";
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { shortSha } from "../../shared/utils/text.ts";
 import { readTextSafe } from "../file.ts";
 import { Json } from "../json.ts";
 import { SidecarConfig } from "../config.ts";
 import { expandHome } from "./paths.ts";
+import { Env } from "../env.ts";
+import { Git } from "../git.ts";
 
 export interface DesignAlias {
   find: RegExp;
@@ -24,7 +25,6 @@ export interface DesignSource {
 }
 
 const NAME = "@cela/design";
-const INSTALLED = "SIDECAR_DESIGN_INSTALLED";
 
 const Manifest = z.object({
   name: z.literal(NAME),
@@ -40,20 +40,11 @@ const aliasesOf = (folder: string, exports: Record<string, string>): DesignAlias
     return { find: new RegExp(`^${pattern}$`), replacement: join(folder, target.replace("*", "$1")) };
   });
 
-const holds = ({ folder, commit }: { folder: string; commit: string }): boolean => {
-  try {
-    execFileSync("git", ["-C", folder, "merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 // A checkout that misses the pinned commit could lack what main's code imports, so a restart falls back instead of failing.
 const pick = (root: string): DesignSource => {
   const installed: DesignSource = { folder: join(root, "node_modules", NAME) };
   const setting = SidecarConfig.read().designCheckout;
-  if (!setting || process.env[INSTALLED]) return installed;
+  if (!setting || Env.build.isDesignInstalled) return installed;
   const folder = expandHome(setting);
   const named = `designCheckout in ${SidecarConfig.file()} names ${folder}`;
   const fallback = (why: string): DesignSource => ({
@@ -64,7 +55,7 @@ const pick = (root: string): DesignSource => {
   if (!manifest) return fallback(`which holds no ${NAME}`);
   const commit = /@cela\/design@[^#\s]+#([0-9a-f]{40})/.exec(readTextSafe(join(root, "pnpm-lock.yaml")) ?? "")?.[1];
   if (!commit) return fallback(`and pnpm-lock.yaml pins no commit of ${NAME} to check it against`);
-  if (!holds({ folder, commit }))
+  if (!Git.holdsSync(folder, "merge-base", "--is-ancestor", commit, "HEAD"))
     return fallback(`which does not hold ${shortSha(commit)}, the commit pnpm-lock.yaml pins`);
   return {
     folder,
@@ -77,6 +68,6 @@ const pick = (root: string): DesignSource => {
 };
 
 // A build that runs with this in its environment reads the installed package whatever the setting says.
-const installedEnv = { [INSTALLED]: "1" };
+const installedEnv = { SIDECAR_DESIGN_INSTALLED: "1" };
 
 export const DesignCheckout = { pick, installedEnv };

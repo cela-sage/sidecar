@@ -1,5 +1,6 @@
 import build from "#sidecar-build";
 import { Log } from "../../../lib/log/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Account } from "../account.ts";
 import { ClaudeInstalls } from "../claude/install.ts";
 
@@ -10,7 +11,7 @@ const tell = async (): Promise<void> => {
     kind: "setup",
     ...build,
     node: process.versions.node,
-    ...(claude ? { claude: claude.version } : {}),
+    ...filled({ claude: claude?.version }),
     ...(account ? { isSignedIn: account.isSignedIn } : {}),
   });
 };

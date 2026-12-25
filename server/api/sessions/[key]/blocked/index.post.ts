@@ -1,5 +1,6 @@
 import z from "zod";
 import { Blocked } from "~~/server/utils/permission/blocked";
+import { Param, route } from "~~/server/utils/route";
 
 const Body = z.object({
   tool: z.string().optional(),
@@ -8,7 +9,6 @@ const Body = z.object({
   reason: z.string(),
 });
 
-export default defineEventHandler(async (event): Promise<void> => {
-  const body = await readValidatedBody(event, (raw) => Body.parse(raw));
-  Blocked.heard({ key: getRouterParam(event, "key") ?? "", ...body });
+export default route({ key: Param, body: Body }, ({ key, body }): void => {
+  Blocked.heard({ key, ...body });
 });

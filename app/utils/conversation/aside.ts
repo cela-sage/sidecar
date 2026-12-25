@@ -30,9 +30,9 @@ const talkOf = (text: string): Aside | undefined => {
     kind: "talk",
     slug,
     who: [who.startsWith("`") ? who.replaceAll("`", "") : ChannelCast.you.key],
-    ...(thread ? { thread } : {}),
+    ...filled({ thread }),
     ...(verb === ANSWERED ? { isAnswer: true } : {}),
-    ...(verdict ? { verdict } : {}),
+    ...filled({ verdict }),
   };
 };
 
@@ -44,7 +44,7 @@ const of = (text: string): Aside => {
   const { text: words, paths, pages } = AttachedFiles.mediaOf(ChannelNote.parse(said).words);
   const [, name, key] = SIGNED.exec(signed?.by ?? "") ?? [];
   const by = name ?? (key ? undefined : signed?.by);
-  return { kind: "notes", ...(by ? { by } : {}), ...(key ? { key } : {}), notes: [{ words, paths, pages }] };
+  return { kind: "notes", ...filled({ by, key }), notes: [{ words, paths, pages }] };
 };
 
 /** One aside for two in a row, where both are of the same channel or from the same hand. */
@@ -52,7 +52,7 @@ const joined = (one: Aside, next: Aside): Aside | undefined => {
   if (one.kind === "talk" && next.kind === "talk" && one.slug === next.slug) {
     const { slug } = one;
     const thread = next.thread ?? one.thread;
-    return { kind: "talk", slug, who: uniq([...one.who, ...next.who]), ...(thread ? { thread } : {}) };
+    return { kind: "talk", slug, who: uniq([...one.who, ...next.who]), ...filled({ thread }) };
   }
   if (one.kind === "notes" && next.kind === "notes" && one.key === next.key && one.by === next.by)
     return { ...one, notes: [...one.notes, ...next.notes] };

@@ -1,9 +1,11 @@
 import { statSync } from "node:fs";
 import { orderBy } from "es-toolkit";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Host } from "../../../lib/claude.ts";
 import type { ModelList, SessionModel } from "../../../shared/types/models.ts";
 import { ModelIds } from "../../../shared/utils/model.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Control } from "../claude/control.ts";
 
 const HELD_MS = 5 * 60_000;
@@ -19,7 +21,7 @@ type Row = z.output<typeof Row>;
 
 const Answer = z.object({ models: z.array(Row) });
 
-let held: { path: string; mtimeMs: number; at: number; list: Promise<ModelList> } | undefined;
+const kept = Pace.kept<Promise<ModelList>>(HELD_MS);
 
 // The default row names the model it resolves to, so that model's own row is the one the picker keeps.
 const modelsOf = (rows: Row[]): SessionModel[] => {
@@ -28,7 +30,7 @@ const modelsOf = (rows: Row[]): SessionModel[] => {
     if (value === "default") continue;
     const before = models.get(id);
     const about = before?.about ?? (description || undefined);
-    models.set(id, { id, name: before?.name ?? displayName, ...(about ? { about } : {}) });
+    models.set(id, { id, name: before?.name ?? displayName, ...filled({ about }) });
   }
   return [...models.values()];
 };
@@ -57,12 +59,5 @@ const read = async (): Promise<ModelList> => {
 export const listed = async (): Promise<ModelList> => {
   const path = Host.installed();
   if (!path) throw new Error("claude is not installed");
-  const { mtimeMs } = statSync(path);
-  if (held?.path === path && held.mtimeMs === mtimeMs && Date.now() - held.at < HELD_MS) return held.list;
-  const list = read();
-  held = { path, mtimeMs, at: Date.now(), list };
-  return list.catch((error: unknown) => {
-    if (held?.list === list) held = undefined;
-    throw error;
-  });
+  return kept.of(`${path} ${statSync(path).mtimeMs}`, read);
 };

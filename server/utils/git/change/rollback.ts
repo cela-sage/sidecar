@@ -3,7 +3,6 @@ import { rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { GitLanding } from "../../../../shared/types/git.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
-import { Exec, type GitCall } from "../exec.ts";
 import { Patch } from "./patch.ts";
 import { printed } from "./plan.ts";
 import { Repo } from "../repo.ts";
@@ -11,6 +10,8 @@ import { Rolled, type GitKept } from "./rolled.ts";
 import { Runs } from "../runs.ts";
 import { Stage } from "./stage.ts";
 import { Texts } from "../texts.ts";
+import { Steps, type StepCall } from "../step.ts";
+import { Git } from "../../../../lib/git.ts";
 
 export interface GitRollbackOptions {
   cwd: string;
@@ -21,11 +22,11 @@ export interface GitRollbackOptions {
 
 const DONE_QUIET = "git printed nothing, which is how it says done";
 
-const restoreCall = (root: string, paths: string[]): GitCall => ({
+const restoreCall = (root: string, paths: string[]): StepCall => ({
   args: ["-C", root, "restore", "--source=HEAD", "--staged", "--worktree", "--", ...paths],
 });
 
-const deleteCall = (root: string, path: string): GitCall => ({ args: ["--", join(root, path)], bin: "rm" });
+const deleteCall = (root: string, path: string): StepCall => ({ args: ["--", join(root, path)], bin: "rm" });
 
 export interface RollbackCommandForOptions {
   root: string;
@@ -37,7 +38,7 @@ const commandFor = ({ root, isUntracked, paths }: RollbackCommandForOptions): st
   isUntracked ? `rm -- ${root}/${paths[0]}` : printed(restoreCall(root, paths));
 
 const indexEntryOf = async (root: string, path: string): Promise<GitKept["files"][number]["index"]> => {
-  const listed = await Exec.read(root, "ls-files", "-s", "--", path);
+  const listed = await Git.read(root, "ls-files", "-s", "--", path);
   const [mode, sha] = listed.trim().split(/\s+/);
   return mode && sha ? { mode, sha } : undefined;
 };
@@ -59,7 +60,7 @@ const snapshot = async ({ root, paths, label }: RollbackSnapshotOptions): Promis
 };
 
 export interface RollbackFinishOptions {
-  call: GitCall;
+  call: StepCall;
   stepLabel: string;
   sub: string;
   title: string;
@@ -81,7 +82,7 @@ const rollback = async ({ cwd, from, hunk, path }: GitRollbackOptions): Promise<
       steps: [{ command: printed(call), label: stepLabel, mark: "todo", sub }],
       title,
     });
-    const answer = await Exec.ask(call);
+    const answer = await Steps.run(call);
     const said = Runs.saidBy(answer);
     if (!answer.isOk) {
       Rolled.drop(repo.root, kept.id);
@@ -168,7 +169,7 @@ const undo = async (cwd: string): Promise<void> => {
     const target = join(root, file.path);
     if (typeof file.text === "string") writeFileSync(target, file.text);
     else rmSync(target, { force: true });
-    await Exec.ask({
+    await Git.answer({
       args: file.index
         ? ["-C", root, "update-index", "--add", "--cacheinfo", `${file.index.mode},${file.index.sha},${file.path}`]
         : ["-C", root, "update-index", "--force-remove", "--", file.path],

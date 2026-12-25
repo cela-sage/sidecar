@@ -1,4 +1,4 @@
-import { createSharedComposable, useLocalStorage } from "@vueuse/core";
+import { createSharedComposable } from "@vueuse/core";
 
 export interface OrgFolds {
   isOpen: (key: string, fallback?: boolean) => boolean;
@@ -6,12 +6,12 @@ export interface OrgFolds {
 }
 
 export const useOrgFolds = createSharedComposable((): OrgFolds => {
-  const toggled = useLocalStorage<Partial<Record<string, boolean>>>("sc:org-folds", {});
+  const saved = $saved();
 
-  const isOpen = (key: string, fallback = false): boolean => toggled.value[key] ?? fallback;
+  const isOpen = (key: string, fallback = false): boolean => saved.org.folds[key] ?? fallback;
 
   const toggle = (key: string, now: boolean): void => {
-    toggled.value = { ...toggled.value, [key]: !now };
+    saved.org.folds = { ...saved.org.folds, [key]: !now };
   };
 
   return { isOpen, toggle };

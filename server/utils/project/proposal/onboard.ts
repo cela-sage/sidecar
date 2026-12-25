@@ -10,6 +10,7 @@ import type {
   ProjectProposal,
 } from "../../../../shared/types/project.ts";
 import type { Project } from "../../../../shared/types/workstream/state.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import * as Events from "../../../db/events.ts";
 import { Domains } from "../domain.ts";
 import { TaskCaller, type Caller } from "../../workstream/caller.ts";
@@ -123,10 +124,10 @@ const noted = ({ job, key, caller, told }: OnboardNotedOptions): void => {
   const entry: HistoryEntry = {
     at: new Date().toISOString(),
     who: caller.who,
-    ...(caller.from ? { from: caller.from } : {}),
+    ...filled({ from: caller.from }),
     kind: "onboard",
     project: key,
-    ...(told ? { told } : {}),
+    ...filled({ told }),
   };
   for (const slug of [...Domains.all(key).map((one) => one.slug), ...job.teams.map((one) => one.slug)])
     TaskHistory.append(slug, entry);

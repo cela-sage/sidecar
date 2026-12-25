@@ -3,6 +3,7 @@ import { Refusal } from "../../../../lib/refusal.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../../shared/types/conversation/relay.ts";
 import type { Delivery, Seat } from "../../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../project/index.ts";
 import { Allocations } from "../../team/allocations.ts";
 import { TaskCaller, type Caller } from "../../workstream/caller.ts";
@@ -93,7 +94,7 @@ export interface RelayWakingOptions {
 }
 
 const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
-  const sent = await deliverTo({ key, text, ...(slug ? { slug } : {}), ...(me ? { from: me } : {}) });
+  const sent = await deliverTo({ key, text, ...filled({ slug, from: me }) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
   return {
@@ -112,8 +113,7 @@ const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Pr
           socketPath: target.messagingSocketPath,
           token,
           text: me ? text : bySidecar(text),
-          ...(slug ? { slug } : {}),
-          ...(me ? { from: me } : {}),
+          ...filled({ slug, from: me }),
         })
       : REFUSED;
   if (result.ok) return "delivered";
@@ -146,7 +146,7 @@ const isBuilder = (agent?: string): boolean => !!agent && Roles.seatOf(agent) ==
 const seated = async (asked: RelayStart): Promise<Seated> => {
   const where = Places.workstreamOf(asked);
   const agent = asked.agent ?? Places.builderAt(where);
-  const seat = Places.seatOf({ where, ...(agent ? { agent } : {}) });
+  const seat = Places.seatOf({ where, ...filled({ agent }) });
   const home = seat.project ? Projects.find(seat.project) : undefined;
   const probe = Probes.ownerOf(asked);
   if (home && home.folders.length > 1 && isBuilder(agent) && !asked.cwd && !probe)
@@ -169,10 +169,7 @@ const seated = async (asked: RelayStart): Promise<Seated> => {
   return {
     seat,
     cwd,
-    ...(probe ? { probe } : {}),
-    ...(team ? { team } : {}),
-    ...(agent ? { agent } : {}),
-    ...(note ? { note } : {}),
+    ...filled({ probe, team, agent, note }),
   };
 };
 
@@ -209,12 +206,9 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const told = onTerms ? Seats.toldAtStart(teamSlug) : raised && Seats.toldRaised(Seats.raised(teamSlug));
   const ran = await Roles.launch({
     seat,
-    ...(agent ? { agent } : {}),
-    ...(model ? { model } : {}),
-    ...(effort ? { effort } : {}),
-    ...(me ? { from: me } : {}),
+    ...filled({ agent, model, effort, from: me }),
     cwd,
-    ...(probe ? { probe } : {}),
+    ...filled({ probe }),
     prompt: told ? `${text}\n\n${told}` : text,
     by: me || "YOU",
   });
@@ -224,7 +218,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   return {
     key: ran.key,
     cwd,
-    ...(note ? { note } : {}),
+    ...filled({ note }),
     ...(raised ? { raised: Seats.raised(teamSlug) } : {}),
   };
 };

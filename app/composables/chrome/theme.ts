@@ -1,4 +1,4 @@
-import { createSharedComposable, useLocalStorage, usePreferredColorScheme } from "@vueuse/core";
+import { createSharedComposable, usePreferredColorScheme } from "@vueuse/core";
 import type { Ref, WritableComputedRef } from "vue";
 
 export type Theme = "dark" | "light";
@@ -21,7 +21,7 @@ const paint = (theme: Theme): void => {
 
 // The key the boot script in nuxt.config reads, so a reload paints the chosen theme before Vue mounts.
 export const useTheme = createSharedComposable((): ThemeSwitch => {
-  const picked = useLocalStorage<ThemePick>("cela-theme", "dark");
+  const { theme: picked } = toRefs($saved().look);
   const system = usePreferredColorScheme();
   const theme = computed<Theme>({
     get: () => {

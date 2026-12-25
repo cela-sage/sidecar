@@ -7,14 +7,14 @@ const FACES = 4;
 
 const { name } = defineProps<{ name: string }>();
 
-const sc = useSidecar();
+const sidecar = $sidecar();
 const task = $task();
 const channel = $channel();
 const ticket = $ticket();
 const cover = $cover();
 const nav = $nav();
 
-const meta = computed(() => Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === task.slug));
+const meta = computed(() => Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === task.slug));
 const project = computed(() => meta.value?.task.project);
 const faces = computed(() => channel.crew.slice(0, FACES));
 const isJobs = computed(() => channel.kind === "jobs");
@@ -27,7 +27,7 @@ const rules = computed((): RuleAddress | undefined => {
 });
 const hasTickets = computed(() => {
   if (!project.value) return false;
-  return TicketBoard.ticketsOf(sc.catalogue.value, project.value).some(
+  return TicketBoard.ticketsOf(sidecar.catalogue, project.value).some(
     (one) => one.task.team === task.slug || (channel.kind === "domain" && one.task.domain === meta.value?.task.domain),
   );
 });

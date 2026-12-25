@@ -1,5 +1,6 @@
 import type { DiffHunk, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 
@@ -28,7 +29,7 @@ const readOf = (input: Rec): ToolCall | undefined => {
   const offset = countAt(input.offset);
   const limit = countAt(input.limit);
   const from = offset ?? (limit ? 1 : undefined);
-  return { kind: "read", path, ...(from ? { from } : {}), ...(from && limit ? { to: from + limit - 1 } : {}) };
+  return { kind: "read", path, ...filled({ from }), ...(from && limit ? { to: from + limit - 1 } : {}) };
 };
 
 const callOf = (tool: string, input: unknown): ToolCall | undefined => {
@@ -104,7 +105,7 @@ const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
   const diff = shaped ? diffOf(shaped) : undefined;
   const isQuiet = !failed && (!!diff || isObject(shaped?.file));
   const out = isQuiet ? "" : clip(textOf(first.content)).trim();
-  return { ref: first.tool_use_id, ...(out ? { out } : {}), ...(diff ? { diff } : {}), ...(failed ? { failed } : {}) };
+  return { ref: first.tool_use_id, ...filled({ out, diff, failed }) };
 };
 
 const CHANNEL_TOOLS = new Set<string>([ChannelTool.POST.ID, ChannelTool.READ.ID]);

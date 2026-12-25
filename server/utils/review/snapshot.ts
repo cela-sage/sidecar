@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import { relative } from "node:path";
 import type { ReviewFile, ReviewPast, ReviewRow, ReviewSnapshot } from "../../../shared/types/review.ts";
 import { Lines } from "../../../shared/utils/lines.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { hashOf } from "../file/touched.ts";
 import { Contents, ReviewKeep } from "./keep/index.ts";
 import { placeOf } from "./place.ts";
@@ -61,7 +62,7 @@ const read = async ({ session, path, root }: RowRead): Promise<ReviewRow | undef
     ...(Contents.isGone(original) ? { isNew: true } : {}),
     ...(Contents.isGone(now) ? { isDeleted: true } : {}),
     ...(isOwn(path, root) ? { isOwn: true } : {}),
-    ...(mixedWith ? { mixedWith } : {}),
+    ...filled({ mixedWith }),
   };
 };
 
@@ -71,7 +72,7 @@ const rowOf = async (session: string, [path, tracked]: [string, Tracked]): Promi
   const held = rows.get(tracked);
   if (held?.stamp === stamp) return held.row;
   const row = await read({ session, path, root: tracked.root });
-  rows.set(tracked, { stamp, ...(row ? { row } : {}) });
+  rows.set(tracked, { stamp, ...filled({ row }) });
   return row;
 };
 
@@ -83,7 +84,7 @@ const pastOf = (steps: Book["back"]): ReviewPast | undefined => {
 const of = async (key: string): Promise<ReviewSnapshot> => {
   const session = ReviewKeep.sessionOf(key);
   const place = await placeOf(key);
-  if (!session) return { key, files: [], undone: [], ...(place ? { place } : {}) };
+  if (!session) return { key, files: [], undone: [], ...filled({ place }) };
   const book = ReviewKeep.book(session);
   const found = await Promise.all(Object.entries(book.files).map((entry) => rowOf(session, entry)));
   const [back, forward] = [pastOf(book.back), pastOf(book.forward)];
@@ -92,9 +93,7 @@ const of = async (key: string): Promise<ReviewSnapshot> => {
     files: found.filter((row) => !!row).toSorted((a, b) => a.path.localeCompare(b.path)),
     undone: ReviewKeep.undone(session),
     ...(book.last ? { last: book.last.path } : {}),
-    ...(place ? { place } : {}),
-    ...(back ? { back } : {}),
-    ...(forward ? { forward } : {}),
+    ...filled({ place, back, forward }),
   };
 };
 

@@ -37,7 +37,7 @@ const isFinished = (card: StackCard): card is MentionCard => card.kind === "ment
 
 /** Everything that waits on the user, which stands over Chief of Staff's chat. */
 export const $needs = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
   const blocked = $blocked();
   const changes = $changes();
@@ -53,7 +53,7 @@ export const $needs = defineStore(() => {
   const failures = ref<Partial<Record<string, string>>>({});
 
   const projectOf = ({ slug, session }: Home): string | undefined => {
-    if (slug) return Tasks.withDomains(sc.catalogue.value).find((one) => one.slug === slug)?.task.project;
+    if (slug) return Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug)?.task.project;
     return session && (session.seat?.project ?? ProjectFolders.holding(task.projects, session.cwd)?.key);
   };
 
@@ -64,9 +64,9 @@ export const $needs = defineStore(() => {
       askedAt: questions.askedAt,
       blocked: blocked.rows.filter((one) => !isApproving(one.state)),
       stopped: { rows: stopped.rows, batch: stopped.batch },
-      sessions: sc.sessions.value,
+      sessions: sidecar.sessions,
       projectOf: (home) => task.projects.find((one) => one.key === projectOf(home)),
-      nameOf: (slug) => Tasks.saidOf(sc.catalogue.value, slug),
+      nameOf: (slug) => Tasks.saidOf(sidecar.catalogue, slug),
     }),
   );
 
@@ -74,7 +74,7 @@ export const $needs = defineStore(() => {
     changes.listed
       .filter(TicketBoard.isTicket)
       .filter(({ task: one }) => Workstreams.awaitsYou(one))
-      .map((meta) => SignOffs.cardOf({ meta, name: ROLE_NAME.EA, sessions: sc.sessions.value })),
+      .map((meta) => SignOffs.cardOf({ meta, name: ROLE_NAME.EA, sessions: sidecar.sessions })),
   );
 
   // What no one project owns, such as a login, needs you in every project.
@@ -164,7 +164,7 @@ export const $needs = defineStore(() => {
 
   watch(
     () =>
-      sc.sessions.value
+      sidecar.sessions
         .filter((one) => one.lane?.name === "blocked" && one.presence === "online")
         .map((one) => one.key)
         .join(),

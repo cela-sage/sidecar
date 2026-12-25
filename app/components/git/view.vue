@@ -5,7 +5,7 @@ import { useIntervalFn } from "@vueuse/core";
 import type { PickMarks } from "~/utils/editor/code/picks";
 import type { GitChip } from "~/stores/git/tab";
 
-const chrome = useChrome();
+const comment = $comment();
 const shown = useFaceShown();
 const review = $review();
 const git = $git();
@@ -133,10 +133,10 @@ const onBox = (side: "old" | "new", line: number): void => {
   if (index >= 0) void git.toggleRow(change, index);
 };
 
-const comment = (): void => {
+const noteFile = (): void => {
   const here = file.value;
   if (!here) return;
-  chrome.comment.take({
+  comment.take({
     kind: "file",
     label: basename(here.path),
     tell: `About ${homePath(here.path)}:`,
@@ -309,7 +309,7 @@ useShortcuts(
               />
             </span>
             <span class="group">
-              <Button size="sm" variant="secondary" @click="comment()">Comment</Button>
+              <Button size="sm" variant="secondary" @click="noteFile()">Comment</Button>
               <Tooltip v-if="canRoll" :label="rollTip">
                 <Button
                   :data-armed="git.rollArm?.kind === 'file'"

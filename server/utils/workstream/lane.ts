@@ -34,6 +34,7 @@ import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { removeSession } from "../conversation/process/removal.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 
 export interface StateInput {
@@ -147,7 +148,7 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
 // Landing waits on git, so the stamp is read again before the write and a change made meanwhile survives.
 const state = async ({ given, caller, state: asked, reason, on, testing }: StateInput): Promise<TaskFile> => {
   const opened = TaskFiles.open(given);
-  if (asked === "todo") Tickets.demandTodo({ file: opened, caller, ...(testing ? { testing } : {}) });
+  if (asked === "todo") Tickets.demandTodo({ file: opened, caller, ...filled({ testing }) });
   if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
@@ -187,8 +188,7 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
     ...saidBy(caller),
     kind: "state",
     move: { was, now },
-    ...(reason ? { reason } : {}),
-    ...(on ? { on } : {}),
+    ...filled({ reason, on }),
     ...tested,
   });
   return next;
@@ -207,7 +207,7 @@ const descriptionOf = (text: string): string => {
 
 const create = ({ title, description = "", kind, bug = false, parent, caller }: CreateInput): TaskFile => {
   const line = descriptionOf(description);
-  const file = TaskFiles.create({ title, description: line, kind, bug, ...(parent ? { parent } : {}) });
+  const file = TaskFiles.create({ title, description: line, kind, bug, ...filled({ parent }) });
   if (line) record(file, { ...saidBy(caller), kind: "describe", now: line });
   if (Workstreams.isPermanent(file.task)) record(file, { ...saidBy(caller), kind: "kind", now: "permanent" });
   changed(file);
@@ -262,7 +262,7 @@ const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
   const was = file.description ?? "";
   if (now === was) return file;
   const next = TaskFiles.redescribe(file, now);
-  record(next, { ...saidBy(caller), kind: "describe", ...(was ? { was } : {}), ...(now ? { now } : {}) });
+  record(next, { ...saidBy(caller), kind: "describe", ...filled({ was, now }) });
   return next;
 };
 
@@ -305,7 +305,7 @@ const setDomain = ({ given, caller, name }: DomainInput): TaskFile => {
   const was = file.task.domain && Domains.named(project, file.task.domain)?.title;
   const next = TaskFiles.redomain(file, domain.task.domain);
   seedTeamRule(next, project);
-  record(next, { ...saidBy(caller), kind: "domain", ...(was ? { was } : {}), now: domain.title });
+  record(next, { ...saidBy(caller), kind: "domain", ...filled({ was }), now: domain.title });
   return next;
 };
 
@@ -357,7 +357,7 @@ const assign = ({ given, caller, project }: { given: string; caller: Caller; pro
   if (moves && domain) {
     const before = file.task.domain ? Domains.named(landing.project.key, file.task.domain)?.title : undefined;
     const after = Domains.named(landing.project.key, domain)?.title ?? domain;
-    record(next, { ...saidBy(caller), kind: "domain", ...(before ? { was: before } : {}), now: after });
+    record(next, { ...saidBy(caller), kind: "domain", ...filled({ was: before }), now: after });
   }
   return next;
 };
@@ -388,7 +388,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
   const label = quote ? sectionOf(readFileSync(opened.path, "utf8"), quote) : undefined;
   const ask: TaskAsk = {
     kind,
-    ...(caller.from ? { from: caller.from } : {}),
+    ...filled({ from: caller.from }),
     options: kind === "hire" ? HIRE : options,
   };
   const thread: AskThread = {
@@ -399,7 +399,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
     updated: at,
     body: text,
     status: "open",
-    ...(quote ? { anchor: { quote, ...(label ? { label } : {}) } } : {}),
+    ...(quote ? { anchor: { quote, ...filled({ label }) } } : {}),
     replies: [],
     ask,
   };
@@ -413,7 +413,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
     ask: kind,
     text,
     options: ask.options,
-    ...(moved ? { move: moved } : {}),
+    ...filled({ move: moved }),
   });
   Events.publish({
     topic: "task.escalated",
@@ -484,20 +484,20 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
   if (!said && !standing) throw new Refusal('judge needs the verdict in quotes: judge "<verdict>" --pick <n>', 2);
   const chosen = pickOf(thread.ask.options, pick ?? standing?.pick);
   const judged = standing ?? {
-    ...(caller.from ? { from: caller.from } : {}),
+    ...filled({ from: caller.from }),
     text: said,
-    ...(chosen ? { pick: chosen } : {}),
+    ...filled({ pick: chosen }),
     at,
   };
   const question = String(thread.body ?? "");
   const { text, option } = chosen
     ? answerOf({ ask: thread.ask, question, answer: String(chosen) })
     : { text: judged.text };
-  const lead: Caller = { who: "DL", ...(judged.from ? { from: judged.from } : {}) };
+  const lead: Caller = { who: "DL", ...filled({ from: judged.from }) };
   const ask: TaskAsk = {
     ...thread.ask,
     verdict: judged,
-    ...(settle ? { decision: { ...saidBy(lead), text, ...(option ? { option } : {}), at } } : {}),
+    ...(settle ? { decision: { ...saidBy(lead), text, ...filled({ option }), at } } : {}),
   };
   const threads = replace(doc.threads, {
     ...thread,
@@ -512,9 +512,9 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle = false }: Judg
     kind: "judge",
     thread: String(thread.id),
     text: judged.text,
-    ...(chosen ? { pick: chosen } : {}),
+    ...filled({ pick: chosen }),
     ...(settle ? { settled: true as const } : {}),
-    ...(moved ? { move: moved } : {}),
+    ...filled({ move: moved }),
   });
   if (!settle) return { file };
   if (thread.ask.kind === "hire" && option === 1) Hires.record({ file, said: saidBy(lead), text: question });
@@ -539,7 +539,7 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
   const marked = recordedBy ? { recordedBy } : {};
   const ask: TaskAsk = {
     ...thread.ask,
-    decision: { ...saidBy(caller), text, ...(option ? { option } : {}), ...marked, at },
+    decision: { ...saidBy(caller), text, ...filled({ option }), ...marked, at },
   };
   const threads = replace(doc.threads, {
     ...thread,
@@ -556,9 +556,9 @@ const decide = ({ given, caller, answer, thread: n, recordedBy }: DecideInput): 
     thread: String(thread.id),
     ask: thread.ask.kind,
     text,
-    ...(option ? { option } : {}),
+    ...filled({ option }),
     ...marked,
-    ...(moved ? { move: moved } : {}),
+    ...filled({ move: moved }),
   });
   if (thread.ask.kind === "hire" && option === 1) Hires.record({ file, said: saidBy(caller), text: question });
   Events.publish({
@@ -619,7 +619,7 @@ const heard = (given: Heard): TaskFile[] => {
             kind: "message",
             text: said,
             to: caller.from,
-            ...(caller.seat?.role ? { role: caller.seat.role } : {}),
+            ...filled({ role: caller.seat?.role }),
           },
     );
   }

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import tailwindAutoReference from "vite-plugin-vue-tailwind-auto-reference";
 import { DesignCheckout } from "./lib/sidecar/design-checkout.ts";
+import { Env } from "./lib/env.ts";
 
 const require = createRequire(import.meta.url);
 const sqliteVecPlatform = dirname(
@@ -30,7 +31,7 @@ export default defineNuxtConfig({
   // A release deletes the old build's chunks, so a window on it reloads onto the new one at once, not at its next navigation.
   experimental: { emitRouteChunkError: "automatic-immediate" },
   // Nuxt allows one build per folder, so the gate's pnpm build has its own and never makes a restart's build fail.
-  buildDir: process.env.SIDECAR_NUXT_DIR || ".nuxt",
+  buildDir: Env.build.nuxtDir,
   modules: [
     "@comark/nuxt",
     "@nuxt/eslint",
@@ -47,7 +48,7 @@ export default defineNuxtConfig({
   pinia: { storesDirs: ["./stores/**"] },
   nitro: {
     imports: { dirs: ["./shared/utils/*/index.ts", "./shared/types/*/index.ts"] },
-    output: { dir: process.env.SIDECAR_BUILD_DIR || ".output" },
+    output: { dir: Env.build.outputDir },
     // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
     // the log hears what every other one says, and the transcript index is watched before any of them looks a transcript up.
     plugins: ["~~/server/plugins/server.ts", "~~/server/plugins/log.ts", "~~/server/plugins/transcripts.ts"],

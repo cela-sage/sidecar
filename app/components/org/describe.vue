@@ -4,14 +4,14 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { depth = 0, meta } = defineProps<{ depth?: number; meta: TaskMeta }>();
 
 const task = $task();
-const chrome = useChrome();
+const toasts = $toasts();
 
 const save = (description: string): void => {
   task.describing = undefined;
   if (description === (meta.description ?? "")) return;
   void task.describe(meta.slug, description).catch((error: unknown) => {
     const said = failLine(error, `Could not describe ${meta.title}`);
-    chrome.toast(withNextStep(said, "Describe it again from the team's menu."), "destructive");
+    toasts.show(withNextStep(said, "Describe it again from the team's menu."), "destructive");
   });
 };
 </script>

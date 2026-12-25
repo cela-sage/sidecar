@@ -3,6 +3,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import type { Layer } from "../../../lib/rule/layers.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 
@@ -105,7 +106,7 @@ const layer = ({ seat }: ProfileLayerAsk): Layer | undefined => {
     of: user,
     edit: "sidecar profile propose",
     text: `${user}'s standing preferences, which hold in every project:\n${textOf(lines)}`,
-    ...(at ? { at } : {}),
+    ...filled({ at }),
   };
 };
 

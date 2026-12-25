@@ -22,6 +22,7 @@ import { writeIcns } from "../tools/icons/icns.ts";
 import { LogSourceMap } from "../tools/log/source-map.ts";
 import { generate } from "./generate.ts";
 import { Signing, type Signer } from "./signing.ts";
+import { Env } from "../lib/env.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
@@ -142,7 +143,7 @@ const bundleServer = async (app: string): Promise<void> => {
   const built = join(repo, ".output-app");
   execFileSync(process.execPath, [join(repo, "node_modules", "nuxt", "bin", "nuxt.mjs"), "build"], {
     cwd: repo,
-    env: { ...process.env, SIDECAR_ROOT: repo, SIDECAR_BUILD_DIR: built },
+    env: Env.inherit({ SIDECAR_ROOT: repo, SIDECAR_BUILD_DIR: built }),
     stdio: "inherit",
   });
   const resources = join(app, "Contents", "Resources");

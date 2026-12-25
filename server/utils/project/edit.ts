@@ -9,6 +9,7 @@ import type { Project, ProjectRow, TaskFile } from "../../../shared/types/workst
 import { FileKind } from "../../../shared/utils/file.ts";
 import { FaceIcon } from "../../../shared/utils/project/index.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
@@ -106,7 +107,7 @@ const scoped = (domains: NewDomain[]): NewDomain[] =>
   });
 
 const opened = (project: string, { name, note, icon, rule }: NewDomain): TaskFile => {
-  const domain = Domains.open({ name, project, scope: { text: rule }, ...(note ? { note } : {}) });
+  const domain = Domains.open({ name, project, scope: { text: rule }, ...filled({ note }) });
   if (icon) Domains.setIcon({ slug: domain.slug, icon });
   return domain;
 };

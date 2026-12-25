@@ -2,16 +2,16 @@
 import { Toast, Tooltip } from "@cela/design";
 import { useWindowSize } from "@vueuse/core";
 import type { CSSProperties } from "vue";
-import type { Toast as ToastRow } from "~/composables/chrome/state";
+import type { Toast as ToastRow } from "~/stores/toasts";
 
 const DWELL_MS = 3000;
 const UNDO_DWELL_MS = 8000;
 const EDGE = 24;
 
-const chrome = useChrome();
+const toasts = $toasts();
 
-const front = computed(() => chrome.toasts.value[0]);
-const queued = computed(() => chrome.toasts.value.length - 1);
+const front = computed(() => toasts.list[0]);
+const queued = computed(() => toasts.list.length - 1);
 
 const { height, width } = useWindowSize();
 const place = ref<CSSProperties>({});
@@ -31,13 +31,9 @@ const settle = (): void => {
 
 watch([() => front.value?.id, height, width], ([id]) => id && settle(), { flush: "post" });
 
-const drop = (id: number): void => {
-  chrome.toasts.value = chrome.toasts.value.filter((row) => row.id !== id);
-};
-
 const act = (row: ToastRow): void => {
   row.open?.();
-  drop(row.id);
+  toasts.retract(row.id);
 };
 
 const durationOf = (row: ToastRow): number => {
@@ -57,7 +53,7 @@ const durationOf = (row: ToastRow): number => {
           dismissible
           :duration="durationOf(front)"
           @action="act(front)"
-          @close="drop(front.id)"
+          @close="toasts.retract(front.id)"
         >
           {{ front.text }}
         </Toast>

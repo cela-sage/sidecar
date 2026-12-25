@@ -36,7 +36,7 @@ const span = computed(() => {
 <style scoped>
 .trunk,
 .bar {
-  @apply absolute left-(--x) bg-line transition-[top,height,width] duration-travel ease-in-out;
+  @apply absolute left-(--x) bg-line transition-[top,height,width] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .trunk {
@@ -62,13 +62,6 @@ const span = computed(() => {
 @keyframes come {
   from {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trunk,
-  .bar {
-    @apply transition-none;
   }
 }
 </style>

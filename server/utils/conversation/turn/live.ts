@@ -3,6 +3,7 @@ import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import type { LiveBlock, LivePost } from "../../../../shared/types/conversation/turn/live.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { noteTranscript, type TranscriptRef } from "../list/transcripts.ts";
 import { OwnReloads } from "../row/reload.ts";
 import { createTurnReader, settle, type ConversationTurn, type TurnReader } from "./chat.ts";
@@ -80,7 +81,7 @@ const writtenOf = ({ kind, at, text, ref }: LiveBlock): ConversationTurn => ({
   at,
   text,
   ...(kind === "tool" ? { tool: text } : {}),
-  ...(ref ? { ref } : {}),
+  ...filled({ ref }),
 });
 
 // A post the server took and could not answer comes again, so a row it holds is passed over.
@@ -93,7 +94,7 @@ const take = (key: string, entries: LivePost["entries"]): ConversationTurn[] => 
     const said = OwnReloads.without(key, live.read(entry));
     if (!said.length) continue;
     seq += 1;
-    live.rows.push({ seq, turns: said, ...(id ? { id } : {}) });
+    live.rows.push({ seq, turns: said, ...filled({ id }) });
     turns.push(...said);
   }
   for (const row of live.rows.splice(0, live.rows.length - ROWS_MAX)) live.from = row.seq;

@@ -1,6 +1,7 @@
 import type { AskSeedOf } from "../../../../shared/types/asks.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Notices } from "../../../../shared/utils/notice.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
 import { Blocked } from "../../permission/blocked.ts";
 import { TurnBus } from "../../conversation/turn/bus.ts";
@@ -43,7 +44,7 @@ const promptOf = ({ key, waitingSince, lastActive, needs }: LiveSession): AskSee
     from: key,
     source: key,
     what: needs ?? "Waits on your answer",
-    detail: { key, ...(needs ? { needs } : {}) },
+    detail: { key, ...filled({ needs }) },
     at: iso(since),
   };
 };

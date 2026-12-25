@@ -10,15 +10,15 @@ export interface PageWidth {
 
 /** How wide a page stands beside the talk about it, which is the width the pane in a chat was left at. */
 export const usePageWidth = (): PageWidth => {
-  const chrome = useChrome();
+  const stage = $face();
   const layout = $layout();
 
   const limit = computed(() => Math.max(Pane.sidebar.min, layout.room - Pane.mainMin.x));
   const isCramped = computed(() => layout.room < Pane.mainMin.x + Pane.sidebar.min);
   const width = computed({
-    get: () => clamp(chrome.view.width.value, Pane.sidebar.min, limit.value),
+    get: () => clamp(stage.kept, Pane.sidebar.min, limit.value),
     set: (next: number) => {
-      chrome.view.width.value = next;
+      stage.kept = next;
     },
   });
 

@@ -1,8 +1,8 @@
-import { execFile, spawnSync } from "node:child_process";
-import { promisify } from "node:util";
 import z from "zod";
+import { Pace } from "../../lib/pace.ts";
 import { Json } from "../../lib/json.ts";
-import { until } from "../../lib/polling.ts";
+import { Command } from "../../lib/command.ts";
+import { Git } from "../../lib/git.ts";
 
 const WORKFLOW = "mod.yml";
 const POLL_MS = 5000;
@@ -13,22 +13,11 @@ type Pull = z.infer<typeof Pull>;
 const Run = z.object({ id: z.number(), status: z.string() });
 const Runs = z.object({ workflow_runs: z.array(Run) });
 
-const command = promisify(execFile);
-
 const ask = async <S extends z.ZodType>(schema: S, path: string): Promise<z.output<S>> => {
-  const { stdout } = await command("gh", ["api", `repos/{owner}/{repo}/${path}`]);
+  const { stdout } = await Command.run(["gh", "api", `repos/{owner}/{repo}/${path}`]);
   const answer = Json.parse(schema, stdout);
   if (!answer) throw new Error(`GitHub answered ${path} with something else`);
   return answer;
-};
-
-const conflicts = ({ head }: Pull): boolean => {
-  const { status, stderr } = spawnSync("git", ["merge-tree", "--write-tree", "origin/main", head.sha], {
-    encoding: "utf8",
-  });
-  if (status === 0) return false;
-  if (status === 1) return true;
-  throw new Error(stderr);
 };
 
 // A check of its own instead of a run that fails, because GitHub emails the author about every failed run.
@@ -42,13 +31,13 @@ const markConflict = async ({ head }: Pull): Promise<void> => {
     "output[summary]": "Rebase the branch onto `main`, and its push starts the check again.",
   };
   const fields = Object.entries(check).flatMap(([key, value]) => ["-f", `${key}=${value}`]);
-  await command("gh", ["api", "repos/{owner}/{repo}/check-runs", ...fields]);
+  await Command.run(["gh", "api", "repos/{owner}/{repo}/check-runs", ...fields]);
 };
 
 // A run that is still going may have merged the main from before, and GitHub starts only a finished one again.
 const recheck = async (pull: Pull): Promise<string> => {
   const { number, head } = pull;
-  if (conflicts(pull)) {
+  if (await Git.conflict(".", "origin/main", head.sha)) {
     await markConflict(pull);
     return `#${number} conflicts with this main`;
   }
@@ -56,13 +45,14 @@ const recheck = async (pull: Pull): Promise<string> => {
   const [run] = workflow_runs;
   if (!run) return `#${number} has no check yet, its next push starts one`;
   const isOver = async (): Promise<boolean> => (await ask(Run, `actions/runs/${run.id}`)).status === "completed";
-  if (!(await until(isOver, { every: POLL_MS, within: PATIENCE_MS }))) throw new Error("its last check never ended");
-  await command("gh", ["api", "-X", "POST", `repos/{owner}/{repo}/actions/runs/${run.id}/rerun`]);
+  if (!(await Pace.until(isOver, { every: POLL_MS, within: PATIENCE_MS })))
+    throw new Error("its last check never ended");
+  await Command.run(["gh", "api", "-X", "POST", `repos/{owner}/{repo}/actions/runs/${run.id}/rerun`]);
   return `#${number} is checked again with this main`;
 };
 
 const pulls = await ask(z.array(Pull), "pulls?state=open&base=main&per_page=100");
-await command("git", ["fetch", "--quiet", "origin", ...pulls.map(({ head }) => head.sha)]);
+Git.readSync(".", "fetch", "--quiet", "origin", ...pulls.map(({ head }) => head.sha));
 const outcomes = await Promise.allSettled(pulls.map(recheck));
 for (const [index, outcome] of outcomes.entries()) {
   if (outcome.status === "fulfilled") console.info(outcome.value);

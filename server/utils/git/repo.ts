@@ -5,7 +5,6 @@ import { mtimeOf } from "../../../lib/file.ts";
 import type { GitAgainst, GitCommitPush, GitFact, GitLast, GitRepo, GitWorkChange } from "../../../shared/types/git.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Against } from "./change/against.ts";
-import { Exec } from "./exec.ts";
 import { Parse, type GitStatus } from "./parse.ts";
 import {
   Plan,
@@ -18,6 +17,8 @@ import {
 } from "./change/plan.ts";
 import { Rolled } from "./change/rolled.ts";
 import { Status } from "./change/status.ts";
+import { Git } from "../../../lib/git.ts";
+import { Logs } from "./log.ts";
 
 export type GitRead =
   { kind: "none" } | { kind: "gone"; path: string } | { kind: "repo"; repo: GitRepo; planned?: GitPlanned };
@@ -34,18 +35,13 @@ interface WorktreeFactsOptions {
 
 // The repo's own default wins, so a repo on master still gets a button.
 const mainOf = async (dir: string): Promise<string | undefined> => {
-  const remote = await Exec.ask({ args: ["-C", dir, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"] });
+  const remote = await Git.answer({ args: ["-C", dir, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"] });
   if (remote.isOk) return remote.stdout.trim().replace(/^origin\//, "");
   for (const name of ["main", "master"]) {
-    if (await Exec.holds(dir, "show-ref", "--verify", "-q", `refs/heads/${name}`)) return name;
+    if (await Git.hasBranch(dir, name)) return name;
   }
   return undefined;
 };
-
-const countOf = async (dir: string, range: string): Promise<number> =>
-  Number(await Exec.read(dir, "rev-list", "--count", ...range.split(" ")).catch(() => "0"));
-
-const branchOf = async (dir: string): Promise<string> => (await Exec.read(dir, "branch", "--show-current")).trim();
 
 const worktreeFacts = async ({
   against,
@@ -58,14 +54,14 @@ const worktreeFacts = async ({
 }: WorktreeFactsOptions): Promise<GitWorktreeFacts> => {
   const LOCKFILE = "pnpm-lock.yaml";
   const origin = `origin/${main}`;
-  const hasOrigin = !!remote && (await Exec.holds(root, "rev-parse", "--verify", "-q", `refs/remotes/${origin}`));
+  const hasOrigin = !!remote && (await Git.shaOf(root, `refs/remotes/${origin}`));
   const [baseBranch, mainIsAncestor, originIsAncestor, originHasHead, mainLead, originLead] = await Promise.all([
-    branchOf(base),
-    Exec.holds(root, "merge-base", "--is-ancestor", main, "HEAD"),
-    hasOrigin ? Exec.holds(root, "merge-base", "--is-ancestor", origin, "HEAD") : true,
-    hasOrigin ? Exec.holds(root, "merge-base", "--is-ancestor", "HEAD", origin) : false,
-    countOf(root, `HEAD..${main}`),
-    hasOrigin ? countOf(root, `HEAD..${origin}`) : 0,
+    Git.branchOf(base),
+    Git.isAncestor(root, { commit: main, of: "HEAD" }),
+    hasOrigin ? Git.isAncestor(root, { commit: origin, of: "HEAD" }) : true,
+    hasOrigin ? Git.isAncestor(root, { commit: "HEAD", of: origin }) : false,
+    Git.count(root, `HEAD..${main}`).catch(() => 0),
+    hasOrigin ? Git.count(root, `HEAD..${origin}`).catch(() => 0) : 0,
   ]);
   return {
     base,
@@ -123,8 +119,8 @@ const factsOf = ({
 
 const lastOf = async (root: string, sha: string): Promise<GitLast> => {
   const [message, branches] = await Promise.all([
-    Exec.read(root, "log", "-1", "--format=%s%x1f%b"),
-    Exec.read(root, "branch", "-r", "--contains", shortSha(sha)),
+    Git.read(root, "log", "-1", "--format=%s%x1f%b"),
+    Git.read(root, "branch", "-r", "--contains", shortSha(sha)),
   ]);
   const [subject = "", body = ""] = message.split("\x1f");
   const remotes = branches
@@ -186,8 +182,8 @@ const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScope
   const { ahead = 0, behind = 0, branch, upstream } = status;
   if (!branch) return `Detached at ${shortHead}, so no branch holds these commits`;
   if (upstream && ahead && behind) {
-    const since = shortSha((await Exec.read(root, "merge-base", "HEAD", upstream)).trim());
-    return `${branch} and ${upstream} have both moved since ${since}`;
+    const fork = await Git.forkOf(root, "HEAD", upstream);
+    return `${branch} and ${upstream} have both moved${fork ? ` since ${shortSha(fork)}` : ""}`;
   }
   if (upstream && behind) return `${commitsWord(behind)} on ${upstream} ${behind === 1 ? "is" : "are"} not here`;
   const facts = planned?.facts;
@@ -195,7 +191,7 @@ const logScopeOf = async ({ planned, remote, root, shortHead, status }: LogScope
     return facts.commits ? `${commitsWord(facts.commits)} would go to ${facts.main} on origin` : "Nothing to push";
   }
   if (!upstream) {
-    const only = await countOf(root, "HEAD --not --remotes=origin");
+    const only = await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0);
     return only === 1
       ? "No upstream, so this commit is not on origin under this name"
       : `No upstream, so none of these ${only} is on origin under this name`;
@@ -216,7 +212,7 @@ const syncOf = ({
 
 const read = async (cwd: string): Promise<GitRead> => {
   if (!existsSync(cwd)) return { kind: "gone", path: cwd };
-  const located = await Exec.ask({
+  const located = await Git.answer({
     args: [
       "-C",
       cwd,
@@ -233,27 +229,24 @@ const read = async (cwd: string): Promise<GitRead> => {
   if (!located.isOk) return { kind: "none" };
   const [root = cwd, fetchHead = "", prePush = "", preCommit = ""] = located.stdout.trim().split("\n");
   const [rawStatus, rawWorktrees, remoteAnswer, rawIndex] = await Promise.all([
-    Exec.read(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"),
-    Exec.read(root, "worktree", "list", "--porcelain"),
-    Exec.ask({ args: ["-C", root, "remote", "get-url", "origin"] }),
-    Exec.read(root, "ls-files", "-s"),
+    Git.read(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"),
+    Git.read(root, "worktree", "list", "--porcelain"),
+    Git.answer({ args: ["-C", root, "remote", "get-url", "origin"] }),
+    Git.read(root, "ls-files", "-s"),
   ]);
   const trees = Parse.worktrees(rawWorktrees);
   const status = Status.work({ raw: rawStatus, dir: root, trees });
   const remote = remoteAnswer.isOk ? remoteAnswer.stdout.trim() : undefined;
   const base = Parse.baseOf(rawWorktrees);
   const main = await mainOf(base ?? root);
-  const subject = status.sha ? (await Exec.read(root, "log", "-1", "--format=%s")).trim() : "";
+  const subject = status.sha ? (await Git.read(root, "log", "-1", "--format=%s")).trim() : "";
   const shortHead = shortSha(status.sha ?? "");
   const rightName = status.branch ?? "HEAD";
   const hasPrePush = existsSync(resolve(cwd, prePush));
 
-  const [last, recentLog] = status.sha
-    ? await Promise.all([
-        lastOf(root, status.sha),
-        Exec.read(root, "log", "-z", "--max-count=5", "--format=%h%x1f%s%x1f%ct"),
-      ])
-    : [undefined, ""];
+  const [last, recent] = status.sha
+    ? await Promise.all([lastOf(root, status.sha), Logs.commitsIn(root, { most: 5 })])
+    : [undefined, []];
 
   const repo: GitRepo = {
     ...aheadOf(status),
@@ -270,7 +263,7 @@ const read = async (cwd: string): Promise<GitRead> => {
     last,
     logScope: "",
     mainName: main,
-    recent: Parse.commits(recentLog),
+    recent,
     rolled: Rolled.latestOf(root),
     root,
     sha: status.sha ?? "",
@@ -314,7 +307,9 @@ const read = async (cwd: string): Promise<GitRead> => {
       ? { base: root, commits: status.ahead ?? 0, hasPrePush, main, remote, seat: "main" }
       : {
           base: root,
-          commits: status.upstream ? (status.ahead ?? 0) : await countOf(root, "HEAD --not --remotes=origin"),
+          commits: status.upstream
+            ? (status.ahead ?? 0)
+            : await Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0),
           hasPrePush,
           main: status.branch,
           remote,

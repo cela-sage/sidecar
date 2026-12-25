@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -7,11 +8,13 @@ import type { BriefDigest, BriefDigestLine } from "../../../shared/types/brief.t
 import type { ChannelLine, ChannelPost } from "../../../shared/types/channel.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { ChannelStore } from "../channel/store.ts";
 import type { Folded } from "../channel/fold.ts";
 import { Agent } from "../model/agent.ts";
 import { Faces } from "../conversation/list/avatar.ts";
+import { Env } from "../../../lib/env.ts";
 
 export interface ChannelWindow {
   slug: string;
@@ -27,7 +30,6 @@ const POST_CHARS = 1200;
 const INPUT_CHARS = 20_000;
 const LINES = 8;
 const WORKERS = 4;
-const BUDGET_MS = 90_000;
 const IDS = /\[([0-9a-f]{8}(?:\s*,\s*[0-9a-f]{8})*)\]\s*$/;
 const BULLET = /^[\s*-]*(?:\d+[.)]\s*)*/;
 
@@ -39,9 +41,6 @@ const Cached = z.object({
   lines: z.array(z.object({ text: z.string(), ids: z.array(z.string()) })),
   at: z.string(),
 });
-
-const budgetMs = (): number =>
-  z.coerce.number().nonnegative().catch(BUDGET_MS).parse(process.env.SIDECAR_BRIEF_BUDGET_MS);
 
 const isPost = (line: ChannelLine): line is ChannelPost => line.kind === "post";
 
@@ -121,22 +120,16 @@ const write = async (window: ChannelWindow): Promise<BriefDigest> => {
   return written({ window, lines, at });
 };
 
-const running = new Map<string, Promise<BriefDigest>>();
+const writing = Pace.shared<BriefDigest>();
 
-const job = (window: ChannelWindow): Promise<BriefDigest> => {
-  const key = `${window.slug}@${signatureOf(window)}`;
-  const pending =
-    running.get(key) ??
-    write(window)
-      .catch((error: unknown): BriefDigest => {
-        const reason = errorText(error);
-        console.error(`[brief] digest of #${window.slug}`, reason);
-        return { slug: window.slug, title: window.title, posts: window.posts.length, state: "failed", reason };
-      })
-      .finally(() => running.delete(key));
-  running.set(key, pending);
-  return pending;
-};
+const job = (window: ChannelWindow): Promise<BriefDigest> =>
+  writing(`${window.slug}@${signatureOf(window)}`, () =>
+    write(window).catch((error: unknown): BriefDigest => {
+      const reason = errorText(error);
+      console.error(`[brief] digest of #${window.slug}`, reason);
+      return { slug: window.slug, title: window.title, posts: window.posts.length, state: "failed", reason };
+    }),
+  );
 
 const windowOf = (file: TaskFile, reader?: string): ChannelWindow => {
   const folded = ChannelSync.refold(file.slug);
@@ -147,8 +140,7 @@ const windowOf = (file: TaskFile, reader?: string): ChannelWindow => {
     title: file.title,
     posts: folded.lines.slice(start).filter(isPost),
     folded,
-    ...(folded.lines.at(-1)?.id ? { lastLine: folded.lines.at(-1)?.id } : {}),
-    ...(cursor ? { cursor } : {}),
+    ...filled({ lastLine: folded.lines.at(-1)?.id, cursor }),
   };
 };
 
@@ -164,7 +156,7 @@ const all = async (windows: ChannelWindow[]): Promise<BriefDigest[]> => {
     for (let window = queue.shift(); window; window = queue.shift()) ready.set(window.slug, await job(window));
   };
   const workers = Promise.all(Array.from({ length: WORKERS }, worker));
-  await Promise.race([workers, sleep(budgetMs(), undefined, { ref: false })]);
+  await Promise.race([workers, sleep(Env.brief.budgetMs, undefined, { ref: false })]);
   return windows.map(
     (window) =>
       ready.get(window.slug) ?? {

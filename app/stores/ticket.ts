@@ -1,8 +1,7 @@
-import { useLocalStorage } from "@vueuse/core";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
 import type { ReviewVerdict } from "~~/shared/types/workstream/history";
-import type { ArtifactTask, Tester } from "~~/shared/types/workstream/state";
+import type { ArtifactTask } from "~~/shared/types/workstream/state";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { TicketMoved, TicketSet } from "~~/shared/api/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
@@ -26,9 +25,9 @@ export interface TicketJudged {
 }
 
 export const $ticket = defineStore(() => {
-  const sc = useSidecar();
+  const sidecar = $sidecar();
   const task = $task();
-  const chrome = useChrome();
+  const toasts = $toasts();
   const router = useRouter();
   const project = ref<string>();
   const slug = ref<string>();
@@ -40,7 +39,7 @@ export const $ticket = defineStore(() => {
   const { run: sendVerdict } = useAction(api.ticket.review);
   const { run: fileTicket } = useAction(api.ticket.file);
   const { run: removeTicket } = useAction(api.ticket.remove);
-  const testers = useLocalStorage<Tester[]>("sc:testers", ["qa", "you"]);
+  const saved = $saved();
 
   const changes = $changes();
   const tickets = computed((): TaskMeta[] =>
@@ -76,7 +75,7 @@ export const $ticket = defineStore(() => {
 
   // A ticket's document puts whoever runs it in front, so leaving the ticket gives the front back to the page's conversation.
   const settle = (): void => {
-    sc.sessionKey.value = routed();
+    sidecar.sessionKey = routed();
   };
 
   const toBoard = (): void => {
@@ -112,8 +111,8 @@ export const $ticket = defineStore(() => {
     attempt("The ticket did not move", () =>
       changes.change({
         slug: at,
-        next: (task) => ({ ...task, state, ...(testing ? { testing } : {}) }),
-        send: () => sendMove(at, { state, ...(testing ? { testing } : {}), ...(reason ? { reason } : {}) }),
+        next: (task) => ({ ...task, state, ...filled({ testing }) }),
+        send: () => sendMove(at, { state, ...filled({ testing, reason }) }),
       }),
     );
 
@@ -122,7 +121,7 @@ export const $ticket = defineStore(() => {
       changes.change({
         slug: at,
         next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
-        send: () => sendVerdict(at, { verdict, ...(note ? { note } : {}) }),
+        send: () => sendVerdict(at, { verdict, ...filled({ note }) }),
       }),
     );
 
@@ -130,7 +129,7 @@ export const $ticket = defineStore(() => {
   const start = async ({ slug: at, task: one }: TaskMeta): Promise<string | undefined> => {
     if (!one.team) return "Pick its team first";
     const failure = Workstreams.isReady(one) ? undefined : await set(at, { label: "refined" });
-    return failure ?? move({ slug: at, state: "todo", testing: testers.value });
+    return failure ?? move({ slug: at, state: "todo", testing: saved.ticket.testers });
   };
 
   // Its lead starts on the description right away, which is what the first label does.
@@ -155,8 +154,8 @@ export const $ticket = defineStore(() => {
     const at = leaving.value;
     if (!at) return;
     const failure = await attempt("The ticket was not deleted", () => removeTicket(at));
-    if (failure) chrome.toast(failure, "destructive");
-    else sc.catalogue.value = sc.catalogue.value.filter((one) => one.slug !== at);
+    if (failure) toasts.show(failure, "destructive");
+    else sidecar.catalogue = sidecar.catalogue.filter((one) => one.slug !== at);
     if (leaving.value === at) leaving.value = undefined;
   };
 
@@ -202,7 +201,6 @@ export const $ticket = defineStore(() => {
     showBeside,
     slug,
     start,
-    testers,
     tickets,
     toBoard,
   };

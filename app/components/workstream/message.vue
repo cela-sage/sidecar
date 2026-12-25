@@ -6,7 +6,7 @@ import type { Delivery } from "~~/shared/types/conversation/status";
 const { conversation, name, slug } = defineProps<{ conversation: string; name: string; slug: string }>();
 
 const prompt = $prompt();
-const chrome = useChrome();
+const toasts = $toasts();
 const tree = useOrgTree();
 const words = ref("");
 const { isPending: isSending, run: sendMessage } = useAction(api.conversation.message);
@@ -28,8 +28,8 @@ const run = async (command: CommandCall): Promise<void> => {
   if (ran === "failed") return;
   prompt.used(command);
   words.value = "";
-  if (ran === "docked") return chrome.toast(`/${command.name} is open in ${name}'s terminal below`, "success");
-  if (!SlashCommand.sidecarOf(commands.value, command)) chrome.toast(`Ran /${command.name} in ${name}`, "success");
+  if (ran === "docked") return toasts.show(`/${command.name} is open in ${name}'s terminal below`, "success");
+  if (!SlashCommand.sidecarOf(commands.value, command)) toasts.show(`Ran /${command.name} in ${name}`, "success");
 };
 
 const send = async (): Promise<void> => {
@@ -48,7 +48,7 @@ const send = async (): Promise<void> => {
     return;
   }
   words.value = "";
-  chrome.toast(`Sent to ${name}, and it's in the workstream's history`, "success");
+  toasts.show(`Sent to ${name}, and it's in the workstream's history`, "success");
 };
 
 onMounted(() => void prompt.load(conversation));

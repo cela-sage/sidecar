@@ -1,5 +1,6 @@
 import z from "zod";
 import { Reach } from "~~/lib/web/reach";
+import { route } from "~~/server/utils/route";
 import { reachOf } from "~~/server/utils/web/reach";
 import { linkPreview } from "~~/server/utils/web/preview";
 import type { LinkPreview } from "~~/shared/types/web";
@@ -7,9 +8,7 @@ import type { LinkPreview } from "~~/shared/types/web";
 const Query = z.object({ from: z.url().optional(), url: z.url({ protocol: /^https?$/ }) });
 
 // A remote page's link to this machine is never looked up, the line Chrome's Private Network Access draws.
-export default defineEventHandler(async (event): Promise<LinkPreview | undefined> => {
-  const query = Query.safeParse(getQuery(event)).data;
-  if (!query) throw createError({ statusCode: 400, statusMessage: "give the link's http or https address" });
+export default route({ query: Query }, async ({ query, event }): Promise<LinkPreview | undefined> => {
   const url = new URL(query.url);
   if (query.from) {
     const [to, from] = await Promise.all([reachOf(url.hostname), reachOf(new URL(query.from).hostname)]);
