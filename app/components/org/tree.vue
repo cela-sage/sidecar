@@ -1,12 +1,9 @@
 <script lang="ts" setup>
 import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
-import { useIntervalFn } from "@vueuse/core";
 import type { LatestMessage } from "~~/shared/types/conversation/status";
 import type { Mark } from "~/utils/org";
 import type { TaskMeta } from "~/utils/workstream/look";
-
-const READ_MS = 5000;
 
 const sidecar = $sidecar();
 const task = $task();
@@ -59,13 +56,9 @@ const heard = ({ data }: { data: { slug: string } }): void => {
 };
 
 void task.loadProjects();
-void task.readTasks();
 events.on("task.changed", heard);
 events.on("task.escalated", heard);
 events.on("task.decided", heard);
-
-// A stamp changes with no event when Mode's own CLI writes it, so the tree reads the catalogue again.
-useIntervalFn(() => void task.readTasks(), READ_MS);
 </script>
 
 <template>

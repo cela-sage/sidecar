@@ -31,8 +31,14 @@ export const settleSessions = ({ current, next, moved }: SettleOptions): LiveSes
   return settled.length === current.length && settled.every((one, at) => one === current[at]) ? current : settled;
 };
 
-export const mergeLive = ({ current, next, moved }: SettleOptions): LiveSession[] => {
-  const merged = new Map([...current.map(gone), ...next].map((one) => [one.key, one]));
+export interface MergeOptions extends SettleOptions {
+  asked: string[];
+}
+
+/** Puts the rows that were asked for in the list, where one the server no longer has went offline. */
+export const mergeAsked = ({ asked, current, next, moved }: MergeOptions): LiveSession[] => {
+  const kept = current.map((one) => (asked.includes(one.key) ? gone(one) : one));
+  const merged = new Map([...kept, ...next].map((one) => [one.key, one]));
   return settleSessions({ current, next: [...merged.values()].sort(sessionOrder), moved });
 };
 

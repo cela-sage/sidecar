@@ -33,12 +33,12 @@ export const $screen = defineStore(() => {
     toasts.show(`/${name} opened a screen, so it is in the terminal below`, "success");
   };
 
-  const { run: readLive } = useAction(api.conversation.live);
+  const { run: readSome } = useAction(api.conversation.some);
 
-  // The page's list can be 5 seconds old, so a screen that just closed would read as this command's.
+  // The page's list hears of a change a moment late, so a screen that just closed would read as this command's.
   const isOpen = async (key: string): Promise<boolean> => {
-    const fresh = await readLive(key).catch(() => []);
-    return fresh.find((session) => session.key === key)?.waitingFor === "dialog open";
+    const [session] = await readSome([key]).catch(() => []);
+    return session?.waitingFor === "dialog open";
   };
 
   // A command that only prints still reads as a dialog while it mounts, for seconds on a busy machine, so a screen is one that stays.
@@ -64,7 +64,7 @@ export const $screen = defineStore(() => {
     },
   );
 
-  // The poll comes every 5 seconds, which is too long to look at nothing after a command that asks a question.
+  // A command that asks a question opens its screen without a turn, so it is looked for rather than waited on.
   const expect = (key: string, name: string): void => {
     expected.set(key, { name, stirredAt: Date.now() });
     setTimeout(() => void confirm(key), FIRST_LOOK_MS);

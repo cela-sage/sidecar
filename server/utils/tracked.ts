@@ -24,6 +24,8 @@ const isPage = (path: string): boolean => isIn(path, Sidecar.artifacts()) && /\.
 
 // A local file a link opened, kept by its document slug so Sidecar serves only paths someone chose to open.
 export const Tracked = {
+  KIND,
+
   // A page or plan already has its entry, so only a file from anywhere else is tracked under a slug of its own.
   enter(path: string, key?: string): string {
     if (isPage(path)) {

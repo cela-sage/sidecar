@@ -11,7 +11,7 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Documents } from "../../db/documents.ts";
 import { isObject } from "../../../lib/text.ts";
 
-const KIND = "web";
+export const WEB_RECORDS = "web";
 
 // A web artifact lives in the database, and the file path it had before stays its path everywhere an artifact has one.
 export interface WebRecord {
@@ -88,15 +88,15 @@ const recordOf = (rec: unknown): WebRecord | undefined => {
 };
 
 export const readRecord = (slug: string): WebRecord | undefined => {
-  return SLUG.test(slug) ? recordOf(Documents.get({ kind: KIND, key: slug, schema: z.unknown() })) : undefined;
+  return SLUG.test(slug) ? recordOf(Documents.get({ kind: WEB_RECORDS, key: slug, schema: z.unknown() })) : undefined;
 };
 
 export const listRecords = (): WebRecord[] => {
-  return Documents.all(KIND, z.unknown()).flatMap(({ value }) => recordOf(value) ?? []);
+  return Documents.all(WEB_RECORDS, z.unknown()).flatMap(({ value }) => recordOf(value) ?? []);
 };
 
 export const writeRecord = (record: WebRecord): void => {
-  Documents.put({ kind: KIND, key: record.slug, value: record, at: Date.parse(record.updated) || Date.now() });
+  Documents.put({ kind: WEB_RECORDS, key: record.slug, value: record, at: Date.parse(record.updated) || Date.now() });
 };
 
 export interface OpenRecordOptions {
@@ -174,7 +174,7 @@ export const updateRecord = (slug: string, { title, trail, url }: PageUpdate): W
 export const removeRecord = (slug: string): WebRecord | undefined => {
   const gone = readRecord(slug);
   if (!gone) return undefined;
-  Documents.drop(KIND, slug);
+  Documents.drop(WEB_RECORDS, slug);
   return gone;
 };
 

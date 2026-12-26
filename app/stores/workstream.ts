@@ -77,7 +77,7 @@ export const $task = defineStore(() => {
     if (!projects.value.length) await reloadProjects();
   };
 
-  // The poll brings the same list nearly every time, and assigning it redraws everything that reads the tree.
+  // A change to one ticket is told more than once, and assigning the same list again redraws everything that reads the tree.
   const readTasks = async (): Promise<void> => {
     const fresh = await readCatalogue().catch(() => undefined);
     if (fresh && !isEqual(fresh, toRaw(sidecar.catalogue))) sidecar.catalogue = fresh;

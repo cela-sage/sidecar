@@ -38,7 +38,6 @@ export const conversation = {
   clear: (key: string): Promise<Moved> => request(route`/api/sessions/${key}/clear`, { method: "POST" }),
   facts: (key: string): Promise<ConversationFacts> => request(route`/api/sessions/${key}/status`),
   list: (): Promise<LiveSession[]> => request("/api/sessions"),
-  live: (key?: string): Promise<LiveSession[]> => request("/api/sessions", { query: { key, scope: "live" } }),
   message: (key: string, body: { slug?: string; text: string }): Promise<Delivery> =>
     request(route`/api/sessions/${key}/message`, { body, method: "POST" }),
   newest: (key: string): Promise<ConversationPage> =>
@@ -63,6 +62,7 @@ export const conversation = {
     request(route`/api/sessions/${key}/rewind`, { body: { id }, method: "POST" }),
   see: (key: string, endedAt: number): Promise<void> =>
     request(route`/api/sessions/${key}/seen`, { body: { endedAt }, method: "POST" }),
+  some: (keys: string[]): Promise<LiveSession[]> => request("/api/sessions", { query: { only: keys.join(",") } }),
   sleep: (key: string): Promise<PresenceChange> => request(route`/api/sessions/${key}/kill`, { method: "POST" }),
   spawn: (body: SpawnRequest): Promise<Spawned> => request("/api/spawn", { body, method: "POST" }),
   startChief: (body: { project?: string; text: string }): Promise<Started> =>

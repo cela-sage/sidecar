@@ -191,6 +191,7 @@ const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema:
 const names = (): Record<string, string> => Object.fromEntries([...drawn()].map(([key, { name }]) => [key, name]));
 
 export const Faces = {
+  KIND,
   all,
   bornAs,
   carry,

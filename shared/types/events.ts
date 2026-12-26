@@ -8,6 +8,8 @@ import type { Busy } from "../utils/conversation/busy.ts";
 
 export interface Topics {
   "artifact.created": { slug: string; title: string; path: string };
+  /** A page, a ticket or a file in the catalogue was made, changed or went away. */
+  "catalogue.changed": Record<string, never>;
   "task.changed": { slug: string; state: TaskState };
   "task.escalated": { slug: string; title: string; thread: string; kind: AskKind; question: string };
   "task.decided": { slug: string; thread: string; text: string; who: Who };
@@ -21,6 +23,8 @@ export interface Topics {
   "git.changed": { key: string };
   "blocked.changed": Record<string, never>;
   "conversation.changed": Busy & { key: string; presence: Presence };
+  /** The rows of the list that moved, whatever in them did. */
+  "session.changed": { keys: string[] };
   /** Whose commands or agents in the background started, ended or were named. */
   "background.changed": { keys: string[] };
   "conversation.unseen": ConversationUnseen;

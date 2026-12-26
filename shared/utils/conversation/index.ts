@@ -3,6 +3,6 @@ export { createClosing, STOP_BLOCKED, type Closing, type ClosingTurn } from "./c
 export { Faults } from "./fault.ts";
 export { GivenNames } from "./given-name.ts";
 export { AgentMessages } from "./message/call.ts";
-export { isOffline, mergeLive, sessionOrder, settleSessions, type SettleOptions } from "./order.ts";
+export { isOffline, mergeAsked, sessionOrder, settleSessions, type SettleOptions } from "./order.ts";
 export { SignedRelay, type SignedRelayParts } from "./relay.ts";
 export { ChatSpot, type SpotTurn } from "./spot.ts";
