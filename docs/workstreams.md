@@ -40,11 +40,13 @@ A strip along the bottom edge of the window holds Terminal and Run, described un
 
 | The account | In the strip | In its menu |
 | --- | --- | --- |
-| Has limits, the 5 hours, the week or both | A thin bar for each with its percentage | When each starts again, or runs out at this pace, a model's share of the week, and usage credits where they are on |
+| Has limits, the 5 hours, the week or both | A thin bar for each with its percentage | How each filled up, drawn small, when it starts again or runs out at this pace, a model's share of the week, and usage credits where they are on |
 | Pays by use | What this month cost, of the spending limit where there is one, with its percentage | What is left of it, or the day it runs out at this pace |
 | Reports nothing, as an API key, Bedrock or Vertex | What today cost | This month, as Sidecar's own estimate |
 
 A bar and its percentage are ink for most of the way, amber from 75% as a sign to slow down, and red from 90%, where the user should be careful what they ask for. A press opens a menu out of the strip, which leaves out what the strip says and puts the colour in a sentence. Fable may take at most half of the week, so its line reads as a share of the week beside that half, 24% of 50%, and its bar is full once the half is used. Settings shows the week, or the month of an account that pays by use, and `/usage` every line. The pace of the 5 hours counts once a tenth of them has passed, and that of a week or a month once 80% is used.
+
+The menu begins with your plan and the email it is on. The chart of a limit runs from its start to the moment it starts again: the line is what was used, as often as Sidecar heard of it, its dots go on at the same pace, and the grey at its end is the time with nothing left. From 75% the menu also says who used most of the limit that is closest to its end, three agents at most and everyone else in one line, which add up to the bar. Claude Code tells only the total, so the server splits it by what each conversation on this Mac cost at list prices, and a press on an agent opens its chat.
 
 The figures are the account's, so the server keeps one reading, the newest. A conversation says how far a limit moved as an answer moves it, and every 5 minutes the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. A sign-in or a sign-out asks at once. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that started again since the reading counts from nothing until the next one. The estimate prices every message in this month's transcripts on this Mac at list prices, once each, though a fork copies them.
 

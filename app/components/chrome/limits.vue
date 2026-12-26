@@ -25,7 +25,9 @@ const plan = usePlan();
           <Icon name="chevronDown" :size="14" />
         </button>
       </template>
-      <UsagePlan :plan="plan" />
+      <template #default="{ close }">
+        <UsagePlan :plan="plan" @leave="close()" />
+      </template>
     </Popover>
   </div>
 </template>
