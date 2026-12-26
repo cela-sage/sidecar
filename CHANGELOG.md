@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.346.1
+
+### Changed
+
+- `tools/shoot` holds only what takes the README's pictures, and the push script that no hook ran is gone ([#120](../../pull/120))
+
 ## 0.346.0
 
 ### Changed
