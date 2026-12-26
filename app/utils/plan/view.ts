@@ -1,34 +1,30 @@
 import { maxBy } from "es-toolkit";
 import type { PlanEstimate, PlanReading, PlanSpend, RateLimit } from "~~/shared/types/usage";
-
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
+import { isLimitKind, LIMIT_MS, type LimitKind } from "~~/shared/utils/plan";
+import { PlanCharts, type PlanChart } from "./chart.ts";
 
 interface LimitName {
   name: string;
-  ms: number;
   /** How much of its time has to pass, and how much of it has to be used, before its pace says something. */
   paced: { passed: number; used: number };
   isBack: string;
 }
 
-const LIMITS = {
-  five_hour: { name: "5 hours", ms: 5 * HOUR, paced: { passed: 0.1, used: 0 }, isBack: "your 5 hours are back" },
-  seven_day: { name: "Week", ms: 7 * DAY, paced: { passed: 0.1, used: 80 }, isBack: "your week is back" },
-} satisfies Record<string, LimitName>;
-type LimitKind = keyof typeof LIMITS;
+const LIMITS: Record<LimitKind, LimitName> = {
+  five_hour: { name: "5 hours", paced: { passed: 0.1, used: 0 }, isBack: "your 5 hours are back" },
+  seven_day: { name: "Week", paced: { passed: 0.1, used: 80 }, isBack: "your week is back" },
+};
 
 /** How much of the week a model may take at most. */
 const PARTS = { fable: 0.5 };
 
 const USES = [
-  { from: 0.9, use: "careful", advice: "Almost out, so be careful what you ask for." },
+  { from: 0.9, use: "careful", advice: "Almost out, go easy." },
   { from: 0.75, use: "slow", advice: "Slow down to make it last." },
 ] as const;
 export type PlanUse = "calm" | (typeof USES)[number]["use"];
 
 const MONTH_PACED = { passed: 0.1, used: 80 };
-const NEAR_MS = 6 * DAY;
 
 export interface PlanLine {
   id: string;
@@ -44,6 +40,7 @@ export interface PlanLine {
   isTight: boolean;
   /** The strip already says how much of it is used. */
   isInStrip?: true;
+  chart?: PlanChart;
 }
 
 /** One line of the menu the strip opens. */
@@ -55,6 +52,7 @@ export interface PlanRow {
   share?: number;
   part?: number;
   isTight: boolean;
+  chart?: PlanChart;
 }
 
 /** One that stands in the strip itself, with its percentage. */
@@ -98,13 +96,11 @@ const adviceOf = (bars: PlanBar[]): string | undefined => {
 
 /** What the strip leaves out: when a limit in it starts again or runs out, and how much of anything else is used. */
 const rows = ({ lines }: PlanView): PlanRow[] =>
-  lines.flatMap(({ about, aside, id, isInStrip, isTight, name, part, share, value }): PlanRow[] => {
+  lines.flatMap(({ about, aside, chart, id, isInStrip, isTight, name, part, share, value }): PlanRow[] => {
     const row = { id, name, isTight };
-    if (isInStrip) return about ? [{ ...row, ...filled({ detail: aside }), value: about }] : [];
+    if (isInStrip) return about ? [{ ...row, ...filled({ chart, detail: aside }), value: about }] : [];
     return [{ ...row, value, ...(about ? { detail: about } : { share, ...filled({ part }) }) }];
   });
-
-const isKind = (kind: string): kind is LimitKind => Object.hasOwn(LIMITS, kind);
 
 const outAt = ({ end, now, paced, percent, start }: Pace): number | undefined => {
   const passed = (now - start) / (end - start);
@@ -113,10 +109,7 @@ const outAt = ({ end, now, paced, percent, start }: Pace): number | undefined =>
   return at < end ? at : undefined;
 };
 
-const momentOf = (at: number, now: number): string => {
-  if (When.isToday(at, now)) return `at ${When.clock(at)}`;
-  return at - now < NEAR_MS ? `${When.brief(at, now)} ${When.clock(at)}` : When.day(at);
-};
+const momentOf = (at: number, now: number): string => `${When.isToday(at, now) ? "at " : ""}${When.coming(at, now)}`;
 
 const aboutLimit = ({ back, now, out, percent }: { back?: number; now: number; out?: number; percent: number }) => {
   if (!back) return { about: "Starts with your next message" };
@@ -127,8 +120,9 @@ const aboutLimit = ({ back, now, out, percent }: { back?: number; now: number; o
 };
 
 /** One of the plan's limits, where one that started again since it was read counts from nothing until the next reading. */
-const limitLine = ({ kind, percentUsed, resetsAt }: RateLimit & { kind: LimitKind }, now: number): LimitLine => {
-  const { ms, name, paced } = LIMITS[kind];
+const limitLine = ({ kind, marks, percentUsed, resetsAt }: RateLimit & { kind: LimitKind }, now: number): LimitLine => {
+  const { name, paced } = LIMITS[kind];
+  const ms = LIMIT_MS[kind];
   const back = Date.parse(resetsAt ?? "") || undefined;
   const percent = back && back <= now ? 0 : percentUsed;
   const out = back ? outAt({ end: back, now, paced, percent, start: back - ms }) : undefined;
@@ -140,6 +134,9 @@ const limitLine = ({ kind, percentUsed, resetsAt }: RateLimit & { kind: LimitKin
     share: percent / 100,
     ...aboutLimit({ back, now, out, percent }),
     ...filled({ back }),
+    ...(back && back > now
+      ? { chart: PlanCharts.of({ end: back, now, percent, start: back - ms, ...filled({ marks, out }) }) }
+      : {}),
     isTight: percent >= 100 || !!out,
     isInStrip: true,
   };
@@ -221,7 +218,7 @@ const monthView = (spend: PlanSpend, now: number): PlanView => {
 };
 
 const limitsView = ({ limits, spend }: PlanReading, now: number): PlanView => {
-  const known = limits.flatMap(({ kind, ...limit }) => (isKind(kind) ? [limitLine({ ...limit, kind }, now)] : []));
+  const known = limits.flatMap(({ kind, ...limit }) => (isLimitKind(kind) ? [limitLine({ ...limit, kind }, now)] : []));
   const bars = Object.keys(LIMITS).flatMap((kind) => known.find((one) => one.id === kind) ?? []);
   const out = maxBy(
     bars.filter(({ share = 0 }) => share >= 1),

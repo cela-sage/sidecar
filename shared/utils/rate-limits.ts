@@ -5,6 +5,7 @@ import type { PlanReading, RateLimit } from "../types/usage.ts";
 export const RateLimits = z.array(
   z.object({
     kind: z.string().min(1),
+    marks: z.array(z.object({ at: z.number(), percentUsed: z.number() })).optional(),
     model: z.string().optional(),
     percentUsed: z.number().min(0),
     resetsAt: z.string().optional(),
