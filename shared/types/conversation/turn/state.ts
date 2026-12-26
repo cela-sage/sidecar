@@ -1,33 +1,37 @@
-export interface TurnLive {
-  startedAt: number;
-  own: number;
-  agents: number;
-  agentTokens: number;
-}
+import z from "zod";
 
-export type RunningKind = "agent" | "shell";
+export const TurnLive = z.object({
+  startedAt: z.number(),
+  own: z.number(),
+  agents: z.number(),
+  agentTokens: z.number(),
+});
+export type TurnLive = z.infer<typeof TurnLive>;
 
-export interface RunningRow {
-  id: string;
-  kind: RunningKind;
-  name: string;
-  startedAt?: number;
-  tokens?: number;
-  canStop: boolean;
-}
+const RunningKind = z.enum(["agent", "shell"]);
+export type RunningKind = z.infer<typeof RunningKind>;
 
-export interface TurnRequest {
-  label: string;
-  url: string;
-}
+const RunningRow = z.object({
+  id: z.string(),
+  kind: RunningKind,
+  name: z.string(),
+  startedAt: z.number().optional(),
+  tokens: z.number().optional(),
+  canStop: z.boolean(),
+});
+export type RunningRow = z.infer<typeof RunningRow>;
 
-export interface TurnState {
-  running: RunningRow[];
-  usd: number;
-  request?: TurnRequest;
-  live?: TurnLive;
-  endedAt?: number;
-}
+const TurnRequest = z.object({ label: z.string(), url: z.string() });
+export type TurnRequest = z.infer<typeof TurnRequest>;
+
+export const TurnState = z.object({
+  running: z.array(RunningRow),
+  usd: z.number(),
+  request: TurnRequest.optional(),
+  live: TurnLive.optional(),
+  endedAt: z.number().optional(),
+});
+export type TurnState = z.infer<typeof TurnState>;
 
 export interface WorkedTurn {
   at: number;
