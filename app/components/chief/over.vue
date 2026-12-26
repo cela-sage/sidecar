@@ -201,6 +201,14 @@ const veil = computed(() => ({
   @apply px-2.5 pt-2.5 pb-3;
 }
 
+.panel :deep(.shelf:has(> .shelf)) {
+  @apply px-1.5 pt-1.5;
+}
+
+.panel :deep([data-region="prompt-said"]:has(> * > *) + .shelf) {
+  @apply pt-0;
+}
+
 .panel :deep(.ink-composer-field > :not(.ink-composer)) {
   @apply px-3.5 pb-3.5;
 }
