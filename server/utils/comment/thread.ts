@@ -1,22 +1,11 @@
-import { readFileSync, writeFileSync } from "node:fs";
 import { stemOf } from "../../../lib/file.ts";
 import { isRecord, splitLines } from "../../../lib/text.ts";
-import { Json } from "../../../lib/json.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
-import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/comment.ts";
-import { writeSeed } from "./seed.ts";
 import { StoredComments } from "./store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Thread } from "../../../shared/types/workstream/state.ts";
 
-interface Payload {
-  [key: string]: unknown;
-}
-export type Doc = Payload & { threads: Thread[] };
-
-const readPage = (path: string): string => readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
 const asThreads = (value: unknown): Thread[] => {
   if (!Array.isArray(value)) return [];
   const threads = value.filter(isRecord);
@@ -24,50 +13,20 @@ const asThreads = (value: unknown): Thread[] => {
     console.error(`[threads] ${value.length - threads.length} entries that are not threads are left out`);
   return threads;
 };
-const isStored = (path: string): boolean => isStoredDocument(path, Sidecar.artifacts());
 
 const now = (): string => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
-const read = (path: string): Doc => {
-  if (isWebRecord(path)) {
-    const site = readRecord(stemOf(path));
-    return { v: 1, slug: stemOf(path), url: site?.url, threads: asThreads(site?.threads) };
-  }
-  if (isStored(path)) {
-    const stored = StoredComments.read(path, readPage(path));
-    return { v: 1, slug: stemOf(path), ...stored, threads: asThreads(stored?.threads) };
-  }
-  const found = MD_SEED.exec(readPage(path));
-  if (!found) return { v: 1, slug: stemOf(path), threads: [] };
-  const parsed = Json.of(found[2]);
-  if (parsed && !isRecord(parsed))
-    console.error(`[threads] the seed of ${path} is not an object, so it reads as empty`);
-  const doc: Payload = isRecord(parsed) ? parsed : {};
-  return {
-    ...doc,
-    v: "v" in doc ? doc.v : 1,
-    slug: "slug" in doc ? doc.slug : stemOf(path),
-    threads: asThreads(doc.threads),
-  };
+const read = (path: string): Thread[] =>
+  asThreads(isWebRecord(path) ? readRecord(stemOf(path))?.threads : StoredComments.read(path));
+
+const write = (path: string, threads: Thread[]): void => {
+  if (!isWebRecord(path)) return StoredComments.write(path, threads);
+  const site = readRecord(stemOf(path));
+  if (!site) throw new Refusal(`no web entry at ${path}`);
+  writeRecord({ ...site, threads });
 };
 
-const write = (path: string, doc: Doc): void => {
-  if (isWebRecord(path)) {
-    const site = readRecord(stemOf(path));
-    if (!site) throw new Refusal(`no web entry at ${path}`);
-    return writeRecord({ ...site, threads: doc.threads });
-  }
-  const text = readPage(path);
-  if (isStored(path)) {
-    StoredComments.write(path, doc);
-    if (hasLegacyBlock(text)) writeFileSync(path, withoutLegacyBlock(text));
-    return;
-  }
-  writeFileSync(path, writeSeed(text, doc));
-};
-
-const render = (doc: Doc, slug: string): string => {
-  const threads = doc.threads;
+const render = (threads: Thread[], slug: string): string => {
   const opens = threads.filter((t) => t.status !== "resolved");
   const out = [`${slug}  ${opens.length} open, ${threads.length - opens.length} resolved`];
   if (!threads.length) return [...out, "\nNo comments. Nothing is blocking you."].join("\n");
@@ -93,8 +52,8 @@ const render = (doc: Doc, slug: string): string => {
 };
 
 const reply = ({ path, n, body, resolve }: { path: string; n: string; body: string; resolve: boolean }): Thread => {
-  const doc = read(path);
-  const thread = doc.threads.find((t) => String(t.n) === n);
+  const threads = read(path);
+  const thread = threads.find((t) => String(t.n) === n);
   if (!thread) throw new Refusal(`no comment #${n} on this artifact`);
   if (body) {
     const replies = asThreads(thread.replies);
@@ -105,8 +64,7 @@ const reply = ({ path, n, body, resolve }: { path: string; n: string; body: stri
     thread.resolvedBy = "claude";
   }
   thread.updated = now();
-  doc.updated = now();
-  write(path, doc);
+  write(path, threads);
   return thread;
 };
 

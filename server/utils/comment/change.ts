@@ -1,14 +1,10 @@
 import type { ReviewThread, ThreadAnchor, ThreadReply } from "../../../shared/types/artifact";
 import { mintId } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { hasLegacyBlock, MD_SEED, withoutLegacyBlock } from "../../../lib/comment.ts";
 import { isObject } from "../../../lib/text.ts";
-import { Json } from "../../../lib/json.ts";
 import { StoredComments } from "./store.ts";
 import { readRecord, writeRecord } from "../web/records.ts";
 import { Ask } from "../workstream/ask.ts";
-
-export const MD_SEED_START = "<!-- rv:seed\n";
 
 const toReply = (raw: unknown): ThreadReply | undefined => {
   if (!isObject(raw) || typeof raw.id !== "string" || typeof raw.body !== "string") return undefined;
@@ -54,41 +50,11 @@ export const threadsOf = (raw: unknown): ReviewThread[] => {
   return Array.isArray(raw) ? raw.map(toThread).filter((t): t is ReviewThread => Boolean(t)) : [];
 };
 
-// A half-written seed block reads as no threads rather than crashing the route.
-export const parseThreads = (text: string): ReviewThread[] => {
-  const captured = MD_SEED.exec(text)?.[2];
-  if (!captured) return [];
-  const doc = Json.of(captured);
-  return threadsOf(isObject(doc) ? doc.threads : undefined);
-};
-
-// A .md has nothing to install first, so no block is an empty one; an unreadable block is still refused.
-const parseSeed = (text: string): Record<string, unknown> | undefined => {
-  const found = MD_SEED.exec(text);
-  if (!found) return { v: 1, threads: [] };
-  const doc = Json.of(found[2]);
-  return isObject(doc) ? doc : undefined;
-};
-
-// `-->` in a comment body would end the block early; the escape reads back as the same text.
-const mdBlockOf = (seed: Record<string, unknown>): string =>
-  `${MD_SEED_START}${JSON.stringify(seed).replace(/-->/g, "--\\u003e")}\n-->\n`;
-
-// Replacer functions, not strings: a `$&` typed into a comment would otherwise be expanded by String.replace.
-export const writeSeed = (text: string, seed: Record<string, unknown>): string => {
-  const block = mdBlockOf(seed);
-  return MD_SEED.test(text) ? text.replace(MD_SEED, () => block) : `${text.replace(/\n*$/, "\n\n")}${block}`;
-};
-
 const nowIso = (): string => {
   return new Date().toISOString();
 };
 
-export type ArtifactReviewFail = "invalid" | "not-found" | "no-seed";
-
-export type ArtifactReviewOutcome =
-  | { ok: true; text: string; thread?: ReviewThread; threads: ReviewThread[] }
-  | { ok: false; reason: ArtifactReviewFail };
+export type ArtifactReviewFail = "invalid" | "not-found";
 
 interface ThreadChangeInput {
   action: "create" | "reply" | "resolve";
@@ -146,34 +112,10 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
   return { ok: true, thread, threads: next };
 };
 
-export const applyReviewChange = (input: {
-  action: "create" | "reply" | "resolve";
-  anchor?: ThreadAnchor;
-  body?: string;
-  by?: string;
-  id?: string;
-  text: string;
-}): ArtifactReviewOutcome => {
-  const seed = parseSeed(input.text);
-  if (!seed) return { ok: false, reason: "no-seed" };
-  const threads = Array.isArray(seed.threads)
-    ? seed.threads.map(toThread).filter((t): t is ReviewThread => Boolean(t))
-    : [];
-  const change = changeThreads({ ...input, threads });
-  if (!change.ok) return change;
-  const text = writeSeed(input.text, { ...seed, threads: change.threads });
-  return { ...change, text };
-};
-
-/** Everything but a .md in the artifacts folder keeps its threads in Sidecar's store, and its text changes only to lose an old block. */
-export const applyStoredReview = (
-  input: Omit<ThreadChangeInput, "threads"> & { path: string; text: string },
-): ArtifactReviewOutcome => {
-  const doc = StoredComments.read(input.path, input.text);
-  const change = changeThreads({ ...input, threads: threadsOf(doc?.threads) });
-  if (!change.ok) return change;
-  StoredComments.write(input.path, { ...doc, threads: change.threads });
-  return { ...change, text: hasLegacyBlock(input.text) ? withoutLegacyBlock(input.text) : input.text };
+export const applyReview = (input: Omit<ThreadChangeInput, "threads"> & { path: string }): ThreadChange => {
+  const change = changeThreads({ ...input, threads: threadsOf(StoredComments.read(input.path)) });
+  if (change.ok) StoredComments.write(input.path, change.threads);
+  return change;
 };
 
 export const applyWebReview = (input: Omit<ThreadChangeInput, "threads"> & { slug: string }): ThreadChange => {

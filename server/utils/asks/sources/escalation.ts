@@ -22,7 +22,7 @@ const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({
 });
 
 const decidedOf = (file: TaskFile): AskSettled[] =>
-  Ask.of(Threads.read(file.path).threads).flatMap((one): AskSettled[] => {
+  Ask.of(Threads.read(file.path)).flatMap((one): AskSettled[] => {
     const { decision } = one.ask;
     if (!decision) return [];
     const ask = Desk.askOf(file, one);

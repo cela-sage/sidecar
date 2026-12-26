@@ -1,12 +1,8 @@
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { dirname } from "node:path";
 import { stemOf } from "./file.ts";
 
-// A .md in the artifacts folder keeps its threads in one trailing comment.
-export const MD_SEED = /(<!-- rv:seed\n)([\s\S]*?)(\n-->\n?)/;
-
-export const realPath = (path: string): string => {
+const realPath = (path: string): string => {
   try {
     return realpathSync.native(path);
   } catch {
@@ -19,17 +15,4 @@ export const documentSlug = (path: string): string => {
   const real = realPath(path);
   const stem = stemOf(real).replace(/[^a-zA-Z0-9._-]+/g, "-");
   return `${stem}--${createHash("sha1").update(real).digest("hex").slice(0, 6)}`;
-};
-
-// Only a .md in the artifacts folder has room for its threads, so every other file keeps them in the store.
-export const isStoredDocument = (path: string, artifactsDir: string): boolean => {
-  return dirname(path) !== artifactsDir || !/\.md$/i.test(path);
-};
-
-export const hasLegacyBlock = (text: string): boolean => {
-  return MD_SEED.test(text);
-};
-
-export const withoutLegacyBlock = (text: string): string => {
-  return text.replace(MD_SEED, "").replace(/\n+$/, "\n");
 };

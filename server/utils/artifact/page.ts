@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { orderBy } from "es-toolkit";
@@ -6,13 +5,12 @@ import type { ArtifactDetail, ArtifactFormat, ArtifactMeta } from "../../../shar
 import { FileKind } from "../../../shared/utils/file.ts";
 import { isFileAsync } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { isStoredDocument, MD_SEED } from "../../../lib/comment.ts";
 import { StoredComments } from "../comment/store.ts";
 import { Tracked } from "../tracked.ts";
 import { listRecords, readRecord, recordPath, type WebRecord } from "../web/records.ts";
 import { Documents } from "./list.ts";
 import { ArtifactMetas, type ArtifactFile } from "./meta.ts";
-import { parseThreads, threadsOf } from "../comment/seed.ts";
+import { threadsOf } from "../comment/change.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
 
 // Slug becomes a filename on disk; reject anything that could climb out of the artifacts dir.
@@ -84,23 +82,21 @@ interface ListedRow {
 }
 
 interface RowOfInput extends Source {
-  dir: string;
   tracked: Map<string, string>;
 }
 
-const rowOf = async ({ dir, file, path, stats, tracked }: RowOfInput): Promise<ListedRow> => {
-  const meta = await ArtifactMetas.of({ file, path, stats, stored: isStoredDocument(path, dir) });
+const rowOf = async ({ file, path, stats, tracked }: RowOfInput): Promise<ListedRow> => {
+  const meta = await ArtifactMetas.of({ file, path, stats });
   return { meta: tracked.has(meta.slug) ? { ...meta, kind: "file" } : meta, mtime: stats.mtimeMs };
 };
 
 // A file that vanished or went unreadable between the folder's listing and the read drops out rather than failing the whole list.
 export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
-  const dir = Sidecar.artifacts();
   const tracked = Tracked.paths();
-  const sources = [...(await folderSources(dir)), ...(await outsideSources())];
+  const sources = [...(await folderSources(Sidecar.artifacts())), ...(await outsideSources())];
   const rows = listRecords().map((record) => ({ meta: webMeta(record), mtime: Date.parse(record.updated) || 0 }));
   for (const source of sources) {
-    const row = await rowOf({ dir, tracked, ...source }).catch(() => undefined);
+    const row = await rowOf({ tracked, ...source }).catch(() => undefined);
     if (row) rows.push(row);
   }
   return orderBy(rows, ["mtime"], ["desc"]).map(({ meta }) => meta);
@@ -124,7 +120,7 @@ export const artifactMeta = async (slug: string): Promise<ArtifactMeta | undefin
   const file = await artifactFile(slug);
   if (!file) return undefined;
   const stats = await stat(file.path);
-  const row = await rowOf({ dir: Sidecar.artifacts(), file, path: file.path, stats, tracked: Tracked.paths() });
+  const row = await rowOf({ file, path: file.path, stats, tracked: Tracked.paths() });
   return row.meta;
 };
 
@@ -162,14 +158,12 @@ export const describeDraft = ({ path, slug, text }: { path: string; slug: string
 export const getArtifact = async (slug: string): Promise<ArtifactDetail | undefined> => {
   const source = await readArtifact(slug);
   if (!source) return undefined;
-  const { text, ...meta } = source;
+  const { text: _text, ...meta } = source;
   if (meta.kind === "web") {
     const record = readRecord(slug);
     return { ...meta, threads: threadsOf(record?.threads), trail: record?.trail };
   }
-  if (isStoredArtifact(meta.path))
-    return { ...meta, threads: threadsOf(StoredComments.read(meta.path, text)?.threads) };
-  return { ...meta, threads: parseThreads(text) };
+  return { ...meta, threads: threadsOf(StoredComments.read(meta.path)) };
 };
 
 export const writeArtifact = async ({ path, text }: { path: string; text: string }): Promise<void> => {
@@ -177,15 +171,4 @@ export const writeArtifact = async ({ path, text }: { path: string; text: string
   ArtifactMetas.forget(path);
   Watched.wrote(path);
   Watched.own(path, await Watched.signatureOf(path));
-};
-
-// A comment rewrites the seed inside a .md, so what a reader shows is told apart from the threads stored in it.
-export const contentSignature = async ({ format, path }: Pick<ArtifactMeta, "format" | "path">): Promise<string> => {
-  if (format !== "md") return Watched.signatureOf(path);
-  const text = await readFile(path, "utf8");
-  return createHash("sha1").update(text.replace(MD_SEED, "")).digest("hex");
-};
-
-export const isStoredArtifact = (path: string): boolean => {
-  return isStoredDocument(path, Sidecar.artifacts());
 };

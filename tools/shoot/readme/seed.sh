@@ -112,20 +112,6 @@ for n, (slug, title, team, state, priority, impact) in enumerate(TICKETS, 1):
     doc(slug, stamp, body)
 
 snap = "snap-a-drawn-route-to-the-trail"
-threads = [
-    {"id": "fe11c001", "n": 1, "by": "user", "at": iso(NOW - 5_400_000), "updated": iso(NOW - 4_800_000),
-     "body": "What happens when the nearest trail is more than 200 m away? I'd rather keep the hand-drawn line than jump to a path the hiker never meant.",
-     "status": "open", "anchor": {"label": "Solution", "quote": "the route snaps to the nearest mapped trail within 200 m", "text": "the route snaps to the nearest mapped trail within 200 m"},
-     "replies": [{"id": "fe11r001", "by": "claude", "at": iso(NOW - 4_800_000), "body": "Past 200 m the segment stays as drawn and shows dashed, so the hiker sees it is off trail. I added that to the Solution."}]},
-    {"id": "fe11c002", "n": 2, "by": "user", "at": iso(NOW - 3_000_000), "updated": iso(NOW - 2_400_000),
-     "body": "Does the distance in the header update right after the snap?",
-     "status": "resolved", "resolvedBy": "claude", "anchor": {"label": "Impact", "quote": "the distance shown matches the trail, within 2 percent", "text": "the distance shown matches the trail, within 2 percent"},
-     "replies": [{"id": "fe11r002", "by": "claude", "at": iso(NOW - 2_400_000), "body": "Yes, it is recomputed from the snapped line in the same frame, and the elevation profile below it follows."}]},
-    {"id": "fe11c003", "n": 3, "by": "user", "at": iso(NOW - 1_200_000), "updated": iso(NOW - 900_000),
-     "body": "Lakes: make sure a route across water snaps to the shore path, not straight across.",
-     "status": "resolved", "resolvedBy": "claude", "anchor": {"label": "Pain point", "quote": "lines that cross lakes and cliffs", "text": "lines that cross lakes and cliffs"},
-     "replies": [{"id": "fe11r003", "by": "claude", "at": iso(NOW - 900_000), "body": "Done. Water is a hard edge in the trail graph now, so the snap takes the shore path."}]},
-]
 snap_body = (
     "# Snap a drawn route to the nearest trail\n\n"
     "## Problem\n\nHikers plan a route by drawing it with a finger, and the line they draw follows no real path.\n\n"
@@ -134,9 +120,7 @@ snap_body = (
     "| Case | What the hiker sees |\n|---|---|\n| Trail within 200 m | The line jumps onto the trail |\n| No trail nearby | A dashed line, marked off trail |\n| Line across a lake | The shore path |\n\n"
     "## Impact\n\nThe distance shown matches the trail, within 2 percent, and the time estimate with it. Theo and Iris tried it on 40 routes from last summer's trips.\n\n"
 )
-seed = {"v": 1, "slug": snap, "threads": threads, "updated": iso(NOW - 900_000)}
-doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "review", "domain": "product", "team": "maps", "label": "refined", "priority": "high", "testing": "qa,you"},
-    snap_body + "<!-- rv:seed\n" + json.dumps(seed) + "\n-->\n")
+doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "review", "domain": "product", "team": "maps", "label": "refined", "priority": "high", "testing": "qa,you"}, snap_body)
 
 ENC = "-" + REPO.strip("/").replace("/", "-").replace(".", "-")
 PEOPLE = [
@@ -203,7 +187,7 @@ DB=$DIR/claude/sidecar/sidecar.db
 sqlite3 "$DB" "pragma wal_checkpoint(TRUNCATE);" > /dev/null
 
 python3 - "$DB" "$NOW_MS" "$DIR/people.json" <<'EOF'
-import json, sqlite3, sys, datetime
+import hashlib, json, os, sqlite3, sys, datetime
 db, NOW = sqlite3.connect(sys.argv[1]), int(sys.argv[2])
 PEOPLE = json.load(open(sys.argv[3]))
 iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{ms % 1000:03d}Z"
@@ -218,6 +202,22 @@ doc("ticket-counter", "FW", 15)
 doc("chat-reactions", "fe110002", {
     "fe110002-user-0000-0000-000000000002:0": [{"at": NOW, "by": "agent", "emoji": "👍"}],
     "fe110002-reply-0000-0000-000000000002:0": [{"at": NOW, "by": "you", "emoji": "🔥"}]})
+threads = [
+    {"id": "fe11c001", "n": 1, "by": "user", "at": iso(NOW - 5_400_000), "updated": iso(NOW - 4_800_000),
+     "body": "What happens when the nearest trail is more than 200 m away? I'd rather keep the hand-drawn line than jump to a path the hiker never meant.",
+     "status": "open", "anchor": {"label": "Solution", "quote": "the route snaps to the nearest mapped trail within 200 m", "text": "the route snaps to the nearest mapped trail within 200 m"},
+     "replies": [{"id": "fe11r001", "by": "claude", "at": iso(NOW - 4_800_000), "body": "Past 200 m the segment stays as drawn and shows dashed, so the hiker sees it is off trail. I added that to the Solution."}]},
+    {"id": "fe11c002", "n": 2, "by": "user", "at": iso(NOW - 3_000_000), "updated": iso(NOW - 2_400_000),
+     "body": "Does the distance in the header update right after the snap?",
+     "status": "resolved", "resolvedBy": "claude", "anchor": {"label": "Impact", "quote": "the distance shown matches the trail, within 2 percent", "text": "the distance shown matches the trail, within 2 percent"},
+     "replies": [{"id": "fe11r002", "by": "claude", "at": iso(NOW - 2_400_000), "body": "Yes, it is recomputed from the snapped line in the same frame, and the elevation profile below it follows."}]},
+    {"id": "fe11c003", "n": 3, "by": "user", "at": iso(NOW - 1_200_000), "updated": iso(NOW - 900_000),
+     "body": "Lakes: make sure a route across water snaps to the shore path, not straight across.",
+     "status": "resolved", "resolvedBy": "claude", "anchor": {"label": "Pain point", "quote": "lines that cross lakes and cliffs", "text": "lines that cross lakes and cliffs"},
+     "replies": [{"id": "fe11r003", "by": "claude", "at": iso(NOW - 900_000), "body": "Done. Water is a hard edge in the trail graph now, so the snap takes the shore path."}]},
+]
+snap = os.path.realpath(f"{os.path.dirname(sys.argv[1])}/artifacts/snap-a-drawn-route-to-the-trail.md")
+doc("comments", f"{os.path.basename(snap)[:-3]}--{hashlib.sha1(snap.encode()).hexdigest()[:6]}", {"threads": threads})
 LIMITS = [
     {"kind": "five_hour", "percentUsed": 45, "resetsAt": iso(NOW + 9_000_000)},
     {"kind": "seven_day", "percentUsed": 26, "resetsAt": iso(NOW + 280_000_000)}]

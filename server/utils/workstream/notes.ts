@@ -71,7 +71,7 @@ const read = ({ given, caller }: { given: string; caller: Caller }): Read => {
   const file = TaskFiles.open(given);
   const entries = TaskHistory.read(file.slug);
   if (caller.who === "DL") TaskHistory.append(file.slug, { ...saidBy(caller), kind: "read" });
-  return { file, entries, asks: Ask.of(Threads.read(file.path).threads) };
+  return { file, entries, asks: Ask.of(Threads.read(file.path)) };
 };
 
 export const TaskNotes = { edited, heard, noLead, read };
