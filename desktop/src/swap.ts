@@ -16,9 +16,7 @@ export interface Swap {
 // Squirrel takes the update from the disk, since it says nothing of how far its own download is.
 const squirrel: Swap = {
   flaw: () =>
-    app.isInApplicationsFolder()
-      ? undefined
-      : "Sidecar updates itself only from Applications, so drag it there and open it again",
+    app.isInApplicationsFolder() ? undefined : "Sidecar updates itself only from Applications, so open it from there",
   listen: (refused) => {
     autoUpdater.on("update-downloaded", () => Quitting.toReturn(() => autoUpdater.quitAndInstall()));
     autoUpdater.on("update-not-available", () => refused(new Refusal("Squirrel found no update in the feed")));

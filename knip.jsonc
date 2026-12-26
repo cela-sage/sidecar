@@ -25,10 +25,10 @@
       ],
       // Server templates that tools/framed-agent/module.ts, tools/log/module.ts and tools/mod/module.ts write at build time.
       "ignoreUnresolved": ["#framed-agent", "#mod-fingerprint", "#sidecar-build"],
-      // Used by name where knip does not look: the mod loader, <MarkdownDocument> and nuxi typecheck.
-      "ignoreDependencies": ["claude-code", "@comark/vue", "vue-tsc"],
-      "ignoreBinaries": ["swiftc", "pkill", "plutil", "pgrep", "clang", "ditto", "du", "hdiutil", "iconutil"]
+      // Used by name where knip does not look: the mod loader and <MarkdownDocument>.
+      "ignoreDependencies": ["claude-code", "@comark/vue"],
+      "ignoreBinaries": ["swiftc", "plutil", "pgrep", "clang", "ditto", "du", "hdiutil", "iconutil", "tiffutil"]
     },
-    "desktop": { "entry": ["place.ts", "src/{main,preload/ui,preload/webview}.ts"] }
+    "desktop": { "entry": ["place.ts", "move-in/main.ts", "src/{main,preload/move-in,preload/ui,preload/webview}.ts"] }
   }
 }

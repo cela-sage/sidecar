@@ -64,7 +64,7 @@ const notesOf = (version: string, image: string): string => {
     : "This build is not notarized, so macOS blocks the first open: open System Settings, then Privacy & Security, and press Open Anyway.";
   return [
     `Sidecar ${version} for Apple silicon Macs.`,
-    `Download ${Desktop.name}.dmg, open it and drag Sidecar to Applications. ${opening}`,
+    `Download ${Desktop.name}.dmg, open it and double-click Sidecar, which moves itself into Applications. ${opening}`,
     "Sidecar's code is open source under the MIT License, and BRAND.md says what that leaves out. What changed in each version is in CHANGELOG.md.",
   ].join("\n\n");
 };
