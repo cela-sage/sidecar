@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.365.0
+
+### Added
+
+- A question a team can't settle wakes your Project Lead by itself, who answers it or brings it to you ([#140](../../pull/140))
+
 ## 0.364.0
 
 ### Added
