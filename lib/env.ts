@@ -57,7 +57,6 @@ export const Env = {
     releases: read("SIDECAR_CLAUDE_RELEASES") ?? "https://downloads.claude.ai/claude-code-releases",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
     settleMs: wait("SIDECAR_CLAUDE_SETTLE_MS", 2 * 60_000),
-    sweepMs: every("SIDECAR_CLAUDE_SWEEP_MS", 5000),
     tmpDir: read("CLAUDE_CODE_TMPDIR") ?? "/tmp",
   },
   context: {
@@ -107,6 +106,11 @@ export const Env = {
   },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
+  sweep: {
+    /** How often work that waits on events looks by itself. */
+    everyMs: every("SIDECAR_SWEEP_MS", 60_000),
+    settleMs: wait("SIDECAR_SWEEP_SETTLE_MS", 500),
+  },
   update: {
     /** How soon a download whose connection broke goes on. */
     againMs: every("SIDECAR_UPDATE_AGAIN_MS", 5 * 60_000),

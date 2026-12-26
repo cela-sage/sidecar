@@ -5,6 +5,7 @@ import { Json } from "../../../../lib/json.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
+import { ClaudeBook } from "../../claude/book.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { CompactionRules } from "../../team/compaction-rule.ts";
 import { Holds } from "../reach/hold.ts";
@@ -143,6 +144,7 @@ const sweep = async (): Promise<void> => {
   try {
     const sessions = new Map(liveSessions({ scope: "live" }).map((one) => [one.key, one]));
     for (const [key, plan] of [...plans]) {
+      if (ClaudeBook.isAway(key)) continue;
       const session = sessions.get(key);
       if (!session || Date.now() - plan.at > EXPIRE_MS) {
         finish(key, plan);

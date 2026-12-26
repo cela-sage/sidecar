@@ -9,16 +9,13 @@ export default defineNitroPlugin((nitro) => {
   const check = (): void => {
     ClaudeUpdate.check().catch((error: unknown) => console.error("[claude] could not check the version", error));
   };
-  const sweep = (): void => {
-    ClaudeRestarts.sweep().catch((error: unknown) => console.error("[claude] could not sweep for restarts", error));
-  };
 
   const look = (): void => {
     ClaudeSetups.look().catch((error: unknown) => console.error("[claude] could not look for it", error));
   };
 
   check();
-  const stops = [sweepEvery(Env.claude.checkMs, check), sweepEvery(Env.claude.sweepMs, sweep)];
+  const stops = [sweepEvery(Env.claude.checkMs, check), ClaudeRestarts.sweep.start()];
   const looking = setInterval(look, Env.claude.lookMs);
   nitro.hooks.hook("close", () => {
     clearInterval(looking);

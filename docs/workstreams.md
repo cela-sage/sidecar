@@ -122,13 +122,16 @@ that agents run on, and where nothing in Claude Code's settings or the server's 
 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`). Elsewhere, and once a version did not go in, Settings puts Update beside it with both versions, which
 is `POST /api/claude/update`, and it adds one to the Chief of Staff's count. A failure says why under the row and changes nothing, and the next
 hourly look tries again. A test copy only looks. `SIDECAR_CLAUDE_REGISTRY` is the package's address in the registry, `SIDECAR_CLAUDE_CHECK_MS` the
-pace of the looks and `SIDECAR_CLAUDE_SWEEP_MS` that of the sweep below, which also notices a version that Claude Code put in by itself.
+pace of the looks. The sweep below also notices a version that Claude Code put in by itself.
 
 A running conversation keeps the binary it started on. Claude Code moves the idle ones to a new version by itself, mostly within a
-minute, so two minutes after one went in (`SIDECAR_CLAUDE_SETTLE_MS`) Chief of Staff offers to restart whoever is left, at the foot of the sidebar and in
+minute, so the first sweep two minutes after one went in (`SIDECAR_CLAUDE_SETTLE_MS`) lets Chief of Staff offer to restart whoever is left, at the foot of the sidebar and in
 Settings. `POST /api/claude/restart` is the yes, which holds for that version and through a restart of the server. The sweep then restarts each agent through the wake path (stop, then
-`claude respawn`) once it is idle with no question, no permission prompt and no turn open, once per version. Until then its top bar
-reads Restarts on 2.1.322, with Restart beside it for at once, `POST /api/sessions/:key/restart`. An agent on its way through a restart is noted in
+`claude respawn`) once it is idle with no question, no permission prompt, no turn open and no words on their way, once per version.
+`conversation.changed` starts that sweep, so an agent restarts as it comes to rest, and one a minute covers what no event told
+(`SIDECAR_SWEEP_MS`). Words for an agent that is restarting wait until it is back, and so do its ticket, its worktree and its compaction. Until then its top bar
+reads Restarts on 2.1.322, with Restart beside it for at once, `POST /api/sessions/:key/restart`. One whose restart did not work, asleep
+or still on the older version, is in `failed`, so Chief of Staff names it with Try again, and a top bar that read Restarts on now reads Did not restart on 2.1.322. An agent on its way through a restart is noted in
 the database, so a server that ends in the middle wakes it at the next start. Only background conversations restart, since a terminal
 session has no job to respawn. The config screen lists the version, with a note until a conversation has started on it and the mod has answered.
 
@@ -253,7 +256,7 @@ title staying. Wake up, in the same two menus and in the chat's head, runs
 it went. A stop Claude Code accepted that has not ended after 5 seconds answers `stopping: true`, which the page says as still
 stopping, and the channel writes its offline line when the process ends. The routes and the CLI keep the verbs kill and
 resume and `presence` its two values, while every word you read says asleep and awake. A kill or a wake announces itself as `conversation.changed`
-with the new `presence`, so every open page agrees at once, and a process that dies on its own shows within the poll.
+with the new `presence`, and so does a process that starts in a terminal or dies on its own, which the server sees within a quarter of a second, so every open page agrees at once.
 A conversation you let go has no session left, so it leaves the tree, and wherever it still shows, in a
 channel or a DM, it keeps its name and its face. While a conversation is offline its model
 and its permission mode are off with the reason in their tips, its context panel keeps the last share read and says to wake the agent for the rest,
@@ -1115,7 +1118,7 @@ Sidecar's and names the subtasks that made it. The dispatcher never hands a pare
 one with a team.
 A todo ticket whose team has no lead, online or offline, makes Sidecar start one, seated in the team and naming itself,
 on the lead seat's model, effort and line, once per team, so no second ticket starts another.
-The ticket's brief follows on the next sweep. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
+The ticket's brief follows on the next sweep, which `task.changed` and `conversation.changed` start, and which runs once a minute without them. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its

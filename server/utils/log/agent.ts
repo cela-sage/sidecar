@@ -59,9 +59,10 @@ const doingOf = ({ asking, compacting, doing: isDoing }: Topics["conversation.ch
   return isDoing ? "working" : "idle";
 };
 
-/** Told each time a conversation changes, and noted only when it starts on something else. */
+/** Told each time a conversation changes, and noted only when it starts on something else. What it did last says how it ended. */
 const changed = (now: Topics["conversation.changed"]): void => {
-  const { key } = now;
+  const { key, presence } = now;
+  if (presence === "offline") return;
   const did = doingOf(now);
   if (did === (doing.get(key) ?? "idle")) return;
   doing.set(key, did);

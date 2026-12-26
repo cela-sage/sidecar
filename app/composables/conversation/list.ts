@@ -98,7 +98,13 @@ export const loadSidecar = (): void => {
     if (list) sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
   };
 
+  // An agent started in a terminal is on no list yet, so the first word of it asks for one.
+  const onConversation = ({ data }: SidecarEvent<"conversation.changed">): void => {
+    if (data.presence === "online" && !sidecar.sessionOf(data.key)) void poll();
+  };
+
   events.on("artifact.created", onCreated);
+  events.on("conversation.changed", onConversation);
   events.on("look.changed", onLook);
   events.on("agent.changed", onAgent);
   const route = useRoute();

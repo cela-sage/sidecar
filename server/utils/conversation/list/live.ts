@@ -4,6 +4,7 @@ import { sessionOrder } from "../../../../shared/utils/conversation/order.ts";
 import { ClaudeVersion } from "../../../../shared/utils/claude.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Projects } from "../../../../lib/project/store.ts";
+import { ClaudeBook } from "../../claude/book.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
 import { Agents } from "../turn/agents.ts";
 import { artifactsOf, keysWithArtifacts } from "../../artifact/list.ts";
@@ -56,7 +57,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   if (!cwd) return undefined;
   const presence = Presences.of({ entry, job });
   const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
-  const status = job?.status || entry?.status;
+  const status = entry?.status ?? job?.status;
   const isWaiting = status === "waiting";
   const installed = ClaudeUpdate.installedVersion();
   const isBehind = !!job && !!installed && !!entry?.version && ClaudeVersion.isNewer(installed, entry.version);
@@ -137,5 +138,8 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
 export const sessionOf = (key: string, scope?: Scope): LiveSession | undefined =>
   liveSessions({ key, ...filled({ scope }) }).find((one) => one.key === key);
 
-export const onlineKeys = (): Set<string> =>
-  new Set(liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [one.key] : [])));
+/** Who is awake, with each agent that sleeps only until its restart is over, so its worktree stays. */
+export const onlineKeys = (): Set<string> => {
+  const online = liveSessions({ scope: "live" }).filter(({ presence }) => presence === "online");
+  return new Set([...online, ...ClaudeBook.away()].map(({ key }) => key));
+};
