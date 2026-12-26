@@ -4,7 +4,7 @@ import { Json } from "../../../../lib/json.ts";
 import type { LiveBlock, LivePost } from "../../../../shared/types/conversation/turn/live.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { noteTranscript, type TranscriptRef } from "../list/transcripts.ts";
+import { noteTranscript, transcriptOf, type TranscriptRef } from "../list/transcripts.ts";
 import { OwnReloads } from "../row/reload.ts";
 import { createTurnReader, settle, type ConversationTurn, type TurnReader } from "./chat.ts";
 
@@ -125,6 +125,12 @@ const hear = (key: string, { path, entries, draft, hasGap }: LivePost): void => 
   heard.emit("written", { key, turns: live.written });
 };
 
+/** Puts a row in line that no transcript holds. */
+const add = (key: string, entry: LivePost["entries"][number]): void => {
+  const turns = take(key, [entry]);
+  if (turns.length) heard.emit("turned", { key, path: transcriptOf(key)?.path ?? "", turns, cursor: cursor() });
+};
+
 /** The turns heard after a place in line, or nothing when some of them are no longer held. */
 const after = (key: string, at: string): ConversationTurn[] | undefined => {
   const live = lives.get(key);
@@ -159,6 +165,7 @@ const watch = (key: string): (() => void) => {
 /** What the mod tells of each conversation as it happens, kept only as long as a reader can still be short of it. */
 export const LiveTurns = {
   Post,
+  add,
   after,
   cursor,
   forget: (key: string): void => void lives.delete(key),

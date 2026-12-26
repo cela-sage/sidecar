@@ -1,9 +1,11 @@
 import { Json } from "../../../../lib/json.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { createClosing } from "../../../../shared/utils/conversation/closing.ts";
 import { conversationOf, QUEUE_ECHO_MS, settle, type ConversationTurn } from "./chat.ts";
 import { entryTurns } from "../row/entry.ts";
 import { LiveTurns } from "./live.ts";
-import { readBack, transcriptOf } from "../list/transcripts.ts";
+import { readBack, rowAt, transcriptOf } from "../list/transcripts.ts";
+import { Scripted } from "../row/scripted.ts";
 
 const PAGE_EXCHANGES = 10;
 const PROMPT_MARK = Buffer.from('"type":"user"');
@@ -47,7 +49,7 @@ const closed = (turns: ConversationTurn[]): ConversationTurn[] => {
 export const pageOf = ({ key, before }: PageQuery): ConversationPage => {
   const ref = transcriptOf(key);
   const cursor = LiveTurns.cursor();
-  if (!ref) return { turns: LiveTurns.unsaved(key, []), cursor };
+  if (!ref) return { turns: Scripted.into(LiveTurns.unsaved(key, []), { key }), cursor };
   let starts: Prompt[] = [];
   readBack({
     path: ref.path,
@@ -62,8 +64,10 @@ export const pageOf = ({ key, before }: PageQuery): ConversationPage => {
       return starts.length > PAGE_EXCHANGES;
     },
   });
-  const cut = starts[PAGE_EXCHANGES - 1]?.at ?? 0;
+  const { at: cut = 0, said: from } = starts[PAGE_EXCHANGES - 1] ?? {};
   const { turns } = conversationOf({ key, path: ref.path, since: cut, until: before });
-  const page = { turns: before ? closed(turns) : [...turns, ...LiveTurns.unsaved(key, turns)], cursor };
+  const told = before ? closed(turns) : [...turns, ...LiveTurns.unsaved(key, turns)];
+  const until = before ? Json.at(rowAt(ref.path, before)?.timestamp) : undefined;
+  const page = { turns: Scripted.into(told, { key, ...filled({ from, until }) }), cursor };
   return cut ? { ...page, before: cut } : page;
 };

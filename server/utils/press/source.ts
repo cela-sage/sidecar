@@ -7,6 +7,7 @@ import { PressGates } from "../../../shared/utils/press/index.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { entryTurns } from "../conversation/row/entry.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
+import { Scripted } from "../conversation/row/scripted.ts";
 import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { PressPlaces } from "./places.ts";
@@ -57,7 +58,8 @@ const entryOf = (path: string, turn: string): Record<string, unknown> | undefine
 
 const replyText = ({ conversation, turn }: ReplyOptions): string | undefined => {
   const ref = transcriptOf(conversation);
-  const entry = ref && entryOf(ref.path, turn);
+  const scripted = Scripted.entries(conversation).find(({ uuid }) => uuid === turn);
+  const entry = scripted ?? (ref && entryOf(ref.path, turn));
   return entry && sayingOf(entry);
 };
 

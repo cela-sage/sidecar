@@ -1,3 +1,4 @@
+import { ClaudeIssues } from "./claude.ts";
 import { WorktreeAsk } from "../worktree/ask.ts";
 import { Issues, type IssueKind } from "./raise.ts";
 
@@ -9,11 +10,12 @@ export interface IssueAnswer {
 export interface IssueAnswered {
   /** What the card says once it is pressed. */
   line: string;
-  /** What the Project Lead hears of it. */
-  told: string;
+  /** What the agent that asked goes on with, or nothing where Sidecar did all there is to do. */
+  told?: string;
 }
 
 const ANSWERS: Record<IssueKind, (answer: IssueAnswer) => Promise<IssueAnswered | undefined>> = {
+  claude: ClaudeIssues.answer,
   folder: async () => undefined,
   worktree: WorktreeAsk.answer,
 };

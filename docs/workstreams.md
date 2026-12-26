@@ -1144,6 +1144,14 @@ thing again until `Issues.over` says that nothing is wrong any more, a restart i
 and says why, and a press on it goes to what raised it (`server/utils/issue/answer.ts`). The agent may not end its turn
 without a message about it, and its chat does not draw the note, which the Verbose detail shows.
 
+Where no agent can write, `Issues.raise` takes a `script`, the words and the answers as the user reads them, and Sidecar puts the
+message in the chat in Chief of Staff's name (`server/utils/issue/script.ts`), with nobody woken for it. No transcript holds
+such a message, so it is a document of kind `scripted` for its conversation, shaped as the row an agent's own message leaves
+(`server/utils/conversation/row/scripted.ts`), and every page of the chat gets it between its turns. A press on its card goes to
+what raised it and to no agent, and Chief of Staff hears with its next turn what was said in its name. Claude Code gone
+from this Mac and a sign-out are told this way (`server/utils/issue/claude.ts`): the answers install it or open the sign-in, and
+a sign-in that did not go through is asked again with why.
+
 What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's lead gets one note,
 with the files and an id, looks at the change, and asks the user once on a card with that id and two answers, "Keep it" and
 "Throw it away". On "Keep it" the Project Lead commits the change, so the folder goes and the branch keeps the work. On "Throw

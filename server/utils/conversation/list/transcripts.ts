@@ -12,6 +12,7 @@ const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
 const TURN_BYTES = 1024 * 1024;
 const BACK_CHUNK_BYTES = 1024 * 1024;
+const ROW_BYTES = 64 * 1024;
 const WALK_AGAIN_MS = 30_000;
 
 export interface TranscriptRef {
@@ -78,6 +79,16 @@ export const readRange = ({ path, from, to }: TranscriptRangeOptions): { text: s
   } catch {
     return undefined;
   }
+};
+
+/** The row that starts at this byte. */
+export const rowAt = (path: string, from: number): Record<string, unknown> | undefined => {
+  const size = statSync(path, { throwIfNoEntry: false })?.size ?? 0;
+  for (let bytes = ROW_BYTES; from < size; bytes *= 4) {
+    const [line] = splitLines(readRange({ path, from, to: from + bytes })?.text ?? "");
+    if (line || from + bytes >= size) return line ? Json.recordOf(line) : undefined;
+  }
+  return undefined;
 };
 
 export interface ReadBackOptions {
