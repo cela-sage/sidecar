@@ -12,8 +12,6 @@ const { prompt } = $composer();
 const bar = $frontProject();
 const { needs } = $notice();
 const canPick = ShellPicks.canPick();
-// The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
-const keys = computed(() => task.projects.map((one) => one.key));
 const others = computed(() => task.projects.filter((one) => one.key !== bar.project?.key));
 
 const choose = (key: string): void => {
@@ -39,13 +37,7 @@ const act = (change: (project: Project) => unknown): void => {
   <MenuList label="Projects">
     <MenuItem v-for="one in others" :key="one.key" @click="choose(one.key)">
       <span class="project">
-        <ProjectFace
-          :icon="one.icon"
-          :image="one.image"
-          :name="one.name"
-          :project="one.key"
-          :tint="Tasks.tintOf(one.key, keys)"
-        />
+        <ProjectFace :icon="one.icon" :image="one.image" :lead="one.lead" :name="one.name" :project="one.key" />
         <span class="name">{{ one.name }}</span>
         <Badge v-if="needs.needsIn(one.key).cards.length" needs>{{ needs.needsIn(one.key).cards.length }}</Badge>
       </span>
