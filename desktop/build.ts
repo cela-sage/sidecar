@@ -1,9 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   chmodSync,
   cpSync,
-  existsSync,
   globSync,
   mkdirSync,
   readFileSync,
@@ -22,6 +20,8 @@ import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
 import { LogSourceMap } from "../tools/log/source-map.ts";
 import { generate } from "./generate.ts";
+import { Programs } from "./programs.ts";
+import { REASONS } from "./reasons.ts";
 import { Signing, type Signer } from "./signing.ts";
 import { Env } from "../lib/env.ts";
 
@@ -33,55 +33,6 @@ const VERSION = z
   .object({ version: z.string() })
   .parse(JSON.parse(readFileSync(join(root, "..", "package.json"), "utf8"))).version;
 
-// Pinned by hash, so a build never ships a Node it did not ask for, and kept in out/ so the next build reads it offline.
-const nodeTarball = async (): Promise<{ file: string; name: string }> => {
-  const version = "24.24.0";
-  const sha256: Record<string, string> = {
-    arm64: "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
-    x64: "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
-  };
-  const name = `node-v${version}-darwin-${process.arch}`;
-  const file = join(root, "out", "node", `${name}.tar.gz`);
-  if (!existsSync(file)) {
-    const url = `https://nodejs.org/dist/v${version}/${name}.tar.gz`;
-    const reply = await fetch(url);
-    if (!reply.ok) throw new Error(`${url} answered ${reply.status}`);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, Buffer.from(await reply.arrayBuffer()));
-  }
-  const got = createHash("sha256").update(readFileSync(file)).digest("hex");
-  if (got !== sha256[process.arch])
-    throw new Error(`${file} has sha256 ${got}, not the pinned ${sha256[process.arch]}`);
-  return { file, name };
-};
-
-// macOS takes code inside an app for that app, so everything the server starts asks for privacy access as Sidecar.
-const bundleLauncher = async (app: string): Promise<void> => {
-  const launcher = Desktop.launcher.in(app);
-  mkdirSync(join(launcher, "Contents", "MacOS"), { recursive: true });
-  mkdirSync(join(launcher, "Contents", "Resources"), { recursive: true });
-  execFileSync("clang", ["-O2", "-o", Desktop.launcher.program(app), join(root, "launcher", "main.c")]);
-  const { file, name } = await nodeTarball();
-  const macos = dirname(Desktop.launcher.node(app));
-  execFileSync("tar", ["-xzf", file, "-C", macos, "--strip-components=2", `${name}/bin/node`]);
-  cpSync(join(root, "icon.icns"), join(launcher, "Contents", "Resources", "icon.icns"));
-  writeFileSync(
-    join(launcher, "Contents", "Info.plist"),
-    execFileSync("plutil", ["-convert", "xml1", "-o", "-", "-"], {
-      encoding: "utf8",
-      input: JSON.stringify({
-        CFBundleDisplayName: NAME,
-        CFBundleExecutable: Desktop.launcher.name,
-        CFBundleIconFile: "icon",
-        CFBundleIdentifier: Desktop.launcher.id,
-        CFBundleName: NAME,
-        CFBundlePackageType: "APPL",
-        LSBackgroundOnly: true,
-      }),
-    }),
-  );
-};
-
 export interface PlistSetOptions {
   xml: string;
   key: string;
@@ -92,7 +43,7 @@ const setPlist = ({ xml, key, value }: PlistSetOptions): string => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
   return re.test(xml)
     ? xml.replace(re, `$1${value}$2`)
-    : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
+    : xml.replace(/<\/dict>(?=\s*<\/plist>)/, `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
 };
 
 const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
@@ -238,6 +189,7 @@ const packageApp = async (who: Signer): Promise<string> => {
     ["CFBundleIdentifier", BUNDLE_ID],
     ["CFBundleShortVersionString", VERSION],
     ["CFBundleVersion", VERSION],
+    ...Object.entries(REASONS),
   ])
     plist = setPlist({ xml: plist, key, value });
   writeFileSync(plistPath, plist);
@@ -252,7 +204,7 @@ const packageApp = async (who: Signer): Promise<string> => {
   );
 
   await bundleServer(app);
-  await bundleLauncher(app);
+  await Programs.bundleLauncher(app);
   await closeFuses(app);
   await Signing.sign(app, who);
   console.info(`packaged ${app}`);
@@ -278,6 +230,7 @@ const main = async (): Promise<void> => {
     sourcesContent: false,
     target: "node22",
   });
+  Programs.buildChromeKey(dist);
   for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });
   console.info(`built ${dist}`);
   const { values: asked } = parseArgs({

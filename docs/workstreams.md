@@ -1451,8 +1451,9 @@ Any other message waits in the sidebar with its dot, and Mac notifications in Se
 
 Sidecar's server decides all of it, in `server/utils/notice/ring.ts`, so it rings with the window closed. The Mac app holds
 `/api/desktop/notices` open for as long as it runs, shows each one unless a Sidecar window is in front, and hands a click's
-place to `/api/follow`, which moves the page there. With the app quit it is `osascript display notification`, whose click can
-only open Script Editor, since macOS ties it to that app.
+place to `/api/follow`, which moves the page there. With the app quit the server starts it with `--notice`, which shows that one
+notification and leaves, with no window and nothing in the Dock, so the Mac always names Sidecar and a click opens it at that
+place.
 
 ⌘[ and ⌘] walk the conversations, channels, boards and tickets you opened, a channel with the thread it had open, skip
 one that is gone, and keep the last 50. A web page in front keeps ⌘[ for its own history, and the editor keeps it for

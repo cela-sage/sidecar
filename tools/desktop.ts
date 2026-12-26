@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pace } from "../lib/pace.ts";
@@ -31,25 +31,15 @@ const isRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Conte
 // A running app keeps its old code, so an install quits it, by the flag because any other quit asks about the agents.
 const quit = async (): Promise<void> => {
   if (!isRunning()) return;
-  spawnSync(join(DESKTOP_APP, "Contents", "MacOS", NAME), [Quit.FLAG]);
+  spawnSync(Desktop.program(DESKTOP_APP), [Quit.FLAG]);
   await Pace.until(() => !isRunning(), { every: 200, within: 8000 });
   if (isRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
 };
 
-// Staged beside the live bundle and swapped in by rename, so a running app never spawns a helper from a half-copied one.
-const swapInApp = (built: string): boolean => {
-  const staged = `${DESKTOP_APP}.new`;
-  const replaced = `${DESKTOP_APP}.old`;
-  rmSync(staged, { force: true, recursive: true });
-  if (spawnSync("cp", ["-R", built, staged]).status !== 0) {
-    console.error(`could not copy the app to ${staged}`);
-    return false;
-  }
-  rmSync(replaced, { force: true, recursive: true });
-  if (existsSync(DESKTOP_APP)) renameSync(DESKTOP_APP, replaced);
-  renameSync(staged, DESKTOP_APP);
-  rmSync(replaced, { force: true, recursive: true });
-  return true;
+// The new app puts itself in place, because macOS asks about whoever replaces an app and lets its own signer do it.
+const isPlaced = (app: string): boolean => {
+  const [program, ...args] = Desktop.asItself(app, Desktop.launcher.node(app), join(DESKTOP, "place.ts"), app);
+  return spawnSync(program, args, { stdio: "inherit" }).status === 0;
 };
 
 const built = async (): Promise<string | undefined> => {
@@ -66,8 +56,7 @@ const built = async (): Promise<string | undefined> => {
 const install = async (): Promise<number> => {
   const app = await built();
   if (!app) return 1;
-  mkdirSync(dirname(DESKTOP_APP), { recursive: true });
-  if (!swapInApp(app)) return 1;
+  if (!isPlaced(app)) return 1;
   if (!(await SidecarServer.isUp()) && (await Server.start()) !== 0) return 1;
   console.log(`installed the desktop app at ${DESKTOP_APP}`);
   return 0;

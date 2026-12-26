@@ -1,12 +1,6 @@
 import { Command } from "./command.ts";
 
-export interface KeychainItem {
-  account: string;
-  service: string;
-}
+/** The key Chrome locks its cookies with. The program that reads it is called Sidecar, since macOS names it when it asks the user. */
+const chromeKey = async (program: string): Promise<string> => (await Command.run([program])).stdout.trim();
 
-/** The password another app keeps for itself, which macOS asks the user about first and refuses when they say no. */
-const passwordOf = async ({ account, service }: KeychainItem): Promise<string> =>
-  (await Command.run(["security", "find-generic-password", "-wa", account, "-s", service])).stdout.trim();
-
-export const Keychain = { passwordOf };
+export const Keychain = { chromeKey };

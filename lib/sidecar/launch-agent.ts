@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { Desktop } from "../desktop.ts";
 import { Pace } from "../pace.ts";
 import { readTextSafe } from "../file.ts";
 import { Sidecar } from "./paths.ts";
@@ -22,11 +23,13 @@ const service = (): string => `${domain()}/${LABEL}`;
 const launchctl = (...args: string[]): number => spawnSync("launchctl", args, { stdio: "ignore" }).status ?? 1;
 
 // launchd keeps the job running while the held file is absent, so a process launchd no longer answers can still stop and start it.
+// Login Items files the job under the app it names.
 const plist = ({ program, root, env, log }: LaunchJob): string =>
   spawnSync("plutil", ["-convert", "xml1", "-o", "-", "-"], {
     encoding: "utf8",
     input: JSON.stringify({
       Label: LABEL,
+      AssociatedBundleIdentifiers: Desktop.bundleId,
       ProgramArguments: program,
       WorkingDirectory: root,
       EnvironmentVariables: env,

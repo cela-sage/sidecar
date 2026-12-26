@@ -1,6 +1,8 @@
+import { once } from "node:events";
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
+import { LogListen } from "../../lib/log/index.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Quit } from "../../shared/utils/quit.ts";
 import { FirstRun } from "./first-run.ts";
@@ -67,7 +69,7 @@ const importOnly = async (): Promise<void> => {
 };
 
 const launch = async (): Promise<void> => {
-  await app.whenReady();
+  const [, opener] = await once(app, "ready");
   AppLog.start();
   powerMonitor.on("shutdown", Quitting.unasked);
   WebPages.start();
@@ -80,6 +82,7 @@ const launch = async (): Promise<void> => {
   await OwnServer.start({ bundle, entry, root }).catch((error) => console.error(String(error)));
   void Hello.held();
   void Notices.listen(() => reopen([]));
+  void Notices.goTo(opener);
 
   SidecarWindow.create();
   app.on("activate", () => {
@@ -95,6 +98,9 @@ if (isDebuggable()) {
   app.exit(1);
 } else if (process.argv.includes("--import")) {
   void importOnly();
+} else if (process.argv.includes(Desktop.noticeFlag)) {
+  LogListen.start("app");
+  void Notices.showAlone(process.argv.at(-1) ?? "");
 } else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
 } else {
