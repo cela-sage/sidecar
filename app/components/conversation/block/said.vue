@@ -101,6 +101,7 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
             :at="block.turn.at"
             :attached="attached"
             :conversation="conversation"
+            :message="block.turn.ref ?? block.key"
           />
         </template>
         <template v-if="!block.isBare" #aside>

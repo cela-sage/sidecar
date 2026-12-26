@@ -1,46 +1,37 @@
 import xterm from "@xterm/headless";
-import type { DockSize } from "../../../shared/types/dock.ts";
-import { TerminalText } from "../../../shared/utils/terminal.ts";
-
-export interface ShellPrinted {
-  text: string;
-  wasFullScreen: boolean;
-}
 
 export interface ShellScreen {
   feed: (data: string) => void;
-  resize: (size: DockSize) => void;
-  read: () => Promise<ShellPrinted>;
+  /** What it shows by now, with every line whole. */
+  text: () => Promise<string>;
+  close: () => void;
 }
 
-// Replies, focus reports, mouse reports, arrows and paste marks leave nothing, so gh's colour query or a menu pick never holds a command's output back.
-const NOT_TEXT =
-  /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1bP[^\x1b]*\x1b\\|\x1b\[M[\s\S]{3}|\x1b\[[0-?]*[ -/]*[@-~]|\x1bO[ -~]|[\x00-\x1f\x7f]/g;
-const SCROLLBACK = 20_000;
+const SIZE = { cols: 120, rows: 40, scrollback: 20_000 };
 
-const carriesText = (input: string): boolean => input.replace(NOT_TEXT, "").length > 0;
+const linesOf = ({ buffer: { normal } }: xterm.Terminal): string[] => {
+  const lines: string[] = [];
+  for (let at = 0; at < normal.length; at += 1) {
+    const line = normal.getLine(at);
+    if (!line) continue;
+    const text = line.translateToString(true);
+    if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
+    else lines.push(text);
+  }
+  return lines;
+};
 
-const open = ({ cols, rows }: DockSize): ShellScreen => {
-  const term = new xterm.Terminal({ allowProposedApi: true, cols, rows, scrollback: SCROLLBACK });
-  let wasFullScreen = false;
-  term.buffer.onBufferChange(({ type }) => {
-    wasFullScreen ||= type === "alternate";
-  });
-  const textOf = (): string => {
-    const lines = TerminalText.linesOf(term.buffer.normal);
-    while (lines.length && !lines.at(-1)?.trim()) lines.pop();
-    return lines.join("\n");
-  };
+/** Reads what a command prints as a terminal would show it, so a progress bar is one line and colours leave nothing. */
+const open = (): ShellScreen => {
+  const term = new xterm.Terminal({ allowProposedApi: true, convertEol: true, ...SIZE });
   return {
+    close: () => term.dispose(),
     feed: (data) => term.write(data),
-    resize: (size) => term.resize(size.cols, size.rows),
-    read: async () => {
+    text: async () => {
       await new Promise<void>((done) => term.write("", done));
-      const text = textOf();
-      term.dispose();
-      return { text, wasFullScreen };
+      return linesOf(term).join("\n").trimEnd().replace(/^\n+/, "");
     },
   };
 };
 
-export const ShellScreen = { carriesText, open };
+export const ShellScreen = { open };

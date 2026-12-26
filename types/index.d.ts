@@ -7,20 +7,6 @@ export interface AgentTurn {
   state: "working" | "idle" | "offline";
 }
 
-export interface ShellLanding {
-  id: string;
-  input: string;
-  ms: number;
-  startedAt?: number;
-  output: string;
-  isStopped: boolean;
-}
-
-export interface ShellQueue {
-  waiting: string[];
-  landing: ShellLanding[];
-}
-
 declare module "claude-code" {
   interface PluginState {
     sidecar: {
@@ -29,7 +15,6 @@ declare module "claude-code" {
       queued: string[];
       notes: string[];
       running: RunningTurn;
-      shells: ShellQueue;
       retrying: boolean;
       approved: string[];
     };

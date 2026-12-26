@@ -4,7 +4,6 @@ import type { MessageAttachment } from "../../../../shared/types/conversation/tu
 import type { PickedElement, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import type { Question } from "../../../../shared/types/question.ts";
 import type { Fault } from "../../../../shared/types/conversation/stopped.ts";
-import type { ShellSaved } from "../../../../shared/utils/shell.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
 import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
@@ -24,8 +23,8 @@ export type TurnKind =
   | "command"
   | "printed"
   | "shell-input"
-  | "shell-ran"
   | "shell-output"
+  | "shell-run"
   | "drop"
   | "fault"
   | "done"
@@ -35,11 +34,10 @@ export type TurnKind =
 export type TurnVia = "terminal" | "channel";
 
 export interface ShellDetail {
-  stderr?: string;
+  /** The run it was, for one Sidecar ran. */
+  id?: string;
   exit?: number;
-  saved?: ShellSaved;
   ms?: number;
-  isQuiet?: boolean;
   startedAt?: number;
 }
 

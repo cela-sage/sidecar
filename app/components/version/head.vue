@@ -84,7 +84,6 @@ watch(
         />
         <MarkdownMessage
           v-if="reply.said"
-          can-run
           :conversation="sidecar.sessionKey"
           :turn="reply.said.id"
           :value="reply.said.text"

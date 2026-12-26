@@ -12,7 +12,6 @@ export interface PtySpawn {
   cols: number;
   rows: number;
   term?: string;
-  env?: Record<string, string>;
 }
 
 interface Ending {
@@ -24,8 +23,6 @@ interface Ending {
 const DETACH = "\x1a";
 const INTERRUPT = "\x03";
 const ENDING_MS = 3000;
-const KEPT = new Set(["CLAUDE_BIN", "CLAUDE_CONFIG_DIR"]);
-const DROPPED = ["CLAUDE", "DIRENV_"];
 
 // pnpm drops the exec bit on node-pty's prebuilt helper, and posix_spawnp fails without it.
 const prepare = (): void => {
@@ -39,17 +36,14 @@ const prepare = (): void => {
   }
 };
 
-// The server's own Claude session and direnv folder are not the new shell's, and would leak into it.
-const isPassed = (name: string): boolean => KEPT.has(name) || !DROPPED.some((prefix) => name.startsWith(prefix));
-
-const spawn = ({ file, args, cwd, cols, rows, term = "xterm-256color", env }: PtySpawn): IPty => {
+const spawn = ({ file, args, cwd, cols, rows, term = "xterm-256color" }: PtySpawn): IPty => {
   prepare();
   return spawnPty(file, args, {
     name: term,
     cols,
     rows,
     cwd,
-    env: Env.inherit({ COLORTERM: "truecolor", ...env }, isPassed),
+    env: Env.forShell({ COLORTERM: "truecolor" }),
   });
 };
 

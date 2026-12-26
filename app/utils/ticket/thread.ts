@@ -160,7 +160,7 @@ const of = (told: TicketTold): TicketThreadOf => {
     const isUnread = line.speaker?.kind === "you" && at >= heardAt;
     return { ...turnOf(line), ...(isUnread ? { queued: true } : {}) };
   });
-  const drawn = ConversationBlocks.of({ detail: "default", inBlocks: [], key: told.key, open: {}, runs: [], stream });
+  const drawn = ConversationBlocks.of({ detail: "default", key: told.key, open: {}, runs: [], stream });
   const blocks = drawn.map((block): ConversationBlock => {
     const line = byRow.get(block.key);
     if (block.kind === "note") return { ...block, ...filled({ tip: line?.tip }) };

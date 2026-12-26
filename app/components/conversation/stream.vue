@@ -59,11 +59,6 @@ const stepOut = (el: Element): void => {
   const gap = Number.parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
   el.style.marginTop = `${-(el.offsetHeight + gap)}px`;
 };
-
-provide(
-  ProseKeys.shellEnds,
-  computed(() => ConversationBlocks.endsOf(blocks.value)),
-);
 </script>
 
 <template>

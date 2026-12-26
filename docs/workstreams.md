@@ -356,7 +356,7 @@ fence is an answer that was cut off.
 
 An answer takes comments the way a page does, and no other words in the chat do. Its row carries `data-cmt-blocks`, so
 comment mode finds the block under the pointer with the page's `blockAt`: a paragraph, a list item, a heading or a quote
-rings alone, a cell rings its table row, and a code block, a shell block or a drawn visual rings whole, since its frame
+rings alone, a cell rings its table row, and a code block or a drawn visual rings whole, since its frame
 lets the pointer through while comment mode is armed. ⌥ rings what holds it, the list, the table or the whole answer, and
 a click on a link, Copy, Run or Show the source while armed picks the block instead. With comment mode off, a selection
 in a message opens a reply bar over the selected words, which moves with them and shows them as a quote once they are out
@@ -423,8 +423,7 @@ area clips what is left.
 
 A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
-every fence a Copy. A fence tagged sh, bash, zsh or shell, or whose text starts with `!`, and an inline code span that
-starts with `! `, get a Run in an answer, as described under Running a command from the chat. An image, video or audio file named by its path in backticks stays a link to Files in the
+every fence a Copy. An image, video or audio file named by its path in backticks stays a link to Files in the
 sentence and renders under its paragraph in the order named, the picture on the canvas, the video with its own
 glass controls, the audio with a waveform decoded from the file, each with the path and its type and size, and a
 path that is not on disk draws nothing, which `GET /api/sessions/:key/files/stat` answers with a 200 either
@@ -884,28 +883,28 @@ the list learns it, so a new model means one line there. The Worked line's tip s
 
 ## Running a command from the chat
 
-A press of Run on a shell block in an answer, or a `!` at the start of the prompt, opens a live terminal at the end of the
-chat, with a real pty in the conversation's current folder. It stays at the point where it started, so later answers draw
-below it and it scrolls away with them, running or ended, even when it lands after a turn that was running and Claude Code
-appends its rows below that turn's answer, because the `Ran <id> for <ms> ms from <start>` row carries when it started. It starts at 6 rows, grows to 24 and then scrolls inside. Your keys
-stay in the prompt until you click it, a click outside gives them back, and until that click a mouse move or the wheel sends
-nothing while the terminal's automatic replies still pass. When it ends its text and exit code reach the conversation in the
-rows Claude Code's own `!` writes, and the model answers at once, or at its next turn when `respondToBashCommands` is off. A
-press during a turn waits for the turn to end and can be cancelled, and Stop kills everything on its terminal and writes 130
-with no turn.
+An agent attaches a command to its message, `{ "kind": "command", "command": "gcloud auth login" }` in its `message` tool,
+for you to run. It draws as a card with the whole command, the folder it runs in and Run. A `!` at the start of the prompt
+runs a command the same way, and its card stands on your side of the chat at the point where it started.
 
-What you type never reaches the model. The server freezes the text at the first byte that carries text, which leaves out
-replies, mouse reports, arrows, Tab, a bare Enter and ctrl-c, so the model gets what printed before it, the exit code and
-`[The user typed into this command, so the rest of its output is held back.]`, and the rest stays in the page until you reload.
-The text comes from a headless terminal reading the normal buffer, so a full-screen program leaves only what printed around it.
-Past `bashOutputMaxChars` the model gets the first 2000 characters and a path in the conversation's `tool-results` folder. The
-tab stays out of the dock and the event log, and the database holds the command and the state and
-never the output, so a row can say Sidecar restarted while it ran.
+It runs in the chat. The end of what it prints shows on the card as it comes, and the card says how it goes, `Running for 4 s`,
+`Done in 12 s, and Theo has the output` or `Failed after 3 s, and Theo has the output`, with Stop while it runs. Sidecar keeps
+that for a command attached to a message, so its card says it after a reload too.
 
-The whole command is always in front of you. A shell block wraps instead of scrolling, a block past 12 rows sleeps until you
-read it, a block holding a character you can't see marks it and has no Run, a fence still arriving has no Run, and a command your
-Deny holds says so and reads Run anyway, from `$.tool.check`, which runs nothing. A channel post, a quote of a file, a tool's
-output and anything an agent relayed get no Run.
+The moment it ends, what it printed and its exit code go to the agent the way your messages do, through `UserWords.printed`:
+a running turn reads them at its next step, an idle agent starts one, and a sleeping one wakes up. The agent reads the tags
+Claude Code's own `!` writes, with a `<sidecar-run>` behind them that says which run it was, how long it took and when it
+started, and the chat draws the card from that row. Past 30,000 characters the agent gets the last 2000 and a path in the
+conversation's `tool-results` folder.
+
+It runs in your login shell, in the conversation's current folder, with no terminal and nothing on its standard input. So a
+command that asks for a password or an answer fails at once, and its agent reads why. Stop sends ctrl-c's signal to
+everything it started, then ends what is left after three seconds, and the agent reads that it was interrupted with exit code
+130. A command that still runs when Sidecar's server goes ends with it, and its card says so.
+
+The whole command is always in front of you. A card wraps it instead of cutting it, a command holding a character you can't
+see is refused before it reaches the chat, and one your Deny holds says so and reads Run anyway, from `$.tool.check`, which
+runs nothing.
 
 ## Context by seat
 
