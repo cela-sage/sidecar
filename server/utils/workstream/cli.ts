@@ -113,7 +113,7 @@ const ownerOnly = ({ session, project }: DomainChange): Caller => {
   const seated = TaskCaller.seatedOf(caller);
   if (seated === project) return caller;
   throw new Refusal(
-    `a Project Lead changes ${seated}'s domains only, so hand this to ${project}'s Project Lead with sidecar relay <key> "<text>"`,
+    `a Project Lead changes ${seated}'s domains only, so hand this to ${project}'s Project Lead with sidecar relay --project ${project} "<text>"`,
     2,
   );
 };

@@ -70,7 +70,10 @@ export const $flow = defineStore(() => {
     return left === "running" ? "name" : left;
   };
 
-  const openNew = (): void => show(stepLeft());
+  const openNew = (): void => {
+    $settings().close();
+    show(stepLeft());
+  };
   const close = (): void => {
     place.value = { view: "closed" };
   };

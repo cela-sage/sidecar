@@ -11,10 +11,12 @@ const Body = LaneCli.Asked.extend({
   slug: z.string().min(1).optional(),
   isSelf: z.boolean().optional(),
   domain: z.string().min(1).optional(),
+  project: z.string().min(1).optional(),
 });
 
 export default route({ body: Body }, ({ body }): Promise<RelayOutcome> => {
-  const { session, domain, ...asked } = body;
+  const { session, domain, project, ...asked } = body;
   const me = keyOf(session);
+  if (project) return RelayCli.toProject({ me, project, ...asked });
   return domain ? RelayCli.toDomain({ me, domain, ...asked }) : RelayCli.send({ me, ...asked });
 });

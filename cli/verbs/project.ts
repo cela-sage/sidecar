@@ -9,14 +9,16 @@ import { Palette } from "../../shared/utils/look/palette.ts";
 import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
-const USAGE = `usage: sidecar project onboard <key> [--told "<the user's words>"]
+const USAGE = `usage: sidecar project new
+       sidecar project onboard <key> [--told "<the user's words>"]
        sidecar project remove <key> --reason "<why>"
        sidecar project rename <key> "<name>" | tag <key> <tag> | icon <key> <ink-icon> | image <key> <path>
        sidecar project draw <key> "<what the icon shows>"
        sidecar project color <key> <#rrggbb | color>
        sidecar project folder <key> --add <path> | --remove <path> | --remove <old> --add <new>
+New opens New project in the user's window, where they pick its folders. Chief of Staff runs it when they ask.
 Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a scope for every level that has none. An agent runs it only with --told. This is how the user onboards a project again: they ask the Project Lead.
-Remove asks the user to remove a project, on one Touch ID: every conversation of the project stops, its teams and domains are archived, and its folders stay. Touch ID opens on their Mac right away, naming you, what goes and your reason, and the command waits up to a minute for the answer and says it. When they miss it, it waits for them as a notification with Try again and Dismiss, the command says so, and you hear the answer as a message. Unless they just asked for it, ask them in words first. After a no, the same ask from you is refused for 5 minutes with no prompt, or until they write to you. Only a Project Lead asks it. The user's own terminal removes it at once, with no reason.
+Remove asks the user to remove a project, on one Touch ID: every conversation of the project stops, its teams and domains are archived, and its folders stay. Touch ID opens on their Mac right away, naming you, what goes and your reason, and the command waits up to a minute for the answer and says it. When they miss it, it waits for them as a notification with Try again and Dismiss, the command says so, and you hear the answer as a message. Unless they just asked for it, ask them in words first. After a no, the same ask from you is refused for 5 minutes with no prompt, or until they write to you. Only Chief of Staff or its Project Lead asks it. The user's own terminal removes it at once, with no reason.
 Draw has Claude draw the project an icon of its own in Ink's style, of what the words say, such as "a girl with long hair", or change the one it drew before.
 Color changes what the project's lead wears, which Claude took from the project's logo: six hex digits after a #, or one of ${Palette.COLORS.join(", ")}.
 Folder with both puts the new one in the old one's place, which is how a folder that was renamed or moved is followed: the project's image and the agents that worked there move along.
@@ -135,6 +137,7 @@ const onboard = async (project: string, told?: string): Promise<number> => {
 const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = Args.read(argv, { text: ["add", "reason", "remove", "told"] });
   const [verb = "", key, value] = positionals;
+  if (verb === "new") return ServerCall.say("project/new", {});
   if (!key) throw new Refusal(USAGE, 2);
   if (verb === "remove")
     return ServerCall.say("project/remove", { targets: [key], ...filled({ reason: values.reason }) });

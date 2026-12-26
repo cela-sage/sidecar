@@ -37,7 +37,7 @@ const allowed = (session: string, key: string): void => {
   const seated = TaskCaller.seatedOf(caller);
   if (seated === key) return;
   throw new Refusal(
-    `a Project Lead changes ${seated} only, so hand this to ${key}'s Project Lead with sidecar relay <key> "<text>"`,
+    `a Project Lead changes ${seated} only, so hand this to ${key}'s Project Lead with sidecar relay --project ${key} "<text>"`,
     2,
   );
 };
