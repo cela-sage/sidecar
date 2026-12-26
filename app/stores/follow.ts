@@ -1,4 +1,6 @@
+import { until } from "@vueuse/core";
 import { Json } from "~~/lib/json";
+import type { Place } from "~~/shared/types/place";
 import { FollowTarget } from "~~/shared/types/review";
 
 export interface FollowPlace {
@@ -27,12 +29,23 @@ export const $follow = defineStore(() => {
     if (place.key) $nav().go({ kind: "conversation", key: place.key });
   };
 
+  // Chief of Staff has no place of its own, so it comes over what the window shows.
+  const bringChief = async (): Promise<void> => {
+    await until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
+    $chief().call();
+  };
+
+  const arrive = (place: Place): void => {
+    if (place.kind === "conversation" && $chief().isIts(place.key)) void bringChief();
+    else $nav().arrive(place);
+  };
+
   // A stream that reconnects says its last target again, so one is acted on once.
   const heard = (next: FollowTarget): void => {
     const isNews = next.at !== heardAt && Date.now() - next.at < NEWS_MS;
     heardAt = next.at;
     if (!isNews) return;
-    if (next.place) return $nav().arrive(next.place);
+    if (next.place) return arrive(next.place);
     if (next.key && isHere(next.key)) show({ key: next.key });
   };
 
