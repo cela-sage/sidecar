@@ -25,6 +25,16 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.342.1
+
+### Changed
+
+- A document's page is a third of its size, and the code that nothing used is gone ([#111](../../pull/111))
+
+### Fixed
+
+- A comment on an HTML page is saved without the Mode plugin, which Sidecar no longer uses ([#109](../../pull/109))
+
 ## 0.342.0
 
 ### Added
