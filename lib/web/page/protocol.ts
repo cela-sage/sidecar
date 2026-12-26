@@ -58,6 +58,8 @@ export interface WebSelection {
 
 export interface WebPage {
   icon?: string;
+  /** Whether the page wants a sign-in, as a login form or a refusal does. */
+  isSignIn?: boolean;
   title: string;
   url: string;
 }

@@ -9,10 +9,13 @@ way Safari does, smoothly and up to five times, without laying it out again, and
 file preview keeps its own pinch and zoom pill. The sidebar's top row and the head of each pane are the app's title bar, so either drags the
 window and a double click there zooms or minimises it as System Settings says, except while an artifact is
 fullscreen, since its islands sit over them. The window keeps at least 760 by 560. The traffic lights sit at the left
-of the tree's top row, on the room the page reserves for them and reports to the shell, and that room goes while the window is fullscreen, where macOS hides the lights. On first launch the shell copies
-your Chrome cookies into its own session, decrypting them with a key it reads from the login Keychain once
-(the one macOS prompt you will see), so you arrive signed in to the same accounts as in Chrome.
-Re-import Chrome cookies in the View menu reads them again later. The cookies are a copy rather than shared live,
+of the tree's top row, on the room the page reserves for them and reports to the shell, and that room goes while the window is fullscreen, where macOS hides the lights. A site you are signed in to
+in Chrome opens signed in here too once you let Sidecar copy your Chrome cookies. It asks over the first web page that wants
+a sign-in, a login form, a page named after one, or an answer that says the page is refused or missing, as a private repo
+on GitHub does, and never over a page of this Mac. `Travel.wantsSignIn` in `lib/web/page/travel.ts` reads that from the page. On a yes the shell
+asks the login Keychain for the key, which is macOS asking for your password, copies the cookies of every site into its own session and
+opens the page again. One yes or one No thanks ends the question for good, while a no to macOS leaves it standing to try again.
+Chrome cookies in Settings and Import Chrome cookies in the View menu copy them at any time. They are a copy rather than shared live,
 so a session that expires is refreshed by importing again. A site's own sign-in popup, Continue with Google
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,
 staying a real child window underneath so the sign-in still completes, though a fresh Google sign-in from

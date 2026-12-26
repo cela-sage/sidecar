@@ -163,6 +163,7 @@ onScopeDispose(() => web.reset());
     </div>
 
     <template v-else>
+      <WebSignIn v-if="!isDown" />
       <div v-if="isDown" class="down" role="status">
         <p class="why">{{ downLine }}</p>
         <div class="actions">
@@ -224,7 +225,7 @@ onScopeDispose(() => web.reset());
 
 <style scoped>
 .web-page {
-  @apply flex min-h-0 min-w-0 flex-1;
+  @apply flex min-h-0 min-w-0 flex-1 flex-col;
 }
 
 .live {

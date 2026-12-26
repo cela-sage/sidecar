@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { isObject } from "../../../lib/text.ts";
 import type { AppUpdate, UpdatePress } from "../../../shared/types/update.ts";
+import type { ChromeCopy } from "../../../shared/types/web.ts";
 
 interface ShellInfo {
   fullScreen: boolean;
@@ -33,10 +34,12 @@ const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) =
 };
 
 contextBridge.exposeInMainWorld("sidecarShell", {
+  chromeCopy: (): Promise<ChromeCopy> => ipcRenderer.invoke("cookies:held"),
   closePopup: (id: number): void => ipcRenderer.send("popup:close", id),
-  importCookies: (): Promise<{ failed: number; set: number; skipped: number }> =>
-    ipcRenderer.invoke("shell:import-cookies"),
+  declineCookies: (): Promise<void> => ipcRenderer.invoke("cookies:decline"),
+  importCookies: (): Promise<void> => ipcRenderer.invoke("cookies:import"),
   isFullScreen: info.fullScreen,
+  onCookies: (cb: () => void): (() => void) => subscribe("cookies:imported", cb),
   onFullScreen: (cb: (full: boolean) => void): (() => void) => subscribe("window:full-screen", cb),
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),

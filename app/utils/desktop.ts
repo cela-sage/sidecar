@@ -1,5 +1,6 @@
 import type { AppUpdate, UpdatePress } from "~~/shared/types/update";
 import type { ViewRect } from "~/types/frame";
+import type { ChromeCopy } from "~~/shared/types/web";
 
 export interface PopupOpen {
   id: number;
@@ -16,8 +17,13 @@ export interface ShellUpdate {
 }
 
 export interface SidecarShell {
+  chromeCopy?(): Promise<ChromeCopy>;
   closePopup(id: number): void;
+  declineCookies?(): Promise<void>;
+  /** Copies Chrome's cookies once macOS let Sidecar, and throws where it didn't. */
+  importCookies?(): Promise<void>;
   isFullScreen: boolean;
+  onCookies?(cb: () => void): () => void;
   onFullScreen(cb: (full: boolean) => void): () => void;
   onPopupClosed(cb: (id: number) => void): () => void;
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
@@ -53,7 +59,7 @@ declare global {
 
 export const sidecarShell = (): SidecarShell => window.sidecarShell;
 
-// A plugin update reaches a running app that keeps its older shell, so the pickers, the server's start and the update can be missing until it is reinstalled.
+// A plugin update reaches a running app that keeps its older shell, so what the interface marks as optional can be missing until it is reinstalled.
 export const ShellPicks = {
   canPick: (): boolean => {
     const { pathOf, pickFolders, pickImage } = sidecarShell();

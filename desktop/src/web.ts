@@ -1,11 +1,13 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, session, shell, type Session, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
+import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Reach } from "../../lib/web/reach.ts";
+import type { ChromeCopy } from "../../shared/types/web.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
-import { importChromeCookies, type CookieImport } from "./cookies.ts";
+import { ChromeCookies, type CookieImport } from "./cookies.ts";
 import { Popups } from "./popup.ts";
 import { Zoom } from "./zoom.ts";
 
@@ -38,20 +40,29 @@ const verifyLoopback = async (hostname: string, done: (verdict: number) => void)
   done((await Reach.resolve(hostname)) === "loopback" ? 0 : -3);
 };
 
-// Versioned, so an install still holding the domain-widening importer's twins re-imports once and has them cleared.
-const importedMark = (): string => join(app.getPath("userData"), "cookies-imported-v3");
+const answers = { no: "cookies-declined", yes: "cookies-imported-v3" };
+const imports = Pace.shared<CookieImport>();
 
-const importCookies = async (): Promise<CookieImport> => {
-  const got = await importChromeCookies(session.fromPartition(PARTITION), {});
-  writeFileSync(importedMark(), new Date().toISOString());
-  return got;
+const answerFile = (answer: keyof typeof answers): string => join(app.getPath("userData"), answers[answer]);
+
+const keepAnswer = (answer: keyof typeof answers): void => writeFileSync(answerFile(answer), new Date().toISOString());
+
+const importCookies = (): Promise<CookieImport> =>
+  imports("chrome", async () => {
+    const got = await ChromeCookies.copyInto(session.fromPartition(PARTITION));
+    if (!got.set) throw new Error(`no Chrome cookie could be read, ${got.skipped} skipped and ${got.failed} failed`);
+    keepAnswer("yes");
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("cookies:imported");
+    return got;
+  });
+
+const chromeCopy = (): ChromeCopy => {
+  const isChromeHere = ChromeCookies.areThere();
+  const copiedAt = statSync(answerFile("yes"), { throwIfNoEntry: false })?.mtimeMs;
+  return { canAsk: isChromeHere && !copiedAt && !existsSync(answerFile("no")), copiedAt, isChromeHere };
 };
 
-// Imported once per install, marked in userData, so a later launch arrives signed in without prompting the Keychain again.
-const importOnce = async (): Promise<void> => {
-  if (existsSync(importedMark())) return;
-  await importCookies().catch((error) => console.error(String(error)));
-};
+const declineCookies = (): void => keepAnswer("no");
 
 const guard = (contents: WebContents): void => {
   contents.setWindowOpenHandler(({ url, disposition }) => {
@@ -103,5 +114,12 @@ const start = (): void => {
   });
 };
 
-/** The pages Sidecar shows from the web, in a session of their own that is signed in as the user's Chrome is. */
-export const WebPages = { importCookies, importOnce, openInChrome, partition: PARTITION, start };
+/** The pages Sidecar shows from the web, in a session of their own that takes Chrome's cookies once the user says yes. */
+export const WebPages = {
+  chromeCopy,
+  declineCookies,
+  importCookies,
+  openInChrome,
+  partition: PARTITION,
+  start,
+};

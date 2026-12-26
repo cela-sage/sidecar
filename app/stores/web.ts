@@ -18,6 +18,7 @@ export const $web = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();
   const page = ref<WebPage>();
+  const sent = ref("");
   const trail = ref<WebTrail>({ at: 0, urls: [] });
   const history = computed(() => ({
     back: trail.value.at > 0,
@@ -37,6 +38,12 @@ export const $web = defineStore(() => {
     isBusy.value = true;
     isLanding = true;
     edition.value += 1;
+  };
+
+  /** Back to the address the frame was sent to, since a site that wants a sign-in moves it on to a page of its own. */
+  const reopen = (): void => {
+    if (sent.value) page.value = { title: "", url: sent.value };
+    reload();
   };
 
   const step = (by: -1 | 1): void => {
@@ -189,8 +196,10 @@ export const $web = defineStore(() => {
     reload,
     remove,
     removeAimed,
+    reopen,
     reset,
     seed,
+    sent,
     state,
     step,
     stepping,

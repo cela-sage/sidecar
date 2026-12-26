@@ -125,7 +125,7 @@ Every question and every sign-off waits in one list in Chief of Staff's chat, wi
 
 ## FAQ
 
-**Does my code leave my Mac?** Sidecar runs on your Mac, and every agent is a Claude Code conversation on your own login. Sidecar keeps its data in `~/.claude/sidecar`, in `sidecar.db` and the folders beside it, and its server listens on localhost. On first launch it copies your Chrome cookies into its own session, after one Keychain prompt, so web pages inside Sidecar open signed in. The cookies are a copy, and Re-import Chrome cookies in the View menu reads them again.
+**Does my code leave my Mac?** Sidecar runs on your Mac, and every agent is a Claude Code conversation on your own login. Sidecar keeps its data in `~/.claude/sidecar`, in `sidecar.db` and the folders beside it, and its server listens on localhost. It copies your Chrome cookies only when you say so, which signs you in to the sites you use there: the first web page inside Sidecar that wants a sign-in asks you, and macOS asks for your password before anything is read. The cookies are a copy that stays on your Mac, and you can import them at any time in Settings.
 
 **Does it replace Claude Code?** No. You keep your own Claude Code, and Sidecar is where many of its agents work together.
 

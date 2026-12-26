@@ -194,7 +194,7 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
       artifact.link = url || undefined;
     },
     page: ({ how, page }) => {
-      web.page = { icon: page.icon, title: page.title, url: page.url };
+      web.page = { icon: page.icon, isSignIn: page.isSignIn, title: page.title, url: page.url };
       events.page(how);
     },
     pick: ({ element, hit }) => onPick(element, hit),

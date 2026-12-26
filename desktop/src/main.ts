@@ -35,7 +35,9 @@ const answerPage = (): void => {
     event.returnValue = { fullScreen: windowOf(event)?.isFullScreen() ?? false, partition: WebPages.partition };
   });
   ipcMain.handle("shell:open-external", (_event, url: unknown) => WebPages.openInChrome(url));
-  ipcMain.handle("shell:import-cookies", () => WebPages.importCookies());
+  ipcMain.handle("cookies:held", () => WebPages.chromeCopy());
+  ipcMain.handle("cookies:import", () => WebPages.importCookies());
+  ipcMain.handle("cookies:decline", () => WebPages.declineCookies());
   ipcMain.handle("shell:pick-folders", () =>
     pick({ buttonLabel: "Add", properties: ["openDirectory", "createDirectory", "multiSelections"] }),
   );
@@ -78,7 +80,6 @@ const launch = async (): Promise<void> => {
   await OwnServer.start({ bundle, entry, root }).catch((error) => console.error(String(error)));
   void Hello.held();
   void Notices.listen(() => reopen([]));
-  await WebPages.importOnce();
 
   SidecarWindow.create();
   app.on("activate", () => {
