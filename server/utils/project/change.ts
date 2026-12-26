@@ -5,6 +5,8 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { type FolderMove, ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { Palette } from "../../../shared/utils/look/palette.ts";
+import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Projects } from "./index.ts";
 import { ProjectEdit } from "./edit.ts";
@@ -20,6 +22,8 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
     drawn: IconDrawing.Asked.shape.told.optional(),
     added: ProjectEdit.Path.optional(),
     removed: ProjectEdit.Path.optional(),
+    /** What its lead wears. */
+    color: Palette.Lead.optional(),
   });
 
 type Body = z.infer<typeof Body>;
@@ -28,12 +32,12 @@ const allowed = (session: string, key: string): void => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return;
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("changing a project");
-  if (caller.who !== "EA")
-    throw new Refusal(`a project is ${SidecarConfig.user()}'s, changed only by the Chief of Staff they ask`, 2);
+  if (caller.who !== "PL")
+    throw new Refusal(`a project is ${SidecarConfig.user()}'s, changed only by the Project Lead they ask`, 2);
   const seated = TaskCaller.seatedOf(caller);
   if (seated === key) return;
   throw new Refusal(
-    `a Chief of Staff changes ${seated} only, so hand this to ${key}'s Chief of Staff with sidecar relay <key> "<text>"`,
+    `a Project Lead changes ${seated} only, so hand this to ${key}'s Project Lead with sidecar relay <key> "<text>"`,
     2,
   );
 };
@@ -62,7 +66,7 @@ const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
 };
 
 // An icon replaces a picture, since the picture wins wherever both are set.
-const change = async ({ session, project: given, added, removed, drawn, ...fields }: Body): Promise<Project> => {
+const change = async ({ session, project: given, added, removed, drawn, color, ...fields }: Body): Promise<Project> => {
   const now = Projects.named(given);
   if (!now) throw new Refusal(`no project '${given}'`, 2);
   allowed(session, now.key);
@@ -71,6 +75,7 @@ const change = async ({ session, project: given, added, removed, drawn, ...field
   const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
   const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
+  if (color) ProjectLeadLooks.wear(key, color);
   const folders = foldersOf({ now, added, removed });
   const project = ProjectEdit.replace(key, {
     ...row,

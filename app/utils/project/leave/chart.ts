@@ -25,7 +25,7 @@ export interface LeaveColumn {
 export interface ChartSpot {
   at: Point;
   isHead: boolean;
-  /** Up the lines, into Chief of Staff. */
+  /** Up the lines, into the project's lead. */
   route: Route;
   size: number;
   /** The line that holds it, from above. */
@@ -38,7 +38,7 @@ export interface ChartColumn {
 }
 
 export interface LeaveChart {
-  chief: { at: Point; size: number };
+  lead: { at: Point; size: number };
   columns: ChartColumn[];
 }
 
@@ -61,7 +61,7 @@ export const leaveChart = (
 ): LeaveChart => {
   const y = (value: number): number => (value * height) / 900;
   const middle = width / 2;
-  const chief = { at: [middle, y(214)] as const, size: 112 };
+  const lead = { at: [middle, y(214)] as const, size: 112 };
   const spread = Math.min(356, (width - 120) / Math.max(1, columns.length));
   const head = { bar: y(322), size: Math.min(LEAD, spread * 0.6), y: y(438) };
   const team = { bar: y(562), y: y(630) };
@@ -78,11 +78,11 @@ export const leaveChart = (
     const members = people.length - 1;
     const foot = head.y + head.size / 2 + 38;
     const home: Point = [x, head.y];
-    const up: Point[] = [home, [x, head.bar], [middle, head.bar], chief.at];
+    const up: Point[] = [home, [x, head.bar], [middle, head.bar], lead.at];
     const spots = people.map((_, at): ChartSpot => {
       if (!at) {
         const wire: Point[] = [
-          [middle, chief.at[1] + chief.size / 2],
+          [middle, lead.at[1] + lead.size / 2],
           [middle, head.bar],
           [x, head.bar],
           [x, head.y - head.size / 2 - 8],
@@ -106,5 +106,5 @@ export const leaveChart = (
       spots,
     };
   };
-  return { chief, columns: columns.map(columnOf) };
+  return { lead, columns: columns.map(columnOf) };
 };

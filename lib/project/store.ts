@@ -1,7 +1,8 @@
 import z from "zod";
 import { SidecarConfig } from "../config.ts";
 import { expandHome } from "../sidecar/paths.ts";
-import type { Project, ProjectRow } from "../../shared/types/workstream/state.ts";
+import type { Project, ProjectLead, ProjectRow } from "../../shared/types/workstream/state.ts";
+import { Palette } from "../../shared/utils/look/palette.ts";
 
 const text = z.string().min(1);
 const Row = z.object({
@@ -12,6 +13,7 @@ const Row = z.object({
   icon: text.optional(),
   image: text.optional(),
   needsPr: z.boolean().optional(),
+  lead: z.object({ name: text, color: Palette.Lead.optional() }).optional(),
 });
 const Configured = z.array(Row).refine((list) => new Set(list.map((one) => one.key)).size === list.length);
 const OneFolder = z.array(Row.omit({ folders: true }).extend({ folder: text }));
@@ -68,6 +70,10 @@ const save = (row: ProjectRow): Project => {
   return projectOf(row);
 };
 
+const setLead = (key: string, lead: ProjectLead): void => {
+  SidecarConfig.write({ projects: rows().map((one) => (one.key === key ? { ...one, lead } : one)) });
+};
+
 const remove = (key: string): void => {
   SidecarConfig.write({ projects: rows().filter((one) => one.key !== key) });
 };
@@ -80,4 +86,4 @@ const adoptFolders = (): void => {
     SidecarConfig.write({ projects: before.data.map(({ folder, ...one }) => ({ ...one, folders: [folder] })) });
 };
 
-export const Projects = { adoptFolders, find, keyOf, list, named, problem, remove, save };
+export const Projects = { adoptFolders, find, keyOf, list, named, problem, remove, save, setLead };

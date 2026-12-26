@@ -8,7 +8,8 @@ const QA =
   "Keep the ticket slug, checked Done when criteria, saved receipt paths, and open failures or blockers; drop raw log dumps.";
 
 const BY_ROLE: Record<Role, string> = {
-  EA: "Keep active items waiting on the user and unresolved threads; drop old brief dumps since sidecar brief is always re-read live.",
+  EA: "Keep what the user asked and what is still open; drop raw command output.",
+  PL: "Keep active items waiting on the user and unresolved threads; drop old brief dumps since sidecar brief is always re-read live.",
   OA: "Keep the job it was given, what the user added to it, the messages and files sent so far, and open questions; drop raw file dumps.",
   DL: "Keep active ticket slugs, team ownership, open escalations, and user decisions; drop closed tickets and raw CLI output.",
   SL: "Keep the active ticket slug, touched screens and flows, open design decisions, and project conventions; drop raw file dumps.",

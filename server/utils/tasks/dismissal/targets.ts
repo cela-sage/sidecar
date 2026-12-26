@@ -22,7 +22,7 @@ const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
 };
 
 const nameOf = ({ key, seat, agent }: LiveSession): string => {
-  if (seat?.role === "EA") return "the Chief of Staff";
+  if (seat?.role === "PL") return "the Project Lead";
   return agent?.name ?? Faces.nameOf(key);
 };
 
@@ -37,7 +37,7 @@ const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
     caller: { who: asker.who, ...filled({ seat: seated.seat }) },
     asked,
   });
-  if (!project && asker.who !== "EA" && asker.who !== "YOU" && asker.who !== "UNSEATED")
+  if (!project && asker.who !== "PL" && asker.who !== "YOU" && asker.who !== "UNSEATED")
     throw new Refusal("your seat is in no project, so you dismiss nothing", 2);
   return { ...seated, project };
 };
@@ -105,7 +105,7 @@ const placeOf = ({ seat }: LiveSession): string => {
   return Projects.find(seat?.project)?.name ?? "Sidecar";
 };
 
-// The asker goes last, so a Chief of Staff removing its own project sees every other conversation stop first.
+// The asker goes last, so a Project Lead removing its own project sees every other conversation stop first.
 const projectRowOf = ({ key, label }: DismissableOf<"project">, asker?: string): DismissRow => {
   const sessions = liveSessions().filter((one) => one.seat?.project === key);
   const goes = [...sessions.filter((one) => one.key !== asker), ...sessions.filter((one) => one.key === asker)].map(
@@ -150,7 +150,7 @@ const namesOf = (keys: string[]): string[] => {
 };
 
 const actorOf = ({ who, key }: DismissAsker): string => {
-  if (who === "EA") return "the Chief of Staff";
+  if (who === "PL") return "the Project Lead";
   if (who === "YOU" || who === "UNSEATED" || !key) return "one of your conversations";
   return Faces.nameOf(key);
 };

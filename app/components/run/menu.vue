@@ -9,6 +9,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const runs = $runs();
 const { prompt } = $composer();
+const { lead: projectLead } = $project();
 const front = useFrontRun();
 const { config, project } = front;
 const filter = ref("");
@@ -17,7 +18,7 @@ const groups = computed(() => runs.groupsOf(project.value.key));
 const isLong = computed(() => groups.value.flatMap((group) => group.configs).length > ROWS);
 
 const labelOf = (group: RunGroup): string =>
-  group.source === "assistant" ? "Written by Chief of Staff" : `${group.repo} · ${group.source}`;
+  group.source === "assistant" ? `Written by ${projectLead.look.name}` : `${group.repo} · ${group.source}`;
 
 const shown = computed(() =>
   groups.value
@@ -67,8 +68,8 @@ const ask = (): void => {
       <p v-if="words && !shown.length" class="state-list">Nothing to run matches {{ filter.trim() }}</p>
       <template v-if="project.project && !words">
         <MenuSeparator />
-        <Tooltip :label="`Chief of Staff writes one for ${project.name} and adds it here`">
-          <MenuItem icon="plus" @click="ask">Ask Chief of Staff for something to run</MenuItem>
+        <Tooltip :label="`${projectLead.look.name} writes one for ${project.name} and adds it here`">
+          <MenuItem icon="plus" @click="ask">Ask {{ projectLead.look.name }} for something to run</MenuItem>
         </Tooltip>
       </template>
     </MenuList>

@@ -4,14 +4,14 @@ import { Composer, Tooltip } from "@cela/design";
 defineOptions({ inheritAttrs: false });
 
 const { calls = false, leaves } = defineProps<{
-  /** Offers ⌘K, which hands these same words' place to Chief of Staff. */
+  /** Offers ⌘K, which hands these same words' place to the Project Lead. */
   calls?: boolean;
   /** What Esc closes, named in its button's tip. */
   leaves?: string;
 }>();
 const emit = defineEmits<{ leave: [] }>();
 
-const chief = $chief();
+const { lead: projectLead } = $project();
 const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
@@ -31,8 +31,13 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
             <kbd class="ink-kbd">esc</kbd>
           </button>
         </Tooltip>
-        <Tooltip v-else-if="calls" label="Ask Chief of Staff">
-          <button class="call plain-button focusable" aria-label="Ask Chief of Staff" type="button" @click="chief.call">
+        <Tooltip v-else-if="calls" :label="`Ask ${projectLead.look.name}`">
+          <button
+            class="call plain-button focusable"
+            :aria-label="`Ask ${projectLead.look.name}`"
+            type="button"
+            @click="projectLead.call"
+          >
             <kbd class="ink-kbd">⌘K</kbd>
           </button>
         </Tooltip>

@@ -5,23 +5,17 @@ import type { Role } from "~~/shared/types/workstream/state";
 export interface Talker {
   color?: string;
   face?: Agent;
-  /** Only Chief of Staff never sleeps, since they answer whoever is up. */
+  /** Chief of Staff and a Project Lead never sleep, since they answer whoever is up. */
   isAsleep?: boolean;
   name: string;
   role?: Role;
 }
 
-const chiefOfStaff = (): Talker => ({
-  face: faceOf({ name: ROLE_NAME.EA, role: "EA" }),
-  name: ROLE_NAME.EA,
-  role: "EA",
-});
-
-// A chat on a ticket is with whoever has it, which is Chief of Staff until a lead does.
+// A chat on a ticket is with whoever has it, which is the Project Lead until another lead does.
 /** Who a chat is with, as its face, its bubbles and its prompt name them. */
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
   const sidecar = $sidecar();
-  const chief = $chief();
+  const { lead: projectLead } = $project();
   const helpers = $helper();
   const tree = useOrgTree();
 
@@ -30,18 +24,22 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     return (task && TicketOwner.of(task, sidecar.sessions)?.key) ?? "";
   };
 
+  const front = computed((): Talker => {
+    const { face, look, role } = projectLead;
+    return { face, name: look.name, role, ...(role === "PL" ? filled({ color: Agent.hue(look.color) }) : {}) };
+  });
+
   return computed(() => {
     const at = keyOf() ?? "";
     const slug = TicketKey.slugOf(at);
     const key = slug ? ownerOf(slug) : at;
-    if ((slug && !key) || chief.isIts(key)) return chiefOfStaff();
+    if ((slug && !key) || projectLead.isIts(key)) return front.value;
     const session = sidecar.sessionOf(key);
     const role = session?.seat?.role;
-    if (role === "EA") return chiefOfStaff();
     if (role === "OA") {
       const name = ROLE_NAME.OA;
       const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);
-      return { face: faceOf({ name, role }), isAsleep, name, role };
+      return { face: faceOf({ name, role, color: projectLead.look.color }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;
@@ -50,7 +48,7 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     return {
       color: Agent.hue(faceColorOf({ ...agent, name, role })),
       face: faceOf({ ...agent, name, role }),
-      isAsleep: isOffline(sidecar.sessions, key),
+      isAsleep: role !== "PL" && isOffline(sidecar.sessions, key),
       name,
       role,
     };

@@ -90,10 +90,11 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   };
 };
 
-// A running conversation Sidecar seated gets a face, dealt from its project's set. A Chief of Staff and its little ones keep their own.
+// A running conversation Sidecar seated gets a face, dealt from its project's set. A Project Lead has one before it first runs.
 const withFace = (session: LiveSession): LiveSession => {
   const { seat } = session;
-  if (session.agent || session.presence !== "online" || !seat || Seated.isChief(seat)) return session;
+  if (session.agent || !seat || Seated.isCalled(seat)) return session;
+  if (session.presence !== "online" && seat.role !== "PL") return session;
   const token = Projects.find(seat.project)?.token ?? "";
   return { ...session, agent: Faces.draw({ key: session.key, project: token }) };
 };

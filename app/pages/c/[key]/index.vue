@@ -3,7 +3,7 @@ import { watchDebounced, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
-// Chief of Staff has no address until its first message, so their chat is the same page with no key and stays as it gets one.
+// The Project Lead has no address until its first message, so their chat is the same page with no key and stays as it gets one.
 definePageMeta({ key: "conversation", path: "/c/:key?" });
 
 const route = useRoute();
@@ -14,8 +14,7 @@ const task = $task();
 const ticket = $ticket();
 const layout = $layout();
 const nav = $nav();
-const chief = $chief();
-const { flow } = $project();
+const { flow, lead: projectLead } = $project();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
@@ -51,35 +50,35 @@ whenever(
 
 const key = computed(() => String(route.params.key ?? ""));
 const session = computed(() => sidecar.sessionOf(key.value));
-const isChief = computed(() => !key.value || chief.isIts(key.value));
+const isLeads = computed(() => !key.value || projectLead.isIts(key.value));
 
 whenever(
   () => !key.value && sidecar.ready && !sidecar.failure && flow.isRead,
-  () => nav.land(chief.key),
+  () => nav.land(projectLead.key),
   { immediate: true, once: true },
 );
 watch(
-  () => nav.hasLanded && nav.isAtHome && chief.key,
+  () => nav.hasLanded && nav.isAtHome && projectLead.key,
   (known) => {
     if (known) void navigateTo(`/c/${known}`, { replace: true });
   },
   { immediate: true },
 );
-// A window that opens goes where the last one was, so this shows only once Chief of Staff is who it opens on.
+// A window that opens goes where the last one was, so this shows only once the Project Lead is who it opens on.
 const isHome = ref(false);
 whenever(
-  () => nav.hasLanded && !chief.key,
+  () => nav.hasLanded && !projectLead.key,
   () => (isHome.value = true),
   { immediate: true, once: true },
 );
 const label = computed(() => {
-  if (isChief.value) return ROLE_NAME.EA;
+  if (isLeads.value) return projectLead.look.name;
   return session.value ? nameOf(session.value) : key.value;
 });
 // A conversation that is renamed or still registering leaves the list for a moment, so only one that stays away sends you home.
 const GONE_MS = 2000;
 watchDebounced(
-  () => sidecar.ready && !sidecar.failure && !session.value && !isChief.value,
+  () => sidecar.ready && !sidecar.failure && !session.value && !isLeads.value,
   (isGone) => {
     if (isGone) void navigateTo("/", { replace: true });
   },
@@ -132,7 +131,7 @@ loadSidecar();
         <div v-show="!sidebar.isFolded" class="chat">
           <template v-if="!sidebar.isFolded">
             <ConversationHead v-if="session" :session="session" />
-            <ChiefHead v-else-if="isChief" />
+            <ProjectLeadHead v-else-if="isLeads" />
           </template>
           <div class="talk">
             <FaceHost class="turns">

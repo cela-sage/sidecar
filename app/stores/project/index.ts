@@ -8,6 +8,7 @@ import { $flow } from "./flow.ts";
 import { $folders } from "./folders.ts";
 import { $hand } from "./hand.ts";
 import { $icons } from "./icons.ts";
+import { $lead } from "./lead.ts";
 import { $lines } from "./talk/lines.ts";
 import { $outfits } from "./outfits.ts";
 import { $proposal } from "./proposal.ts";
@@ -26,6 +27,7 @@ export const $project = defineStores({
   folders: $folders,
   hand: $hand,
   icons: $icons,
+  lead: $lead,
   lines: $lines,
   outfits: $outfits,
   proposal: $proposal,

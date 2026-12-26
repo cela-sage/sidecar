@@ -65,7 +65,7 @@ export const conversation = {
   some: (keys: string[]): Promise<LiveSession[]> => request("/api/sessions", { query: { only: keys.join(",") } }),
   sleep: (key: string): Promise<PresenceChange> => request(route`/api/sessions/${key}/kill`, { method: "POST" }),
   spawn: (body: SpawnRequest): Promise<Spawned> => request("/api/spawn", { body, method: "POST" }),
-  startChief: (body: { project?: string; text: string }): Promise<Started> =>
+  startLead: (body: { project?: string; text: string }): Promise<Started> =>
     request("/api/assistant", { body, method: "POST" }),
   stop: (key: string): Promise<Delivery> => request(route`/api/sessions/${key}/stop`, { method: "POST" }),
   stopped: (): Promise<StoppedRow[]> => request("/api/stopped"),

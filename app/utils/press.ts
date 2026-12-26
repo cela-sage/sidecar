@@ -112,7 +112,11 @@ const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions)
         ? world.sessions
             .filter(
               (one) =>
-                one.seat?.role && !Seated.isChief(one.seat) && one.presence === "online" && isHere(one.seat.project),
+                one.seat?.role &&
+                one.seat.role !== "PL" &&
+                !Seated.isCalled(one.seat) &&
+                one.presence === "online" &&
+                isHere(one.seat.project),
             )
             .map(agentTarget)
         : [],
@@ -193,7 +197,7 @@ export interface PressKicker {
 }
 
 const kickerOf = ({ world, seat, said }: PressKicker): string => {
-  const where = seat?.role === "EA" ? undefined : whereOf(world, seat);
+  const where = seat?.role === "PL" ? undefined : whereOf(world, seat);
   return where ? `${said}, in ${where}` : said;
 };
 

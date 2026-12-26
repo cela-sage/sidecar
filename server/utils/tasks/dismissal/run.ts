@@ -35,7 +35,7 @@ interface Ending {
   text: string;
 }
 
-// A Chief of Staff that removed its own project is gone by then.
+// A Project Lead that removed its own project is gone by then.
 const tell = (ask: DismissAskRow, text: string): void => {
   if (!ask.from || ask.detail.removed.includes(ask.from)) return;
   const labels = andList(ask.detail.rows.map((one) => one.name));

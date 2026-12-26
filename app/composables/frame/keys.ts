@@ -53,7 +53,7 @@ export const useBrowserKeys = (): BrowserKey => {
     "find-next": () => find.step(1),
     "find-previous": () => find.step(-1),
     forward: () => step(1),
-    prompt: taken(() => $chief().call()),
+    prompt: taken(() => $project().lead.call()),
     reload: taken(() => web.reload()),
     search: taken(() => $search().open()),
   };

@@ -21,7 +21,7 @@ const timeOf = (block: ConversationBlock): string => {
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
 
-// A little one's card is Chief of Staff's to send, as its messages are, and whoever else speaks here is a hand of their own.
+// A little one's card is the Project Lead's to send, as its messages are, and whoever else speaks here is a hand of their own.
 const handOf = (block?: ConversationBlock): string | undefined => {
   if (block?.kind === "helper") return "said";
   return block?.kind === "said" && block.by ? `said by ${block.by.key || block.by.name}` : block?.kind;

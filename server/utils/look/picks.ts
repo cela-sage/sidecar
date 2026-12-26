@@ -28,7 +28,7 @@ const { EYES } = LookParts;
 
 const seatOf = (key: string): Seat => {
   const seat = Seating.of(key);
-  if (seat?.role && !["EA", "OA"].includes(seat.role)) return seat;
+  if (seat?.role && !["PL", "OA"].includes(seat.role)) return seat;
   throw new Refusal(`${key} is no lead and no Individual Contributor, so its face stays`, 2);
 };
 

@@ -67,7 +67,7 @@ const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
   return text ? [{ level, of, edit: `sidecar rule ${address.project}${scope}`, text }] : [];
 };
 
-// Claude Code starts nobody in a folder the user has not accepted, and Chief of Staff is the one who can ask for it.
+// Claude Code starts nobody in a folder the user has not accepted, and the Project Lead is the one who can ask for it.
 const untrustedIn = ({ folders }: Project): string => {
   const shut = folders.filter((one) => existsSync(one) && !FolderTrust.isGiven(realOf(one)));
   return shut.length
@@ -88,7 +88,7 @@ const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
     ? projects.find((one) => one.key === seat.project)
     : ProjectFolders.holding(projects, cwd);
   if (!project) return [];
-  if (seat?.role === "EA") return [cardOf(project)];
+  if (seat?.role === "PL") return [cardOf(project)];
   const role = seat?.role;
   const { domain, team } = seat && role ? placeOf(seat, project) : {};
   const address = { project: project.key };

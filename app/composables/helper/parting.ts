@@ -26,7 +26,7 @@ const WAIT_MS = 5000;
 const READ_MS = 2500;
 const DRIFT = 0.5;
 
-const CHIEF = '[data-region="chief-face"]';
+const LEAD = '[data-region="lead-face"]';
 
 const isOnTop = (el: Element): boolean => {
   const { height, left, top, width } = el.getBoundingClientRect();
@@ -34,12 +34,12 @@ const isOnTop = (el: Element): boolean => {
   return !!hit && (el.contains(hit) || hit.contains(el));
 };
 
-const chiefFace = (): Element | undefined => [...document.querySelectorAll(CHIEF)].find(isOnTop);
+const leadFace = (): Element | undefined => [...document.querySelectorAll(LEAD)].find(isOnTop);
 
 const isMoved = (a: DOMRect, b: DOMRect): boolean => Math.abs(a.x - b.x) > DRIFT || Math.abs(a.y - b.y) > DRIFT;
 
 /**
- * Plays a little one splitting off Chief of Staff into its card, which stays closed from its first frame until it lands,
+ * Plays a little one splitting off the Project Lead into its card, which stays closed from its first frame until it lands,
  * and going back when it is sent home. The chat goes on under a film, so the film follows both faces to its end.
  */
 export const useHelperParting = ({ at, card, face, helper }: HelperPartingOptions): HelperPartings => {
@@ -57,7 +57,7 @@ export const useHelperParting = ({ at, card, face, helper }: HelperPartingOption
   const isOpen = ref(!isLanding);
   let still = { rect: new DOMRect(), since: 0 };
   let waitingSince = 0;
-  let chief: Element | undefined;
+  let lead: Element | undefined;
 
   const end = (): void => {
     pause();
@@ -69,9 +69,9 @@ export const useHelperParting = ({ at, card, face, helper }: HelperPartingOption
   };
 
   const play = (kind: HelperPartingFilm["kind"]): void => {
-    chief = chiefFace();
-    if (!chief || !face.value || !isOnTop(face.value)) return end();
-    film.value = { chief: chief.getBoundingClientRect(), kind, little: face.value.getBoundingClientRect() };
+    lead = leadFace();
+    if (!lead || !face.value || !isOnTop(face.value)) return end();
+    film.value = { lead: lead.getBoundingClientRect(), kind, little: face.value.getBoundingClientRect() };
     hasFace.value = false;
     if (kind === "leave") opening.start();
   };
@@ -79,9 +79,9 @@ export const useHelperParting = ({ at, card, face, helper }: HelperPartingOption
   const opening = useTimeoutFn(() => (isOpen.value = true), LEAVE.hop * 1000, { immediate: false });
 
   const follow = (now: HelperPartingFilm, little: DOMRect): void => {
-    const at = chief?.isConnected ? chief.getBoundingClientRect() : now.chief;
-    if (!isMoved(little, now.little) && !isMoved(at, now.chief)) return;
-    if (face.value && isOnTop(face.value)) film.value = { ...now, chief: at, little };
+    const at = lead?.isConnected ? lead.getBoundingClientRect() : now.lead;
+    if (!isMoved(little, now.little) && !isMoved(at, now.lead)) return;
+    if (face.value && isOnTop(face.value)) film.value = { ...now, lead: at, little };
     else end();
   };
 

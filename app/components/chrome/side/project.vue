@@ -7,10 +7,9 @@ const emit = defineEmits<{ close: [] }>();
 const task = $task();
 const ticket = $ticket();
 const nav = $nav();
-const { flow } = $project();
+const { flow, lead: projectLead } = $project();
 const { prompt } = $composer();
 const bar = $frontProject();
-const chief = $chief();
 const { needs } = $notice();
 const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
@@ -21,7 +20,7 @@ const choose = (key: string): void => {
   emit("close");
   bar.pick(key);
   if (ticket.project) nav.go({ kind: "board", project: key });
-  else chief.open();
+  else projectLead.open();
 };
 
 const openNew = (): void => {
@@ -53,7 +52,7 @@ const act = (change: (project: Project) => unknown): void => {
     </MenuItem>
     <template v-if="bar.project">
       <MenuSeparator v-if="others.length" />
-      <Tooltip label="Tell Chief of Staff what to change" side="bottom">
+      <Tooltip :label="`Tell ${projectLead.look.name} what to change`" side="bottom">
         <MenuItem @click="act((one) => prompt.compose({ project: one.key, said: `Change ${one.name}: ` }))">
           Change {{ bar.project.name }}
         </MenuItem>
@@ -61,7 +60,7 @@ const act = (change: (project: Project) => unknown): void => {
       <ProjectPickGate>
         <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
       </ProjectPickGate>
-      <Tooltip label="Chief of Staff asks you once, with Touch ID. Your folders stay" side="bottom">
+      <Tooltip :label="`${projectLead.look.name} asks you once, with Touch ID. Your folders stay`" side="bottom">
         <MenuItem danger @click="act((one) => prompt.compose({ project: one.key, said: `Remove ${one.name}` }))">
           Remove project
         </MenuItem>

@@ -17,7 +17,7 @@ const isLittle = computed(() => item.speaker.role === "OA");
 const files = computed(() => (isYou.value ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
 const isOpen = ref(channel.mark === item.id);
-// What Chief of Staff told a little one is the little one's to read, so only its title stands open.
+// What the Project Lead told a little one is the little one's to read, so only its title stands open.
 const isBrief = computed(() => !isYou.value && !!helpers.of(item.id));
 const isCut = computed(() => isBrief.value && !isOpen.value);
 const isAsked = computed(() => item.answers.length > 0 && canReact.value);

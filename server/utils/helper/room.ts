@@ -7,17 +7,17 @@ import { TaskFiles } from "../workstream/file.ts";
 export interface RoomJoin {
   room: string;
   key: string;
-  role: Extract<Role, "EA" | "OA">;
+  role: Extract<Role, "PL" | "OA">;
   title: string;
 }
 
-const TITLE = "Chief of Staff's room";
-const DESCRIPTION = "Every long job Chief of Staff gave a little one, each in its own thread.";
+const TITLE = "Long jobs";
+const DESCRIPTION = "Every long job the Project Lead gave a little one, each in its own thread.";
 
 /** The project's room, opened with its first job. */
 const of = ({ key }: Project): TaskFile =>
   TaskFiles.all().find(({ task }) => Workstreams.isRoom(task) && task.project === key) ??
-  TaskFiles.createRoom({ slug: `${key}-chief-of-staff`, title: TITLE, description: DESCRIPTION, project: key });
+  TaskFiles.createRoom({ slug: `${key}-long-jobs`, title: TITLE, description: DESCRIPTION, project: key });
 
 const join = ({ room, ...member }: RoomJoin): void => {
   if (!ChannelSync.refold(room).joined.has(member.key)) ChannelStore.append(room, { kind: "join", ...member });

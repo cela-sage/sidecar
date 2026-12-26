@@ -12,7 +12,7 @@ export interface LeaveStates {
 export interface LeavePace {
   closingAt: () => number;
   hear: (now: number, states: LeaveStates) => void;
-  /** Everyone is back in Chief of Staff, who melts then. */
+  /** Everyone is back in the project's lead, who melts then. */
   meltingAt: () => number;
   /** When someone starts to go. */
   startOf: (key: string) => number;

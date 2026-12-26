@@ -7,6 +7,7 @@ import { LookParts } from "../../../shared/utils/look/parts.ts";
 import { ReadyLeads } from "../../../shared/utils/look/ready.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import * as Events from "../../db/events.ts";
+import { Projects } from "../project/index.ts";
 import { Seating } from "../team/seating.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { Ink } from "./ink.ts";
@@ -44,12 +45,14 @@ const teamHomes = (): ReadonlyMap<string, string> => {
 
 const reader = (): LookReader => {
   const [seats, looks, teams] = [Seating.all(), LookStore.all(), teamHomes()];
+  const leads = new Map(Projects.list().map(({ key, lead }) => [key, lead]));
   const homeOf = (seat?: Seat) => {
     const domain = Seated.domainOf(seat, teams);
     return seat?.project && domain ? looks.get(LookStore.keyOf({ project: seat.project, domain })) : undefined;
   };
   return (key, { name, eyes, head, shape }) => {
     const seat = seats.get(key);
+    if (seat?.role === "PL" || seat?.role === "OA") return filled({ color: leads.get(seat.project ?? "")?.color });
     const home = homeOf(seat);
     const role = seat?.role;
     const wear = role === "DL" ? home?.worn?.wear : role && WORN[role];

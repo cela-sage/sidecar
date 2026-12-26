@@ -3,7 +3,7 @@ import type { Moment } from "../moment.ts";
 export const voices: Moment[] = [
   {
     name: "straight",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "straight",
     known: [
       "You ran `sidecar brief` a moment ago. This is all of it about the release:",
@@ -79,7 +79,7 @@ export const voices: Moment[] = [
   },
   {
     name: "serious",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "cheeky",
     known: [
       "You ran `sidecar brief` a moment ago. This is all of it about the payments:",

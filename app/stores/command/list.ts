@@ -18,7 +18,7 @@ const NONE: SessionCommand[] = [];
 
 /** The slash commands each conversation has, and running one. */
 export const $list = defineStore(() => {
-  const chief = $chief();
+  const { lead: projectLead } = $project();
   const { delivery, draft } = $composer();
   const { choice } = $conversation();
   const dock = $dock();
@@ -43,7 +43,7 @@ export const $list = defineStore(() => {
   };
 
   const load = async (key: string): Promise<void> => {
-    if (chief.isUnsaid(key) || Date.now() - (readAt.get(key) ?? 0) < FRESH_MS) return;
+    if (projectLead.isUnsaid(key) || Date.now() - (readAt.get(key) ?? 0) < FRESH_MS) return;
     const asked = reading.get(key) ?? read(key);
     reading.set(key, asked);
     await asked;
@@ -83,7 +83,7 @@ export const $list = defineStore(() => {
     const known = claude.find((one) => one.name === command.name || one.aliases?.includes(command.name));
     const form = forms.of(command);
     if (form && (!known || SlashCommand.isEngines(known))) return form(key);
-    if (!key || chief.isUnsaid(key)) return "failed";
+    if (!key || projectLead.isUnsaid(key)) return "failed";
     if (known && SlashCommand.needsTerminal(known)) return dockIn(key, command);
     if (!(await delivery.deliver({ key, send: () => sendCommand(key, command) }))) return "failed";
     screen.expect(key, command.name);

@@ -1,7 +1,7 @@
 import type { LeadStart } from "~/stores/project/creation";
 import type { DraftText } from "~/utils/project";
 
-/** What Chief of Staff's chat about a project starts with, which is the talk that set the project up. */
+/** What a Project Lead's chat starts with, which is the talk that set the project up. */
 export interface FirstStatus {
   leads: Pick<LeadStart, "lead" | "slug" | "state">[];
   talk: DraftText[];

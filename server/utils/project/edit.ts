@@ -14,6 +14,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import * as Events from "../../db/events.ts";
 import { LeadBlocks } from "../look/block.ts";
+import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
 import { Domains } from "./domain.ts";
@@ -123,7 +124,9 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
     throw new Refusal(`a project is named ${fields.name} already, so give this one another name`, 2);
   domainsChecked(key, given);
   const domains = scoped(given);
-  const project = Projects.save(checked({ key, token: token ?? fields.name, ...fields }));
+  const named = { key, token: token ?? fields.name };
+  const lead = { name: ProjectLeadLooks.nameFor(named) };
+  const project = Projects.save(checked({ ...named, ...fields, lead }));
   RuleStore.create({ project: key });
   if (rule) RuleStore.write({ address: { project: key }, ...rule });
   else void RuleDraft.start({ project });
@@ -133,13 +136,16 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
     teams: teams.map((team) => TaskPlace.openTeam({ ...team, domain: name, project: key })),
     title,
   }));
+  void ProjectLeadLooks.paint(project);
   return changed({ ...project, domains: made });
 };
 
 const replace = (key: string, fields: Whole): Project => {
   const was = Projects.find(key);
   if (!was) throw new Refusal(`no project '${key}'`, 2);
-  return changed(Projects.save(checked({ key, ...fields }, was)));
+  const project = Projects.save(checked({ key, ...fields, ...filled({ lead: was.lead }) }, was));
+  if (project.image && project.image !== was.image) void ProjectLeadLooks.paint(project);
+  return changed(project);
 };
 
 export const ProjectEdit = { Created, Path, Whole, create, isPicture, replace };

@@ -5,4 +5,4 @@ import type { Helper } from "~~/shared/types/helper";
 
 const Body = z.object({ session: z.string(), title: z.string().trim().min(1), brief: z.string().trim().min(1) });
 
-export default route({ body: Body }, ({ body }): Promise<Helper> => HelperStarts.byChief(body));
+export default route({ body: Body }, ({ body }): Promise<Helper> => HelperStarts.byLead(body));

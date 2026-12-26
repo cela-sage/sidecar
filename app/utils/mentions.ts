@@ -94,10 +94,10 @@ const handleOf = (row: OrgConversation, { candidates, members = [] }: PickSource
   return WORD.test(name) && !isShared ? `@${name}` : `@${row.key}`;
 };
 
-// The Chief of Staff is asked with ⌘K, so @ lists the agents who do the work.
+// The Project Lead is asked with ⌘K, so @ lists the agents who do the work.
 const agentsOf = (sources: PickSources): PromptPick[] => [
   ...sources.candidates.flatMap((row) =>
-    row.agent && row.role !== "EA"
+    row.agent && row.role !== "PL"
       ? [
           {
             id: row.key,

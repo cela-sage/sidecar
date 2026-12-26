@@ -67,8 +67,8 @@ const cleanAndTell = async (sleepers: Sleeper[], asker?: string): Promise<void> 
 /** Deletes the files sleeping agents left, on the user's Touch ID, and keeps the agents, their chats and unsaved work. */
 const run = async ({ session, targets, project, reason }: CleanAsk): Promise<Cleaned> => {
   const asker = DismissTargets.askerOf(session);
-  if (asker.who !== "YOU" && asker.who !== "EA")
-    throw new Refusal("only a project's Chief of Staff asks for its sleeping agents' files", 2);
+  if (asker.who !== "YOU" && asker.who !== "PL")
+    throw new Refusal("only a Project Lead asks for its sleeping agents' files", 2);
   const { seat } = DismissTargets.seatOf(asker);
   const within = TaskCaller.projectOf({ caller: { who: asker.who, ...filled({ seat }) }, asked: project });
   const found = targets.map((one) => DismissTargets.resolve.agent(one, within));

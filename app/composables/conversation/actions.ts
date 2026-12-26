@@ -50,7 +50,6 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     if (!one) return [];
     const isAway = isOffline(sidecar.sessions, one.key);
     const isClearing = reset.clearing.includes(one.key);
-    const isChief = sidecar.sessionOf(one.key)?.seat?.role === "EA";
     const isRestarting = claude.isRestarting(one.key);
     const named = { key: one.key, name: calledOf(one) };
     const live: ConversationAction[] = [
@@ -86,7 +85,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
           : [{ id: "reveal" as const, label: "Show in the sidebar", run: () => menu.reveal(one.key) }]),
       ],
       [
-        ...(isChief ? [] : [{ id: "rename" as const, label: "Rename", run: renaming }]),
+        { id: "rename", label: "Rename", run: renaming },
         ...(isAway ? [{ id: "resume" as const, label: "Wake up", run: () => presence.resume(one.key) }] : live),
       ],
       [

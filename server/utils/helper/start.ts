@@ -4,6 +4,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
+import { Faces } from "../conversation/list/avatar.ts";
 import { Roles } from "../conversation/process/role.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HelperRoom } from "./room.ts";
@@ -49,17 +50,17 @@ const homeOf = (key?: string): Project => {
 };
 
 /**
- * Chief of Staff gives a long job to a little one, which works on it in a thread of its room. It starts before its post
+ * A Project Lead gives a long job to a little one, which works on it in a thread of its room. It starts before its post
  * is written, so a start that fails leaves no job in the room.
  */
-const byChief = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
+const byLead = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
   const { key: by, seat, who } = TaskCaller.of(session);
-  if (who !== "EA" || !by) throw new Refusal("only a Chief of Staff has little ones", 2);
+  if (who !== "PL" || !by) throw new Refusal("only a Project Lead has little ones", 2);
   const project = homeOf(seat?.project);
   const room = HelperRoom.of(project).slug;
   const text = `**${title}**\n\n${brief}`;
   const key = await launch({ project, title, prompt: text, by });
-  HelperRoom.join({ room, key: by, role: "EA", title: "Chief of Staff" });
+  HelperRoom.join({ room, key: by, role: "PL", title: "Project Lead" });
   HelperRoom.join({ room, key, role: "OA", title });
   const post = HelperThread.post({ room, by, text, to: key });
   return HelperStore.put({
@@ -91,7 +92,7 @@ const nameOf = <K extends MessageAttachment["kind"]>(one: Extract<MessageAttachm
 const handover = ({ helper, by: asker, text }: HelperAgain): string => {
   const whoOf = (by: string): string => {
     if (by === "YOU") return SidecarConfig.userAtStart();
-    return helper.keys.includes(by) ? "The little one before you" : "Chief of Staff";
+    return helper.keys.includes(by) ? "The little one before you" : Faces.nameOf(by);
   };
   const messages = HelperThread.of(helper).map(({ by, text: said, attached = [] }) =>
     [`${whoOf(by)}: ${said}`, ...attached.map((one) => `(with ${nameOf(one)})`)].join("\n"),
@@ -113,4 +114,4 @@ const again = async (asked: HelperAgain): Promise<Helper> => {
   return { ...helper, keys: [...helper.keys, key] };
 };
 
-export const HelperStarts = { again, byChief };
+export const HelperStarts = { again, byLead };

@@ -30,7 +30,7 @@ interface RouteCheck extends PressSeats {
 const LEADS: readonly Role[] = ["DL", "SL", "AL"];
 
 const mayRoute = ({ author, to, hasRows, placeOf, teams }: RouteCheck): boolean => {
-  if (author?.role === "EA") return true;
+  if (author?.role === "PL") return true;
   if (!author?.role || !LEADS.includes(author.role) || hasRows || !to) return false;
   const place = placeOf(to);
   const home = Seated.domainOf(author, teams)?.toLowerCase();

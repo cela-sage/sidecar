@@ -21,13 +21,13 @@ import type { Folder, Ink, Point, Stage } from "@cela/design/film";
 import { toss } from "../film/toss";
 
 export interface GoingHome {
-  /** The ink of a moment, `now` counted from when Chief of Staff melts and `closing` from the user's press. */
+  /** The ink of a moment, `now` counted from when the lead melts and `closing` from the user's press. */
   render: (now: number, closing: number) => Ink[];
 }
 
 export interface GoingHomeOptions {
-  /** Where Chief of Staff melts, and how large its drop is. */
-  chief: { at: Point; radius: number };
+  /** Where the project's lead melts, and how large its drop is. */
+  melted: { at: Point; radius: number };
   folders: string[];
   /** Holds the last screen, whose parts are marked `title`, `lead` and `go`. */
   scene: HTMLElement;
@@ -47,15 +47,15 @@ interface Shelved {
   tilt: number;
 }
 
-/** In seconds from when Chief of Staff melts. */
+/** In seconds from when the lead melts. */
 const T = { go: 2.3, lead: 2, leap: 0.22, out: 0.7, stop: 1.6, title: 1.24 };
 const POOL = 92;
 const TILTS = [-7, 5, -3, 6, -5, 4, -6];
 const FALL = 0.36;
 const HOME = 0.6;
 
-/** Chief of Staff's ink lets the folders out, falls into the full stop of what the screen says, and goes on to the next project. */
-export const goingHome = (stage: Stage, { chief, folders, scene, seatOf }: GoingHomeOptions): GoingHome => {
+/** The lead's ink lets the folders out, falls into the full stop of what the screen says, and goes on to the next project. */
+export const goingHome = (stage: Stage, { folders, melted, scene, seatOf }: GoingHomeOptions): GoingHome => {
   const middle = stage.width / 2;
   const part = (name: string): HTMLElement | undefined =>
     scene.querySelector<HTMLElement>(`[data-film="${name}"]`) ?? undefined;
@@ -89,8 +89,8 @@ export const goingHome = (stage: Stage, { chief, folders, scene, seatOf }: Going
     force: -0.2,
   }));
   const jump = leap({
-    from: chief.at,
-    radius: (now) => mix(chief.radius, POOL, Ease.out(share(now, T.leap, 0.4))),
+    from: melted.at,
+    radius: (now) => mix(melted.radius, POOL, Ease.out(share(now, T.leap, 0.4))),
     start: T.leap,
     to: pool,
   });

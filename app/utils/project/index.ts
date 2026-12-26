@@ -7,7 +7,7 @@ export { FaceAsks } from "./face";
 export { DraftFolders } from "./folder";
 export { DraftLeads } from "./lead";
 export { leavePace } from "./leave";
-export type { LeaveColumn, LeaveSeat } from "./leave";
+export type { LeaveColumn, LeaveLead, LeaveSeat } from "./leave";
 export { ProjectFilms, readingPace, RISE } from "./film";
 export type { Move, Rise } from "./film";
 export { Opening } from "./opening";
@@ -17,4 +17,4 @@ export type { CastPlaces, ChartPlaces, FoldersPlaces, Seat, Size } from "./stage
 export { ChartSuggestions } from "./suggest";
 export { DraftTalk, type DraftText } from "./talk";
 export { DraftVoices, type VoiceTake } from "./voice";
-export { ChiefWelcome, type WelcomeOptions } from "./welcome";
+export { LeadWelcome, type HelloOptions } from "./welcome";

@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 const sidecar = $sidecar();
 const shell = $shell();
-const chief = $chief();
+const { lead: projectLead } = $project();
 const { waiting } = $notice();
 
-const key = computed(() => sidecar.sessionKey ?? chief.talk);
+const key = computed(() => sidecar.sessionKey ?? projectLead.talk);
 const talk = useTalk({ key });
 const talker = useTalker(() => key.value);
 
@@ -14,26 +14,26 @@ const top = useTemplateRef<HTMLElement>("top");
 useOlderPages({ live: talk.live, scroller, top });
 const { isAtEnd } = useChatColumn({ column, keyOf: () => key.value, scroller });
 
-const isChiefs = computed(() => key.value === chief.talk);
+const isLeads = computed(() => key.value === projectLead.talk);
 // It stands over the first turn, so it waits until that turn is read.
 const first = computed(() => {
-  if (!isChiefs.value || talk.live.hasOlder.value) return undefined;
-  return talk.live.isReplayed.value || chief.isBegun(key.value) ? chief.firstStatus : undefined;
+  if (!isLeads.value || talk.live.hasOlder.value) return undefined;
+  return talk.live.isReplayed.value || projectLead.isBegun(key.value) ? projectLead.firstStatus : undefined;
 });
-const asked = computed(() => (isChiefs.value ? waiting.asked : undefined));
+const asked = computed(() => (isLeads.value ? waiting.asked : undefined));
 const isEmpty = computed(
   () =>
     !first.value &&
     !talk.blocks.value.length &&
     !talk.pending.value.length &&
-    (chief.isUnsaid(key.value) || talk.live.isReplayed.value),
+    (projectLead.isUnsaid(key.value) || talk.live.isReplayed.value),
 );
 watch(key, waiting.close);
 
 watch(
   key,
   (now) => {
-    if (!chief.isUnsaid(now)) void shell.load(now);
+    if (!projectLead.isUnsaid(now)) void shell.load(now);
   },
   { immediate: true },
 );
@@ -41,12 +41,12 @@ watch(
 
 <template>
   <section class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
-    <ChiefWaiting v-if="isChiefs" />
+    <ChiefWaiting v-if="isLeads" />
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top" />
         <p v-if="isEmpty" class="empty">Say hi to {{ talker.name }}</p>
-        <ChiefWelcome v-if="first" :status="first" />
+        <ProjectLeadWelcome v-if="first" :status="first" />
         <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" />
       </div>
     </div>

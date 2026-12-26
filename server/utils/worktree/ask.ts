@@ -82,7 +82,7 @@ const unsavedWords = ({ files, path }: Asked, over: string): string => {
 /** Nothing is left there to ask about. */
 const gone = (path: string): Promise<void> => Issues.over({ ...spotOf(path), line: "Settled, the folder is gone" });
 
-/** Has the project's Chief of Staff ask the user, once, what becomes of changes nobody committed. */
+/** Has the Project Lead ask the user, once, what becomes of changes nobody committed. */
 const about = async ({ over, path, base, branch, project }: UnsavedTree): Promise<void> => {
   const before = askedOf(path);
   if (before && !isAnother(before)) return;

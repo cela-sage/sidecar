@@ -28,7 +28,7 @@ export interface DraftReply extends Pick<PromptRemark, "message" | "quote" | "so
 /** What is written to each conversation and not sent yet, with the line under it that says what did not work. */
 export const $draft = defineStore(() => {
   const sidecar = $sidecar();
-  const chief = $chief();
+  const { lead: projectLead } = $project();
   const stage = $face();
   const drafts = ref<Partial<Record<string, Draft>>>({});
   const failures = ref<Record<string, string>>({});
@@ -37,7 +37,7 @@ export const $draft = defineStore(() => {
   const landing = new Map<string, Promise<void>>();
   let uploads: Promise<void> = Promise.resolve();
 
-  const key = computed(() => (chief.isHearing ? chief.talk : sidecar.sessionKey));
+  const key = computed(() => (projectLead.isHearing ? projectLead.talk : sidecar.sessionKey));
   const of = (at: string): Draft => (drafts.value[at] ??= { text: "", files: [], blocks: [] });
   const heldOf = (at?: string): Draft | undefined => (at ? drafts.value[at] : undefined);
   const front = (): Draft | undefined => (key.value ? of(key.value) : undefined);
@@ -95,7 +95,7 @@ export const $draft = defineStore(() => {
   const attach = ({ id = crypto.randomUUID(), key: at, ...piece }: DraftAttach): void => put({ id, ...piece }, at);
 
   const reply = ({ key: at, message, quote, source }: DraftReply): void => {
-    if (key.value !== at) chief.dismiss();
+    if (key.value !== at) projectLead.dismiss();
     const draft = of(at);
     const remark: PromptRemark = { message, note: "", quote, source };
     const block: PromptBlock = { id: crypto.randomUUID(), isReply: true, label: quote, remark, text: quote };

@@ -1,18 +1,19 @@
 import type { Started } from "~~/shared/types/conversation/spawn";
-import type { LiveSession } from "~~/shared/types/conversation/status";
+import type { AgentFace, LiveSession } from "~~/shared/types/conversation/status";
+import type { Role } from "~~/shared/types/workstream/state";
 
-interface StartedChief {
+interface StartedLead {
   key: string;
   project: string;
 }
 
-const UNSAID = "chief:";
+const UNSAID = "lead:";
 
 const byLatest = (a: LiveSession, b: LiveSession): number =>
   Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
-/** The front project's Chief of Staff, who has a chat like everyone else and hears the prompt of any place once called. */
-export const $chief = defineStore(() => {
+/** Who leads the front project, or Chief of Staff while there is none. Its name and color are the project's, so it has both before its first message. It has a chat like everyone else and hears the prompt of any place once called. */
+export const $lead = defineStore(() => {
   const sidecar = $sidecar();
   const front = $frontProject();
   const cover = $cover();
@@ -20,15 +21,25 @@ export const $chief = defineStore(() => {
   const isCalled = ref(false);
   const since = ref(Date.now());
   const focusAsked = ref(0);
-  const started = ref<StartedChief>();
-  const { run: startChief } = useAction(api.conversation.startChief);
+  const started = ref<StartedLead>();
+  const { run: startLead } = useAction(api.conversation.startLead);
   const saved = $saved();
 
   const project = computed(() => front.project?.key ?? "");
 
+  const role = computed((): Role => (front.project ? "PL" : "EA"));
+
+  const look = computed((): AgentFace => {
+    const { color, name = ROLE_NAME[role.value] } = front.project?.lead ?? {};
+    return { name, color: faceColorOf({ name, role: role.value, ...filled({ color }) }) };
+  });
+  const face = computed(() => faceOf({ ...look.value, role: role.value }));
+
   const session = computed(
     () =>
-      sidecar.sessions.filter(({ seat }) => seat?.role === "EA" && seat.project === project.value).sort(byLatest)[0],
+      sidecar.sessions
+        .filter(({ seat }) => seat?.role === role.value && (seat.project ?? "") === project.value)
+        .sort(byLatest)[0],
   );
 
   const key = computed(
@@ -49,7 +60,7 @@ export const $chief = defineStore(() => {
     if (now && first && !first.key) begin(project.value, { ...first, key: now });
   });
 
-  // Before its first message a Chief of Staff has no conversation, so its draft is kept under its project.
+  // Before its first message a lead has no conversation, so its draft is kept under its project.
   const isUnsaid = (at: string): boolean => at.startsWith(UNSAID);
   /** Its chat, also before its conversation is listed. */
   const isIts = (at: string): boolean => isUnsaid(at) || at === key.value;
@@ -85,7 +96,7 @@ export const $chief = defineStore(() => {
 
   const start = async (text: string): Promise<Started> => {
     const at = project.value;
-    const reply = await startChief({ text, ...filled({ project: at }) }).catch((): Started => ({
+    const reply = await startLead({ text, ...filled({ project: at }) }).catch((): Started => ({
       started: false,
       reason: "Sidecar could not reach its server.",
     }));
@@ -103,6 +114,7 @@ export const $chief = defineStore(() => {
     begin,
     call,
     dismiss,
+    face,
     firstStatus,
     focusAsked,
     isBegun,
@@ -111,7 +123,9 @@ export const $chief = defineStore(() => {
     isIts,
     isUnsaid,
     key,
+    look,
     open,
+    role,
     since,
     start,
     talk,

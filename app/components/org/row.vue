@@ -49,7 +49,7 @@ const away = computed(() => Org.presenceOf({ mark, presence }));
 const isNews = computed(() => Org.isNews(mark));
 const said = computed(() => (saved.org.hasLatest ? latest : undefined));
 const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
-const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name)));
+const called = computed(() => agent?.name ?? name);
 
 onBeforeUnmount(() => {
   if (root.value && conversation && agent)

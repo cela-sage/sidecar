@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.357.0
+
+### Added
+
+- Every project has a Project Lead with its own name, in the color of the project's logo ([#123](../../pull/123))
+
 ## 0.356.0
 
 ### Added
