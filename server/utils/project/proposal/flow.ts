@@ -12,6 +12,7 @@ import { ProjectEdit } from "../edit.ts";
 import { Domains } from "../domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { ProjectLogo } from "../logo/index.ts";
+import { ProjectLeadLooks } from "../../look/project-lead.ts";
 import { PictureLook } from "../bench/look.ts";
 import { ProposalLines } from "./land.ts";
 import { DomainProposal } from "./propose.ts";
@@ -111,7 +112,9 @@ const foldersOf = ({ reads }: ProjectProposal): string[] =>
 const lookForPicture = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   const folders = foldersOf(job);
   const image = (await ProjectLogo.own(folders)) ?? (await PictureLook.find({ folders, reads: job.reads, signal }));
-  if (!image || signal.aborted) return;
+  if (signal.aborted) return;
+  ProjectLeadLooks.prepare({ folders, name: job.face?.name ?? basename(folders[0] ?? ""), ...filled({ image }) });
+  if (!image) return;
   ProposalLines.picture(job, image);
   told(job);
 };

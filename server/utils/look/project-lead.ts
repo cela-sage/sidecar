@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { dirname } from "node:path";
-import { limitAsync } from "es-toolkit";
+import { isEqual, limitAsync } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { GivenColor, LeadColor } from "../../../shared/types/look.ts";
@@ -27,7 +27,20 @@ Answer with \`from\`, what you took the color from, in at most eight words, and 
 
 const Found = z.object({ from: z.string(), color: Palette.Logo.optional() });
 
-const promptOf = async ({ name, folders, image }: Project): Promise<string> => {
+type Branded = Pick<Project, "folders" | "image" | "name">;
+
+interface Early {
+  color: Promise<LeadColor | undefined>;
+  of: Branded;
+}
+
+const isSameLogo = (one: Branded, other: Branded): boolean =>
+  one.image === other.image && isEqual(one.folders, other.folders);
+
+/** The look at the logo of the project that is being set up, which is over before anyone sees its lead. */
+let early: Early | undefined;
+
+const promptOf = async ({ name, folders, image }: Branded): Promise<string> => {
   const { drawn, pictures } = await ProjectMedia.list(folders);
   const files = [...(image ? [image] : []), ...drawn, ...pictures];
   return [
@@ -46,8 +59,8 @@ const isGiven = (color?: LeadColor): color is (typeof Palette.COLORS)[number] =>
 
 const spare = (key: string): LeadColor => Palette.free({ taken: others(key).map(Palette.wornBy).filter(isGiven) });
 
-const found = async (project: Project): Promise<LeadColor> => {
-  const { folders, image, key } = project;
+const colorOf = async (project: Branded): Promise<LeadColor | undefined> => {
+  const { folders, image, name } = project;
   const { color, from } = await Agent.opusShaped({
     addDirs: [...folders, ...(image ? [dirname(image)] : [])],
     effort: "medium",
@@ -57,8 +70,22 @@ const found = async (project: Project): Promise<LeadColor> => {
     timeoutMs: TIMEOUT_MS,
     tools: ["Read", "Glob", "Grep"],
   });
-  console.info(`[look] the lead of ${key} wears ${color ?? "one of Ink's colors"}, from ${from}`);
-  return color ?? spare(key);
+  console.info(`[look] the lead of ${name} wears ${color ?? "one of Ink's colors"}, from ${from}`);
+  return color;
+};
+
+/** Looks for the color while the project is still being set up. What fails there is looked for again once it is made. */
+const prepare = (project: Branded): void => {
+  const color = colorOf(project);
+  void color.catch(() => undefined);
+  early = { color, of: project };
+};
+
+const found = async (project: Project): Promise<LeadColor> => {
+  const looked = early && isSameLogo(early.of, project) ? early.color : undefined;
+  if (looked) early = undefined;
+  const color = await (looked?.catch(() => colorOf(project)) ?? colorOf(project));
+  return color ?? spare(project.key);
 };
 
 const keep = (key: string, lead: ProjectLead): void => {
@@ -101,4 +128,4 @@ const settle = (): void => {
   for (const project of Projects.list()) if (!project.lead?.color) void paint(project);
 };
 
-export const ProjectLeadLooks = { nameFor, paint, settle, wear };
+export const ProjectLeadLooks = { nameFor, paint, prepare, settle, wear };
