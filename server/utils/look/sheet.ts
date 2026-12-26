@@ -5,7 +5,7 @@ import { type LeadBody, LeadBlocks } from "./block.ts";
 import { Ink } from "./ink.ts";
 import { InkTokens, type Theme } from "./token.ts";
 
-type Shade = Record<"canvas" | "detail" | "eye" | "head" | "ink" | "object", string>;
+type Shade = Record<"canvas" | "dark" | "detail" | "eye" | "head" | "ink" | "object", string>;
 
 export interface SheetOptions {
   color: LookColor;
@@ -44,6 +44,7 @@ const shadeOf = (color: LookColor, theme: Theme): Shade => {
   if (!head || !ink || !canvas) throw new Error("Ink has no colours");
   return {
     canvas: InkTokens.color("surface", theme),
+    dark: theme === "dark" ? canvas : ink,
     detail: mixed({ color: head, into: canvas, share: 0.76 }),
     eye: canvas,
     head,
@@ -52,11 +53,11 @@ const shadeOf = (color: LookColor, theme: Theme): Shade => {
   };
 };
 
-const partsOf = (wear: string, { detail, object }: Pick<Shade, "detail" | "object">): string =>
+const partsOf = (wear: string, { dark, detail, object }: Pick<Shade, "dark" | "detail" | "object">): string =>
   Ink.parts(wear)
     .filter(({ at }) => at.fill !== "body")
     .map(({ at, tag }) => {
-      const words: Record<string, string> = { detail, none: "none", object };
+      const words: Record<string, string> = { dark, detail, none: "none", object };
       const traits = Object.entries(at).map(([name, value]) => `${name}="${words[value] ?? value}"`);
       return `<${tag} ${traits.join(" ")}/>`;
     })
@@ -69,12 +70,16 @@ const demand = (wear: string): LeadBody => {
 };
 
 const leadOf = (wear: string, shade: Shade): string => {
-  const { eyes: y, path } = demand(wear);
+  const { eyes: y, lenses, path } = demand(wear);
   const eyes = [HEAD / 2 - EYES.apart, HEAD / 2 + EYES.apart].map(
     (x) =>
       `<circle cx="${x}" cy="${y}" r="${EYES.white}" fill="${shade.eye}"/><circle cx="${x}" cy="${y}" r="1.9" fill="${shade.ink}"/>`,
   );
-  return `<g stroke-linejoin="round"><path d="${path}" fill="${shade.head}"/>${eyes.join("")}${partsOf(wear, shade)}</g>`;
+  const rings = lenses.map(
+    (at) =>
+      `<circle cx="${HEAD / 2 + at}" cy="${y}" r="${Ink.spec.rig.lens}" fill="none" stroke="${shade.object}" stroke-width="2"/>`,
+  );
+  return `<g stroke-linejoin="round"><path d="${path}" fill="${shade.head}"/>${eyes.join("")}${rings.join("")}${partsOf(wear, shade)}</g>`;
 };
 
 const placed = (inner: string, { size, x, y }: { size: number; x: number; y: number }): string =>
@@ -122,7 +127,10 @@ const boxOf = async (inner: string): Promise<typeof REACH> => {
 
 const faultsOf = async (wear: string): Promise<string[]> => {
   const { eyes, path } = demand(wear);
-  const [body, rest] = [`<path d="${path}"/>`, partsOf(wear, { detail: "#000000", object: "#000000" })];
+  const [body, rest] = [
+    `<path d="${path}"/>`,
+    partsOf(wear, { dark: "#000000", detail: "#000000", object: "#000000" }),
+  ];
   const [isBody, isRest, box] = await Promise.all([maskOf(body), maskOf(rest), boxOf(body + rest)]);
   const middle = HEAD / 2;
   const room = GRID.filter(([x, y]) => Math.abs(x - middle) <= EYES.width / 2 && Math.abs(y - eyes) <= EYES.height / 2);

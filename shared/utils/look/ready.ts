@@ -7,84 +7,76 @@ export interface ReadyLead {
   also: string[];
   name: string;
   color: LookColor;
-  eyes: LookEyes;
+  /** The plant that does what the job does, by its name in Ink. */
   wear: string;
 }
 
 const LEADS: ReadyLead[] = [
-  { domain: "Operations", also: ["Ops"], name: "Otto", color: "amber", eyes: "round", wear: "clipboard" },
-  { domain: "Marketing", also: ["Growth", "Brand"], name: "Blair", color: "pink", eyes: "tall", wear: "megaphone" },
+  { domain: "Operations", also: ["Ops"], name: "Otto", color: "lime", wear: "grapes" },
+  { domain: "Marketing", also: ["Growth", "Brand"], name: "Blair", color: "pink", wear: "tulip" },
   {
     domain: "Engineering",
     also: ["Development", "Software", "Software Engineering"],
     name: "Wren",
     color: "sky",
-    eyes: "half",
-    wear: "hard-hat",
+    wear: "cactus",
   },
   {
     domain: "Infrastructure",
     also: ["DevOps", "Infra", "Platform"],
     name: "Watson",
     color: "cobalt",
-    eyes: "square",
-    wear: "plug",
+    wear: "tree",
   },
-  { domain: "Product", also: ["Product Management"], name: "Pax", color: "orchid", eyes: "specs", wear: "parcel" },
-  { domain: "Research", also: ["User Research"], name: "Finn", color: "mint", eyes: "bead", wear: "lens" },
-  { domain: "Data", also: ["Analytics", "Data Science"], name: "Graham", color: "lime", eyes: "kind", wear: "bars" },
-  { domain: "Sales", also: ["Revenue"], name: "Byron", color: "lemon", eyes: "tall", wear: "tag" },
+  { domain: "Product", also: ["Product Management"], name: "Pax", color: "orchid", wear: "mushroom" },
+  { domain: "Research", also: ["User Research"], name: "Finn", color: "mint", wear: "acorn" },
+  { domain: "Data", also: ["Analytics", "Data Science"], name: "Graham", color: "amber", wear: "corn" },
+  { domain: "Sales", also: ["Revenue"], name: "Byron", color: "lemon", wear: "sunflower" },
   {
     domain: "Customer Success",
     also: ["Customer Service", "Customer Support", "Support"],
     name: "Belle",
     color: "clay",
-    eyes: "round",
-    wear: "headset",
+    wear: "radish",
   },
   {
     domain: "Finance",
     also: ["Accounting", "Billing", "Payments"],
     name: "Bill",
     color: "teal",
-    eyes: "half",
-    wear: "money-bag",
+    wear: "pumpkin",
   },
   {
     domain: "Legal",
     also: ["Compliance", "Legal and Compliance"],
     name: "Sue",
     color: "iris",
-    eyes: "specs",
-    wear: "scales",
+    wear: "fir",
   },
-  { domain: "Design", also: ["Product Design", "UX"], name: "Drew", color: "violet", eyes: "round", wear: "beret" },
+  { domain: "Design", also: ["Product Design", "UX"], name: "Drew", color: "violet", wear: "pear" },
   {
     domain: "Applied AI",
     also: ["AI", "Machine Learning", "ML"],
     name: "Chip",
     color: "orchid",
-    eyes: "band",
-    wear: "chip",
+    wear: "onion",
   },
-  { domain: "Security", also: ["Trust and Safety"], name: "Lachlan", color: "cobalt", eyes: "keen", wear: "padlock" },
-  { domain: "Studies", also: ["Education", "School"], name: "Paige", color: "iris", eyes: "bead", wear: "cap" },
-  { domain: "Career", also: ["Job Search"], name: "Casey", color: "clay", eyes: "square", wear: "briefcase" },
+  { domain: "Security", also: ["Trust and Safety"], name: "Lachlan", color: "cobalt", wear: "artichoke" },
+  { domain: "Studies", also: ["Education", "School"], name: "Paige", color: "iris", wear: "blueberry" },
+  { domain: "Career", also: ["Job Search"], name: "Casey", color: "lime", wear: "clover" },
   {
     domain: "Money",
     also: ["Budget", "Personal Finance"],
     name: "Penny",
-    color: "lime",
-    eyes: "tall",
-    wear: "piggy-bank",
+    color: "clay",
+    wear: "chestnut",
   },
-  { domain: "Health", also: ["Fitness", "Wellness"], name: "Hart", color: "pink", eyes: "round", wear: "heart" },
-  { domain: "Home", also: ["Household"], name: "Rufus", color: "amber", eyes: "half", wear: "house" },
-  { domain: "Travel", also: ["Trips"], name: "Miles", color: "sky", eyes: "kind", wear: "suitcase" },
-  { domain: "Writing", also: ["Content", "Editorial"], name: "Quinn", color: "mint", eyes: "specs", wear: "pencil" },
+  { domain: "Health", also: ["Fitness", "Wellness"], name: "Hart", color: "pink", wear: "strawberry" },
+  { domain: "Home", also: ["Household"], name: "Rufus", color: "mint", wear: "houseplant" },
+  { domain: "Travel", also: ["Trips"], name: "Miles", color: "sky", wear: "pineapple" },
+  { domain: "Writing", also: ["Content", "Editorial"], name: "Quinn", color: "amber", wear: "carrot" },
 ];
 
-const named = new Map(LEADS.map((one) => [one.name, one]));
 const homed = new Map(
   LEADS.flatMap((one) => [one.domain, ...one.also].map((domain) => [Workstreams.slugOf(domain), one] as const)),
 );
@@ -97,11 +89,14 @@ const demand = (domain: string): ReadyLead => {
   return lead;
 };
 
-/** What it wears, beside the drawings that Sprout makes. */
+/** Its plant, beside the ones that Sprout draws. */
 const drawingOf = ({ wear }: ReadyLead): Drawing => ({ id: wear, object: wear.replaceAll("-", " "), wear });
 
-const eyesOf = (name: string): LookEyes | undefined => named.get(name)?.eyes;
+const TALL = new Set(["strawberry", "tulip"]);
 
-const NAMES = [...named.keys()];
+/** A Domain Lead's eyes are wide open, and tall on the two plants that are drawn for it. */
+const eyesOn = (wear = ""): LookEyes => (TALL.has(wear) ? "tall" : "round");
 
-export const ReadyLeads = { NAMES, demand, drawingOf, eyesOf, of };
+const NAMES = LEADS.map(({ name }) => name);
+
+export const ReadyLeads = { NAMES, demand, drawingOf, eyesOn, of };

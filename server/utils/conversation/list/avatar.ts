@@ -52,7 +52,7 @@ const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({
 
 const faceOf = (one: Drawn, looks: LookReader = AgentLooks.reader()): AgentFace => {
   const { born, eyes, head, key, name, shape } = one;
-  return { name, ...filled({ born }), ...looks(key, { name: born ?? name, ...filled({ eyes, head, shape }) }) };
+  return { name, ...filled({ born }), ...looks(key, filled({ eyes, head, shape })) };
 };
 
 const sightOf = ({ born, eyes, head, name, shape }: Drawn, role?: Role): Sight => ({
