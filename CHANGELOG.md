@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.354.0
+
+### Added
+
+- Chief of Staff asks where a project's folder went when it is renamed, moved or deleted ([#127](../../pull/127))
+
 ## 0.353.0
 
 ### Added
