@@ -30,8 +30,8 @@ A throwaway server tries a ticket without touching your board. It runs `pnpm bui
 and it starts from `env -i` so it carries none of the calling conversation's `CLAUDE*` variables. A server whose
 config root is not the default `~/.claude` runs no sweep, because a copy of the config still names your repos and
 conversations, so it dispatches no todo ticket, starts no QA agent, restarts no conversation and runs no git on a ticket's
-worktree, and every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, so a sweep added later
-skips a copy too. It starts no conversation either, so a Domain Lead, a Chief of Staff or a `sidecar relay --new` each logs
+worktree, and every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, as every sweep
+that events start goes through `EventSweep`, so a sweep added later skips a copy too. It starts no conversation either, so a Domain Lead, a Chief of Staff or a `sidecar relay --new` each logs
 `[launch] <title> not started: a test server starts no conversation`. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model, effort, folder and first prompt
 it would start with as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`
