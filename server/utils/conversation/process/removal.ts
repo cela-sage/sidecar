@@ -1,10 +1,10 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Pace } from "../../../../lib/pace.ts";
-import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
+import { configRoot } from "../../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../../lib/text.ts";
 import * as Events from "../../../db/events.ts";
-import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "../list/paths.ts";
+import { filesOf, isKey, jobsHome, keyOf } from "../list/paths.ts";
 import { Faces } from "../list/avatar.ts";
 import { Links } from "../../link/scan.ts";
 import { AgentLog } from "../../log/index.ts";
@@ -65,18 +65,6 @@ const unlisted = async (job: string): Promise<boolean> => {
   });
 };
 
-const targets = (key: string, job: string): string[] => {
-  return [
-    join(jobsHome(), job),
-    join(artifactListsHome(), `session-${key}`),
-    join(canvasHome(), `session-${key}`),
-    join(configRoot(), "tasks", `session-${key}`),
-    join(teamsHome(), `session-${key}`),
-    join(Sidecar.home(), "versions", key),
-    join(conversationsHome(), key),
-  ];
-};
-
 export interface Stopped {
   job?: JobEntry;
   killed?: boolean;
@@ -122,7 +110,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
 
   const root = configRoot();
   const removed: string[] = [];
-  for (const target of targets(key, own)) {
+  for (const target of filesOf(key, own)) {
     if (!target.startsWith(`${root}/`) || !existsSync(target)) continue;
     try {
       rmSync(target, { recursive: true, force: true });

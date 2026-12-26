@@ -30,7 +30,7 @@ export const artifactListsHome = (): string => {
   return join(configRoot(), "artifacts");
 };
 
-export const canvasHome = (): string => {
+const canvasHome = (): string => {
   return join(configRoot(), "canvas");
 };
 
@@ -40,6 +40,19 @@ export const teamsHome = (): string => {
 
 export const conversationsHome = (): string => {
   return join(Sidecar.home(), "conversations");
+};
+
+/** What a conversation leaves on disk beside its transcripts, where `job` is the folder its job runs in. */
+export const filesOf = (key: string, job: string = key): string[] => {
+  return [
+    join(jobsHome(), job),
+    join(artifactListsHome(), `session-${key}`),
+    join(canvasHome(), `session-${key}`),
+    join(configRoot(), "tasks", `session-${key}`),
+    join(teamsHome(), `session-${key}`),
+    join(Sidecar.home(), "versions", key),
+    join(conversationsHome(), key),
+  ];
 };
 
 // The join every other reader keys on: the first 8 hex of the session uuid.
