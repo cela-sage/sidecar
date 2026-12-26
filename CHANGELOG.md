@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.370.2
+
+### Fixed
+
+- Messages an agent sends all at once come in at a pace you can read, and all at once when you write back ([#145](../../pull/145))
+
 ## 0.370.1
 
 ### Changed
