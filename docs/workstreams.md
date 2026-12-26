@@ -221,7 +221,7 @@ workstream field with the title in it, and Enter writes it through `PATCH /api/t
 title and the heading and keeps the file name, so every link by slug holds. Describe, under it, does the same for the
 workstream's optional one-line description, through `PUT /api/tasks/:slug/description`, where an empty answer clears it. It
 lands in the stamp as `description:`, at most 140 characters with no line break or `-->`, and the channel's topic and the
-row's tip show it. Mode's `artifact stamp` keeps the same line, since each stamp writer drops a field it does not list. Under a project, closing a workstream takes two
+row's tip show it. Under a project, closing a workstream takes two
 steps. Put its N agents to sleep, in red and there only while some are online, runs `POST /api/tasks/:slug/kill`, which stops
 the workstream's Individual Contributors alone and names them in its tip, and the toast's Undo, or ⌘Z, runs
 `POST /api/tasks/:slug/resume` with exactly the keys it put to sleep, while a conversation that would not stop or start is
@@ -1187,7 +1187,7 @@ sidecar task <slug> pass "<note>"                # the step it is at passes
 sidecar task <slug> back "<note>"                # back to todo, with what is wrong
 ```
 
-Each verb rewrites the stamp in the layout Mode writes, appends to the workstream's history and publishes on the
+Each verb rewrites the stamp, appends to the workstream's history and publishes on the
 event bus, so an open workstream updates as it happens. An escalation is a thread on the document with an `ask`
 holding its options, the Domain Lead's verdict and pick, and in the end the decision; it blocks the workstream, and
 deciding it puts the workstream back to running and tells the conversation that asked, under the `[[sidecar]]`

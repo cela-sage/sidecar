@@ -14,6 +14,3 @@ before 0.122.3 still holds its loose objects and git's sample hooks, and
 `node tools/migrations/pack-version-stores.ts` packs every one of them once. It runs fsck on a store before it
 touches it and again after, compares the commit count, HEAD, object count and how many of the hashes in its
 `index.json` the store still holds, leaves a store that fails alone and exits 1. `--dry` shows the plan and `--home` points it at another Sidecar folder.
-
-Removing a conversation in Sidecar also runs `mode forget` when the Mode
-plugin is installed, found through `~/.claude/mode/plugin-root`, so mode's share of it goes too.
