@@ -112,7 +112,6 @@ const wear = (key: string, given: GivenColor): void => {
   if (!picked || !lead.color) void paint(project);
 };
 
-/** A name that no project's lead has, and nobody in this one. */
 const nameFor = ({ token }: Pick<Project, "token">): string => {
   const leads = Projects.list().flatMap(({ lead }) => lead ?? []);
   const taken = [...Faces.heldIn(token), ...leads].map(({ name }) => name.toLowerCase());

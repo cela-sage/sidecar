@@ -10,7 +10,6 @@ export interface BriefPerson {
   status?: SessionStatus;
 }
 
-/** Who leads the project, with no key where nobody has written to them yet. */
 export interface BriefLead extends Partial<Pick<BriefPerson, "key" | "presence">> {
   name: string;
 }

@@ -27,7 +27,6 @@ export interface Script {
   key: string;
   text: string;
   ask?: MessageAsk;
-  /** The user's own words, said where that agent could not hear them. */
   isHis?: boolean;
 }
 
@@ -40,14 +39,16 @@ export interface ScriptedSpan {
 }
 
 const KIND = "scripted";
-const AS_USER = { kind: "plugin", name: "sidecar", asUser: true };
 
 const rowsOf = (key: string): Row[] => Documents.get({ kind: KIND, key, schema: z.array(Row) }) ?? [];
 
-// The shape the user's words and an agent's own message leave in its transcript, so whoever reads a chat or a card in it needs no second way.
+// The shape a transcript holds, so whoever reads a chat or a card in it needs no second way.
 const entryOf = ({ id, at, text, ask, isHis }: Row): ScriptedEntry => {
   const row = { uuid: id, timestamp: new Date(at).toISOString() };
-  if (isHis) return { ...row, type: "user", origin: AS_USER, message: { content: [{ type: "text", text }] } };
+  if (isHis) {
+    const origin = { kind: "plugin", name: "sidecar", asUser: true };
+    return { ...row, type: "user", origin, message: { content: [{ type: "text", text }] } };
+  }
   const input = { text, ...filled({ ask }) };
   return { ...row, type: "assistant", message: { content: [{ type: "tool_use", id, name: MessageTool.ID, input }] } };
 };
@@ -63,7 +64,7 @@ export interface ScriptedTalk {
   said: ScriptedWords[];
 }
 
-/** Puts a talk that is over in the chat at once, since the user read it elsewhere. */
+// The user has read this talk elsewhere, and rows added live would come in one by one.
 const move = ({ key, said }: ScriptedTalk): void => {
   const at = Date.now();
   const rows = said.map((one) => ({ id: randomUUID(), at, ...one }));
@@ -95,13 +96,11 @@ const into = (
   return all;
 };
 
-/** The same words for the agent itself, which goes on from them. */
 const told = (said: ScriptedWords[]): string => {
   const lines = said.map(({ isHis, text }) => `${isHis ? SidecarConfig.userAtStart() : "You"}: ${text}`);
   return `Sidecar wrote your side of it. It is said, so go on from it and do not say it again.\n\n${lines.join("\n")}`;
 };
 
-/** What a chat held before the agent's first turn, for that agent as it starts. */
 const before = (key: string): string | undefined => {
   const said = rowsOf(key);
   return said.length ? `This was said in this chat before you started. ${told(said)}` : undefined;

@@ -16,11 +16,11 @@ export interface SetUpTalking {
 
 const toldOf = ({ project, talk }: SetUpTalking): string => {
   const { lead, name } = project;
-  const now = `${SidecarConfig.userAtStart()} just set up the project ${name}${lead ? `, and ${lead.name} leads it` : ""}.`;
-  return `${now} This was said in this chat while they did. ${Scripted.told(talk)}`;
+  const led = lead ? `, and ${lead.name} leads it` : "";
+  const setUp = `${SidecarConfig.userAtStart()} just set up the project ${name}${led}.`;
+  return `${setUp} This was said in this chat while they did. ${Scripted.told(talk)}`;
 };
 
-/** Puts the talk that set a project up in Chief of Staff's chat, and has it read there what was said in its name. */
 const keep = ({ project, talk: given }: SetUpTalking): void => {
   const talk = given.filter(({ text }) => text.trim());
   if (!talk.length) return;

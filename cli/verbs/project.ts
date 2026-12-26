@@ -10,9 +10,6 @@ import { Voices } from "../../shared/utils/project/voice.ts";
 import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
-const VOICES =
-  "real is short, warm and has opinions, hype is excited, straight has no filler, nerdy loves details and cheeky teases the work";
-
 const USAGE = `usage: sidecar project new
        sidecar project onboard <key> [--told "<the user's words>"]
        sidecar project remove <key> --reason "<why>"
@@ -28,7 +25,7 @@ Remove asks the user to remove a project, on one Touch ID: every conversation of
 Draw has Claude draw the project an icon of its own in Ink's style, of what the words say, such as "a girl with long hair", or change the one it drew before.
 Color changes what the project's lead, its little ones and its icon wear: six hex digits after a #, or one of ${Palette.COLORS.join(", ")}, which stays whatever the logo becomes. Auto goes back to the color Claude took from the project's logo, and has Claude look at the logo again where the lead wears it already.
 Lead gives the project's lead another name, one word nobody else there has, or with auto one that Sidecar picks. It keeps its chat and what it knows.
-Voice changes how the lead texts: ${VOICES}, or what the user asked for in their own words.
+Voice changes how the lead texts: real is short, warm and has opinions, hype is excited, straight has no filler, nerdy loves details and cheeky teases the work, or what the user asked for in their own words.
 Folder with both puts the new one in the old one's place, which is how a folder that was renamed or moved is followed: the project's image and the agents that worked there move along.
 Folder with no path opens the folder picker in the user's window, for when they name no folder.
 Rename, tag, icon, draw, image, color, lead, voice and folder change the project at once, when the user asks: Chief of Staff any project, a Project Lead only its own.`;

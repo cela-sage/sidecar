@@ -116,7 +116,6 @@ export interface ProjectLead {
   color?: LeadColor;
   /** What the user picked over it, which stands until they ask for auto. */
   picked?: LeadColor;
-  /** How the user wants it to text, over the personality drafted for it. */
   voice?: VoicePick;
 }
 

@@ -141,14 +141,7 @@ const draw = ({ key, project, name }: DrawInput): AgentFace => {
   return faceOf(lineOf(key));
 };
 
-interface Naming {
-  name: string;
-  /** The names that others in its project hold. */
-  others: string[];
-}
-
-/** Refuses a name that an @ can't reach, or that someone in the project holds. */
-const demandName = ({ name, others }: Naming): void => {
+const demandName = (name: string, others: string[]): void => {
   if (!WORD.test(name)) throw new Refusal("a name is one word, so an @ can reach it", 2);
   const word = name.toLowerCase();
   if (HELD.has(word) || others.some((one) => one.toLowerCase() === word))
@@ -164,7 +157,10 @@ const rename = ({ key, name }: RenameInput): AgentFace => {
   const isLead = seat?.role === "PL";
   const held = heldIn(had.project).filter((one) => one.key !== key);
   const lead = isLead ? undefined : home?.lead;
-  demandName({ name, others: [...held, ...(lead ? [lead] : [])].map((one) => one.name) });
+  demandName(
+    name,
+    [...held, ...(lead ? [lead] : [])].map((one) => one.name),
+  );
   if (isLead && home?.lead) Projects.setLead(home.key, { ...home.lead, name });
   const now = { ...had, name, born: had.born ?? had.name };
   Documents.put({ kind: KIND, key, value: now });

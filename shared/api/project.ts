@@ -18,7 +18,6 @@ export const project = {
   /** The favicon or logo the folders hold. */
   logo: async (folders: string[], signal: AbortSignal): Promise<string | undefined> =>
     (await request<{ path?: string }>("/api/projects/logo", { body: { folders }, method: "POST", signal })).path,
-  /** Hands Chief of Staff what was said while the project was set up. */
   keepTalk: (key: string, talk: z.input<typeof SetUpTalk.Said>[]): Promise<void> =>
     request(route`/api/projects/${key}/talk`, { body: { talk }, method: "POST" }),
   list: (): Promise<Project[]> => request("/api/projects"),

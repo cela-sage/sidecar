@@ -6,6 +6,7 @@ import type { Project } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { type FolderMove, ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Palette } from "../../../shared/utils/look/palette.ts";
+import { Voices } from "../../../shared/utils/project/index.ts";
 import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { LeadPerson } from "../person/lead.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -25,10 +26,8 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
     removed: ProjectEdit.Path.optional(),
     /** What its lead wears. */
     color: Palette.Given.optional(),
-    /** Its lead's new name, or `auto` for one that Sidecar picks. */
     lead: z.string().trim().min(1).optional(),
-    /** How its lead texts, as one of Sidecar's voices or in the user's own words. */
-    voice: z.string().trim().min(1).max(1200).optional(),
+    voice: Voices.Picked.shape.told,
   });
 
 type Body = z.infer<typeof Body>;

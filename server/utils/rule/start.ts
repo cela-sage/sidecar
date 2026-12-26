@@ -89,5 +89,4 @@ const late = async (ask: Omit<StartAsk, "source">): Promise<RuleText[]> => {
   return of({ ...ask, source: HouseRule.isHeld(ask.key) ? "resume" : "clear" });
 };
 
-/** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile, and what its chat held already. */
 export const StartRules = { late, page };

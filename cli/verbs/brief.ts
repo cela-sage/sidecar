@@ -15,9 +15,9 @@ import { isObject } from "../../lib/text.ts";
 
 const USAGE = `usage: sidecar brief [--since <yyyy-mm-dd>] [--json]
   one card per project, or for a Project Lead its own project's card and the unassigned tickets: what it is
-  for, who leads it, who is accountable and whether they are online, its domains and workstreams with their state, what waits
-  on you, your decisions since the date (a week back by default) and a digest of each channel since its
-  project's Project Lead last read it`;
+  for, who leads it, who is accountable and whether they are online, its domains and workstreams with their
+  state, what waits on you, your decisions since the date (a week back by default) and a digest of each channel
+  since its project's Project Lead last read it`;
 
 const personText = ({ seat, name, key, presence }: BriefPerson): string => `${seat} ${name} ${key} ${presence}`;
 
