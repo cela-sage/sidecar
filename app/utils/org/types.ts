@@ -61,7 +61,6 @@ export interface OrgDomain {
 
 export interface OrgProject {
   project: Project;
-  tint: string;
   mark?: Mark;
   domains: OrgDomain[];
   conversations: OrgConversation[];

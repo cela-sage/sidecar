@@ -1,24 +1,29 @@
 <script lang="ts" setup>
+import { Agent } from "@cela/design";
+import type { ProjectLead } from "~~/shared/types/workstream/state";
+
 const {
   icon,
   image,
+  lead,
   name,
   project,
   size = "sm",
-  tint,
 } = defineProps<{
   /** The stored pick, an Ink icon by its name or one drawn for it; an older emoji draws the name's default, as a domain's does. */
   icon?: string;
   /** The picture's path, which the server serves by the project's key, or by the path while the project is a draft. */
   image?: string;
+  /** Who leads it, whose color the icon takes. A draft has nobody yet, so its icon is grey. */
+  lead?: ProjectLead;
   name: string;
   project?: string;
   size?: "sm" | "lg";
-  tint?: string;
 }>();
 
 const { icons } = $project();
 const id = computed(() => project ?? ProjectDrafts.PROJECT);
+const color = computed(() => lead && Agent.hue(projectColorOf(lead)));
 const isBroken = ref(false);
 const source = computed(() => {
   if (!image || icons.sketchOf(id.value)) return undefined;
@@ -31,7 +36,7 @@ watch(source, () => (isBroken.value = false));
 
 <!-- A project is drawn one way everywhere: the user's own picture, else an Ink icon. -->
 <template>
-  <span class="face" aria-hidden="true" :data-size="size" :data-tint="tint">
+  <span class="face" aria-hidden="true" :data-size="size" :style="{ color }">
     <img
       v-if="source && !isBroken"
       alt=""
@@ -51,10 +56,6 @@ watch(source, () => (isBroken.value = false));
 
 .face[data-size="lg"] {
   @apply size-16;
-}
-
-.face[data-tint] {
-  @apply text-tint;
 }
 
 /* A menu greys the icons in its rows, and the face keeps its own colour there. */

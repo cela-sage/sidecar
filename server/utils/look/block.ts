@@ -8,6 +8,8 @@ export interface LeadBlock extends Omit<Drawing, "id"> {
 
 export interface LeadBody {
   eyes: number;
+  /** How far from the middle each lens stands, of a monocle or of glasses. */
+  lenses: number[];
   path: string;
 }
 
@@ -26,10 +28,11 @@ const wearOf = (inner: string): string =>
     })
     .join("");
 
-/** The head a drawing brings, and how far down it the eyes sit. */
+/** The head a drawing brings, how far down it the eyes sit and what stands on them. */
 const bodyOf = (wear: string): LeadBody | undefined => {
   const { d, eyes } = Ink.parts(wear).find(({ at }) => at.fill === "body")?.at ?? {};
-  return d && eyes ? { eyes: Number(eyes), path: d } : undefined;
+  if (!d || !eyes) return undefined;
+  return { eyes: Number(eyes), lenses: Ink.head("bell", wear)?.lenses ?? [], path: d };
 };
 
 const read = (block: string): LeadBlock | undefined => {

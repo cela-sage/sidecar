@@ -1,11 +1,8 @@
-import z from "zod";
 import { SidecarConfig } from "~~/lib/config";
 import { route } from "~~/server/utils/route";
-import type { MacNotices } from "~~/shared/types/notice";
+import { ConfigSwitch } from "~~/shared/types/config";
 
-const Body = z.object({ isOn: z.boolean() });
-
-export default route({ body: Body }, ({ body: { isOn } }): MacNotices => {
+export default route({ body: ConfigSwitch }, ({ body: { isOn } }): ConfigSwitch => {
   SidecarConfig.write({ macNotices: isOn });
   return { isOn };
 });

@@ -26,6 +26,9 @@ asks, and neither does `pnpm app:install`, which quits the running app by launch
 once, since no app can catch SIGKILL, so the agents keep running and Put everyone to sleep, in Settings, stops them. While
 they stop, the window shows every one of them and each shuts its eyes once its process is gone, and one that doesn't stop brings the
 question back with Quit anyway, Try again and Cancel.
+Keep the Mac awake, in Settings and off until you turn it on, keeps agents working on a Mac nobody touches, for as long as Sidecar is
+open, also with its window closed. The screen still turns off, and the Mac still sleeps when you close the lid or choose Sleep. Electron's
+`powerSaveBlocker` does it in `desktop/src/power.ts`, so macOS lets go of it when Sidecar ends, however it ends.
 The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app:install`, and a release carries it prebuilt.
 
 ## What macOS asks

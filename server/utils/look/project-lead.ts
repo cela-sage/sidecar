@@ -88,6 +88,7 @@ const nameFor = ({ key, token }: Pick<Project, "key" | "token">): string => {
 /** Names every lead that has no name yet, and looks for the color of each that has none. */
 const settle = (): void => {
   for (const project of Projects.list()) if (!project.lead) Projects.setLead(project.key, { name: nameFor(project) });
+  Faces.settleLeads();
   for (const project of Projects.list()) if (!project.lead?.color) void paint(project);
 };
 

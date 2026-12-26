@@ -78,9 +78,9 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
         <ProjectFace
           :icon="group.project.icon"
           :image="group.project.image"
+          :lead="group.project.lead"
           :name="group.project.name"
           :project="group.project.key"
-          :tint="group.tint"
         />
       </template>
     </OrgHead>

@@ -52,7 +52,7 @@ const drawn = (): Map<string, Drawn> => new Map(Documents.all(KIND, Line).map(({
 
 const faceOf = (one: Drawn, looks: LookReader = AgentLooks.reader()): AgentFace => {
   const { born, eyes, head, key, name, shape } = one;
-  return { name, ...filled({ born }), ...looks(key, { name: born ?? name, ...filled({ eyes, head, shape }) }) };
+  return { name, ...filled({ born }), ...looks(key, filled({ eyes, head, shape })) };
 };
 
 const sightOf = ({ born, eyes, head, name, shape }: Drawn, role?: Role): Sight => ({
@@ -177,6 +177,16 @@ const carry = ({ from, to }: Moved): void => {
   free(from);
 };
 
+/** A Project Lead goes by the name its project has for it, also where its face was drawn before the project had one. */
+const settleLeads = (): void => {
+  const seats = Seating.all();
+  for (const one of drawn().values()) {
+    const seat = seats.get(one.key);
+    const name = seat?.role === "PL" && Projects.find(seat.project)?.lead?.name;
+    if (name && name !== one.name) Documents.put({ kind: KIND, key: one.key, value: { ...one, name } });
+  }
+};
+
 const all = (): Map<string, AgentFace> => {
   const looks = AgentLooks.reader();
   return new Map([...drawn()].map(([key, one]) => [key, faceOf(one, looks)]));
@@ -219,4 +229,5 @@ export const Faces = {
   restyle,
   seenAs,
   settleHeads,
+  settleLeads,
 };

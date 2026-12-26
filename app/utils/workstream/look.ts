@@ -49,8 +49,6 @@ const TIP: Record<TaskState, string> = {
   archived: "Archived is your mark, and it means you checked it and closed it",
 };
 
-// Ink's agent hues, the first four in the order the design gave the default lanes.
-const TINTS = ["sky", "violet", "teal", "lime", "amber", "iris", "pink"];
 const PATH: TaskState[] = ["unassigned", "backlog", "todo", "running"];
 const PRESSING: TaskState[] = [
   "review",
@@ -114,11 +112,6 @@ const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
 const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
   const { name, domain } = nameOf(catalogue, slug);
   return domain ? `${name} in ${domain}` : name;
-};
-
-const tintOf = (key: string | undefined, keys: string[]): string => {
-  const at = key ? keys.indexOf(key) : -1;
-  return at < 0 ? "slate" : (TINTS[at % TINTS.length] ?? "slate");
 };
 
 const settledLabel = ({ settledBy, recordedBy }: TaskStory): string => {
@@ -233,6 +226,5 @@ export const Tasks = {
   stateBeforeArchive,
   stepsOf,
   teamGroupsOf,
-  tintOf,
   withDomains,
 };

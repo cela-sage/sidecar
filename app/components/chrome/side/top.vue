@@ -14,12 +14,6 @@ const { config, isRunning, run, stop } = useFrontRun();
 const bar = useTemplateRef<HTMLElement>("bar");
 const name = computed(() => front.project?.name ?? "No project");
 const waiting = computed(() => needs.here.cards.length);
-const tint = computed(() =>
-  Tasks.tintOf(
-    front.project?.key,
-    task.projects.map(({ key }) => key),
-  ),
-);
 
 // The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
 const isBarCovered = computed(() => flow.coversBar || flow.phase === "opening" || leaving.isShown);
@@ -82,9 +76,9 @@ void task.loadProjects();
             class="face"
             :icon="front.project.icon"
             :image="front.project.image"
+            :lead="front.project.lead"
             :name="name"
             :project="front.project.key"
-            :tint="tint"
           />
           <span class="name">{{ name }}</span>
           <Badge v-if="waiting" class="waiting" needs>{{ waiting }}</Badge>

@@ -1,14 +1,9 @@
-import { get, type IncomingMessage } from "node:http";
-import { createInterface } from "node:readline";
-import { setTimeout as sleep } from "node:timers/promises";
 import { app, BrowserWindow, Notification } from "electron";
 import z from "zod";
 import { Json } from "../../lib/json.ts";
-import { SidecarServer } from "../../lib/server/address.ts";
 import { MacNotice } from "../../shared/types/notice.ts";
 import { api } from "./api.ts";
-
-const RETRY_MS = 2000;
+import { ServerLines } from "./server/lines.ts";
 
 // macOS drops the click of a notification whose object was collected.
 const shown = new Map<string, Notification>();
@@ -68,25 +63,14 @@ const goTo = async (opener: unknown): Promise<void> => {
   if (data) await point({ id: data.identifier });
 };
 
-const opened = (): Promise<IncomingMessage> =>
-  new Promise((done, failed) => {
-    get(`${SidecarServer.loopback}/api/desktop/notices`, done).on("error", failed);
-  });
-
-const hear = async (open: () => void): Promise<void> => {
-  for await (const line of createInterface({ input: await opened() })) {
-    const notice = Json.parse(MacNotice, line);
-    if (notice) show(notice, open);
-  }
-};
-
-/** Shows what the server says to for as long as the app runs, also with its window closed, and finds a restarted server again. */
-const listen = async (open: () => void): Promise<never> => {
+/** Shows what the server says to, also with the window closed. */
+const listen = (open: () => void): Promise<never> => {
   void adopt(open);
-  for (;;) {
-    await hear(open).catch(() => undefined);
-    await sleep(RETRY_MS);
-  }
+  return ServerLines.follow({
+    onLine: (notice) => show(notice, open),
+    path: "/api/desktop/notices",
+    schema: MacNotice,
+  });
 };
 
 export const Notices = { goTo, listen, showAlone };

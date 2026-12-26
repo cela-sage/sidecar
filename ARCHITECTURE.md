@@ -32,7 +32,7 @@ flowchart LR
   SRV -- "reads" --> FS
 ```
 
-- **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, again when it stops answering (`desktop/src/server.ts`), opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`), replaces itself with the next version (`desktop/src/update.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
+- **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, again when it stops answering (`desktop/src/server/own.ts`), opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`), replaces itself with the next version (`desktop/src/update.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
 - **The server**, `server/`, is the Nitro half of the Nuxt app and the only process that writes the database. Routes are `server/api`, logic is `server/utils`, and what runs for as long as it does starts in `server/plugins`. `server/middleware` lets only Sidecar's own hosts in, and `server/plugins/loopbacks.ts` holds the port on both loopbacks.
 - **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is the Project Lead's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
 - **The CLI**, `bin/sidecar`, runs `cli/main.ts`, which maps each verb to a module in `cli/verbs`. Every verb goes through `ServerCall` in `cli/client.ts` with the secret in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route.
@@ -145,6 +145,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `personality`: an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land
 - `permission`: a tool call waiting on a yes, and the allow and deny rules in `settings.json`
 - `preview`: the overlay that shows a page or a picture large
+- `power`: the Mac staying awake while Sidecar is open
 - `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
 - `project`: a project, its folders, purpose and domains, the Project Lead who runs it and the prompt that ⌘K turns to them, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project

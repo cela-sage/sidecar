@@ -15,4 +15,3 @@ export {
   type OrgTask,
   type OrgTree,
 } from "./seat.ts";
-export { TINTS, tintOf, type Tint } from "./tint.ts";

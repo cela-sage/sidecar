@@ -123,7 +123,6 @@ const treeOf = ({
   const seated = placedOf(listed);
   const yours = listed.filter((session) => !session.seat?.role);
   const records = Tasks.withDomains(catalogue).sort(Tasks.order);
-  const keys = projects.map((one) => one.key);
 
   const groups = projects.map((project): OrgProject => {
     const theirs = records.filter((one) => one.task.project === project.key);
@@ -146,7 +145,6 @@ const treeOf = ({
       .map((session) => looseOf({ session, heard, project: project.key }));
     return {
       project,
-      tint: Tasks.tintOf(project.key, keys),
       mark: worst([...domains.flatMap((one) => one.mark ?? []), ...conversations.map((one) => one.mark)]),
       domains,
       conversations,

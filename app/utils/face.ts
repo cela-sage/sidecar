@@ -1,7 +1,7 @@
 import { Agent } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { AgentLook } from "~~/shared/types/look";
-import type { Role } from "~~/shared/types/workstream/state";
+import type { ProjectLead, Role } from "~~/shared/types/workstream/state";
 
 export interface FaceOf extends AgentLook {
   name: string;
@@ -42,3 +42,7 @@ export const isShut = (role: Role | undefined, presence: AgentPresence = "online
   role !== "EA" && role !== "PL" && presence !== "online";
 
 export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(face));
+
+/** The one color a project has: its lead wears it, and so does its icon. */
+export const projectColorOf = ({ color, name = ROLE_NAME.PL }: Partial<ProjectLead> = {}): Agent.Color =>
+  faceColorOf({ name, role: "PL", ...filled({ color }) });
