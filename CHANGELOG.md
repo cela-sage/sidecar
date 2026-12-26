@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.371.0
+
+### Added
+
+- `pnpm check` refuses a file header, a comment on a field and a long comment ([#149](../../pull/149))
+
 ## 0.370.2
 
 ### Fixed
