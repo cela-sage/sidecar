@@ -4,7 +4,7 @@ import type { ChatDetail, ThemePick } from "~~/shared/types/settings";
 import type { Tester } from "~~/shared/types/workstream/state";
 import type { FirstStatus } from "~/types/project-lead";
 import type { OrgOrder } from "~/utils/org/seat";
-import type { ProjectDraft, SetUpTalk } from "~/utils/project";
+import type { ProjectDraft } from "~/utils/project";
 import type { DockTool } from "./dock";
 import type { Face } from "./face";
 
@@ -27,7 +27,6 @@ export const $saved = defineStore(() => {
     firsts: kept<Partial<By<FirstStatus>>>("sc:chief-first", {}),
     foldedAt: kept("sc:chief-folded", 0),
     isWaitingFolded: kept("sc:waiting-folded", false),
-    setUp: kept<SetUpTalk>("sc:chief-set-up", { at: 0, talk: [] }),
   });
 
   const dock = reactive({

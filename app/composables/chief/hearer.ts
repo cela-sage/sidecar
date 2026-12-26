@@ -21,10 +21,6 @@ export const useHearer = ({ isChiefs, isOnScreen }: HearerOptions): Hearer => {
   const { draft } = $composer();
   const hearer = computed(() => (isChiefs() ? chief : draft.below));
   const key = computed(() => (isChiefs() || isOnScreen() ? (hearer.value?.talk ?? "") : ""));
-  const said = useTalk({
-    elsewhere: () => (isChiefs() ? chief.setUp : undefined),
-    key,
-    since: () => hearer.value?.since ?? 0,
-  });
+  const said = useTalk({ key, since: () => hearer.value?.since ?? 0 });
   return { hearer, key, said };
 };

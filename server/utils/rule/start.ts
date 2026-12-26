@@ -7,6 +7,7 @@ import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { Scripted } from "../conversation/row/scripted.ts";
 import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
@@ -61,13 +62,18 @@ const roles = (): RuleText => {
   return { kind: "roles", hash: hashOf(text), text };
 };
 
+const saidBefore = ({ key, source }: StartAsk): RuleText[] => {
+  const text = source === "startup" ? Scripted.before(key) : undefined;
+  return text ? [{ kind: "said-before", hash: hashOf(text), text }] : [];
+};
+
 // A resume and a fork replay the copies the conversation holds, so they take only what it lacks or what changed since.
 const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
   Moves.before(key).some((one) => (kind === HouseRule.KIND ? HouseRule.isHeld(one) : Copies.held(kind, one) === hash));
 
 const of = async (ask: StartAsk): Promise<RuleText[]> => {
   const own = (await layers(ask)).map(ruleOf);
-  const rules = [HouseRule.current(), ...(Seating.of(ask.key)?.role ? [roles()] : []), ...own];
+  const rules = [HouseRule.current(), ...(Seating.of(ask.key)?.role ? [roles()] : []), ...own, ...saidBefore(ask)];
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
 
@@ -83,5 +89,5 @@ const late = async (ask: Omit<StartAsk, "source">): Promise<RuleText[]> => {
   return of({ ...ask, source: HouseRule.isHeld(ask.key) ? "resume" : "clear" });
 };
 
-/** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile. */
+/** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile, and what its chat held already. */
 export const StartRules = { late, page };
