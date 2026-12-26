@@ -1,13 +1,23 @@
 <script lang="ts" setup>
 import type { Talk } from "~/composables/conversation/talk";
 
-const { talk } = defineProps<{ talk: Talk }>();
+const { color, talk } = defineProps<{
+  /** What their bubbles wear, over the color of the chat this stands in. */
+  color?: string;
+  talk: Talk;
+}>();
 
 const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value);
 </script>
 
 <template>
-  <div v-if="hasWords" class="said" aria-live="polite" data-region="chief-said">
+  <div
+    v-if="hasWords"
+    class="said"
+    aria-live="polite"
+    data-region="prompt-said"
+    :style="{ '--ink-who': color ?? 'initial' }"
+  >
     <div class="log"><ConversationStream :talk="talk" /></div>
   </div>
 </template>

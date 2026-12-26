@@ -1,6 +1,6 @@
 import type { FlowStep } from "~/utils/project";
 import { $ask } from "./ask.ts";
-import { $chief } from "./chief.ts";
+import { $chiefTalk } from "./chief.ts";
 import { $chart } from "../chart.ts";
 import { $creation } from "../creation.ts";
 import { $editor } from "../editor.ts";
@@ -37,7 +37,7 @@ export const $lines = defineStore(() => {
   const voices = $voices();
   const creation = $creation();
   const ask = $ask();
-  const chief = $chief();
+  const chief = $chiefTalk();
   const { scene, status } = $setup();
 
   const ofRules = (id: string): StageLine[] => {

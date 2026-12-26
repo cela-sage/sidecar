@@ -25,9 +25,10 @@ export interface DraftReply extends Pick<PromptRemark, "message" | "quote" | "so
   key: string;
 }
 
-/** What is written to each conversation and not sent yet, with the line under it that says what did not work. */
+/** What is written to each conversation and not sent yet, with the line under it that says what did not work. `hearer` is who the prompt goes to over the chat in front: Chief of Staff once called, or the project's lead in a place with no chat. */
 export const $draft = defineStore(() => {
   const sidecar = $sidecar();
+  const chief = $chief();
   const { lead: projectLead } = $project();
   const stage = $face();
   const drafts = ref<Partial<Record<string, Draft>>>({});
@@ -37,7 +38,8 @@ export const $draft = defineStore(() => {
   const landing = new Map<string, Promise<void>>();
   let uploads: Promise<void> = Promise.resolve();
 
-  const key = computed(() => (projectLead.isHearing ? projectLead.talk : sidecar.sessionKey));
+  const hearer = computed(() => [chief, projectLead].find((one) => one.isHearing));
+  const key = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
   const of = (at: string): Draft => (drafts.value[at] ??= { text: "", files: [], blocks: [] });
   const heldOf = (at?: string): Draft | undefined => (at ? drafts.value[at] : undefined);
   const front = (): Draft | undefined => (key.value ? of(key.value) : undefined);
@@ -95,7 +97,7 @@ export const $draft = defineStore(() => {
   const attach = ({ id = crypto.randomUUID(), key: at, ...piece }: DraftAttach): void => put({ id, ...piece }, at);
 
   const reply = ({ key: at, message, quote, source }: DraftReply): void => {
-    if (key.value !== at) projectLead.dismiss();
+    if (key.value !== at) chief.dismiss();
     const draft = of(at);
     const remark: PromptRemark = { message, note: "", quote, source };
     const block: PromptBlock = { id: crypto.randomUUID(), isReply: true, label: quote, remark, text: quote };
@@ -191,6 +193,7 @@ export const $draft = defineStore(() => {
     files,
     focus,
     focusAsked,
+    hearer,
     heldOf,
     isBang,
     isEmpty,

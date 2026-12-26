@@ -4,7 +4,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const task = $task();
 const channel = $channel();
-const { lead: projectLead } = $project();
+const chief = $chief();
 const artifact = $artifact();
 const sidecar = $sidecar();
 
@@ -23,7 +23,7 @@ const footAt = computed(() => {
 
 useShortcuts(
   {},
-  { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.value && !projectLead.isCalled && !artifact.isFull },
+  { dismiss: channel.back, layer: Layer.Base, when: () => isOpen.value && !chief.isCalled && !artifact.isFull },
 );
 </script>
 
@@ -65,7 +65,7 @@ useShortcuts(
     </Transition>
     <div ref="foot" class="foot" :data-at="footAt">
       <ChannelClosed v-if="channel.room?.archived" />
-      <ConversationPrompt v-else-if="projectLead.isCalled" />
+      <ConversationPrompt v-else-if="chief.isCalled" />
       <ChannelComposer v-else :channel-name="name" />
     </div>
   </section>

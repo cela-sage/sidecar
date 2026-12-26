@@ -10,6 +10,7 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sidecar = $sidecar();
+const chief = $chief();
 const { lead: projectLead } = $project();
 const artifact = $artifact();
 const ticket = $ticket();
@@ -76,7 +77,7 @@ const back = (): void => {
   else ticket.toBoard();
 };
 
-useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !projectLead.isCalled && !artifact.isFull });
+useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !chief.isCalled && !artifact.isFull });
 </script>
 
 <template>
@@ -111,7 +112,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !projectLead.is
           <TicketTalk :is-at-end="isAtEnd" :meta="meta" :owner="owner" />
         </div>
       </div>
-      <ConversationPrompt v-if="projectLead.isCalled" />
+      <ConversationPrompt v-if="chief.isCalled" />
       <TicketComposer v-else :meta="meta" :owner="owner" />
     </div>
     <PaneResizer

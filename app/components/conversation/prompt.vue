@@ -20,13 +20,13 @@ const {
   asked?: StackCard;
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
-  /** The chat over this prompt, which has none where only the Project Lead hears it. */
+  /** The chat over this prompt, which has none where only Chief of Staff or the Project Lead hears it. */
   talk?: AgentTalk;
 }>();
 
 const { delivery, draft, prompt, remark } = $composer();
 const { forms, list } = $command();
-const { lead: projectLead } = $project();
+const chief = $chief();
 const helpers = $helper();
 const sidecar = $sidecar();
 const task = $task();
@@ -39,14 +39,14 @@ const input = useTemplateRef<ComposerInput>("input");
 
 const key = computed(() => draft.key ?? "");
 const talker = useTalker(() => draft.key);
-const isLead = computed(() => talker.value.role === projectLead.role);
+const isAsked = computed(() => talker.value.role === "EA" || talker.value.role === "PL");
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
-const leadKey = computed(() => (projectLead.isHearing && isOnScreen.value ? (projectLead.key ?? "") : ""));
-const leadTalk = useTalk({ key: leadKey, since: () => projectLead.since });
+const hearerKey = computed(() => (isOnScreen.value ? (draft.hearer?.key ?? "") : ""));
+const hearerTalk = useTalk({ key: hearerKey, since: () => draft.hearer?.since ?? 0 });
 const heard = computed(() => {
-  if (!projectLead.isHearing) return talk;
-  return leadKey.value ? leadTalk : undefined;
+  if (!draft.hearer) return talk;
+  return hearerKey.value ? hearerTalk : undefined;
 });
 
 const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
@@ -82,10 +82,10 @@ const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
-const isFaceOfLead = computed(() => isLead.value && !isToAsker.value);
+const isFaceOfLead = computed(() => talker.value.role === "PL" && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
 const placeholder = computed(() =>
-  isToAsker.value ? asker.placeholder.value : `${isLead.value ? "Ask" : "Message"} ${talker.value.name}`,
+  isToAsker.value ? asker.placeholder.value : `${isAsked.value ? "Ask" : "Message"} ${talker.value.name}`,
 );
 const text = computed({
   get: () => (asked ? asker.text.value : draft.text),
@@ -96,7 +96,7 @@ const text = computed({
 });
 const canSend = computed(() => (asked ? asker.canSend.value : !draft.isEmpty) && !prompt.isSending);
 
-watch([key, () => projectLead.isHearing], closePanel);
+watch([key, () => draft.hearer], closePanel);
 const openAsked = (): void => {
   const ask = forms.panelAsked;
   if (!isOnScreen.value || ask?.key !== key.value) return;
@@ -137,7 +137,7 @@ const send = (): void => {
 };
 
 const leave = (): void => {
-  projectLead.dismiss();
+  chief.dismiss();
   draft.focus();
 };
 
@@ -147,14 +147,14 @@ const onEscape = (event: KeyboardEvent): void => {
     event.stopPropagation();
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
-  else if (projectLead.isCalled) leave();
+  else if (chief.isCalled) leave();
   else if (canStop.value) void delivery.stop();
 };
 
-useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => projectLead.isCalled });
+useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled });
 
 watch(
-  () => projectLead.focusAsked,
+  () => chief.focusAsked,
   () => (waiting.writingTo = undefined),
 );
 const focus = (): void => void nextTick(() => input.value?.focus());
@@ -162,7 +162,7 @@ watch(
   () => draft.focusAsked,
   (asked) => asked.key === draft.key && focus(),
 );
-watch(() => projectLead.focusAsked, focus);
+watch(() => chief.focusAsked, focus);
 watch(
   () => draft.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
@@ -175,20 +175,20 @@ onMounted(settle);
 </script>
 
 <template>
-  <div ref="root" data-region="conversation-prompt" :data-called="projectLead.isCalled">
+  <div ref="root" data-region="conversation-prompt" :data-called="chief.isCalled">
     <ComposerDock
       :busy="!asked && canStop && draft.isEmpty"
-      :calls="!!asked || !isLead"
+      :calls="!!asked || talker.role !== 'EA'"
       :can-send="canSend"
       :error="isToAsker ? asker.failure.value : draft.failure"
       :hint="hint"
-      :leaves="projectLead.isCalled ? `Close ${projectLead.look.name}` : undefined"
+      :leaves="chief.isCalled ? `Close ${ROLE_NAME.EA}` : undefined"
       :send-tip="isBusy && !isToAsker ? 'Send, after the turn in flight' : 'Send'"
       @leave="leave"
       @send="send"
       @stop="delivery.stop()"
     >
-      <template #tray><ConversationSaid v-if="leadKey" :talk="leadTalk" /></template>
+      <template #tray><ConversationSaid v-if="hearerKey" :color="talker.color" :talk="hearerTalk" /></template>
       <template #start>
         <AgentAvatar
           v-if="hears.face"
@@ -228,7 +228,7 @@ onMounted(settle);
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
       <template #lead="{ shelf }">
-        <template v-if="!projectLead.isHearing && key === sidecar.sessionKey">
+        <template v-if="!draft.hearer && key === sidecar.sessionKey">
           <ReviewPlace />
           <ReviewLines v-model:open="isReviewOpen" />
         </template>
@@ -282,7 +282,7 @@ onMounted(settle);
         </template>
       </template>
     </ComposerDock>
-    <template v-if="!projectLead.isHearing">
+    <template v-if="!draft.hearer">
       <ConversationConfig />
       <CommandSheet />
     </template>

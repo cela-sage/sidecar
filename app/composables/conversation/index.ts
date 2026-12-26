@@ -1,5 +1,7 @@
 export { useArrivals, type Arrivals, type ArrivalsOptions } from "./arrivals.ts";
 export { useOlderPages, type OlderPagesOptions } from "./scroll/older.ts";
+export { useSeenInFront } from "./in-front.ts";
+export { useLastingChat, type LastingChat } from "./lasting.ts";
 export { loadSidecar, type Maybe, type MaybeComputed } from "./list.ts";
 export { useModelPick, useModePick, type ModelPick } from "./model-pick.ts";
 export { usePlayer, type Player } from "./player.ts";

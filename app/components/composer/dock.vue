@@ -1,17 +1,18 @@
 <script lang="ts" setup>
-import { Composer, Tooltip } from "@cela/design";
+import { AgentAvatar, Composer, Tooltip } from "@cela/design";
 
 defineOptions({ inheritAttrs: false });
 
 const { calls = false, leaves } = defineProps<{
-  /** Offers ⌘K, which hands these same words' place to the Project Lead. */
+  /** Offers ⌘K, which hands these same words' place to Chief of Staff. */
   calls?: boolean;
   /** What Esc closes, named in its button's tip. */
   leaves?: string;
 }>();
 const emit = defineEmits<{ leave: [] }>();
 
-const { lead: projectLead } = $project();
+const chief = $chief();
+const ask = computed(() => (chief.isUnseen ? `${ROLE_NAME.EA} answered` : `Ask ${ROLE_NAME.EA}`));
 const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
@@ -31,14 +32,10 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
             <kbd class="ink-kbd">esc</kbd>
           </button>
         </Tooltip>
-        <Tooltip v-else-if="calls" :label="`Ask ${projectLead.look.name}`">
-          <button
-            class="call plain-button focusable"
-            :aria-label="`Ask ${projectLead.look.name}`"
-            type="button"
-            @click="projectLead.call"
-          >
-            <kbd class="ink-kbd">⌘K</kbd>
+        <Tooltip v-else-if="calls" :kbd="chief.isUnseen ? '⌘K' : undefined" :label="ask">
+          <button class="call plain-button focusable" :aria-label="ask" type="button" @click="chief.call">
+            <AgentAvatar v-if="chief.isUnseen" class="news" :size="22" v-bind="chief.face" />
+            <kbd v-else class="ink-kbd">⌘K</kbd>
           </button>
         </Tooltip>
       </template>
@@ -101,5 +98,9 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 
 .key:hover {
   @apply bg-line;
+}
+
+.news {
+  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

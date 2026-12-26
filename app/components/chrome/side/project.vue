@@ -52,10 +52,8 @@ const act = (change: (project: Project) => unknown): void => {
       <ProjectPickGate>
         <MenuItem :disabled="!canPick" @click="act((one) => flow.addFolders(one))">Add a folder</MenuItem>
       </ProjectPickGate>
-      <Tooltip :label="`${projectLead.look.name} asks you once, with Touch ID. Your folders stay`" side="bottom">
-        <MenuItem danger @click="act((one) => prompt.compose({ project: one.key, said: `Remove ${one.name}` }))">
-          Remove project
-        </MenuItem>
+      <Tooltip :label="`${ROLE_NAME.EA} asks you once, with Touch ID. Your folders stay`" side="bottom">
+        <MenuItem danger @click="act((one) => prompt.compose({ said: `Remove ${one.name}` }))">Remove project</MenuItem>
       </Tooltip>
     </template>
     <MenuSeparator />

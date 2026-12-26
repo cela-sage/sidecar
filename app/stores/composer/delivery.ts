@@ -23,7 +23,7 @@ export interface MessageBody {
 /** What went to each conversation, until its chat shows it. */
 export const $delivery = defineStore(() => {
   const sidecar = $sidecar();
-  const { lead: projectLead } = $project();
+  const lasting = [$chief(), $project().lead];
   const { busy } = $conversation();
   const draft = $draft();
   const { run: sendMessage } = useAction(api.conversation.message);
@@ -45,20 +45,22 @@ export const $delivery = defineStore(() => {
     wakingKey.value !== at &&
     sent.value.some((one) => one.key === at && !one.isQueued && !SlashCommand.parse(one.text));
 
-  // What was sent before the Project Lead had a conversation moves to the one it starts.
-  const startLead = async (at: string, text: string): Promise<boolean> => {
+  // What was sent before its chat had a conversation moves to the one it starts.
+  const begin = async (at: string, text: string): Promise<boolean> => {
+    const chat = lasting.find((one) => one.isIts(at));
+    if (!chat) return false;
     wakingKey.value = at;
-    const reply = await projectLead.start(text);
+    const reply = await chat.start(text);
     wakingKey.value = undefined;
     const to = reply.started && reply.key;
-    if (!reply.started) draft.fail(at, failSentence(`${projectLead.look.name} did not start`, reply.reason));
+    if (!reply.started) draft.fail(at, failSentence(`${chat.face.name} did not start`, reply.reason));
     if (to) sent.value = sent.value.map((one) => (one.key === at ? { ...one, key: to } : one));
     return reply.started;
   };
 
   const deliver = async ({ key, send, text = "" }: DeliverOptions): Promise<boolean> => {
     draft.retry(key);
-    if (projectLead.isUnsaid(key)) return startLead(key, text);
+    if (Unsaid.is(key)) return begin(key, text);
     wakingKey.value = isOffline(sidecar.sessions, key) ? key : undefined;
     const failure = await Deliveries.failure(send());
     wakingKey.value = undefined;

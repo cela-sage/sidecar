@@ -18,13 +18,15 @@ interface CommandGoing {
 }
 
 export interface PromptCompose {
-  project: string;
+  /** Whose lead hears it, and Chief of Staff where none is named. */
+  project?: string;
   said: string;
 }
 
 /** Sending what the draft holds: a message, a command or a shell line. */
 export const $prompt = defineStore(() => {
   const sidecar = $sidecar();
+  const chief = $chief();
   const { lead: projectLead } = $project();
   const comment = $comment();
   const { list } = $command();
@@ -35,9 +37,9 @@ export const $prompt = defineStore(() => {
   const outbox = new Map<string, Outgoing[]>();
   const isDraining = new Set<string>();
 
-  // Called from a team's place or over its rules, the Project Lead is told which one, so "why is this late" needs no name.
+  // Asked from a team's place or over its rules, Chief of Staff and the Project Lead are told which one, so "why is this late" needs no name.
   const aboutOf = (at: string): string | undefined => {
-    if (at !== projectLead.talk) return undefined;
+    if (at !== chief.talk && at !== projectLead.talk) return undefined;
     const { rules } = $cover();
     const front = sidecar.sessionKey === at ? undefined : sidecar.sessionKey;
     if (!rules && !front) return undefined;
@@ -118,11 +120,13 @@ export const $prompt = defineStore(() => {
     if (draft.key && !draft.isEmpty && !isSending.value) await sendTo(draft.key, where);
   };
 
-  /** Calls the Project Lead with words already in the prompt, for the changes only it can make. */
+  /** Puts words in the prompt of whoever makes that change, which the user then sends. */
   const compose = ({ project, said }: PromptCompose): void => {
-    $frontProject().pick(project);
-    projectLead.call();
-    draft.write(projectLead.talk, said);
+    if (project) {
+      $frontProject().pick(project);
+      projectLead.open();
+    } else chief.call();
+    draft.write(project ? projectLead.talk : chief.talk, said);
   };
 
   return { compose, isSending, send };
