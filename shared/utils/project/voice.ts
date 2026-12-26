@@ -19,7 +19,7 @@ const Picked = z.object({
   /** What its lead texted in this voice, which shows how it sounds. */
   line: z.string().max(200).default(""),
   /** How the user asked for it, in their own words. */
-  told: z.string().max(1200).optional(),
+  told: z.string().trim().max(1200).optional(),
   /** What Claude named a voice the user described, such as Flirty. */
   label: Label.optional(),
 });
@@ -36,4 +36,9 @@ export type VoiceName = z.infer<typeof Name>;
 export type VoicePick = z.infer<typeof Picked>;
 export type VoiceLine = z.infer<typeof Line>;
 
-export const Voices = { LABELS, Line, NAMES, Name, Picked, Text };
+const given = (words: string): VoicePick => {
+  const { data: name } = Name.safeParse(words);
+  return name ? { line: "", name } : { line: "", name: "own", told: words };
+};
+
+export const Voices = { LABELS, Line, NAMES, Name, Picked, Text, given };

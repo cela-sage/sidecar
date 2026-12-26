@@ -1,11 +1,12 @@
 import { partition, sortBy } from "es-toolkit";
-import type { BriefDomain, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
+import type { BriefDomain, BriefLead, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Members } from "../channel/members.ts";
+import { ProjectLeads } from "../project/lead.ts";
 
 const ACCOUNTABLE = new Set<Role>(["DL", "AL"]);
 
@@ -19,6 +20,12 @@ const personOf = (session: LiveSession, seat: string): BriefPerson => ({
   presence: session.presence,
   ...filled({ status: session.status }),
 });
+
+const leadOf = ({ key, lead }: Project, sessions: LiveSession[]): BriefLead | undefined => {
+  if (!lead) return undefined;
+  const session = ProjectLeads.lasting(key, sessions);
+  return { name: lead.name, ...filled({ key: session?.key, presence: session?.presence }) };
+};
 
 const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
   sortBy(
@@ -70,4 +77,4 @@ const groupedOf = ({
   };
 };
 
-export const BriefCards = { accountableOf, groupedOf };
+export const BriefCards = { accountableOf, groupedOf, leadOf };

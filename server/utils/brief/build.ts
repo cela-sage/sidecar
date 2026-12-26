@@ -12,6 +12,7 @@ import { BriefCards } from "./cards.ts";
 import { ChannelDigest, type ChannelWindow } from "./digest.ts";
 import { BriefWaits } from "./waiting.ts";
 import { When } from "../../../shared/utils/when.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 
 export interface BriefInput {
   since?: string;
@@ -44,6 +45,7 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
     ...(project.key ? { key: project.key, token: project.token } : {}),
     name: project.name,
     ...(purpose ? { purpose: purpose.text, purposeSource: purpose.source } : {}),
+    ...filled({ lead: BriefCards.leadOf(project, sessions) }),
     accountable: project.key ? BriefCards.accountableOf(project, sessions) : [],
     ...BriefCards.groupedOf({ files: open, sessions, project: project.key }),
     waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.key) ?? [])],

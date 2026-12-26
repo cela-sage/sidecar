@@ -2,6 +2,7 @@ import type { ProjectChief } from "../../server/utils/project/chief.ts";
 import type { ProjectCreated, ProjectEdit } from "../../server/utils/project/edit.ts";
 import type { OutfitWriter } from "../../server/utils/project/outfits.ts";
 import type { ScopeWriter } from "../../server/utils/project/proposal/scope.ts";
+import type { SetUpTalk } from "../../server/utils/project/proposal/talk.ts";
 import type { VoiceWriter } from "../../server/utils/project/voices.ts";
 import type z from "zod";
 import type { FolderScan } from "../types/project.ts";
@@ -17,6 +18,8 @@ export const project = {
   /** The favicon or logo the folders hold. */
   logo: async (folders: string[], signal: AbortSignal): Promise<string | undefined> =>
     (await request<{ path?: string }>("/api/projects/logo", { body: { folders }, method: "POST", signal })).path,
+  keepTalk: (key: string, talk: z.input<typeof SetUpTalk.Said>[]): Promise<void> =>
+    request(route`/api/projects/${key}/talk`, { body: { talk }, method: "POST" }),
   list: (): Promise<Project[]> => request("/api/projects"),
   outfits: (options: Streaming<z.input<typeof OutfitWriter.Asked>>): Promise<Lines> =>
     lines("/api/projects/outfits", options),

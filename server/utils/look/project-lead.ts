@@ -112,9 +112,9 @@ const wear = (key: string, given: GivenColor): void => {
   if (!picked || !lead.color) void paint(project);
 };
 
-/** A name that no other project's lead has, and nobody in this one. */
-const nameFor = ({ key, token }: Pick<Project, "key" | "token">): string => {
-  const taken = [...Faces.heldIn(token), ...others(key)].map(({ name }) => name.toLowerCase());
+const nameFor = ({ token }: Pick<Project, "token">): string => {
+  const leads = Projects.list().flatMap(({ lead }) => lead ?? []);
+  const taken = [...Faces.heldIn(token), ...leads].map(({ name }) => name.toLowerCase());
   const free = GivenNames.free(new Set(taken), "PL");
   const picked = free[randomInt(free.length)];
   if (!picked) throw new Error("no name is free");

@@ -9,7 +9,7 @@ import type { Helper } from "~~/shared/types/helper";
 import type { QuestionOption } from "~~/shared/types/question";
 import { QuoteReactions } from "~~/shared/utils/quote";
 import { Asides, type Aside } from "./aside.ts";
-import { atOf, withElsewhere } from "./at.ts";
+import { atOf } from "./at.ts";
 import { bareOf } from "./bare.ts";
 import { fold, join } from "./fold.ts";
 import { withHelpers } from "./helper.ts";
@@ -221,4 +221,4 @@ const timesOf = (blocks: ConversationBlock[]): Map<string, number> => {
   return times;
 };
 
-export const ConversationBlocks = { bareOf, fold, join, of, timesOf, withElsewhere, withHelpers };
+export const ConversationBlocks = { bareOf, fold, join, of, timesOf, withHelpers };

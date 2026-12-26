@@ -1,5 +1,3 @@
-import type { DraftText } from "~/utils/project";
-
 const HOUR_MS = 3_600_000;
 
 /** In its pill beside Settings, on its way, or over the project. */
@@ -74,12 +72,6 @@ export const $chief = defineStore(() => {
     isRecalled.value = false;
   };
 
-  const setUp = computed(() => (chat.setUp.talk.length ? DraftTalk.blocksOf(chat.setUp) : undefined));
-  /** What was said while a project was set up goes on in this chat. */
-  const keep = (talk: DraftText[]): void => {
-    chat.setUp = { at: Date.now(), talk: talk.map(({ isMine, text }) => ({ isMine, text })) };
-  };
-
   watch([front, () => settings.isOpen], dismiss);
 
   return {
@@ -97,13 +89,11 @@ export const $chief = defineStore(() => {
     isUnseen,
     isWaitedFor,
     job,
-    keep,
     key,
     openJob,
     place,
     recall,
     settle,
-    setUp,
     since: computed(() => (isRecalled.value ? 0 : hour.value)),
     start,
     talk,

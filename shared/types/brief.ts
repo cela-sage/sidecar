@@ -10,6 +10,10 @@ export interface BriefPerson {
   status?: SessionStatus;
 }
 
+export interface BriefLead extends Partial<Pick<BriefPerson, "key" | "presence">> {
+  name: string;
+}
+
 export interface BriefWorkstream {
   slug: string;
   title: string;
@@ -70,6 +74,7 @@ export interface BriefCard {
   token?: string;
   purpose?: string;
   purposeSource?: BriefPurposeSource;
+  lead?: BriefLead;
   accountable: BriefPerson[];
   domains: BriefDomain[];
   workstreams: BriefWorkstream[];

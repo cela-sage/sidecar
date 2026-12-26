@@ -1,15 +1,23 @@
 import { randomUUID } from "node:crypto";
 import z from "zod";
+import { SidecarConfig } from "../../../../lib/config.ts";
 import { MessageAsk } from "../../../../shared/types/conversation/turn/message.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Documents } from "../../../db/documents.ts";
+import { transcriptOf } from "../list/transcripts.ts";
 import { entryTurns } from "./entry.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import type { ConversationTurn } from "../turn/chat.ts";
 import { LiveTurns } from "../turn/live.ts";
 
-const Row = z.object({ id: z.uuid(), at: z.number(), text: z.string(), ask: MessageAsk.optional() });
+const Row = z.object({
+  id: z.uuid(),
+  at: z.number(),
+  text: z.string(),
+  ask: MessageAsk.optional(),
+  isHis: z.boolean().optional(),
+});
 type Row = z.infer<typeof Row>;
 
 export type ScriptedEntry = Record<string, unknown>;
@@ -19,7 +27,10 @@ export interface Script {
   key: string;
   text: string;
   ask?: MessageAsk;
+  isHis?: boolean;
 }
+
+export type ScriptedWords = Pick<Script, "isHis" | "text">;
 
 export interface ScriptedSpan {
   key: string;
@@ -31,18 +42,34 @@ const KIND = "scripted";
 
 const rowsOf = (key: string): Row[] => Documents.get({ kind: KIND, key, schema: z.array(Row) }) ?? [];
 
-// The shape an agent's own message leaves in its transcript, so whoever reads a chat or a card in it needs no second way.
-const entryOf = ({ id, at, text, ask }: Row): ScriptedEntry => ({
-  type: "assistant",
-  uuid: id,
-  timestamp: new Date(at).toISOString(),
-  message: { content: [{ type: "tool_use", id, name: MessageTool.ID, input: { text, ...filled({ ask }) } }] },
-});
+// The shape a transcript holds, so whoever reads a chat or a card in it needs no second way.
+const entryOf = ({ id, at, text, ask, isHis }: Row): ScriptedEntry => {
+  const row = { uuid: id, timestamp: new Date(at).toISOString() };
+  if (isHis) {
+    const origin = { kind: "plugin", name: "sidecar", asUser: true };
+    return { ...row, type: "user", origin, message: { content: [{ type: "text", text }] } };
+  }
+  const input = { text, ...filled({ ask }) };
+  return { ...row, type: "assistant", message: { content: [{ type: "tool_use", id, name: MessageTool.ID, input }] } };
+};
 
 const write = ({ key, ...script }: Script): void => {
   const row = { id: randomUUID(), at: Date.now(), ...script };
   Documents.put({ kind: KIND, key, value: [...rowsOf(key), row] });
   LiveTurns.add(key, entryOf(row));
+};
+
+export interface ScriptedTalk {
+  key: string;
+  said: ScriptedWords[];
+}
+
+// The user has read this talk elsewhere, and rows added live would come in one by one.
+const move = ({ key, said }: ScriptedTalk): void => {
+  const at = Date.now();
+  const rows = said.map((one) => ({ id: randomUUID(), at, ...one }));
+  Documents.put({ kind: KIND, key, value: [...rowsOf(key), ...rows] });
+  LiveTurns.miss(key, transcriptOf(key)?.path ?? "");
 };
 
 const carry = ({ from, to }: Moved): void => {
@@ -69,5 +96,15 @@ const into = (
   return all;
 };
 
+const told = (said: ScriptedWords[]): string => {
+  const lines = said.map(({ isHis, text }) => `${isHis ? SidecarConfig.userAtStart() : "You"}: ${text}`);
+  return `Sidecar wrote your side of it. It is said, so go on from it and do not say it again.\n\n${lines.join("\n")}`;
+};
+
+const before = (key: string): string | undefined => {
+  const said = rowsOf(key);
+  return said.length ? `This was said in this chat before you started. ${told(said)}` : undefined;
+};
+
 /** What Sidecar writes in an agent's chat in its name, for when it can't write itself. No transcript holds it. */
-export const Scripted = { carry, entries, into, write };
+export const Scripted = { before, carry, entries, into, move, told, write };

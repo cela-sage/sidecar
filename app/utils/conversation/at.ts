@@ -13,13 +13,3 @@ export const placeOf = (blocks: ConversationBlock[], at: number): number => {
   while (blocks[place - 1]?.kind === "worked") place -= 1;
   return place;
 };
-
-/** Words of the same chat that were said in another place. */
-export interface SaidElsewhere {
-  at: number;
-  said: ConversationBlock[];
-}
-
-/** Puts what was said elsewhere where it falls among the rest. */
-export const withElsewhere = (blocks: ConversationBlock[], { at, said }: SaidElsewhere): ConversationBlock[] =>
-  blocks.toSpliced(placeOf(blocks, at), 0, ...said);

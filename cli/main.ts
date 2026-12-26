@@ -53,7 +53,7 @@ const USAGE = `usage: sidecar <command>
               run a check in a throwaway folder outside every project, then remove every conversation
               it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
-              one card per project: its purpose, accountables, workstreams, what waits on you, your
+              one card per project: its purpose, lead, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since its Project Lead last read it
   title "<name>"
               name this conversation; where it sits is its seat, never its name
@@ -80,8 +80,8 @@ const USAGE = `usage: sidecar <command>
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a scope for every level with none. An agent needs --told
-  project rename|tag|icon|draw|image|folder|remove <key> ...
-              change a project, or ask to remove it; a Project Lead changes only its own
+  project rename|tag|icon|draw|image|color|lead|voice|folder|remove <key> ...
+              change a project or its lead, or ask to remove it; a Project Lead changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   hook <event>

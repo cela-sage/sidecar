@@ -47,6 +47,7 @@ export const $creation = defineStore(() => {
   const refusal = ref<string>();
   const { run: spawn } = useAction(api.conversation.spawn);
   const { run: createProject } = useAction(api.project.create);
+  const { run: keepTalk } = useAction(api.project.keepTalk);
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
@@ -140,7 +141,10 @@ export const $creation = defineStore(() => {
     projectLead.begin(project.key, {
       leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
     });
-    $chief().keep(editor.draft.talk);
+    const talk = editor.draft.talk.map(({ isMine, text }) => ({ isHis: isMine, text }));
+    void keepTalk(project.key, talk).catch((error: unknown) =>
+      console.error(`[project] Chief of Staff was not handed the talk that set up ${project.key}`, error),
+    );
     projectLead.open();
   };
 

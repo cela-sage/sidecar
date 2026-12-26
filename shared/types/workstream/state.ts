@@ -1,3 +1,4 @@
+import type { VoicePick } from "../../utils/project/voice.ts";
 import type { LeadColor } from "../look.ts";
 
 export const TaskState = [
@@ -115,6 +116,7 @@ export interface ProjectLead {
   color?: LeadColor;
   /** What the user picked over it, which stands until they ask for auto. */
   picked?: LeadColor;
+  voice?: VoicePick;
 }
 
 export interface ProjectRow {
