@@ -1,21 +1,38 @@
 <script lang="ts" setup>
 import type { Talk } from "~/composables/conversation/talk";
 
-const { talk } = defineProps<{ talk: Talk }>();
+const { color, talk } = defineProps<{
+  /** What their bubbles wear, over the color of the chat this stands in. */
+  color?: string;
+  talk: Talk;
+}>();
 
-const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value);
+const slots = defineSlots<{ default?: () => unknown }>();
+
+const hasWords = computed(
+  () => !!slots.default || !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value,
+);
 </script>
 
 <template>
-  <div v-if="hasWords" class="said" aria-live="polite" data-region="chief-said">
-    <div class="log"><ConversationStream :talk="talk" /></div>
+  <div
+    v-if="hasWords"
+    class="said"
+    aria-live="polite"
+    data-region="prompt-said"
+    :style="{ '--ink-who': color ?? 'initial' }"
+  >
+    <div class="log">
+      <ConversationStream :talk="talk" />
+      <slot />
+    </div>
   </div>
 </template>
 
 <style scoped>
 /* Reversed for the same reason as the chat: the newest words stay in view as they come. */
 .said {
-  @apply @container/conversation flex max-h-85 scrollbar-none flex-col-reverse overflow-y-auto [--surface-raised:var(--surface)];
+  @apply @container/conversation flex max-h-85 scrollbar-none flex-col-reverse overflow-y-auto [--ink-fill:var(--surface)] [--surface-raised:var(--surface)];
   mask: linear-gradient(transparent, #000 --spacing(4.5));
   transition: max-height var(--duration-quick) var(--ease-out);
 }

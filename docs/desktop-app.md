@@ -48,6 +48,12 @@ The reasons are in `desktop/reasons.ts` and what each program may ask for is in 
 an ask the signature does not name without showing it. macOS names whoever started a program first, so a program run from a
 terminal or an editor starts through `Sidecar Server --as-itself` to ask as Sidecar.
 
+Every background agent runs under one service of Claude Code's, `claude daemon run`, and asks in the name of whatever started
+that service. Sidecar starts it before the first agent, in `server/utils/claude/daemon.ts`, and takes over one that a terminal or
+an editor started. It does so again after an update of Claude Code, which replaces its own service, and after one of Sidecar, which
+replaces the launcher. The agents go on without a break, and macOS names the ones that run through it after Claude Code until they
+restart.
+
 ## Updates
 
 An installed Sidecar looks for a newer version when it opens and every four hours, and Check for an update in Settings looks at

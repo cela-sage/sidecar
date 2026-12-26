@@ -2,7 +2,10 @@
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
-const { flow, lead: projectLead, proposal } = $project();
+const { flow, proposal } = $project();
+const chief = $chief();
+const sidecar = $sidecar();
+const settings = $settings();
 const follow = $follow();
 const task = $task();
 const { busy, presence, seen, stopped } = $conversation();
@@ -99,8 +102,13 @@ const onPromptKey = (event: KeyboardEvent): void => {
   if (kOf(event) !== "prompt") return;
   event.preventDefault();
   event.stopPropagation();
-  projectLead.call();
+  if (!flow.covers && !leaving.isShown && !sidecar.failure) chief.toggle();
 };
+
+watch(
+  () => flow.covers || leaving.isShown,
+  (now) => now && chief.dismiss(),
+);
 
 const onKeyUp = (event: KeyboardEvent): void => {
   if (event.key === "Alt") comment.isWide = false;
@@ -134,6 +142,7 @@ watch(
 );
 
 follow.listen();
+useSeenInFront();
 const events = useEvents();
 events.on("conversation.changed", ({ data }) => {
   busy.heard(data);
@@ -154,6 +163,8 @@ events.on("notices.changed", () => void bell.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
 events.on("dismissal.changed", ({ data }) => leaving.heard(data));
+events.on("project.asked", ({ data }) => flow.heard(data));
+events.on("settings.changed", ({ data }) => settings.heard(data));
 events.on("proposal.changed", ({ data }) => proposal.heard(data));
 events.on("shell.changed", ({ data }) => shell.heard(data));
 events.on("blocked.changed", () => void blocked.load());

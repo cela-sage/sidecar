@@ -2,6 +2,7 @@ import type { AccountChange } from "./account.ts";
 import type { ClaudeSetup, ClaudeState, ClaudeUpdated } from "./claude.ts";
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
+import type { WindowSettings } from "./settings.ts";
 import type { Presence, Moved, SessionAgentChange } from "./conversation/status.ts";
 import type { DismissKind } from "./asks.ts";
 import type { AskKind, TaskState, Who } from "./workstream/state.ts";
@@ -18,8 +19,11 @@ export interface Topics {
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;
-  "settings.changed": Record<string, never>;
   "dismissal.changed": DismissalChanged;
+  /** Chief of Staff was asked for a new project, which the window opens. */
+  "project.asked": { project?: string };
+  /** A setting was changed, with what the window itself keeps of it. */
+  "settings.changed": WindowSettings;
   "rule.changed": { project: string; domain?: string; team?: string };
   "proposal.changed": { id: string };
   "shell.changed": { key: string; id: string };

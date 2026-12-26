@@ -2,12 +2,13 @@
 export const HelperPhase = ["working", "waiting", "done", "home"] as const;
 export type HelperPhase = (typeof HelperPhase)[number];
 
-/** One long job a little one does, in its own thread of the Project Lead's room. */
+/** One long job a little one does, in its own thread of the room of whoever split it off. */
 export interface Helper {
   /** The post its thread hangs on. */
   id: string;
   room: string;
-  project: string;
+  /** Left out where Chief of Staff split it off. */
+  project?: string;
   title: string;
   /** Every conversation that worked on it, with the one on it now last. */
   keys: string[];

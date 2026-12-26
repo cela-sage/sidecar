@@ -1,8 +1,7 @@
 <script lang="ts" setup>
 import { IconButton, Switch, Tabs, Tooltip, type Tab } from "@cela/design";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import type { ThemePick } from "~/composables/chrome";
-import type { ChatDetail } from "~/types/chat";
+import type { ChatDetail, ThemePick } from "~~/shared/types/settings";
 
 const THEMES = [
   { id: "auto", label: "Auto" },
@@ -80,6 +79,7 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
         <SettingsRest />
       </div>
     </div>
+    <ChiefPrompt />
   </section>
 </template>
 

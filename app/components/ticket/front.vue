@@ -76,7 +76,7 @@ const back = (): void => {
   else ticket.toBoard();
 };
 
-useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !projectLead.isCalled && !artifact.isFull });
+useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFull });
 </script>
 
 <template>
@@ -111,8 +111,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !projectLead.is
           <TicketTalk :is-at-end="isAtEnd" :meta="meta" :owner="owner" />
         </div>
       </div>
-      <ConversationPrompt v-if="projectLead.isCalled" />
-      <TicketComposer v-else :meta="meta" :owner="owner" />
+      <TicketComposer :meta="meta" :owner="owner" />
     </div>
     <PaneResizer
       v-if="ticket.beside && !isCramped"

@@ -14,6 +14,8 @@ export interface Drawing {
   width: number;
   height: number;
   you: { x: number; y: number };
+  /** The main colour of the project's logo, which its lead wears. */
+  logo: string;
   faces: Face[];
   channel: { x: number; y: number; width: number; height: number };
   messages: Message[];
@@ -31,7 +33,6 @@ const COLORS = [
   "ink-secondary",
   "chief",
   "chief-eye",
-  "chief-edge",
   "agent-orchid",
 ];
 
@@ -48,9 +49,9 @@ text { fill: var(--ink); font: 500 15px Geist, system-ui, sans-serif; text-ancho
 .body { fill: var(--body); }
 .white { fill: var(--canvas); }
 .pupil { fill: var(--ink); }
-.chief { --body: var(--chief-edge); }
-.chief .skin, .chief .pupil { fill: var(--chief); }
-.chief .white { fill: var(--chief-eye); }
+.lead { --body: var(--lead); }
+.lead .pupil { fill: var(--chief); }
+.lead .white { fill: var(--chief-eye); }
 .eyes { animation: blink 6s infinite; }
 .face:nth-of-type(2n) .eyes { animation-delay: -2.3s; }
 .face:nth-of-type(3n) .eyes { animation-delay: -4.1s; }
@@ -73,7 +74,7 @@ const wordsOf = ({ text, x, y, from }: Words, kind = ""): string =>
   `<text class="${kind} ${from ?? ""}" x="${x}" y="${y}">${text}</text>`;
 
 export const draw = (drawing: Drawing, theme: Theme | "device"): string => {
-  const { width, height, you, faces, channel, messages, dashed, names, notes } = drawing;
+  const { width, height, you, logo, faces, channel, messages, dashed, names, notes } = drawing;
   const gazes = faces.map((face, index) => gazeOf({ face, name: `look-${index}`, messages }));
   const colors =
     theme === "device"
@@ -81,7 +82,7 @@ export const draw = (drawing: Drawing, theme: Theme | "device"): string => {
       : [colorsOf(theme)];
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">`,
-    `<style>\n${[fontOf(400), fontOf(500), ...colors].join("\n")}${STYLE}${MESSAGE_STYLE}\n${gazes.join("\n")}\n</style>`,
+    `<style>\n${[fontOf(400), fontOf(500), ...colors, `svg { --lead: ${logo}; }`].join("\n")}${STYLE}${MESSAGE_STYLE}\n${gazes.join("\n")}\n</style>`,
     HEAD,
     `<rect width="${width}" height="${height}" rx="20" style="fill:var(--surface)"/>`,
     `<rect x="${channel.x}" y="${channel.y}" width="${channel.width}" height="${channel.height}" rx="16" style="fill:var(--surface-raised)"/>`,

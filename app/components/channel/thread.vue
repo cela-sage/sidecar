@@ -19,7 +19,7 @@ useMarkedPost(scroller);
           <ChannelPost v-if="item.kind === 'post'" :item="item" />
           <ConversationBlockNote v-else :text="item.text" :tip="item.tip" />
         </template>
-        <HelperNow v-if="helper" :key="helper.id" :helper="helper" />
+        <HelperNow v-if="helper" :key="helper.id" class="now" :helper="helper" />
       </div>
     </div>
   </section>
@@ -36,5 +36,9 @@ useMarkedPost(scroller);
 
 .log {
   @apply mx-auto box-border flex w-full max-w-220 flex-col gap-4 px-4 pt-6 pb-[calc(var(--under,0px)+--spacing(3))];
+}
+
+.now {
+  @apply ml-12;
 }
 </style>

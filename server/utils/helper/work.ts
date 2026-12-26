@@ -12,6 +12,7 @@ import { ChannelSync } from "../channel/sync.ts";
 import { ProjectLeads } from "../project/lead.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Issues } from "../issue/raise.ts";
+import { Seating } from "../team/seating.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HelperRoom } from "./room.ts";
 import { HelperStarts } from "./start.ts";
@@ -64,12 +65,13 @@ const heardDirect = (key: string, text: string): void => {
   HelperThread.reached({ room: helper.room, id: record({ helper, by: "YOU", text }), key, isTold: true });
 };
 
-/** What the user writes to nobody in particular in the room is the Project Lead's to answer, there or with a little one. */
+/** What the user writes to nobody in particular in the room is for whoever leads it to answer, there or with a little one. */
 const askLead = async ({ room, text, thread }: Omit<HelperWords, "author">): Promise<ChannelPost> => {
-  const lead = ProjectLeads.lasting(ChannelSync.open(room).task.project);
-  if (!lead) throw new Refusal("there is no Project Lead here to read this yet", 2);
+  const { project } = ChannelSync.open(room).task;
+  const lead = ProjectLeads.lasting(project);
+  if (!lead) throw new Refusal(`there is no ${HelperRoom.leadOf(project).title} here to read this yet`, 2);
   const { key } = lead;
-  HelperRoom.join({ room, key, role: "PL", title: "Project Lead" });
+  HelperRoom.join({ room, key, ...HelperRoom.leadOf(project) });
   const { id } = HelperThread.post({ room, by: "YOU", text, to: key, ...filled({ thread }) });
   const speaker = Reach.speakerOf({ by: "YOU" });
   const note = Reach.note({ kind: "member", slug: room, speaker, text, post: id, thread: thread ?? id });
@@ -87,10 +89,13 @@ const askLittle = async (held: Helper, { by, text }: HelperSaid): Promise<Channe
   return HelperThread.reached({ room: helper.room, id, key, isTold });
 };
 
-/** Words in the room go to the little one of their thread, and anywhere else they are between the user and the Project Lead. */
+const leads = (room: string, { by, who }: Author): boolean =>
+  HelperJob.splits(who) && Seating.of(by)?.project === ChannelSync.open(room).task.project;
+
+/** Words in the room go to the little one of their thread, and anywhere else they are between the user and whoever leads it. */
 const hear = async ({ room, author, text, thread }: HelperWords): Promise<ChannelPost> => {
   const { by, who } = author;
-  if (who !== "YOU" && who !== "PL")
+  if (who !== "YOU" && !leads(room, author))
     throw new Refusal("a little one texts its thread with its message tool, and nobody else writes in this room", 2);
   const post = thread ? ChannelSync.refold(room).posts.get(thread) : undefined;
   if (thread && !post) throw new Refusal(`no post ${thread} in this channel`, 2);
@@ -120,7 +125,7 @@ const tellLead = async ({ id, project, room, title }: Helper, result: string[]):
     ...result,
     `Text ${user} the result in a line or two, with its thread attached: ${thread}`,
   ].join("\n\n");
-  await Issues.tell({ about: `the result of ${id}`, project, text });
+  await Issues.tell({ about: `the result of ${id}`, text, ...filled({ project }) });
 };
 
 /** A little one says its job is done, and stays until the user has seen the result. */
@@ -138,7 +143,7 @@ const done = async ({ session, result }: HelperDone): Promise<Helper> => {
   const phase = HelperJob.next(helper.phase, "done");
   const finished = HelperStore.put({ ...helper, phase, doneAt: new Date().toISOString() });
   void tellLead(finished, told).catch((error: unknown) =>
-    console.error(`[helper] could not tell the Project Lead that ${helper.id} is done`, error),
+    console.error(`[helper] could not tell its lead that ${helper.id} is done`, error),
   );
   return finished;
 };

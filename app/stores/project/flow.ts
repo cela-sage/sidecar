@@ -1,4 +1,5 @@
 import { Space } from "@cela/design";
+import type { Topics } from "~~/shared/types/events";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { DraftStep, FlowStep } from "~/utils/project";
 import { $editor } from "./editor.ts";
@@ -70,7 +71,10 @@ export const $flow = defineStore(() => {
     return left === "running" ? "name" : left;
   };
 
-  const openNew = (): void => show(stepLeft());
+  const openNew = (): void => {
+    $settings().close();
+    show(stepLeft());
+  };
   const close = (): void => {
     place.value = { view: "closed" };
   };
@@ -109,6 +113,13 @@ export const $flow = defineStore(() => {
     );
   };
 
+  /** An agent was asked for a project, or for more folders in one. */
+  const heard = ({ project: key }: Topics["project.asked"]): void => {
+    const project = task.projects.find((one) => one.key === key);
+    if (project) void addFolders(project);
+    else openNew();
+  };
+
   return {
     addFolders,
     close,
@@ -119,6 +130,7 @@ export const $flow = defineStore(() => {
     forget,
     goBack,
     goTo,
+    heard,
     isDone,
     isDropRefused,
     isFirst,

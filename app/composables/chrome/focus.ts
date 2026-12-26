@@ -1,5 +1,6 @@
-/** What covers the window takes the keyboard away, so it goes back to where it was on return, unless something else asked for it. */
+/** What covers the window takes the keyboard away, so it goes back to where it was on return, or to the prompt where that is gone, unless something else asked for it. */
 export const useFocusReturn = (isCovered: () => boolean): void => {
+  const { draft } = $composer();
   let focused: HTMLElement | undefined;
 
   watch(isCovered, async (covered) => {
@@ -9,6 +10,8 @@ export const useFocusReturn = (isCovered: () => boolean): void => {
       return;
     }
     await nextTick();
-    if (document.activeElement === holder || document.activeElement === document.body) focused?.focus();
+    if (document.activeElement !== holder && document.activeElement !== document.body) return;
+    if (focused?.isConnected) focused.focus();
+    else if (focused) draft.focus();
   });
 };

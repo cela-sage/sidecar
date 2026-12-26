@@ -29,4 +29,10 @@ const keyOf = ({ keys }: Pick<Helper, "keys">): string => keys.at(-1) ?? "";
 const goneOf = (helper: Pick<Helper, "keys" | "phase">): string[] =>
   isHome(helper) ? helper.keys : helper.keys.slice(0, -1);
 
-export const HelperJob = { goneOf, isHome, isOpen, keyOf, next };
+const SPLITS = ["EA", "PL"] as const;
+export type SplitRole = (typeof SPLITS)[number];
+
+/** Chief of Staff and the Project Leads split little ones off themselves. */
+const splits = (who?: string): who is SplitRole => SPLITS.some((one) => one === who);
+
+export const HelperJob = { goneOf, isHome, isOpen, keyOf, next, splits };

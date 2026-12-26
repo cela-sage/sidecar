@@ -37,8 +37,8 @@ const USAGE = `usage: sidecar <command>
   agent clean <@name|key>... [--reason "<why>"] [--project <key>]
               a Project Lead asks to delete what sleeping agents left in their scratch folders and worktrees, on one
               Touch ID, and at once from your own terminal; the agents, their chats and unsaved work stay
-  relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
-              list the live conversations, message one, land an ask on a domain's Domain Lead,
+  relay [<key|name> "<text>" | --project <key> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
+              list the live conversations, message one, land an ask on a project's lead or a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
   helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
               a Project Lead's little ones: list them, or give one long job to a new one, which works on it in a
@@ -53,6 +53,8 @@ const USAGE = `usage: sidecar <command>
               decisions and a digest of each channel since its Project Lead last read it
   title "<name>"
               name this conversation; where it sits is its seat, never its name
+  settings [<name> [<value>]]
+              the user's settings, and what each takes; Chief of Staff changes one when they ask
   run <project> [add "<name>" "<command>" [--folder <dir>] [--in <slug>] | remove "<name>"]
               a project's run configurations: its repos' package.json scripts and Makefile targets,
               plus its own, which add and remove change and every open Sidecar picks up; an agent's
@@ -69,6 +71,8 @@ const USAGE = `usage: sidecar <command>
   soul [<key>] --from <file|->
               write this conversation's personality, or the one at <key>, at most 2,000 characters, which
               keeps the old text in the person's history and tells the user both
+  project new
+              open New project in the user's window, which Chief of Staff does when they ask
   project onboard <key> [--told "<the user's words>"]
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a scope for every level with none. An agent needs --told
@@ -97,6 +101,7 @@ const COMMANDS = {
   seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
   title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args),
   hook: async () => (await import("./verbs/conversation/hook.ts")).HookCommand.run(args),
+  settings: async () => (await import("./verbs/settings.ts")).SettingsCommand.run(args),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),

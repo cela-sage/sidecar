@@ -8,6 +8,7 @@ const front = $frontProject();
 const { flow } = $project();
 const settings = $settings();
 const leaving = $leaving();
+const chief = $chief();
 const task = $task();
 const { needs } = $notice();
 const { config, isRunning, run, stop } = useFrontRun();
@@ -16,7 +17,7 @@ const name = computed(() => front.project?.name ?? "No project");
 const waiting = computed(() => needs.here.cards.length);
 
 // The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
-const isBarCovered = computed(() => flow.coversBar || flow.phase === "opening" || leaving.isShown);
+const isBarCovered = computed(() => flow.coversBar || flow.phase === "opening" || leaving.isShown || chief.isOut);
 useTrafficLights(() => (isBarCovered.value ? undefined : (bar.value ?? undefined)));
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
@@ -52,6 +53,7 @@ void task.loadProjects();
 <template>
   <header class="top window-head" data-region="side-top">
     <div ref="bar" class="bar">
+      <div class="chief"><ChiefCall /></div>
       <Tooltip kbd="⌘," label="Settings" side="bottom">
         <IconButton
           :aria-expanded="settings.isOpen"
@@ -66,6 +68,7 @@ void task.loadProjects();
       <template #trigger="{ open }">
         <button
           class="project plain-button focusable"
+          data-region="side-project"
           type="button"
           aria-haspopup="menu"
           :aria-expanded="open"
@@ -98,16 +101,29 @@ void task.loadProjects();
 }
 
 .bar {
-  @apply flex h-11 flex-none items-center justify-end;
+  @apply flex h-11 flex-none items-center justify-end gap-1.5;
 }
 
-/* The traffic lights share their row with Settings alone, so a long project name has a row to itself. */
-.shell[data-lights="true"] .top {
+/* The traffic lights share their row with Chief of Staff and Settings alone, so a long project name has a row to itself. */
+.shell:is([data-lights="true"], [data-narrow="true"]) .top {
   @apply h-auto flex-col items-start justify-start gap-0 pb-1.5;
 }
 
-.shell[data-lights="true"] .bar {
+.shell:is([data-lights="true"], [data-narrow="true"]) .bar {
   @apply -mx-2 self-stretch px-2;
+}
+
+/* Chief of Staff is as wide as the strip of faces, so there it stands over the project, in the same place once the strip opens. */
+.shell[data-narrow="true"] .chief {
+  @apply mr-auto;
+}
+
+.shell[data-narrow="true"][data-lights="true"] .bar {
+  @apply relative mb-9;
+}
+
+.shell[data-narrow="true"][data-lights="true"] .chief {
+  @apply absolute top-full left-2;
 }
 
 .top > :deep(.ink-popover__trigger) {
@@ -148,7 +164,7 @@ void task.loadProjects();
 }
 
 @container side (max-width: 9rem) {
-  .bar > *,
+  .bar > :not(.chief),
   .project > :not(.face) {
     @apply hidden;
   }

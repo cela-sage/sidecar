@@ -47,18 +47,20 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/how-it-works-phone.svg" />
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-it-works-dark.svg" />
-  <img src="docs/media/how-it-works-light.svg" alt="You send one text to Chief of Staff, who hands it to a Domain Lead, who gives a ticket to a team. In the team's channel an Accountable Lead gives builders their tasks and gets them back done, with proof. The verified work comes back as a sign-off that waits for you, and a question for you goes from the Accountable Lead to Chief of Staff." width="100%" />
+  <img src="docs/media/how-it-works-light.svg" alt="You send one text to the Project Lead, who hands it to a Domain Lead, who gives a ticket to a team. In the team's channel an Accountable Lead gives builders their tasks and gets them back done, with proof. The verified work comes back as a sign-off that waits for you, and a question for you goes from the Accountable Lead to the Project Lead." width="100%" />
 </picture>
 
-You text Chief of Staff, the agent that knows the whole project. It answers what it can, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in Chief of Staff's chat. Your answer wakes the agent and the work goes on.
+You text your project's lead, the agent that knows the whole project and wears the color of its logo. It answers what it can, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in the Project Lead's chat. Your answer wakes the agent and the work goes on.
 
-When a job is long, Chief of Staff splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting Chief of Staff meanwhile.
+When a job is long, the Project Lead splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting the lead meanwhile.
+
+Over all your projects stands one Chief of Staff, for what belongs to none of them or to several.
 
 Every agent is a real Claude Code conversation on your Mac, started with your own login, so you can open any of them and read every tool call.
 
 ## Features
 
-### Folders in, an organization out
+### Folders in, a team of AI agents out
 
 Pick your project's folders. Chief of Staff reads them and draws the project as domains and teams, each domain with a lead. Say what to change, pick how each lead texts, and they start.
 
@@ -105,11 +107,20 @@ Pages, documents and notebooks the agents write open beside the chat or fill the
 
 ### One list of what waits for you
 
-Every question and every sign-off waits in one list in Chief of Staff's chat, with its answers as buttons. With another app in front, a Mac notification tells you.
+Every question and every sign-off waits in one list in the Project Lead's chat, with its answers as buttons. With another app in front, a Mac notification tells you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/waits-for-you-dark.png" />
-  <img src="docs/media/waits-for-you-light.png" alt="Chief of Staff's chat with two rows waiting, a question answered with Yes or No and a ticket to sign off" width="100%" />
+  <img src="docs/media/waits-for-you-light.png" alt="The Project Lead's chat with two rows waiting, a question answered with Yes or No and a ticket to sign off" width="100%" />
+</picture>
+
+### One Chief of Staff for every project
+
+⌘K brings Chief of Staff over whatever you are on. Ask it what needs you today, have it start a project, add a folder to one or change a setting, and it hands the work in a project to the lead of that project.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/chief-of-staff-dark.png" />
+  <img src="docs/media/chief-of-staff-light.png" alt="Chief of Staff over a project that stepped back, with its answer on what needs you today" width="100%" />
 </picture>
 
 ## Compared with
@@ -147,7 +158,7 @@ Every question and every sign-off waits in one list in Chief of Staff's chat, wi
 | [Workstreams](docs/workstreams.md)                 | Projects, domains, teams, tickets, channels and the board            |
 | [The desktop app](docs/desktop-app.md)             | The window, the shell and web pages inside it                        |
 | [Events](docs/events.md)                           | How Claude talks to Sidecar through events                           |
-| [Asking Claude](docs/asking-claude.md)             | Asking the Chief of Staff from any screen, and Claude on a selection |
+| [Asking Claude](docs/asking-claude.md)             | Asking Chief of Staff from any screen, and Claude on a selection     |
 | [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on your conversation         |
 | [A throwaway server](docs/throwaway-server.md)     | Trying a change without touching the running Sidecar                 |
 | [The log](docs/log.md)                             | What Sidecar records on your Mac, and sending it with an issue       |

@@ -56,11 +56,11 @@ const never =
   () =>
     why;
 
-const PROJECTS = never("only a Project Lead removes a project");
+const PROJECTS = never("only Chief of Staff or its own Project Lead removes a project");
 
 const nothing = (seat: string): Row => {
   const why = never(
-    `${seat} dismisses nothing, since dismissing is a Project Lead's, a Domain Lead's or an Accountable Lead's`,
+    `${seat} dismisses nobody, since dismissing is a Project Lead's, a Domain Lead's or an Accountable Lead's`,
   );
   return { team: why, domain: why, agent: why, project: why };
 };
@@ -120,7 +120,7 @@ const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   UNSEATED: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   PL: { team: allowed, domain: allowed, agent: allowed, project: allowed },
-  EA: nothing("Chief of Staff"),
+  EA: { ...nothing("Chief of Staff"), project: allowed },
   DL: {
     team: ownDomainTeam,
     domain: never("a Domain Lead never dismisses a domain, which is a Project Lead's to do"),

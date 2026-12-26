@@ -19,6 +19,7 @@ import { HelperThread } from "../../helper/thread.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookPicks } from "../../look/picks.ts";
 import { MessageLog } from "../../log/index.ts";
+import { ProjectChange } from "../../project/change.ts";
 import { Seating } from "../../team/seating.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
@@ -65,8 +66,7 @@ const missingAgent = (key: string): string | undefined =>
     ? undefined
     : `There is no agent ${key}.`;
 
-const missingLook = (key: string, look: () => unknown): string | undefined => {
-  if (Seating.of(key)?.role !== "PL") return "Only a Project Lead shows colors and faces to pick from.";
+const refusalOf = (look: () => unknown): string | undefined => {
   try {
     look();
     return undefined;
@@ -76,11 +76,17 @@ const missingLook = (key: string, look: () => unknown): string | undefined => {
   }
 };
 
+const missingLook = (key: string, look: () => unknown): string | undefined =>
+  Seating.of(key)?.role === "PL"
+    ? refusalOf(look)
+    : "Only a Project Lead shows a domain's colors and faces to pick from.";
+
 const missing = (one: MessageAttachment, key: string): string | undefined => {
   if (one.kind === "file") return missingFile(one.path);
   if (one.kind === "thread") return missingThread(one.channel, one.post);
   if (one.kind === "ticket") return missingTicket(one.id);
   if (one.kind === "colors") return missingLook(key, () => DomainLooks.colors(one.domain));
+  if (one.kind === "project-color") return refusalOf(() => ProjectChange.asked(key, one.project));
   if (one.kind === "faces") return missingLook(key, () => LookPicks.of({ key: one.agent }));
   return one.kind === "agent" ? missingAgent(one.key) : undefined;
 };

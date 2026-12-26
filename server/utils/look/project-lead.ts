@@ -2,7 +2,8 @@ import { randomInt } from "node:crypto";
 import { dirname } from "node:path";
 import { limitAsync } from "es-toolkit";
 import z from "zod";
-import type { LeadColor } from "../../../shared/types/look.ts";
+import { Refusal } from "../../../lib/refusal.ts";
+import type { GivenColor, LeadColor } from "../../../shared/types/look.ts";
 import type { Project, ProjectLead } from "../../../shared/types/workstream/state.ts";
 import { GivenNames } from "../../../shared/utils/conversation/given-name.ts";
 import { Palette } from "../../../shared/utils/look/palette.ts";
@@ -43,8 +44,7 @@ const others = (key: string): ProjectLead[] =>
 const isGiven = (color?: LeadColor): color is (typeof Palette.COLORS)[number] =>
   Palette.COLORS.some((one) => one === color);
 
-const spare = (key: string): LeadColor =>
-  Palette.free({ taken: others(key).flatMap(({ color }) => (isGiven(color) ? [color] : [])) });
+const spare = (key: string): LeadColor => Palette.free({ taken: others(key).map(Palette.wornBy).filter(isGiven) });
 
 const found = async (project: Project): Promise<LeadColor> => {
   const { folders, image, key } = project;
@@ -61,10 +61,8 @@ const found = async (project: Project): Promise<LeadColor> => {
   return color ?? spare(key);
 };
 
-const wear = (key: string, color: LeadColor): void => {
-  const lead = Projects.find(key)?.lead;
-  if (!lead) return;
-  Projects.setLead(key, { ...lead, color });
+const keep = (key: string, lead: ProjectLead): void => {
+  Projects.setLead(key, lead);
   Events.publish({ topic: "projects.changed", key: "", data: {} });
 };
 
@@ -73,8 +71,19 @@ const paint = limitAsync(async (project: Project): Promise<void> => {
   const color = await found(project).catch((error: unknown) =>
     console.error(`[look] no color found for the lead of ${project.key}`, error),
   );
-  if (color) wear(project.key, color);
+  const lead = Projects.find(project.key)?.lead;
+  if (color && lead) keep(project.key, { ...lead, color });
 }, AT_ONCE);
+
+/** Puts what the user picked on a lead. Auto takes the pick off, and has Claude look at the logo again where there was none. */
+const wear = (key: string, given: GivenColor): void => {
+  const project = Projects.find(key);
+  if (!project?.lead) throw new Refusal(`no project '${key}'`, 2);
+  if (given !== "auto") return keep(key, { ...project.lead, picked: given });
+  const { picked, ...lead } = project.lead;
+  if (picked) keep(key, lead);
+  if (!picked || !lead.color) void paint(project);
+};
 
 /** A name that no other project's lead has, and nobody in this one. */
 const nameFor = ({ key, token }: Pick<Project, "key" | "token">): string => {

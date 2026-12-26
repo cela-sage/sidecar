@@ -9,6 +9,8 @@ import type {
 export type LookColor = Exclude<InkAvatarColor, "ink">;
 /** A Project Lead wears the color of its project's logo, and so do the little ones that split off it. */
 export type LeadColor = InkAvatarColor | InkAvatarLogo;
+/** What the user asks for: a color of their own pick, or the logo's again. */
+export type GivenColor = LeadColor | "auto";
 export type LookEyes = InkAvatarEyes;
 export type LookHead = InkAvatarHead;
 export type LookShape = InkAvatarShape;

@@ -1,5 +1,6 @@
 import z from "zod";
-import type { LookColor } from "../../types/look.ts";
+import type { LeadColor, LookColor } from "../../types/look.ts";
+import type { ProjectLead } from "../../types/workstream/state.ts";
 
 const COLORS = [
   "pink",
@@ -21,6 +22,10 @@ const Logo = z.templateLiteral(["#", z.string().regex(/[0-9a-fA-F]{6}/)]);
 
 /** What a Project Lead wears: its project's logo color, or one of the twelve. */
 const Lead = z.union([z.enum(COLORS), Logo]);
+
+const Given = z.union([z.literal("auto"), Lead]);
+
+const wornBy = ({ color, picked }: Partial<ProjectLead>): LeadColor | undefined => picked ?? color;
 
 // As far from the ones before it as twelve allow, since the first few are all most projects use.
 const GIVEN: readonly LookColor[] = [
@@ -50,4 +55,4 @@ const free = ({ taken, wanted }: FreeColor): LookColor => {
   return first ?? "amber";
 };
 
-export const Palette = { COLORS, Lead, Logo, free };
+export const Palette = { COLORS, Given, Lead, Logo, free, wornBy };

@@ -14,7 +14,7 @@ export interface HelperMove extends Pick<Helper, "runs"> {
 const Kept = z.object({
   id: z.string(),
   room: z.string(),
-  project: z.string(),
+  project: z.string().optional(),
   title: z.string(),
   keys: z.array(z.string()),
   phase: z.enum(HelperPhase),

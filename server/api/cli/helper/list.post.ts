@@ -7,6 +7,6 @@ import type { Helper } from "~~/shared/types/helper";
 const Body = z.object({ session: z.string() });
 
 export default route({ body: Body }, ({ body: { session } }): Helper[] => {
-  const project = TaskCaller.seatedOf(TaskCaller.of(session));
-  return HelperStore.all().filter((one) => !project || one.project === project);
+  const { seat } = TaskCaller.of(session);
+  return HelperStore.all().filter(({ project }) => !seat || project === seat.project);
 });

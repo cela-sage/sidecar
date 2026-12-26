@@ -19,6 +19,7 @@ import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
 import { ProjectHome } from "../../project/home.ts";
+import { ProjectLeads } from "../../project/lead.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats, type SeatTerms } from "../../team/seats.ts";
 
@@ -50,6 +51,10 @@ export interface RelayStarted {
 
 export interface RelayDomain extends Omit<RelaySend, "who"> {
   domain: string;
+}
+
+export interface RelayProject extends Omit<RelaySend, "who"> {
+  project: string;
 }
 
 interface Seated {
@@ -219,4 +224,28 @@ const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome
   return send({ ...asked, who: lead.key, slug: file.slug });
 };
 
-export const RelayCli = { list, send, start, toDomain };
+/** Reaches whoever leads a project, who starts with this ask when nobody does yet. */
+const toProject = async ({ project, ...asked }: RelayProject): Promise<RelayOutcome> => {
+  const home = Projects.named(project);
+  if (!home)
+    throw new Refusal(
+      `no project '${project}'. One of: ${Projects.list()
+        .map(({ key }) => key)
+        .join(", ")}`,
+      2,
+    );
+  const lead = ProjectLeads.lasting(home.key);
+  if (lead) return send({ ...asked, who: lead.key });
+  const { me, text } = asked;
+  const ran = await ProjectLeads.start({ project: home.key, text, ...filled({ from: me }) });
+  if (!ran.started) throw new Refusal(`nobody leads ${home.name} yet, and its lead did not start: ${ran.reason}`, 2);
+  const row = {
+    key: ran.key ?? "",
+    status: "starting",
+    name: home.lead?.name ?? home.name,
+    cwd: home.folders[0] ?? "",
+  };
+  return { kind: "sent", said: "delivered", row: { ...row, isSelf: false }, woke: true };
+};
+
+export const RelayCli = { list, send, start, toDomain, toProject };

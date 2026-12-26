@@ -49,7 +49,7 @@ const FITS: Record<Role, (where: TaskFile) => boolean> = {
 const REFUSED: Record<Role, string> = {
   EA: "Chief of Staff starts with your first message to it, so nothing else seats one",
   PL: "a Project Lead starts with your first message to it, so nothing else seats one",
-  OA: "a little one is started by its Project Lead for one job, with sidecar helper start",
+  OA: "a little one is started by Chief of Staff or a Project Lead for one job, with sidecar helper start",
   DL: "a Domain Lead sits on its domain, so it takes --domain <project>-<domain>",
   SL: "a Solution Lead sits on its domain, so it takes --domain <project>-<domain>, or --ticket for one workstream",
   AL: "an Accountable Lead runs its team, so it takes --team <slug>",

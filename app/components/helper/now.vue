@@ -41,7 +41,6 @@ onBeforeUnmount(() => void helpers.see(helper));
   <ConversationNow
     v-else-if="helper.phase === 'working' && line"
     v-model:open="isOpen"
-    class="now"
     :agent="agent"
     :can-open="talk.doing.value.turns.length > 0"
     :line="line"
@@ -56,13 +55,8 @@ onBeforeUnmount(() => void helpers.see(helper));
 </template>
 
 <style scoped>
-.now,
-.asks {
-  @apply ml-12;
-}
-
 .waits {
-  @apply m-0 ml-12 flex items-center gap-3 ink-text-body text-ink-secondary;
+  @apply m-0 flex items-center gap-3 ink-text-body text-ink-secondary;
 }
 
 .asks {

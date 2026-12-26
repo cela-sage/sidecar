@@ -37,7 +37,7 @@ const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
     caller: { who: asker.who, ...filled({ seat: seated.seat }) },
     asked,
   });
-  if (!project && asker.who !== "PL" && asker.who !== "YOU" && asker.who !== "UNSEATED")
+  if (!project && asker.who !== "EA" && asker.who !== "YOU" && asker.who !== "UNSEATED")
     throw new Refusal("your seat is in no project, so you dismiss nothing", 2);
   return { ...seated, project };
 };

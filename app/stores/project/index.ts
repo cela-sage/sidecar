@@ -1,7 +1,7 @@
 import { $acts } from "./talk/acts.ts";
 import { $ask } from "./talk/ask.ts";
 import { $chart } from "./chart.ts";
-import { $chief } from "./talk/chief.ts";
+import { $chiefTalk } from "./talk/chief.ts";
 import { $creation } from "./creation.ts";
 import { $editor } from "./editor.ts";
 import { $flow } from "./flow.ts";
@@ -20,7 +20,7 @@ export const $project = defineStores({
   acts: $acts,
   ask: $ask,
   chart: $chart,
-  chief: $chief,
+  chief: $chiefTalk,
   creation: $creation,
   editor: $editor,
   flow: $flow,

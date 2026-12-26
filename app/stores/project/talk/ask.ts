@@ -1,7 +1,7 @@
 import { delay, lowerFirst } from "es-toolkit";
 import { $acts } from "./acts.ts";
 import { $chart } from "../chart.ts";
-import { $chief, type ChiefAnswer } from "./chief.ts";
+import { $chiefTalk, type ChiefAnswer } from "./chief.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
@@ -32,7 +32,7 @@ export const $ask = defineStore(() => {
   const rules = $rules();
   const voices = $voices();
   const replies = $replies();
-  const chief = $chief();
+  const chief = $chiefTalk();
   const kept = $kept();
   const { scene, status } = $setup();
   const text = ref("");

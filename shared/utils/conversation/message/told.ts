@@ -82,6 +82,12 @@ const INPUT = {
             fields: { domain: "Project Lead only: the slug of the domain whose color they pick right there" },
           }),
           attachment({
+            kind: "project-color",
+            fields: {
+              project: "Chief of Staff and Project Lead only: the key of the project whose color they pick there",
+            },
+          }),
+          attachment({
             kind: "faces",
             fields: { agent: "Project Lead only: the key of the agent whose face they pick right there" },
           }),
