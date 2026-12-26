@@ -710,8 +710,8 @@ their last screens, and they end when you `exit` or close them or the server sto
 Starting Sidecar again over the conversation while the app starts it, offers Start it again where that failed, and comes back on it, with your draft and the keyboard where they were,
 and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
 `claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
-takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal draws on the dark tokens in both themes, through
-`data-theme="dark"` on its body, which `@cela/design` honours on any element. Run holds the project's runs,
+takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal follows the app's
+theme, and its sixteen colours are Ink's tokens. Run holds the project's runs,
 described under Run configurations, and after them one tab for each background shell an agent started in that project's
 conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command
 from the same conversation keeps its tab, and a rerun starts its output over. The tab tails the shell's output file read
