@@ -35,6 +35,9 @@ interface Known {
   size?: number;
 }
 
+const QUESTION = /^::question.*\n([\s\S]*?)^::$/gm;
+const CHOICE = /^- .*$/gm;
+
 const known = new Map<string, Known>();
 
 const isMessage = (turn: ConversationTurn): boolean =>
@@ -45,8 +48,12 @@ const wordlessOf = ([first, ...rest]: MessageAttachment[] = []): string => {
   return rest.length ? `Sent ${rest.length + 1} things` : SENT[first.kind];
 };
 
+// The answers of a question are buttons, so its line says only what comes before them.
+const saidOf = (text: string): string =>
+  Plain.of(text.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(text);
+
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
-  const said = turn.role === "user" ? QuoteReactions.lineOf(turn.text) : Plain.of(turn.text);
+  const said = turn.role === "user" ? QuoteReactions.lineOf(turn.text) : saidOf(turn.text);
   const text = said.slice(0, LINE_CHARS) || wordlessOf(turn.attached);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
